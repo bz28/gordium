@@ -117,6 +117,9 @@ def test_a_rooms_own_load_record_with_no_upper_reading_is_at_least_needs_review(
     assert building.load_words(r) == "at least 3: NEEDS REVIEW"
     both = building.room_load(_space(more={occupant_load.OWN_LOAD: {"lower": 22.7, "upper": 48.6}}))
     assert both["load"] == 49 and "23 from the room's own area" in both["footnote"]
+    # the room's own load only (others whose way out passes through it would add, 1004.2): never a settled figure
+    assert both["status"] == present.REVIEW and both["own"] and building.load_words(both) == "49 own: NEEDS REVIEW"
+    assert both["low"] == 23
 
 
 @pytest.mark.parametrize("why, load", [
@@ -131,6 +134,26 @@ def test_none_of_its_own_only_in_the_checks_own_words(why, load):
     r = building.room_load(_space(not_measured={"space_occupant_load": why}))
     assert r["load"] == load
     assert (r["status"] is None) is (load is not None)
+
+
+@pytest.mark.parametrize("why", [occupant_load.IS_EXIT, occupant_load.NO_LOAD.format(use="closet")])
+def test_an_exit_or_closet_that_states_a_function_is_never_none_of_its_own(why):
+    """The check holds an exit's (or a closet's) load at none only where it states no function; one stating a
+    function is a clash it leaves open (EXIT_FUNCTION), so the sheet never prints 0 beside the function's factor."""
+    r = building.room_load(_space(not_measured={"space_occupant_load": why}), "business")
+    assert r["load"] is None and r["status"] == present.REVIEW and r["low"] is None
+
+
+def test_an_exit_stating_a_function_prints_needs_review_on_the_sheets():
+    from design_checker.check import check_description
+    from permit_sheets.source import checked
+    where, facts, house = goldens.building_inputs(FOUR)
+    for r in house["rooms"]:
+        if r["id"] == "L1SE":
+            r["function"] = "business"
+    g = checked(lambda: check_description(where, facts, today=goldens.DATE, interior=house), house)
+    row = next(r for s in building.occupant_loads(g) for r in s["rows"] if r["id"] == "L1SE")
+    assert row["load"] is None and building.load_words(row) == "NEEDS REVIEW"
 
 
 def test_every_load_printed_is_the_checks_own_figure_rounded_up():
@@ -155,6 +178,7 @@ def test_every_load_printed_is_the_checks_own_figure_rounded_up():
 def test_europas_loads_are_the_rooms_own():
     rows = {r["name"]: r for s in building.occupant_loads(got(EUROPA)) for r in s["rows"]}
     assert rows["Bar (18)"]["load"] == 91 and rows["Bar (18)"]["factor"] == "5 net"
+    assert rows["Bar (18)"]["status"] == present.REVIEW                 # its own load only: the routes aren't measured
     assert rows["Dining (19)"]["load"] == 49 and rows["Dining (19)"]["footnote"]
     assert rows["Commercial Kitchen (7)"]["load"] is None and rows["Commercial Kitchen (7)"]["at_least"] == 3
 
@@ -286,10 +310,27 @@ def test_every_plan_says_how_its_routes_are_drawn_and_stays_inside_its_frame(nam
     for number, _, page in pages(name):
         if number.startswith("LS-") and "NOTES (CONTINUED)" not in texts(page):
             assert sheets.BUILDING_LEGEND[5][0] in texts(page)
-        for kind, geo, st in page.marks:
-            if kind == "text":
-                x, y = geo
-                assert sheets.EDGE < y < page.h - sheets.EDGE and sheets.LEFT < x < page.w - sheets.EDGE, (number, st)
+        _inside_frame(number, page)
+
+
+def _inside_frame(number, page):
+    """Every text, start to end, inside the frame; on a plan, the drawing's words end before the side column."""
+    from permit_sheets.draw import width
+    side = sheets.W_IN * sheets.PT - sheets.EDGE - sheets.TB_W - 3.3 * sheets.PT - 18
+    plan_sheet = number.startswith("LS-") and "LIFE-SAFETY PLAN: NOTES (CONTINUED)" not in page.texts()
+    title_block = page.w - sheets.EDGE - sheets.TB_W
+    for kind, geo, st in page.marks:
+        if kind != "text":
+            continue
+        x, y = geo
+        w = width(st["s"], st["size"], st["bold"])
+        left = x - (w / 2 if st["anchor"] == "middle" else w if st["anchor"] == "end" else 0)
+        assert sheets.EDGE < y < page.h - sheets.EDGE, (number, st)
+        assert sheets.LEFT <= left and left + w <= page.w - sheets.EDGE + 0.5, (number, st)
+        if left < title_block - 1:                                  # the sheet's own words never reach the title block
+            assert left + w <= title_block + 0.5, (number, st)
+        if plan_sheet and left < side - 1:                          # a word of the drawing, not the side column's
+            assert left + w <= side + 14.5, (number, st)
 
 
 def test_notes_that_dont_fit_carry_on_never_past_the_frame():
@@ -300,3 +341,39 @@ def test_notes_that_dont_fit_carry_on_never_past_the_frame():
     y, rest = sheets._legend_fit(p, 900, 100, 200, "NOTES", items, bottom)
     assert rest and len(rest) < len(items) and y <= bottom + 6
     assert all(geo[1] <= bottom for kind, geo, _ in p.marks if kind == "text")
+
+
+def test_a_note_longer_than_a_whole_column_ends_and_stays_inside_the_frame(monkeypatch):
+    """A note of hundreds of room names (a building whose rooms have no outline) carries on, split, sheet after sheet:
+    the set ends, and every word is inside the frame (review round 1: it looped forever)."""
+    real = plan.building_levels
+
+    def long_notes(*a, **k):
+        got_ = real(*a, **k)
+        got_["notes"].append({"text": "Not drawn: " + ", ".join(f"Room number {i} ({i})" for i in range(900)),
+                              "status": present.REVIEW})
+        return got_
+    monkeypatch.setattr(plan, "building_levels", long_notes)
+    made = pages(FOUR)
+    notes = [p for n, _, p in made if "NOTES (CONTINUED)" in texts(p)]
+    assert notes and "Room number 899 (899)" in " ".join(texts(p) for p in notes)
+    for number, _, page in made:
+        _inside_frame(number, page)
+
+
+def test_a_route_tag_at_the_plans_edge_stays_on_the_plan(monkeypatch):
+    """The most remote point at the building's east wall: its tag goes to the left, never over the side column."""
+    real = plan.building_levels
+
+    def east(*a, **k):
+        got_ = real(*a, **k)
+        for lv in got_["levels"]:
+            right = max(r["poly"].bounds[2] for r in lv["rooms"])
+            for m in lv["markers"]:
+                m["at"] = (right, m["at"][1])
+            for e in lv["exits"]:
+                e["at"] = (right, e["at"][1]) if e["at"] else None
+        return got_
+    monkeypatch.setattr(plan, "building_levels", east)
+    for number, _, page in pages(FOUR):
+        _inside_frame(number, page)

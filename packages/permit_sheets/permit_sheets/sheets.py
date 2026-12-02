@@ -556,6 +556,11 @@ def _grid(rooms, aspect: float, gap: float = 60.0) -> list:
     return out
 
 
+def _inside(x, text, x0, x1):
+    """A tag's left edge kept inside the drawing area [x0, x1] (never over the legend column or the frame)."""
+    return max(x0, min(x, x1 - (width(text, 6, True) + 8)))
+
+
 def _draw_level(p, level, x0, y0, x1, y1):
     rooms = level["rooms"]
     if level["apart"]:              # each room from its own corner: laid out in rows, each to scale
@@ -610,11 +615,15 @@ def _draw_level(p, level, x0, y0, x1, y1):
                 dash=(4, 2) if r.get("dashed") else None)
         c = r["poly"].representative_point()
         cx, cy = at(c.x + dx, c.y + dy)
-        p.text(cx, cy - 4, r["name"].upper(), size=7, bold=True, anchor="middle")
+        size = 7
+        if r.get("sub"):                            # a building's room: its name sized to its room (never under 4.5 pt)
+            rw = max(xx for xx, _ in pts) - min(xx for xx, _ in pts)
+            size = max(4.5, min(7.0, 7.0 * (rw - 4) / max(width(r["name"].upper(), 7, True), 1)))
+        p.text(cx, cy - 4, r["name"].upper(), size=size, bold=True, anchor="middle")
         if r["sleeping"]:
             p.text(cx, cy + 5, "SLEEPING ROOM", size=5.5, anchor="middle", fill=MUTED)
         if r.get("sub"):                            # a building's room: its occupant load, or why it isn't known
-            p.text(cx, cy + (14 if r["sleeping"] else 5), r["sub"], size=6, bold=True, anchor="middle",
+            p.text(cx, cy + (14 if r["sleeping"] else 5), r["sub"], size=min(6, size), bold=True, anchor="middle",
                    fill=LOOK[r.get("sub_status")][0])
         ty = cy + 16
         for t in r["tags"]:
@@ -646,8 +655,8 @@ def _draw_level(p, level, x0, y0, x1, y1):
             continue
         ex, ey = at(*e["at"])
         p.shape([(ex, ey - 6), (ex - 5, ey + 3), (ex + 5, ey + 3)], stroke=None, fill="#1e6b34")
-        words_ = f"EXIT {e['name']}: {e['width']}"
-        _tag(p, ex - (width(words_, 6, True) + 8) / 2, ey + 14, words_, None)
+        words_ = f"EXIT {e['name']}"             # its width is in the side list: a short tag over less of the plan
+        _tag(p, _inside(ex - (width(words_, 6, True) + 8) / 2, words_, x0, x1), ey + 14, words_, None)
     for mk in level.get("markers") or []:          # a route's figure where measured: at its point, with its length
         mx, my = at(*mk["at"])
         ring = [(mx + 4 * math.cos(a * math.pi / 4), my + 4 * math.sin(a * math.pi / 4)) for a in range(8)]
@@ -655,7 +664,10 @@ def _draw_level(p, level, x0, y0, x1, y1):
             p.shape(ring, stroke=INK, fill=INK, lw=0.6)
         else:
             p.shape([(mx, my - 5), (mx + 5, my), (mx, my + 5), (mx - 5, my)], stroke=INK, fill="#ffffff", lw=0.8)
-        _tag(p, mx + 7, my + (3 if mk["kind"] == "travel" else 15), mk["text"], mk.get("status"))
+        tw = width(mk["text"], 6, True) + 8
+        tx = mx + 7 if mx + 7 + tw <= x1 else mx - 7 - tw          # to the left where it would run past the plan
+        _tag(p, _inside(tx, mk["text"], x0, x1), my + (3 if mk["kind"] == "travel" else 15), mk["text"],
+             mk.get("status"))
     p.text(x0, y1 + 16, f"SCALE: {label}" + ("  (each room; positions not to scale)" if level["apart"] else ""),
            size=7, bold=True)
     # a north-less scale bar: 0, 4, 8 ft
@@ -735,7 +747,7 @@ def _load_rows(loads):
     for e in loads:
         name = e["story"].get("name") or e["story"]["id"]
         why = (": the check's own story figure, never less than its rooms' sum" if e["total"] is not None else
-               ": a room's load isn't worked out, so the story's isn't")
+               ": the check doesn't work the story's load out: " + building.short(e.get("why") or "", 110))
         rows.append(["__group__", f"{name} · story occupant load {e['total_words']}{why}"])
         for r in e["rows"]:
             mark = ""
@@ -845,7 +857,13 @@ def _legend_fit(page, x, y, wd, title, items, bottom):
     for n, (text, status) in enumerate(items):
         lines = wrap(text, 6.5, wd, bold=status is not None)
         if y + 8.5 * len(lines) > bottom:
-            return y + 6, items[n:]
+            room = int((bottom - y) // 8.5)
+            if room < 1 or (n and room < 3):           # the next column or sheet takes it whole where it can
+                return y + 6, items[n:]
+            for ln in lines[:room]:                     # a note longer than a column: as much as fits, the rest after
+                page.text(x, y, ln, size=6.5, bold=status is not None, fill=LOOK[status][0])
+                y += 8.5
+            return y + 6, [(" ".join(lines[room:]), status)] + list(items[n + 1:])
         for ln in lines:
             page.text(x, y, ln, size=6.5, bold=status is not None, fill=LOOK[status][0])
             y += 8.5
@@ -854,7 +872,8 @@ def _legend_fit(page, x, y, wd, title, items, bottom):
 
 
 BUILDING_LEGEND = [
-    ("Room: its name and occupant load (OL, persons, rounded up; G-001 table B); OL ? where it isn't worked out", None),
+    ("Room: its name and occupant load (OL, persons, rounded up; G-001 table B); OL ? where it isn't worked out; "
+     "OL n own ? where it is the room's own load only (others passing through not added)", None),
     ("Solid outline: the room's floor as read; dashed: the room's own Revit outline, its floor not read", None),
     ("Grey, dashed: an enclosed area with no Room (NEEDS REVIEW: a room the check can't read)", None),
     ("Green triangle: an exit door the check read (Gordium: Exit), at its place in the plan, with its clear width",

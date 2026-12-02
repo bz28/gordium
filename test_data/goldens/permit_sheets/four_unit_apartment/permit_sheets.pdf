@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 32908 >>
+<< /Length 33328 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -122,7 +122,7 @@ BT /F2 6 Tf 0 0 0 rg 589.01 562.4 Td (rounded up\)) Tj ET
 BT /F2 6 Tf 0 0 0 rg 685.28 570.4 Td (Note) Tj ET
 0.4 w [] 0 d
 0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 557.4 m 994 557.4 l 994 543.4 l 68 543.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 548.4 Td (Level 1 · story occupant load 258: the check's own story figure, never less than its rooms' sum) Tj ET
+BT /F2 6.5 Tf 0 0 0 rg 71 548.4 Td (Level 1 · story occupant load 258 \(the higher of the check's two readings, 7 and 258\): the check's own story figure, never less than its rooms' sum) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 71 535.4 Td (Apartment North L1) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 226.86 535.4 Td (690 sq ft) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 300.21 535.4 Td (Residential \(stated\)) Tj ET
@@ -213,7 +213,7 @@ BT /F1 6 Tf 0.1 0.1 0.1 rg 685.28 499.4 Td (it is itself an exit \(an exit stair
 0.1 0.1 0.1 RG 994 507.4 m 994 495.4 l S
 0.4 w [] 0 d
 0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 495.4 m 994 495.4 l 994 481.4 l 68 481.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 486.4 Td (Level 2 · story occupant load 258: the check's own story figure, never less than its rooms' sum) Tj ET
+BT /F2 6.5 Tf 0 0 0 rg 71 486.4 Td (Level 2 · story occupant load 258 \(the higher of the check's two readings, 7 and 258\): the check's own story figure, never less than its rooms' sum) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 71 473.4 Td (Apartment North L2) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 226.86 473.4 Td (690 sq ft) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 300.21 473.4 Td (Residential \(stated\)) Tj ET
@@ -321,284 +321,288 @@ BT /F2 6 Tf 0 0 0 rg 414.35 387.4 Td (Exit access travel distance \(measured; li
 BT /F2 6 Tf 0 0 0 rg 591.22 387.4 Td (Common path of travel \(measured; limit\)) Tj ET
 BT /F2 6 Tf 0 0 0 rg 768.1 387.4 Td (Exit doors' clear width \(measured; capacity\)) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 71 374.4 Td (Level 1) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 164.64 374.4 Td (258) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 164.64 374.4 Td (258 \(the higher of the) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 164.64 366.4 Td (check's two readings, 7 and) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 164.64 358.4 Td (258\)) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 244.88 382.4 m 411.35 382.4 l 411.35 355.9 l 244.88 355.9 l h f
+1 0.95 0.84 rg 244.88 382.4 m 411.35 382.4 l 411.35 354.4 l 244.88 354.4 l h f
 BT /F2 6 Tf 0.54 0.33 0 rg 247.88 374.4 Td (2 provided) Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 247.88 366.9 Td (NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS Table 1006.3.4\(2\)\)) Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 247.88 360.4 Td (and 1 more) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 411.35 382.4 m 588.22 382.4 l 588.22 355.9 l 411.35 355.9 l h f
+1 0.95 0.84 rg 411.35 382.4 m 588.22 382.4 l 588.22 354.4 l 411.35 354.4 l h f
 BT /F2 6 Tf 0.54 0.33 0 rg 414.35 374.4 Td (53'-11 1/2") Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 366.9 Td (NEEDS REVIEW: Exit access travel distance, A, E, F-1, M, R, S-1 \(BCNYS Table) Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 360.4 Td (1017.2\) and 2 more) Tj ET
 0.5 w [] 0 d
-0.98 0.89 0.88 rg 588.22 382.4 m 765.1 382.4 l 765.1 355.9 l 588.22 355.9 l h f
+0.98 0.89 0.88 rg 588.22 382.4 m 765.1 382.4 l 765.1 354.4 l 588.22 354.4 l h f
 BT /F2 6 Tf 0.7 0.15 0.12 rg 591.22 374.4 Td (32'-6 1/2") Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 591.22 366.9 Td (DOES NOT COMPLY: A space's one exit, R-2 \(BCNYS Table 1006.2.1\)) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 765.1 382.4 m 994 382.4 l 994 355.9 l 765.1 355.9 l h f
+1 0.95 0.84 rg 765.1 382.4 m 994 382.4 l 994 354.4 l 765.1 354.4 l h f
 BT /F2 6 Tf 0.54 0.33 0 rg 768.1 374.4 Td (Stair West door L1 2'-10" clear; Stair East door L1 2'-10" clear; capacity: a) Tj ET
 BT /F2 6 Tf 0.54 0.33 0 rg 768.1 366.4 Td (person's check \(1005.3\)) Tj ET
 BT /F1 4.5 Tf 0.35 0.35 0.35 rg 768.1 358.9 Td (NEEDS REVIEW: Stairway capacity, 0.3 or 0.2 in per occupant \(BCNYS 1005.3.1\) and 1 more) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 355.9 m 994 355.9 l S
+0.55 0.55 0.55 RG 68 354.4 m 994 354.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 161.64 382.4 m 161.64 355.9 l S
+0.55 0.55 0.55 RG 161.64 382.4 m 161.64 354.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 244.88 382.4 m 244.88 355.9 l S
+0.55 0.55 0.55 RG 244.88 382.4 m 244.88 354.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 411.35 382.4 m 411.35 355.9 l S
+0.55 0.55 0.55 RG 411.35 382.4 m 411.35 354.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 588.22 382.4 m 588.22 355.9 l S
+0.55 0.55 0.55 RG 588.22 382.4 m 588.22 354.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 765.1 382.4 m 765.1 355.9 l S
+0.55 0.55 0.55 RG 765.1 382.4 m 765.1 354.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 382.4 m 68 355.9 l S
+0.1 0.1 0.1 RG 68 382.4 m 68 354.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 382.4 m 994 355.9 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 347.9 Td (Level 2) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 164.64 347.9 Td (258) Tj ET
+0.1 0.1 0.1 RG 994 382.4 m 994 354.4 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 346.4 Td (Level 2) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 164.64 346.4 Td (258 \(the higher of the) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 164.64 338.4 Td (check's two readings, 7 and) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 164.64 330.4 Td (258\)) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 244.88 355.9 m 411.35 355.9 l 411.35 329.4 l 244.88 329.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 247.88 347.9 Td (2 provided) Tj ET
-BT /F1 4.5 Tf 0.35 0.35 0.35 rg 247.88 340.4 Td (NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS Table 1006.3.4\(2\)\)) Tj ET
-BT /F1 4.5 Tf 0.35 0.35 0.35 rg 247.88 333.9 Td (and 1 more) Tj ET
+1 0.95 0.84 rg 244.88 354.4 m 411.35 354.4 l 411.35 326.4 l 244.88 326.4 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 247.88 346.4 Td (2 provided) Tj ET
+BT /F1 4.5 Tf 0.35 0.35 0.35 rg 247.88 338.9 Td (NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS Table 1006.3.4\(2\)\)) Tj ET
+BT /F1 4.5 Tf 0.35 0.35 0.35 rg 247.88 332.4 Td (and 1 more) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 411.35 355.9 m 588.22 355.9 l 588.22 329.4 l 411.35 329.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 414.35 347.9 Td (53'-11 1/2") Tj ET
-BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 340.4 Td (NEEDS REVIEW: Exit access travel distance, A, E, F-1, M, R, S-1 \(BCNYS Table) Tj ET
-BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 333.9 Td (1017.2\) and 2 more) Tj ET
+1 0.95 0.84 rg 411.35 354.4 m 588.22 354.4 l 588.22 326.4 l 411.35 326.4 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 414.35 346.4 Td (53'-11 1/2") Tj ET
+BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 338.9 Td (NEEDS REVIEW: Exit access travel distance, A, E, F-1, M, R, S-1 \(BCNYS Table) Tj ET
+BT /F1 4.5 Tf 0.35 0.35 0.35 rg 414.35 332.4 Td (1017.2\) and 2 more) Tj ET
 0.5 w [] 0 d
-0.98 0.89 0.88 rg 588.22 355.9 m 765.1 355.9 l 765.1 329.4 l 588.22 329.4 l h f
-BT /F2 6 Tf 0.7 0.15 0.12 rg 591.22 347.9 Td (32'-6 1/2") Tj ET
-BT /F1 4.5 Tf 0.35 0.35 0.35 rg 591.22 340.4 Td (DOES NOT COMPLY: A space's one exit, R-2 \(BCNYS Table 1006.2.1\)) Tj ET
+0.98 0.89 0.88 rg 588.22 354.4 m 765.1 354.4 l 765.1 326.4 l 588.22 326.4 l h f
+BT /F2 6 Tf 0.7 0.15 0.12 rg 591.22 346.4 Td (32'-6 1/2") Tj ET
+BT /F1 4.5 Tf 0.35 0.35 0.35 rg 591.22 338.9 Td (DOES NOT COMPLY: A space's one exit, R-2 \(BCNYS Table 1006.2.1\)) Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 765.1 355.9 m 994 355.9 l 994 329.4 l 765.1 329.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 768.1 347.9 Td (Stair West door L2 2'-10" clear; Stair East door L2 2'-10" clear; capacity: a) Tj ET
-BT /F2 6 Tf 0.54 0.33 0 rg 768.1 339.9 Td (person's check \(1005.3\)) Tj ET
-BT /F1 4.5 Tf 0.35 0.35 0.35 rg 768.1 332.4 Td (NEEDS REVIEW: Stairway capacity, 0.3 or 0.2 in per occupant \(BCNYS 1005.3.1\) and 1 more) Tj ET
+1 0.95 0.84 rg 765.1 354.4 m 994 354.4 l 994 326.4 l 765.1 326.4 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 768.1 346.4 Td (Stair West door L2 2'-10" clear; Stair East door L2 2'-10" clear; capacity: a) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 768.1 338.4 Td (person's check \(1005.3\)) Tj ET
+BT /F1 4.5 Tf 0.35 0.35 0.35 rg 768.1 330.9 Td (NEEDS REVIEW: Stairway capacity, 0.3 or 0.2 in per occupant \(BCNYS 1005.3.1\) and 1 more) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 329.4 m 994 329.4 l S
+0.55 0.55 0.55 RG 68 326.4 m 994 326.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 161.64 355.9 m 161.64 329.4 l S
+0.55 0.55 0.55 RG 161.64 354.4 m 161.64 326.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 244.88 355.9 m 244.88 329.4 l S
+0.55 0.55 0.55 RG 244.88 354.4 m 244.88 326.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 411.35 355.9 m 411.35 329.4 l S
+0.55 0.55 0.55 RG 411.35 354.4 m 411.35 326.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 588.22 355.9 m 588.22 329.4 l S
+0.55 0.55 0.55 RG 588.22 354.4 m 588.22 326.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 765.1 355.9 m 765.1 329.4 l S
+0.55 0.55 0.55 RG 765.1 354.4 m 765.1 326.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 355.9 m 68 329.4 l S
+0.1 0.1 0.1 RG 68 354.4 m 68 326.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 355.9 m 994 329.4 l S
+0.1 0.1 0.1 RG 994 354.4 m 994 326.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 329.4 m 994 329.4 l S
-BT /F2 9 Tf 0 0 0 rg 68 309.4 Td (D  DOES NOT COMPLY AND NEEDS REVIEW, BY CHAPTER) Tj ET
+0.1 0.1 0.1 RG 68 326.4 m 994 326.4 l S
+BT /F2 9 Tf 0 0 0 rg 68 306.4 Td (D  DOES NOT COMPLY AND NEEDS REVIEW, BY CHAPTER) Tj ET
 0.6 w [] 0 d
-0.9 0.9 0.9 rg 0.1 0.1 0.1 RG 68 303.4 m 994 303.4 l 994 289.4 l 68 289.4 l h B
-BT /F2 6 Tf 0 0 0 rg 71 294.4 Td (Code section) Tj ET
-BT /F2 6 Tf 0 0 0 rg 138.85 294.4 Td (Requirement) Tj ET
-BT /F2 6 Tf 0 0 0 rg 330.44 294.4 Td (Where) Tj ET
-BT /F2 6 Tf 0 0 0 rg 498.08 294.4 Td (Required; proposed) Tj ET
-BT /F2 6 Tf 0 0 0 rg 601.85 294.4 Td (Result) Tj ET
-BT /F2 6 Tf 0 0 0 rg 673.7 294.4 Td (Why, in one line \(the whole reason is in the workbook\)) Tj ET
-BT /F2 6 Tf 0 0 0 rg 937.13 294.4 Td (Workbook line) Tj ET
+0.9 0.9 0.9 rg 0.1 0.1 0.1 RG 68 300.4 m 994 300.4 l 994 286.4 l 68 286.4 l h B
+BT /F2 6 Tf 0 0 0 rg 71 291.4 Td (Code section) Tj ET
+BT /F2 6 Tf 0 0 0 rg 138.85 291.4 Td (Requirement) Tj ET
+BT /F2 6 Tf 0 0 0 rg 330.44 291.4 Td (Where) Tj ET
+BT /F2 6 Tf 0 0 0 rg 498.08 291.4 Td (Required; proposed) Tj ET
+BT /F2 6 Tf 0 0 0 rg 601.85 291.4 Td (Result) Tj ET
+BT /F2 6 Tf 0 0 0 rg 673.7 291.4 Td (Why, in one line \(the whole reason is in the workbook\)) Tj ET
+BT /F2 6 Tf 0 0 0 rg 937.13 291.4 Td (Workbook line) Tj ET
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 289.4 m 994 289.4 l 994 275.4 l 68 275.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 280.4 Td (BCNYS Chapter 3 · Occupancy classification and use · 5 need review · of them 5 a person's check) Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 286.4 m 994 286.4 l 994 272.4 l 68 272.4 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 277.4 Td (BCNYS Chapter 3 · Occupancy classification and use · 5 need review · of them 5 a person's check) Tj ET
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 275.4 m 68 266.4 l S
+0.1 0.1 0.1 RG 68 272.4 m 68 263.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 275.4 m 994 266.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 268.4 Td (A person checks these \(Gordium doesn't decide them\): 308.5, 308.5.1, 308.5.2, 308.5.3, 308.5.4 \(workbook lines 99–103\)) Tj ET
+0.1 0.1 0.1 RG 994 272.4 m 994 263.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 265.4 Td (A person checks these \(Gordium doesn't decide them\): 308.5, 308.5.1, 308.5.2, 308.5.3, 308.5.4 \(workbook lines 99–103\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 265.4 m 994 265.4 l S
+0.55 0.55 0.55 RG 68 262.4 m 994 262.4 l S
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 264.4 m 994 264.4 l 994 250.4 l 68 250.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 255.4 Td (BCNYS Chapter 4 · Special detailed requirements based on occupancy and use · 76 need review · of them 76 a person's check) Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 261.4 m 994 261.4 l 994 247.4 l 68 247.4 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 252.4 Td (BCNYS Chapter 4 · Special detailed requirements based on occupancy and use · 76 need review · of them 76 a person's check) Tj ET
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 250.4 m 68 241.4 l S
+0.1 0.1 0.1 RG 68 247.4 m 68 238.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 250.4 m 994 241.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 243.4 Td (A person checks these \(Gordium doesn't decide them\): 402.1, 402.8, 402.8.1, 402.8.1.1, 402.8.2, 402.8.2.1, 402.8.2.2, 402.8.2.3, 402.8.2.4, 402.8.3, 402.8.4, 402.8.4.1, 402.8.5, 402.8.6, 402.8.6.1, 402.8.7, 402.8.8, 403.1, 403.2.2, 403.2.2.1, 403.2.2.2, 403.2.2.3, 403.2.2.4, 403.5, 403.5.1, 403.5.2, 403.5.3, 403.5.3.1, 403.5.4, 403.5.5, 403.6, 403.6.1, 403.6.2, 404.1, 404.9,) Tj ET
+0.1 0.1 0.1 RG 994 247.4 m 994 238.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 240.4 Td (A person checks these \(Gordium doesn't decide them\): 402.1, 402.8, 402.8.1, 402.8.1.1, 402.8.2, 402.8.2.1, 402.8.2.2, 402.8.2.3, 402.8.2.4, 402.8.3, 402.8.4, 402.8.4.1, 402.8.5, 402.8.6, 402.8.6.1, 402.8.7, 402.8.8, 403.1, 403.2.2, 403.2.2.1, 403.2.2.2, 403.2.2.3, 403.2.2.4, 403.5, 403.5.1, 403.5.2, 403.5.3, 403.5.3.1, 403.5.4, 403.5.5, 403.6, 403.6.1, 403.6.2, 404.1, 404.9,) Tj ET
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 241.4 m 68 232.4 l S
+0.1 0.1 0.1 RG 68 238.4 m 68 229.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 241.4 m 994 232.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 234.4 Td (404.10, 404.11, 405.1, 405.4, 405.4.1, 405.4.2, 405.4.3, 405.7, 405.7.1, 405.7.2, 410.5, 410.5.1, 410.5.2, 410.5.3, 410.5.3.1, 410.5.3.2, 410.5.3.3, 410.5.3.4, 410.5.3.5, 411.4, 411.4.1, 412.2.2, 412.2.2.1, 412.2.2.2, 412.2.2.3, 412.2.2.3.1, 412.2.2.3.2, 412.4.2, 412.6, 412.6.1, 412.7.3, 420.1, 420.2, 420.3, 422.1, 422.2, 422.3, 422.3.1, 422.3.2, 422.3.3 \(workbook lines 104–179\)) Tj ET
+0.1 0.1 0.1 RG 994 238.4 m 994 229.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 231.4 Td (404.10, 404.11, 405.1, 405.4, 405.4.1, 405.4.2, 405.4.3, 405.7, 405.7.1, 405.7.2, 410.5, 410.5.1, 410.5.2, 410.5.3, 410.5.3.1, 410.5.3.2, 410.5.3.3, 410.5.3.4, 410.5.3.5, 411.4, 411.4.1, 412.2.2, 412.2.2.1, 412.2.2.2, 412.2.2.3, 412.2.2.3.1, 412.2.2.3.2, 412.4.2, 412.6, 412.6.1, 412.7.3, 420.1, 420.2, 420.3, 422.1, 422.2, 422.3, 422.3.1, 422.3.2, 422.3.3 \(workbook lines 104–179\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 231.4 m 994 231.4 l S
+0.55 0.55 0.55 RG 68 228.4 m 994 228.4 l S
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 230.4 m 994 230.4 l 994 216.4 l 68 216.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 221.4 Td (BCNYS Chapter 5 · General building heights and areas · 6 need review · of them 4 a person's check) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 208.4 Td (508.2.3) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 208.4 Td (Accessory occupancies at most 10% of the story \(BCNYS 508.2.3\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 208.4 Td (Level 1; Level 2 \(2 rows\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 498.08 208.4 Td () Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 227.4 m 994 227.4 l 994 213.4 l 68 213.4 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 218.4 Td (BCNYS Chapter 5 · General building heights and areas · 6 need review · of them 4 a person's check) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 205.4 Td (508.2.3) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 205.4 Td (Accessory occupancies at most 10% of the story \(BCNYS 508.2.3\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 205.4 Td (Level 1; Level 2 \(2 rows\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 498.08 205.4 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 598.85 216.4 m 670.7 216.4 l 670.7 204.4 l 598.85 204.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 601.85 208.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 673.7 208.4 Td (not known yet: net floor area) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 937.13 208.4 Td (7–8) Tj ET
+1 0.95 0.84 rg 598.85 213.4 m 670.7 213.4 l 670.7 201.4 l 598.85 201.4 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 601.85 205.4 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 673.7 205.4 Td (not known yet: net floor area) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 937.13 205.4 Td (7–8) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 204.4 m 994 204.4 l S
+0.55 0.55 0.55 RG 68 201.4 m 994 201.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 135.85 216.4 m 135.85 204.4 l S
+0.55 0.55 0.55 RG 135.85 213.4 m 135.85 201.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 327.44 216.4 m 327.44 204.4 l S
+0.55 0.55 0.55 RG 327.44 213.4 m 327.44 201.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 495.08 216.4 m 495.08 204.4 l S
+0.55 0.55 0.55 RG 495.08 213.4 m 495.08 201.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 598.85 216.4 m 598.85 204.4 l S
+0.55 0.55 0.55 RG 598.85 213.4 m 598.85 201.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 670.7 216.4 m 670.7 204.4 l S
+0.55 0.55 0.55 RG 670.7 213.4 m 670.7 201.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 934.13 216.4 m 934.13 204.4 l S
+0.55 0.55 0.55 RG 934.13 213.4 m 934.13 201.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 216.4 m 68 204.4 l S
+0.1 0.1 0.1 RG 68 213.4 m 68 201.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 216.4 m 994 204.4 l S
+0.1 0.1 0.1 RG 994 213.4 m 994 201.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 204.4 m 68 195.4 l S
+0.1 0.1 0.1 RG 68 201.4 m 68 192.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 204.4 m 994 195.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 197.4 Td (A person checks these \(Gordium doesn't decide them\): 508.2.1, 508.2.2, 508.2.3, 508.2.4 \(workbook lines 180–183\)) Tj ET
+0.1 0.1 0.1 RG 994 201.4 m 994 192.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 194.4 Td (A person checks these \(Gordium doesn't decide them\): 508.2.1, 508.2.2, 508.2.3, 508.2.4 \(workbook lines 180–183\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 194.4 m 994 194.4 l S
+0.55 0.55 0.55 RG 68 191.4 m 994 191.4 l S
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 193.4 m 994 193.4 l 994 179.4 l 68 179.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 184.4 Td (BCNYS Chapter 7 · Fire and smoke protection features · 186 need review · of them 172 a person's check) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 171.4 Td (716.1\(2\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 171.4 Td (A door in an exit enclosure's wall rated \(BCNYS Table 716.1\(2\)\); and) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 163.4 Td (2 more) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 171.4 Td (Level 1 › Stair West door L1; Level 1 › Stair East door L1;) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 163.4 Td (and 8 more \(14 rows\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 498.08 171.4 Td () Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 190.4 m 994 190.4 l 994 176.4 l 68 176.4 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 181.4 Td (BCNYS Chapter 7 · Fire and smoke protection features · 186 need review · of them 172 a person's check) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 168.4 Td (716.1\(2\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 168.4 Td (A door in an exit enclosure's wall rated \(BCNYS Table 716.1\(2\)\); and) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 160.4 Td (2 more) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 168.4 Td (Level 1 › Stair West door L1; Level 1 › Stair East door L1;) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 160.4 Td (and 8 more \(14 rows\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 498.08 168.4 Td () Tj ET
 0.5 w [] 0 d
-1 0.95 0.84 rg 598.85 179.4 m 670.7 179.4 l 670.7 159.4 l 598.85 159.4 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 601.85 171.4 Td (NEEDS REVIEW) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 673.7 171.4 Td (not known yet: atrium, door fire rating hours, door required rating hours) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 937.13 171.4 Td (9–22) Tj ET
+1 0.95 0.84 rg 598.85 176.4 m 670.7 176.4 l 670.7 156.4 l 598.85 156.4 l h f
+BT /F2 6 Tf 0.54 0.33 0 rg 601.85 168.4 Td (NEEDS REVIEW) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 673.7 168.4 Td (not known yet: atrium, door fire rating hours, door required rating hours) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 937.13 168.4 Td (9–22) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 159.4 m 994 159.4 l S
+0.55 0.55 0.55 RG 68 156.4 m 994 156.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 135.85 179.4 m 135.85 159.4 l S
+0.55 0.55 0.55 RG 135.85 176.4 m 135.85 156.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 327.44 179.4 m 327.44 159.4 l S
+0.55 0.55 0.55 RG 327.44 176.4 m 327.44 156.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 495.08 179.4 m 495.08 159.4 l S
+0.55 0.55 0.55 RG 495.08 176.4 m 495.08 156.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 598.85 179.4 m 598.85 159.4 l S
+0.55 0.55 0.55 RG 598.85 176.4 m 598.85 156.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 670.7 179.4 m 670.7 159.4 l S
+0.55 0.55 0.55 RG 670.7 176.4 m 670.7 156.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 934.13 179.4 m 934.13 159.4 l S
+0.55 0.55 0.55 RG 934.13 176.4 m 934.13 156.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 179.4 m 68 159.4 l S
+0.1 0.1 0.1 RG 68 176.4 m 68 156.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 179.4 m 994 159.4 l S
+0.1 0.1 0.1 RG 994 176.4 m 994 156.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 159.4 m 68 150.4 l S
+0.1 0.1 0.1 RG 68 156.4 m 68 147.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 159.4 m 994 150.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 152.4 Td (A person checks these \(Gordium doesn't decide them\): 703.2.1.1, 703.5, 705.2, 705.2.1, 705.2.2, 705.2.3, 705.2.3.1, 705.3, 705.4, 705.5, 705.6, 705.7, 705.7.1, 705.8, 705.9, 705.9.1, 705.9.2, 705.9.3, 705.9.4, 705.9.5, 705.9.6, 705.10, 705.10.1, 705.11, 705.12, 705.12.1, 707.3.2, 707.3.4, 707.3.5, 707.4, 707.5, 707.5.1, 707.6, 707.7, 707.7.1, 707.8, 707.9, 707.10, 708.1,) Tj ET
+0.1 0.1 0.1 RG 994 156.4 m 994 147.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 149.4 Td (A person checks these \(Gordium doesn't decide them\): 703.2.1.1, 703.5, 705.2, 705.2.1, 705.2.2, 705.2.3, 705.2.3.1, 705.3, 705.4, 705.5, 705.6, 705.7, 705.7.1, 705.8, 705.9, 705.9.1, 705.9.2, 705.9.3, 705.9.4, 705.9.5, 705.9.6, 705.10, 705.10.1, 705.11, 705.12, 705.12.1, 707.3.2, 707.3.4, 707.3.5, 707.4, 707.5, 707.5.1, 707.6, 707.7, 707.7.1, 707.8, 707.9, 707.10, 708.1,) Tj ET
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 150.4 m 68 141.4 l S
+0.1 0.1 0.1 RG 68 147.4 m 68 138.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 150.4 m 994 141.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 143.4 Td (708.3, 708.4, 708.4.1, 708.4.2, 708.4.3, 708.5, 708.6, 708.7, 708.8, 708.9, 709.3, 709.4, 709.4.1, 709.4.2, 709.5, 709.5.1, 709.6, 709.7, 709.8, 710.3, 710.4, 710.4.1, 710.5.1, 710.5.2.1, 710.5.2.2, 710.5.2.3, 710.6, 710.7, 710.8, 711.2.2, 711.2.3, 711.2.4, 711.2.4.4, 711.2.4.6, 711.3.2, 712.1, 712.1.9, 713.1, 713.2, 713.4, 713.5, 713.6, 713.7, 713.7.1, 713.8, 713.8.1, 713.9,) Tj ET
+0.1 0.1 0.1 RG 994 147.4 m 994 138.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 140.4 Td (708.3, 708.4, 708.4.1, 708.4.2, 708.4.3, 708.5, 708.6, 708.7, 708.8, 708.9, 709.3, 709.4, 709.4.1, 709.4.2, 709.5, 709.5.1, 709.6, 709.7, 709.8, 710.3, 710.4, 710.4.1, 710.5.1, 710.5.2.1, 710.5.2.2, 710.5.2.3, 710.6, 710.7, 710.8, 711.2.2, 711.2.3, 711.2.4, 711.2.4.4, 711.2.4.6, 711.3.2, 712.1, 712.1.9, 713.1, 713.2, 713.4, 713.5, 713.6, 713.7, 713.7.1, 713.8, 713.8.1, 713.9,) Tj ET
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 141.4 m 68 132.4 l S
+0.1 0.1 0.1 RG 68 138.4 m 68 129.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 141.4 m 994 132.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 134.4 Td (713.10, 713.11, 713.12, 713.14, 714.2, 714.3, 714.4, 714.4.1, 714.4.1.1, 714.4.1.2, 714.4.2, 714.4.3, 714.5, 714.5.1, 714.5.1.1, 714.5.1.2, 714.5.2, 714.5.3, 714.5.4, 716.1, 716.1\(2\), 716.1\(3\), 716.1.2.1, 716.1.2.2, 716.1.2.2.1, 716.1.2.2.2, 716.1.2.2.3, 716.2.1, 716.2.1.1, 716.2.1.2, 716.2.1.3, 716.2.1.4, 716.2.2, 716.2.2.1, 716.2.2.1.1, 716.2.2.2, 716.2.2.3, 716.2.2.3.1, 716.2.3,) Tj ET
+0.1 0.1 0.1 RG 994 138.4 m 994 129.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 131.4 Td (713.10, 713.11, 713.12, 713.14, 714.2, 714.3, 714.4, 714.4.1, 714.4.1.1, 714.4.1.2, 714.4.2, 714.4.3, 714.5, 714.5.1, 714.5.1.1, 714.5.1.2, 714.5.2, 714.5.3, 714.5.4, 716.1, 716.1\(2\), 716.1\(3\), 716.1.2.1, 716.1.2.2, 716.1.2.2.1, 716.1.2.2.2, 716.1.2.2.3, 716.2.1, 716.2.1.1, 716.2.1.2, 716.2.1.3, 716.2.1.4, 716.2.2, 716.2.2.1, 716.2.2.1.1, 716.2.2.2, 716.2.2.3, 716.2.2.3.1, 716.2.3,) Tj ET
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 132.4 m 68 123.4 l S
+0.1 0.1 0.1 RG 68 129.4 m 68 120.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 132.4 m 994 123.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 125.4 Td (716.2.4, 716.2.5.1, 716.2.5.1.1, 716.2.5.1.2, 716.2.5.1.2.1, 716.2.5.1.2.2, 716.2.5.2, 716.2.5.3, 716.2.5.4, 716.2.6.1, 716.2.6.2, 716.2.6.4, 716.2.6.6, 716.2.6.7, 716.2.7, 716.2.8, 716.2.9, 716.2.9.1, 716.2.9.2, 716.2.9.3, 716.2.9.4, 716.2.9.5, 716.2.9.6, 716.2.10, 716.3.1, 716.3.1.1, 716.3.1.2, 716.3.2, 716.3.2.1, 716.3.2.1.1, 716.3.2.1.2, 716.3.3, 716.3.3.1, 716.3.4, 716.3.4.1,) Tj ET
+0.1 0.1 0.1 RG 994 129.4 m 994 120.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 122.4 Td (716.2.4, 716.2.5.1, 716.2.5.1.1, 716.2.5.1.2, 716.2.5.1.2.1, 716.2.5.1.2.2, 716.2.5.2, 716.2.5.3, 716.2.5.4, 716.2.6.1, 716.2.6.2, 716.2.6.4, 716.2.6.6, 716.2.6.7, 716.2.7, 716.2.8, 716.2.9, 716.2.9.1, 716.2.9.2, 716.2.9.3, 716.2.9.4, 716.2.9.5, 716.2.9.6, 716.2.10, 716.3.1, 716.3.1.1, 716.3.1.2, 716.3.2, 716.3.2.1, 716.3.2.1.1, 716.3.2.1.2, 716.3.3, 716.3.3.1, 716.3.4, 716.3.4.1,) Tj ET
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 123.4 m 68 114.4 l S
+0.1 0.1 0.1 RG 68 120.4 m 68 111.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 123.4 m 994 114.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 116.4 Td (716.3.5, 716.3.5.1, 716.3.5.2, 716.3.6.1, 716.4, 716.4.1, 716.4.2, 716.4.3 \(workbook lines 184–355\)) Tj ET
+0.1 0.1 0.1 RG 994 120.4 m 994 111.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 113.4 Td (716.3.5, 716.3.5.1, 716.3.5.2, 716.3.6.1, 716.4, 716.4.1, 716.4.2, 716.4.3 \(workbook lines 184–355\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 113.4 m 994 113.4 l S
+0.55 0.55 0.55 RG 68 110.4 m 994 110.4 l S
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 112.4 m 994 112.4 l 994 98.4 l 68 98.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 103.4 Td (BCNYS Chapter 8 · Interior finishes · 39 need review · of them 39 a person's check) Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 109.4 m 994 109.4 l 994 95.4 l 68 95.4 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 100.4 Td (BCNYS Chapter 8 · Interior finishes · 39 need review · of them 39 a person's check) Tj ET
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 98.4 m 68 89.4 l S
+0.1 0.1 0.1 RG 68 95.4 m 68 86.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 98.4 m 994 89.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 91.4 Td (A person checks these \(Gordium doesn't decide them\): 802.7, 803.1, 803.1.1, 803.1.1.1, 803.1.2, 803.3, 803.4, 803.5, 803.5.1, 803.5.1.1, 803.5.2, 803.6, 803.7, 803.8, 803.9, 803.10, 803.11, 803.12, 803.13, 803.14, 803.15.1, 803.15.1.1, 803.15.2, 803.15.2.1, 803.15.3, 803.15.4, 804.2, 804.3, 804.4.1, 804.4.2, 806.1, 806.2, 806.3, 806.4, 806.6, 806.6.1, 806.7, 806.8) Tj ET
+0.1 0.1 0.1 RG 994 95.4 m 994 86.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 88.4 Td (A person checks these \(Gordium doesn't decide them\): 802.7, 803.1, 803.1.1, 803.1.1.1, 803.1.2, 803.3, 803.4, 803.5, 803.5.1, 803.5.1.1, 803.5.2, 803.6, 803.7, 803.8, 803.9, 803.10, 803.11, 803.12, 803.13, 803.14, 803.15.1, 803.15.1.1, 803.15.2, 803.15.2.1, 803.15.3, 803.15.4, 804.2, 804.3, 804.4.1, 804.4.2, 806.1, 806.2, 806.3, 806.4, 806.6, 806.6.1, 806.7, 806.8) Tj ET
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 89.4 m 68 80.4 l S
+0.1 0.1 0.1 RG 68 86.4 m 68 77.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 89.4 m 994 80.4 l S
-BT /F1 5.5 Tf 0.54 0.33 0 rg 72 82.4 Td (\(workbook lines 356–394\)) Tj ET
+0.1 0.1 0.1 RG 994 86.4 m 994 77.4 l S
+BT /F1 5.5 Tf 0.54 0.33 0 rg 72 79.4 Td (\(workbook lines 356–394\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 79.4 m 994 79.4 l S
+0.55 0.55 0.55 RG 68 76.4 m 994 76.4 l S
 0.4 w [] 0 d
-0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 78.4 m 994 78.4 l 994 64.4 l 68 64.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 69.4 Td (BCNYS Chapter 9 · Fire protection and life safety systems · 2 do not comply · 66 need review · of them 64 a person's check) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 56.4 Td (903.2.8) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 56.4 Td (Sprinkler system required: Group R \(BCNYS 903.2.8\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 56.4 Td (Level 1) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 498.08 56.4 Td () Tj ET
+0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 75.4 m 994 75.4 l 994 61.4 l 68 61.4 l h B
+BT /F2 6.5 Tf 0 0 0 rg 71 66.4 Td (BCNYS Chapter 9 · Fire protection and life safety systems · 2 do not comply · 66 need review · of them 64 a person's check) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 53.4 Td (903.2.8) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 53.4 Td (Sprinkler system required: Group R \(BCNYS 903.2.8\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 53.4 Td (Level 1) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 498.08 53.4 Td () Tj ET
 0.5 w [] 0 d
-0.98 0.89 0.88 rg 598.85 64.4 m 670.7 64.4 l 670.7 52.4 l 598.85 52.4 l h f
-BT /F2 6 Tf 0.7 0.15 0.12 rg 601.85 56.4 Td (DOES NOT COMPLY) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 673.7 56.4 Td (Sprinkler system required: Group R \(BCNYS 903.2.8\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 937.13 56.4 Td (1) Tj ET
+0.98 0.89 0.88 rg 598.85 61.4 m 670.7 61.4 l 670.7 49.4 l 598.85 49.4 l h f
+BT /F2 6 Tf 0.7 0.15 0.12 rg 601.85 53.4 Td (DOES NOT COMPLY) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 673.7 53.4 Td (Sprinkler system required: Group R \(BCNYS 903.2.8\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 937.13 53.4 Td (1) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 52.4 m 994 52.4 l S
+0.55 0.55 0.55 RG 68 49.4 m 994 49.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 135.85 64.4 m 135.85 52.4 l S
+0.55 0.55 0.55 RG 135.85 61.4 m 135.85 49.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 327.44 64.4 m 327.44 52.4 l S
+0.55 0.55 0.55 RG 327.44 61.4 m 327.44 49.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 495.08 64.4 m 495.08 52.4 l S
+0.55 0.55 0.55 RG 495.08 61.4 m 495.08 49.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 598.85 64.4 m 598.85 52.4 l S
+0.55 0.55 0.55 RG 598.85 61.4 m 598.85 49.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 670.7 64.4 m 670.7 52.4 l S
+0.55 0.55 0.55 RG 670.7 61.4 m 670.7 49.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 934.13 64.4 m 934.13 52.4 l S
+0.55 0.55 0.55 RG 934.13 61.4 m 934.13 49.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 64.4 m 68 52.4 l S
+0.1 0.1 0.1 RG 68 61.4 m 68 49.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 64.4 m 994 52.4 l S
-BT /F1 6 Tf 0.1 0.1 0.1 rg 71 44.4 Td (903.2.8) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 44.4 Td (Sprinkler system required: Group R \(BCNYS 903.2.8\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 44.4 Td (Level 2) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 498.08 44.4 Td () Tj ET
+0.1 0.1 0.1 RG 994 61.4 m 994 49.4 l S
+BT /F1 6 Tf 0.1 0.1 0.1 rg 71 41.4 Td (903.2.8) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 138.85 41.4 Td (Sprinkler system required: Group R \(BCNYS 903.2.8\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 330.44 41.4 Td (Level 2) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 498.08 41.4 Td () Tj ET
 0.5 w [] 0 d
-0.98 0.89 0.88 rg 598.85 52.4 m 670.7 52.4 l 670.7 40.4 l 598.85 40.4 l h f
-BT /F2 6 Tf 0.7 0.15 0.12 rg 601.85 44.4 Td (DOES NOT COMPLY) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 673.7 44.4 Td (Sprinkler system required: Group R \(BCNYS 903.2.8\)) Tj ET
-BT /F1 6 Tf 0.1 0.1 0.1 rg 937.13 44.4 Td (2) Tj ET
+0.98 0.89 0.88 rg 598.85 49.4 m 670.7 49.4 l 670.7 37.4 l 598.85 37.4 l h f
+BT /F2 6 Tf 0.7 0.15 0.12 rg 601.85 41.4 Td (DOES NOT COMPLY) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 673.7 41.4 Td (Sprinkler system required: Group R \(BCNYS 903.2.8\)) Tj ET
+BT /F1 6 Tf 0.1 0.1 0.1 rg 937.13 41.4 Td (2) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 68 40.4 m 994 40.4 l S
+0.55 0.55 0.55 RG 68 37.4 m 994 37.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 135.85 52.4 m 135.85 40.4 l S
+0.55 0.55 0.55 RG 135.85 49.4 m 135.85 37.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 327.44 52.4 m 327.44 40.4 l S
+0.55 0.55 0.55 RG 327.44 49.4 m 327.44 37.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 495.08 52.4 m 495.08 40.4 l S
+0.55 0.55 0.55 RG 495.08 49.4 m 495.08 37.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 598.85 52.4 m 598.85 40.4 l S
+0.55 0.55 0.55 RG 598.85 49.4 m 598.85 37.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 670.7 52.4 m 670.7 40.4 l S
+0.55 0.55 0.55 RG 670.7 49.4 m 670.7 37.4 l S
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 934.13 52.4 m 934.13 40.4 l S
+0.55 0.55 0.55 RG 934.13 49.4 m 934.13 37.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 68 52.4 m 68 40.4 l S
+0.1 0.1 0.1 RG 68 49.4 m 68 37.4 l S
 0.6 w [] 0 d
-0.1 0.1 0.1 RG 994 52.4 m 994 40.4 l S
+0.1 0.1 0.1 RG 994 49.4 m 994 37.4 l S
 1.2 w [] 0 d
 0.1 0.1 0.1 RG 54 770.4 m 1202.4 770.4 l 1202.4 21.6 l 54 21.6 l h S
 1.2 w [] 0 d
@@ -642,8 +646,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (7d7d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (713) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1362,8 +1366,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (7d7d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (713) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1386,7 +1390,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 8884 >>
+<< /Length 8994 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: LEVEL 1) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1410,13 +1414,13 @@ BT /F2 6 Tf 0.1 0.1 0.1 rg 174.03 542.4 Td (OL 0) Tj ET
 0.5 w [] 0 d
 0.12 0.42 0.2 rg 223.45 553.4 m 218.45 544.4 l 228.45 544.4 l h f
 0.7 w [] 0 d
-0.1 0.1 0.1 RG 167.63 540.9 m 279.27 540.9 l 279.27 530.9 l 167.63 530.9 l h S
-BT /F2 6 Tf 0.1 0.1 0.1 rg 171.63 533.4 Td (EXIT Stair West door L1: 2'-10" clear) Tj ET
+0.1 0.1 0.1 RG 185.44 540.9 m 261.46 540.9 l 261.46 530.9 l 185.44 530.9 l h S
+BT /F2 6 Tf 0.1 0.1 0.1 rg 189.44 533.4 Td (EXIT Stair West door L1) Tj ET
 0.5 w [] 0 d
 0.12 0.42 0.2 rg 596.95 553.4 m 591.95 544.4 l 601.95 544.4 l h f
 0.7 w [] 0 d
-0.1 0.1 0.1 RG 541.96 540.9 m 651.94 540.9 l 651.94 530.9 l 541.96 530.9 l h S
-BT /F2 6 Tf 0.1 0.1 0.1 rg 545.96 533.4 Td (EXIT Stair East door L1: 2'-10" clear) Tj ET
+0.1 0.1 0.1 RG 559.77 540.9 m 634.13 540.9 l 634.13 530.9 l 559.77 530.9 l h S
+BT /F2 6 Tf 0.1 0.1 0.1 rg 563.77 533.4 Td (EXIT Stair East door L1) Tj ET
 0.6 w [] 0 d
 0.1 0.1 0.1 rg 0.1 0.1 0.1 RG 144.2 412.4 m 143.03 409.57 l 140.2 408.4 l 137.37 409.57 l 136.2 412.4 l 137.37 415.23 l 140.2 416.4 l 143.03 415.23 l h B
 0.7 w [] 0 d
@@ -1437,30 +1441,31 @@ BT /F1 5.5 Tf 0 0 0 rg 301.95 37.6 Td (4') Tj ET
 BT /F1 5.5 Tf 0 0 0 rg 337.95 37.6 Td (8') Tj ET
 BT /F2 7 Tf 0 0 0 rg 766.4 702.4 Td (LEGEND) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 692.4 Td (Room: its name and occupant load \(OL, persons, rounded up; G-001 table B\); OL) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 683.9 Td (? where it isn't worked out) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 673.4 Td (Solid outline: the room's floor as read; dashed: the room's own Revit outline, its) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 664.9 Td (floor not read) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 654.4 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 645.9 Td (check can't read\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 635.4 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 626.9 Td (with its clear width) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.4 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 607.9 Td (diamond: the common path's) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 597.4 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 588.9 Td (only where measured.) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 578.4 Td (Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW \(word always) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 569.9 Td (printed\)) Tj ET
-BT /F2 7 Tf 0 0 0 rg 766.4 553.4 Td (EXITS AND ROUTES) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 543.4 Td (The routes read 2 exits from this story: Stair East L1, Stair West L1 \(measured\)) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 532.9 Td (Exits: 2 provided \(NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 524.4 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 513.9 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 505.4 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 494.9 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 486.4 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 475.9 Td (Exit Stair West door L1: Stair West door L1, 2'-10" clear) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 465.4 Td (Exit Stair East door L1: Stair East door L1, 2'-10" clear) Tj ET
-BT /F2 7 Tf 0 0 0 rg 766.4 448.9 Td (NOTES) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 683.9 Td (? where it isn't worked out; OL n own ? where it is the room's own load only) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 675.4 Td (\(others passing through not added\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 664.9 Td (Solid outline: the room's floor as read; dashed: the room's own Revit outline, its) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 656.4 Td (floor not read) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 645.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 637.4 Td (check can't read\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 626.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 618.4 Td (with its clear width) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 607.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 599.4 Td (diamond: the common path's) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 588.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 580.4 Td (only where measured.) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 569.9 Td (Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW \(word always) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 561.4 Td (printed\)) Tj ET
+BT /F2 7 Tf 0 0 0 rg 766.4 544.9 Td (EXITS AND ROUTES) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 534.9 Td (The routes read 2 exits from this story: Stair East L1, Stair West L1 \(measured\)) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 524.4 Td (Exits: 2 provided \(NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 515.9 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 505.4 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 496.9 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 486.4 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 477.9 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 467.4 Td (Exit Stair West door L1: Stair West door L1, 2'-10" clear) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 456.9 Td (Exit Stair East door L1: Stair East door L1, 2'-10" clear) Tj ET
+BT /F2 7 Tf 0 0 0 rg 766.4 440.4 Td (NOTES) Tj ET
 1.2 w [] 0 d
 0.1 0.1 0.1 RG 54 770.4 m 1202.4 770.4 l 1202.4 21.6 l 54 21.6 l h S
 1.2 w [] 0 d
@@ -1504,8 +1509,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (7d7d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (713) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1528,7 +1533,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 8970 >>
+<< /Length 9080 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: LEVEL 2) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1552,13 +1557,13 @@ BT /F2 6 Tf 0.1 0.1 0.1 rg 174.03 542.4 Td (OL 0) Tj ET
 0.5 w [] 0 d
 0.12 0.42 0.2 rg 223.45 553.4 m 218.45 544.4 l 228.45 544.4 l h f
 0.7 w [] 0 d
-0.1 0.1 0.1 RG 167.63 540.9 m 279.27 540.9 l 279.27 530.9 l 167.63 530.9 l h S
-BT /F2 6 Tf 0.1 0.1 0.1 rg 171.63 533.4 Td (EXIT Stair West door L2: 2'-10" clear) Tj ET
+0.1 0.1 0.1 RG 185.44 540.9 m 261.46 540.9 l 261.46 530.9 l 185.44 530.9 l h S
+BT /F2 6 Tf 0.1 0.1 0.1 rg 189.44 533.4 Td (EXIT Stair West door L2) Tj ET
 0.5 w [] 0 d
 0.12 0.42 0.2 rg 596.95 553.4 m 591.95 544.4 l 601.95 544.4 l h f
 0.7 w [] 0 d
-0.1 0.1 0.1 RG 541.96 540.9 m 651.94 540.9 l 651.94 530.9 l 541.96 530.9 l h S
-BT /F2 6 Tf 0.1 0.1 0.1 rg 545.96 533.4 Td (EXIT Stair East door L2: 2'-10" clear) Tj ET
+0.1 0.1 0.1 RG 559.77 540.9 m 634.13 540.9 l 634.13 530.9 l 559.77 530.9 l h S
+BT /F2 6 Tf 0.1 0.1 0.1 rg 563.77 533.4 Td (EXIT Stair East door L2) Tj ET
 0.6 w [] 0 d
 0.1 0.1 0.1 rg 0.1 0.1 0.1 RG 144.2 412.4 m 143.03 409.57 l 140.2 408.4 l 137.37 409.57 l 136.2 412.4 l 137.37 415.23 l 140.2 416.4 l 143.03 415.23 l h B
 0.7 w [] 0 d
@@ -1579,31 +1584,32 @@ BT /F1 5.5 Tf 0 0 0 rg 301.95 37.6 Td (4') Tj ET
 BT /F1 5.5 Tf 0 0 0 rg 337.95 37.6 Td (8') Tj ET
 BT /F2 7 Tf 0 0 0 rg 766.4 702.4 Td (LEGEND) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 692.4 Td (Room: its name and occupant load \(OL, persons, rounded up; G-001 table B\); OL) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 683.9 Td (? where it isn't worked out) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 673.4 Td (Solid outline: the room's floor as read; dashed: the room's own Revit outline, its) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 664.9 Td (floor not read) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 654.4 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 645.9 Td (check can't read\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 635.4 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 626.9 Td (with its clear width) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.4 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 607.9 Td (diamond: the common path's) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 597.4 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 588.9 Td (only where measured.) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 578.4 Td (Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW \(word always) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 569.9 Td (printed\)) Tj ET
-BT /F2 7 Tf 0 0 0 rg 766.4 553.4 Td (EXITS AND ROUTES) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 543.4 Td (The routes read 2 exits from this story: Stair East L2, Stair West L2 \(measured\)) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 532.9 Td (Exits: 2 provided \(NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 524.4 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 513.9 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 505.4 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 494.9 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 486.4 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 475.9 Td (Exit Stair West door L2: Stair West door L2, 2'-10" clear) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 465.4 Td (Exit Stair East door L2: Stair East door L2, 2'-10" clear) Tj ET
-BT /F2 7 Tf 0 0 0 rg 766.4 448.9 Td (NOTES) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 438.9 Td (Stairs: not read from the drawing) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 683.9 Td (? where it isn't worked out; OL n own ? where it is the room's own load only) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 675.4 Td (\(others passing through not added\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 664.9 Td (Solid outline: the room's floor as read; dashed: the room's own Revit outline, its) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 656.4 Td (floor not read) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 645.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 637.4 Td (check can't read\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 626.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 618.4 Td (with its clear width) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 607.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 599.4 Td (diamond: the common path's) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 588.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 580.4 Td (only where measured.) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 569.9 Td (Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW \(word always) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 561.4 Td (printed\)) Tj ET
+BT /F2 7 Tf 0 0 0 rg 766.4 544.9 Td (EXITS AND ROUTES) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 534.9 Td (The routes read 2 exits from this story: Stair East L2, Stair West L2 \(measured\)) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 524.4 Td (Exits: 2 provided \(NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 515.9 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 505.4 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 496.9 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 486.4 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 477.9 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 467.4 Td (Exit Stair West door L2: Stair West door L2, 2'-10" clear) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 456.9 Td (Exit Stair East door L2: Stair East door L2, 2'-10" clear) Tj ET
+BT /F2 7 Tf 0 0 0 rg 766.4 440.4 Td (NOTES) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 430.4 Td (Stairs: not read from the drawing) Tj ET
 1.2 w [] 0 d
 0.1 0.1 0.1 RG 54 770.4 m 1202.4 770.4 l 1202.4 21.6 l 54 21.6 l h S
 1.2 w [] 0 d
@@ -1647,8 +1653,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (7d7d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (713) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1742,8 +1748,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (7d7d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (713) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1776,18 +1782,18 @@ xref
 0000000148 00000 n 
 0000000245 00000 n 
 0000000347 00000 n 
-0000033307 00000 n 
-0000033444 00000 n 
-0000069345 00000 n 
-0000069482 00000 n 
-0000078417 00000 n 
-0000078555 00000 n 
-0000087577 00000 n 
-0000087716 00000 n 
-0000093319 00000 n 
-0000093458 00000 n 
+0000033727 00000 n 
+0000033864 00000 n 
+0000069765 00000 n 
+0000069902 00000 n 
+0000078947 00000 n 
+0000079085 00000 n 
+0000088217 00000 n 
+0000088356 00000 n 
+0000093959 00000 n 
+0000094098 00000 n 
 trailer
 << /Size 16 /Root 1 0 R /Info 15 0 R >>
 startxref
-93607
+94247
 %%EOF

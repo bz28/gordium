@@ -147,22 +147,27 @@ def function_words(fn, entry: dict | None) -> str:
     return q or (str(fn).replace("_", " ") if fn else "")
 
 
-# the check's own words for a space that holds no occupant load of its own (an exit, a vestibule, a closet or toilet
-# with no function: occupant_load.py), each matched from its start
-NONE_OF_ITS_OWN = (re.compile(re.escape(occupant_load.IS_EXIT.split(":")[0])),
-                   re.compile(re.escape(occupant_load.VESTIBULE_LOAD.split(",")[0])),
-                   re.compile("an? [a-z ]+" + re.escape(occupant_load.NO_LOAD.split("{use}")[1].split(" (")[0])))
+# the check's own words for a space that holds no occupant load of its own (an exit, a closet or toilet with no
+# function; a vestibule, by its function: occupant_load.py), each matched from its start. The check holds an exit's
+# load at none only where it states no function (an exit stating one is a clash: which it is isn't known), so the
+# first two count only for a room that states none
+NONE_IF_NO_FUNCTION = (re.compile(re.escape(occupant_load.IS_EXIT.split(":")[0])),
+                       re.compile("an? [a-z ]+" + re.escape(occupant_load.NO_LOAD.split("{use}")[1].split(" (")[0])))
+VESTIBULE = re.compile(re.escape(occupant_load.VESTIBULE_LOAD.split(",")[0]))
+CLASH = "it is itself an exit, yet states a function: which it is isn't known, so its load isn't either"
 LOWER = "{low} from the room's own area alone; {high} with the story's share of corridors, stairs and walls added " \
         "(a gross factor), or at one occupant per 7 sq ft where 1004.5.1's increase isn't ruled out: the higher is " \
         "shown. Confirm which applies"
 LOWER_ONLY = "at least {low} from its own area; its grossed-up reading needs the story's gross area (not measured)"
-OWN_ONLY = "its own load; others passing through it not added (1004.2): routes not measured"
+OWN_ONLY = "its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes "            "aren't measured"
 
 
-def room_load(p: dict) -> dict:
-    """One space's occupant load as the sheets print it: {load, at_least, footnote, note, status}. `load` is whole
-    persons, the cautious (higher) reading, from the check's measure, its two readings, or its own-load record;
-    None where the check gives none (NEEDS REVIEW, with its first clause)."""
+def room_load(p: dict, function=None) -> dict:
+    """One space's occupant load as the sheets print it: {load, low, at_least, own, footnote, note, status}. `load` is
+    whole persons, the cautious (higher) reading, from the check's measure or its two readings; from its own-load
+    record it is the room's own load only (`own`: others whose way out passes through it would add, so NEEDS REVIEW);
+    None where the check gives none (NEEDS REVIEW, with its first clause). `low` is what the load can't be less than
+    (the lower reading), for a story's "at least". `function`: the room's stated Table 1004.5 function, if any."""
     m, nm, more = p.get("measures") or {}, p.get("not_measured") or {}, p.get("more") or {}
     v = m.get("space_occupant_load")
     if type(v) in (int, float) and type(v) is not bool:
@@ -180,11 +185,13 @@ def room_load(p: dict) -> dict:
         lo = persons(own["lower"])
         if type(own.get("upper")) in (int, float):
             hi = persons(own["upper"])
-            return {"load": hi, "low": lo, "at_least": None,
-                    "footnote": LOWER.format(low=lo, high=hi) if lo != hi else None, "note": OWN_ONLY, "status": None}
+            return {"load": hi, "low": lo, "at_least": None, "own": True,
+                    "footnote": LOWER.format(low=lo, high=hi) if lo != hi else None, "note": OWN_ONLY, "status": NR}
         return {"load": None, "low": lo, "at_least": lo, "footnote": None, "note": LOWER_ONLY.format(low=lo),
                 "status": NR}
-    if any(pat.match(why) for pat in NONE_OF_ITS_OWN):
+    if function is not None and any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
+        return {"load": None, "low": None, "at_least": None, "footnote": None, "note": CLASH, "status": NR}
+    if VESTIBULE.match(why) or any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
         return {"load": 0, "low": 0, "at_least": None, "footnote": None,
                 "note": short(why.split(" (202")[0].split(", so a rule")[0], 80), "status": None}
     return {"load": None, "low": None, "at_least": None, "footnote": None, "note": short(why or NOT_MEASURED, 80),
@@ -193,7 +200,7 @@ def room_load(p: dict) -> dict:
 
 def load_words(r: dict) -> str:
     if r["load"] is not None:
-        return str(r["load"])
+        return f"{r['load']} own: NEEDS REVIEW" if r.get("own") else str(r["load"])
     if r["at_least"] is not None:
         return f"at least {r['at_least']}: NEEDS REVIEW"
     return "NEEDS REVIEW"
@@ -224,19 +231,22 @@ def occupant_loads(got: dict) -> list[dict]:
                          "function": function_words(fn, entry) + (" (stated)" if fn else "") if fn else
                          "not stated",
                          "factor": f"{factor:g} {basis}" if type(factor) in (int, float) and basis else "",
-                         **room_load(p)})
+                         **room_load(p, fn)})
         sm, readings = (s.get("measures") or {}).get("story_occupant_load"), \
             [r.get("value") for r in (s.get("readings") or {}).get("story_occupant_load") or []]
         check = sm if type(sm) in (int, float) and type(sm) is not bool else (max(readings) if readings and all(
             type(v) in (int, float) for v in readings) else None)
         if check is not None:
-            total, status, words_ = max(persons(check), sum(r["load"] or 0 for r in rows)), None, None
+            total, status = max(persons(check), sum(r["load"] or 0 for r in rows)), None
+            words_ = str(total) + (f" (the higher of the check's two readings, {persons(min(readings))} and "
+                                   f"{persons(max(readings))})" if len(readings) > 1 and min(readings) != max(readings)
+                                   else "")
         else:
             least = sum(r["low"] for r in rows if r["low"] is not None)
             total, status = None, NR
             words_ = (f"at least {least}: NEEDS REVIEW" if least else "NEEDS REVIEW")
         out.append({"story": s, "rows": rows, "total": total, "total_words": words_ or str(total),
-                    "status": status})
+                    "status": status, "why": (s.get("not_measured") or {}).get("story_occupant_load") or ""})
     return out
 
 
@@ -319,10 +329,10 @@ def exits(got: dict, loads: list[dict]) -> list[dict]:
                         limits.add(lim)
             if col == "exits":
                 have = f"{int(v)} provided" if type(v) in (int, float) else NOT_MEASURED
-                need = [f"{int(lim)} required" for lim in sorted(limits)]
+                need = [f"{math.ceil(lim)} required" for lim in sorted(limits)]          # a minimum, rounded up
             elif col in ("travel", "common"):
                 have = feet(v) if type(v) in (int, float) else NOT_MEASURED
-                need = [f"{feet(lim)} max" for lim in sorted(limits)]
+                need = [f"{words.length(float(lim) * 12, 'down')} max" for lim in sorted(limits)]  # a max, down
             else:
                 mine = [d for d in doors if d.get("within") == s["id"]
                         and (d.get("measures") or {}).get("moe_door_exit") is True]

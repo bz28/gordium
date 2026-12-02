@@ -154,6 +154,11 @@ def _named(got: dict) -> dict:
             for p in parts.get(kind) or [] if isinstance(p, dict) and "id" in p}
 
 
+def _listed(names: list, most: int = 40) -> str:
+    """Names in a note, at most `most`, then how many more (each is on G-001's table B)."""
+    return ", ".join(names[:most]) + (f" and {len(names) - most} more (G-001 table B)" if len(names) > most else "")
+
+
 def building_levels(got: dict, loads: list[dict], exits_rows: list[dict]) -> dict:
     """{"levels": [...], "notes": [...]}: one level per story the check read, lowest first, each with its rooms (the
     floor outline read, else the room's own Revit outline, drawn dashed and said so), its enclosed areas with no Room,
@@ -195,7 +200,8 @@ def building_levels(got: dict, loads: list[dict], exits_rows: list[dict]) -> dic
             lw = building.load_words(row) if row["load"] is not None or row["at_least"] is not None else "?"
             level["rooms"].append({"id": row["id"], "name": row["name"], "poly": poly, "sleeping": r.get("sleeping")
                                    is True, "tags": [], "dashed": outline == "revit",
-                                   "sub": f"OL {row['load']}" if row["load"] is not None else
+                                   "sub": (f"OL {row['load']} own ?" if row.get("own") else f"OL {row['load']}")
+                                   if row["load"] is not None else
                                    (f"OL at least {row['at_least']} ?" if row["at_least"] is not None else "OL ?"),
                                    "sub_status": row["status"], "_lw": lw})
         for u in unknown:
@@ -261,9 +267,9 @@ def building_levels(got: dict, loads: list[dict], exits_rows: list[dict]) -> dic
                 lv["stairs"].append({**stair, "way": "DN"})
     if dashed:
         notes.append({"text": "Drawn from the room's own Revit outline (dashed), its floor not read: "
-                              + ", ".join(dashed), "status": None})
+                              + _listed(dashed), "status": None})
     if not_drawn:
-        notes.append({"text": "Not drawn (no outline in the drawing): " + ", ".join(not_drawn) + ": their loads are on "
+        notes.append({"text": "Not drawn (no outline in the drawing): " + _listed(not_drawn) + ": their loads are on "
                               "G-001", "status": present.REVIEW})
     placed = {(lv["name"], x["name"]) for lv in out for x in lv["exits"] if x["at"] is None}
     if placed:
