@@ -1238,7 +1238,7 @@ def test_a_building_fact_no_host_states_is_checked_by_hand():
     import yaml
     assert not panel_data.host_states("stair_nosings_under_floor_opening")
     assert panel_data.host_states("alteration_level_3") and panel_data.host_states("use")
-    assert panel_data.host_states("dwelling_units") and panel_data.host_states("corner_lot")
+    assert panel_data.host_states("dwelling_units") and panel_data.host_states("sprinklered_9_7")   # a facts file states it
     book = yaml.safe_load((REPO / "regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/"
                                   "general.yaml").read_text(encoding="utf-8"))
     rule, = [r for r in book["rules"] if r["id"] == "general.r318_7_2_stair_floor_opening_headroom"]
