@@ -850,7 +850,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     answer = _outcome(rule, values, allowed)
     # a building of two or more groups where a stated group is one this rule is for: a person's check, never "not
     # applicable" (set_aside.py)
-    reached = set_aside.groups_reached(rule.get("applies_when"), values, _kinds(allowed))         if answer == "not_applicable" else []
+    reached = set_aside.groups_reached(rule.get("applies_when"), values, _kinds(allowed)) \
+        if answer == "not_applicable" else []
     if reached:
         answer = "needs_review"
     results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}] if key in results

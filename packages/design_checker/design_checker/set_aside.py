@@ -49,12 +49,46 @@ FAMILIES = {"A": ("A-1", "A-2", "A-3", "A-4", "A-5"), "F": ("F-1", "F-2"), "H": 
             "I": ("I-1", "I-2", "I-3", "I-4"), "R": ("R-1", "R-2", "R-3", "R-4"), "S": ("S-1", "S-2")}
 
 NOT_APPLICABLE_STATED = "Not applicable, as you stated: {said}"
-NOT_APPLICABLE_NEUTRAL = "Not applicable to what you stated and what the model shows: {marks}"
+# where what decides it isn't the statement alone (the model shows it, or Gordium works it out beside the statement):
+# the marks named, never a claim about where the value came from
+NOT_APPLICABLE_NEUTRAL = "Not applicable to the building's facts as Gordium has them: {marks}"
+# a stated NFPA 13R system 903.3.1.2 doesn't count (code_scope.nfpa_13r_counts False): why, each limit by its mark
+NOT_COUNTED_13R = ("the building's sprinkler system is NFPA 13R, which 903.3.1.2 doesn't count {why} "
+                   "(Gordium: Sprinkler system; {marks})")
+NOT_COUNTED_WHY = {
+    "groups": ("outside Group R occupancies", "Gordium: Occupancy groups"),
+    "stories": ("above four stories above grade plane", "Gordium: Stories above grade plane: {stories}"),
+    "heights": ("outside its heights of fire department vehicle access", "Gordium: 13R heights within limits: No"),
+    "high_rise": ("in a Group R-2 high-rise", "Gordium: High-rise building: Yes")}
+
+
+def _13r_not_counted(name: str, values: dict, given: dict) -> str | None:
+    """A stated NFPA 13R system that 903.3.1.2 doesn't count (sprinklered_903_3_1_2 no beside the stated system),
+    with the limit the statements break (code_scope.nfpa_13r_counts' order), in words; None for anything else."""
+    if name != "sprinklered_903_3_1_2" or values.get(name) is not False or given.get("sprinkler_system") != "nfpa_13r" \
+            or code_scope.nfpa_13r_counts(given) is not False:
+        return None
+    groups = given.get("occupancy_groups") or []
+    stories = given.get("stories_above_grade_plane")
+    if not any(g.startswith("R-") or g == "I-1" for g in groups):
+        key = "groups"
+    elif isinstance(stories, (int, float)) and stories > code_scope.NFPA_13R_STORIES:
+        key = "stories"
+    elif given.get("nfpa_13r_heights_within") is False:
+        key = "heights"
+    else:
+        key = "high_rise"
+    why, marks = NOT_COUNTED_WHY[key]
+    return NOT_COUNTED_13R.format(why=why, marks=marks.format(stories=stories))
 # a per-group rule in a building of two or more groups (the person's check, never "not applicable")
 REACHED_WHY = ("A person checks this (Gordium doesn't decide it): the building has two or more groups as you stated "
                "them ({stated}), and this rule reaches {groups} among them. Each portion of the building follows its own "
                "group's requirements (BCNYS Section 508, Mixed Use and Occupancy; for the means of egress, 1004.4, "
                "Multiple occupancies), and which rooms are which group isn't marked yet")
+# a per-group rule that fails under every stated group's own requirement (each_part._groups_reached): certain
+FAILS_EVERY_GROUP = ("Does not comply under any of the groups you stated ({groups}): {each}. Each portion of the building "
+                     "follows its own group's requirements (BCNYS Section 508), and a means of egress serving two or more "
+                     "occupancies meets the more stringent requirements of all of them (1004.4)")
 
 
 def _joined(words: list[str], last: str = "and") -> str:
@@ -107,7 +141,8 @@ def given_words(fact: str, value, notes=()) -> str | None:
     if kind in VALUE_WORDS:
         word = VALUE_WORDS[kind].get(value)
     elif isinstance(value, bool):
-        word = {"None": "none"}.get(w := (code_scope.STATED_WORDS.get(fact) or {}).get(value), w) or             ("Yes" if value else "No")
+        word = {"None": "none"}.get(w := (code_scope.STATED_WORDS.get(fact) or {}).get(value), w) or \
+            ("Yes" if value else "No")
     elif kind == "count" and type(value) is int:
         word = str(value)
     return f"{mark.removeprefix('Gordium: ')}: {word}" if word else None
@@ -160,7 +195,7 @@ def words(when, values: dict, kinds: dict) -> str | None:
         return None
     needed = [n for n in read if not _false(when, {k: v for k, v in values.items() if k != n}, kinds)] or read
     given = values.get(GIVEN) if isinstance(values.get(GIVEN), dict) else {}
-    said, notes, unsaid = {}, {}, []
+    said, notes, unsaid, special = {}, {}, [], {}
     for n in needed:
         fact = code_scope._stated_fact(n)
         raw = given.get(fact)
@@ -168,6 +203,10 @@ def words(when, values: dict, kinds: dict) -> str | None:
             own = raw is not None and (n not in code_scope.DERIVED or code_scope.DERIVED[n][1](raw) == values[n])
         except Exception:
             own = False
+        if not own and (why := _13r_not_counted(n, values, given)):
+            special.setdefault(fact, why)          # a stated 13R system 903.3.1.2 doesn't count: said why
+            said.setdefault(fact, raw)
+            continue
         if not own or given_words(fact, raw) is None:
             unsaid.append(n)
             continue
@@ -177,7 +216,8 @@ def words(when, values: dict, kinds: dict) -> str | None:
             notes[fact].append(note)
     if not unsaid and said:
         order = sorted(said, key=lambda f: list(code_scope.MARK).index(f))
-        return NOT_APPLICABLE_STATED.format(said="; ".join(given_words(f, said[f], notes.get(f) or ()) for f in order))
+        return NOT_APPLICABLE_STATED.format(said="; ".join(special.get(f) or given_words(f, said[f], notes.get(f) or ())
+                                                           for f in order))
     from design_checker.each_part import MEASURE_NAMES
     marks = list(dict.fromkeys(
         code_scope.MARK[code_scope._stated_fact(n)].removeprefix("Gordium: ") if code_scope._stated_fact(n) in code_scope.MARK
