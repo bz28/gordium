@@ -940,21 +940,51 @@ public static class RouteReader
         return list;
     }
 
-    /// <summary>A hull-read face's part in the hidden-floor check: with its triangles, the hull of their corners checked
-    /// (the very corners of what it stands over, so they meet on its convex parts: the outline sent is round its points
-    /// too, and an arc's points, an inch apart, stand outside Revit's coarser triangles: review round 2) and its
-    /// triangles' plan the floor it stands over; without them (a record read before the curved-face PR), its hull
-    /// taken as what it stands over, as before.</summary>
+    /// <summary>A hull-read face's part in the hidden-floor check: with its triangles, its hull (the outline sent) checked,
+    /// and what it stands over its triangles in plan and, for a flat face, each arc's sliver between its chord and the
+    /// points sent along it where they bow out of the face (its material: Revit's triangles chord an arc more coarsely
+    /// than the points an inch apart, review round 2; the whole hull checked, so floor in a dip between two such arcs is
+    /// found, review round 3); without triangles (a record read before the curved-face PR), its hull taken as what it
+    /// stands over, as before.</summary>
     private static void Covers(RevitModel model, SurfaceRecord f, List<List<P2>> outlines, List<List<P2>> hulls, List<List<P2>> cover)
     {
         if (f.Triangles is { Count: > 0 } tris)
         {
-            if (Hull(InteriorReader.Shared(model, tris.SelectMany(t => t)).Select(q => new P2(q.X, q.Y))) is { } corners)
-                hulls.Add(corners);
+            hulls.AddRange(outlines);
             cover.AddRange(Flat(model, tris));
+            if (f.Planar)
+                cover.AddRange(Slivers(model, f));
         }
         else
             cover.AddRange(outlines);
+    }
+
+    /// <summary>A flat face's arcs' slivers in plan: each arc sent with points along it, the polygon from its start along
+    /// them to the next curve's start, where it bows out of its loop (the same turn as the loop's: the material between
+    /// the chord and the arc, set out at most 1/16 in); an arc bending into the face (its sliver open floor) none.</summary>
+    internal static List<List<P2>> Slivers(RevitModel model, SurfaceRecord f)
+    {
+        var slivers = new List<List<P2>>();
+        P2 Plan(Xyz q)
+        {
+            var t = model.InternalToShared.Apply(q);
+            return new P2(t.X, t.Y);
+        }
+        foreach (var loop in f.Loops)
+        {
+            var turn = Math.Sign(PlanGeometry.SignedArea(loop.SelectMany(c => c.Along is { } a ? a.Prepend(c.Start) : new[] { c.Start }).Select(Plan).ToList()));
+            if (turn == 0)
+                continue;
+            for (var i = 0; i < loop.Count; i++)
+            {
+                if (loop[i].IsLine || loop[i].Along is not { Count: > 0 } along)
+                    continue;
+                var sliver = along.Prepend(loop[i].Start).Append(loop[(i + 1) % loop.Count].Start).Select(Plan).ToList();
+                if (Math.Sign(PlanGeometry.SignedArea(sliver)) == turn)
+                    slivers.Add(turn > 0 ? sliver : Enumerable.Reverse(sliver).ToList());
+            }
+        }
+        return slivers;
     }
 
     /// <summary>A triangle standing upright: its plan area at most 1e-5 of its own (its normal within 1e-5 of level: a
@@ -1003,9 +1033,12 @@ public static class RouteReader
     private const double HiddenStep = 0.5 / 12;
 
     /// <summary>How far a spot in a hull must be from all the element stands over to be floor it covers (ft): 1/8 in.
-    /// A hull is taken round the very corners of the triangles that cover the element, so where the element is convex
-    /// they meet it exactly; an exact outline stands at most 1/16 in out. Floor under a hull narrower than about an inch
-    /// (a spot 1/8 in clear and the half-inch grid's half diagonal) may go unseen: nobody stands there.</summary>
+    /// A hull is taken round the face's points and the very corners of its triangles, and what it stands over holds its
+    /// triangles and its arcs' slivers, so where the element is convex they meet; an exact outline or an arc's points
+    /// stand at most 1/16 in out. Two tolerances remain: floor under a hull narrower than about an inch (a spot 1/8 in
+    /// clear and the half-inch grid's half diagonal) may go unseen, nobody standing there; and where a curve that isn't
+    /// an arc bends into the element, Revit's triangles chord across the floor it bends round, by Revit's triangle
+    /// tolerance (review round 2).</summary>
     private const double HiddenClear = 0.125 / 12;
 
     /// <summary>A spot within one of <paramref name="hulls"/> at least <see cref="HiddenClear"/> from everything in
