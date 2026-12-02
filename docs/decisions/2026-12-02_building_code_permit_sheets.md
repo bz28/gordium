@@ -25,7 +25,9 @@ Where the check says the Building Code governs (`which_code`), the set is laid o
 
 **Every figure is the check's.** A figure is measured, stated by the architect, the check's own row, or the occupant-load record the check keeps for each room (`own_occupant_load`, #415). The sheets work nothing out but rounding, never toward compliance:
 - **Occupant loads** in whole persons, rounded up (90.2 → 91). Where the check gives two readings, the higher is printed, with a footnote naming the lower and what would decide it.
-- **A story's total** is never less than its rooms' rounded-up sum or the check's own figure. With a room not worked out it is "at least N: NEEDS REVIEW".
+- **A room's own load only.** Where the routes aren't measured, the check keeps a room's own load but not its load as a space: anyone whose way out passes through it would add to it (1004.2). That load is printed "91 own: NEEDS REVIEW", and on the plan "OL 91 own ?".
+- **A route's figure on the plan is the figure alone, marked "(measured)".** Its result and the rule that decides it are in the side list. On the four-unit, the common path of 32'-6 1/2" is under Table 1006.2.1's 125 ft, but the rows fail because a one-exit R-2 space needs sprinklers. A fail-coloured tag beside the length would read as the length failing.
+- **A story's total** is never less than its rooms' rounded-up sum or the check's own figure. Where the rooms' sum is the larger, the total is called theirs, with the check's own figure beside it. With a room not worked out it is "at least N: NEEDS REVIEW".
 - **A limit** is printed beside a measured figure only where the rule is that one comparison, worked out from the rule's formula with the row's values. A limit inside an "or" isn't the part's limit (Table 1006.2.1's 125 ft beside "two exits"), and printing it would read as the reason for a result it isn't. Nothing measured: no limit.
 - **The whole "why"** stays in `code_analysis.csv` and `permit_sheets.xlsx`. Each summary line gives its line numbers there.
 
