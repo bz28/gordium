@@ -788,6 +788,10 @@ public static class RouteReader
             // may be, refuses (the curved-face PR)
             var hulls = new List<List<P2>>();
             var cover = new List<List<P2>>();
+            // the faces read by their hulls with their triangles, and those hulls: sent when they hide no floor, else each
+            // face is read by its triangles' union instead (the union PR)
+            var hullRead = new List<(int Face, SurfaceRecord Record)>();
+            var hullShapes = new List<List<P2>>();
             foreach (var (f, k) in e.Banded.Select((f, k) => (f, k)))
             {
                 List<List<P2>> outlines;
@@ -855,8 +859,10 @@ public static class RouteReader
                         return null;
                     }
                     meets |= a > roomArea * 1e-9;
-                    shapes.Add(shape);
+                    (IsHullRead(f) ? hullShapes : shapes).Add(shape);
                 }
+                if (IsHullRead(f))
+                    hullRead.Add((k, f));
             }
             // a hole with a curved edge: where it is isn't read either (a circle of half arcs has no outline of its own),
             // so it refuses whether or not the element is seen to meet the room
@@ -869,9 +875,10 @@ public static class RouteReader
                 continue;                                    // beside the room, or above the headroom
             // a cover holds the whole hole, by area (the fourth skeptic: a C whose arms hold a hole's corners while its
             // channel runs into the hole has every corner within it)
-            if (big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
+            bool Uncovered() => big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
                                                         && r.Outers.Any(o => PlanGeometry.OverlapArea(b.Hole, o) is { } on && on >= PlanGeometry.Area(b.Hole) * (1 - 1e-9))
-                                                        && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null)
+                                                        && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null;
+            if (Uncovered())
             {
                 why = $"{InteriorReader.Named(e)} has a hole a person may stand in (24 in or more across), which may be floor it shuts in";
                 return null;
@@ -888,12 +895,50 @@ public static class RouteReader
             {
                 stairHulls.AddRange(hulls);
                 stairCover.AddRange(cover);
+                shapes.AddRange(hullShapes);
             }
             else if (Hidden(hulls, cover, OnFloor) is { } spot)
             {
-                why = HiddenWhy(InteriorReader.Named(e), spot);
-                return null;
+                // the hulls hide floor: each hull-read face is read by its triangles' union instead, exactly what it
+                // stands over (the union PR: a round table, a curved bench, a C desk whose curves aren't arcs read, never
+                // refused); a union that can't be told (its triangles folding over each other in plan) refuses as before
+                foreach (var (k, f) in hullRead)
+                {
+                    if (Union(model, f.Triangles!) is not { } pieces)
+                    {
+                        why = HiddenWhy(InteriorReader.Named(e), spot);
+                        return null;
+                    }
+                    var outers = new List<List<P2>>();
+                    foreach (var (g, piece) in pieces.Select((piece, g) => (g, piece)))
+                    {
+                        var id = -1 - 2 * k - g;                // its own face for the holes' covers
+                        faces.Add((id, piece.Outers, piece.Holes));
+                        foreach (var hole in BigHoles([.. piece.Outers, .. piece.Holes]))
+                            big.Add((id, hole));
+                        outers.AddRange(piece.Outers);
+                    }
+                    // a flat face's arcs: the material between Revit's chords and the arcs' points
+                    if (f.Planar)
+                        outers.AddRange(Slivers(model, f));
+                    foreach (var shape in outers)
+                    {
+                        if (AreaIn(shape) is null)
+                        {
+                            why = $"a face of {InteriorReader.Named(e)} in it couldn't be read in plan";
+                            return null;
+                        }
+                        shapes.Add(shape);
+                    }
+                }
+                if (Uncovered())
+                {
+                    why = $"{InteriorReader.Named(e)} has a hole a person may stand in (24 in or more across), which may be floor it shuts in";
+                    return null;
+                }
             }
+            else
+                shapes.AddRange(hullShapes);
             foreach (var shape in shapes)
                 if (seen.Add(string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal))))
                 {
@@ -1022,6 +1067,93 @@ public static class RouteReader
                 best = (far, j + t);
         }
         return best.Far <= 0.125 / 12 ? best.At : null;
+    }
+
+    /// <summary>A face read by its hull with its triangles sent (a curved face; a flat one with a curve not read exactly).</summary>
+    private static bool IsHullRead(SurfaceRecord f) => (!f.Planar || !Exact(f)) && f.Triangles is { Count: > 0 };
+
+    /// <summary>A face's triangles' union in plan (shared coordinates): those facing up in plan and those facing down
+    /// each a set of outlines with their holes (each set's triangles meeting edge to edge, its outline the edges only
+    /// one of them has: exactly the floor they stand over), upright ones left out; null when a set can't be told so (two
+    /// of its triangles overlapping in plan with the same turn, a corner its outline passes twice, an outline not simple,
+    /// outlines crossing, or nested with the wrong turn: the surface folds over itself in plan). The union PR: the
+    /// footprint of a face whose hull would hide floor.</summary>
+    internal static List<(List<List<P2>> Outers, List<List<P2>> Holes)>? Union(RevitModel model, IReadOnlyList<Xyz[]> triangles)
+    {
+        P2 Plan(Xyz q)
+        {
+            var t = model.InternalToShared.Apply(q);
+            return new P2(t.X, t.Y);
+        }
+        var sets = new List<(List<List<P2>> Outers, List<List<P2>> Holes)>();
+        foreach (var facing in new[] { 1, -1 })
+        {
+            var edges = new HashSet<(Xyz From, Xyz To)>();
+            foreach (var t in triangles)
+            {
+                if (Upright(t))
+                    continue;
+                var turn = Math.Sign(PlanGeometry.SignedArea(t.Select(Plan).ToList()));
+                if (turn != facing)
+                    continue;
+                var v = turn > 0 ? t : [t[0], t[2], t[1]];   // anticlockwise in plan
+                for (var i = 0; i < 3; i++)
+                {
+                    var (a, b) = (v[i], v[(i + 1) % 3]);
+                    if (edges.Remove((b, a)))
+                        continue;                            // shared with a neighbour: inside the union
+                    if (!edges.Add((a, b)))
+                        return null;                         // the same edge twice the same way: overlapping triangles
+                }
+            }
+            if (edges.Count == 0)
+                continue;
+            var next = new Dictionary<Xyz, Xyz>();
+            foreach (var (a, b) in edges)
+                if (!next.TryAdd(a, b))
+                    return null;                             // a corner the outline passes twice
+            var loops = new List<List<P2>>();
+            var left = new HashSet<Xyz>(next.Keys);
+            while (left.Count > 0)
+            {
+                var start = left.First();
+                var loop = new List<P2>();
+                var at = start;
+                do
+                {
+                    if (!left.Remove(at) || !next.TryGetValue(at, out var to))
+                        return null;
+                    var p = Plan(at);
+                    if (loop.Count == 0 || loop[^1] != p)
+                        loop.Add(p);
+                    at = to;
+                }
+                while (at != start);
+                if (loop.Count > 1 && loop[^1] == loop[0])
+                    loop.RemoveAt(loop.Count - 1);
+                if (loop.Count < 3 || !PlanGeometry.IsSimple(loop))
+                    return null;
+                loops.Add(loop);
+            }
+            for (var i = 0; i < loops.Count; i++)
+                for (var j = i + 1; j < loops.Count; j++)
+                    if (PlanGeometry.LoopsMeet(loops[i], loops[j]))
+                        return null;
+            // each loop within an even number of the others turns anticlockwise (an outline), within an odd number
+            // clockwise (a hole): else the set folds over itself
+            var outers = new List<List<P2>>();
+            var holes = new List<List<P2>>();
+            for (var i = 0; i < loops.Count; i++)
+            {
+                var depth = loops.Where((o, j) => j != i && Within(loops[i], o)).Count();
+                var ccw = PlanGeometry.SignedArea(loops[i]) > 0;
+                if (ccw != (depth % 2 == 0))
+                    return null;
+                (ccw ? outers : holes).Add(ccw ? loops[i] : Enumerable.Reverse(loops[i]).ToList());
+            }
+            sets.Add((outers, holes));
+        }
+        return sets;
     }
 
     /// <summary>A triangle standing upright: its plan area at most 1e-5 of its own (its normal within 1e-5 of level: a

@@ -88,6 +88,16 @@ public static class PlanGeometry
         return true;
     }
 
+    /// <summary>Whether any edge of loop <paramref name="a"/> touches or crosses any edge of loop <paramref name="b"/>.</summary>
+    public static bool LoopsMeet(IReadOnlyList<P2> a, IReadOnlyList<P2> b)
+    {
+        for (var i = 0; i < a.Count; i++)
+            for (var j = 0; j < b.Count; j++)
+                if (SegmentsMeet(a[i], a[(i + 1) % a.Count], b[j], b[(j + 1) % b.Count]))
+                    return true;
+        return false;
+    }
+
     private static int Side(P2 a, P2 b, P2 c, double tol)
     {
         var x = P2.Cross(b - a, c - a);
