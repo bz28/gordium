@@ -864,6 +864,17 @@ public sealed class RouteTests
         }
         Assert.NotNull(RouteReader.Overlay(strip));
         Assert.Equal(20 * 0.01 / 2, Net(RouteReader.Overlay(strip)), 9);
+        // two squares touching at one corner: two simple outlines, never one passing the corner twice (its skeptic)
+        var pinch = new List<P2[]> { T(0, 0, 1, 0, 1, 1), T(0, 0, 1, 1, 0, 1), T(1, 1, 2, 1, 2, 2), T(1, 1, 2, 2, 1, 2) };
+        u = RouteReader.Overlay(pinch);
+        Assert.Equal(2, u!.Value.Outers.Count);
+        Assert.All(u.Value.Outers, l => Assert.True(PlanGeometry.IsSimple(l)));
+        // a corner a hair (4e-6 ft: Revit's single precision, live on a bent-tube chair) off the edge it meets, at
+        // survey coordinates: one strip, never refused
+        var hair = new List<P2[]> { T(o, o, o + 2, o, o + 2, o + 1), T(o, o, o + 2, o + 1, o, o + 1), T(o, o + 1 + 4e-6, o + 1, o + 1 + 4e-6, o + 1, o + 2), T(o, o + 1 + 4e-6, o + 1, o + 2, o, o + 2) };
+        u = RouteReader.Overlay(hair);
+        Assert.NotNull(u);
+        Assert.Equal(3, Net(u), 4);
     }
 
     [Fact]

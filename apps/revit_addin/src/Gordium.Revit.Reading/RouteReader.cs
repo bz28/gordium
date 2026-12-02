@@ -788,10 +788,10 @@ public static class RouteReader
             // may be, refuses (the curved-face PR)
             var hulls = new List<List<P2>>();
             var cover = new List<List<P2>>();
-            // the faces read by their hulls with their triangles, and those hulls: sent when they hide no floor, else each
-            // face is read by its triangles' union instead (the union PR)
+            // the faces read by their hulls with their triangles, and where those hulls stand among its shapes: sent when
+            // they hide no floor, else each such face is read by its triangles' union in their place (the union PR)
             var hullRead = new List<(int Face, SurfaceRecord Record)>();
-            var hullShapes = new List<List<P2>>();
+            var hullShapes = new HashSet<int>();
             foreach (var (f, k) in e.Banded.Select((f, k) => (f, k)))
             {
                 List<List<P2>> outlines;
@@ -859,7 +859,9 @@ public static class RouteReader
                         return null;
                     }
                     meets |= a > roomArea * 1e-9;
-                    (IsHullRead(f) ? hullShapes : shapes).Add(shape);
+                    if (IsHullRead(f))
+                        hullShapes.Add(shapes.Count);
+                    shapes.Add(shape);
                 }
                 if (IsHullRead(f))
                     hullRead.Add((k, f));
@@ -895,33 +897,30 @@ public static class RouteReader
             {
                 stairHulls.AddRange(hulls);
                 stairCover.AddRange(cover);
-                shapes.AddRange(hullShapes);
             }
             else if (Hidden(hulls, cover, OnFloor) is { } spot)
             {
-                // the hulls hide floor: each hull-read face is read by its triangles' union instead, exactly what it
-                // stands over (the union PR: a round table, a curved bench, a C desk whose curves aren't arcs read, never
-                // refused); a union that can't be told (its triangles folding over each other in plan) refuses as before
+                // the hulls hide floor: each hull-read face is read by its triangles' union in their place, exactly what
+                // it stands over (the union PR: a C desk whose curves aren't arcs, a bent-tube chair, a curved bench read,
+                // never refused); a union that can't be told (an outline that won't close) refuses as before
+                shapes = shapes.Where((_, i) => !hullShapes.Contains(i)).ToList();
                 foreach (var (k, f) in hullRead)
                 {
-                    if (Union(model, f.Triangles!) is not { } sets)
+                    if (Union(model, f.Triangles!) is not { } piece)
                     {
                         why = HiddenWhy(InteriorReader.Named(e), spot);
                         return null;
                     }
-                    var outers = new List<List<P2>>();
-                    foreach (var (g, piece) in sets.Select((piece, g) => (g, piece)))
-                    {
-                        var id = -1 - 2 * k - g;                // its own face for the holes' covers
-                        faces.Add((id, piece.Outers, piece.Holes));
-                        // each hole judged larger by its longest edge: its corners lie on its curve, Revit's chords inside
-                        // it, each bowing in by at most half its length (its skeptic: a 24.1 in round hole in 16 steps
-                        // read 23.6 in, filled)
-                        foreach (var h in piece.Holes)
-                            foreach (var hole in BigHoles([.. piece.Outers.Where(o => Within(h, o)), h], h.Select((q, i) => Math.Sqrt(Math.Pow(h[(i + 1) % h.Count].X - q.X, 2) + Math.Pow(h[(i + 1) % h.Count].Y - q.Y, 2))).Max()))
+                    var id = -1 - k;                            // its own face for the holes' covers
+                    faces.Add((id, piece.Outers, piece.Holes));
+                    // each hole judged larger by its longest edge (its corners lie on its curve, Revit's chords inside it,
+                    // each bowing in by at most half its length: its skeptic, a 24.1 in round hole in 16 steps read 23.6
+                    // in, filled), against the least outline holding it (an island in a hole is no hole)
+                    foreach (var h in piece.Holes)
+                        if (piece.Outers.Where(o => Within(h, o)).MinBy(PlanGeometry.Area) is { } around)
+                            foreach (var hole in BigHoles([around, h], h.Select((q, i) => Math.Sqrt(Math.Pow(h[(i + 1) % h.Count].X - q.X, 2) + Math.Pow(h[(i + 1) % h.Count].Y - q.Y, 2))).Max()))
                                 big.Add((id, hole));
-                        outers.AddRange(piece.Outers);
-                    }
+                    var outers = new List<List<P2>>(piece.Outers);
                     // a flat face's arcs: the material between Revit's chords and the arcs' points
                     if (f.Planar)
                         outers.AddRange(Slivers(model, f));
@@ -941,8 +940,6 @@ public static class RouteReader
                     return null;
                 }
             }
-            else
-                shapes.AddRange(hullShapes);
             foreach (var shape in shapes)
                 if (seen.Add(string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal))))
                 {
@@ -1076,16 +1073,13 @@ public static class RouteReader
     /// <summary>A face read by its hull with its triangles sent (a curved face; a flat one with a curve not read exactly).</summary>
     private static bool IsHullRead(SurfaceRecord f) => (!f.Planar || !Exact(f)) && f.Triangles is { Count: > 0 };
 
-    /// <summary>A face's triangles' union in plan (shared coordinates): its outlines (anticlockwise) and holes
-    /// (clockwise), exactly the floor its triangles stand over, upright ones left out; null when it can't be told (an
-    /// outline that won't close, or one triangle's middle left outside it). An overlay of the triangles' edges: each
-    /// edge split where any other meets it, each piece kept where the triangles cover one side of it and not the other,
-    /// the pieces joined into loops turning right where several leave a corner; holes given anticlockwise. It holds
-    /// whatever the triangles do: overlapping, folding over each other (a tube's top and underside), meeting corner to
-    /// edge, or staggered (a
-    /// curved side Revit triangulates with its rows offset); the union PR (an edge-pairing union failed on both of
-    /// these, live).</summary>
-    internal static List<(List<List<P2>> Outers, List<List<P2>> Holes)>? Union(RevitModel model, IReadOnlyList<Xyz[]> triangles)
+    /// <summary>A face's triangles' union in plan (shared coordinates): its outlines and holes (each anticlockwise),
+    /// exactly the floor its triangles stand over, upright ones left out; null when it can't be told (an outline that
+    /// won't close, or one triangle's middle left outside it). An overlay of the triangles' edges (<see cref="Overlay"/>):
+    /// it holds whatever the triangles do, overlapping, folding over each other (a tube's top and underside), meeting
+    /// corner to edge, or staggered (a curved side Revit triangulates with its rows offset). The union PR: an
+    /// edge-pairing union failed live on both an elliptical desk's side and a bent-tube chair.</summary>
+    internal static (List<List<P2>> Outers, List<List<P2>> Holes)? Union(RevitModel model, IReadOnlyList<Xyz[]> triangles)
     {
         var plan = new List<P2[]>();
         foreach (var t in triangles)
@@ -1097,12 +1091,15 @@ public static class RouteReader
             plan.Add(a > 0 ? q : [q[0], q[2], q[1]]);
         }
         if (plan.Count == 0)
-            return [];
-        return Overlay(plan) is { } loops ? [loops] : null;
+            return ([], []);
+        return Overlay(plan);
     }
 
     /// <summary>The union of anticlockwise triangles (<see cref="Union"/>), worked out round the first corner (so
-    /// survey-sized coordinates keep their precision): its outlines and holes, or null.</summary>
+    /// survey-sized coordinates keep their precision): each edge split where another meets it (corners within
+    /// <see cref="Tolerance"/> taken as one), each piece kept where the triangles cover one side of it and not the
+    /// other, the pieces joined into loops turning right where several leave a corner and cut where one passes a corner
+    /// twice; its outlines and holes, each anticlockwise, or null.</summary>
     internal static (List<List<P2>> Outers, List<List<P2>> Holes)? Overlay(List<P2[]> triangles)
     {
         var origin = triangles[0][0];
@@ -1115,8 +1112,8 @@ public static class RouteReader
         for (var i = 0; i < segs.Count; i++)
         {
             var (a, b) = segs[i];
-            var (x0, y0) = Cell(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y));
-            var (x1, y1) = Cell(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y));
+            var (x0, y0) = Cell(Math.Min(a.X, b.X) - Tolerance, Math.Min(a.Y, b.Y) - Tolerance);
+            var (x1, y1) = Cell(Math.Max(a.X, b.X) + Tolerance, Math.Max(a.Y, b.Y) + Tolerance);
             for (var x = x0; x <= x1; x++)
                 for (var y = y0; y <= y1; y++)
                 {
@@ -1125,19 +1122,38 @@ public static class RouteReader
                     l.Add(i);
                 }
         }
-        // each edge split where another meets it (crossing, touching, or lying along it)
-        var snapped = new Dictionary<(long, long), P2>();
-        P2 Snap(P2 p) => snapped.TryGetValue((Key(p.X), Key(p.Y)), out var q) ? q : snapped[(Key(p.X), Key(p.Y))] = p;
-        var pieces = new HashSet<(P2, P2)>();
+        // each edge split where another meets it: a corner of either lying on the other (within Tolerance: Revit's
+        // corners come in single precision, a hair apart), or a crossing, each point found once for both edges
+        var snapped = new Dictionary<(long, long), List<P2>>();
+        P2 Snap(P2 p)
+        {
+            var (kx, ky) = ((long)Math.Floor(p.X / Tolerance), (long)Math.Floor(p.Y / Tolerance));
+            for (var ax = kx - 1; ax <= kx + 1; ax++)
+                for (var ay = ky - 1; ay <= ky + 1; ay++)
+                    if (snapped.TryGetValue((ax, ay), out var l))
+                        foreach (var w in l)
+                            if (Math.Abs(w.X - p.X) <= Tolerance && Math.Abs(w.Y - p.Y) <= Tolerance)
+                                return w;
+            if (!snapped.TryGetValue((kx, ky), out var here))
+                snapped[(kx, ky)] = here = [];
+            here.Add(p);
+            return p;
+        }
+        static bool On(P2 w, P2 a, P2 b)
+        {
+            double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            var t = ((w.X - a.X) * dx + (w.Y - a.Y) * dy) / len2;
+            return t >= 0 && t <= 1 && Math.Abs(dx * (w.Y - a.Y) - dy * (w.X - a.X)) / Math.Sqrt(len2) <= Tolerance;
+        }
+        var splits = segs.Select(s => new List<P2> { s.A, s.B }).ToList();
         for (var i = 0; i < segs.Count; i++)
         {
             var (p, q) = segs[i];
             double dx = q.X - p.X, dy = q.Y - p.Y, len2 = dx * dx + dy * dy;
             if (len2 == 0)
                 continue;
-            var ts = new List<double> { 0, 1 };
-            var (x0, y0) = Cell(Math.Min(p.X, q.X), Math.Min(p.Y, q.Y));
-            var (x1, y1) = Cell(Math.Max(p.X, q.X), Math.Max(p.Y, q.Y));
+            var (x0, y0) = Cell(Math.Min(p.X, q.X) - Tolerance, Math.Min(p.Y, q.Y) - Tolerance);
+            var (x1, y1) = Cell(Math.Max(p.X, q.X) + Tolerance, Math.Max(p.Y, q.Y) + Tolerance);
             var near = new HashSet<int>();
             for (var x = x0; x <= x1; x++)
                 for (var y = y0; y <= y1; y++)
@@ -1145,27 +1161,46 @@ public static class RouteReader
                         near.UnionWith(l);
             foreach (var j in near)
             {
-                if (j == i)
+                if (j <= i)
                     continue;
                 var (r, s) = segs[j];
-                double ex = s.X - r.X, ey = s.Y - r.Y;
-                var den = dx * ey - dy * ex;
-                if (Math.Abs(den) > 1e-15 * Math.Sqrt(len2 * (ex * ex + ey * ey)))
-                {
-                    double wx = r.X - p.X, wy = r.Y - p.Y;
-                    double t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
-                    if (t >= -1e-12 && t <= 1 + 1e-12 && u >= -1e-12 && u <= 1 + 1e-12)
-                        ts.Add(Math.Clamp(t, 0, 1));
-                }
-                else if (Math.Abs(dx * (r.Y - p.Y) - dy * (r.X - p.X)) <= 1e-12 * Math.Sqrt(len2))
-                    foreach (var w in new[] { r, s })                 // along it: its ends split it
+                double ex = s.X - r.X, ey = s.Y - r.Y, len2j = ex * ex + ey * ey;
+                if (len2j == 0)
+                    continue;
+                var touching = false;
+                foreach (var w in new[] { r, s })
+                    if (On(w, p, q))
                     {
-                        var t = ((w.X - p.X) * dx + (w.Y - p.Y) * dy) / len2;
-                        if (t > 0 && t < 1)
-                            ts.Add(t);
+                        splits[i].Add(w);
+                        touching = true;
                     }
+                foreach (var w in new[] { p, q })
+                    if (On(w, r, s))
+                    {
+                        splits[j].Add(w);
+                        touching = true;
+                    }
+                if (touching)
+                    continue;
+                var den = dx * ey - dy * ex;
+                if (Math.Abs(den) <= 1e-12 * Math.Sqrt(len2 * len2j))
+                    continue;                                     // parallel and apart
+                double wx = r.X - p.X, wy = r.Y - p.Y;
+                double t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
+                if (t > 0 && t < 1 && u > 0 && u < 1)
+                {
+                    var c = new P2(p.X + dx * t, p.Y + dy * t);
+                    splits[i].Add(c);
+                    splits[j].Add(c);
+                }
             }
-            var points = ts.Distinct().Order().Select(t => Snap(new P2(p.X + dx * t, p.Y + dy * t))).ToList();
+        }
+        var pieces = new HashSet<(P2, P2)>();
+        for (var i = 0; i < segs.Count; i++)
+        {
+            var (p, q) = segs[i];
+            double dx = q.X - p.X, dy = q.Y - p.Y;
+            var points = splits[i].OrderBy(w => (w.X - p.X) * dx + (w.Y - p.Y) * dy).Select(Snap).ToList();
             for (var k = 0; k + 1 < points.Count; k++)
                 if (points[k] != points[k + 1])
                     pieces.Add(Ordered(points[k], points[k + 1]));
@@ -1204,7 +1239,7 @@ public static class RouteReader
         {
             double ex = b.X - a.X, ey = b.Y - a.Y, len = Math.Sqrt(ex * ex + ey * ey);
             var m = new P2((a.X + b.X) / 2, (a.Y + b.Y) / 2);
-            var n = new P2(-ey / len * 1e-6, ex / len * 1e-6);
+            var n = new P2(-ey / len * Side10, ex / len * Side10);
             bool left = Covered(m + n), right = Covered(m - n);
             if (left == right)
                 continue;
@@ -1249,10 +1284,24 @@ public static class RouteReader
                     used.Add((cur, to));
                     (prev, cur) = (cur, to);
                 }
-                loops.Add(loop);
+                // a loop passing a corner twice (two pieces touching at a point) cut there into simple loops
+                var stack = new List<P2>();
+                foreach (var p in loop)
+                {
+                    var k = stack.IndexOf(p);
+                    if (k >= 0)
+                    {
+                        loops.Add(stack.GetRange(k, stack.Count - k));
+                        stack.RemoveRange(k + 1, stack.Count - k - 1);
+                    }
+                    else
+                        stack.Add(p);
+                }
+                loops.Add(stack);
             }
         if (used.Count != count)
             return null;
+        loops.RemoveAll(l => l.Count < 3);
         var outers = loops.Where(l => PlanGeometry.SignedArea(l) > 0).Select(l => l.Select(p => p + origin).ToList()).ToList();
         var holes = loops.Where(l => PlanGeometry.SignedArea(l) < 0).Select(l => l.Select(p => p + origin).Reverse().ToList()).ToList();
         // every triangle's middle within the union (inside its loops by the even-odd rule): else it can't be told
@@ -1265,7 +1314,13 @@ public static class RouteReader
         return (outers, holes);
     }
 
-    private static long Key(double v) => (long)Math.Round(v / 1e-9);
+    /// <summary>How near two points or a point and an edge must be to be one (ft): Revit gives a mesh's corners in single
+    /// precision, about 4e-6 ft apart at 36 ft from the origin (a bent-tube chair's corners failed at 1e-9, live).</summary>
+    private const double Tolerance = 1e-5;
+
+    /// <summary>How far each side of an edge's middle the overlay looks for the triangles (ft): ten times
+    /// <see cref="Tolerance"/>.</summary>
+    private const double Side10 = 1e-4;
 
     private static (P2, P2) Ordered(P2 a, P2 b) => a.X < b.X || a.X == b.X && a.Y < b.Y ? (a, b) : (b, a);
 
