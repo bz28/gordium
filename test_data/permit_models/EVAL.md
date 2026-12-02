@@ -79,7 +79,7 @@ Merge train 7 changed these, and again nothing moved toward a pass:
 | 5 | 4 other reasons, and 1 line for the existing-building work |
 | **1,267** | **in all** |
 
-In Linwood, many rows come from its 45 enclosed areas with no Room, 35 of them on the two attic levels (the owner's apartment, drawn without Rooms). Since #406 (merge train 7) each story's areas are read together as one space whose use isn't known, so they repeat each rule once a story, not once an area: 113 rows after Setup, all with the one card.
+In Linwood, many rows come from its 45 enclosed areas with no Room, 35 of them on the two attic levels (the owner's apartment, drawn without Rooms). Since #406 (merge train 7) each story's areas are read together as one space whose use isn't known, so the rules over spaces and corridors repeat once a story, not once an area (68 rows after Setup: 17 rules, 2 of them the Existing Building Code's 804.6.1.1 and 804.8, the rest the Building Code's). Other story rows also name the areas in their reasons. BO107.2.3's change-of-occupancy ceiling height still repeats once an area (45 rows). All 113 rows have the one card.
 
 **What Gordium still asks after Setup** (Europa): 39 building facts no note states (the groups before the change of occupancy since merge train 6, #399, and 15 where-provided features since merge train 7, #390), most of them yes or no. Examples: an atrium, a high-rise, a standpipe system, a manual fire alarm system, the alteration level, fixed seating, occupied outdoor areas, shared exits.
 
