@@ -108,7 +108,7 @@ exactly:
   room that may not be one (every row about it needs review, never a pass or a fail), and its story's routes as not
   measured. Rejected: keeping the house-wide block (no real permit model was read).
   Rejected (before): keeping the house-wide block (no real model is ever read); dropping
-  small areas (an area under 70 sq ft that is a bedroom is a failing one, R304.1: dropping it would hide a fail);
+  small areas (an area under 70 sq ft that is a bedroom is a failing one, RCNYS R312.1, the IRC's R304.1: dropping it would hide a fail);
   sending the area as `sleeping: true` (says what isn't known, and fails a closet). Two ways the architect clears
   them besides placing a Room (marked No if no one sleeps there): **an area that lies in a placed Room of the design
   checked** has that Room (its point inside within the Room's own outline, 1/16 in clear of its edges, same level:

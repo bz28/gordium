@@ -150,6 +150,10 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
     stairway's enclosure (Table 716.1(2)'s rows for shafts), so it never makes the door "not in an enclosure" (review
     round 2 of PR D)."""
     space_by = {p["id"]: p for p in spaces or []}
+    for p in spaces or []:                  # an enclosed area said with its story's: that part, by the area's own id
+        for aid in (p.get("more") or {}).get("enclosed_areas") or []:
+            if isinstance(aid, str):
+                space_by.setdefault(aid, p)
     corridor_by = {}
     for c in corridors or []:
         corridor_by.setdefault(c["id"], c)              # a corridor's first part holds its stated facts

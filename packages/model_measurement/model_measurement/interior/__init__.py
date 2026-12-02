@@ -308,13 +308,43 @@ def _off_plan(room: dict) -> dict:
             "not_measured": {m: why for m in measure_kinds("sleeping_room")}, "more": {}, "maybe": why}
 
 
+def _unknowns(description: dict, spaces: list) -> list[dict]:
+    """The enclosed spaces with no room drawn, as sleeping rooms that may not be ones (`maybe`): one per space, but one
+    for all of a story's where it has two or more (enclosed.py: the rows go from areas x rules to stories x rules; every
+    row about the one part needs review as each area's did, never a pass or a fail)."""
+    from model_measurement.interior import enclosed
+    groups = enclosed.by_level(spaces, description)
+    out, done = [], set()
+    for s in spaces:
+        level = s.get("level")
+        here = groups.get(level) if enclosed._level(level) is not None else None
+        if not here or len(here) < enclosed.TOGETHER or s not in here:
+            out.append(_unknown(s))
+        elif level not in done:
+            done.add(level)
+            out.append(_unknown_story(description, level, here))
+    return out
+
+
+def _unknown_story(description: dict, level, spaces: list) -> dict:
+    from model_measurement.interior import enclosed
+    from rule_format.parts import measure_kinds
+    name = enclosed.level_name(description, level)
+    why = Stop("unknown_spaces_story", n=len(spaces), name=name, sizes=enclosed.sizes(spaces)).reason
+    return {"id": enclosed.part_id(level), "name": f"{len(spaces)} enclosed areas with no Room on {name}",
+            "measures": {}, "not_measured": {m: why for m in measure_kinds("sleeping_room")},
+            "more": {"enclosed_areas": [s["id"] for s in spaces], "enclosed_area_names": [name_of(s) for s in spaces]},
+            "maybe": why}
+
+
 def _unknown(space: dict) -> dict:
     """An enclosed space whose use isn't known, as a sleeping room that may not be one (`maybe`, rule_format.parts:
     every row about it needs review, never a pass or a fail): nothing of it is measured."""
     from rule_format.parts import measure_kinds
     why = Stop("unknown_space").reason
     return {"id": space["id"], "name": name_of(space), "measures": {},
-            "not_measured": {m: why for m in measure_kinds("sleeping_room")}, "more": {}, "maybe": why}
+            "not_measured": {m: why for m in measure_kinds("sleeping_room")}, "more": {"enclosed_areas": [space["id"]]},
+            "maybe": why}
 
 
 def _part(item: dict, measured, within=None) -> dict:
@@ -376,7 +406,7 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
     if rooms is not None and spaces is not None:
         parts["sleeping_room"] = [_off_plan(r) if off_plan(r) else _part(r, measure_room(r, reader)) for r in rooms
                                   if (r.get("sleeping") is not False if off_plan(r) else r["sleeping"])] \
-            + [_unknown(s) for s in spaces] + _unread_stories(description)
+            + _unknowns(description, spaces) + _unread_stories(description)
     every_room = description.get("rooms") if isinstance(description.get("rooms"), list) else None
 
     def same_id(room_id):
@@ -400,6 +430,10 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
         same = same_id(room_id)
         return not (rooms is not None and len(same) == 1 and same[0].get("sleeping") is False)
 
+    # an opening in an enclosed area that is one of a story's together sits in that story's one part (enclosed.py)
+    from model_measurement.interior import enclosed
+    together = {s["id"]: enclosed.part_id(lv) for lv, here in enclosed.by_level(spaces or [], description).items()
+                if len(here) >= enclosed.TOGETHER for s in here}
     openings = _given(description, "emergency_escape_opening", problems)
     if openings is not None:
         parts["emergency_escape_opening"] = []
@@ -411,7 +445,8 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
                                            "name": name_of(o), "why": "in a room that isn't a sleeping room"})
                 continue
             measured = measure_opening(o, reader, floor_of)
-            part = _part(o, measured, o.get("room"))
+            part = _part(o, measured, together.get(o.get("room"), o.get("room")) if isinstance(o.get("room"), str)
+                         else o.get("room"))
             if measured[3]:                                   # measures standing on Gordium's reading, to confirm
                 part["confirm"] = {m: words for m, words in measured[3].items() if m in part["measures"]}
             parts["emergency_escape_opening"].append(part)

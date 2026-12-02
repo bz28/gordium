@@ -116,7 +116,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
            "parts": {k: None for k in KINDS}, "problems": []}
     whole = description                 # the stairs and levels are read from it whole (a deck's stair is a stair)
     description, beyond = outdoor.indoors(whole)        # a porch, balcony, deck or terrace room: the outside
-    floor = read(description)
+    from model_measurement.interior import enclosed
+    floor = read(description, apart=enclosed.alone(whole))   # read on the whole: a porch's id too (review round 4)
     spared = stated_roomless(whole)       # a level stated to hold no room: as stated (a deck alone spares none: a
     for lv, story in floor.stories.items():  # balcony's level may be an upper floor drawn only outside, review round 4)
         if lv in spared:
@@ -150,6 +151,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                                 floor.stops)
     items = {r["id"]: r for r in _listed(description, "rooms") if isinstance(r, dict) and isinstance(r.get("id"), str)}
     unknown = [u for u in _listed(description, "unknown_spaces") if isinstance(u, dict)]
+    from model_measurement.interior import enclosed
+    apart = enclosed.alone(whole)                      # the areas never said together (review rounds 2 to 4)
     parts = {k: [] for k in KINDS}
     toward, via = {}, set()                         # door id -> the side egress travel goes into, or why not known;
                                                     # the doors whose side is read from a door to outside
@@ -169,7 +172,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
-                              _links_listed(description), discharging, Reader(description["units"]))
+                              _links_listed(description), discharging, Reader(description["units"]), apart)
         toward.update(_egress_sides(story, access, getattr(discharging, "derived_doors", frozenset()), via,
                                     _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
@@ -381,7 +384,8 @@ def _readings(part, name, readings, words) -> None:
     part["not_measured"][name] = Stop("readings", question=question, words=words).reason
 
 
-def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=(), discharging=None, reader=None):
+def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=(), discharging=None, reader=None,
+                 apart=frozenset()):
     """The story's parts; returns its rooms' exit access ({room id: {door id: ...}} or a Stop), None where its routes
     aren't measured."""
     sp = _part(story.level, story.name)
@@ -449,8 +453,26 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             cp = _part(f"{rid} (as a corridor)", name, story.level)
             cp["maybe"] = Stop("area_no_use", name=name).reason
             parts["corridor"].append(cp)
-    for u in unknown:
+    from model_measurement.interior import enclosed
+    # an id a room or another area shares anywhere in the building (enclosed.alone, as the floor's stops and the house
+    # measuring read it: review round 3), or none: on its own, so its duplicate id still holds its rows at review
+    alone = lambda u: not isinstance(u.get("id"), str) or u["id"] in apart or u["id"] in items
+    on_own = [u for u in unknown if alone(u)]
+    unknown = [u for u in unknown if not alone(u)]
+    for u in on_own:
         _maybe_parts(u, story.level, parts)
+    if len(unknown) >= enclosed.TOGETHER:                # one part for the story's areas (the enclosed-areas PR)
+        for kind, suffix in (("space", ""), ("corridor", AS_CORRIDOR)):
+            p = _part(enclosed.part_id(story.level) + suffix, f"{len(unknown)} enclosed areas with no Room on {story.name}",
+                      story.level)
+            p["maybe"] = Stop("maybe_kind_story", n=len(unknown), name=story.name, sizes=enclosed.sizes(unknown),
+                              kind=kind).reason
+            p["more"]["enclosed_areas"] = [u.get("id") for u in unknown]
+            p["more"]["enclosed_area_names"] = [name_of(u) for u in unknown]   # each with its place, for the pane
+            parts[kind].append(p)
+    else:
+        for u in unknown:
+            _maybe_parts(u, story.level, parts)
     if routes is not None and _distinct_exits(story.level, routes.exits, discharging) < len(routes.exits):
         why = Stop("exits_merge_below").reason           # round 4 (a skeptic): the common path's pairs of exits read
         for part in [sp] + (parts.get("space") or [])[first_space:]:   # merged stairs as two (14.7 ft where, one
@@ -750,6 +772,7 @@ def _maybe_parts(u, level, parts) -> None:
     for kind, suffix in (("space", ""), ("corridor", " (as a corridor)")):
         p = _part(f"{u.get('id')}{suffix}", name, level)
         p["maybe"] = Stop("maybe_kind", name=name, kind=kind).reason
+        p["more"]["enclosed_areas"] = [u.get("id")]      # (one card for every such area: design_checker.panel_data)
         parts[kind].append(p)
 
 
