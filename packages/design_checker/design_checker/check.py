@@ -110,7 +110,7 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
         # a failing comparison never reads on its passing side; the table's rounded text is never trusted for that
         got, said = figures.failing(proposed, need, sign) if fails else figures.apart(proposed, need)
         how = figures.nonzero(abs(proposed - need))
-        if fails and got != said:
+        if fails and got != said and type(proposed) is not bool:
             # how far, as the two figures written read it: both rounded the cautious way, so never less than it is
             # ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "0.01 ft short")
             places = max(len(t.split(".")[1]) if "." in t else 0 for t in (got, said))

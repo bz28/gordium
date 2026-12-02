@@ -2213,11 +2213,11 @@
   },
   "stress/design_138": {
    "parts": {
-    "check": "04e42a1a4a0507119b495baac6a7a488be3c16e9214a475f0769cc7428111bf4",
+    "check": "71524562289606ec33eeaf30df538656479c564ba970ca4436090f01f14726d2",
     "edits": "b20638805880ed365018708ec37502fd12121faa360e8fd418b630100f9d0845",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "e0eb7223e4ffb47cdf444ba63660ecda145564a80433fcbd89ca20364f3b58f6"
+   "sha256": "1dd01dde1b211c7ab6fe04be1150bd3edda6f26ff56b4b9ebcff5a2411418b9c"
   },
   "stress/design_139": {
    "parts": {
