@@ -520,4 +520,39 @@ def test_an_amount_at_the_checkers_limit_says_so_and_the_line_uses_the_real_limi
     measured = {"rear_yard": {"value": 14.9999998}, "lot_depth": {"value": 100.000006}}
     row = {"Table limit": "≥ 15", "Proposed": 14.9999998, "Units": "ft", "Requirement": "Rear yard"}
     said = check._amount(row, rule, measured)
-    assert said.startswith("Rear yard 15 ft, needs ≥ 15.000001 ft"), said            # the real limit, read apart
+    # the real limit, read apart; the figure toward the fail side, so the shortfall reads at least as large as it is
+    assert said == "Rear yard 14.999999 ft, needs ≥ 15.000001 ft (0.000002 ft short)", said
+
+
+def test_a_shortfall_reads_the_difference_of_its_two_figures_in_every_golden():
+    """Cold review: "Front yard 15 ft, needs ≥ 25 ft (1 ft short)" (10 ft): every "(N short/over)" in the stored goldens
+    is the difference of the two figures written beside it."""
+    import re
+    from design_checker import goldens
+    _, answers = goldens.stored()
+    line = re.compile(r"(-?[\d,]+\.?\d*) ([a-z ]+?), needs [≥≤<>] (-?[\d,]+\.?\d*) [a-z ]+? \((-?[\d,]+\.?\d*) [a-z ]+? (?:short|over)\)")
+    seen = 0
+
+    def walk(x):
+        if isinstance(x, dict):
+            for v in x.values():
+                yield from walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                yield from walk(v)
+        elif isinstance(x, str):
+            yield x
+    for answer in answers.values():
+        for text in walk(answer):
+            for got, _, need, far in line.findall(text):
+                f = lambda t: float(t.replace(",", ""))
+                seen += 1
+                assert abs(abs(f(got) - f(need)) - f(far)) < 1e-9, text
+    assert seen > 50
+
+
+def test_a_whole_number_shortfall_reads_whole():
+    from design_checker import check
+    row = {"Table limit": "≥ 25", "Proposed": 15, "Units": "ft", "Requirement": "Front yard"}
+    said = check._amount(row, {"id": "x", "check": "front_yard >= 25"}, {"front_yard": {"value": 15}})
+    assert said == "Front yard 15 ft, needs ≥ 25 ft (10 ft short)", said
