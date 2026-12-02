@@ -34,6 +34,18 @@ public sealed class LeftOutPointsTests(RealWorker worker) : IClassFixture<RealWo
             }
     }
 
+    /// <summary>Round 2: the reach the trim keeps points within is host_core's own: were ON_LOT_REACH raised past
+    /// the margin, an object the worker outlines would be sent without points (refused, so every check would fail).</summary>
+    [Fact]
+    public void The_reach_is_host_cores_own()
+    {
+        var source = File.ReadAllText(Path.Combine(Env.Repo, "packages", "design_checker", "design_checker", "host_core", "left_out.py"));
+        var m = System.Text.RegularExpressions.Regex.Match(source, @"^ON_LOT_REACH = ([0-9.]+)", System.Text.RegularExpressions.RegexOptions.Multiline);
+        Assert.True(m.Success, "ON_LOT_REACH not found in left_out.py");
+        Assert.Equal(WorkerLeftOut.OnLotReach, double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.True(WorkerLeftOut.PointsMargin > 0);
+    }
+
     private static JsonObject O(string id, double[]? box, bool points = true)
     {
         var o = new JsonObject { ["id"] = id, ["box"] = box is null ? null : new JsonArray(box.Select(v => (JsonNode)v).ToArray()) };

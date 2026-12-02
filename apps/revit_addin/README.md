@@ -712,7 +712,11 @@ seconds include its own links; its elements are its own). The names:
   drawn in one view only, an annotation, or a category never looked at (rooms, levels, grids, lines...), unless it
   is a sub-component, which is read as part of its host. How we know it reads the same: `GeometryNeededTests`
   (every conformance scene, and a scene with each such element holding geometry, in linked models too, gives the
-  same description and asks the worker the same, character for character).
+  same description and asks the worker the same, character for character). The left-out question sends an object's
+  plan points only where the worker reads them (`WorkerLeftOut.PointsWhereRead`: a lot sent, and the object's box
+  within `ON_LOT_REACH` and a foot of the lot's; none with no lot): on the permit models the question took 8 to 15 s,
+  nearly all of it sending points never read. How we know the answers are the same: `LeftOutPointsTests` (every
+  conformance scene through the real worker, points trimmed and not; the two reaches pinned equal).
 - **The inside read** (`RevitInterior`): `inside.marks_model`, `inside.internal_to_shared`, `inside.read`, and in it
   `inside.rooms`, `inside.openings`, `inside.stairs`, `inside.railings`, `inside.enclosed_areas`, `inside.links`,
   `inside.ramps`, `inside.separation_lines`, `inside.gross_areas`. Per room: `inside.room.boundary`
