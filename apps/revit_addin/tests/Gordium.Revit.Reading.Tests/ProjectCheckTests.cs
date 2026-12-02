@@ -97,6 +97,25 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
             Assert.Contains(name, timed);
     }
 
+    /// <summary>GOD-6 PR 2: the pane's check makes the request on a pool thread from what the read copied; made there it
+    /// is byte-for-byte the request made on the read's own thread (as the check by file still makes it), for the
+    /// recorded houses the project checks read.</summary>
+    [Theory]
+    [InlineData("1_ranch_compliant")]
+    [InlineData("5_basement_window_well")]
+    public async Task The_request_made_off_the_reads_thread_is_byte_for_byte_the_one_made_on_it(string name)
+    {
+        var (house, outside) = Project(name);
+        var client = await worker.RunningAsync();
+        static string Sent(ProjectPrepared p) => new JsonObject
+        {
+            ["site"] = p.Request!.Site.DeepClone(), ["facts"] = p.Request.Facts.DeepClone(), ["interior"] = p.Request.Interior.DeepClone(),
+        }.ToJsonString();
+        var here = Sent(await ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client)));
+        var off = await Task.Run(async () => Sent(await ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client))));
+        Assert.Equal(here, off);
+    }
+
     /// <summary>UI design change 20, through the real worker: the house's own facts left blank keep their rules at needs
     /// review (never read as No or 0); set on Project Information, the same rules are decided from them.</summary>
     [Fact]

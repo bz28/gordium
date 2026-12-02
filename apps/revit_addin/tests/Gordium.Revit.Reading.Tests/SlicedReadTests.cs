@@ -127,6 +127,41 @@ public sealed class SlicedReadTests
         Assert.Equal(2, fake.Begun);
     }
 
+    /// <summary>Review round 1: a change made without an edit and undone between two slices (the design option
+    /// switched and switched back) is seen at the next slice, not only at the read's end.</summary>
+    [Fact]
+    public void A_change_made_without_an_edit_and_undone_between_slices_begins_the_read_again()
+    {
+        var fake = new Fake(6);
+        using var sliced = fake.Sliced();
+        Assert.Equal(SliceEnd.More, sliced.Step());
+        fake.Settled = "option B";
+        Assert.Equal(SliceEnd.Restarted, sliced.Step());              // seen at once, before any more is read
+        Assert.Equal(1, fake.LetGo);
+        fake.Settled = "option A";                                    // switched back: read again, wholly in option A
+        Assert.Equal(SliceEnd.Done, RunToEnd(sliced)[^1]);
+        Assert.Equal(2, fake.Begun);
+    }
+
+    /// <summary>A read run whole (after two restarts) ends even when something is counted during it: nothing can come
+    /// between its pieces, so what is counted is the read's own (Revit reporting its rolled-back changes late).</summary>
+    [Fact]
+    public void A_read_run_whole_ends_even_when_a_change_is_counted_during_it()
+    {
+        var fake = new Fake(4);
+        using var sliced = fake.Sliced(seconds: 0.05);
+        for (var restart = 0; restart < SlicedRead.WholeAfter; restart++)
+        {
+            Assert.Equal(SliceEnd.More, sliced.Step());
+            fake.Edits++;
+            Assert.Equal(SliceEnd.Restarted, sliced.Step());
+        }
+        Assert.True(sliced.Whole);
+        fake.During = _ => { fake.Edits++; fake.Settled = "counted during the whole read"; };
+        Assert.Equal(SliceEnd.Done, sliced.Step());
+        Assert.Equal(SlicedRead.WholeAfter, sliced.Restarts);
+    }
+
     [Fact]
     public void After_two_restarts_the_read_runs_whole_in_one_slice_so_a_check_always_ends()
     {
