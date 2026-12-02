@@ -99,3 +99,35 @@ def test_a_reading_said_on_a_door_or_a_count_asks_for_the_rooms_use_mark(laws):
         assert c["kind"] == panel_data.MARK and c.get("field") == panel_data.USE_FIELD, c
         assert c["elements"] and all(not e.startswith("L1C (") for e in c["elements"]), c
     assert ui_data.FIELD_HEADLINES[panel_data.USE_FIELD].startswith("Confirm each room's use")
+
+
+EUROPA_ROUND_3 = REPO / "test_data/permit_models/365_connecticut/revit_request_round_3.json"
+
+
+def test_europas_round_3_reads_its_14_rooms_uses_and_sends_them_to_confirm():
+    """Europa's walkthrough, round 3, as Revit sent it (a golden: goldens.REVIT_REQUESTS): 14 rooms marked Gordium:
+    Function and not Gordium: Use. Each one's use is read and sent for the pane's confirm (the kitchen as Kitchen, the
+    7 storage and mechanical rooms as Accessory storage, the 6 dining, bar, office and showroom rooms as Other), and
+    "has no use given" is left only on the 4 rooms that state neither (the Stairway and the 3 unexcavated spaces, the
+    walkthrough's own count). Every row reading a figure from those readings asks for Gordium: Use; none passes on them."""
+    from design_checker.__main__ import answer
+    request = json.loads(EUROPA_ROUND_3.read_text(encoding="utf-8"))
+    rooms = request["interior"]["rooms"]
+    read = [r for r in rooms if r.get("function") and r.get("use") is None]
+    assert len(read) == 14
+    got = answer(request)
+    assert got["ok"], got.get("error")
+    view = got["result"]["view"]
+    sent = view["room_use_readings"]
+    assert [e["id"] for e in sent] == [r["id"] for r in read]
+    assert sorted(e["use"] for e in sent) == ["Accessory storage"] * 7 + ["Kitchen"] + ["Other"] * 6
+    text = json.dumps(view, ensure_ascii=False)
+    unsaid = {r["name"] for r in rooms if r.get("function") is None and r.get("use") is None}
+    assert unsaid == {"Stairway (37)", "Unexcavated (24)", "Unexcavated (25)", "Unexcavated (27)"}
+    import re
+    named = set(re.findall(r"the room ((?:Stairway|Unexcavated|[A-Z][\w ]*) \(\d+\))(?:, which)? has no use given", text))
+    assert named == unsaid, named
+    for r in read:
+        assert f"the room {r['name']} has no use given" not in text and f"{r['name']}, which has no use given" not in text
+    asks = [a for i in view["items"] for a in (i.get("asks") or []) if a.get("field") == panel_data.USE_FIELD]
+    assert asks and {e for a in asks for e in a["elements"]} <= {r["id"] for r in read}

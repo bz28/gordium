@@ -51,7 +51,7 @@ from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM,
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
-from model_measurement.routes import outdoor, stair_rooms, work_area
+from model_measurement.routes import outdoor, room_use, stair_rooms, work_area
 from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
@@ -344,7 +344,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                                                                                 "has_none")},
             "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {}),
             # the Building Code's facts a Setup answer can still settle a row with (words only: what the form asks)
-            "setup_facts": None if settle is None else sorted(settle)}
+            "setup_facts": None if settle is None else sorted(settle),
+            # the rooms whose use the routes read from their function (model_measurement/routes/room_use.py), for the
+            # pane's one confirm (Revit: Gordium: Use written as shown); only where the routes measured them
+            "room_use_readings": room_use.listed(outdoor.indoors(interior)[0]) if any(
+                k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else []}
 
 
 def which_code(got: dict) -> dict | None:
@@ -1157,6 +1161,8 @@ def add_to_view(view: dict, got: dict, place_name: str) -> None:
     view["waiting_only"] = (view["state"] == present.REVIEW and present.state(zoning) == present.COMPLIES
                             and WAITING in sections and all(s in (WAITING, present.COMPLIES) for s in sections))
     view["groups"] = present.grouped(view["items"])
+    if got.get("room_use_readings"):              # the uses read from rooms' functions, each as the pane confirms it
+        view["room_use_readings"] = got["room_use_readings"]
     view["sections"] = [{"key": "zoning", "title": f"Zoning ({place_name})", "state": present.state(zoning),
                          "summary": present._summary(zoning)}] + [
         {k: s[k] for k in ("key", "title", "state", "summary")} for s in got["sections"]]

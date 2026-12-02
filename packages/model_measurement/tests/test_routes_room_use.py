@@ -210,3 +210,33 @@ def test_a_stated_use_its_function_disagrees_with_is_a_persons_check():
                           ("kitchen", "commercial_kitchen"), ("corridor", "business"), ("other", "warehouse"),
                           ("kitchen", None), (None, "business")):
         assert problems(use, function) == [], (use, function)
+
+
+def test_the_list_a_host_confirms_is_exactly_the_rooms_read_and_confirming_it_leaves_none():
+    """The coordinator's item 5: what the pane's "Confirm the readings" shows and writes (room_use.listed) is exactly
+    the rooms whose use is read, over every Function x Pass through x stated Use: never a room with a stated use, Pass
+    through Yes or a function no use is read from. Each entry's use word is Gordium: Use's own (Revit writes it as
+    shown), naming the use read; written into the rooms as stated uses, nothing is left to confirm and nothing else
+    changes."""
+    words = {w: u for u, w in room_use.USE_WORDS.items()}
+    rooms = []
+    for n, (function, through, use) in enumerate(itertools.product(FUNCTIONS + [None], (None, True, False),
+                                                                  (None, "other", "kitchen"))):
+        r = room(f"r{n}", rect(0, 0, 1, 1), use=use, pass_through=through, name=f"Room {n}")
+        if function is not None:
+            r["function"] = function
+        rooms.append(r)
+    got = room_use.listed({"rooms": rooms})
+    assert [e["id"] for e in got] == [r["id"] for r in rooms if room_use.read_use(r)]
+    assert got and all(set(e) == {"id", "name", "use", "function"} for e in got)
+    by_id = {r["id"]: r for r in rooms}
+    for e in got:
+        r = by_id[e["id"]]
+        assert r.get("use") is None and r.get("pass_through") is not True and r["function"] in room_use.READ_AS
+        assert words[e["use"]] == room_use.read_use(r) and e["function"] == room_use.FUNCTION_WORDS[r["function"]]
+        assert e["name"] == r["name"]
+    confirmed = [dict(r, use=words[e["use"]]) if (e := next((x for x in got if x["id"] == r["id"]), None)) else r
+                 for r in rooms]
+    assert room_use.listed({"rooms": confirmed}) == []
+    assert [r for r, c in zip(rooms, confirmed) if r != c] == [by_id[e["id"]] for e in got]
+    assert room_use.listed({"rooms": "not a list"}) == [] and room_use.listed(None) == []

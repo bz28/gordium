@@ -75,6 +75,16 @@ order and the three phase presets (schematic design, design development, constru
 one), from `check_sets.yaml`. "All" is every set and isn't listed. An answer without it (an older worker) is shown
 unfiltered, with no picker.
 
+## On the view: `room_use_readings`
+
+`result.view.room_use_readings`: `[{id, name, use, function}]`, the rooms whose use the checker read from their
+Gordium: Function where Gordium: Use isn't marked (`model_measurement/routes/room_use.py`, `listed`), only where the
+Building Code's routes measured them; left out when there are none. `use` is Gordium: Use's own word ("Kitchen",
+"Accessory storage", "Day care", "Other"), `function` Gordium: Function's. The pane's Gordium: Use card (an ask whose
+`field` is `rooms[].use`) offers "Confirm the readings": the list shown, each room ticked, and the ticked ones written
+into Gordium: Use as stated marks in one transaction, then checked again (`UseReadings.cs`). Only the rooms listed are
+ever written; until then no row passes on a reading.
+
 ## On the view: `contents` (C7)
 
 `result.view.contents`: one entry per document of the laws in the answer (the zoning chapter first, then each inherited law's book):

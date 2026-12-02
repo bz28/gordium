@@ -128,3 +128,23 @@ def differ(item, name=None) -> str | None:
     from model_measurement.routes.stops import Stop
     return Stop("use_function_differ", name=name or name_of(item), use=USE_WORDS[use],
                 function=FUNCTION_WORDS[fn], read=USE_WORDS[own]).reason
+
+
+def listed(description) -> list:
+    """Every room of the description whose use Gordium reads from its function, each as a host's one confirm shows it
+    and writes it (Revit: "Confirm the readings" on the Gordium: Use card, writing each use word into the room's
+    Gordium: Use as if the architect had set it): {"id", "name", "use" (Gordium: Use's word), "function" (Gordium:
+    Function's)}, in the description's order, each room once. A room left out of it (a use stated, Pass through Yes, a
+    function no use is read from, a room with no text id) is never confirmed: nothing else is written."""
+    from model_measurement.interior.read import name_of
+    rooms = description.get("rooms") if isinstance(description, dict) else None
+    out, seen = [], set()
+    for r in rooms if isinstance(rooms, list) else []:
+        use = read_use(r)
+        rid = r.get("id") if isinstance(r, dict) else None
+        if use is None or not isinstance(rid, str) or not rid.strip() or rid in seen:
+            continue
+        seen.add(rid)
+        out.append({"id": rid, "name": name_of(r), "use": USE_WORDS[use],
+                    "function": FUNCTION_WORDS[function_of(r)]})
+    return out
