@@ -40,11 +40,16 @@ def number(x: float, unit: str, toward: str | None = None, grid: int = 0) -> str
     if grid < 0:
         return figures.number(float(x), figures.MOST) + (" ft" if unit == "ft" else " sf" if unit == "sf" else "")
     if unit == "ft":
-        return feet_inches(x, toward, 8 * 2 ** grid)
+        if grid == 0:
+            return feet_inches(x, toward)
+        parts = 8 * 2 ** grid                        # on the grid _plan chose, rounded as it rounded (_rounded)
+        return feet_inches(_rounded(x, 1 / 12 / parts, toward), None, parts)
     if unit == "sf":
         k = 10 ** grid
-        n = math.floor(x * k + 1e-9) if toward == "down" else math.ceil(x * k - 1e-9) if toward == "up" else round(x * k)
-        return f"{n / k:,.{grid}f} sf" if grid else f"{n:,} sf"
+        if grid == 0:
+            n = math.floor(x + 1e-9) if toward == "down" else math.ceil(x - 1e-9) if toward == "up" else round(x)
+            return f"{n:,} sf"
+        return f"{round(_rounded(x, 1 / k, toward) * k) / k:,.{grid}f} sf"
     if float(x).is_integer():
         return f"{int(x):,}"
     return f"{x:,.2f}".rstrip("0").rstrip(".")
@@ -87,9 +92,11 @@ GRIDS = 4                           # 1/8 in to 1/64 in; whole sq ft to a thousa
 
 
 def _rounded(x: float, step: float, toward: str) -> float:
-    """x on a grid of `step`, rounded as number() rounds it."""
-    q = x / step
-    return (math.floor(q + 1e-9) if toward == "down" else math.ceil(q - 1e-9) if toward == "up" else round(q)) * step
+    """x on a grid of `step`, rounded as number() rounds it (x times the grid's count per unit, a billionth either
+    way: skeptic round 2, dividing by the step parted the two by a float's last digit)."""
+    k = round(1 / step)
+    n = math.floor(x * k + 1e-9) if toward == "down" else math.ceil(x * k - 1e-9) if toward == "up" else round(x * k)
+    return n / k
 
 
 def _plan(limit_text, value, unit: str) -> dict:
@@ -125,7 +132,7 @@ def _plan(limit_text, value, unit: str) -> dict:
                 if misses:                           # equal to this limit, missing another: the exact decimals, where
                     grid = -1                        # both read true (never the limit's rounding: skeptic round 2)
                 else:
-                    as_limit = _direction(op, False)  # equal: as the limit is rounded
+                    as_limit = (limit_number, _direction(op, False))   # equal: written as the limit is
             elif grid >= 0:
                 grid = max(grid, steps.index(got[2]))
         plan[name] = (grid, as_limit)
@@ -160,7 +167,7 @@ def proposed(value, unit: str, limit_text, use_names=None):
     if type(value) in (int, float) and unit in ("ft", "sf"):
         op = lim[:1]
         grid, as_limit = plan.get("", (0, None))
-        return number(value, unit, as_limit or _direction(op, True), grid)
+        return number(as_limit[0], unit, as_limit[1], grid) if as_limit else number(value, unit, _direction(op, True), grid)
     if not isinstance(value, str):
         return value
 
@@ -169,8 +176,8 @@ def proposed(value, unit: str, limit_text, use_names=None):
         found = re.search(re.escape(name) + r" ([≥≤<>])", lim)
         toward = _direction(found.group(1), True) if found else ("up" if name in MAXIMA else "down")
         grid, as_limit = plan.get(name, (0, None))
-        return f"{name} = {number(_value(raw), _unit(name), as_limit or toward, grid)}" if _unit(name) in ("ft", "sf") \
-            else m.group(0)
+        shown = number(as_limit[0], _unit(name), as_limit[1], grid) if as_limit else number(_value(raw), _unit(name), toward, grid)
+        return f"{name} = {shown}" if _unit(name) in ("ft", "sf") else m.group(0)
     return names(re.sub(_GIVEN, each, value), use_names)
 
 

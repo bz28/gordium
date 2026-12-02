@@ -178,6 +178,14 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
             holds = None
         if holds is False:
             return figures.failing(have, v, SYMBOL[type(op)])
+        # a pass: the limit to within the checker's equality (the workbook rounds it again the cautious way: from a
+        # limit already rounded to the nearest it could come out kinder, skeptics 2026-12-02), the value beside it
+        # with as many decimals, so the two keep their order
+        if figures.equal(have, v) and isinstance(op, (ast.GtE, ast.LtE)):
+            said = figures.exact(v)
+            return said, said
+        if isinstance(op, (ast.GtE, ast.LtE, ast.Gt, ast.Lt)):
+            return figures.meeting_decimals(have, v, SYMBOL[type(op)])     # both cautious: never kinder
         return figures.apart(have, v)
     def proposed(m):
         v = values.get(m)
@@ -232,7 +240,7 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
                 shown = figures.exact(v)             # both columns one number (skeptics: the workbook parted them)
                 q = float(shown.replace(",", ""))
                 return f"{SYMBOL[type(op)]} {shown}", p if q == p else q, _unit(m)
-            return f"{SYMBOL[type(op)]} {figures.apart(p, v)[1]}", p, _unit(m)
+            return f"{SYMBOL[type(op)]} {figures.exact(v)}", p, _unit(m)
     limit = " or ".join("; ".join(show(m, op, e, named or m != main) for m, op, e in alt) for alt in alternatives)
     shown_subjects = [m for m in subjects if m == main or named]
     prop = proposed(main) if not named else "; ".join(f"{m} = {proposed(m)}" for m in shown_subjects)

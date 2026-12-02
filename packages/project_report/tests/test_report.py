@@ -410,7 +410,7 @@ def test_a_value_set_against_two_limits_is_written_apart_from_both():
     limit, proposed, _ = report.limit_and_proposed("front_yard >= 5.0050003 and front_yard >= 5.006",
                                                    {"front_yard": 5.0049998}, MEASURE_KINDS, {})
     # equal to the first (to the checker: it meets it) reads equal; the second, which it fails, reads apart and under
-    assert (limit, proposed) == ("≥ 5; ≥ 5.01", "5"), (limit, proposed)
+    assert (limit, proposed) == ("≥ 5.005; ≥ 5.01", "5.005"), (limit, proposed)
 
 
 def test_a_strict_limit_equal_to_the_value_reads_equal_beside_it():

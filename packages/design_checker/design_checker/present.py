@@ -931,10 +931,14 @@ def _display(proposed, required, margin, unit, sign, holds=None):
         return "—", _pct(required, _toward(sign, False), 1), "", None
     if unit == "%":
         margin = formula.margin(proposed, required, sign not in ("≤", "<"))
+        if holds is True and margin < 0:
+            margin = 0.0                             # a pass is never short (the float limit can part from the exact)
         places = 2 if abs(margin) < 0.5 else 1
         cells = _meeting_cells(proposed, required, unit, sign, places) if holds is True else None
         return (*(cells or (_pct(proposed, _toward(sign, True), places), _pct(required, _toward(sign, False), places))),
                 margin_text(margin, "%"), margin)
+    if holds is True and margin is not None and margin < 0:
+        margin = 0.0                                 # a pass is never short or over (skeptic: "over by" on a pass)
     cells = _meeting_cells(proposed, required, unit, sign) if holds is True else None
     return (*(cells or (value_text(proposed, unit, sign, True), value_text(required, unit, sign, False))),
             margin_text(margin, unit) if margin is not None else "", margin)
@@ -1022,7 +1026,10 @@ def _margin_of(node, trial: dict, measured: dict):
     proposed, required, margin, unit, sign = _numbers(node, trial, measured, "")
     if unit == "%" and isinstance(proposed, (int, float)) and isinstance(required, (int, float)):
         margin = formula.margin(proposed, required, sign not in ("≤", "<"))
-    if margin == 0.0 and unit in LEAST and sign in ("≤", "≥") and _evaluate(ast.unparse(node), trial) is False:
+    verdict = _evaluate(ast.unparse(node), trial)
+    if isinstance(margin, (int, float)) and margin < 0 and verdict is True:
+        margin = 0.0                                 # a pass is never short or over, whatever the float limit says
+    if margin == 0.0 and unit in LEAST and sign in ("≤", "≥") and verdict is False:
         # the checker's own verdict says it fails (compared exactly; the margin is worked out from a float limit, or
         # in %, which can count them equal): never "at limit" (skeptic rounds 3, 4)
         margin = -LEAST[unit]
