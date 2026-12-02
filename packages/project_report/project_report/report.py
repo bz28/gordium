@@ -241,7 +241,9 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
             # equal to the checker (a strict limit failed by equality, or a pass at its limit): written as the value
             # is, so the two read equal; else the limit's own text (never the value's: skeptic round 3, "≤ 34.99" for
             # a limit of 35)
-            shown = proposed(measure) if p[0] == p[1] and same(measure, expr) else p[1]
+            shown = p[1]        # the pair's own limit text, which the value's text was chosen to read right beside
+            #                     (proposed's keeps); never the value's text, which could sit past the checker's
+            #                     equality from the limit (skeptic A round 7: "< 37.073" for 37.0725)
         else:
             shown = _number(v)
         return f"{measure} {SYMBOL[type(op)]} {shown}" if named else f"{SYMBOL[type(op)]} {shown}"
