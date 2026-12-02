@@ -258,10 +258,11 @@ def test_the_code_choice_quotes_the_architects_value_as_typed_and_says_blank_yes
 # goldens whose engineer's words are known, pinned exactly instead of scanned to none (where, kind, word: how many,
 # every word counted: every_word): a new one fails, and so does one fixed, until this is updated. Europa's two Revit
 # requests, a real commercial permit model, became goldens to pin one answer on every computer (PR #404's bug) and
-# show words the Ithaca goldens never reach: a "Not applicable" row's reason, detail and group title giving its
-# rule's formula ("occupancy_group in [...] and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2 ...", False), the
-# standpipe ask's headline saying None, and Equation 7-1 ("Ae = A") in a flag's words. To be made plain in their
-# own PR.
+# show what the Ithaca goldens never reach. Engineer's words, to be made plain in their own PR: a "Not applicable"
+# row's reason, detail and group title giving its rule's formula ("occupancy_group in [...] and
+# (sprinklered_903_3_1_1 or sprinklered_903_3_1_2 ...", False). The scan's false alarms, to be taught to it, never
+# reworded: the standpipe ask's "None", the dropdown's own choice word (Marks.cs), and Equation 7-1 ("Ae = A"), the
+# law's own formula in a flag's words.
 KNOWN_WORDS = {
     'permit_models/365_connecticut/after_setup': {
         "view.groups.causes.words: name = value 'Ae = A'": 1,

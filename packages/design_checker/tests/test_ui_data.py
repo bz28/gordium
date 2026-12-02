@@ -702,12 +702,16 @@ def _known_fields() -> set:
             if "obj" not in cs.parts:
                 found |= set(re.findall(r'"((?:building|facts)\.[a-z0-9_]+|[a-z]+\[\]\.[a-z0-9_]+)"',
                                         cs.read_text(encoding="utf-8")))
-                # a whole list or a field a mark feeds, the first word of a part of its Feeds as CauseCards.Fields
-                # reads it ("stairs (sent only when Yes)": stairs, Gordium: These are all the stairs; "facts.use (on
-                # Project Information)": facts.use, Gordium: Use, which a dotted name missed before)
+                # a whole list a mark feeds, the first word of a part of its Feeds as CauseCards.Fields reads it
+                # ("stairs (sent only when Yes)": stairs, Gordium: These are all the stairs)
                 for feeds in re.findall(r'MarkBinding\.\w+,\s*\[[^\]]*\],\s*"([^"]+)"', cs.read_text(encoding="utf-8")):
-                    found |= {w for w in (p.split(" ")[0] for p in feeds.split(", "))
-                              if re.fullmatch(r"[a-z_]+|(?:building|facts)\.[a-z0-9_]+|[a-z]+\[\]\.[a-z0-9_]+", w)}
+                    found |= {w for w in (p.split(" ")[0] for p in feeds.split(", ")) if re.fullmatch(r"[a-z_]+", w)}
+                    # a fact, as the questions card finds its mark (ProjectQuestions.FieldFor): the whole Feeds, or its
+                    # first word with a space after it ("facts.use (on Project Information), ...": facts.use, Gordium:
+                    # Use, which a dotted name missed before)
+                    first = feeds if " " not in feeds else feeds.split(" ")[0]
+                    if re.fullmatch(r"(?:building|facts)\.[a-z0-9_]+", first):
+                        found.add(first)
         found |= {f"facts.{k}" for k in STATED_FACTS} | {f"building.{k}" for k in code_scope.FACTS}
         found |= {f"facts.{f}" for facts in ui_data.SITE_STOPS.values() for f in facts}
         _FIELDS.append(found)
