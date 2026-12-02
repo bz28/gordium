@@ -152,11 +152,15 @@ def _plan(limit_text, value, unit: str) -> dict:
                 else:
                     as_limit = (limit_number, _direction(op, False))   # equal: written as the limit is
                 continue
-            got = figures.meeting(v, limit_number, op, steps, _rounded)
-            if got is None:
+            # the coarsest grid where, each rounded the cautious way, they read as met (never figures.meeting's
+            # tolerance shortcut: two texts the report wrote apart are apart, skeptic round 5)
+            found = next((k for k, step in enumerate(steps) if figures.meets(
+                _rounded(v, step, figures.TOWARD_FAILING[op]), _rounded(limit_number, step, figures.TOWARD_STRICT[op]),
+                op)), None)
+            if found is None:
                 grid = -1                            # no grid reads it as met: the exact decimals
             elif grid >= 0:
-                grid = max(grid, steps.index(got[2]))
+                grid = max(grid, found)
         plan[name] = (grid, as_limit)
     return plan
 
@@ -170,12 +174,12 @@ def limit(text, unit: str, use_names=None, value=None) -> str:
     single = re.fullmatch(_SINGLE, text)
     if single and unit in ("ft", "sf"):
         grid = plan.get("", (0, None))[0]
-        return f"{single.group(1)} {number(_limit_value(single.group(2), unit), unit, _direction(single.group(1), False), grid)}"
+        return f"{single.group(1)} {number(_value(single.group(2)) if grid < 0 else _limit_value(single.group(2), unit), unit, _direction(single.group(1), False), grid)}"
 
     def each(m):
         name, op, value = m.group(1), m.group(2), m.group(3)
         grid = plan.get(name, (0, None))[0]
-        return f"{name} {op} {number(_limit_value(value, _unit(name)), _unit(name), _direction(op, False), grid)}" \
+        return f"{name} {op} {number(_value(value) if grid < 0 else _limit_value(value, _unit(name)), _unit(name), _direction(op, False), grid)}" \
             if _unit(name) in ("ft", "sf") else m.group(0)
     text = re.sub(_COMPARE, each, text)
     return names(text, use_names)

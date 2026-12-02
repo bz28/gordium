@@ -575,3 +575,13 @@ def test_round_5_a_fail_within_a_millionth_of_its_limit_never_reads_as_met_in_th
         limit, proposed, unit = report.limit_and_proposed(check, values, MEASURE_KINDS, {})
         said_limit, said = plain.limit(limit, "ft", None, proposed), plain.proposed(proposed, "ft", limit)
         assert "10'-0\"" not in str(said) and "100'-0\"" not in str(said) and "22'-6\"" != str(said), (said_limit, said)
+
+
+def test_round_5_a_pass_a_hair_apart_from_its_limit_reads_as_met():
+    """Skeptic A round 5: 42.4251699 against ≥ 42.42516875 (apart to the checker) took figures.meeting's tolerance
+    shortcut: "42'-5"" beside "≥ 42'-5 1/8"", a pass read as a fail."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed("rear_yard >= 42.42516875", {"rear_yard": 42.4251699}, MEASURE_KINDS, {})
+    said, need = plain.proposed(proposed, "ft", limit), plain.limit(limit, "ft", None, proposed)
+    assert (need, said) == ("≥ 42.425169 ft", "42.4251699 ft"), (need, said)      # was 42'-5" beside ≥ 42'-5 1/8"
