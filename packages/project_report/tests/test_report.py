@@ -435,7 +435,7 @@ def test_a_strict_limit_worked_out_from_the_lot_and_failed_by_equality_reads_at_
     row = {"Table limit": limit, "Proposed": proposed, "Units": "ft", "Requirement": "Rear yard"}
     rule = {"id": "x", "check": "rear_yard < 0.25 * lot_depth"}
     said = check._amount(row, rule, {k: {"value": v} for k, v in values.items()})
-    assert said == "Rear yard 41.62 ft, needs < 41.62 ft (at the limit)", said     # at a strict limit: a fail
+    assert said == "Rear yard 41.6165 ft, needs < 41.6165 ft (at the limit)", said     # at a strict limit: a fail
 
 
 
