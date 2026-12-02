@@ -45,6 +45,7 @@ otherwise.
 import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
+from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import parts as part_rules
 from rule_format.rulebook import load
@@ -147,7 +148,7 @@ def _vestibule_clash(room, rid=None, description=None, area=None) -> str:
     a kitchen, a sleeping room and a unit's room marked vestibule each holding no load); with the description (a
     skeptic: a 2,085 sq ft lobby marked vestibule, off a corridor, held none), no exterior exit door of its own, no door
     from an exit stair or passageway into it, or over 300 sq ft (2.2's 10 by 30 ft)."""
-    if not isinstance(room, dict) or room.get("function") != _vestibule:
+    if not isinstance(room, dict) or function_of(room) != _vestibule:
         return ""
     if room.get("use") not in (None, "lobby"):
         return f"its use is {room.get('use')}"
@@ -180,7 +181,7 @@ def _vestibule_clash(room, rid=None, description=None, area=None) -> str:
 
 def _vestibule_only(room, rid=None, description=None, area=None) -> bool:
     """A room marked vestibule shown to be only a way out behind an exit (_vestibule_clash)."""
-    return isinstance(room, dict) and room.get("function") == _vestibule and not _vestibule_clash(
+    return isinstance(room, dict) and function_of(room) == _vestibule and not _vestibule_clash(
         room, rid, description, area)
 
 
@@ -243,7 +244,7 @@ def _bounds(story: dict, mine: list, rooms: dict, factors: dict, building: dict 
     if d is None or gross is None or any(a is None for a in areas):
         return
     for rid in [p["id"] for p in mine] + list(corridor_ids):    # a function stated on a corridor counts too
-        fn = (rooms.get(rid) or {}).get("function")
+        fn = function_of(rooms.get(rid))
         if fn is None or _vestibule_only(rooms.get(rid)):   # (a vestibule, a way out only: none of its own, as a
             continue                                        # corridor; one whose marks clash bars the ceiling)
         f = ((factors["functions"].get(fn) if isinstance(fn, str) else None) or {}).get("factor")
@@ -310,7 +311,7 @@ def _may_seat(room: dict, functions: dict, is_exit=None, vestibule=False) -> boo
     exit with none), or a function that is none of the table's. Only a room stating another of the table's functions
     is ruled out (a residential, business or mercantile room). A room that is itself an exit yet states a function is
     one whose use isn't known (EXIT_FUNCTION), so it may seat people (review round 3)."""
-    fn = room.get("function")
+    fn = function_of(room)
     if is_exit is True:
         return fn is not None
     if fn == _vestibule:                               # a way out only: no seating, as a corridor (a skeptic);
@@ -346,10 +347,10 @@ def assembly_seating(parts: dict, description: dict, factors: dict, building: di
     # an exit or a corridor stating a function: its use isn't known, and it shows no assembly room
     aside = ({p.get("id") for p in spaces if p["measures"].get("space_is_exit") is True}
              | {c.get("id") for c in corridors})
-    clash = {i for i in aside if (rooms.get(i) or {}).get("function") is not None}
+    clash = {i for i in aside if function_of(rooms.get(i)) is not None}
     groups = building.get("occupancy_groups") if isinstance(building, dict) else None
-    shown = any(r.get("function") in ASSEMBLY_FUNCTIONS + ASSEMBLY_LIKE_FUNCTIONS for i, r in rooms.items()
-                if isinstance(r.get("function"), str) and i not in clash)
+    shown = any(function_of(r) in ASSEMBLY_FUNCTIONS + ASSEMBLY_LIKE_FUNCTIONS for i, r in rooms.items()
+                if isinstance(function_of(r), str) and i not in clash)
     group_a = isinstance(groups, list) and any(isinstance(g, str) and g.startswith("A-") for g in groups)
     spaces_stated = isinstance(building, dict) and building.get("assembly_spaces") is True
     if (group_a or spaces_stated) and not shown:
@@ -409,14 +410,14 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         raw = {}                  # room id -> (its area, its factor, whether the factor is gross)
         odd = [CORRIDOR_FUNCTION.format(name=c.get("name") or cid, f=rooms[cid]["function"])   # never dropped
                for cid, c in corridors.items() if c.get("within") == story["id"]
-               and (rooms.get(cid) or {}).get("function") is not None]
+               and function_of(rooms.get(cid)) is not None]
         for p in mine:
             if p.get(part_rules.UNREAD):          # rooms not read on the story (routes.unread_parts): its load isn't
                 p["not_measured"]["space_occupant_load"] = p[part_rules.UNREAD]   # known, in their words, never 0
                 unread.append(p[part_rules.UNREAD])
                 continue
             room = rooms.get(p["id"]) or {}
-            fn = room.get("function")
+            fn = function_of(room)
             area = p["measures"].get("space_floor_area")
             clash = _vestibule_clash(room, p["id"], description, area)          # marked vestibule, not shown
             if clash:                                                           # one: its load isn't known
@@ -438,7 +439,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             entry = factors["functions"].get(fn) if isinstance(fn, str) else None
             if area is None or entry is None or entry.get("factor") is None:
                 why = ("the room's floor area isn't measured" if area is None else NOT_GIVEN if fn is None else
-                       UNKNOWN.format(f=fn) if entry is None else ELSEWHERE.format(f=fn, where=entry["elsewhere"]))
+                       UNKNOWN.format(f=room.get("function")) if entry is None    # (as typed: it is none of them)
+                       else ELSEWHERE.format(f=fn, where=entry["elsewhere"]))
                 p["not_measured"]["space_occupant_load"] = why
                 open_.append((p.get("name") or p["id"], why))
                 if why == NOT_GIVEN:                      # the rooms the story's function ask is set on (round 14)
@@ -509,7 +511,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 [cid for cid, c in corridors.items() if c.get("within") == story["id"]])
         _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)
         for cid, c in corridors.items():               # a corridor holds none of its own (a function on one: unknown)
-            if c.get("within") == story["id"] and (rooms.get(cid) or {}).get("function") is None:
+            if c.get("within") == story["id"] and function_of(rooms.get(cid)) is None:
                 own[cid] = (0.0, 0.0)
         names = {x["id"]: x.get("name") or x["id"] for x in mine + list(corridors.values())}
         why_of = {x["id"]: (x.get("not_measured") or {}).get("space_occupant_load") for x in mine}
