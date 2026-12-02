@@ -63,6 +63,9 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
     if passing_side is None:
         return apart(value, limit)
     if passing_side or value == limit:
+        said = exact(float(limit))               # a strict limit failed by equality: the law's own number if it is one
+        if float(said.replace(",", "")) == float(limit) and (len(said.split(".")[1]) <= LAW_PLACES if "." in said else True):
+            return said, said
         return l, l
     # the figure rounded toward the fail side (a yard down, a height up: the coordinator, 2026-12-02), so the shortfall
     # reads at least as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "19.99"), to 2
@@ -92,12 +95,13 @@ TOWARD_STRICT = {"≥": "up", ">": "up", "≤": "down", "<": "down"}       # the
 
 def _snapped(x: float, step: float) -> float:
     """x on its grid line where it is within a millionth (the checker's own equality, rule_format.formula's AT_LIMIT)
-    of one, on a grid of a ten-thousandth or coarser: a yard drawn at exactly 24.75 ft and stored as 24.749999688 is
+    of one (half a millionth: half the checker's equality, so a figure and a limit snapped toward each other stay
+    within it), on a grid of a ten-thousandth or coarser: a yard drawn at exactly 24.75 ft and stored as 24.749999688 is
     24.75, never "24.74" (cold review round 2); else x as it is."""
     if step < 1e-4:                              # a finer grid is the precision the shortfall itself needs
         return x
     q = round(x / step) * step
-    return q if abs(x - q) <= 1e-6 else x
+    return q if abs(x - q) <= 5e-7 else x       # half the equality: figure and limit together stay within it
 
 
 def rounded(x: float, step: float, direction: str) -> float:
