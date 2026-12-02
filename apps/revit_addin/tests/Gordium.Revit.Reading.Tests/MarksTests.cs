@@ -133,6 +133,8 @@ public sealed class MarksTests
             ("Gordium: Work area", "60ce0c5a-e111-4ad4-b309-94a62f96161c", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Rooms"]),
             // a room of an addition to an existing house (the rear addition, 2026-12-01)
             ("Gordium: Addition", "2bedb113-5f32-4aa7-b5da-32737dfc39ef", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Rooms"]),
+            // the group a room had before a change of occupancy of part of a building (part d3 of the plan)
+            ("Gordium: Previous occupancy group", "869a0589-d8c6-4d9a-af65-6869e645f31c", MarkValueKind.Text, MarkBinding.Instance, ["OST_Rooms"]),
             // the dwelling's own facts the code decision reads (review round 1: an ask named marks Revit didn't have)
             ("Gordium: Dwelling units", "aa32131a-e757-47a3-abf8-9deb81d7a09a", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Units in the attached building", "bccb088a-c087-475f-9ff9-53fd10133d0e", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),

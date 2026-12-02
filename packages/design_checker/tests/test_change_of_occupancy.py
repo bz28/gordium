@@ -250,3 +250,78 @@ def test_the_ask_points_at_the_groups_it_waits_on_and_never_says_not_stated_to_w
     assert words in ask["reason"], ask["reason"]
     if "can't be read" in words:
         assert "before it aren't stated" not in ask["reason"]
+
+
+# ---- part d3: a change of part of a building, from the rooms marked with the group they had --------------------------
+INTERIOR = {"rooms": [{"id": "a", "level": "L1", "previous_occupancy_group": "B"},
+                      {"id": "b", "level": "L1", "previous_occupancy_group": "B"},
+                      {"id": "c", "level": "L1"},                                     # not marked: not known changed
+                      {"id": "d", "level": "L2", "previous_occupancy_group": "R-2"},  # a group the building still has
+                      {"id": "e", "level": "L3", "previous_occupancy_group": "S-1"},
+                      {"id": "f", "level": "L3", "previous_occupancy_group": "office"}],   # not a group
+            "doors": [{"id": "ab", "sides": ["a", "b"]}, {"id": "bc", "sides": ["b", "c"]}, {"id": "out", "sides": ["a"]},
+                      {"id": "none", "sides": []}],
+            "passages": [{"rooms": ["b", "c"]}]}
+
+
+def test_the_rooms_marked_changed_and_the_parts_they_make():
+    changed, unread = existing_work.rooms_changed(INTERIOR, ["R-2"])
+    assert changed == {"a": ("B", "higher"), "b": ("B", "higher"), "e": ("S-1", "higher")} and unread == ["f"]
+    assert existing_work.part_rooms("space", "a", INTERIOR) == {"a"}
+    assert existing_work.part_rooms("space", "b (corridor)", INTERIOR) == {"b", "c"}     # joined with no wall
+    assert existing_work.part_rooms("means_of_egress_door", "ab", INTERIOR) == {"a", "b"}
+    assert existing_work.part_rooms("means_of_egress_door", "out", INTERIOR) == {"a"}
+    assert existing_work.part_rooms("means_of_egress_door", "none", INTERIOR) is None
+    assert existing_work.part_rooms("story", "L1", INTERIOR) == {"a", "b", "c"}
+    assert existing_work.part_rooms("story", "L9", INTERIOR) is None
+    assert existing_work.part_rooms("stair", "s", INTERIOR) is None                    # not read for this yet
+    assert existing_work.part_rooms("story", "L1", {**INTERIOR, "unknown_spaces": [{"id": "u"}]}) is None
+    lift = existing_work.rooms_lift({"before": None, "after": ["R-2"]}, INTERIOR)
+    assert existing_work.part_lift(lift, "space", "a", INTERIOR)["way"] == "higher"
+    assert existing_work.part_lift(lift, "means_of_egress_door", "ab", INTERIOR) is not None
+    for kind, pid in (("space", "b"), ("means_of_egress_door", "bc"), ("story", "L1"), ("story", "L3"),
+                      ("space", "d"), ("stair", "s")):
+        assert existing_work.part_lift(lift, kind, pid, INTERIOR) is None, (kind, pid)
+    # the building's groups before stated: a room's group not among them isn't counted
+    lift = existing_work.rooms_lift({"before": ["B", "R-2"], "after": ["R-2"]}, INTERIOR)
+    assert set(lift["rooms"]) == {"a", "b"}
+
+
+def test_a_change_of_part_lifts_only_its_rooms_rows_and_its_rules_answer_follows_its_rows():
+    """Rows of a part every room of which changed stand as Chapter 10 says; any other row keeps the guard; the rule's
+    whole answer is its rows' as they now are, never a pass a guarded row underlies."""
+    law = {"scope": "building_code", "rules": [{"id": LOOSE, "kind": "rule", "title": "Travel"}]}
+    items = [{**_item(LOOSE, present.COMPLIES), "id": "x", "part": {"part": "space", "id": "a"}},
+             {**_item(LOOSE, present.COMPLIES), "id": "y", "part": {"part": "space", "id": "c"}}]
+    rows = [{"rule": LOOSE, "outcome": "pass", "part": "space", "id": "a", "reason": "r", "line": "l"},
+            {"rule": LOOSE, "outcome": "pass", "part": "space", "id": "c", "reason": "r", "line": "l"}]
+    results = {LOOSE: "pass"}
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    out = existing_work.apply(law, items, rows, results, dict(WORK), own, None, INTERIOR)
+    s = {i["id"]: i["status"] for i in out if i.get("rule")}
+    assert s == {"x": present.COMPLIES, "y": present.REVIEW}
+    assert [r["outcome"] for r in rows] == ["pass", "needs_review"] and results[LOOSE] == "needs_review"
+    assert "part of the building" in out[0]["reason"] and "3 rooms (a, b, e)" in out[0]["reason"]
+
+
+def test_a_shared_group_asks_to_mark_the_rooms_that_change_on_the_rooms_in_the_work_area():
+    """The groups before and after share R-2 and no room is marked: one line asks to mark the rooms whose use changes,
+    its card on the rooms in the work area; a mark that can't be read is named; marked, no ask (the part lifts)."""
+    from design_checker import ui_data
+    rooms = [{"id": "a", "name": "Shop", "level": "L1", "in_work_area": True}, {"id": "b", "level": "L1"},
+             {"id": "c", "name": "Flat", "level": "L2", "previous_occupancy_group": "garage"}]
+    out, _, _ = _run({**WORK, "previous_occupancy_groups": ["B", "R-2"]})
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    items = [_item(LOOSE, present.COMPLIES)]
+    out = existing_work.apply(LAW, items, [], {}, {**WORK, "previous_occupancy_groups": ["B", "R-2"]}, own, None,
+                              {"rooms": rooms})
+    [ask] = [i for i in out if i["id"] == existing_work.CH10_ASK_ID]
+    [c] = ask["causes"]
+    assert c["field"] == "rooms[].previous_occupancy_group" and c["elements"] == ["a"]
+    assert "Flat can't be read" in ask["reason"] and "share R-2" in ask["reason"]
+    [a] = ui_data.asks_of({**ask, "group": present.LAW_GROUP}, {"rule_kinds": {}})
+    assert a["field"] == "rooms[].previous_occupancy_group" and a["headline"].startswith("On each room whose use")
+    marked = [{**rooms[0], "previous_occupancy_group": "B"}] + rooms[1:]
+    out = existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {},
+                              {**WORK, "previous_occupancy_groups": ["B", "R-2"]}, own, None, {"rooms": marked})
+    assert not [i for i in out if i["id"] == existing_work.CH10_ASK_ID]

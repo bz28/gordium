@@ -99,6 +99,19 @@ public static class RouteReader
         // (not known), no note: only work on an existing house reads it (model_measurement/interior/work_area.py)
         if (r.Addition is { } addition)
             room["in_addition"] = addition;
+        // the group it had before a change of occupancy (Gordium: Previous occupancy group, EBCNYS Table 1011.5): one of
+        // the Building Code's groups as the book writes it; a word that isn't one is sent as typed and said, so the
+        // checker reads the room's part as not known (design_checker/existing_work.py); blank is left out, no note
+        if (r.PreviousGroup is { } before)
+        {
+            if (OccupancyGroupWords.Parse(before) is [var group])
+                room["previous_occupancy_group"] = group;
+            else
+            {
+                room["previous_occupancy_group"] = before;
+                notes.Add(new(r.Id, "previous_occupancy_group", $"{Marks.PreviousOccupancyGroup.Name} is \"{before}\", not one of the Building Code's groups ({OccupancyGroupWords.Listed}): sent as typed, so its part of the change of occupancy needs review"));
+            }
+        }
         // its Table 1004.5 function (the Building Code's occupant loads): one of Gordium's words as the table's row; a
         // word not in the list is sent as typed, so the checker says it and leaves the room's load, and its story's, not
         // worked out (the format's rule) and still sees a function stated on a corridor or an exit: never dropped, which

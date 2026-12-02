@@ -713,6 +713,15 @@ public static class Marks
         "For a change of occupancy: every occupancy group the building had before the work, the parts not changing included, as the 2025 Building Code of New York State classifies them (Chapter 3), separated by commas: " +
         OccupancyGroupWords.Listed + ". With Gordium: Occupancy groups (after the work), EBCNYS Table 1011.5's hazard categories say whether the change goes to a higher hazard (1011.5.1: the means of egress meet the Building Code) or an equal or lower one (1011.5.2: existing elements meet 905, new ones the Building Code). Blank: the Building Code's means of egress rows need review.");
 
+    /// <summary>The occupancy group a room had before a change of occupancy (<c>rooms[].previous_occupancy_group</c>,
+    /// EBCNYS Table 1011.5): set on the rooms whose use changes, so the part of a building that changes lifts on its
+    /// own.</summary>
+    public static readonly MarkDefinition PreviousOccupancyGroup = new(
+        "Gordium: Previous occupancy group", new("869a0589-d8c6-4d9a-af65-6869e645f31c"), MarkValueKind.Text, MarkBinding.Instance,
+        [Rooms], "rooms[].previous_occupancy_group",
+        "For a change of occupancy of part of a building: on each room whose use changes, the occupancy group it had before the work, one of: " +
+        OccupancyGroupWords.Listed + ". With Gordium: Occupancy groups (after the work), EBCNYS Table 1011.5 says which way that part changes, and the Building Code's means of egress rows of those rooms, the doors between them and stories wholly of them stand where Chapter 10 makes the Building Code the law. Leave it blank on rooms whose use doesn't change.");
+
     /// <summary>Whether a room is in the work area (<c>rooms[].in_work_area</c>, EBCNYS 202 WORK AREA: the reconfigured
     /// spaces as the construction documents show them; for a house, RCNYS BO103.1 WORK AREA: any alteration work).</summary>
     public static readonly MarkDefinition WorkArea = new(
@@ -1072,7 +1081,7 @@ public static class Marks
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
         NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,
-        WorkArea, Addition,
+        WorkArea, Addition, PreviousOccupancyGroup,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
         StreamNearLot, StreamDistance, UnrelatedPersons, OwnerOccupied, FunctionalFamilyUnit, GarageCars, PrivateGarages,
