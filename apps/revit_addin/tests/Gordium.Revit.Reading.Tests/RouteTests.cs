@@ -789,7 +789,7 @@ public sealed class RouteTests
                     : [.. Arc(cx, cy, r, z, 0, Math.PI), .. Arc(cx, cy, r, z, Math.PI, 2 * Math.PI)];
         SurfaceRecord Top(double z, params List<LoopCurve>[] loops) =>
             new(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0), loops.ToList(),
-                loops.SelectMany(l => l.SelectMany(c => c.Along!.Prepend(c.Start))).ToList());
+                loops.SelectMany(l => l.SelectMany(c => c.Along is { } along ? along.Prepend(c.Start) : new[] { c.Start })).ToList());
 
         // a round desk, 5 ft across, its inside 3 ft across: a person may stand there, refused
         var ring = Top(3, Circle(12, 5, 2.5, 3), Circle(12, 5, 1.5, 3, reverse: true));
