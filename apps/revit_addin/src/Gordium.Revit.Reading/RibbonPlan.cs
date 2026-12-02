@@ -39,7 +39,7 @@ public sealed record RibbonPanel(string Name, IReadOnlyList<RibbonButton> Button
 
 /// <summary>
 /// The Gordium tab as data (docs/revit/ui_design_pass.md section 2.2; UI polish change 48, Ben 2026-11-23): which panels
-/// and buttons exist, their words and icons. An architect sees <b>Check</b> (Check project, Set up), <b>Results</b>
+/// and buttons exist, their words and icons. An architect sees <b>Check</b> (Set up, Check project), <b>Results</b>
 /// (Results, Summary, Export to Excel) and <b>Help</b> (About); the trial's test tools are one <b>Trial</b> pull-down on the Help panel,
 /// made only in a trial build or with <c>GORDIUM_TRIAL=1</c>. The add-in builds the ribbon from this list
 /// (App.OnStartup), so what it shows is what is tested here. No Settings button yet: there is nothing to set.
@@ -73,15 +73,17 @@ public static class RibbonPlan
 
     private static readonly RibbonPanel Check = new("Check",
     [
+        // Set up first, to the left of Check project (GOD-6, Ben 2026-11-30): the facts, then the check
+        new(MarkFacts, "Set\nup", "The address, and what Gordium can't read: lot, use, escape openings, exits",
+            ["Opens Setup in the Gordium pane: what you choose there is written when you click Save (or Accept).",
+             "Tabs: the project's facts, its sleeping rooms, and the codes in force at the address.",
+             "Adds Gordium's fields if missing (and a maker's clear opening as a draft)."],
+            RibbonIcons.MarkFacts),
         new(CheckProject, "Check\nproject", "Check this design against Ithaca zoning and NY egress",
             ["Results open in the Gordium pane.",
              "Adds Gordium's fields if missing (and a maker's clear opening as a draft), then reads the model.",
              "If a fact is missing (zone, use…), the pane asks for it first."],
             RibbonIcons.CheckProject),
-        new(MarkFacts, "Set\nup", "The facts Gordium can't read from the model: lot, use, escape openings, exits",
-            ["Opens Setup in the Gordium pane: what you choose there is written when you click Save (or Accept).",
-             "Adds Gordium's fields if missing (and a maker's clear opening as a draft)."],
-            RibbonIcons.MarkFacts),
     ]);
 
     private static readonly RibbonPanel Results = new("Results",

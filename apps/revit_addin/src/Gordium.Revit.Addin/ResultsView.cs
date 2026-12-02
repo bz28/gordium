@@ -951,13 +951,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         else if (ShowsSetup)
         {
             // the form hidden behind the progress (change 12: one thing on screen while waiting); it comes back as it
-            // was when the check ends (cancelled, or a fact still missing)
+            // was when the check ends (cancelled, or a fact still missing). The Codes tab stays under the progress: after
+            // Save it lists the codes in force at the address while they are checked (GOD-6)
             var card = Progressing();
             card.Margin = new W.Thickness(12, 8, 12, 12);
             _setupFoot.Child = card;
             C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
-            if (_setupScroll is not null)
+            if (_setupScroll is not null && _setup?.ShowsCodes != true)
                 _setupScroll.Visibility = W.Visibility.Collapsed;
+            if (_setup is not null)
+                _setup.IsEnabled = false;                    // read only while checked: its tabs and fields wait
             Say("");
         }
         _ticks?.Stop();
@@ -991,6 +994,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         if (_setupScroll is not null)
             _setupScroll.Visibility = W.Visibility.Visible;     // the form back as it was
+        if (_setup is not null)
+            _setup.IsEnabled = true;
         if (ShowsSetup && _setup is not null)
             _setupFoot.Child = _setup.Footer;                   // the form's own foot back
         if (_content is null && _sub.Text == CheckingNoResults)
@@ -1104,7 +1109,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
-        _setup = new SetupView(screen, draft, handlers, notice, open);
+        _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
         _setupScroll.Content = _setup;
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
