@@ -557,6 +557,20 @@ def _grid(rooms, aspect: float, gap: float = 60.0) -> list:
     return out
 
 
+def _place(p, text, spots, boxes, x0, x1, status):
+    """A tag at the first of `spots` (each kept inside the plan) that covers no label or tag already drawn, else
+    further out from the first (up to 6 steps each way), else the first; the box it takes is recorded."""
+    tw = width(text, 6, True) + 8
+    (fx, fy) = spots[0]
+    tries = list(spots) + [(fx, fy + 12 * i * s) for i in range(1, 7) for s in (1, -1)]
+    for sx, sy in tries + [spots[0]]:
+        sx = _inside(sx, text, x0, x1)
+        if not any(sx < bx + bw and bx < sx + tw and sy - 7.5 < by + bh and by < sy + 2.5 for bx, by, bw, bh in boxes):
+            break
+    _tag(p, sx, sy, text, status)
+    boxes.append((sx, sy - 7.5, tw, 10))
+
+
 def _inside(x, text, x0, x1):
     """A tag's left edge kept inside the drawing area [x0, x1] (never over the legend column or the frame)."""
     return max(x0, min(x, x1 - (width(text, 6, True) + 8)))
@@ -622,12 +636,15 @@ def _draw_level(p, level, x0, y0, x1, y1):
             rw = max(xx for xx, _ in pts) - min(xx for xx, _ in pts)
             size = max(4.5, min(7.0, 7.0 * (rw - 4) / max(width(name, 7, True), 1)))
             number = re.search(r"\((\w+)\)\s*$", r["name"])
-            if width(name, size, True) > rw - 2 and number:     # too small for its name: its number, keyed in a note
+            if number and (width(name, size, True) > rw - 2 or width(sub, min(6, size), True) > rw - 2):
+                # too small for its name or its load: its number, both keyed in a note
                 name, size = number.group(1), max(4.5, min(6.0, size))
                 level.setdefault("key", []).append((f"{name}: {r['name']}, {sub}", r.get("sub_status")))
                 sub = None
-            boxes.append((cx - width(name, size, True) / 2 - 1, cy - 4 - size, width(name, size, True) + 2,
-                          size + (12 if sub else 3)))
+            # the label's whole box (name, SLEEPING ROOM, load), so no tag is placed over any of it
+            lines = [(name, size, cy - 4)] + ([("SLEEPING ROOM", 5.5, cy + 5)] if r["sleeping"] else []) +                 ([(sub, min(6, size), cy + (14 if r["sleeping"] else 5))] if sub else [])
+            wmax = max(width(s_, z, True) for s_, z, _ in lines)
+            boxes.append((cx - wmax / 2 - 1, cy - 4 - size - 1, wmax + 2, lines[-1][2] - (cy - 4 - size) + 3))
         p.text(cx, cy - 4, name, size=size, bold=True, anchor="middle")
         if r["sleeping"]:
             p.text(cx, cy + 5, "SLEEPING ROOM", size=5.5, anchor="middle", fill=MUTED)
@@ -666,12 +683,8 @@ def _draw_level(p, level, x0, y0, x1, y1):
         p.shape([(ex, ey - 6), (ex - 5, ey + 3), (ex + 5, ey + 3)], stroke=None, fill="#1e6b34")
         words_ = f"EXIT {e['name']}"             # its width is in the side list: a short tag over less of the plan
         tw = width(words_, 6, True) + 8
-        spots = [(ex - tw / 2, ey + 14), (ex - tw / 2, ey - 9), (ex + 8, ey + 3), (ex - 8 - tw, ey + 3)]
-        clear = [(sx, sy) for sx, sy in spots if not any(
-            sx < bx + bw and bx < sx + tw and sy - 7.5 < by + bh and by < sy + 2.5 for bx, by, bw, bh in boxes)]
-        tx, ty = (clear or spots)[0]
-        _tag(p, _inside(tx, words_, x0, x1), ty, words_, None)
-        boxes.append((tx, ty - 7.5, tw, 10))
+        _place(p, words_, [(ex - tw / 2, ey + 14), (ex - tw / 2, ey - 9), (ex + 8, ey + 3), (ex - 8 - tw, ey + 3)],
+               boxes, x0, x1, None)
     for mk in level.get("markers") or []:          # a route's figure where measured: at its point, with its length
         mx, my = at(*mk["at"])
         ring = [(mx + 4 * math.cos(a * math.pi / 4), my + 4 * math.sin(a * math.pi / 4)) for a in range(8)]
@@ -680,9 +693,8 @@ def _draw_level(p, level, x0, y0, x1, y1):
         else:
             p.shape([(mx, my - 5), (mx + 5, my), (mx, my + 5), (mx - 5, my)], stroke=INK, fill="#ffffff", lw=0.8)
         tw = width(mk["text"], 6, True) + 8
-        tx = mx + 7 if mx + 7 + tw <= x1 else mx - 7 - tw          # to the left where it would run past the plan
-        _tag(p, _inside(tx, mk["text"], x0, x1), my + (3 if mk["kind"] == "travel" else 15), mk["text"],
-             mk.get("status"))
+        _place(p, mk["text"], [(mx + 7, my + 3), (mx - 7 - tw, my + 3), (mx - tw / 2, my + 15),
+                               (mx - tw / 2, my - 9)], boxes, x0, x1, mk.get("status"))
     p.text(x0, y1 + 16, f"SCALE: {label}" + ("  (each room; positions not to scale)" if level["apart"] else ""),
            size=7, bold=True)
     # a north-less scale bar: 0, 4, 8 ft
@@ -882,7 +894,8 @@ def _legend_fit(page, x, y, wd, title, items, bottom):
             for ln in lines[:room]:                     # a note longer than a column: as much as fits, the rest after
                 page.text(x, y, ln, size=6.5, bold=status is not None, fill=LOOK[status][0])
                 y += 8.5
-            return y + 6, [(" ".join(lines[room:]), status)] + list(items[n + 1:])
+            lead = " ".join(text.split()[:5])          # the tail names the note it continues (its story, its list)
+            return y + 6, [(f"(continued from \"{lead}…\") " + " ".join(lines[room:]), status)] + list(items[n + 1:])
         for ln in lines:
             page.text(x, y, ln, size=6.5, bold=status is not None, fill=LOOK[status][0])
             y += 8.5
@@ -897,8 +910,8 @@ BUILDING_LEGEND = [
     ("Grey, dashed: an enclosed area with no Room (NEEDS REVIEW: a room the check can't read)", None),
     ("Green triangle: an exit door the check read (Gordium: Exit), at its place in the plan (its clear width is "
      "under EXITS AND ROUTES)", None),
-    ("Black dot: the most remote point measured, with its travel distance to an exit; diamond: the common path's",
-     None),
+    ("Black dot: the most remote point measured, with its travel distance to an exit; diamond: the common path's "
+     "(each figure's result, and the rule deciding it, under EXITS AND ROUTES)", None),
     ("Travel distance shown is to the most remote point measured; routes are drawn only where measured.", None),
     ("Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW (word always printed)", None)]
 
@@ -943,7 +956,8 @@ def building_life_safety(got, headline_lines, loads, ex) -> list[Page]:
                 items.append(("No door on this story is read as an exit (Gordium: Exit)", present.REVIEW))
         y, rest2 = _legend_fit(p, sx, y, side_w, "EXITS AND ROUTES", items, bottom)
         rest2 = [(f"{level['name']}: {t}", s) for t, s in rest2]     # carried on: each line says its story
-        keyed = [("Rooms shown by number (too small for their name): " + "; ".join(k for k, _ in level["key"]),
+        keyed = [(f"{level['name']}: rooms shown by number (too small for their name or load): "
+                  + "; ".join(k for k, _ in level["key"]),
                   present.REVIEW if any(s for _, s in level["key"]) else None)] if level and level.get("key") else []
         notes = keyed + rest + rest2 + ([(x["text"], x["status"]) for x in lv["notes"]] if n == len(levels) - 1
                                         else [])

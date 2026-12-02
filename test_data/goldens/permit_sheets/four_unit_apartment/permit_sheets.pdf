@@ -646,8 +646,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b530b19526cc8ea8edf21521e76a195b5dfd7402cfa82eb139fd9663e865) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (813d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (f491faa1622f200bba70a47b488549ace02301bd8bfedcd2c4faed8ebd02d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (5c7) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1366,8 +1366,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b530b19526cc8ea8edf21521e76a195b5dfd7402cfa82eb139fd9663e865) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (813d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (f491faa1622f200bba70a47b488549ace02301bd8bfedcd2c4faed8ebd02d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (5c7) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1390,7 +1390,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 8996 >>
+<< /Length 9081 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: LEVEL 1) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1424,13 +1424,13 @@ BT /F2 6 Tf 0.1 0.1 0.1 rg 518.6 544.4 Td (EXIT Stair East door L1) Tj ET
 0.6 w [] 0 d
 0.1 0.1 0.1 rg 0.1 0.1 0.1 RG 144.2 412.4 m 143.03 409.57 l 140.2 408.4 l 137.37 409.57 l 136.2 412.4 l 137.37 415.23 l 140.2 416.4 l 143.03 415.23 l h B
 0.7 w [] 0 d
-1 0.95 0.84 rg 0.54 0.33 0 RG 147.2 416.9 m 307.84 416.9 l 307.84 406.9 l 147.2 406.9 l h B
-BT /F2 6 Tf 0.54 0.33 0 rg 151.2 409.4 Td (Most remote point: travel 53'-11 1/2": NEEDS REVIEW) Tj ET
+0.1 0.1 0.1 RG 147.2 416.9 m 292.17 416.9 l 292.17 406.9 l 147.2 406.9 l h S
+BT /F2 6 Tf 0.1 0.1 0.1 rg 151.2 409.4 Td (Most remote point: travel 53'-11 1/2" \(measured\)) Tj ET
 0.8 w [] 0 d
 1 1 1 rg 0.1 0.1 0.1 RG 140.2 687.4 m 145.2 682.4 l 140.2 677.4 l 135.2 682.4 l h B
 0.7 w [] 0 d
-0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 147.2 674.9 m 285.83 674.9 l 285.83 664.9 l 147.2 664.9 l h B
-BT /F2 6 Tf 0.7 0.15 0.12 rg 151.2 667.4 Td (Common path 32'-6 1/2": DOES NOT COMPLY) Tj ET
+0.1 0.1 0.1 RG 147.2 686.9 m 257.49 686.9 l 257.49 676.9 l 147.2 676.9 l h S
+BT /F2 6 Tf 0.1 0.1 0.1 rg 151.2 679.4 Td (Common path 32'-6 1/2" \(measured\)) Tj ET
 BT /F2 7 Tf 0 0 0 rg 68 45.6 Td (SCALE: 1/8" = 1'-0") Tj ET
 0.5 w [] 0 d
 0.1 0.1 0.1 rg 0.1 0.1 0.1 RG 268 48.6 m 304 48.6 l 304 45.6 l 268 45.6 l h B
@@ -1450,21 +1450,22 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 637.4 Td (check can't read\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 626.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 618.4 Td (\(its clear width is under EXITS AND ROUTES\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 607.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 599.4 Td (diamond: the common path's) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 588.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 580.4 Td (only where measured.) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 569.9 Td (Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW \(word always) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 561.4 Td (printed\)) Tj ET
-BT /F2 7 Tf 0 0 0 rg 766.4 544.9 Td (EXITS AND ROUTES) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 534.9 Td (The routes read 2 exits from this story: Stair East L1, Stair West L1 \(measured\)) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 524.4 Td (Exits: 2 provided \(NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 515.9 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 505.4 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 496.9 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 486.4 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 477.9 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 467.4 Td (Exit Stair West door L1: Stair West door L1, 2'-10" clear) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 456.9 Td (Exit Stair East door L1: Stair East door L1, 2'-10" clear) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 599.4 Td (diamond: the common path's \(each figure's result, and the rule deciding it, under) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 590.9 Td (EXITS AND ROUTES\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 580.4 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 571.9 Td (only where measured.) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 561.4 Td (Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW \(word always) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 552.9 Td (printed\)) Tj ET
+BT /F2 7 Tf 0 0 0 rg 766.4 536.4 Td (EXITS AND ROUTES) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 526.4 Td (The routes read 2 exits from this story: Stair East L1, Stair West L1 \(measured\)) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 515.9 Td (Exits: 2 provided \(NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 507.4 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 496.9 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 488.4 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 477.9 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 469.4 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 458.9 Td (Exit Stair West door L1: Stair West door L1, 2'-10" clear) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 448.4 Td (Exit Stair East door L1: Stair East door L1, 2'-10" clear) Tj ET
 1.2 w [] 0 d
 0.1 0.1 0.1 RG 54 770.4 m 1202.4 770.4 l 1202.4 21.6 l 54 21.6 l h S
 1.2 w [] 0 d
@@ -1508,8 +1509,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b530b19526cc8ea8edf21521e76a195b5dfd7402cfa82eb139fd9663e865) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (813d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (f491faa1622f200bba70a47b488549ace02301bd8bfedcd2c4faed8ebd02d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (5c7) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1532,7 +1533,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 9132 >>
+<< /Length 9217 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: LEVEL 2) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1566,13 +1567,13 @@ BT /F2 6 Tf 0.1 0.1 0.1 rg 518.6 544.4 Td (EXIT Stair East door L2) Tj ET
 0.6 w [] 0 d
 0.1 0.1 0.1 rg 0.1 0.1 0.1 RG 144.2 412.4 m 143.03 409.57 l 140.2 408.4 l 137.37 409.57 l 136.2 412.4 l 137.37 415.23 l 140.2 416.4 l 143.03 415.23 l h B
 0.7 w [] 0 d
-1 0.95 0.84 rg 0.54 0.33 0 RG 147.2 416.9 m 307.84 416.9 l 307.84 406.9 l 147.2 406.9 l h B
-BT /F2 6 Tf 0.54 0.33 0 rg 151.2 409.4 Td (Most remote point: travel 53'-11 1/2": NEEDS REVIEW) Tj ET
+0.1 0.1 0.1 RG 147.2 416.9 m 292.17 416.9 l 292.17 406.9 l 147.2 406.9 l h S
+BT /F2 6 Tf 0.1 0.1 0.1 rg 151.2 409.4 Td (Most remote point: travel 53'-11 1/2" \(measured\)) Tj ET
 0.8 w [] 0 d
 1 1 1 rg 0.1 0.1 0.1 RG 140.2 687.4 m 145.2 682.4 l 140.2 677.4 l 135.2 682.4 l h B
 0.7 w [] 0 d
-0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 147.2 674.9 m 285.83 674.9 l 285.83 664.9 l 147.2 664.9 l h B
-BT /F2 6 Tf 0.7 0.15 0.12 rg 151.2 667.4 Td (Common path 32'-6 1/2": DOES NOT COMPLY) Tj ET
+0.1 0.1 0.1 RG 147.2 686.9 m 257.49 686.9 l 257.49 676.9 l 147.2 676.9 l h S
+BT /F2 6 Tf 0.1 0.1 0.1 rg 151.2 679.4 Td (Common path 32'-6 1/2" \(measured\)) Tj ET
 BT /F2 7 Tf 0 0 0 rg 68 45.6 Td (SCALE: 1/8" = 1'-0") Tj ET
 0.5 w [] 0 d
 0.1 0.1 0.1 rg 0.1 0.1 0.1 RG 268 48.6 m 304 48.6 l 304 45.6 l 268 45.6 l h B
@@ -1592,23 +1593,24 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 637.4 Td (check can't read\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 626.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 618.4 Td (\(its clear width is under EXITS AND ROUTES\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 607.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 599.4 Td (diamond: the common path's) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 588.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 580.4 Td (only where measured.) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 569.9 Td (Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW \(word always) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 561.4 Td (printed\)) Tj ET
-BT /F2 7 Tf 0 0 0 rg 766.4 544.9 Td (EXITS AND ROUTES) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 534.9 Td (The routes read 2 exits from this story: Stair East L2, Stair West L2 \(measured\)) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 524.4 Td (Exits: 2 provided \(NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 515.9 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 505.4 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 496.9 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 486.4 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
-BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 477.9 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 467.4 Td (Exit Stair West door L2: Stair West door L2, 2'-10" clear) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 456.9 Td (Exit Stair East door L2: Stair East door L2, 2'-10" clear) Tj ET
-BT /F2 7 Tf 0 0 0 rg 766.4 440.4 Td (NOTES) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 430.4 Td (Stairs: not read from the drawing) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 599.4 Td (diamond: the common path's \(each figure's result, and the rule deciding it, under) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 590.9 Td (EXITS AND ROUTES\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 580.4 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 571.9 Td (only where measured.) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 561.4 Td (Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW \(word always) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 552.9 Td (printed\)) Tj ET
+BT /F2 7 Tf 0 0 0 rg 766.4 536.4 Td (EXITS AND ROUTES) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 526.4 Td (The routes read 2 exits from this story: Stair East L2, Stair West L2 \(measured\)) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 515.9 Td (Exits: 2 provided \(NEEDS REVIEW: A story's one exit, H, I-1 to I-3, R \(BCNYS) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 507.4 Td (Table 1006.3.4\(2\)\) and 1 more\)) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 496.9 Td (Travel distance: 53'-11 1/2" \(NEEDS REVIEW: Exit access travel distance, A,) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 488.4 Td (E, F-1, M, R, S-1 \(BCNYS Table 1017.2\) and 2 more\)) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 477.9 Td (Common path: 32'-6 1/2" \(DOES NOT COMPLY: A space's one exit, R-2) Tj ET
+BT /F2 6.5 Tf 0.7 0.15 0.12 rg 766.4 469.4 Td (\(BCNYS Table 1006.2.1\)\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 458.9 Td (Exit Stair West door L2: Stair West door L2, 2'-10" clear) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 448.4 Td (Exit Stair East door L2: Stair East door L2, 2'-10" clear) Tj ET
+BT /F2 7 Tf 0 0 0 rg 766.4 431.9 Td (NOTES) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 421.9 Td (Stairs: not read from the drawing) Tj ET
 1.2 w [] 0 d
 0.1 0.1 0.1 RG 54 770.4 m 1202.4 770.4 l 1202.4 21.6 l 54 21.6 l h S
 1.2 w [] 0 d
@@ -1652,8 +1654,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b530b19526cc8ea8edf21521e76a195b5dfd7402cfa82eb139fd9663e865) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (813d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (f491faa1622f200bba70a47b488549ace02301bd8bfedcd2c4faed8ebd02d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (5c7) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1747,8 +1749,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (b530b19526cc8ea8edf21521e76a195b5dfd7402cfa82eb139fd9663e865) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (813d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (f491faa1622f200bba70a47b488549ace02301bd8bfedcd2c4faed8ebd02d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (5c7) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1785,14 +1787,14 @@ xref
 0000033708 00000 n 
 0000069609 00000 n 
 0000069746 00000 n 
-0000078793 00000 n 
-0000078931 00000 n 
-0000088115 00000 n 
-0000088254 00000 n 
-0000093857 00000 n 
-0000093996 00000 n 
+0000078878 00000 n 
+0000079016 00000 n 
+0000088285 00000 n 
+0000088424 00000 n 
+0000094027 00000 n 
+0000094166 00000 n 
 trailer
 << /Size 16 /Root 1 0 R /Info 15 0 R >>
 startxref
-94145
+94315
 %%EOF

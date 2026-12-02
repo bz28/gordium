@@ -396,12 +396,18 @@ def test_a_story_total_above_the_checks_figure_is_called_the_rooms_never_the_che
     assert heads and all("check's own story figure" not in h for h in heads)
 
 
-def test_a_route_tag_says_its_result_in_words():
+def test_a_route_tag_is_its_measured_figure_alone_never_read_as_its_result():
+    """The four-unit's common path (32'-6 1/2") is well under Table 1006.2.1's 125 ft; its rows fail because a one-exit
+    R-2 space needs sprinklers. A tag in fail colours beside the length would read as the length failing (round 3):
+    the tag is the figure, uncoloured; the result and its deciding rule are in the side list."""
     g = got(FOUR)
     loads = building.occupant_loads(g)
     for level in plan.building_levels(g, loads, building.exits(g, loads))["levels"]:
         for m in level["markers"]:
-            assert m["text"].endswith((": NEEDS REVIEW", ": DOES NOT COMPLY", ": COMPLIES")), m["text"]
+            assert m["status"] is None and m["text"].endswith("(measured)")
+            assert not any(w in m["text"] for w in ("COMPLY", "COMPLIES", "REVIEW")), m["text"]
+    side = " ".join(texts(p) for n, _, p in pages(FOUR) if n == "LS-101")
+    assert "DOES NOT COMPLY: A space's one exit, R-2" in side
 
 
 def test_a_rooms_note_says_why_before_it_is_cut():
@@ -427,6 +433,7 @@ def test_exit_and_route_lines_carried_to_a_notes_sheet_name_their_story(monkeypa
 def test_a_room_too_small_for_its_name_is_shown_by_number_and_keyed():
     made = {n: p for n, _, p in pages(EUROPA)}
     words_ = texts(made["LS-102"])
+    assert "1st floor: rooms shown by number" in words_
     assert "30: Furnace (30)" in words_ and "FURNACE (30)" not in words_
 
 
@@ -458,3 +465,57 @@ def test_the_common_path_column_is_never_decided_by_the_three_exit_rule():
 def test_a_reading_that_is_not_a_number_is_needs_review():
     r = building.room_load(_space(readings={"space_occupant_load": [{"value": 3.4}, {"value": None}]}))
     assert r["load"] is None and r["status"] == present.REVIEW
+
+
+# ---- review round 3: words on a plan never cover each other ----------------------------------------------------------
+
+def _synthetic_level():
+    """A made-up floor 74 ft long (it nearly fills the plan at 1/8"): a row of 3 ft WCs whose load words are wider than
+    they are, sleeping rooms, a vestibule at the east end with its exit on the east wall, and the most remote point and
+    common path beside room labels: every case review round 3 drew words over words in."""
+    from shapely.geometry import box
+    rooms = []
+    for i in range(10):                                 # 3 ft WCs, inches
+        rooms.append({"id": f"wc{i}", "name": f"WC ({i})", "poly": box(i * 36, 0, i * 36 + 36, 96), "sleeping": False,
+                      "tags": [], "sub": "OL at least 1 ?", "sub_status": present.REVIEW})
+    for i in range(3):
+        rooms.append({"id": f"b{i}", "name": f"BEDROOM ({10 + i})", "poly": box(360 + i * 120, 0, 480 + i * 120, 144),
+                      "sleeping": True, "tags": [], "sub": "OL 2", "sub_status": None})
+    rooms.append({"id": "v", "name": "VESTIBULE (2)", "poly": box(768, 0, 888, 144), "sleeping": False, "tags": [],
+                  "sub": "OL ?", "sub_status": present.REVIEW})
+    return {"id": "L", "name": "Level 1", "elevation": 0, "rooms": rooms, "unknown": [], "stairs": [], "apart": False,
+            "building": True,
+            "exits": [{"id": "d", "name": "Door 1", "full": "Door 1", "at": (888, 72), "width": ""},
+                      {"id": "d2", "name": "Door 2", "full": "Door 2", "at": (420, 140), "width": ""}],
+            "markers": [{"kind": "travel", "at": (380, 60), "text": "Most remote point: travel 53'-11 1/2\" (measured)",
+                         "status": None},
+                        {"kind": "common", "at": (30, 50), "text": "Common path 32'-6 1/2\" (measured)",
+                         "status": None}]}
+
+
+def test_no_tag_or_load_on_a_plan_covers_another_word():
+    from permit_sheets.draw import Page, width
+    p = Page(sheets.W_IN, sheets.H_IN)
+    x1 = sheets.W_IN * sheets.PT - sheets.EDGE - sheets.TB_W - 3.3 * sheets.PT - 18
+    level = _synthetic_level()
+    sheets._draw_level(p, level, sheets.LEFT + 14, 130, x1, p.h - sheets.EDGE - 40)
+    boxes = []
+    for kind, geo, st in p.marks:
+        if kind != "text" or st["s"].startswith(("SCALE", "0", "4'", "8'")):
+            continue
+        w = width(st["s"], st["size"], st["bold"])
+        left = geo[0] - (w / 2 if st["anchor"] == "middle" else 0)
+        boxes.append((st["s"], left, geo[1] - st["size"] * 0.75, w, st["size"] * 0.75))
+    for i, (a, ax, ay, aw, ah) in enumerate(boxes):
+        for b, bx, by, bw, bh in boxes[i + 1:]:
+            assert not (ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah), (a, b)
+    assert level["key"] and all(k.split(": ")[1].startswith("WC (") for k, _ in level["key"])    # the WCs by number
+
+
+def test_a_split_note_names_the_note_it_continues():
+    from permit_sheets.draw import Page
+    p = Page(sheets.W_IN, sheets.H_IN)
+    long_ = "1st floor: rooms shown by number: " + "; ".join(f"{i}: Storage unit ({i}), OL at least 1 ?"
+                                                           for i in range(400))
+    _, rest = sheets._legend_fit(p, 900, 600, 200, "NOTES", [("first", None), (long_, None)], 700)
+    assert rest[0][0].startswith('(continued from "1st floor: rooms shown by')
