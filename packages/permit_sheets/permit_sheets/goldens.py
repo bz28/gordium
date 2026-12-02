@@ -15,6 +15,7 @@ test_permit_sheets.py's to pin.)
 import hashlib
 import json
 import sys
+from pathlib import Path
 
 import yaml
 from openpyxl import load_workbook
@@ -62,7 +63,9 @@ BUILDINGS = {
     "europa_round_6": ("Europa restaurant (Revit model as read at the walkthrough's round 6)",
                        "365 Connecticut (the zone is a stand-in: Ithaca's B-2a)"),
 }
-FOUR_UNIT = REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment"
+# the test buildings' folder is the test lot's place's (the registry's), never named in shared code
+FOUR_UNIT = (REPO / "test_data/test_sites" / Path(FACTS["jurisdiction"]).relative_to("regulations/jurisdictions")
+             / "four_unit_apartment")
 EUROPA = REPO / "test_data/permit_models/365_connecticut/revit_request_round_6.json"
 
 
@@ -203,5 +206,11 @@ def differences(name: str) -> list[str]:
 
 
 def names() -> list[str]:
+    """The test houses (a house's set; other packages' tests check each one's grouping)."""
+    return list(HOUSES)
+
+
+def all_names() -> list[str]:
+    """Every golden: the houses, then the Building Code buildings."""
     return list(HOUSES) + list(BUILDINGS)
 

@@ -313,7 +313,7 @@ def test_the_sheets_are_always_the_whole_check():
 
 # ---- the goldens --------------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("name", goldens.names())
+@pytest.mark.parametrize("name", goldens.all_names())
 def test_golden_sheets_match_a_fresh_build(name):
     assert goldens.differences(name) == []
 
