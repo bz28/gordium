@@ -206,7 +206,7 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
             said = figures.exact(v)
             return said, said
         if isinstance(op, (ast.GtE, ast.LtE, ast.Gt, ast.Lt)):
-            return figures.meeting_decimals(have, v, SYMBOL[type(op)])     # both cautious: never kinder
+            return figures.meeting_decimals(have, v, SYMBOL[type(op)], same(measure, expr))   # cautious: never kinder
         return figures.apart(have, v)
     def proposed(m):
         v = values.get(m)

@@ -627,3 +627,14 @@ def test_round_6_a_value_equal_to_a_snapped_limit_beside_a_strict_one_reads_met(
         limit, proposed, _ = report.limit_and_proposed(check, values, MEASURE_KINDS, {})
         assert said in plain.proposed(proposed, "ft", limit), (plain.limit(limit, "ft", None, proposed),
                                                               plain.proposed(proposed, "ft", limit))
+
+
+def test_round_7_a_pass_the_checker_tells_apart_is_never_written_as_one_number():
+    """Skeptic B round 7: a rear yard 1.0000000025e-6 under 0.25 × 138.66666626666665 (a pass, not equal to the checker)
+    took the float shortcut in meeting_decimals and was written as one number, then 34'-7 7/8" beside ≤ 34'-7 7/8"."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    values = {"lot_depth": 138.66666626666665, "rear_yard": 34.66666556666666, "front_yard": 12.0}
+    limit, proposed, _ = report.limit_and_proposed("rear_yard <= 0.25 * lot_depth and front_yard >= 10", values,
+                                                   MEASURE_KINDS, {})
+    assert "Rear yard = 34'-7 7/8\"" not in plain.proposed(proposed, "ft", limit), (limit, proposed)
