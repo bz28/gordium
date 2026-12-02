@@ -958,7 +958,7 @@ public sealed class RouteTests
                 {
                     Xyz P(double r, int k, double z) => At(12 + r * Math.Cos(Math.PI * k / 24), 4 + r * Math.Sin(Math.PI * k / 24), z);
                     Xyz[] a = [P(r1, i, z1), P(r0, i, z0), P(r0, i + 1, z0)], b = [P(r1, i, z1), P(r0, i + 1, z0), P(r1, i + 1, z1)];
-                    return flip ? new[] { a.Reverse().ToArray(), b.Reverse().ToArray() } : new[] { a, b };
+                    return flip ? new[] { Enumerable.Reverse(a).ToArray(), Enumerable.Reverse(b).ToArray() } : new[] { a, b };
                 }).ToList();
             List<Xyz[]> tris = [.. Strip(1.4, 1.5, 2.9, 3, false), .. Strip(2.6, 2.7, 2.9, 3, true)];
             return new SurfaceRecord(false, new Xyz(0, 0, 0), [], tris.SelectMany(t => t).ToList(), tris);
