@@ -134,7 +134,7 @@ class Floor:
     stories: dict
 
 
-def read(description) -> Floor:
+def read(description, apart=None) -> Floor:
     """Every story's floor from an interior description (`gordium.interior/1` with the route additions). A room's
     floor with no slab under it (`floor_unconfirmed`, less its holes and obstructions: floor no route walks already)
     is a stop of its story: it may be an opening, or floor not read, or any part of it either, so no route figure of
@@ -187,7 +187,8 @@ def read(description) -> Floor:
     unknown_ids = set()
     here = {}                                            # story -> its enclosed spaces, said together where two or more
     from model_measurement.interior import enclosed
-    apart = enclosed.alone(description)                  # an id shared: said on its own, never together
+    if apart is None:                                    # an id shared: said on its own, never together
+        apart = enclosed.alone(description)
     for n, item in enumerate(spaces or [], 1):
         story = story_of(item, "enclosed space")
         if isinstance(item.get("id"), str):

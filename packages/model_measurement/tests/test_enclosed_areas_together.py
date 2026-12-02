@@ -170,3 +170,27 @@ def test_review_round_3():
     house = REPO / "regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml"
     rule = next(r for r in load(house)["rules"] if r["id"] == "general.r319_1_sleeping_room_escape_opening_operable")
     assert part_rules.rule_result(part_rules.rows(rule, parts, {}, {})) == "needs_review"
+
+
+def test_review_round_4():
+    """Review round 4: an area whose id a door, an opening or a level shares (every part's id is one across every kind)
+    is kept on its own, so "two parts have the id" still holds; and the routes read a porch's id too, as the house does."""
+    d = room_on_corridor()
+    door = d["doors"][0]["id"]
+    d["unknown_spaces"] = [{"id": door, "name": "Area D", "level": "L1"}, {"id": "L1", "name": "Area L", "level": "L1"},
+                           {"id": "a2", "name": "Area 2", "level": "L1"}, {"id": "a3", "name": "Area 3", "level": "L1"}]
+    got = measure(d)
+    ids = [p["id"] for p in got["parts"]["space"]]
+    assert door in ids and "L1" in ids                                     # each on its own
+    l1 = next(p for p in got["parts"]["space"] if p["id"] == "L1 (enclosed areas)")
+    assert l1["more"]["enclosed_areas"] == ["a2", "a3"]
+    porch = copy.deepcopy(d["rooms"][0])
+    porch.update(id="p", name="Porch", function="porch")
+    porch.pop("use", None)
+    d["rooms"].append(porch)
+    d["unknown_spaces"] = [{"id": "p", "name": "Area P", "level": "L1"}, {"id": "a2", "name": "Area 2", "level": "L1"},
+                           {"id": "a3", "name": "Area 3", "level": "L1"}]
+    got = measure(d)
+    assert "p" in [p["id"] for p in got["parts"]["space"]]                 # the porch's id: kept apart, as the house
+    assert enclosed.alone({"rooms": [{"id": "r"}], "unknown_spaces": [{"id": "a"}, {"id": "d"}, {"id": "L1"}],
+                           "doors": [{"id": "d"}], "levels": [{"id": "L1"}], "all_levels": [{"id": "L1"}]}) == {"d", "L1"}

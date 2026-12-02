@@ -116,7 +116,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
            "parts": {k: None for k in KINDS}, "problems": []}
     whole = description                 # the stairs and levels are read from it whole (a deck's stair is a stair)
     description, beyond = outdoor.indoors(whole)        # a porch, balcony, deck or terrace room: the outside
-    floor = read(description)
+    from model_measurement.interior import enclosed
+    floor = read(description, apart=enclosed.alone(whole))   # read on the whole: a porch's id too (review round 4)
     spared = stated_roomless(whole)       # a level stated to hold no room: as stated (a deck alone spares none: a
     for lv, story in floor.stories.items():  # balcony's level may be an upper floor drawn only outside, review round 4)
         if lv in spared:
@@ -151,7 +152,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     items = {r["id"]: r for r in _listed(description, "rooms") if isinstance(r, dict) and isinstance(r.get("id"), str)}
     unknown = [u for u in _listed(description, "unknown_spaces") if isinstance(u, dict)]
     from model_measurement.interior import enclosed
-    apart = enclosed.alone(description)                # the areas never said together (review rounds 2 and 3)
+    apart = enclosed.alone(whole)                      # the areas never said together (review rounds 2 to 4)
     parts = {k: [] for k in KINDS}
     toward, via = {}, set()                         # door id -> the side egress travel goes into, or why not known;
                                                     # the doors whose side is read from a door to outside

@@ -33,15 +33,21 @@ def _level(value):
 
 
 def alone(description) -> set:
-    """The enclosed areas' ids never said together: an id another area or a room shares (each stays its own part, so
-    the measuring's "two parts have the id" still holds its rows at review: review round 2 of the enclosed-areas PR)."""
+    """The enclosed areas' ids never said together: an id anything else the description lists shares (another area, a
+    room, a door, an opening, a stair, a guard, a level: every part's id is one part across every kind, so each such
+    area stays its own part and the measuring's "two parts have the id" still holds its rows at review: review rounds
+    2 to 4 of the enclosed-areas PR). A level listed in both `levels` and `all_levels` counts once."""
     seen = {}
-    for key in ("rooms", "unknown_spaces"):
-        got = description.get(key) if isinstance(description, dict) else None
-        for p in got if isinstance(got, list) else []:
+    lists = description.items() if isinstance(description, dict) else []
+    for key, got in lists:
+        ids = {p["id"] for p in got if isinstance(p, dict) and isinstance(p.get("id"), str)}             if key in ("levels", "all_levels") and isinstance(got, list) else None
+        for p in (got if isinstance(got, list) else []) if ids is None else []:
             if isinstance(p, dict) and isinstance(p.get("id"), str):
                 seen[p["id"]] = seen.get(p["id"], 0) + 1
-    return {i for i, n in seen.items() if n > 1}
+        for i in ids or ():
+            seen.setdefault(("level", i), 1)
+    levels = {k[1] for k in seen if isinstance(k, tuple)}
+    return {i for i, n in seen.items() if isinstance(i, str) and (n > 1 or i in levels)}
 
 
 def together(description, spaces) -> list:
