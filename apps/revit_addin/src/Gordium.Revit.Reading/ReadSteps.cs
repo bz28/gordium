@@ -18,6 +18,24 @@ public sealed class ReadSteps
     private readonly Dictionary<string, long> counts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, long> maxes = new(StringComparer.Ordinal);
     private readonly List<LinkStep> links = [];
+    private long paused;                          // ticks spent paused, before the pause going on now
+    private long? pausedSince;                    // when the pause going on now began
+
+    /// <summary>The read is between two of its slices (docs/decisions/2026-12-01_read_without_freezing.md): Revit runs
+    /// other work until <see cref="Resume"/>, and no step's time counts it, so a step that spans slices is its work
+    /// alone. Pausing twice is one pause.</summary>
+    public void Pause() => pausedSince ??= Stopwatch.GetTimestamp();
+
+    /// <summary>The read's next slice begins: the pause ends.</summary>
+    public void Resume()
+    {
+        if (pausedSince is { } since)
+            paused += Stopwatch.GetTimestamp() - since;
+        pausedSince = null;
+    }
+
+    /// <summary>The ticks paused so far, a pause going on now included.</summary>
+    internal long PausedTicks(long now) => paused + (pausedSince is { } since ? now - since : 0);
 
     /// <summary>The steps being kept on this thread, or null (then nothing is kept).</summary>
     public static ReadSteps? Current => current;
@@ -45,7 +63,13 @@ public sealed class ReadSteps
     }
 
     /// <summary>A timed step: its seconds (and one call) added when disposed, to the steps kept when it began.</summary>
-    public static Timer Step(string name) => current is { } s ? new Timer(s, name, Stopwatch.GetTimestamp()) : default;
+    public static Timer Step(string name)
+    {
+        if (current is not { } s)
+            return default;
+        var now = Stopwatch.GetTimestamp();
+        return new Timer(s, name, now, s.PausedTicks(now));
+    }
 
     /// <summary><paramref name="read"/>'s value, the time it took added to step <paramref name="name"/>.</summary>
     public static T Time<T>(string name, Func<T> read)
@@ -145,15 +169,23 @@ public sealed class ReadSteps
         private readonly ReadSteps? owner;
         private readonly string name;
         private readonly long start;
+        private readonly long pausedAtStart;
 
-        internal Timer(ReadSteps owner, string name, long start)
+        internal Timer(ReadSteps owner, string name, long start, long pausedAtStart)
         {
             this.owner = owner;
             this.name = name;
             this.start = start;
+            this.pausedAtStart = pausedAtStart;
         }
 
-        /// <summary>Adds the time since the step began.</summary>
-        public void Dispose() => owner?.Add(name, Stopwatch.GetTimestamp() - start);
+        /// <summary>Adds the time since the step began, less any time the read was paused meanwhile (between slices).</summary>
+        public void Dispose()
+        {
+            if (owner is null)
+                return;
+            var now = Stopwatch.GetTimestamp();
+            owner.Add(name, now - start - (owner.PausedTicks(now) - pausedAtStart));
+        }
     }
 }

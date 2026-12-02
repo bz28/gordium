@@ -345,8 +345,11 @@ internal static class RevitRead
     private static LotLineElement LotLine(string id, bool isPropertyLine, List<Curve> curves) =>
         new(id, isPropertyLine, curves.Where(c => c.IsBound).Select(Curve).ToList(), curves.Count(c => !c.IsBound));
 
+    /// <summary>A lot line's curve; a curved one's points worked out now, on Revit's thread, at every parameter the
+    /// readers ask for (<see cref="LotCurvePoints"/>), so the request can be made off Revit's thread.</summary>
     private static LotCurve Curve(Curve c) =>
-        new(P(c.GetEndPoint(0)), P(c.GetEndPoint(1)), c is Line, c.Length, t => P(c.Evaluate(t, true)));
+        new(P(c.GetEndPoint(0)), P(c.GetEndPoint(1)), c is Line, c.Length,
+            c is Line ? t => P(c.Evaluate(t, true)) : LotCurvePoints.Ready(c.Length, t => P(c.Evaluate(t, true))));
 
     private static Xyz P(XYZ p) => new(p.X, p.Y, p.Z);
 
