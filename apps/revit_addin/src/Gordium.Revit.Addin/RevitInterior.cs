@@ -390,7 +390,7 @@ internal static class RevitInterior
     /// read (the route reader then refuses each such element, as before).</summary>
     internal static Dictionary<string, PlanSymbol>? PlanSymbolsOf(Document doc, List<string> diagnostics)
     {
-        var categories = RouteReader.ObstructionKinds.Keys.Select(k => Enum.TryParse<BuiltInCategory>(k, out var c) ? c : (BuiltInCategory?)null)
+        var categories = RouteReader.ObstructionKinds.Keys.Concat(RouteReader.PlanStanding).Select(k => Enum.TryParse<BuiltInCategory>(k, out var c) ? c : (BuiltInCategory?)null)
             .OfType<BuiltInCategory>().ToList();
         var fine = new Options { DetailLevel = ViewDetailLevel.Fine, IncludeNonVisibleObjects = false };
         var symbols = new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(categories)).WhereElementIsNotElementType()

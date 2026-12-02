@@ -283,7 +283,7 @@ public sealed class StairRoomTests
         }, runFrom: -10, runTo: -0.5);
         read = InteriorReader.Read(model);
         Assert.Null(Room(read, "S")["floor_elevation"]);
-        Assert.Contains("no one slab top covers", FakeFloor.Note(read, "S", "floor_elevation"));
+        Assert.Contains("no slab top was found under part of its floor", FakeFloor.Note(read, "S", "floor_elevation"));   // #418's words
         Assert.Null(Room(read, "S")["obstructions"]);
         Assert.Contains("a stair stands in it and its floor isn't confirmed", FakeFloor.Note(read, "S", "obstructions"));
 

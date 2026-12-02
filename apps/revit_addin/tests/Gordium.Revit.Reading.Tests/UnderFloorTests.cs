@@ -7,9 +7,9 @@ namespace Gordium.Revit.Reading.Tests;
 /// slabs whose tops are level are one floor; a step between slabs is never walked unremarked (the room is left out of the
 /// routes); a slab sloped 1:20 or less is a walking surface, its slope sent so no route over it is read short; steeper is
 /// a ramp (BCNYS 1012.1); no slab at all is said so; a slab standing above the floor says how high and what to fix; a
-/// casework, furniture, equipment or fixture symbol drawn in plan alone stands in the way by its extents where 12 in or
-/// more either way, and a smaller one (a floor drain) is walked over. Each test pins a decision that keeps a false pass
-/// out.</summary>
+/// casework, furniture, equipment or fixture symbol drawn in plan alone refuses its room (its extents may hide floor:
+/// merge train 8), but for a plumbing symbol under 12 in both ways (a floor drain), walked over. Each test pins a
+/// decision that keeps a false pass out.</summary>
 public sealed class UnderFloorTests
 {
     private static JsonObject Room(InteriorReadResult r, string id) => FakeFloor.Part(r, "rooms", id)!;
@@ -214,6 +214,12 @@ public sealed class UnderFloorTests
         floor.AddOver("A", new NearbyElement("ext", "OST_SpecialityEquipment", "Extinguisher-2D", Faces: [],
                                              Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(12.5, 1.5, 0))));
         Assert.Null(Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]);
+        // merge train 8, F5: a range drawn in plan alone (food service equipment, never in Revit's solid test) is never
+        // skipped as nothing drawn: its drawing is read like any other (here not read: refused)
+        floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("range", "OST_FoodServiceEquipment", "Range-2D", Faces: [],
+                                             Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(14.5, 3.5, 3))));
+        Assert.Contains("its plan lines weren't read", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
         // with no extents at all: where it stands isn't read
         floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("nobox", "OST_Furniture", "Chair-2D", Faces: []));
