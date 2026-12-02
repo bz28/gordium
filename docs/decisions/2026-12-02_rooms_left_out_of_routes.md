@@ -1,6 +1,6 @@
 # What stands in a room, and a room left out of the routes (2026-12-02)
 
-**Purpose:** why one room Gordium can't read no longer stops every escape route on its story, what the Revit reader now walks round instead of giving up on a room, and why neither can ever pass a design it shouldn't.\
+**Purpose:** why one room Gordium can't read no longer stops the tracing of every escape route on its story, what the Revit reader now walks round instead of giving up on a room, and why neither can ever pass a design it shouldn't.\
 **For:** whoever changes `model_measurement/routes` (`floor.without_left_out`, `_without_left_out`), the Revit reader's obstructions (`RouteReader.StandingKinds`, `StandingProblem`, `InteriorReader.GroundRise`, `WalkedOn`), or a rule that reads a route figure; the architects, for what a figure "among the rooms read" means.\
 **Kept current by:** the PR that changes what is left out of a story's routes, or what the reader walks round.
 
@@ -31,21 +31,21 @@ And any one of these stopped **every** route on the story.
 **The routes (measuring):** a room not read, a room whose floor has no slab under part of it, an enclosed area with no Room and a door not read are each **left out**. They are no longer a stop on the whole story.
 - The rooms read are traced among themselves, never through anything left out.
 - The story's own figures stay **not measured**: travel distance, common path, exit count, room-door travel, remoteness, dead ends and door swings. A room left out may hold the most remote point or an exit's count.
-- The story's `more` shows each room's travel and common path, the exits reached, and "greatest over the rooms measured" beside each part left out. These are labelled no verdict.
-- Each read space's common path is sent as a **ceiling** (`bounds: at_most`), not as the measure. The rule engine (`rule_format.parts.under_bounds`) passes a limit the ceiling meets, and needs review for one it exceeds. It never fails.
+- The story's `more` shows each room's travel and the exit it reaches, and "greatest over the rooms measured" beside each part left out. These are labelled no verdict, and no bound either way.
+- Every figure of each room stays not measured too. No figure traced this way is ever sent as a bound (see below).
 
 ## Why this can't pass a design it shouldn't
 
-- **Taking ways away never shortens a route.** Leaving out rooms and doors only removes options. Every route found among the rooms read is at least as long as the room's true route, so its common path is a ceiling on the true one. A pass on the ceiling is a true pass. A fail on it may not be, so it needs review. `test_routes_left_out.py` pins this with a case where the true route runs through a room left out: about 2 ft true, about 45 ft read. The 30 ft limit needs review, the 75 ft limit passes, and nothing fails.
+- **Nothing traced this way is a verdict.** Every route figure of the story and of its rooms stays not measured. What was traced is shown beside the reasons, for the architect and for evals.
+- **Nor is it a bound, either way.** A way through a part left out may be shorter. And a door left out takes its jambs' 12-in clearance with it, so a route may run closer to the jamb than the building allows. Review round 1 found this: a room's common path read 52.7 ft among the rooms read, where its own is 53.8 ft. So an "at most" ceiling would have passed a 53 ft limit falsely. No ceiling is sent; `test_routes_left_out.py` pins it on that case.
 - **The story's greatest is never a verdict.** The most remote point may be in a room left out, so no story rule passes on it, however generous the limit (pinned).
-- **A room cut off by what was left out** says "its way out may run through ... which isn't read": needs review, never "no route" or a fail (pinned).
-- **Ceilings only where they are sound:** every exit read is a door marked an exterior exit door at the level of exit discharge (an exit room's discharge, merging or tracing needs the whole story), no exits are joined, and the room isn't taken as part of another room it serves (a reading to confirm). Otherwise, no ceiling.
+- **A room cut off among the rooms read** says "its way out may run through ... which isn't read", whatever the route code stopped with: needs review, never "no route" (pinned, round 1).
 - **A stop that isn't one part's own** (rooms overlapping, a passage off its rooms, a door listed twice) still stops everything on the story.
 - **"No door marked as an exit"** is said only where none is marked. Where the marked ones were left out, the story says so.
-- **Obstructions only lose floor where no one stands:** both reader checks above, and the shelving's footprint is its faces' exact outlines (curved faces by their hull, which PR #414 checks for hidden floor).
+- **Obstructions only take away floor no one stands on:** both reader checks above. The shelving's footprint is its faces' exact outlines (curved faces by their hull, which PR #414 checks for hidden floor). A room with something standing in it leaves its ceilings out: a shelf's underside is never a ceiling.
 
 ## Not done here
 
-- The **count** figures (a space's exit count, the rooms passed through) are lower bounds among the rooms read; the rule engine has no "at least" ceiling yet, so they stay needs review.
+- **Verdicts for the rooms read.** A sound ceiling on a room's figures would need every door left out kept as a closed opening (its jambs' rings standing), and a room's exit count and whether it is an exit measured first. Every rule reading a space's common path checks those first. That is a later PR.
 - A **sloped slab** under a kitchen floor (to its drains) leaves the floor unconfirmed. Reading a gentle slope as floor would let the kitchen's exit be reached. That is a later PR: a sloped floor's length is longer than its plan, so the slope must be bounded first.
 - **Room marks** (whether a room can be locked, whether a route may pass through it) are the architect's answers. Without them, a room is end-only, and a route never crosses it.

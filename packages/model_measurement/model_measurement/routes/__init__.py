@@ -60,7 +60,7 @@ from model_measurement.interior.read import Reader, name_of, tidy
 from model_measurement.interior.rooms import floor_elevation, least_ceiling
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, intervening, spaces, story_place, straight
-from model_measurement.routes.common_path import _TravelOnly, at_point, corridors_of, story_figure
+from model_measurement.routes.common_path import UNREACHED, _TravelOnly, at_point, corridors_of, story_figure
 from model_measurement import fire_rating
 from model_measurement.routes import discharge_level, outdoor, stair_rooms, work_area
 from model_measurement.routes.doors import door_parts, enclosure_sides
@@ -392,12 +392,11 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     first_space = len(parts.get("space") or [])
     first_corridor = len(parts.get("corridor") or [])
     routes = None
-    ceilings = None                                       # {room id: its common path among the rooms read}
     if story.stops:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
         for m in ROUTE_MEASURES:
             sp["not_measured"][m] = why
-        ceilings = _without_left_out(sp, story, r, named or {})
+        _without_left_out(sp, story, r, named or {})
     access, figures = {}, {}
     if not story.stops:
         routes = StoryRoutes(story, r)
@@ -439,8 +438,6 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         parts["space"].append(_space_part(rid, name, story, routes, room, access.get(rid), figures,
                                           sp["not_measured"].get("common_path_of_travel"), uses, items, reader))
         _enclosure_rating(parts["space"][-1], item)
-        if ceilings and rid in ceilings:
-            _ceiling(parts["space"][-1], ceilings[rid], story, named or {})
         if routes is not None and rid in story.served_by:
             words = READING.format(rooms=f"{name} through {story.rooms[story.served_by[rid]].name}")
             parts["space"][-1]["confirm"] = {m: words for m in ("space_exit_count", "space_common_path")}
@@ -547,53 +544,48 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
 
 LEFT_OUT = "routes_without_left_out"      # the story's `more`: its rooms read, traced without the parts left out
 LEFT_OUT_LABEL = ("the rooms read, traced among themselves without the rooms, spaces and doors left out (each never "
-                  "walked through): a route that can't pass what was left out is never shorter than the room's true "
-                  "one, so each room's figure is at most a ceiling on its own; the story's figures, over rooms left out, "
-                  "aren't known: not a verdict")
+                  "walked through): no verdict, and no bound either way (a way through a part left out may be shorter; "
+                  "a door left out takes its jambs' 12-in clearance with it, so a route may also run closer than the "
+                  "building allows); the story's figures, over rooms left out, aren't known")
+LEFT_OUT_UNREACHED = (*UNREACHED, "no_exit_access")   # a room with no route among the rooms read: never "no route"
 
 
-def _without_left_out(sp, story, r, named) -> dict | None:
+def _without_left_out(sp, story, r, named) -> None:
     """Where the story's only stops are parts of it left out (floor.without_left_out: a room not read, a room whose
     floor has no slab under it somewhere, an enclosed space with no room, a door not read), its rooms read traced
-    among themselves, never through those parts: what is found goes in the story's `more` (each room's travel and
-    common path, the exits reached, the greatest over the rooms traced beside each room left out, labelled no
-    verdict); every story figure stays not measured (a room left out may hold the most remote point, or an exit's
-    count). Returns each space's common path among them, {room id: Remote}, where it is a sound ceiling on the room's
-    own (`_ceiling`): every exit read a door marked an exterior exit door at the level of exit discharge (no exit room,
-    whose discharge, merging or tracing would need the whole story) and the room not taken as part of another (decision
-    1a, a reading to confirm); None where nothing is traced."""
+    among themselves, never through those parts: what is found goes in the story's `more` (each room's travel and the
+    exit it reaches, the greatest over the rooms traced beside each part left out), labelled no verdict. Every figure
+    of the story and of its rooms stays not measured: a room left out may hold the most remote point, a way through
+    one may be shorter, and a door left out takes its jambs' rings with it (review round 1: a route then ran closer to
+    the jamb than the building allows, 52.7 ft where the room's own is 53.8), so none is a bound on the room's own."""
     part = without_left_out(story)
     if part is None:
-        return None
+        return
     out = {"label": LEFT_OUT_LABEL,
            "left_out": {pid: {"name": named.get(pid, pid), "why": why} for pid, why in sorted(story.left_out.items())}}
     sp["more"][LEFT_OUT] = out
     if part.stops:
         out["not_traced"] = Stop("story_not_measured", reasons="; ".join(part.stops)).reason
-        return None
+        return
     try:
         routes = StoryRoutes(part, r)
     except Stop as s:
         out["not_traced"] = s.reason
-        return None
+        return
     gone = ", ".join(sorted({named.get(pid, pid) for pid in story.left_out}))
 
-    def why_not(rid, got):                       # a room cut off by what was left out: never "no route"
-        if isinstance(got, Stop) and got.key in ("no_route", "no_exit_access"):
+    def why_not(rid, got):                       # a room cut off among the rooms read: never "no route" (round 1:
+        if isinstance(got, Stop) and got.key in LEFT_OUT_UNREACHED:   # its way out may be through what was left out)
             return Stop("way_through_left_out", name=part.rooms[rid].name, reason=got.reason, names=gone)
         return got
 
     def exit_name(e):
         return part.doors[e].name if e in part.doors else part.rooms[e].name if e in part.rooms else e
     out["exits"] = sorted(exit_name(e) for e in routes.exits)
-    travel, common, rooms = {}, {}, {}
+    travel, rooms = {}, {}
     for rid in sorted(part.rooms):
-        travel[rid] = why_not(rid, _attempt(lambda rid=rid: farthest(_TravelOnly(routes, {rid}))))
-        common[rid] = why_not(rid, _attempt(lambda rid=rid: story_figure(routes, rooms={rid})))
-        t, c = travel[rid], common[rid]
-        rooms[rid] = {"name": part.rooms[rid].name,
-                      "travel": t.reason if isinstance(t, Stop) else _feet(t.figure),
-                      "common_path": c.reason if isinstance(c, Stop) else _feet(c.figure)}
+        travel[rid] = t = why_not(rid, _attempt(lambda rid=rid: farthest(_TravelOnly(routes, {rid}))))
+        rooms[rid] = {"name": part.rooms[rid].name, "travel": t.reason if isinstance(t, Stop) else _feet(t.figure)}
         if not isinstance(t, Stop) and not isinstance(got := _attempt(lambda t=t: routes.route(t.at)), Stop):
             rooms[rid]["exit_reached"] = exit_name(got.exit_id)
     out["rooms"] = rooms
@@ -602,26 +594,8 @@ def _without_left_out(sp, story, r, named) -> dict | None:
              **{pid: named.get(pid, pid) for pid in story.left_out if pid not in story.doors.keys() | story.left_out_doors}}
     left = {pid: Stop("room_left_out", name=names[pid], reason=why) for pid, why in story.left_out.items()
             if pid in names and pid not in part.rooms}
-    for m, by in (("egress_travel_distance", travel), ("common_path_of_travel", common)):
-        sp["more"][m] = _over_rooms_measured(story, {**by, **left}, names)
-        sp["more"][m]["label"] += "; " + LEFT_OUT_LABEL
-    if not all(d.exit_kind == "exterior_at_discharge" and OUTSIDE in d.sides for d in part.exits()) or part.exit_alias:
-        out["no_ceilings"] = "an exit read is an exit room (a stair, a passageway) or exits are joined: its discharge "\
-                             "needs the whole story"
-        return None
-    return {rid: c for rid, c in common.items() if not isinstance(c, Stop) and rid not in part.served_by}
-
-
-def _ceiling(p, common, story, named) -> None:
-    """A space's common path among the rooms read (`_without_left_out`): never shorter than its own, so the most it
-    can be, as `bounds` (rule_format.parts.under_bounds: a rule is decided only where it gives one answer at every value
-    from none up to it: a limit it meets passes, one it exceeds needs review, never a fail)."""
-    gone = ", ".join(sorted({named.get(pid, pid) for pid in story.left_out}))
-    p.setdefault("bounds", {})["space_common_path"] = {
-        "at_most": _feet(common.figure),
-        "why": f"its common path among the rooms read, without {gone} (each left out, never walked through): taking "
-               "ways away never shortens it"}
-    p["more"]["space_common_path"] = {**_figure(common), "label": LEFT_OUT_LABEL}
+    sp["more"]["egress_travel_distance"] = _over_rooms_measured(story, {**travel, **left}, names)
+    sp["more"]["egress_travel_distance"]["label"] += "; " + LEFT_OUT_LABEL
 
 
 def _say_rests(part, m, said) -> None:
