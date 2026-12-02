@@ -1926,6 +1926,27 @@ def _twisted():
     return twisted
 
 
+# a 1.75 x 3.5 in stud 8 ft tall, rotated in plan, leaning 1e-5 ft, with Revit's ~1e-12 ft noise
+STUD = [[[947.9079836647682, 56.83205313169522, 4.719399781370466e-13], [948.0483263672122, 56.79180482898443, 2.1188833135692487e-13], [947.9678297617926, 56.511119424099114, -6.832342594903889e-13], [947.8274870593493, 56.55136772680847, 4.4602416247493167e-13]],
+        [[947.8275639594614, 56.55134567294508, 8.000000000000089], [947.9679066619032, 56.51109737023399, 7.999999999999072], [948.0484032673219, 56.79178277512025, 7.999999999999637], [947.9080605648796, 56.832031077830834, 8.000000000000052]],
+        [[947.8274870593493, 56.55136772680847, 4.4602416247493167e-13], [947.9678297617926, 56.511119424099114, -6.832342594903889e-13], [947.9679066619032, 56.51109737023399, 7.999999999999072], [947.8275639594614, 56.55134567294508, 8.000000000000089]],
+        [[947.9678297617926, 56.511119424099114, -6.832342594903889e-13], [948.0483263672122, 56.79180482898443, 2.1188833135692487e-13], [948.0484032673219, 56.79178277512025, 7.999999999999637], [947.9679066619032, 56.51109737023399, 7.999999999999072]],
+        [[948.0483263672122, 56.79180482898443, 2.1188833135692487e-13], [947.9079836647682, 56.83205313169522, 4.719399781370466e-13], [947.9080605648796, 56.832031077830834, 8.000000000000052], [948.0484032673219, 56.79178277512025, 7.999999999999637]],
+        [[947.9079836647682, 56.83205313169522, 4.719399781370466e-13], [947.8274870593493, 56.55136772680847, 4.4602416247493167e-13], [947.8275639594614, 56.55134567294508, 8.000000000000089], [947.9080605648796, 56.832031077830834, 8.000000000000052]]]
+
+
+def test_a_small_closed_member_stays_closed_on_the_grid():
+    """Review round 3: on a 1/256 in grid, snapping moved a small member's outline by about as much as the
+    closed-solid test's 0.1%, so this closed stud read "isn't a closed solid" (main read it closed) and every row
+    waiting on it needed review. The grid is a millionth of a foot: closed, and still open with a face gone."""
+    from model_measurement.places.ithaca_city.measure import GRID, _unenclosed
+    assert GRID <= 1e-6
+    stud = {"id": "stud", "faces": [{"points": [list(p) for p in f]} for f in STUD], "problems": []}
+    assert _unenclosed(stud) is None
+    stud["faces"].pop(2)
+    assert _unenclosed(stud) is not None
+
+
 def test_a_wall_twisted_out_of_its_plane_is_closed_and_measured():
     """Review round 1 (the grid's own failure): snapped unrepaired, the twisted wall's bow-tie raised "side location
     conflict" on every computer and every row needed review, where main measured the house. Each face is repaired
@@ -1939,12 +1960,12 @@ def test_a_wall_twisted_out_of_its_plane_is_closed_and_measured():
 
 
 def test_the_closed_solid_test_never_rests_on_the_floating_point_union(monkeypatch):
-    """The permit-model eval's bug 6 (PR #391; Europa, a real permit model read in Revit): seen from above, its "42x84" solid's walls are a hair
-    off plumb (Revit's own ~1e-12 ft), slivers. From the same numbers and the same GEOS 3.13.1, the floating-point
-    union of them raised "TopologyException: found non-noded intersection" on Windows and worked on Linux, so the
-    whole zoning check needed review on one computer and answered on the other. The test now works on a 1/256 in grid
-    (measure.GRID), the same on every computer. Here the floating-point union fails, as it did on Windows: the test
-    still answers, and still tells closed from open."""
+    """The permit-model eval's bug 6 (PR #391; Europa, a real permit model read in Revit): seen from above, its
+    "42x84" solid's walls are a hair off plumb (Revit's own ~1e-12 ft), slivers. From the same numbers and the same
+    GEOS 3.13.1, the floating-point union of them raised "TopologyException: found non-noded intersection" on Windows
+    and worked on Linux, so the whole zoning check needed review on one computer and answered on the other. The test
+    now works on a grid of a millionth of a foot (measure.GRID), the same on every computer. Here the floating-point
+    union fails, as it did on Windows: the test still answers, and still tells closed from open."""
     import shapely
 
     from model_measurement.places.ithaca_city.measure import _unenclosed

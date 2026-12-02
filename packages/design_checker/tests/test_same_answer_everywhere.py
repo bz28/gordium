@@ -6,7 +6,8 @@ checker (test_data/permit_models/365_connecticut/revit_request_<pass>.json). Its
 on Linux the check answered (lot coverage does not comply), on Windows every zoning row needed review, "the drawing's
 geometry couldn't be worked out (TopologyException)". The numbers were the same on both and so was GEOS (3.13.1, in
 shapely 2.1.2), and every union up to the failing one had byte-identical input; GEOS's floating-point union (its
-Windows and Linux builds are separate binaries) failed on Windows only, on one solid's walls seen edge-on. The closed-solid test now works on a fixed grid (model_measurement measure.GRID, 1/256 in).
+Windows and Linux builds are separate binaries) failed on Windows only, on one solid's walls seen edge-on. The
+closed-solid test now works on a fixed grid (model_measurement measure.GRID, a millionth of a foot).
 
 This runs on Linux and on Windows in CI. Each pass is pinned to the one answer both give: the zoning summary, every
 zoning row's status, the lot area as drawn, and no geometry error anywhere. The zone is an Ithaca stand-in (Buffalo
