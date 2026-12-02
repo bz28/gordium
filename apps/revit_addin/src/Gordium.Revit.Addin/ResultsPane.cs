@@ -278,10 +278,11 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// whose results are shown, greys them and says the model changed since the check (ResultRows.Stale).</summary>
     internal static void OnDocumentChanged(object? sender, Autodesk.Revit.DB.Events.DocumentChangedEventArgs e)
     {
+        // every change kept for the next read (PR 3), the check's own too: only what changed is read again; it never
+        // throws (a change it can't follow lets every kept read go), so it can't keep what follows from running
+        ReadCache.Changed(e);
         try
         {
-            // every change kept for the next read (PR 3), the check's own too: only what changed is read again
-            ReadCache.Changed(e);
             var doc = e.GetDocument();
             if (!ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted))
                 return;

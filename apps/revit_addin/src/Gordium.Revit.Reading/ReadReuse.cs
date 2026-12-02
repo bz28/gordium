@@ -57,18 +57,21 @@ public static class ReadReuse
     /// that comes near is always counted.</summary>
     public const double Pad = 1.0;
 
-    /// <summary>For each element listed now (by id, in Revit's order), whether it is read again: when the last read
-    /// has no record of it, or it was touched since.</summary>
-    public static bool[] ReadAgain(IReadOnlyList<long> now, IReadOnlySet<long> last, IReadOnlySet<long> touched)
+    /// <summary>Whether an element's record from the last read is kept (the add-in's outside read asks this of every
+    /// element it lists): only when the last read has one (<paramref name="inLast"/>) and the element wasn't touched
+    /// since.</summary>
+    public static bool KeepElement(long id, bool inLast, IReadOnlySet<long> touched)
     {
-        ArgumentNullException.ThrowIfNull(now);
-        ArgumentNullException.ThrowIfNull(last);
         ArgumentNullException.ThrowIfNull(touched);
-        var again = new bool[now.Count];
-        for (var i = 0; i < now.Count; i++)
-            again[i] = !last.Contains(now[i]) || touched.Contains(now[i]);
-        return again;
+        return inLast && !touched.Contains(id);
     }
+
+    /// <summary>What a window's or door's record was read from beyond itself (RevitInterior.AroundOf): its box (in
+    /// model coordinates) grown by <see cref="GroundReader.Around"/> in plan and <see cref="GroundReader.Below"/>
+    /// underneath, as the ground round it is looked for.</summary>
+    public static Box3 OpeningReach(Box3 box) =>
+        new(new Xyz(box.Min.X - GroundReader.Around, box.Min.Y - GroundReader.Around, box.Min.Z - GroundReader.Below),
+            new Xyz(box.Max.X + GroundReader.Around, box.Max.Y + GroundReader.Around, box.Max.Z));
 
     /// <summary>How high over its floor a room's reach goes (ft): what is over a room is read to +1000 ft (RevitInterior).</summary>
     public const double OverRoom = 1000;

@@ -199,9 +199,7 @@ internal static class RevitInterior
     {
         if (fi.get_BoundingBox(null) is not { } b)
             return null;
-        var box = Box3.Turned(P(b.Min), P(b.Max), b.Transform is { } bt ? T(bt) : Reading.Transform3.Identity);
-        return new Box3(new Xyz(box.Min.X - GroundReader.Around, box.Min.Y - GroundReader.Around, box.Min.Z - GroundReader.Below),
-                        new Xyz(box.Max.X + GroundReader.Around, box.Max.Y + GroundReader.Around, box.Max.Z));
+        return ReadReuse.OpeningReach(Box3.Turned(P(b.Min), P(b.Max), b.Transform is { } bt ? T(bt) : Reading.Transform3.Identity));
     }
 
     /// <summary>How many coordination models the project holds; one when they can't be listed (what can't be listed

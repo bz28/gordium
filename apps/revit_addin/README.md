@@ -518,7 +518,13 @@ the jurisdiction is the City of Ithaca). Why each choice:
   `restarted_because`, `whole`) and `read_wall_s`; `read_s` is the read's work (the slices and the request's making),
   never Revit's own time between slices, and every `read_steps` step is paused between slices too. A check asked for by
   file reads in one go as before, unless it asks for `"pane": true` (the pane's own check, read in slices: the live
-  proof). The rules:
+  proof). **GOD-6 PR 3 (`ReadCache.cs`, `ReadReuse`): a second check reads again only what changed.** Each open
+  project's last read is kept (every element's outside record, every room's and opening's inside record with its
+  reach) with every change Revit reports since (`DocumentChanged`); the next read takes from it what wasn't touched
+  and whose reach no touched element's box meets, before or after the change, and reads the rest. Whole when the reuse
+  can't follow a change (a type, family, level, phase, design option, link, CAD link or parameter; something it didn't
+  read deleted; Gordium's marks added; what is settled changed), and always for a workshared project or one with links.
+  The log's `read_reuse` says why a read was whole and what was kept. The rules:
   - **An answer is shown fresh only for the model it read.** Every committed change to the project being checked
     that isn't the check's own (`ResultRows.ChangesTheCheck`, as for the panel's stale) is counted from Revit's
     DocumentChanged (`CheckFlow.Edited`); the count is kept when the read ends; an answer handled after a later edit

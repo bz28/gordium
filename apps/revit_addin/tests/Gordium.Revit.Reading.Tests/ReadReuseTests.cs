@@ -13,11 +13,20 @@ public sealed class ReadReuseTests
     [Fact]
     public void An_element_is_read_again_when_it_is_new_or_touched_and_kept_otherwise()
     {
-        var last = new HashSet<long> { 1, 2, 3, 4 };
-        var touched = new HashSet<long> { 2, 9 };                     // 9: deleted since (not listed now)
-        Assert.Equal([false, true, false, true], ReadReuse.ReadAgain([1, 2, 4, 5], last, touched));
-        // nothing touched, nothing new: everything kept
-        Assert.Equal([false, false], ReadReuse.ReadAgain([3, 1], last, new HashSet<long>()));
+        var touched = new HashSet<long> { 2, 9 };
+        Assert.True(ReadReuse.KeepElement(1, inLast: true, touched));
+        Assert.False(ReadReuse.KeepElement(2, inLast: true, touched));    // touched since
+        Assert.False(ReadReuse.KeepElement(5, inLast: false, touched));   // new: the last read has no record of it
+        Assert.False(ReadReuse.KeepElement(9, inLast: false, touched));
+        Assert.True(ReadReuse.KeepElement(3, inLast: true, new HashSet<long>()));
+    }
+
+    [Fact]
+    public void A_window_or_doors_reach_is_its_box_grown_as_its_ground_is_looked_for()
+    {
+        var reach = ReadReuse.OpeningReach(B(10, 20, 3, 13, 20.5, 10));
+        Assert.Equal(new Xyz(10 - GroundReader.Around, 20 - GroundReader.Around, 3 - GroundReader.Below), reach.Min);
+        Assert.Equal(new Xyz(13 + GroundReader.Around, 20.5 + GroundReader.Around, 10), reach.Max);
     }
 
     [Fact]

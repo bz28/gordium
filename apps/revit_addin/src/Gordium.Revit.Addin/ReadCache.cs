@@ -81,6 +81,20 @@ internal static class ReadCache
     /// marks and drafts change the model as any edit does).</summary>
     internal static void Changed(DocumentChangedEventArgs e)
     {
+        try
+        {
+            Follow(e);
+        }
+        catch (Exception)
+        {
+            // a change that couldn't be followed (review round 1): every project's last read let go, so the next read
+            // is whole, never one reusing what may have changed
+            Kept.Clear();
+        }
+    }
+
+    private static void Follow(DocumentChangedEventArgs e)
+    {
         if (CheckRead.InSlice)
             return;
         var doc = e.GetDocument();

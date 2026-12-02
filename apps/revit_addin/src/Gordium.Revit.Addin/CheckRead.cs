@@ -104,6 +104,9 @@ internal sealed class CheckRead
         var whole = last is null ? "no earlier read of this project is kept"
             // a teammate's changes come in by Reload Latest and Synchronize, which Gordium doesn't follow element by element
             : _doc.IsWorkshared ? "a workshared project: changes made by others aren't followed"
+            // a linked model or CAD file reloaded from the same path is reported by no change Gordium can rely on
+            // (review round 1): what it holds, and the rooms it bounds, are read again every time
+            : HasLinks(_doc) ? "the project links other models or CAD files: a reload isn't reported"
             : last.Changes.Whole ? last.Changes.WholeBecause
             : last.Settled != settled ? "the design option, phases, worksets, linked models or bound parameters changed"
             : _before.MarksAdded > 0 ? "Gordium's marks were added to the project"
@@ -114,7 +117,7 @@ internal sealed class CheckRead
         var outsideRead = new Dictionary<long, RevitElement>();
         var insideReuse = new InsideReuse(kept, touched, touchedIds, touchedBoxes);
         Func<long, RevitElement?>? reuse = kept is null ? null
-            : id => kept.Outside.TryGetValue(id, out var r) && !touched.Contains(id) ? r : null;
+            : id => kept.Outside.TryGetValue(id, out var r) && ReadReuse.KeepElement(id, inLast: true, touched) ? r : null;
         using (ReadSteps.Step("outside"))
             foreach (var said in RevitRead.Slices(_doc, _version, _tolerance, 0, m => outside = m, reuse, (id, r) => outsideRead[id] = r))
                 yield return said;
@@ -139,6 +142,12 @@ internal sealed class CheckRead
             ["openings"] = insideReuse.Openings.Count,
         };
     }
+
+    /// <summary>Whether the project links any other Revit model or CAD file (review round 1: such a project is read
+    /// whole, a reload of the same file being reported by no change to rely on).</summary>
+    internal static bool HasLinks(Document doc) =>
+        new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Any()
+        || new FilteredElementCollector(doc).OfClass(typeof(ImportInstance)).Cast<ImportInstance>().Any(i => i.IsLinked);
 
     /// <summary>The project's bound parameters (each one's name, how it is bound and to how many categories): a binding
     /// changes no element Revit reports, so it is compared as part of what is settled (PR 3).</summary>
