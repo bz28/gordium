@@ -44,6 +44,51 @@ public sealed class ReadReuseTests
         Assert.True(ReadReuse.Reached(B(0, 0, 0, double.PositiveInfinity, 1, 1), [B(40, 0, 0, 45, 5, 9)]));
     }
 
+    private static BoundarySegmentRecord S(double x0, double y0, double x1, double y1) => new(new(x0, y0, 0), new(x1, y1, 0), true, "wall");
+
+    [Fact]
+    public void A_rooms_reach_is_its_plan_from_under_its_floor_to_a_thousand_feet_over_it()
+    {
+        var room = new RoomRecord
+        {
+            UniqueId = "room", LevelElevation = 10, BaseOffset = 0.5,
+            Boundary = [[S(0, 0, 20, 0), S(20, 0, 20, 15), S(20, 15, 0, 15), S(0, 15, 0, 0)], [S(5, 5, 6, 5), S(6, 5, 6, 6), S(6, 6, 5, 5)]],
+        };
+        var reach = ReadReuse.RoomReach(room)!.Value;
+        Assert.Equal(new Xyz(0, 0, 10.5 - InteriorReader.SlabBand), reach.Min);
+        Assert.Equal(new Xyz(20, 15, 10.5 + ReadReuse.OverRoom), reach.Max);
+        // no outline or no floor: no reach (read again every time)
+        Assert.Null(ReadReuse.RoomReach(room with { Boundary = [] }));
+        Assert.Null(ReadReuse.RoomReach(room with { LevelElevation = null }));
+        Assert.Null(ReadReuse.RoomReach(room with { BaseOffset = null }));
+    }
+
+    [Fact]
+    public void A_room_is_kept_only_when_neither_it_nor_anything_within_its_reach_was_touched()
+    {
+        var reach = B(0, 0, 9.5, 20, 15, 1010.5);
+        var touched = new HashSet<long> { 7 };
+        Assert.True(ReadReuse.KeepRoom(1, reach, touched, [B(50, 50, 0, 51, 51, 9)]));
+        Assert.False(ReadReuse.KeepRoom(7, reach, touched, []));                         // the room itself
+        Assert.False(ReadReuse.KeepRoom(1, reach, touched, [B(10, 10, 9, 11, 11, 18)]));  // a wall in it moved
+        Assert.False(ReadReuse.KeepRoom(1, null, touched, []));                          // no reach: always read
+    }
+
+    [Fact]
+    public void A_window_or_door_is_kept_only_when_it_its_host_its_rooms_and_its_surroundings_are_untouched()
+    {
+        var door = new OpeningRecord { UniqueId = "door", Host = "wall-1", FromRoom = "hall", ToRoom = "bed" };
+        var reach = B(-10, -10, -100, 13, 11, 7);
+        var none = new HashSet<long>();
+        var noIds = new HashSet<string>(StringComparer.Ordinal);
+        Assert.True(ReadReuse.KeepOpening(3, door, reach, none, noIds, [B(40, 40, 0, 41, 41, 9)]));
+        Assert.False(ReadReuse.KeepOpening(3, door, reach, new HashSet<long> { 3 }, noIds, []));
+        foreach (var other in new[] { "wall-1", "hall", "bed" })
+            Assert.False(ReadReuse.KeepOpening(3, door, reach, none, new HashSet<string>(StringComparer.Ordinal) { other }, []));
+        Assert.False(ReadReuse.KeepOpening(3, door, reach, none, noIds, [B(5, 5, -2, 6, 6, 0)]));   // the ground beside it
+        Assert.False(ReadReuse.KeepOpening(3, door, null, none, noIds, []));
+    }
+
     [Fact]
     public void A_change_the_reuse_doesnt_follow_makes_the_read_whole_and_keeps_its_first_reason()
     {
