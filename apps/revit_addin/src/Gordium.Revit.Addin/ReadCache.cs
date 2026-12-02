@@ -133,14 +133,19 @@ internal static class ReadCache
         var boxes = new List<Box3?>();
         foreach (var id in last.Changes.Touched)
         {
+            // a box counts only for a model element drawn in 3D: the inside read never reads anything else round a
+            // room or a window (a tag, a view, a detail line), so it never reads one again for it
             if (last.Outside.TryGetValue(id, out var before))
             {
                 ids.Add(before.UniqueId);
-                boxes.Add(BoxOf(before.BoundingBox));
+                if (before.CategoryType == Reading.CategoryType.Model && !before.ViewSpecific)
+                    boxes.Add(BoxOf(before.BoundingBox));
             }
             if (doc.GetElement(new ElementId(id)) is { } now)
             {
                 ids.Add(now.UniqueId);
+                if (now.ViewSpecific || now.Category is { CategoryType: not Autodesk.Revit.DB.CategoryType.Model })
+                    continue;
                 var b = now.get_BoundingBox(null);
                 boxes.Add(b is null ? null : Box3.Turned(RevitInterior.P(b.Min), RevitInterior.P(b.Max),
                                                          b.Transform is { } t ? T(t) : Reading.Transform3.Identity));

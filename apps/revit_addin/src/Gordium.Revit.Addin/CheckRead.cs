@@ -102,6 +102,8 @@ internal sealed class CheckRead
         var settled = Settled(_doc) + "|bindings " + Bindings(_doc);
         var last = ReadCache.For(_doc);
         var whole = last is null ? "no earlier read of this project is kept"
+            // a teammate's changes come in by Reload Latest and Synchronize, which Gordium doesn't follow element by element
+            : _doc.IsWorkshared ? "a workshared project: changes made by others aren't followed"
             : last.Changes.Whole ? last.Changes.WholeBecause
             : last.Settled != settled ? "the design option, phases, worksets, linked models or bound parameters changed"
             : _before.MarksAdded > 0 ? "Gordium's marks were added to the project"
