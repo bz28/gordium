@@ -23,7 +23,9 @@ def number(x, places: int = PLACES, grouping: bool = True) -> str:
     if type(x) is bool:
         return str(x)
     if isinstance(x, float) and math.isfinite(x):
-        text = f"{x:{sep}.{places}f}".rstrip("0").rstrip(".")
+        text = f"{x:{sep}.{places}f}"
+        if places > 0:                           # never a whole number's own zeros (10 is never "1")
+            text = text.rstrip("0").rstrip(".")
         return "0" if text in ("-0", "") else text
     if isinstance(x, int):
         return f"{x:{sep}}"
@@ -60,13 +62,83 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
         return apart(value, limit)
     if passing_side or value == limit:
         return l, l
-    for places in range(PLACES + 1, MOST + 1):
+    # the figure rounded toward the fail side (a yard down, a height up: the coordinator, 2026-12-02), so the shortfall
+    # reads at least as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "19.99"), to 2
+    # decimals or as many more as the shortfall needs to show (a step no larger than it). The limit: a number the law
+    # writes (15, 7.75, 0.375, 0.3125: at most LAW_PLACES decimals) printed as itself, never moved ("14.999998 ft, needs ≥ 15
+    # ft", never "≥ 15.000001"); one worked out (2/3 of 52) rounded toward strict at the same decimals (34.67)
+    gap = abs(float(value) - float(limit))
+    said = exact(float(limit))
+    # the law's own number: written exactly in at most LAW_PLACES decimals (never a worked-out limit its text only
+    # comes within the checker's equality of: 1e7/3 is never "3,333,333.333")
+    law = float(said.replace(",", "")) == float(limit) and (len(said.split(".")[1]) <= LAW_PLACES if "." in said else True)
+    for places in range(PLACES, MOST + 1):
+        step = 10 ** -places
+        if step > gap and places < MOST:
+            continue
+        v = number(rounded(float(value), step, TOWARD_FAILING[sign]), places)
+        l = said if law else number(rounded(float(limit), step, TOWARD_STRICT[sign]), places)
         if v != l:
-            break
-        v, l = number(float(value), places), number(float(limit), places)
-    if v == l:                                   # past MOST decimals, still alike: said as the limit, never kinder
-        return l, l
-    return v, l
+            return v, l
+    return l, l                                  # past MOST decimals, still alike: said as the limit, never kinder
+
+
+LAW_PLACES = 4      # a limit written to at most this many decimals is a number the law writes (5/16 in: 0.3125)
+TOWARD_FAILING = {"≥": "down", ">": "down", "≤": "up", "<": "up"}     # a figure against its limit: never kinder
+TOWARD_STRICT = {"≥": "up", ">": "up", "≤": "down", "<": "down"}       # the limit itself: stricter
+
+
+def rounded(x: float, step: float, direction: str) -> float:
+    """x on a grid of `step` (1/8 in, 1 sq ft...), down, up or to the nearest; within a millionth of a step of a
+    grid line, that line (float noise is never a step)."""
+    q = x / step
+    if abs(q - round(q)) < 1e-6:
+        return round(q) * step
+    return (math.floor(q) if direction == "down" else math.ceil(q) if direction == "up" else round(q)) * step
+
+
+def meets(value, limit, sign: str) -> bool:
+    """Whether `value sign limit` reads as met, the numbers as written."""
+    return {"≥": value >= limit, ">": value > limit, "≤": value <= limit, "<": value < limit}.get(sign, False)
+
+
+def meeting(value, limit, sign: str, steps, rounder=None) -> tuple | None:
+    """For a comparison the checker says HOLDS (a pass): (value, limit, step) on the coarsest grid of `steps` (each a
+    half or a tenth of the one before: 1/8 in, 1/16 in...) where, each rounded the cautious way (the figure toward
+    failing, the limit toward strict: never kinder), they still read as met (2026-12-02, the coordinator: a pass
+    rounded to look like it misses its limit gets the precision to read as meeting it). A figure equal to its limit
+    to the checker reads as the limit itself (15'-0 1/4" beside ≥ 15'-0 1/4"). None when no grid of `steps` reads it
+    as met: the caller writes the exact decimals (apart). `rounder(x, step, direction)`: the caller's own rounding
+    (default `rounded`), so what is decided here is what it writes."""
+    rnd = rounder or rounded
+    if sign not in TOWARD_FAILING or not _numeric(value) or not _numeric(limit):
+        return None
+    if sign in ("≥", "≤") and (value == limit or _equal(value, limit)):
+        at = rnd(float(limit), steps[0], TOWARD_STRICT[sign])
+        return at, at, steps[0]
+    for step in steps:
+        v, l = rnd(float(value), step, TOWARD_FAILING[sign]), rnd(float(limit), step, TOWARD_STRICT[sign])
+        if meets(v, l, sign):
+            return v, l, step
+    return None
+
+
+def meeting_decimals(value, limit, sign: str, equal: bool | None = None) -> tuple[str, str]:
+    """For a comparison the checker says HOLDS that no grid of its unit reads as met: decimals, each rounded the
+    cautious way still (never kinder: skeptics, the nearest rounding of `apart` could be), the fewest that read it as
+    met; within a billionth (the checker's float limit and its exact one can part there), both as the limit."""
+    for places in range(PLACES, MOST + 1):
+        step = 10 ** -places
+        v, l = rounded(float(value), step, TOWARD_FAILING[sign]), rounded(float(limit), step, TOWARD_STRICT[sign])
+        # met, and apart unless the checker counts them equal: two texts alike read as equal, and the workbook writes
+        # a value equal to its limit as the limit (skeptic round 3: 25.371302 against 25.37, both "25.37", then
+        # written 25'-4 1/2" beside ≥ 25'-4 1/2", the value rounded kinder)
+        # `equal`: the checker's own verdict where the caller has it (the float limit can be a hair off the exact
+        # one: skeptic round 7, a pass 1.0000000025e-6 under 0.25 × 138.66666626666665 written as one number)
+        if meets(v, l, sign) and (v != l or (_equal(float(value), float(limit)) if equal is None else equal)):
+            return number(v, places), number(l, places)
+    said = number(float(limit), MOST)
+    return said, said
 
 
 def apart(value, limit) -> tuple[str, str]:

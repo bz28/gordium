@@ -84,6 +84,15 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
                 worked = NOT_WORKED          # Gordium's gap: its card names every measure it doesn't read yet
             row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])), worked)
             panel[id(row)] = _panel(rule, row, open_[id(row)], given, values, allowed, more, why_not, worked)
+            if row.get("groups_reached"):            # two or more groups: only what can take it out of review
+                before = row["reason"]
+                _only_whats_open(row, panel[id(row)], values)
+                if row["reason"] != before:
+                    row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])), worked)
+                    open_[id(row)] = {"gordium": None, "measures": [], "gaps": [], "inputs": [],
+                                      "notes": [row["reason"]], "decide": True}
+            elif row.get("groups_fail"):             # its figures are each group's, said in its reason: none worked
+                panel[id(row)] = {k: v for k, v in panel[id(row)].items() if k in ("sources", "causes")}
         out += got
         key = _key(rule, n)          # two rules with one id (never validated so): one answer from both, never kinder
         results[key] = parts.rule_result(got + [{"outcome": results[key]}] if key in results else got)
@@ -116,18 +125,67 @@ def _groups_reached(rule: dict, got: list[dict], given, values: dict, allowed: d
             return
     except formula.FormulaError:
         return
-    reached = {}
+    reached, alts, lined_up = {}, {}, True
     for g in groups:
-        alt = parts.rows(rule, given, {**values, set_aside.GROUP: g}, allowed)
+        here = {**values, set_aside.GROUP: g}
+        alt = parts.rows(rule, given, here, allowed)
         same = len(alt) == len(got) and all((a["part"], a["id"], a.get("within")) == (r["part"], r["id"], r.get("within"))
                                             for a, r in zip(alt, got))
+        lined_up = lined_up and same
         for n, row in enumerate(got):
             if row["outcome"] == "not_applicable" and (not same or alt[n]["outcome"] != "not_applicable"):
                 reached.setdefault(n, []).append(g)       # (rows that don't line up: every one reached, never kinder)
+            if same:
+                alts.setdefault(n, []).append((g, alt[n], here))
     for n, groups_here in reached.items():
-        got[n]["outcome"] = "needs_review"
-        got[n]["reason"] = set_aside.reached_why(values, groups_here)
-        got[n]["groups_reached"] = groups_here
+        row = got[n]
+        mine = alts.get(n) or []
+        # a fail under every stated group, the rows lined up: certain (each portion follows its own group's
+        # requirements, 508; a means of egress serving several occupancies the more stringent of all, 1004.4). Never
+        # a pass: requirements can add up across groups, so a pass under each stays a person's check
+        if lined_up and len(mine) == len(groups) and all(a["outcome"] == "fail" for _, a, _ in mine):
+            g0, first, _ = mine[0]
+            each = [f"as Group {g}: {_line(a, rule, v, allowed).removeprefix(label(a) + ': ')}" for g, a, v in mine]
+            row.update(outcome="fail", values=first.get("values") or {}, unknown=first.get("unknown") or [],
+                       reason=set_aside.FAILS_EVERY_GROUP.format(groups=set_aside._joined(groups), each="; ".join(each)),
+                       groups_fail=list(groups))
+            continue
+        row["outcome"] = "needs_review"
+        row["reason"] = set_aside.reached_why(values, groups_here)
+        row["groups_reached"] = groups_here
+
+
+# the cards a row moved to review by two or more groups drops where no answer to them can take it out of review (a
+# stated group the rule isn't for: only the groups can); their words stay in its reason, after this
+ALSO_NEEDS = ". Once that is decided, it also needs: {what}"
+DROPPED_KINDS = ("mark", "fix_model", "measure_by_hand")
+
+
+def _only_whats_open(row: dict, panel: dict, values: dict) -> None:
+    """A row moved to review by two or more groups (_groups_reached) that some stated group isn't reached by: no
+    answer but the groups can take it out of review, so its cards for facts, the model or a figure by hand are
+    dropped (panel_data.worked_out's rule: a card asks only what can change its row), their words kept in its reason,
+    and its person's check card (the reason's) kept, its words the new reason. A row every stated group reaches keeps
+    its cards: their answers may show it fails under each (a fail, _groups_reached)."""
+    from design_checker import set_aside
+    if not row.get("groups_reached") or set(row["groups_reached"]) == set(set_aside.stated_groups(values) or []):
+        return
+    causes = panel.get("causes") or []
+    dropped = [c for c in causes if c.get("kind") in DROPPED_KINDS]
+    if not dropped:
+        return
+    old = row["reason"]
+    row["reason"] = old + ALSO_NEEDS.format(what="; ".join(dict.fromkeys(str(c.get("words") or "") for c in dropped)))
+    kept = []
+    for c in causes:
+        if c in dropped:
+            continue
+        if c.get("words") == old:
+            c = {**c, "key": f"reason:{row['reason']}", "words": row["reason"],
+                 "elements": list(dict.fromkeys([*(c.get("elements") or []),
+                                                 *(e for d in dropped for e in d.get("elements") or [])]))}
+        kept.append(c)
+    panel["causes"] = kept
 
 
 def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:

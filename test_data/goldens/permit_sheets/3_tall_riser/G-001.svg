@@ -37,10 +37,10 @@
 <text x="687.2" y="198.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R318.7.5.2,</text>
 <text x="687.2" y="207.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">R318.7.8</text>
 <text x="745.07" y="153.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">may not comply: riser height 9 in, needs &lt;= 8.25 in; riser variation 1.5 in, needs</text>
-<text x="745.07" y="162.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">&lt;= 0.38 in · a person decides: Riser slope from the vertical (R318.7.5.1), Open</text>
-<text x="745.07" y="171.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">risers: 4-inch sphere limit (R318.7.5.1) · to give: nosings under floor opening</text>
-<text x="745.07" y="180.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured (or not usable) · worked out, not yet checked by the rules: tread</text>
-<text x="745.07" y="189.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">variation 0 in · not read yet: riser count, serves sleeping loft</text>
+<text x="745.07" y="162.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">&lt;= 0.375 in · a person decides: Riser slope from the vertical (R318.7.5.1),</text>
+<text x="745.07" y="171.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Open risers: 4-inch sphere limit (R318.7.5.1) · to give: nosings under floor</text>
+<text x="745.07" y="180.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">opening not measured (or not usable) · worked out, not yet checked by the</text>
+<text x="745.07" y="189.6" font-size="7" text-anchor="start" fill="#1a1a1a" xml:space="preserve">rules: tread variation 0 in · not read yet: riser count, serves sleeping loft</text>
 <line x1="68" y1="211.6" x2="994" y2="211.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="91.83" y1="144.6" x2="91.83" y2="211.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="207.58" y1="144.6" x2="207.58" y2="211.6" stroke="#8c8c8c" stroke-width="0.3"/>

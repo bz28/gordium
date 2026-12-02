@@ -120,18 +120,17 @@ def discharge_facts(why) -> list:
 # a building fact a rule reads that no host's mark or Setup question states (host_states): its cause's words after the
 # fact's name, a person's check by hand (never a card naming a field no pane has)
 NO_MARK_STATES = "no mark in the model or Setup answer states this yet: check it by hand"
-# the lot facts a host sends beside its Setup questions (Revit's Project Information: facts.use and facts.zone)
-HOST_LOT_FACTS = ("use", "zone", "district")
+# the building facts a rule reads that are no project's to state: each a part's own geometry the rulebook asks as one
+# yes/no (R318.7.2 exception 1: whether a stair's tread nosings run under a floor opening's edge), which no mark, Setup
+# question or facts file is meant to answer; listed by name, so a fact a facts file states (Maine's NFPA 101 facts,
+# answered in the project's facts) keeps its card
+NOT_A_PROJECT_FACT = ("stair_nosings_under_floor_opening",)
 
 
 def host_states(measure: str) -> bool:
-    """Whether some host states this building fact: a building block's fact (code_scope.field_of: Revit's Project
-    Information marks), a Setup question (host_core.facts.STATED_FACTS), the site's own questions (ui_data.SITE_STOPS)
-    or a lot fact a host sends (HOST_LOT_FACTS)."""
-    from design_checker import code_scope, ui_data
-    from design_checker.host_core.facts import STATED_FACTS
-    return code_scope.field_of(measure) is not None or measure in STATED_FACTS or measure in code_scope.FACTS \
-        or measure in HOST_LOT_FACTS or any(measure in facts for facts in ui_data.SITE_STOPS.values())
+    """Whether the project states this building fact (a mark, a Setup question or the facts file): every one but
+    NOT_A_PROJECT_FACT's."""
+    return measure not in NOT_A_PROJECT_FACT
 
 
 def field_of_why(measure: str, why: str) -> str | None:

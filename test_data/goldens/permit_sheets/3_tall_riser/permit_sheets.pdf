@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 26207 >>
+<< /Length 26208 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -55,10 +55,10 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 602.4 Td (R318.7.5.1,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 593.4 Td (R318.7.5.2,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 584.4 Td (R318.7.8) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 638.4 Td (may not comply: riser height 9 in, needs <= 8.25 in; riser variation 1.5 in, needs) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 629.4 Td (<= 0.38 in · a person decides: Riser slope from the vertical \(R318.7.5.1\), Open) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 620.4 Td (risers: 4-inch sphere limit \(R318.7.5.1\) · to give: nosings under floor opening) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 611.4 Td (not measured \(or not usable\) · worked out, not yet checked by the rules: tread) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 602.4 Td (variation 0 in · not read yet: riser count, serves sleeping loft) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 629.4 Td (<= 0.375 in · a person decides: Riser slope from the vertical \(R318.7.5.1\),) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 620.4 Td (Open risers: 4-inch sphere limit \(R318.7.5.1\) · to give: nosings under floor) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 611.4 Td (opening not measured \(or not usable\) · worked out, not yet checked by the) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 602.4 Td (rules: tread variation 0 in · not read yet: riser count, serves sleeping loft) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 580.4 m 994 580.4 l S
 0.3 w [] 0 d
@@ -1244,16 +1244,16 @@ xref
 0000000141 00000 n 
 0000000238 00000 n 
 0000000340 00000 n 
-0000026599 00000 n 
-0000026736 00000 n 
-0000047571 00000 n 
-0000047708 00000 n 
-0000055797 00000 n 
-0000055935 00000 n 
-0000063756 00000 n 
-0000063895 00000 n 
+0000026600 00000 n 
+0000026737 00000 n 
+0000047572 00000 n 
+0000047709 00000 n 
+0000055798 00000 n 
+0000055936 00000 n 
+0000063757 00000 n 
+0000063896 00000 n 
 trailer
 << /Size 14 /Root 1 0 R /Info 13 0 R >>
 startxref
-64010
+64011
 %%EOF
