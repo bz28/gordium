@@ -457,6 +457,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             p["maybe"] = Stop("maybe_kind_story", n=len(unknown), name=story.name, sizes=enclosed.sizes(unknown),
                               kind=kind).reason
             p["more"]["enclosed_areas"] = [u.get("id") for u in unknown]
+            p["more"]["enclosed_area_names"] = [name_of(u) for u in unknown]   # each with its place, for the pane
             parts[kind].append(p)
     else:
         for u in unknown:

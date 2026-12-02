@@ -178,7 +178,8 @@ STOPS = {
     "room_not_measured": "the room {name} isn't read: {reason}",
     "maybe_kind": "the enclosed space {name} has no room drawn in it: it may be a {kind}",
     "maybe_kind_story": "{n} enclosed areas on {name} have no Room drawn in them{sizes}: any may be a {kind} (place a "
-                        "Room in each, or tick the level Gordium: No rooms on this level if it holds no rooms)",
+                        "Room in each, or tick the level Gordium: No rooms on this level if it holds no rooms; each is "
+                        "listed with its place in Mark for egress)",
     # rooms the model has, or may have, that aren't read (routes.unread_parts): every rule over the building's spaces
     # or corridors needs review with these words, never "not applicable" for want of a space (no_rooms_needs_review)
     "story_no_rooms": "no indoor room is drawn on {name}",

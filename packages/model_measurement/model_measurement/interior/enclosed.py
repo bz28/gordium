@@ -3,7 +3,8 @@
 them (a sleeping room, a space and a corridor that may be one), its rows needing review as each area's did, never a pass
 and never a fail: the rows go from areas x rules to stories x rules. Words only here: what each says.
 
-    sizes(spaces)          -> " (2 to 1,323 sq ft)", from each area's `area_sq_ft` (the host's own figure), or ""
+    sizes(spaces)          -> " (2 to 1,323 sq ft)", from each area's `area_sq_ft` (the host's own figure), or "" where
+                              any area gives none
     by_level(spaces)       -> {level id: [spaces]} for the spaces with a level (text or a whole number)
     level_name(desc, id)   -> the level's name as the description gives it, else its id
 """
@@ -18,9 +19,10 @@ def _figure(v):
 
 
 def sizes(spaces) -> str:
-    got = [f for f in (_figure(s.get("area_sq_ft")) for s in spaces if isinstance(s, dict)) if f is not None]
-    if not got:
-        return ""
+    given = [_figure(s.get("area_sq_ft")) if isinstance(s, dict) else None for s in spaces]
+    if not given or any(f is None for f in given):
+        return ""                          # a size not given: none said, never a range that reads as every area's
+    got = given
     lo, hi = min(got), max(got)
     say = lambda v: f"{v:,.0f}" if v >= 10 else f"{v:g}"
     return f" ({say(lo)} sq ft)" if lo == hi else f" ({say(lo)} to {say(hi)} sq ft)"
@@ -40,7 +42,8 @@ def by_level(spaces) -> dict:
 
 def level_name(description, level) -> str:
     for key in ("levels", "all_levels"):
-        for lv in description.get(key) or [] if isinstance(description, dict) else []:
+        got = description.get(key) if isinstance(description, dict) else None
+        for lv in got if isinstance(got, list) else []:          # (a value that isn't a list: none, never a crash)
             if isinstance(lv, dict) and lv.get("id") == level and isinstance(lv.get("name"), str) and lv["name"].strip():
                 return lv["name"]
     return str(level)

@@ -333,7 +333,8 @@ def _unknown_story(description: dict, level, spaces: list) -> dict:
     why = Stop("unknown_spaces_story", n=len(spaces), name=name, sizes=enclosed.sizes(spaces)).reason
     return {"id": enclosed.part_id(level), "name": f"{len(spaces)} enclosed areas with no Room on {name}",
             "measures": {}, "not_measured": {m: why for m in measure_kinds("sleeping_room")},
-            "more": {"enclosed_areas": [s["id"] for s in spaces]}, "maybe": why}
+            "more": {"enclosed_areas": [s["id"] for s in spaces], "enclosed_area_names": [name_of(s) for s in spaces]},
+            "maybe": why}
 
 
 def _unknown(space: dict) -> dict:

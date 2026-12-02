@@ -29,7 +29,8 @@ STOPS = {
                          "they can be read, any of which could be one: it isn't taken, so their rules need review",
     "unknown_spaces_story": "{n} enclosed areas on {name} have no Room drawn in them{sizes}: their uses aren't known, so any "
                             "may be a sleeping room (place a Room in each, marked Sleeping room No if no one sleeps "
-                            "there, or tick the level Gordium: No rooms on this level if it holds no rooms)",
+                            "there, or tick the level Gordium: No rooms on this level if it holds no rooms; each is "
+                            "listed with its place in Mark for egress)",
     "unknown_space": "an enclosed space with no room drawn in it: its use isn't known, so it may be a sleeping room "
                      "(draw a room in it and say whether it is a sleeping room)",
     # a story listed with nothing on it read (no room drawn, indoors or out, and no enclosed space with no room): a

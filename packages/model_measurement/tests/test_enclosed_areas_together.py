@@ -84,3 +84,30 @@ def test_the_house_reads_one_sleeping_room_that_may_be_one_and_its_openings_sit_
     rule = next(r for r in load(house)["rules"] if r["id"] == "general.r319_1_sleeping_room_escape_opening_operable")
     rows = [r for r in part_rules.rows(rule, got["parts"], {}, {}) if (r.get("within") or {}).get("id") == "L1 (enclosed areas)"]
     assert rows and {r["outcome"] for r in rows} == {"needs_review"}
+
+
+def test_review_round_1():
+    """Review round 1 of the enclosed-areas PR: a `levels` that isn't a list never crashes; sizes are said only where
+    every area gives one (never a range that reads as all of them); the words and the part say where the areas are
+    (each listed with its place in Mark for egress, their names kept); and a door beside a grouped area names the
+    story's areas, never the area's raw id."""
+    h = base()
+    for r in h["rooms"]:
+        r["level"] = "L1"
+    h["unknown_spaces"] = copy.deepcopy(AREAS)
+    for bad in (5, True, {"id": "L1"}):
+        h["levels"] = bad
+        measure_interior(h)                                                    # never a crash
+    assert enclosed.sizes([AREAS[0], {"id": "x", "name": "no size"}]) == ""
+    d = room_on_corridor()
+    d["unknown_spaces"] = copy.deepcopy(AREAS)
+    got = measure(d)
+    space = next(p for p in got["parts"]["space"] if p["id"] == "L1 (enclosed areas)")
+    assert space["more"]["enclosed_area_names"] == ["Area 1", "Area 2", "Area 3"]
+    assert space["maybe"].endswith("each is listed with its place in Mark for egress)")
+    from model_measurement.routes.doors import enclosure_sides
+    door = {"id": "dz", "name": "Door Z", "within": "L1", "measures": {}, "not_measured": {},
+            "more": {"sides": ["a1", "r"]}}
+    enclosure_sides([door], got["parts"]["space"], got["parts"]["corridor"])
+    said = " ".join(str(v) for v in door["not_measured"].values())
+    assert "a1" not in said.split() and "3 enclosed areas with no Room on Level 1" in said

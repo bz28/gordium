@@ -182,7 +182,7 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `room_off_plan` | the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), so whether it is a sleeping room, and its floor and openings, aren't known |
 | `room_off_plan_sleeping` | the sleeping room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), so its floor and openings aren't known |
 | `has_none_off_plan` | the model says the house has no {words}, yet it gives {count} room(s) not on the plan where they can be read, any of which could be one: it isn't taken, so their rules need review |
-| `unknown_spaces_story` | {n} enclosed areas on {name} have no Room drawn in them{sizes}: their uses aren't known, so any may be a sleeping room (place a Room in each, marked Sleeping room No if no one sleeps there, or tick the level Gordium: No rooms on this level if it holds no rooms) |
+| `unknown_spaces_story` | {n} enclosed areas on {name} have no Room drawn in them{sizes}: their uses aren't known, so any may be a sleeping room (place a Room in each, marked Sleeping room No if no one sleeps there, or tick the level Gordium: No rooms on this level if it holds no rooms; each is listed with its place in Mark for egress) |
 | `unknown_space` | an enclosed space with no room drawn in it: its use isn't known, so it may be a sleeping room (draw a room in it and say whether it is a sleeping room) |
 | `unread_story` | no indoor room is drawn on {name}, so whether {what} is on it isn't known (draw its rooms, or mark its level Gordium: No rooms on this level) |
 | `unread_model` | no room is read from this model ({reason}), so whether it has {what} isn't known |
