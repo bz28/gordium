@@ -44,6 +44,10 @@ public sealed class StandingTests
         // the shelving's footprint (its shelves' 4 by 2 ft) stands in the way, a fixed fixture
         Assert.Contains(obstructions, o => o!["kind"]!.GetValue<string>() == "fixture" && o["fixed"]!.GetValue<bool>()
                                            && Math.Abs(PlanGeometry.Area(o["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()) - 8) < 1e-9);
+        // its shelves' undersides (3 in to 6 ft up) are never read as the room's ceiling (a false fail), nor left out of
+        // it while it stands there (a low part of it over the floor): the ceilings aren't sent, and why is said
+        Assert.Null(Room(read, "A")["ceilings"]);
+        Assert.Contains("something stands on its floor", FakeFloor.Note(read, "A", "ceilings"));
         // and the route code reads the story: no stop, and a route from beside the shelving is drawn
         var routes = RouteTests.Routes(read, new() { ["by the shelving"] = (14, 6) });
         Assert.Equal([], routes["stops"]!.AsArray().Concat(routes["stories"]!.AsObject().SelectMany(s => s.Value!.AsArray())).Select(x => x!.GetValue<string>()));

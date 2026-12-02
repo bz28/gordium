@@ -870,6 +870,13 @@ public static class InteriorReader
                 : "a stair passes through an opening in its floor: what is over the opening isn't read as the room's ceiling");
             return;
         }
+        // shelving, a column standing on its floor: its shelves' undersides would read as a ceiling inches over the floor
+        // (a false fail), and leaving it out could miss a low part of it over the floor (a false pass): left out
+        if (thingsIn is not null)
+        {
+            Out("ceilings", "something stands on its floor (shelving, a column): its undersides aren't read as the room's ceiling");
+            return;
+        }
         if (Ceilings(model, rec, plan, claimed, bounding, out var why) is { } pieces)
             room["ceilings"] = pieces;
         else
