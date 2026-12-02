@@ -23,7 +23,9 @@ def number(x, places: int = PLACES, grouping: bool = True) -> str:
     if type(x) is bool:
         return str(x)
     if isinstance(x, float) and math.isfinite(x):
-        text = f"{x:{sep}.{places}f}".rstrip("0").rstrip(".")
+        text = f"{x:{sep}.{places}f}"
+        if places > 0:                           # never a whole number's own zeros (10 is never "1")
+            text = text.rstrip("0").rstrip(".")
         return "0" if text in ("-0", "") else text
     if isinstance(x, int):
         return f"{x:{sep}}"
@@ -63,7 +65,7 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
     # the figure rounded toward the fail side (a yard down, a height up: the coordinator, 2026-12-02), so the shortfall
     # reads at least as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "19.99"), to 2
     # decimals or as many more as the shortfall needs to show (a step no larger than it). The limit: a number the law
-    # writes (15, 7.75, 0.375: at most LAW_PLACES decimals) printed as itself, never moved ("14.999998 ft, needs ≥ 15
+    # writes (15, 7.75, 0.375, 0.3125: at most LAW_PLACES decimals) printed as itself, never moved ("14.999998 ft, needs ≥ 15
     # ft", never "≥ 15.000001"); one worked out (2/3 of 52) rounded toward strict at the same decimals (34.67)
     gap = abs(float(value) - float(limit))
     said = exact(float(limit))
@@ -81,7 +83,7 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
     return l, l                                  # past MOST decimals, still alike: said as the limit, never kinder
 
 
-LAW_PLACES = 3      # a limit written to at most this many decimals is a number the law writes (3/8 in: 0.375)
+LAW_PLACES = 4      # a limit written to at most this many decimals is a number the law writes (5/16 in: 0.3125)
 TOWARD_FAILING = {"≥": "down", ">": "down", "≤": "up", "<": "up"}     # a figure against its limit: never kinder
 TOWARD_STRICT = {"≥": "up", ">": "up", "≤": "down", "<": "down"}       # the limit itself: stricter
 

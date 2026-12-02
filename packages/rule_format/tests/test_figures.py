@@ -175,13 +175,20 @@ def test_a_limit_the_law_writes_is_never_printed_as_anything_but_itself():
     writes (to at most 3 decimals: 15, 7.75, 3/8 in = 0.375) is printed as itself; only the figure moves."""
     rng = random.Random(3)
     for _ in range(20000):
-        limit = rng.choice([15, 7, 32, 80, 7.75, 8.25, 0.375, 1.5, 44, 5.7, 20, 35])
+        limit = rng.choice([15, 7, 32, 80, 7.75, 8.25, 0.375, 0.3125, 1.5, 44, 5.7, 20, 35])
         sign = rng.choice(["≥", ">", "≤", "<"])
         gap = 10 ** rng.uniform(-5.9, 1)
         value = limit - gap if sign in ("≥", ">") else limit + gap
         v, l = figures.failing(value, limit, sign)
-        assert l == figures.number(limit, 3), (value, limit, sign, v, l)
+        assert l == figures.number(limit, 4), (value, limit, sign, v, l)
         a = float(v.replace(",", ""))
         assert (a <= value + 1e-12) if sign in ("≥", ">") else (a >= value - 1e-12), (value, limit, sign, v, l)
     assert figures.failing(14.999998, 15, "≥") == ("14.999998", "15")
     assert figures.failing(1.5, 0.375, "≤") == ("1.5", "0.375")
+
+
+def test_a_whole_number_keeps_its_own_zeros():
+    """Cold review: number(10.0, 0) read "1" (its zeros stripped as if decimals), so a 10 ft shortfall read "(1 ft
+    short)" and 1,500 sq ft read "1,5"."""
+    assert figures.number(10.0, 0) == "10" and figures.number(1500.0, 0) == "1,500" and figures.number(100.0, 0) == "100"
+    assert figures.number(10.50, 2) == "10.5"

@@ -638,3 +638,13 @@ def test_round_7_a_pass_the_checker_tells_apart_is_never_written_as_one_number()
     limit, proposed, _ = report.limit_and_proposed("rear_yard <= 0.25 * lot_depth and front_yard >= 10", values,
                                                    MEASURE_KINDS, {})
     assert "Rear yard = 34'-7 7/8\"" not in plain.proposed(proposed, "ft", limit), (limit, proposed)
+
+
+def test_round_7_a_strict_limit_failed_by_equality_keeps_its_own_text():
+    """Skeptic A round 7: rear_yard 37.072501 against ≤ 37.07249967 and < 0.15 × 247.15 (37.0725, failed by equality)
+    wrote "rear_yard < 37.073", the value's text, kinder than the law's limit by 0.0005 ft."""
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed(
+        "rear_yard <= 37.07249967 and rear_yard < 0.15 * lot_depth and side_yard_larger >= 10",
+        {"rear_yard": 37.072501, "lot_depth": 247.15, "side_yard_larger": 12.0}, MEASURE_KINDS, {})
+    assert "rear_yard < 37.0725" in limit, (limit, proposed)
