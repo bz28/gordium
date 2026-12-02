@@ -137,6 +137,7 @@ FIELD_HEADLINES = {
     "openings[].stated_well.full_height": "Say whether each area well's ladder or steps run its full height",
     "openings[].stated_well.ladder_encroachment": "Set how far each area well's ladder or steps reach into the well",
     "openings[].stated_well.other_encroachment": "Set how far anything else in each area well reaches into it",
+    "rooms[].use": "Confirm each room's use read from its function, or set it (Gordium: Use)",
     "rooms[].fire_rating_hours": "Give the corridor walls' fire rating (0 if not rated; Revit takes minutes: 60 for 1 hour)",
     "rooms[].walls_smoke_partitions": "Say whether the corridor's walls are smoke partitions",
     "facts.corner_lot": "Is the lot on two streets? (Corner lot, §325-19C)",

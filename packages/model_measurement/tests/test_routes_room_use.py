@@ -1,0 +1,212 @@
+"""A room's use read from its function (model_measurement/routes/room_use.py): where the architect marked Gordium:
+Function and not Gordium: Use, Gordium reads one, only where the function settles it, never making a room crossable,
+and never a figure kinder than the room's real use could make it."""
+
+import itertools
+import re
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+from model_measurement.routes import UNITS_FACT, measure, room_use
+from model_measurement.routes.floor import USES, read
+from model_measurement.routes.stops import STOPS
+from model_measurement.routes.work_area import UNMARKED
+
+sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
+from routes_layouts import description, door, rect, room  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[3]
+MARKS = REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs"
+TABLE = REPO / ("regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/records/"
+                "occupant_load_factors.yaml")
+ROOM_USE_KEYS = {"corridor_use_read", "use_function_differ", "units_use_read", "door_side_use_read"}
+OUTDOOR = {"porch", "balcony", "deck", "terrace"}
+FUNCTIONS = sorted(yaml.safe_load(TABLE.read_text(encoding="utf-8"))["functions"]) + sorted(OUTDOOR) + ["vestibule"]
+END_ONLY_READ = ("commercial_kitchen", "accessory_storage_mechanical", "storage_stock_shipping")
+
+
+def _marks_table(cls: str) -> dict:
+    """{id: word} of a WordTable in Marks.cs (`public static class <cls>` ... `new(("Word", "id"), ...)`)."""
+    text = MARKS.read_text(encoding="utf-8")
+    body = text[text.index(f"public static class {cls}"):]
+    body = body[:body.index(");")]
+    return {i: w for w, i in re.findall(r'\("([^"]+)",\s*"([a-z0-9_]+)"\)', body)}
+
+
+def test_every_function_gordium_function_takes_reads_a_use_or_none_on_purpose():
+    """Each of Gordium: Function's words is either read (READ_AS) or never (NEVER_READ), none both: a new row of the
+    table can't slip in read or unread by accident. Each read use is one of the route code's uses, never one no
+    function names (corridor, lobby, closet, toilet, workroom)."""
+    assert set(room_use.READ_AS) | room_use.NEVER_READ == set(FUNCTIONS)
+    assert not set(room_use.READ_AS) & room_use.NEVER_READ
+    assert set(room_use.READ_AS.values()) == {"kitchen", "accessory_storage", "day_care", "other"}
+    assert set(room_use.READ_AS.values()) <= set(USES)
+    assert {"warehouse", "library_stack", "parking_garage", "vestibule"} | OUTDOOR <= room_use.NEVER_READ
+
+
+def test_the_words_are_the_marks_own():
+    """The use and function words a reading says are Revit's dropdown words (Marks.cs), never Gordium's own."""
+    assert room_use.USE_WORDS == _marks_table("RoomUses")
+    functions = _marks_table("RoomFunctions")
+    assert room_use.FUNCTION_WORDS == {f: functions[f] for f in room_use.READ_AS}
+
+
+@pytest.mark.parametrize("item, want", [
+    ({"function": "commercial_kitchen"}, "kitchen"),
+    ({"function": " Commercial_Kitchen "}, "kitchen"),                 # as floor.py keeps a function
+    ({"function": "accessory_storage_mechanical"}, "accessory_storage"),
+    ({"function": "storage_stock_shipping"}, "accessory_storage"),
+    ({"function": "day_care"}, "day_care"),
+    ({"function": "business"}, "other"),
+    ({"function": "assembly_unconcentrated"}, "other"),
+    ({"function": "business", "use": "workroom"}, None),               # a stated use always wins
+    ({"function": "business", "pass_through": True}, None),            # read Other it could be crossed: never read
+    ({"function": "commercial_kitchen", "pass_through": True}, None),
+    ({"function": "warehouse"}, None),
+    ({"function": "vestibule"}, None),
+    ({"function": "porch"}, None),
+    ({"function": "a typo"}, None),
+    ({}, None),
+])
+def test_a_use_is_read_only_where_the_function_settles_it(item, want):
+    assert room_use.read_use(item) == want
+
+
+def _one_room(r):
+    """The room `r` off a corridor whose exit is west, its door into the corridor."""
+    c = room("c", rect(0, 15.5, 30, 23.5))
+    return description([r, c], [door("d", (10, 15.25), (1, 0), ("r", "c")),
+                                door("x", (-0.25, 19.5), (0, 1), ("c", "outside"), exit_id="A")])
+
+
+def _crossable(r) -> bool:
+    story = read(_one_room(r)).stories["L1"]
+    got = story.rooms.get("r")
+    return got is not None and got.crossable
+
+
+@pytest.mark.parametrize("function", FUNCTIONS + [None])
+def test_no_reading_ever_turns_a_room_crossable(function):
+    """The coordinator's pin, over every Function x Pass through x Can be locked (left out, Yes, No): a room with no
+    use marked is never crossed, whatever its function reads; and a room given the use read from its function as if
+    stated is never crossed either (a room with Pass through Yes is never read, and nothing else crosses a room of a
+    read use: Other and Day care need Pass through Yes, Kitchen and Accessory storage never). A kitchen or storage
+    Function never lets a route through."""
+    for through, lockable in itertools.product((None, True, False), repeat=2):
+        r = room("r", rect(0, 0, 20, 15), use=None, lockable=lockable, pass_through=through)
+        if function is not None:
+            r["function"] = function
+        assert not _crossable(r), (function, through, lockable)
+        got = room_use.read_use(r)
+        if got is not None:
+            assert not _crossable({**r, "use": got}), (function, through, lockable, got)
+        if function in END_ONLY_READ:
+            assert got in (None, "kitchen", "accessory_storage")
+            assert got is not None or through is True
+
+
+def test_a_door_into_a_room_read_from_its_function_waits_on_the_mark():
+    """A use read from a function never rules a corridor out (a gross factor takes in the halls): the door's side is
+    not known, its reason naming the reading and the mark, the room named for the card; stated, it is settled."""
+    r = room("r", rect(0, 0, 20, 15), use=None, lockable=True, function="commercial_kitchen")
+    d = {p["id"]: p for p in measure(_one_room(r))["parts"]["means_of_egress_door"]}["d"]
+    assert d["measures"]["moe_door_to_corridor"] is True                       # its other side is the corridor
+    r2 = room("r", rect(0, 0, 20, 15), use=None, lockable=True, function="commercial_kitchen")
+    desc = _one_room(r2)
+    desc["doors"][0]["sides"] = ["r", "outside"]
+    desc["doors"][0]["plan"]["centre"] = [-0.25, 7.5]
+    desc["doors"][0]["plan"]["along"] = [0, 1]
+    d = {p["id"]: p for p in measure(desc)["parts"]["means_of_egress_door"]}["d"]
+    assert "moe_door_to_corridor" not in d["measures"]
+    assert d["not_measured"]["moe_door_to_corridor"] == STOPS["door_side_use_read"].format(
+        name="d", room="r", reading=room_use.reading(r2))
+    assert room_use.MARK_USE in d["not_measured"]["moe_door_to_corridor"]
+    assert "Use: Kitchen, from its Function: Commercial kitchen" in d["not_measured"]["moe_door_to_corridor"]
+    assert d["more"]["moe_door_to_corridor"] == {UNMARKED: ["r"]}
+    desc["rooms"][0]["use"] = "kitchen"                                          # marked: settled
+    d = {p["id"]: p for p in measure(desc)["parts"]["means_of_egress_door"]}["d"]
+    assert d["measures"]["moe_door_to_corridor"] is False
+
+
+def test_a_room_read_from_its_function_may_still_be_a_corridor():
+    r = room("r", rect(0, 0, 20, 15), use=None, lockable=True, function="business")
+    corridors = {p["id"]: p for p in measure(_one_room(r))["parts"]["corridor"]}
+    assert corridors["r (as a corridor)"]["maybe"] == STOPS["corridor_use_read"].format(
+        name="r", reading=room_use.reading(r))
+    assert "has no use given" not in corridors["r (as a corridor)"]["maybe"]
+    r["function"] = None                                                         # no function: as before
+    corridors = {p["id"]: p for p in measure(_one_room(r))["parts"]["corridor"]}
+    assert corridors["r (as a corridor)"]["maybe"] == STOPS["area_no_use"].format(name="r")
+
+
+def test_the_dwelling_units_wait_on_the_mark_of_a_room_read_from_its_function():
+    """A use read from a function never rules out a lobby shared between dwelling units: the count waits on the
+    mark, its reason naming the reading, the rooms named for the card. A room with no use and no reading speaks
+    first (its own reason, as before)."""
+    from test_routes_dwelling_units import layout
+    desc = layout([("residential", 1, 1), ("residential", 1, 1), ("business", 1, 1)], (False, False))
+    desc["rooms"][0].update(use=None, pass_through=False, function="residential")   # (Pass through Yes: never read)
+    story = measure(desc)["parts"]["story"][0]
+    c = desc["rooms"][0]
+    assert story["not_measured"][UNITS_FACT] == STOPS["units_use_read"].format(name=c["name"],
+                                                                                 reading=room_use.reading(c))
+    assert story["more"][UNITS_FACT] == {UNMARKED: [c["id"]]}
+    desc["rooms"][0]["function"] = None
+    story = measure(desc)["parts"]["story"][0]
+    assert story["not_measured"][UNITS_FACT] == STOPS["units_use_unknown"].format(name=c["name"])
+
+
+def _storage_story():
+    from test_routes_straight_areas import storage_story
+    return storage_story()
+
+
+def test_the_areas_count_a_room_by_its_reading_and_say_it():
+    """The storage room's use left out, its function Accessory storage or mechanical equipment room: the story's
+    storage area counts it (490 sf inside its walls, as stated) and says the reading beside every row reading it; a
+    day care room read Day care from its function counts in the day care area (4475 sf), one read Other from a
+    business function doesn't (3975 sf)."""
+    desc = _storage_story()
+    desc["rooms"][0].update(use=None, function="accessory_storage_mechanical")
+    story = measure(desc)["parts"]["story"][0]
+    inside = [r["value"] for r in story["readings"]["story_accessory_area"] if r["named"]["accessory_area_face"]
+              == "inside"]
+    assert inside == [pytest.approx(490.0)]
+    assert "storage area" not in story["confirm"]["story_accessory_area"]        # the reading, in the marks' words
+    assert "s, Use: Accessory storage, from its Function: Accessory storage or mechanical equipment room" in \
+        story["confirm"]["story_accessory_area"]
+    assert room_use.MARK_USE in story["confirm"]["story_accessory_area"]
+    assert story["measures"]["story_day_care_net_area"] == pytest.approx(4475.0)
+    desc["rooms"][2].update(use=None, function="day_care")
+    story = measure(desc)["parts"]["story"][0]
+    assert story["measures"]["story_day_care_net_area"] == pytest.approx(4475.0)
+    assert "d2, Use: Day care" in story["confirm"]["story_day_care_net_area"]
+    desc["rooms"][2].update(function="business")
+    story = measure(desc)["parts"]["story"][0]
+    assert story["measures"]["story_day_care_net_area"] == pytest.approx(3975.0)
+    assert "d2, Use: Other, from its Function: Business area" in story["confirm"]["story_day_care_net_area"]
+    desc["rooms"][2].update(function=None)                                       # no reading: as before
+    story = measure(desc)["parts"]["story"][0]
+    assert story["not_measured"]["story_day_care_net_area"] == STOPS["area_no_use"].format(name="d2")
+
+
+def test_a_stated_use_its_function_disagrees_with_is_a_persons_check():
+    """A stated use always wins, and a function that disagrees is said (a needs-review line of the interior drawing),
+    never settled in silence: Kitchen beside Business area, Other beside Commercial kitchen. A dwelling's own kitchen
+    or storeroom under its Residential function, and Workroom beside Business area, agree."""
+    def problems(use, function):
+        r = room("r", rect(0, 0, 20, 15), use=use, lockable=True, function=function)
+        return [p for p in measure(_one_room(r))["problems"] if "Gordium: Use" in p]
+    assert problems("kitchen", "business") == [STOPS["use_function_differ"].format(
+        name="r", use="Kitchen", function="Business area", read="Other")]
+    assert problems("other", "commercial_kitchen") == [STOPS["use_function_differ"].format(
+        name="r", use="Other", function="Commercial kitchen", read="Kitchen")]
+    assert problems("closet", "accessory_storage_mechanical")
+    for use, function in (("kitchen", "residential"), ("accessory_storage", "residential"), ("workroom", "business"),
+                          ("other", "assembly_unconcentrated"), ("accessory_storage", "storage_stock_shipping"),
+                          ("kitchen", "commercial_kitchen"), ("corridor", "business"), ("other", "warehouse"),
+                          ("kitchen", None), (None, "business")):
+        assert problems(use, function) == [], (use, function)

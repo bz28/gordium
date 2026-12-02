@@ -41,6 +41,7 @@ from model_measurement.interior.doors import DRAWN, clear_height, clear_width, s
 from model_measurement.interior.read import name_of, tidy
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes.floor import EXIT_KINDS, OUTSIDE, SAME, _reader
+from model_measurement.routes import room_use, work_area
 from model_measurement.routes.stops import Stop
 
 KIND = "means_of_egress_door"
@@ -384,6 +385,7 @@ def _sides(part, item, rooms, read, unknown) -> None:
     part["more"]["sides"] = list(sides)
     m["moe_door_exterior"] = OUTSIDE in sides
     corridor, small, open_corridor, open_small = False, False, None, None
+    read_side = None                              # the room whose use read from its function leaves it open
     for side in sides:
         if side == OUTSIDE:
             continue
@@ -394,6 +396,11 @@ def _sides(part, item, rooms, read, unknown) -> None:
         use = rooms[side].get("use")
         if use == "corridor":
             corridor = True
+        elif use is None and room_use.read_use(rooms[side]):   # a use read from its function never rules a corridor
+            if open_corridor is None:                              # out (room_use.py): the mark settles it
+                open_corridor = Stop("door_side_use_read", name=name, room=name_of(rooms[side]),
+                                     reading=room_use.reading(rooms[side])).reason
+                read_side = side
         elif use is None:
             open_corridor = open_corridor or Stop("door_side_no_use", name=name, room=name_of(rooms[side])).reason
         room = read.get(side)
@@ -406,6 +413,8 @@ def _sides(part, item, rooms, read, unknown) -> None:
         m["moe_door_to_corridor"] = corridor
     else:
         why["moe_door_to_corridor"] = open_corridor
+        if read_side is not None:                 # the room whose Gordium: Use its card asks (panel_data.causes)
+            part["more"]["moe_door_to_corridor"] = {work_area.UNMARKED: [read_side]}
     if small or open_small is None:
         m["moe_door_to_room_under_10_sf"] = small
     else:
