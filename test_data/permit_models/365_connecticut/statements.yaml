@@ -3,9 +3,11 @@ model:
   file: Europa Restaurant.rvt
   revit: "2011 (build 20100326_1700)"
   project_name: 365 Connecticut (the name "Europa" appears only in the file's name and its folder's)
-  project_issue_date: 22 November 2013 (the model also holds 9 December 2013 and 20 December 2013)
+  project_issue_date: >-
+    6 January 2014, most likely the latest (the model holds four copies of its project information, dated 22 November
+    2013, 9 December 2013, 20 December 2013 and 6 January 2014, in parts Partitions/3049, 3052, 3053 and 3057)
   project_address: not filled in (Revit's "Enter address here")
-  project_number: not filled in (Revit's "Project Number")
+  project_number: a placeholder ("XXX"), no real number
 place:
   state: New York
   city: likely Buffalo, to confirm
@@ -14,7 +16,7 @@ place:
     address of a consulting engineers' office, not the site; no site address is given anywhere in the model
 code_edition: >-
   2010 Building Code and Existing Building Code of New York State, and the Fire Code of New York State (cited as
-  "BCNYS", "EBCNYS" and "NYSFC", no year; the codes in force in 2013)
+  "BCNYS", "EBCNYS" and "NYSFC", no year; the codes in force in 2013 and 2014)
 statements:
 - id: buildings
   topic: construction type
@@ -79,7 +81,8 @@ statements:
           (also listed as \"1st floor - occupant load\"); its sheet to confirm at the Revit read",
           in_file: "Partitions/3054 at 4513 to 4885 (the view's name at 1462)"}
   note: >-
-    a second working of the same floor that disagrees with the one above (89 against 82); the file doesn't say which
+    a second working of the same floor that disagrees with the one above (89 against 82); it is in a part saved later
+    (Partitions/3054) than the 82 working (3049), but both may still be in the model, and the file doesn't say which
     one the permit set used
 - id: occupant_load_second_floor
   topic: occupant load
@@ -88,10 +91,19 @@ statements:
     occupants total occupant load: 40
   where: {text: "a note headed \"Occupant load second floor:\"", sheet: to confirm at the Revit read,
           in_file: "Partitions/3049 at 15751392 to 15751664"}
+- id: wall_rating
+  topic: fire separation
+  words: 2 hr wall rating per BCNYS 601
+  where: {text: a label, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18903362"}
 - id: roof_rating
   topic: fire separation
   words: 1 hr rated roof construction per BCNYS 704.10 Exc. 3
   where: {text: a label, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18891294"}
+- id: roof_openings
+  topic: fire separation
+  words: BCNYS 705.6 Exc.4
+  where: {text: "the start of a longer label (it goes on: no openings in roof, roof covering min. class b, ...)",
+          sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18891759"}
 - id: parapet
   topic: fire separation
   words: no parapet required per BCNYS 704.11 Exc.2
