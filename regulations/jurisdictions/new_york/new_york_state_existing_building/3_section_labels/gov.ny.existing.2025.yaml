@@ -3740,11 +3740,12 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   1011.5.6:
-    label: rule
+    label: flag
     topic: existing_buildings
-    reason: 'An existing operable window serving as a required emergency escape and rescue opening: at least 4 square feet
-      net clear, 22 inches high and 20 inches wide, or a replacement window meeting item 1 and the largest standard size that
-      fits: the sizes are measured where the windows are read.'
+    reason: 'Where a change of occupancy needs an emergency escape and rescue opening, an existing operable window serving
+      as one has at least 4 square feet net clear, 22 inches high and 20 inches wide, or is a replacement window meeting
+      item 1 and the largest standard size that fits: escape windows'' net clear sizes aren''t measured for this yet, a
+      person''s check (1011.5.1 exception 7 accepts such a window in a change to a higher hazard).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 76
