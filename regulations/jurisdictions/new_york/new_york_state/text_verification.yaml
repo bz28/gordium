@@ -77,6 +77,17 @@ notes:
   transcribed every line and read each number''s comparison from the whole printed sentence. The transcript went
   through numbers.py: 6 pieces, 3 numbers, all agree; the 3 comparisons are what the recorded words say. Kept in the
   code cache (second_reading/rear_addition_*, with their sha256 in its README).'
+- 'The change of occupancy (2026-12-01): its 23 pieces (R302.3 with its parts R302.3.1 to R302.3.7, BO107.2.3,
+  BO107.2.6 and the definitions they bring in: R202:core, R202:draft_stop, R202:facing,
+  R202:foam_plastic_insulation, R202:gypsum_board, R202:structural_insulated_panel_sip, R202:trim and R202:type_x)
+  were cropped from 216 dpi page images (pypdfium2; one crop per run of lines on a page, 12 crops, by the rear
+  addition''s tool) and a helper agent that never saw the extracted text transcribed every line and read each
+  number''s comparison from the whole printed sentence, marking no glyph unclear. The transcript went through
+  numbers.py: 23 pieces, 52 numbers, all agree. The helper listed no comparison for the 3 numbers numbers.py takes
+  from a standard''s name, a section and an item (UL 263, Section 716, Item 4: none); of the rest, 3 comparisons
+  differ from the recorded words, each flagged (two "between two" that are places, not ranges, and No. 26 gage, at
+  least as thick). Kept in the code cache (second_reading/change_of_occupancy_*, with their sha256 in its
+  README).'
 pieces:
   R101.2.1:
     piece_sha256: 4da460ccc289638f7f37d57aa2a6f383aca7daf74c24df2e4ce54f1a60fd28bc
@@ -344,6 +355,15 @@ pieces:
     second_reading: agrees
     second_reading_comparisons:
     - 'none'
+  R202:core:
+    piece_sha256: a4d841749a51d898bcc8adc872038fc2cbb8f6d6a290ff59d894c327dcc04a1f
+    numbers:
+    - two
+    second_reading_numbers:
+    - two
+    second_reading: agrees
+    second_reading_comparisons:
+    - none
   R202:court:
     piece_sha256: 36c7c15efc839559bbed559009facfc314e02fe5b8a300977541a854eb96b488
     numbers:
@@ -389,6 +409,12 @@ pieces:
     second_reading: agrees
     second_reading_comparisons:
     - 'none'
+  R202:draft_stop:
+    piece_sha256: 32f1b19bfb3ace15f709de04e24ff4204405735cf25be62f6b9d8d6ddcf7bc62
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
   R202:drain:
     piece_sha256: b04e2bd7feb02731301419ad9e33d092102f4ffa69636b459e83f757336eac1d
     numbers: []
@@ -476,6 +502,15 @@ pieces:
     second_reading: agrees
     second_reading_comparisons:
     - '<'
+  R202:facing:
+    piece_sha256: 0a95b56967dac25d541e33f260d8178c6937f397e3970e9dc02bba45451373e2
+    numbers:
+    - two
+    second_reading_numbers:
+    - two
+    second_reading: agrees
+    second_reading_comparisons:
+    - none
   R202:fire_code_of_new_york_state:
     piece_sha256: f99f580d675f2378cb5fbe0fd82deaa49ea706beb266474174a150ac520a3196
     numbers:
@@ -521,6 +556,18 @@ pieces:
     second_reading: agrees
     second_reading_comparisons:
     - 'none'
+  R202:foam_plastic_insulation:
+    piece_sha256: 3990136b3ad1e6d5db4106ca71ac839d0ca64354ea21d9b6a91c3276d49a27b4
+    numbers:
+    - less than 20 pound
+    - 320 kg
+    second_reading_numbers:
+    - less than 20 pound
+    - 320 kg
+    second_reading: agrees
+    second_reading_comparisons:
+    - <
+    - none
   R202:fuel_gas:
     piece_sha256: c490314c3c24c0e860b9e1209e5bca7af274b7553ba27eab06cd339ce192a93c
     numbers:
@@ -602,6 +649,12 @@ pieces:
     second_reading: agrees
     second_reading_comparisons:
     - '>='
+  R202:gypsum_board:
+    piece_sha256: d756f982c77f2ad105330fe33b9200cf95b97081291c193b3626373d909cd571
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
   R202:habitable_space:
     piece_sha256: 0c2b643e5e32b0d4ba172a9dd984994efb82505c739e52180c8f7b15ba2d8a5a
     numbers: []
@@ -973,6 +1026,19 @@ pieces:
     - '>'
     - 'none'
     - '>'
+  R202:structural_insulated_panel_sip:
+    piece_sha256: 55ff48336024a00de5e9c2188a9f078f700ea9a15a5be32384d151b5a658884b
+    numbers:
+    - between two
+    second_reading_numbers:
+    - between two
+    second_reading: agrees
+    second_reading_comparisons:
+    - none
+    flags:
+    - '''between two'': printed "laminated between two thin, rigid wood structural panel facings": where the core sits (between
+      the two facings), not a range; the recorded words read the preposition as one. The second reading (none) is right. A definition,
+      setting no limit itself.'
   R202:structure:
     piece_sha256: 633a73df3fcb837d947bb54958fd369536e1ef4b68235e0de8ae5ad8c7b550fd
     numbers: []
@@ -997,6 +1063,18 @@ pieces:
     second_reading: agrees
     second_reading_comparisons:
     - '>='
+  R202:trim:
+    piece_sha256: 198f6e9fbb9d040c7d71e834556411cffe1abb0689c02f1958c9d594d44348cb
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
+  R202:type_x:
+    piece_sha256: 28192e798ee2a969375a0497d6eb6826a0c16fecaae353674f6ef499d9d21420
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
   R202:underlayment:
     piece_sha256: 1f6f1155b6b706041cc53014d13f4a56290bd0f6d59b693ac5936c784840b3cc
     numbers:
@@ -1080,6 +1158,188 @@ pieces:
     second_reading_numbers: []
     second_reading: agrees
     second_reading_comparisons: []
+  R302.3:
+    piece_sha256: 70d48c54f0a9ebb6ab69c7f407925f3bd5221c2ea854578abecbf94cc6c7350b
+    numbers:
+    - two
+    - two
+    - between two
+    second_reading_numbers:
+    - two
+    - two
+    - between two
+    second_reading: agrees
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    flags:
+    - '''between two'': printed "regardless of whether a lot line exists between two dwelling units": where a lot line may run
+      (between the two units), not a range; the recorded words read the preposition as one. The second reading (none) is right.'
+  R302.3.1:
+    piece_sha256: f44a917a3569d97848307e48776da2dbccaaa2c16c637c848e11926050b24718
+    numbers:
+    - two
+    second_reading_numbers:
+    - two
+    second_reading: agrees
+    second_reading_comparisons:
+    - none
+  R302.3.2:
+    piece_sha256: b3fa1ee276e72a002ab973e34beeaed6f5f87043961affb6a0436337346c54b5
+    numbers:
+    - '1'
+    - one-half
+    - '263'
+    second_reading_numbers:
+    - '1'
+    - one-half
+    - '263'
+    second_reading: agrees
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  R302.3.3:
+    piece_sha256: 12d81980e8884e312a7bcb022d55e2daf5ff8b14187e91f02a7b7f0a5e6c3cf6
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
+  R302.3.3.1:
+    piece_sha256: 3481e7d158ae0bb4d2ffb29f8605da616832d0734a01e45f4f4692eac8c3aa2b
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
+  R302.3.3.2:
+    piece_sha256: 987effa824592bc522be8cd06b2c65b2be31c74768a87d1bd67e53d9551ac982
+    numbers:
+    - not less than 5/8 inch
+    - 15.9 mm
+    - not less than 1/2 inch
+    - 12.7 mm
+    second_reading_numbers:
+    - not less than 5/8 inch
+    - 15.9 mm
+    - not less than 1/2 inch
+    - 12.7 mm
+    second_reading: agrees
+    second_reading_comparisons:
+    - '>='
+    - none
+    - '>='
+    - none
+  R302.3.4:
+    piece_sha256: 2e2364b2efe15d1bd7acf7307f26f3e3b65125d81ab6c770abff5586bf26ba7c
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
+  R302.3.5:
+    piece_sha256: 6711933b78f962f91c9cc5a0bd4b861b4f50a7fbde3f5b10750fd171a1662a35
+    numbers:
+    - one
+    - two
+    second_reading_numbers:
+    - one
+    - two
+    second_reading: agrees
+    second_reading_comparisons:
+    - none
+    - none
+  R302.3.6:
+    piece_sha256: 3e273bdb78199d929ee16864d037feca13a075a1cf8ba1401d4451e9f073edcc
+    numbers:
+    - not less than 1/2 inch
+    - not less than 5/8 inch
+    - not less than 1/2 inch
+    - 1 inch
+    - 25.4 mm
+    second_reading_numbers:
+    - not less than 1/2 inch
+    - not less than 5/8 inch
+    - not less than 1/2 inch
+    - 1 inch
+    - 25.4 mm
+    second_reading: agrees
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    - none
+    - none
+  R302.3.6.1:
+    piece_sha256: 6135a5d95d98a2648a4ac4d4ab68f25142a9f45ff6a950b12e65361cc1addf8b
+    numbers:
+    - not less than 1 3/8 inch
+    - 35 mm
+    - not less than 1 3/8 inch
+    - 35 mm
+    - '20'
+    second_reading_numbers:
+    - not less than 1 3/8 inch
+    - 35 mm
+    - not less than 1 3/8 inch
+    - 35 mm
+    - '20'
+    second_reading: agrees
+    second_reading_comparisons:
+    - '>='
+    - none
+    - '>='
+    - none
+    - none
+  R302.3.6.2:
+    piece_sha256: 408db44008800e11d5a796e8c6fdbc9f1bfbd410a6710ab51ec15262a8b7c5f5
+    numbers:
+    - '26'
+    - 0.48 mm
+    second_reading_numbers:
+    - '26'
+    - 0.48 mm
+    second_reading: agrees
+    second_reading_comparisons:
+    - '>='
+    - none
+    flags:
+    - '''26'': printed "sheet steel not less than No. 26 gage (0.48 mm)": the steel at least as thick as No. 26 gage (0.48 mm
+      or more; a gage number counts down as steel gets thicker, so No. 26 or lower). The recorded words give the bare gage number
+      none; the second reading marked the gage at least (>=), which is right of the thickness. No rule reads it (R302.3.6.2
+      is a flag).'
+  R302.3.6.3:
+    piece_sha256: 16c355d111d462ee6f30885e3608fe87364b2c1955dba0a4d80bf67b0bf0bb9b
+    numbers:
+    - '4'
+    second_reading_numbers:
+    - '4'
+    second_reading: agrees
+    second_reading_comparisons:
+    - none
+  R302.3.7:
+    piece_sha256: 1bce9d7aed72a0ab055c587d0c65469515ad61158dd0cd8208bc746bf9984c64
+    numbers:
+    - '716'
+    - not less than 1 3/8 inch
+    - 35 mm
+    - not less than 1 3/8 inch
+    - 35 mm
+    - '20'
+    second_reading_numbers:
+    - '716'
+    - not less than 1 3/8 inch
+    - 35 mm
+    - not less than 1 3/8 inch
+    - 35 mm
+    - '20'
+    second_reading: agrees
+    second_reading_comparisons:
+    - none
+    - '>='
+    - none
+    - '>='
+    - none
+    - none
   R310.2.2:
     piece_sha256: 02b0476ae1076ae00a0f8f97b5da9d72f9301d7325d91063b45c8b11aa59454f
     numbers: []
@@ -3655,6 +3915,63 @@ pieces:
     flags:
     - "'6 foot' and '6 inch': printed \"Stairs shall have minimum headroom of 6 feet 6 inches (1981 mm)\": at least 6 feet 6 inches (>=); \"minimum\" is printed before \"headroom of\", so the recorded words hold no comparison."
     - "'4 inch' (with the second '6 foot'): printed \"are permitted to have minimum headroom of 6 feet 4 inches (1930 mm)\": at least 6 feet 4 inches (>=), as above."
+  BO107.2.3:
+    piece_sha256: 5163911d36192ce92869e679a1de4afd78a57f8683b4c9a11f28319ec1dc379d
+    numbers:
+    - not less than 6 foot
+    - 8 inch
+    - 2032 mm
+    - not less than 6 foot
+    - 4 inch
+    - 1930 mm
+    - not less than 5 foot
+    - 1524 mm
+    - not less than 50 percent
+    - not less than 6 foot
+    - 8 inch
+    - 2134 mm
+    - not less than 6 foot
+    - 4 inch
+    - 1930 mm
+    second_reading_numbers:
+    - not less than 6 foot
+    - 8 inch
+    - 2032 mm
+    - not less than 6 foot
+    - 4 inch
+    - 1930 mm
+    - not less than 5 foot
+    - 1524 mm
+    - not less than 50 percent
+    - not less than 6 foot
+    - 8 inch
+    - 2134 mm
+    - not less than 6 foot
+    - 4 inch
+    - 1930 mm
+    second_reading: agrees
+    second_reading_comparisons:
+    - '>='
+    - none
+    - none
+    - '>='
+    - none
+    - none
+    - '>='
+    - none
+    - '>='
+    - '>='
+    - none
+    - none
+    - '>='
+    - none
+    - none
+  BO107.2.6:
+    piece_sha256: 922833c4fd653868fe26333b7d207c8f86f5eb6ab0e24b359ba544d620759a61
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
   BO108:
     piece_sha256: d687d5edc165696d39bd77ffe7c84d14e3e5ec196f6d097064569dc217b258f1
     numbers: []

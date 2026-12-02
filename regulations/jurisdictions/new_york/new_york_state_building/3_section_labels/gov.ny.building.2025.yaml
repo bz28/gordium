@@ -17697,13 +17697,13 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '1003.2':
-    label: flag
+    label: rule
     topic: means_of_egress
-    reason: 'The means of egress has a ceiling at least 7 feet 6 inches above the finished floor, except sloped ceilings and
-      the ceilings of dwelling and sleeping units in residential occupancies (each per 1208.2), projections 1003.3 allows,
-      stair headroom (1011.3), door height (1010.1.1), ramp headroom (1012.5.2), the clear height of parking garages'' traffic
-      areas (406.2.2) and areas above and below mezzanines (505.2): ceiling heights along the means of egress aren''t measured,
-      so a person''s check.'
+    reason: 'The means of egress has a ceiling at least 7 feet 6 inches above the finished floor: measurable per room and
+      per corridor (the least height over its floor). Its exceptions (sloped ceilings and the ceilings of dwelling and
+      sleeping units in residential occupancies, each per 1208.2, projections 1003.3 allows, stair headroom 1011.3, door
+      height 1010.1.1, ramp headroom 1012.5.2, parking garages'' traffic areas 406.2.2, areas above and below mezzanines
+      505.2) only loosen it, so a lower height needs review, never a fail.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 310
@@ -17718,7 +17718,8 @@ labels:
         vehicular and pedestrian traffic areas of public and private parking garages in accor- dance with Section 406.2.2.
         8. Areas above and below mezzanine floors in accordance with Section 505.2.'
     piece_sha256: 02cc377ffd2bca731b8131c782792061fcc5f196bdbc9ec38809e7ddc2bd1280
-    notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 9a.
+    notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 9a. A flag until
+      2026-12-01, when each room's and corridor's least ceiling height was measured.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '1003.3':

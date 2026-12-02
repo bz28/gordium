@@ -94,7 +94,7 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
             Assert.False(string.IsNullOrWhiteSpace(StatusLook.GlyphOf(s).Mark));
             Assert.False(string.IsNullOrWhiteSpace(StatusLook.Word(s)));
         }
-        // the three verdict hues each their own outline: octagon, triangle, circle
+        // the three verdict hues each their own outline: a triangle (!), a diamond (?), a circle (✓)
         Assert.Equal(3, new[] { PanelStatus.Fails, PanelStatus.Review, PanelStatus.Complies }.Select(s => StatusLook.GlyphOf(s).Outline).Distinct().Count());
     }
 
@@ -157,7 +157,7 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
     {
         // every colour in the panel comes from the token dictionaries (so it follows Revit's theme): none written
         // into the view itself
-        foreach (var file in new[] { "ResultsView.cs", "ResultsList.cs", "DetailView.cs", "CauseCardsView.cs" })   // the panel, its list's entries (PR 3), the detail (PR 4), the cause cards (PR 6)
+        foreach (var file in new[] { "ResultsView.cs", "ResultsList.cs", "DetailView.cs", "CauseCardsView.cs", "ChaptersView.cs" })   // the panel, its list's entries (PR 3), the detail (PR 4), the cause cards (PR 6), the chapters (GOD-5)
         {
             var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file));
             foreach (var fixedColour in new[] { "Color.FromRgb", "Color.FromArgb", "Brushes.", "SystemColors.", "ColorOf", "Opacity =" })

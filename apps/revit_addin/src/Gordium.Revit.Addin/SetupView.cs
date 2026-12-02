@@ -1,4 +1,5 @@
 using Gordium.Revit.Reading;
+using Gordium.Worker;
 using W = System.Windows;
 using C = System.Windows.Controls;
 using M = System.Windows.Media;
@@ -18,7 +19,24 @@ internal sealed record SetupHandlers(
     Action PickStreet,
     Action Anyway,
     Action ProjectInformation,
-    Action Redraw);
+    Action Redraw)
+{
+    /// <summary>A tab chosen: "" for Project, <see cref="SetupView.RoomsTab"/> or <see cref="SetupView.CodesTab"/>.</summary>
+    public Action<string> Tab { get; init; } = _ => { };
+
+    /// <summary>A room ticked or unticked in the Sleeping rooms tab (the draft only, written on Save).</summary>
+    public Action<string, bool> TickRoom { get; init; } = (_, _) => { };
+
+    /// <summary>Look up the address given (off Revit's thread; the form shows what the maps say).</summary>
+    public Action<string> LookUp { get; init; } = _ => { };
+
+    /// <summary>The Sleeping rooms tab's statement that every room not ticked is not a sleeping room, made or taken
+    /// back (the draft only, written on Save).</summary>
+    public Action<bool> OthersNotSleeping { get; init; } = _ => { };
+
+    /// <summary>Choose what the lookup found, all at once (the draft only, written on Save).</summary>
+    public Action<IReadOnlyList<(MarkDefinition Mark, string Value)>> ChooseAll { get; init; } = _ => { };
+}
 
 /// <summary>
 /// The Setup form in the Gordium pane (docs/decisions/2026-11-22_setup_form.md; UI polish changes 1 to 8, Ben
@@ -52,10 +70,63 @@ internal sealed class SetupView : C.StackPanel
         _do = handlers;
         _open = open;
         Margin = new W.Thickness(12, 4, 12, 16);
-        Head(notice);
-        Steps();
-        More();
+        Tabs();
+        if (notice is { Length: > 0 })
+            Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
+                                Words(notice, Body, wrap: true), bottom: 4, top: 6));
+        if (ShowsRooms)
+            RoomsPage();
+        else if (ShowsCodes)
+            CodesPage();
+        else
+        {
+            Head();
+            Steps();
+            More();
+        }
         Footer = MakeFooter();
+    }
+
+    /// <summary>The tabs' keys in the folds kept open (one at most: none is the Project tab).</summary>
+    internal const string RoomsTab = "tab:rooms";
+    internal const string CodesTab = "tab:codes";
+
+    /// <summary>The Sleeping rooms tab is shown.</summary>
+    internal bool ShowsRooms => _open.Contains(RoomsTab);
+
+    /// <summary>The Codes tab is shown (a check's progress then leaves it in view: ResultsView.Progress).</summary>
+    internal bool ShowsCodes => !ShowsRooms && _open.Contains(CodesTab);
+
+    /// <summary>A tab's tag (the renders find the tabs by it).</summary>
+    internal const string TabTag = "setup.tab";
+
+    // ---- the tabs: Project · Sleeping rooms · Codes (GOD-6) ---------------------------------------------------
+
+    private void Tabs()
+    {
+        var tabs = new (string Key, string Words)[]
+        {
+            ("", "Project"),
+            (RoomsTab, _screen.Rooms.Count == 0 ? "Sleeping rooms" : $"Sleeping rooms ({_screen.Rooms.Count(r => r.Ticked)})"),
+            (CodesTab, "Codes"),
+        };
+        var shown = ShowsRooms ? RoomsTab : ShowsCodes ? CodesTab : "";
+        var grid = new C.Grid { Margin = new W.Thickness(0, 2, 0, 2) };
+        for (var i = 0; i < tabs.Length; i++)
+        {
+            grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
+            var (key, words) = tabs[i];
+            var t = new C.Primitives.ToggleButton
+            {
+                Content = words, IsChecked = key == shown, Padding = new W.Thickness(6, 2, 6, 2), Tag = TabTag,
+                Margin = new W.Thickness(i == 0 ? 0 : 2, 0, 0, 0),
+            };
+            W.Automation.AutomationProperties.SetName(t, "Setup tab: " + words);
+            t.Click += (_, _) => _do.Tab(key);
+            C.Grid.SetColumn(t, i);
+            grid.Children.Add(t);
+        }
+        Children.Add(grid);
     }
 
     /// <summary>The steps as drawn (the tests and the renders read them).</summary>
@@ -63,19 +134,18 @@ internal sealed class SetupView : C.StackPanel
 
     // ---- the head: what is left, as a task (never a warning) -------------------------------------------------------
 
-    private void Head(string? notice)
+    private void Head()
     {
-        if (notice is { Length: > 0 })
-            Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
-                                Words(notice, Body, wrap: true), bottom: 8));
         var card = new C.StackPanel();
-        card.Children.Add(Words(_screen.Headline, "type.title", wrap: true));
-        card.Children.Add(Muted(PaneWords.SetupWhy, top: 3));
+        Address(card);
+        var headline = Words(_screen.Headline, "type.title", wrap: true, top: 6);
+        headline.ToolTip = PaneWords.SetupWhy;            // the why on hover: every numbered step stays above the fold
+        card.Children.Add(headline);
         var steps = _screen.Steps;
         if (steps.Count > 0)
         {
             // "0 of 7 set" and its bar on one line, so every numbered step fits above the fold of a docked pane
-            var progress = new C.DockPanel { Margin = new W.Thickness(0, 8, 0, 0) };
+            var progress = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0) };
             var count = Words(SetupSteps.Progress(steps), Caption, semibold: true);
             count.Margin = new W.Thickness(0, 0, 8, 0);
             count.VerticalAlignment = W.VerticalAlignment.Center;
@@ -107,6 +177,227 @@ internal sealed class SetupView : C.StackPanel
         return grid;
     }
 
+    // ---- the address: the form's first input (GOD-6) ---------------------------------------------------------
+
+    /// <summary>The address box and Look up, on one line, and what the lookup found under it: each fact a suggestion,
+    /// chosen only by the architect's click (Use ...), written with the other facts on Save.</summary>
+    private void Address(C.StackPanel card)
+    {
+        var f = _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address);
+        if (f is null)
+            return;
+        var chosen = _draft.Chosen(f.Mark);
+        var shown = chosen ?? f.Current ?? _screen.ProjectAddress;
+        var row = new C.DockPanel();
+        // the label on the box's own line: every numbered step stays above the fold of a docked pane
+        var label = Words("Address", Body, semibold: true);
+        label.Margin = new W.Thickness(0, 0, 8, 0);
+        label.VerticalAlignment = W.VerticalAlignment.Center;
+        C.DockPanel.SetDock(label, C.Dock.Left);
+        row.Children.Add(label);
+        var look = Button(_screen.Lookup is { Running: true } ? "Looking up…" : "Look up", primary: false,
+                          "Asks the City's and State's maps what they say about this address (nothing is written until you choose it and Save)");
+        look.Margin = new W.Thickness(6, 0, 0, 0);
+        look.IsEnabled = _screen.Lookup is not { Running: true };
+        C.DockPanel.SetDock(look, C.Dock.Right);
+        row.Children.Add(look);
+        var box = new C.TextBox { Text = shown ?? "", VerticalContentAlignment = W.VerticalAlignment.Center, Tag = AddressTag };
+        W.Automation.AutomationProperties.SetName(box, "Address");
+        box.ToolTip = Tip(f.Law);
+        box.TextChanged += (_, _) =>
+        {
+            _do.Type(f.Mark, box.Text);
+            SaveWords();
+        };
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter && AddressLookupRun.Sendable(box.Text) is { } a)
+                _do.LookUp(a);
+        };
+        look.Click += (_, _) =>
+        {
+            if (AddressLookupRun.Sendable(box.Text) is { } a)
+                _do.LookUp(a);
+        };
+        var hint = Muted("Address of the lot");
+        hint.IsHitTestVisible = false;
+        hint.Margin = new W.Thickness(6, 4, 0, 0);
+        hint.Visibility = (shown ?? "").Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        box.TextChanged += (_, _) => hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        var field = new C.Grid();
+        field.Children.Add(box);
+        field.Children.Add(hint);
+        row.Children.Add(field);
+        card.Children.Add(row);
+        if (chosen is null && f.Current is null && _screen.ProjectAddress is not null)
+            card.Children.Add(Muted("From Revit's Project Address. Look up keeps it for Gordium.", top: 2));
+        if (_screen.Lookup is not { } lookup)
+            return;
+        if (lookup.Running)
+        {
+            card.Children.Add(Muted(lookup.Step ?? $"Looking up {lookup.Address}… (up to {AddressLookupRun.Limit.TotalSeconds:0} s)", top: 4));
+            return;
+        }
+        var found = lookup.Finding!;
+        var lines = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = FoundTag };
+        // found for another address than the box holds now: said so, nothing offered (Look up the new one)
+        if (AddressLookupRun.Sendable(shown) != lookup.Address)
+        {
+            lines.Children.Add(Ink(Words($"Found for {lookup.Address}, not the address above: Look up again.", Caption, wrap: true), PanelTokens.StatusReview));
+            card.Children.Add(lines);
+            return;
+        }
+        foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
+            lines.Children.Add(line.Doubt ? Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview) : Words(line.Words, Caption, wrap: true));
+        var offers = found.Offers(_screen.Zones);
+        if (AddressFinding.UseWords(offers) is { } use && offers.Any(o => (_draft.Chosen(o.Mark) ?? _screen.Fields.FirstOrDefault(x => x.Mark == o.Mark)?.Current) != o.Value))
+        {
+            var take = Button(use, primary: false, "Chooses them here, as yours; they are written only when you click Save");
+            take.HorizontalAlignment = W.HorizontalAlignment.Left;
+            take.Margin = new W.Thickness(0, 4, 0, 0);
+            take.Click += (_, _) => _do.ChooseAll(offers.Select(o => (o.Mark, o.Value)).ToList());
+            lines.Children.Add(take);
+        }
+        if (found.SourcesLine is { } from)
+            lines.Children.Add(Muted(from + " Each is a suggestion: you choose it.", top: 3));
+        card.Children.Add(lines);
+    }
+
+    /// <summary>The address box's tag, and the lookup's lines' (the renders find them).</summary>
+    internal const string AddressTag = "setup.address";
+    internal const string FoundTag = "setup.found";
+
+    // ---- the Sleeping rooms tab (GOD-6) ----------------------------------------------------------------------
+
+    /// <summary>Every room drawn, a tick each, grouped by level; why each is ticked or not under its name (never a
+    /// silent guess); what Save writes said at the foot of the list.</summary>
+    private void RoomsPage()
+    {
+        var head = new C.StackPanel();
+        head.Children.Add(Words("Sleeping rooms", "type.title"));
+        head.Children.Add(Muted(SleepingRooms.TabIntro, top: 3));
+        Children.Add(Card(head, top: 4));
+        if (_screen.Rooms.Count == 0)
+        {
+            Children.Add(Muted($"No rooms are drawn yet. Place Revit rooms in the {_screen.Noun}'s plans, then tick the ones used for sleeping here.", top: 10));
+            return;
+        }
+        foreach (var level in _screen.Rooms.GroupBy(r => r.Level ?? "No level"))
+        {
+            Children.Add(Overline(level.Key.ToUpperInvariant(), top: 10));
+            foreach (var r in level)
+                Children.Add(RoomRow(r));
+        }
+        // the architect's own statement: only with it is a room left unticked written as not a sleeping room
+        // ticked, it covers exactly the rooms unticked when the architect ticks it; a room drawn or renamed since is
+        // not covered (the box shows unticked again, counting those): never a No for a room they didn't see under it
+        var uncovered = SleepingRooms.Uncovered(_screen.Rooms, _draft).Count;
+        var covered = SleepingRooms.Covered(_screen.Rooms, _draft).Count;
+        if (uncovered > 0 || covered > 0)
+        {
+            // ticked while it covers any room (its Nos are pending: unticking takes it all back); a room drawn or
+            // renamed since is listed as not covered, for the architect to tick again
+            var n = covered > 0 ? covered : uncovered;
+            var state = new C.CheckBox
+            {
+                IsChecked = covered > 0, Margin = new W.Thickness(0, 12, 0, 0), Tag = OthersTag,
+                Content = Words(SleepingRooms.OthersWords(n), Body, wrap: true),
+            };
+            W.Automation.AutomationProperties.SetName(state, SleepingRooms.OthersWords(n));
+            state.Click += (_, _) => _do.OthersNotSleeping(state.IsChecked == true);
+            Children.Add(state);
+            if (covered > 0 && uncovered > 0)
+                Children.Add(Muted($"Not covered (drawn, renamed or changed since): {PaneWords.And(SleepingRooms.Uncovered(_screen.Rooms, _draft).Select(r => r.Name).ToList())}. Untick and tick again to cover them too.", top: 2));
+        }
+        Children.Add(Muted(SleepingRooms.TabSaveLine, top: 8));
+        if (SleepingRooms.LeftBlank(_screen.Rooms, _draft) is { Count: > 0 } blank)
+            Children.Add(Ink(Words($"Left blank after Save: {PaneWords.And(blank.Select(r => r.Name).ToList())}. Egress waits on them. To mark one not a sleeping room, tick it and untick it.", Caption, wrap: true, top: 4),
+                             PanelTokens.StatusReview));
+    }
+
+    /// <summary>The statement's tick's tag (the renders find it).</summary>
+    internal const string OthersTag = "setup.others";
+
+    /// <summary>A room's tag (the renders count the rows by it).</summary>
+    internal const string RoomTag = "setup.room";
+
+    private W.UIElement RoomRow(SleepingRoomRow r)
+    {
+        var box = new C.StackPanel { Margin = new W.Thickness(0, 5, 0, 0), Tag = RoomTag };
+        var tick = new C.CheckBox { IsChecked = r.Ticked, Content = Words(r.Name, Body, semibold: r.Ticked), VerticalContentAlignment = W.VerticalAlignment.Center };
+        W.Automation.AutomationProperties.SetName(tick, $"{r.Name}: sleeping room");
+        tick.Click += (_, _) => _do.TickRoom(r.Id, tick.IsChecked == true);
+        box.Children.Add(tick);
+        var why = Muted(r.Why, top: 1);
+        why.Margin = new W.Thickness(20, 1, 0, 0);
+        box.Children.Add(why);
+        return box;
+    }
+
+    // ---- the Codes tab (GOD-6) -------------------------------------------------------------------------------
+
+    /// <summary>Every code in force at the address, the worker's list: the ones Gordium checks (and which part), then
+    /// the ones it doesn't check yet, named as such; never a code left off because Gordium doesn't check it.</summary>
+    private void CodesPage()
+    {
+        // at the address only when the lookup found that lot in the place; else the place's own list, by its name
+        var where = _draft.Chosen(Marks.Address) ?? _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address)?.Current ?? _screen.ProjectAddress;
+        var place = _screen.Codes?.FirstOrDefault(c => c.Part is null)?.By;
+        var found = _screen.Lookup is { Finding.Found: true } l && AddressLookupRun.Sendable(where) == l.Address;
+        var head = new C.StackPanel();
+        head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
+        head.Children.Add(Muted("The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet.", top: 3));
+        Children.Add(Card(head, top: 4));
+        if (_screen.Lookup is { Finding: { OutsidePlace: true } outside } looked && AddressLookupRun.Sendable(where) == looked.Address)
+            Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
+                                Words(outside.Message, Caption, wrap: true), bottom: 0, top: 8));
+        if (_screen.Codes is not { } codes)
+        {
+            Children.Add(Muted(_screen.CodesProblem is { } problem
+                ? "The list couldn't be made: " + problem
+                : "The list comes from Gordium's checker: it shows once the checker has started.", top: 10));
+            return;
+        }
+        var checks = codes.Where(c => c.Checks).ToList();
+        if (checks.Count > 0)
+        {
+            Children.Add(Overline("GORDIUM CHECKS", top: 12));
+            foreach (var c in checks)
+                Children.Add(CodeRow(c));
+            Children.Add(Muted(_screen.BuildingCode
+                ? "As set up (its use, or designed to the Building Code), the NY Building Code governs this building's egress."
+                : "Which of the Residential and Building Codes governs this building is decided when it is checked (R101.2): its results say which.", top: 6));
+        }
+        var notYet = codes.Where(c => !c.Checks).ToList();
+        if (notYet.Count > 0)
+        {
+            Children.Add(Overline("NOT CHECKED BY GORDIUM YET", top: 14));
+            Children.Add(Muted("Still law here: check these yourself.", top: 0, bottom: 2));
+            foreach (var c in notYet)
+                Children.Add(CodeRow(c));
+        }
+    }
+
+    /// <summary>A code's tag (the renders count the rows by it).</summary>
+    internal const string CodeTag = "setup.code";
+
+    private W.UIElement CodeRow(CodeInForce c)
+    {
+        var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = CodeTag };
+        var title = Words(c.Title, Body, semibold: c.Checks, wrap: true);
+        if (c.Url is { } url)
+            title.ToolTip = url;
+        box.Children.Add(title);
+        var by = string.Join(" · ", new[] { c.By, c.Part }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        if (by.Length > 0)
+            box.Children.Add(Muted(by, top: 1));
+        box.Children.Add(Muted(c.Covers, top: 1));
+        box.Children.Add(c.Checks
+            ? Words("Gordium checks: " + (c.CheckedPart ?? "its rules"), Caption, wrap: true, top: 1)
+            : Muted("Not checked by Gordium yet", top: 1));
+        return box;
+    }
+
     // ---- the numbered steps --------------------------------------------------------------------------------------
 
     private void Steps()
@@ -114,7 +405,7 @@ internal sealed class SetupView : C.StackPanel
         var n = 0;
         foreach (var section in _screen.Steps.GroupBy(s => s.Section))
         {
-            Children.Add(Overline(section.Key, top: 10));
+            Children.Add(Overline(section.Key, top: 8));
             if (section.Key == SetupSteps.Building && SetupSteps.BuildingNote(_screen) is { } note)
                 Children.Add(Muted(note, top: 0, bottom: 2));
             foreach (var step in section)
@@ -145,7 +436,7 @@ internal sealed class SetupView : C.StackPanel
             FieldBody(body, f);
         else if (step.Line is { } l)
             LineBody(body, l);
-        var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = StepTag };
+        var row = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = StepTag };
         var circle = Circle(number, step.Done);
         C.DockPanel.SetDock(circle, C.Dock.Left);
         row.Children.Add(circle);
@@ -332,6 +623,14 @@ internal sealed class SetupView : C.StackPanel
     private void LineBody(C.StackPanel box, ChecklistLine l)
     {
         var actions = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        if (l.Key == SetupSteps.SleepingRoomsKey)
+        {
+            // the rooms ticked one by one in their own tab, each with why it is ticked (GOD-6)
+            var tick = Button("Tick them", primary: false, "Opens the Sleeping rooms tab: every room, ticked where its name or a bed says sleeping");
+            tick.Click += (_, _) => _do.Tab(RoomsTab);
+            tick.Margin = new W.Thickness(0, 0, 8, 0);
+            actions.Children.Add(tick);
+        }
         if (l.Unset.Count > 0)
         {
             var select = Button($"Select {l.Unset.Count}", primary: false,
@@ -481,6 +780,12 @@ internal sealed class SetupView : C.StackPanel
 
     // ---- the footer: one primary action -------------------------------------------------------------------------
 
+    /// <summary>The Save button's tag (the renders measure it).</summary>
+    internal const string SaveTag = "setup.save";
+
+    /// <summary>The footer's tag (the renders measure it).</summary>
+    internal const string FootTag = "setup.foot";
+
     private C.Button? _save;
     private C.TextBlock? _footWords;
 
@@ -496,14 +801,17 @@ internal sealed class SetupView : C.StackPanel
                           $"Writes what you chose to Project Information as one undo step ({SetupWrites.FactsTransaction}), then checks");
         _save = save;
         save.Click += (_, _) => _do.Save();
-        save.Margin = new W.Thickness(0, 0, 12, 4);
+        // a slim button (GOD-6: "a lot smaller in vertical size"): the foot keeps more of the form in view
+        save.Padding = new W.Thickness(10, 0, 10, 1);
+        save.Margin = new W.Thickness(0, 0, 12, 2);
+        save.Tag = SaveTag;
         line.Children.Add(save);
         if (!_screen.Ready)                                     // nothing missing: nothing to check without
         {
             var anyway = CauseCardsView.Link(PaneWords.CheckWithout, () => _do.Anyway());
             anyway.ToolTip = "Check with what is set now: each fact still missing makes the rules it decides need review, never a pass";
             anyway.VerticalAlignment = W.VerticalAlignment.Center;
-            anyway.Margin = new W.Thickness(0, 0, 12, 4);
+            anyway.Margin = new W.Thickness(0, 0, 12, 2);
             line.Children.Add(anyway);
         }
         if (Changes() > 0)
@@ -511,14 +819,14 @@ internal sealed class SetupView : C.StackPanel
             var undo = CauseCardsView.Link("Undo changes", () => _do.Discard());
             undo.ToolTip = "Forget the choices not saved: the fields show what Project Information holds";
             undo.VerticalAlignment = W.VerticalAlignment.Center;
-            undo.Margin = new W.Thickness(0, 0, 0, 4);
+            undo.Margin = new W.Thickness(0, 0, 0, 2);
             line.Children.Add(undo);
         }
         p.Children.Add(line);
-        _footWords = Muted("", top: 2, wrap: true);
+        _footWords = Muted("", top: 0, wrap: true);
         p.Children.Add(_footWords);
         SaveWords();
-        var foot = new C.Border { Child = p, BorderThickness = new W.Thickness(0, 1, 0, 0), Padding = new W.Thickness(12, 10, 12, 10) };
+        var foot = new C.Border { Child = p, BorderThickness = new W.Thickness(0, 1, 0, 0), Padding = new W.Thickness(12, 6, 12, 6), Tag = FootTag };
         foot.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
         foot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         return foot;
