@@ -824,6 +824,49 @@ public sealed class RouteTests
     }
 
     [Fact]
+    public void The_overlay_union_holds_overlapping_folded_and_staggered_triangles()
+    {
+        // the union PR: Revit's triangles of a real face may overlap in plan (a tube's top over its underside), meet a
+        // corner to an edge, or stand staggered (a curved side triangulated with its rows offset: live, both an
+        // elliptical desk's side and a bent-tube chair failed an edge-pairing union); the overlay's area is the union's
+        static double Net((List<List<P2>> Outers, List<List<P2>> Holes)? u) =>
+            u!.Value.Outers.Sum(PlanGeometry.Area) - u.Value.Holes.Sum(PlanGeometry.Area);
+        P2[] T(double ax, double ay, double bx, double by, double cx, double cy) => [new(ax, ay), new(bx, by), new(cx, cy)];
+        // two squares' triangles overlapping by a quarter, far from the origin (survey coordinates)
+        const double o = 100000;
+        var two = new List<P2[]> { T(o, o, o + 2, o, o + 2, o + 2), T(o, o, o + 2, o + 2, o, o + 2), T(o + 1, o + 1, o + 3, o + 1, o + 3, o + 3), T(o + 1, o + 1, o + 3, o + 3, o + 1, o + 3) };
+        Assert.Equal(7, Net(RouteReader.Overlay(two)), 9);
+        // a corner of one triangle on another's edge (a T-junction): a 2 by 1 strip
+        var tee = new List<P2[]> { T(0, 0, 2, 0, 2, 1), T(0, 0, 2, 1, 0, 1), T(0, 1, 1, 1, 1, 2), T(0, 1, 1, 2, 0, 2) };
+        var u = RouteReader.Overlay(tee);
+        Assert.Equal(3, Net(u), 9);
+        Assert.Single(u!.Value.Outers);
+        // a ring with a hole 1 ft across, and a triangle in the hole: the hole kept, less the triangle
+        var ring = new List<P2[]>();
+        for (var i = 0; i < 4; i++)
+        {
+            var (a0, a1) = (Math.PI / 2 * i, Math.PI / 2 * (i + 1));
+            P2 P(double r, double a) => new(r * Math.Cos(a), r * Math.Sin(a));
+            ring.Add([P(2, a0), P(2, a1), P(0.5, a1)]);
+            ring.Add([P(2, a0), P(0.5, a1), P(0.5, a0)]);
+        }
+        u = RouteReader.Overlay(ring);
+        Assert.Single(u!.Value.Holes);
+        Assert.Equal(8 - 0.5, Net(u), 9);                                            // squares of half diagonals 2 and 0.5
+        ring.Add(T(-0.1, -0.1, 0.1, -0.1, 0, 0.1));
+        Assert.Equal(8 - 0.5 + 0.02, Net(RouteReader.Overlay(ring)), 9);
+        // a staggered strip: a curve's two rows of corners offset half a step, its triangles zig-zagging both ways
+        var strip = new List<P2[]>();
+        for (var i = 0; i < 10; i++)
+        {
+            strip.Add(T(i, 0, i + 1, 0, i + 0.5, 0.01));
+            strip.Add(T(i + 0.5, 0.01, i + 1, 0, i + 1.5, 0.01));
+        }
+        Assert.NotNull(RouteReader.Overlay(strip));
+        Assert.Equal(20 * 0.01 / 2, Net(RouteReader.Overlay(strip)), 9);
+    }
+
+    [Fact]
     public void A_curved_face_read_by_its_triangles_union_keeps_its_holes_and_both_turns()
     {
         // the union PR: a face whose hull would hide floor is read by its triangles' union; its holes judged as a flat
@@ -998,8 +1041,8 @@ public sealed class RouteTests
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
         Assert.True(Covered(read, 12, 5.45));                                       // the rounded edge itself
         Assert.False(Covered(read, 12, 4.75));
-        // the same edge folding over itself in plan (a second strip lying on the first, turned the same way): its union
-        // can't be told, so its hull's hidden floor refuses as before
+        // the same edge folding over itself in plan (a second strip lying over the first, a hair along, turned the same
+        // way, its corners never the first's): the overlay holds both, the inside floor
         SurfaceRecord Folded()
         {
             var r = Rounded();
@@ -1008,7 +1051,9 @@ public sealed class RouteTests
             return new SurfaceRecord(false, new Xyz(0, 0, 0), [], tris.SelectMany(t => t).ToList(), tris);
         }
         read = Desk(() => [Flat(3, true, true), Flat(0.1, false, true), Side(outer), Side(inner), Folded()]);
-        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 12.01, 5.45));
+        Assert.False(Covered(read, 12, 4.75));
 
         // a small curved fixture (a basin's bowl, a cone 9 in across): its hull holds nowhere a person stands: read
         SurfaceRecord Bowl()

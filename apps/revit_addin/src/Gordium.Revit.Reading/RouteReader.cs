@@ -1076,89 +1076,198 @@ public static class RouteReader
     /// <summary>A face read by its hull with its triangles sent (a curved face; a flat one with a curve not read exactly).</summary>
     private static bool IsHullRead(SurfaceRecord f) => (!f.Planar || !Exact(f)) && f.Triangles is { Count: > 0 };
 
-    /// <summary>A face's triangles' union in plan (shared coordinates): those facing up in plan and those facing down
-    /// each a set of outlines with their holes (each set's triangles meeting edge to edge, its outline the edges only
-    /// one of them has: exactly the floor they stand over), upright ones left out; null when a set can't be told so (two
-    /// of its triangles overlapping in plan with the same turn, a corner its outline passes twice, an outline not simple,
-    /// outlines crossing, or nested with the wrong turn: the surface folds over itself in plan). The union PR: the
-    /// footprint of a face whose hull would hide floor.</summary>
+    /// <summary>A face's triangles' union in plan (shared coordinates): its outlines (anticlockwise) and holes
+    /// (clockwise), exactly the floor its triangles stand over, upright ones left out; null when it can't be told (an
+    /// outline that won't close, or one triangle's middle left outside it). An overlay of the triangles' edges: each
+    /// edge split where any other meets it, each piece kept where the triangles cover one side of it and not the other,
+    /// the pieces joined into loops turning right where several leave a corner; holes given anticlockwise. It holds
+    /// whatever the triangles do: overlapping, folding over each other (a tube's top and underside), meeting corner to
+    /// edge, or staggered (a
+    /// curved side Revit triangulates with its rows offset); the union PR (an edge-pairing union failed on both of
+    /// these, live).</summary>
     internal static List<(List<List<P2>> Outers, List<List<P2>> Holes)>? Union(RevitModel model, IReadOnlyList<Xyz[]> triangles)
     {
-        P2 Plan(Xyz q)
+        var plan = new List<P2[]>();
+        foreach (var t in triangles)
         {
-            var t = model.InternalToShared.Apply(q);
-            return new P2(t.X, t.Y);
-        }
-        var sets = new List<(List<List<P2>> Outers, List<List<P2>> Holes)>();
-        foreach (var facing in new[] { 1, -1 })
-        {
-            var edges = new HashSet<(Xyz From, Xyz To)>();
-            foreach (var t in triangles)
-            {
-                if (Upright(t))
-                    continue;
-                var turn = Math.Sign(PlanGeometry.SignedArea(t.Select(Plan).ToList()));
-                if (turn != facing)
-                    continue;
-                var v = turn > 0 ? t : [t[0], t[2], t[1]];   // anticlockwise in plan
-                for (var i = 0; i < 3; i++)
-                {
-                    var (a, b) = (v[i], v[(i + 1) % 3]);
-                    if (edges.Remove((b, a)))
-                        continue;                            // shared with a neighbour: inside the union
-                    if (!edges.Add((a, b)))
-                        return null;                         // the same edge twice the same way: overlapping triangles
-                }
-            }
-            if (edges.Count == 0)
+            var q = InteriorReader.Shared(model, t).Select(p => new P2(p.X, p.Y)).ToArray();
+            var a = PlanGeometry.SignedArea(q);
+            if (Upright(t) || a == 0)
                 continue;
-            var next = new Dictionary<Xyz, Xyz>();
-            foreach (var (a, b) in edges)
-                if (!next.TryAdd(a, b))
-                    return null;                             // a corner the outline passes twice
-            var loops = new List<List<P2>>();
-            var left = new HashSet<Xyz>(next.Keys);
-            while (left.Count > 0)
-            {
-                var start = left.First();
-                var loop = new List<P2>();
-                var at = start;
-                do
+            plan.Add(a > 0 ? q : [q[0], q[2], q[1]]);
+        }
+        if (plan.Count == 0)
+            return [];
+        return Overlay(plan) is { } loops ? [loops] : null;
+    }
+
+    /// <summary>The union of anticlockwise triangles (<see cref="Union"/>), worked out round the first corner (so
+    /// survey-sized coordinates keep their precision): its outlines and holes, or null.</summary>
+    internal static (List<List<P2>> Outers, List<List<P2>> Holes)? Overlay(List<P2[]> triangles)
+    {
+        var origin = triangles[0][0];
+        var tris = triangles.Select(t => t.Select(p => p - origin).ToArray()).ToList();
+        var segs = tris.SelectMany(t => Enumerable.Range(0, 3).Select(i => (A: t[i], B: t[(i + 1) % 3]))).ToList();
+        // the edges' boxes in foot-square cells, so each edge meets only those near it
+        const double cell = 1.0;
+        (int, int) Cell(double x, double y) => ((int)Math.Floor(x / cell), (int)Math.Floor(y / cell));
+        var grid = new Dictionary<(int, int), List<int>>();
+        for (var i = 0; i < segs.Count; i++)
+        {
+            var (a, b) = segs[i];
+            var (x0, y0) = Cell(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y));
+            var (x1, y1) = Cell(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y));
+            for (var x = x0; x <= x1; x++)
+                for (var y = y0; y <= y1; y++)
                 {
-                    if (!left.Remove(at) || !next.TryGetValue(at, out var to))
-                        return null;
-                    var p = Plan(at);
-                    if (loop.Count == 0 || loop[^1] != p)
-                        loop.Add(p);
-                    at = to;
+                    if (!grid.TryGetValue((x, y), out var l))
+                        grid[(x, y)] = l = [];
+                    l.Add(i);
                 }
-                while (at != start);
-                if (loop.Count > 1 && loop[^1] == loop[0])
-                    loop.RemoveAt(loop.Count - 1);
-                if (loop.Count < 3 || !PlanGeometry.IsSimple(loop))
-                    return null;
+        }
+        // each edge split where another meets it (crossing, touching, or lying along it)
+        var snapped = new Dictionary<(long, long), P2>();
+        P2 Snap(P2 p) => snapped.TryGetValue((Key(p.X), Key(p.Y)), out var q) ? q : snapped[(Key(p.X), Key(p.Y))] = p;
+        var pieces = new HashSet<(P2, P2)>();
+        for (var i = 0; i < segs.Count; i++)
+        {
+            var (p, q) = segs[i];
+            double dx = q.X - p.X, dy = q.Y - p.Y, len2 = dx * dx + dy * dy;
+            if (len2 == 0)
+                continue;
+            var ts = new List<double> { 0, 1 };
+            var (x0, y0) = Cell(Math.Min(p.X, q.X), Math.Min(p.Y, q.Y));
+            var (x1, y1) = Cell(Math.Max(p.X, q.X), Math.Max(p.Y, q.Y));
+            var near = new HashSet<int>();
+            for (var x = x0; x <= x1; x++)
+                for (var y = y0; y <= y1; y++)
+                    if (grid.TryGetValue((x, y), out var l))
+                        near.UnionWith(l);
+            foreach (var j in near)
+            {
+                if (j == i)
+                    continue;
+                var (r, s) = segs[j];
+                double ex = s.X - r.X, ey = s.Y - r.Y;
+                var den = dx * ey - dy * ex;
+                if (Math.Abs(den) > 1e-15 * Math.Sqrt(len2 * (ex * ex + ey * ey)))
+                {
+                    double wx = r.X - p.X, wy = r.Y - p.Y;
+                    double t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
+                    if (t >= -1e-12 && t <= 1 + 1e-12 && u >= -1e-12 && u <= 1 + 1e-12)
+                        ts.Add(Math.Clamp(t, 0, 1));
+                }
+                else if (Math.Abs(dx * (r.Y - p.Y) - dy * (r.X - p.X)) <= 1e-12 * Math.Sqrt(len2))
+                    foreach (var w in new[] { r, s })                 // along it: its ends split it
+                    {
+                        var t = ((w.X - p.X) * dx + (w.Y - p.Y) * dy) / len2;
+                        if (t > 0 && t < 1)
+                            ts.Add(t);
+                    }
+            }
+            var points = ts.Distinct().Order().Select(t => Snap(new P2(p.X + dx * t, p.Y + dy * t))).ToList();
+            for (var k = 0; k + 1 < points.Count; k++)
+                if (points[k] != points[k + 1])
+                    pieces.Add(Ordered(points[k], points[k + 1]));
+        }
+        // the triangles by cell, for whether a point is covered
+        var at = new Dictionary<(int, int), List<int>>();
+        for (var i = 0; i < tris.Count; i++)
+        {
+            var t = tris[i];
+            var (x0, y0) = Cell(t.Min(p => p.X), t.Min(p => p.Y));
+            var (x1, y1) = Cell(t.Max(p => p.X), t.Max(p => p.Y));
+            for (var x = x0; x <= x1; x++)
+                for (var y = y0; y <= y1; y++)
+                {
+                    if (!at.TryGetValue((x, y), out var l))
+                        at[(x, y)] = l = [];
+                    l.Add(i);
+                }
+        }
+        bool Covered(P2 c)
+        {
+            if (!at.TryGetValue(Cell(c.X, c.Y), out var l))
+                return false;
+            foreach (var i in l)
+            {
+                var (a, b, d) = (tris[i][0], tris[i][1], tris[i][2]);
+                if (P2.Cross(b - a, c - a) > 0 && P2.Cross(d - b, c - b) > 0 && P2.Cross(a - d, c - d) > 0)
+                    return true;
+            }
+            return false;
+        }
+        // a piece is the union's edge where one side of it is covered and the other isn't, the covered side on its left
+        var leaving = new Dictionary<P2, List<P2>>();
+        var count = 0;
+        foreach (var (a, b) in pieces)
+        {
+            double ex = b.X - a.X, ey = b.Y - a.Y, len = Math.Sqrt(ex * ex + ey * ey);
+            var m = new P2((a.X + b.X) / 2, (a.Y + b.Y) / 2);
+            var n = new P2(-ey / len * 1e-6, ex / len * 1e-6);
+            bool left = Covered(m + n), right = Covered(m - n);
+            if (left == right)
+                continue;
+            var (from, to) = left ? (a, b) : (b, a);
+            if (!leaving.TryGetValue(from, out var l))
+                leaving[from] = l = [];
+            l.Add(to);
+            count++;
+        }
+        // the edges joined into loops, turning right where several leave a corner
+        var loops = new List<List<P2>>();
+        var used = new HashSet<(P2, P2)>();
+        foreach (var start in leaving.Keys.ToList())
+            foreach (var first in leaving[start].ToList())
+            {
+                if (used.Contains((start, first)))
+                    continue;
+                var loop = new List<P2> { start };
+                used.Add((start, first));
+                var (prev, cur) = (start, first);
+                var steps = 0;
+                while (cur != start)
+                {
+                    loop.Add(cur);
+                    if (!leaving.TryGetValue(cur, out var outs) || steps++ > count)
+                        return null;
+                    var back = Math.Atan2(prev.Y - cur.Y, prev.X - cur.X);
+                    P2? next = null;
+                    var best = double.PositiveInfinity;
+                    foreach (var c in outs)
+                    {
+                        if (used.Contains((cur, c)))
+                            continue;
+                        var turn = Math.Atan2(c.Y - cur.Y, c.X - cur.X) - back;
+                        while (turn <= 0)
+                            turn += 2 * Math.PI;
+                        if (turn < best)
+                            (best, next) = (turn, c);
+                    }
+                    if (next is not { } to)
+                        return null;
+                    used.Add((cur, to));
+                    (prev, cur) = (cur, to);
+                }
                 loops.Add(loop);
             }
-            for (var i = 0; i < loops.Count; i++)
-                for (var j = i + 1; j < loops.Count; j++)
-                    if (PlanGeometry.LoopsMeet(loops[i], loops[j]))
-                        return null;
-            // each loop within an even number of the others turns anticlockwise (an outline), within an odd number
-            // clockwise (a hole): else the set folds over itself
-            var outers = new List<List<P2>>();
-            var holes = new List<List<P2>>();
-            for (var i = 0; i < loops.Count; i++)
-            {
-                var depth = loops.Where((o, j) => j != i && Within(loops[i], o)).Count();
-                var ccw = PlanGeometry.SignedArea(loops[i]) > 0;
-                if (ccw != (depth % 2 == 0))
-                    return null;
-                (ccw ? outers : holes).Add(ccw ? loops[i] : Enumerable.Reverse(loops[i]).ToList());
-            }
-            sets.Add((outers, holes));
+        if (used.Count != count)
+            return null;
+        var outers = loops.Where(l => PlanGeometry.SignedArea(l) > 0).Select(l => l.Select(p => p + origin).ToList()).ToList();
+        var holes = loops.Where(l => PlanGeometry.SignedArea(l) < 0).Select(l => l.Select(p => p + origin).Reverse().ToList()).ToList();
+        // every triangle's middle within the union (inside its loops by the even-odd rule): else it can't be told
+        foreach (var t in triangles)
+        {
+            var c = new P2((t[0].X + t[1].X + t[2].X) / 3, (t[0].Y + t[1].Y + t[2].Y) / 3);
+            if (outers.Concat(holes).Count(l => Side(c, l) > 0) % 2 == 0)
+                return null;
         }
-        return sets;
+        return (outers, holes);
     }
+
+    private static long Key(double v) => (long)Math.Round(v / 1e-9);
+
+    private static (P2, P2) Ordered(P2 a, P2 b) => a.X < b.X || a.X == b.X && a.Y < b.Y ? (a, b) : (b, a);
 
     /// <summary>A triangle standing upright: its plan area at most 1e-5 of its own (its normal within 1e-5 of level: a
     /// lean under 0.001 degree; Revit's corners where a curved side is cut can stand a hair apart, review of the
