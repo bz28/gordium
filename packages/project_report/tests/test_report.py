@@ -435,3 +435,11 @@ def test_a_strict_limit_worked_out_from_the_lot_and_failed_by_equality_reads_at_
     rule = {"id": "x", "check": "rear_yard < 0.25 * lot_depth"}
     said = check._amount(row, rule, {k: {"value": v} for k, v in values.items()})
     assert said == "Rear yard 41.6165003 ft, needs < 41.6165 ft (0.0000003 ft over)", said     # over, as it is
+
+
+
+def test_a_value_equal_to_its_limit_that_complies_reads_as_the_limit():
+    """Skeptic round 5: front_yard 24.99999999 against ≥ 25 complies (equal to the checker) but its Proposed, rounded
+    toward failing, read 24'-11 7/8"; it reads as the limit."""
+    from rule_format.rulebook import MEASURE_KINDS
+    assert report.limit_and_proposed("front_yard >= 25", {"front_yard": 24.99999999}, MEASURE_KINDS, {})[:2] == ("≥ 25", 25)

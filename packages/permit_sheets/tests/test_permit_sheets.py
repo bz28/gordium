@@ -700,3 +700,12 @@ def test_a_failing_figure_outside_inches_and_sq_ft_never_reads_on_its_passing_si
     assert (need, have) == ("2 max", "2.000001"), (need, have)
     need, have = words.required_and_proposed({"check": "stair_riser_count > 3", "for_each": "stair"}, {"stair_riser_count": 3.0000004})
     assert (need, have) == ("more than 3", "3"), (need, have)
+
+
+
+def test_a_figure_equal_to_its_limit_that_complies_reads_as_the_limit():
+    """Skeptic round 5: 3.0000008 risers against at most 3 complies (the checker counts them equal) but printed
+    "3.000001" beside "3 max", a pass read as a fail."""
+    from permit_sheets import words
+    assert words.required_and_proposed({"check": "stair_riser_count <= 3", "for_each": "stair"},
+                                       {"stair_riser_count": 3.0000008}) == ("3 max", "3")

@@ -270,6 +270,11 @@ def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None)
                 # a fail never reads on its passing side: apart the right way round, or both as the limit (a strict
                 # limit failed by equality: never "49.999999" beside "less than 50"); rule_format.figures.failing
                 pair = tuple(t.replace(",", "") for t in figures.failing(float(v), float(limit), FIGURE_SIGN[op]))
+            elif holds is True and figures.equal(v, limit):
+                # complies, equal to the checker: both as the limit (skeptic round 5: 50.0000008 read "50.000001"
+                # beside "50 max", a pass read as a fail)
+                said = value(limit, unit, toward(op, False))
+                pair = (said, said)
         if type(limit) in (int, float):
             shown = pair[1] if pair else value(limit, unit, toward(op, False))
             need.append(f"{label}{shown} {SIGN[op]}" if op in (ast.GtE, ast.LtE) else f"{label}{SIGN[op]} {shown}")
