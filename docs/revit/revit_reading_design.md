@@ -153,7 +153,8 @@ straight pieces: scene 17 would catch it), or the architect picks the lines them
 functions in Rhino's own Python; the reference adapter and the C# add-in ask the worker's session command
 `objects.left_out` (protocol 1.1; `WorkerClient.LeftOutAsync`). The add-in sends what it saw of each candidate, its
 `UniqueId`, its box, its plan points (only for one whose box comes within 1.1 ft of the lot's, where
-`left_out_decisions` reads them, and none with no lot: `WorkerLeftOut.PointsWhereRead`, GOD-6) and, for a family instance or a linked model, its definition with what it
+`left_out_decisions` reads them, and none with no lot: `WorkerLeftOut.PointsWhereRead`, GOD-6; and then only their
+convex hull's corners, when the worker's hull of those is its hull of them all: `WorkerLeftOut.Outline`) and, for a family instance or a linked model, its definition with what it
 holds at every depth and a status (a loaded, current link: `"LinkedFileIsUpToDate"`; a family:
 `"NotALinkedInstanceDefinition"`; anything else is not known, so no box), and keeps no second copy of the logic):
 

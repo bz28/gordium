@@ -740,7 +740,12 @@ seconds include its own links; its elements are its own). The names:
   plan points only where the worker reads them (`WorkerLeftOut.PointsWhereRead`: a lot sent, and the object's box
   within `ON_LOT_REACH` and a foot of the lot's; none with no lot): on the permit models the question took 8 to 15 s,
   nearly all of it sending points never read. How we know the answers are the same: `LeftOutPointsTests` (every
-  conformance scene through the real worker, points trimmed and not; the two reaches pinned equal).
+  conformance scene through the real worker, points trimmed and not; the two reaches pinned equal). An object near the
+  lot is sent as its outline's corners only (`WorkerLeftOut.Outline`): the worker reads its points only as their convex
+  hull, so the add-in works that hull out with the worker's own steps (`WorkerLeftOut.Hull`, host_core's `_hull`) and
+  sends its corners whenever their hull is the very same, else every point; on 365 Connecticut, with a lot drawn,
+  the question still took about 15 s outlining up to 50,000 points an object. How we know: `LeftOutOutlineTests` (the
+  worker's own `_hull` of what is sent equals its hull of every point, to the bit, on clouds made to be hard).
 - **The inside read** (`RevitInterior`): `inside.marks_model`, `inside.internal_to_shared`, `inside.read`, and in it
   `inside.rooms`, `inside.openings`, `inside.stairs`, `inside.railings`, `inside.enclosed_areas`, `inside.links`,
   `inside.ramps`, `inside.separation_lines`, `inside.gross_areas`. Per room: `inside.room.boundary`

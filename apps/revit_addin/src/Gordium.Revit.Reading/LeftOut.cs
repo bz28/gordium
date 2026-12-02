@@ -56,7 +56,12 @@ public sealed class WorkerLeftOut(WorkerClient worker, bool allPoints = false) :
         {
             if (node is not JsonObject o || !o.ContainsKey("points") || (near is { } lotBox && !Far(o["box"], lotBox)))
             {
-                sent.Add(node?.DeepClone());
+                // near the lot: the worker outlines it, so only its outline's corners are sent (Outline), when that
+                // gives the worker the very outline all of its points give
+                var copy = node?.DeepClone();
+                if (copy is JsonObject c && c["points"] is JsonArray all && Outline(all) is { } corners)
+                    c["points"] = corners;
+                sent.Add(copy);
                 continue;
             }
             var kept = new JsonObject();
@@ -66,6 +71,74 @@ public sealed class WorkerLeftOut(WorkerClient worker, bool allPoints = false) :
             sent.Add(kept);
         }
         return sent;
+    }
+
+    /// <summary>The fewest points that give the worker an object's outline exactly: host_core.left_out reads an
+    /// object's points only as their convex hull (reaches_into_lot: <c>_hull(points)</c>, Andrew's monotone chain on
+    /// the sorted distinct points), so the hull's own corners are sent instead of every point (up to 50,000 an object:
+    /// 365 Connecticut's left-out question took about 15 s outlining them in plain Python). <see cref="Hull"/> is that
+    /// function step for step, in the same double arithmetic, so the corners are the worker's own; they are sent only
+    /// when the hull of the corners alone is the very same hull, to the bit and in the same order (checked here, for
+    /// each object), else every point is (null). Null too for fewer than 4 points, or any point that isn't two finite
+    /// numbers (the worker then refuses or reads them as sent).</summary>
+    public static JsonArray? Outline(JsonArray points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        if (points.Count < 4)
+            return null;
+        var read = new List<(double X, double Y)>(points.Count);
+        try
+        {
+            foreach (var p in points)
+            {
+                if (p is not JsonArray { Count: 2 } xy)
+                    return null;
+                double x = xy[0]!.GetValue<double>(), y = xy[1]!.GetValue<double>();
+                if (!double.IsFinite(x) || !double.IsFinite(y))
+                    return null;
+                read.Add((x, y));
+            }
+        }
+        catch (Exception e) when (e is InvalidOperationException or FormatException or NullReferenceException)
+        {
+            return null;
+        }
+        var hull = Hull(read);
+        if (hull.Count >= read.Count || !Hull(hull).SequenceEqual(hull))
+            return null;
+        return new JsonArray(hull.Select(h => (JsonNode)new JsonArray(h.X, h.Y)).ToArray());
+    }
+
+    /// <summary>host_core.left_out._hull, step for step: the distinct points sorted by x then y, the lower chain then
+    /// the upper, a point dropped whenever the turn it makes is not to the left (<c>&lt;= 0</c>), counterclockwise.</summary>
+    public static List<(double X, double Y)> Hull(IReadOnlyList<(double X, double Y)> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        var sorted = points.OrderBy(p => p.X).ThenBy(p => p.Y).ToList();
+        var pts = new List<(double X, double Y)>(sorted.Count);
+        foreach (var p in sorted)
+            if (pts.Count == 0 || pts[^1].X != p.X || pts[^1].Y != p.Y)
+                pts.Add(p);
+        if (pts.Count < 3)
+            return pts;
+        static double Turn((double X, double Y) o, (double X, double Y) a, (double X, double Y) b) =>
+            (a.X - o.X) * (b.Y - o.Y) - (a.Y - o.Y) * (b.X - o.X);
+        var lower = new List<(double X, double Y)>();
+        foreach (var p in pts)
+        {
+            while (lower.Count >= 2 && Turn(lower[^2], lower[^1], p) <= 0)
+                lower.RemoveAt(lower.Count - 1);
+            lower.Add(p);
+        }
+        var upper = new List<(double X, double Y)>();
+        for (var i = pts.Count - 1; i >= 0; i--)
+        {
+            var p = pts[i];
+            while (upper.Count >= 2 && Turn(upper[^2], upper[^1], p) <= 0)
+                upper.RemoveAt(upper.Count - 1);
+            upper.Add(p);
+        }
+        return [.. lower.Take(lower.Count - 1), .. upper.Take(upper.Count - 1)];
     }
 
     /// <summary>The lot's plan box (its sent box grown to hold its ring, as the worker grows it), grown by the reach
