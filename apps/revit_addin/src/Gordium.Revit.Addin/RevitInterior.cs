@@ -2043,9 +2043,9 @@ internal static class RevitInterior
         {
             if (fi.get_BoundingBox(null) is not { } b)
                 return null;
-            var box = Box3.Turned(P(b.Min), P(b.Max), b.Transform is { } bt ? T(bt) : Reading.Transform3.Identity);
-            var outline = new Outline(new XYZ(box.Min.X - GroundReader.Around, box.Min.Y - GroundReader.Around, box.Min.Z - GroundReader.Below),
-                                      new XYZ(box.Max.X + GroundReader.Around, box.Max.Y + GroundReader.Around, box.Max.Z));
+            // the same box an opening's reach is (ReadReuse.OpeningReach: what it reads round it, review round 2)
+            var reach = ReadReuse.OpeningReach(Box3.Turned(P(b.Min), P(b.Max), b.Transform is { } bt ? T(bt) : Reading.Transform3.Identity));
+            var outline = new Outline(new XYZ(reach.Min.X, reach.Min.Y, reach.Min.Z), new XYZ(reach.Max.X, reach.Max.Y, reach.Max.Z));
             var list = new List<NearbyElement>();
             foreach (var e in Collect(doc, outline))
             {

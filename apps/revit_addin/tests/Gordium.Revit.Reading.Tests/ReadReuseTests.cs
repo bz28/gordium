@@ -72,6 +72,21 @@ public sealed class ReadReuseTests
         Assert.Null(ReadReuse.RoomReach(room with { BaseOffset = null }));
     }
 
+    /// <summary>Review round 2: a room with a curved side (a semicircular bay: every end on one line) has no reach, so it
+    /// is read again every time: a box round the sides' ends would miss the arc's bulge, where what stands in the room
+    /// is still read.</summary>
+    [Fact]
+    public void A_room_with_a_curved_side_has_no_reach_and_is_always_read_again()
+    {
+        var bay = new RoomRecord
+        {
+            UniqueId = "bay", LevelElevation = 0, BaseOffset = 0,
+            Boundary = [[new BoundarySegmentRecord(new(0, 0, 0), new(10, 0, 0), false, "curved wall"), S(10, 0, 0, 0)]],
+        };
+        Assert.Null(ReadReuse.RoomReach(bay));
+        Assert.False(ReadReuse.KeepRoom(1, ReadReuse.RoomReach(bay), new HashSet<long>(), [B(5, 4, 0, 5.5, 4.5, 9)]));
+    }
+
     [Fact]
     public void A_room_is_kept_only_when_neither_it_nor_anything_within_its_reach_was_touched()
     {

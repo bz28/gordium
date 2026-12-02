@@ -30,8 +30,9 @@ public sealed class ReadWithoutFreezingTests
         Assert.Contains("foreach (var _ in Slices(doc, m => read = m))", inside);
         Assert.Contains("foreach (var _ in ReadSlices(doc, r => read = r))", inside);
         var copy = Between(Addin("CheckRead.cs"), "    private IEnumerable<string?> Copy()", "\n    }\n");
-        Assert.Contains("RevitRead.Slices(_doc, _version, _tolerance, 0, m => outside = m)", copy);
-        Assert.Contains("RevitInterior.Slices(_doc, m => inside = m)", copy);
+        // (PR 3: with what the last read keeps, and handing back what it read)
+        Assert.Contains("RevitRead.Slices(_doc, _version, _tolerance, 0, m => outside = m, reuse, (id, r) => outsideRead[id] = r)", copy);
+        Assert.Contains("RevitInterior.Slices(_doc, m => inside = m, insideReuse)", copy);
         // no try with a catch round a yield (C# forbids it) and no transaction open across one: every model change of
         // the read (the door swings, the enclosed areas, the gross areas) is inside one piece
         var slices = Between(inside, "    private static IEnumerable<string?> ReadSlices(", "\n    }\n");

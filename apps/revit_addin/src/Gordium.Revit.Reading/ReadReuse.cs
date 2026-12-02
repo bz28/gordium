@@ -79,11 +79,15 @@ public static class ReadReuse
     /// <summary>What a room's record was read from beyond the room itself (RevitInterior.RoomOf): what stands in it,
     /// under its floor (within <see cref="InteriorReader.SlabBand"/>) and over it (to <see cref="OverRoom"/>), all
     /// within its outline's plan box; null when the room has no outline or floor (then its record reads nothing round it,
-    /// and it is read again anyway).</summary>
+    /// and it is read again anyway), and null when any side of its outline is curved (review round 2: the box round the
+    /// sides' ends misses an arc's bulge, where what stands in the room is still read, so such a room is read again
+    /// every time).</summary>
     public static Box3? RoomReach(RoomRecord room)
     {
         ArgumentNullException.ThrowIfNull(room);
         if (room.Boundary is not { Count: > 0 } loops || room.LevelElevation is not { } level || room.BaseOffset is not { } offset)
+            return null;
+        if (loops.Any(l => l.Any(s => !s.IsLine)))
             return null;
         var points = loops.SelectMany(l => l).SelectMany(s => new[] { s.Start, s.End }).ToList();
         if (points.Count == 0)
