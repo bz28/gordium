@@ -24036,14 +24036,6 @@ rules:
   - file: gov.ny.building.2025.pdf
     page: 310
     lines:
-    - 32
-    - 34
-    quote: 1003.1 Applicability. The general requirements specified in Sections 1003 through 1015 shall apply to all three
-      elements of the means of egress system, in addition to those specific requirements for the exit access, the exit and
-      the exit discharge detailed else- where in this chapter.
-  - file: gov.ny.building.2025.pdf
-    page: 310
-    lines:
     - 35
     - 46
     quote: '1003.2 Ceiling height. The means of egress shall have a ceiling height of not less than 7 feet 6 inches (2286
@@ -24053,6 +24045,14 @@ rules:
       with Section 1010.1.1. 6. Ramp headroom in accordance with Section 1012.5.2. 7. The clear height of floor levels in
       vehicular and pedestrian traffic areas of public and private parking garages in accor- dance with Section 406.2.2.
       8. Areas above and below mezzanine floors in accordance with Section 505.2.'
+  - file: gov.ny.building.2025.pdf
+    page: 310
+    lines:
+    - 32
+    - 34
+    quote: 1003.1 Applicability. The general requirements specified in Sections 1003 through 1015 shall apply to all three
+      elements of the means of egress system, in addition to those specific requirements for the exit access, the exit and
+      the exit discharge detailed else- where in this chapter.
   - file: gov.ny.building.2025.pdf
     page: 43
     lines:

@@ -41,3 +41,25 @@ def test_a_low_porch_outside_an_exit_door_keeps_1003_2_a_persons_check():
     assert got["results"][EXTERIOR] == "needs_review"
     [item] = [i for i in got["items"] if i.get("rule") == EXTERIOR]
     assert "porch" in item["reason"]
+
+
+def test_the_exterior_flag_sits_in_1003_2s_clause_so_that_clause_never_reads_as_complying():
+    """Merge train 5: a row is shown at its rule's first quote (contents.in_code), and the results by chapter (#377)
+    and the Excel code tabs (#378) group rows by that piece. The exterior flag quoted 1003.1 first, so with the porch
+    the clause "1003.2 Ceiling height" held only the passing room and corridor rows (Excel: Non-conforming? No) while
+    the porch's review sat under 1003.1. Its 1003.2 quote comes first now: the clause holds all three rules."""
+    from design_checker import contents
+    from excel_export.code_tabs import clause_row
+    laws = egress.laws("regulations/jurisdictions/new_york/ithaca_city")
+    got = egress.check(laws, _with_porch(build.interior_of()), VALUES, ALLOWED, ground=FLAT)
+    books = contents.books(laws["laws"], None, None)
+    rules = {r["id"]: (law, r) for law in laws["laws"] for r in law["rules"]}
+    by_piece = {}
+    for item in got["items"]:
+        if item.get("rule") in (ROOMS, CORRIDORS, EXTERIOR):
+            law, rule = rules[item["rule"]]
+            where = contents.in_code({"rule": rule["id"], "group": "law", "law_key": law["key"]}, rule, books)
+            by_piece.setdefault(where["piece"], []).append(item)
+    assert set(by_piece) == {"1003.2"}
+    assert {i["rule"] for i in by_piece["1003.2"]} == {ROOMS, CORRIDORS, EXTERIOR}
+    assert not clause_row("1003.2 Ceiling height", by_piece["1003.2"])["non_conforming"].startswith("No")

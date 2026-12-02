@@ -97,7 +97,7 @@ public static class RibbonPlan
              "Opens in your browser to print or save as PDF; every needs review is for you to resolve.",
              "Only for results that still stand: after a change to the model, check again first."],
             RibbonIcons.Summary),
-        new(ExportExcel, "Export to\nExcel","The last check as an Excel workbook: the City's zoning worksheet and code tabs",
+        new(ExportExcel, "Export to\nExcel", "The last check as an Excel workbook: the City's zoning worksheet and code tabs",
             ["The City's zoning worksheet filled in: measured values, the district's limits, what doesn't conform.",
              "One tab per building code chapter checked, one row per clause; every needs review is for you.",
              "Only for results that still stand: after a change to the model, check again first."],
