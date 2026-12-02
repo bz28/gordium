@@ -278,7 +278,7 @@ def _unread_stories(description: dict, what: str = "a sleeping room") -> list[di
         outside = set()
     taken = stated_roomless(description) | {_level_id(p.get("level")) for key in ("rooms", "unknown_spaces")
              for p in (description.get(key) if isinstance(description.get(key), list) else []) if isinstance(p, dict)
-             and not (key == "rooms" and p.get("id") in outside)}
+             and not (key == "rooms" and isinstance(p.get("id"), str) and p["id"] in outside)}
     out = []
     for lv in description.get("levels") if isinstance(description.get("levels"), list) else []:
         lid = _level_id(lv.get("id")) if isinstance(lv, dict) else None      # text, or a whole number (review 3)
