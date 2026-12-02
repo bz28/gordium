@@ -156,13 +156,15 @@ def test_a_missing_value_the_drawing_can_give_is_to_review_not_by_hand(checked):
 def test_the_headline_counts_what_an_architect_counts(checked):
     items = law_items(checked["2_two_story_small_window"])
     # 10 comply: the front door's "shall be side-hinged" among them, its operation read since #112
-    assert grouping.summary(items) == ("1 does not comply · 4 to review · 10 comply · 13 parts not read yet · "
-                                       "97 sections not checked yet")
+    # 7 to review: R321.2.1's window fall protection on each of its 3 windows among them (window replacement: a
+    # window whose sill above its floor isn't known, or whose fall protection isn't stated, is a person's check)
+    assert grouping.summary(items) == ("1 does not comply · 7 to review · 10 comply · 13 parts not read yet · "
+                                       "95 sections not checked yet")
     got = grouping.lines(items)
     assert [ln["title"] for ln in got[grouping.FAILS_T]] == [
         "Bedroom 3 › Window 5: 1 does not comply (net clear area 5.12 sq ft, needs ≥ 5.7 sq ft: R319.2.1)"]
     assert got[grouping.BY_HAND_T][0]["title"].startswith("Not read from the model yet: handrails (10 rules), ")
-    assert got[grouping.BY_HAND_T][-1]["title"] == "Not checked yet by Gordium: 97 code sections: check by hand"
+    assert got[grouping.BY_HAND_T][-1]["title"] == "Not checked yet by Gordium: 95 code sections: check by hand"
 
 
 def test_only_gordiums_gaps_left_says_needs_review_first_never_a_pass():
@@ -392,7 +394,7 @@ def _loft(change):
     r = check_site(sheet_goldens.site(), dict(sheet_goldens.FACTS), name="4_loft", today=sheet_goldens.DATE,
                    interior=house)
     items = law_items(r)
-    guards = [i["id"] for i in items if "r321" in (i.get("rule") or "")]
+    guards = [i["id"] for i in items if "r321_1" in (i.get("rule") or "")]   # R321.1's guards, not R321.2's windows
     return items, grouping.lines(items), guards
 
 

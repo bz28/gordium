@@ -40,6 +40,12 @@
 # construction, BO106.1) and a third lift, on: a stair every room of which is marked in an addition keeps the passes of
 # the stair rules here reached only through BO105.10.2 to BO105.10.4, which reach an existing stair, never one the
 # addition builds (docs/decisions/2026-12-01_rear_addition.md).
+# Window replacement (2026-12-01) adds R321.2.1 (not_stricter: BO102.6.3 sends a replacement window to R321.2 itself) and
+# three readings the guard takes: the house stated no bed and breakfast dwelling keeps the passes of the three rules here
+# reached only through BO108.4 (the work stated existing or not); and, for a house stated existing, an escape window
+# marked a replacement has its R319 fails turned to needs review (R319.5, BO105.2.2, BO105.2.3 only relax), and
+# R321.2.1's fail on a window neither marked a replacement nor in a room of an addition needs review
+# (docs/decisions/2026-12-01_window_replacement.md).
 rules:
 - id: general.r318_2_egress_door_per_dwelling_unit
   verdict: not_stricter
@@ -780,3 +786,12 @@ rules:
     construction (BO106.1) and sets no ceiling height of its own for one; its only other ceiling heights are looser (6 ft 8
     in where habitable space is created in an existing building, BO105.9, or exists in a change of occupancy, BO107.2.3).
     A pass meets every limit R313.1 sets, so it stands whether the house is new or existing.'
+- id: general.r321_2_1_window_fall_protection
+  verdict: not_stricter
+  bo: []
+  quote: Window fall protection shall be installed in accordance with Section R321.2. (BO102.6.3)
+  why: 'R321.2.1 itself, for every operable window: Appendix BO sends a replacement window''s fall protection to R321.2
+    (BO102.6, BO102.6.3) and holds newly built windows to this code (BO105.2, BO106.1), and sets no window fall protection
+    of its own; for a historic building it relaxes nothing here. The same limit or none, never stricter: a pass stands. A
+    fail on an existing window the work leaves in place may be no fail (BO102.6.3 reaches only a replaced window): the
+    guard turns that fail to needs review.'

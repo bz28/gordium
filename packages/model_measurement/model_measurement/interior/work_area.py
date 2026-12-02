@@ -25,7 +25,13 @@ The rear addition (docs/decisions/2026-12-01_rear_addition.md) reads a second ma
   where another room is marked, giving a part marked `maybe`, as `work_area_rooms` does. A room marked in the
   addition is no alteration work (BO103.1 WORK AREA), so leaving its work-area mark out is no gap in that mark.
 - `stairs_in_addition`: the flights every room of which (as `stairs_out_of_work_area` finds them) is marked in the
-  addition: new construction, which Appendix BO's rules for an existing stair (BO105.10.2 to BO105.10.4) don't reach."""
+  addition: new construction, which Appendix BO's rules for an existing stair (BO105.10.2 to BO105.10.4) don't reach.
+
+Window replacement (docs/decisions/2026-12-01_window_replacement.md) reads a mark on the openings, openings[].replacement
+(Revit's Gordium: Replacement window: an existing window, its sash and glazed portion, being replaced, BO102.6):
+- `replacement_openings`: the openings marked true (each id given once): their R319 fails need review for a house stated
+  existing (R319.5, BO105.2.2, BO105.2.3), and their R321.2.1 fails stand (BO102.6.3).
+- `window_openings`: each window part (`WINDOW_AS`) with its opening and its room, for R321.2.1's rows."""
 
 from shapely.geometry import Point
 
@@ -303,3 +309,47 @@ def story_out_of_work_area(description, room_id) -> bool:
         return False
     here = [r for r in rooms if r.get("level") == level]
     return bool(here) and all(r.get(WORK) is False for r in here)
+
+
+# ---- window replacement (docs/decisions/2026-12-01_window_replacement.md) -----------------------------------------
+# A window marked a replacement (openings[].replacement, Revit's Gordium: Replacement window: an existing window, its
+# sash and glazed portion, being replaced, BO102.6), read the same way: only true counts, and only for an opening whose
+# id is given once (which opening a row is about must be known). Each window part of the house law is named by its
+# opening's id (WINDOW_AS: a part id is one part across every kind, and the opening's id is its escape opening's too).
+REPLACEMENT = "replacement"
+WINDOW_AS = "{id} (window)"
+
+
+def _openings_once(description) -> dict[str, dict]:
+    """{id: opening} for every opening given as a mapping whose id is text and given once."""
+    openings = description.get("openings") if isinstance(description, dict) else None
+    if not isinstance(openings, list):
+        return {}
+    ids = [o.get("id") for o in openings if isinstance(o, dict)]
+    return {o["id"]: o for o in openings
+            if isinstance(o, dict) and isinstance(o.get("id"), str) and ids.count(o["id"]) == 1}
+
+
+def replacement_openings(description) -> set[str]:
+    """The ids of the windows marked replacements (openings[].replacement true): a mark not true (false, left out, or
+    one that can't be read) is no replacement, which leaves R319's rows about the opening as the code for new work gives
+    them (a fail stands: never a false pass); R321.2.1's fail on an existing house is read apart (`window_openings`).
+    A door marked one is none: R319.5 and BO105.2.3 relieve replacement windows only (review round 1 of window
+    replacement; Revit's mark is a window's alone)."""
+    from model_measurement.interior.openings import IS_DOOR
+    return {i for i, o in _openings_once(description).items()
+            if o.get(REPLACEMENT) is True and not (isinstance(o.get("operation"), str)
+                                                   and IS_DOOR.get(o["operation"]) is True)}
+
+
+def window_openings(description) -> dict[str, tuple[dict, dict | None]]:
+    """{window part id (WINDOW_AS): (its opening, the room it opens from, or None where that room isn't found once)}:
+    what R321.2.1's rows are about, for the house guard (a replacement, or a room of an addition)."""
+    rooms = _rooms(description) or []
+    ids = [r.get("id") for r in rooms]
+    out = {}
+    for i, o in _openings_once(description).items():
+        room = o.get("room")
+        found = next((r for r in rooms if r.get("id") == room), None) if ids.count(room) == 1 else None
+        out[WINDOW_AS.format(id=i)] = (o, found)
+    return out
