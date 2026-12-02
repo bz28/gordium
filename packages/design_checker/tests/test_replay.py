@@ -216,6 +216,12 @@ def test_a_recorded_laws_contents_is_compared_as_the_laws_listing_now(tmp_path):
     moved = json.loads(json.dumps(listings))
     for e in moved.values():
         e["chapters"][0]["title"] = "NOT WHAT THE CHECK GIVES"
-    now = json.dumps(json.loads(entry["reply"]))
+    # the answer now: the recorded one with each law's contents as the law's listing is now (the recording keeps the
+    # book as it was: a section's `whole` read part by part to its end changed since, 2026-12-02)
+    answer_now = json.loads(entry["reply"])
+    answer_now["result"]["view"]["contents"] = [
+        listings.get(goldens.listing_name(e), e) if e.get("key") not in (None, "zoning") and "file" in e else e
+        for e in answer_now["result"]["view"]["contents"]]
+    now = json.dumps(answer_now)
     assert replay._comparable(now, moved) != replay._comparable(entry["reply"], moved, recorded=True)
     assert replay._comparable(now, listings) == replay._comparable(entry["reply"], listings, recorded=True)

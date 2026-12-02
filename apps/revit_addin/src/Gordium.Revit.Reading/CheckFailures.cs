@@ -210,8 +210,8 @@ public static class CheckSteps
     public const string Check = "Checking zoning and egress rules";
     public const string Show = "Showing results";
 
-    /// <summary>The line under the steps while Revit reads (it waits: its API runs on its own thread).</summary>
-    public const string ReadingNote = "Revit waits while Gordium reads the model.";
+    /// <summary>The line under the steps while Gordium reads (in slices, Revit free between them: GOD-6).</summary>
+    public const string ReadingNote = "You can keep working in Revit while Gordium reads the model. If you edit the model now, the read starts again.";
 
     /// <summary>The line under the steps while the checker works (Revit is free).</summary>
     public const string KeepWorking = "You can keep working in Revit. If you edit the model now, these results will be marked out of date.";

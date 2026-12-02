@@ -8406,7 +8406,7 @@
       }
      ],
      "title": "Means of Egress Sizing",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 293,
@@ -8617,7 +8617,7 @@
       }
      ],
      "title": "Exit and Exit Access Doorway Configuration",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 297,
@@ -10171,7 +10171,7 @@
       }
      ],
      "title": "Corridors",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 324,
@@ -11629,7 +11629,7 @@
       }
      ],
      "title": "Emergency Escape and Rescue",
-     "whole": false
+     "whole": true
     }
    ],
    "title": "MEANS OF EGRESS"

@@ -96,8 +96,8 @@ public sealed class SleepingRoomsTests
         Assert.All(rows.Values, r => Assert.False(string.IsNullOrWhiteSpace(r.Why)));
     }
 
-    /// <summary>Only the rooms of the design checked: a room not placed is no row (the form says to fix it first), nor
-    /// one demolished.</summary>
+    /// <summary>Only the rooms of the design checked: a room not placed is no row (nowhere on the plan, it isn't read),
+    /// nor one demolished.</summary>
     [Fact]
     public void Only_placed_rooms_of_the_design_are_rows()
     {
@@ -120,6 +120,45 @@ public sealed class SleepingRoomsTests
         Assert.Equal((true, "Ticked by you", true), (rows["office"].Ticked, rows["office"].Why, rows["office"].ByYou));
         Assert.False(rows["den"].ByYou);
         Assert.True(draft.RoomsSeen);
+    }
+
+    /// <summary>Once Save marks some rooms, the footer names the rooms it leaves blank as the tab does, "the rooms left
+    /// blank", never "Sleeping rooms still need marking" beside "Marks 2 rooms as sleeping rooms" (2026-12-02: read as a
+    /// contradiction), nor "not ticked" (review round 1: rooms not ticked can be marked No, by an untick or the
+    /// statement); a line is many elements, so "their rules", never "its".</summary>
+    [Fact]
+    public void The_footer_names_the_rooms_save_leaves_blank_as_the_tab_does()
+    {
+        var model = Model([new BedInRoom("den", "Bed", "Queen")], Room("bed1", "Bedroom 1"), Room("den", "Den"), Room("living", "Living"));
+        var draft = new SetupDraft();
+        var before = PaneWords.SetupFooter(SetupScreen.Build(model, [], null, draft), draft);
+        Assert.DoesNotContain(PaneWords.RoomsLeftBlank, before, StringComparison.OrdinalIgnoreCase);    // nothing shown yet
+        draft.SeeRooms(SleepingRooms.Rows(model, draft));
+        var screen = SetupScreen.Build(model, [], null, draft);
+        Assert.Contains(SetupSteps.Of(screen, draft), s => s.Key == SetupSteps.SleepingRoomsKey && !s.Done);   // "living" is blank
+        var footer = PaneWords.SetupFooter(screen, draft);
+        Assert.Contains("Marks 2 rooms as sleeping rooms.", footer, StringComparison.Ordinal);
+        Assert.Contains("The rooms left blank still need marking: their rules will need review.", footer, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sleeping rooms still need marking", footer, StringComparison.Ordinal);
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Sleeping rooms still need marking: their rules will need review.",
+                     PaneWords.SetupFooter(1, [], ["sleeping rooms"]));
+        // the statement marks the rooms not ticked No, but never one whose name says sleeping ("Bedroom 1 closet"): that
+        // one is left blank, and the footer never calls it "not ticked" under the statement saying those aren't sleeping
+        var closet = Model(null, Room("bed1", "Bedroom 1"), Room("living", "Living"), Room("closet", "Bedroom 1 closet"));
+        var stated = new SetupDraft();
+        stated.SeeRooms(SleepingRooms.Rows(closet, stated));
+        stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(closet, stated), stated));
+        var said = PaneWords.SetupFooter(SetupScreen.Build(closet, [], null, stated), stated);
+        Assert.Contains("Marks 1 room as a sleeping room and 1 as not.", said, StringComparison.Ordinal);   // never "1 room as sleeping rooms"
+        Assert.Contains("The rooms left blank still need marking", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("not ticked", said, StringComparison.OrdinalIgnoreCase);
+        // an untick marks the room No: the room left blank is the other one
+        var unticked = new SetupDraft();
+        unticked.SeeRooms(SleepingRooms.Rows(closet, unticked));
+        unticked.TickRoom("bed1", false);
+        var words = PaneWords.SetupFooter(SetupScreen.Build(closet, [], null, unticked), unticked);
+        Assert.Contains("The rooms left blank still need marking", words, StringComparison.Ordinal);
+        Assert.DoesNotContain("not ticked", words, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Save writes nothing for a room the tab didn't show (a room drawn after it was shown included); for one it

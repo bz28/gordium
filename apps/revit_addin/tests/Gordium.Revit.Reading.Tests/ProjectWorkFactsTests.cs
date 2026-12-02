@@ -74,6 +74,17 @@ public sealed class ProjectWorkFactsTests
     }
 
     [Fact]
+    public void The_groups_before_a_change_of_occupancy_are_sent_as_groups_and_a_wrong_word_as_typed()
+    {
+        var read = BuildingFacts.Read(Model(new() { [Marks.PreviousOccupancyGroups.Guid] = new(true, Text: "B, s-1") }));
+        Assert.Empty(read.NotRead);
+        Assert.Equal("[\"B\",\"S-1\"]", read.Building!["previous_occupancy_groups"]!.ToJsonString());
+        var bad = BuildingFacts.Read(Model(new() { [Marks.PreviousOccupancyGroups.Guid] = new(true, Text: "garage") }));
+        Assert.Equal([Marks.PreviousOccupancyGroups], bad.NotRead);
+        Assert.Equal("garage", bad.Building!["previous_occupancy_groups"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Blank_sends_nothing()
     {
         var read = BuildingFacts.Read(Model(new() { [Marks.ProjectWork.Guid] = new(false, Text: null) }));

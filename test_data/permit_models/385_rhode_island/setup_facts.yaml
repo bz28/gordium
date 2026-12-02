@@ -1,0 +1,54 @@
+# The Setup facts the eval states for 385 Rhode Island (../EVAL.md), each from the permit set's own words
+# (statements.yaml): set on Project Information by the check request, as an architect sets them in the Setup form. A fact
+# the permit set doesn't state is left blank (its rules need review), never guessed.
+model: 385 Rhode Island - permit 12.19.14.rvt
+stand_ins:
+  # Gordium knows only the City of Ithaca's zoning, and a check is never sent without a zone: an Ithaca district and use
+  # stand in (the building has a Buffalo use variance, statement zoning), and every zoning row is out of this eval.
+  "Gordium: Zone": {value: B-2a, why: "stand-in: an Ithaca business district; Buffalo's zoning isn't in Gordium"}
+  "Gordium: Use": {value: light_hand_fabrication, why: "Ithaca's use word nearest a textile arts center (statement first_floor_occupancy)"}
+facts:
+  "Gordium: Occupancy groups":
+    value: F-1, R-3
+    from: [first_floor_occupancy, second_floor_occupancy]
+    quote: "Change of occupancy from mercantile use (M) to a textile arts center (F-1) ... Second Floor: Alteration Level 3 of one dwelling unit (R-3)"
+  "Gordium: Sprinkler system":
+    value: None
+    from: sprinklers
+    quote: "1.4 Sprinkler System: Not required for F-1 occupancy per BCNYS 903.2.3 and R-3 per EBNYS 704.2.2"
+    why: >-
+      a permit set that says the system isn't required designs none, and None is the cautious statement: every limit
+      a sprinkler system loosens stays at its strict value. (The manual fire alarm is left blank instead: blank reads
+      as No for that mark, so stating it would change nothing.)
+  "Gordium: Project work":
+    value: Existing building work
+    from: work
+    quote: "1.1 The project consists of changes and alterations to a two story wood frame building (type VB)."
+  "Gordium: Change of occupancy":
+    value: true
+    from: first_floor_occupancy
+    quote: "First Floor: Change of occupancy from mercantile use (M) to a textile arts center (F-1)"
+  "Gordium: Existing building method":
+    value: Work area
+    from: first_floor_occupancy
+    quote: "Existing Building Code of New York State (EBNYS) chapter 9 \"change of occupancy\" applies."
+    why: the 2010 EBCNYS's Chapter 9 is one of the work area method's chapters
+  "Gordium: Shared exits or corridors":
+    value: false
+    from: means_of_egress
+    quote: "Second Floor: Existing acceptable per EBNYS 705.3.1 - one tenant, no shared exits."
+    why: >-
+      said of the second floor, but it answers the whole building: the second floor's exits are shared with no one, so
+      neither the apartment nor the first floor's arts center shares exits or corridors with the other (unlike the
+      alteration level, which the notes give for the second floor alone)
+  "Gordium: Stories":
+    value: 2
+    from: work
+    quote: "a two story wood frame building (type VB)"
+  "Gordium: Stories above grade plane":
+    value: 2
+    from: work
+    quote: "a two story wood frame building (type VB)"
+left_blank:
+  "Gordium: Alteration level": "Level 3 is stated for the second floor's dwelling unit only; the first floor is a change of occupancy, so no one level is stated for the whole work"
+  "Gordium: Manual fire alarm system": "\"not required\" says what the code asks; the mark's blank reads as No (Marks.cs: \"Blank: as for No\"), so it is left blank"

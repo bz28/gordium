@@ -921,18 +921,22 @@ public static class ResultViews
 
     /// <summary>The pieces of a section that has rows which Gordium has no rules for yet, and the rest of a section
     /// only partly brought in: greyed "not checked yet" parts beside its rules, so the section is never green
-    /// (change 34) while part of it isn't checked.</summary>
+    /// (change 34) while part of it isn't checked. The rest is named plainly, "The rest of 1006", its line saying it
+    /// isn't checked yet (never "brought in", Gordium's own word); a section brought in part by part to its end is
+    /// whole (the checker's contents), so it has no such part.</summary>
     private static List<CodeNode> Unchecked(ContentsSection sec)
     {
         var parts = sec.Unchecked.Select(p => new CodeNode(CodeLevel.Rule, p.Id.Length == 0 ? null : p.Id, p.Title, null,
                                                            CodeState.NotCheckedYet, NotCheckedWords, true, [], [])).ToList();
         if (!sec.Whole)
-            parts.Add(new CodeNode(CodeLevel.Rule, null, $"The rest of {sec.Number}: not brought in by Gordium", null,
-                                   CodeState.NotCheckedYet, NotCheckedWords, true, [], []));
+            parts.Add(new CodeNode(CodeLevel.Rule, null, RestOf(sec.Number), null, CodeState.NotCheckedYet, NotCheckedWords, true, [], []));
         return parts;
     }
 
     private const string NotCheckedWords = "Not checked yet by Gordium";
+
+    /// <summary>The part of a section only partly brought in that isn't: "The rest of 1006" (its line says not checked yet).</summary>
+    internal static string RestOf(string section) => $"The rest of {section}";
 
     private static string Plural(string kind, int n) => n == 1 ? kind : kind switch
     {

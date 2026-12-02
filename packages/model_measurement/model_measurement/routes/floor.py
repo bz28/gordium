@@ -166,8 +166,14 @@ def read(description) -> Floor:
     if _twice(rooms, "room", stops):
         return _finish(stops, stories)
     for item in rooms:
+        if item.get("on_plan") is False and item.get("level") is None:
+            continue                                     # nowhere on the plan: on no story (routes.unread_parts says it)
         story = story_of(item, "room")
         if story is None:
+            continue
+        if item.get("on_plan") is False:                 # on the plan but not read there: known, its floor not
+            story.stops.append(Stop("room_not_on_plan", name=name_of(item)).reason)
+            story.rooms.setdefault(item["id"], None)
             continue
         try:
             room = _room(item, reader, story.level)

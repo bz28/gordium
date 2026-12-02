@@ -99,6 +99,19 @@ public static class RouteReader
         // (not known), no note: only work on an existing house reads it (model_measurement/interior/work_area.py)
         if (r.Addition is { } addition)
             room["in_addition"] = addition;
+        // the group it had before a change of occupancy (Gordium: Previous occupancy group, EBCNYS Table 1011.5): one of
+        // the Building Code's groups as the book writes it; a word that isn't one is sent as typed and said, so the
+        // checker reads the room's part as not known (design_checker/existing_work.py); blank is left out, no note
+        if (r.PreviousGroup is { } before)
+        {
+            if (OccupancyGroupWords.Parse(before) is [var group])
+                room["previous_occupancy_group"] = group;
+            else
+            {
+                room["previous_occupancy_group"] = before;
+                notes.Add(new(r.Id, "previous_occupancy_group", $"{Marks.PreviousOccupancyGroup.Name} is \"{before}\", not one of the Building Code's groups ({OccupancyGroupWords.Listed}): sent as typed, so its part of the change of occupancy needs review"));
+            }
+        }
         // its Table 1004.5 function (the Building Code's occupant loads): one of Gordium's words as the table's row; a
         // word not in the list is sent as typed, so the checker says it and leaves the room's load, and its story's, not
         // worked out (the format's rule) and still sees a function stated on a corridor or an exit: never dropped, which
@@ -915,6 +928,7 @@ public static class RouteReader
                               Func<string, string?> level)
     {
         var sent = rooms.Select(r => r["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        var offPlan = InteriorReader.OffPlanLevels(model);
         var marks = MarkReading.Doors(model).ToDictionary(d => d.Id, StringComparer.Ordinal);
         var openings = records.Openings.ToDictionary(o => o.UniqueId, StringComparer.Ordinal);
         var unknown = InteriorReader.UnknownSpaceList(model);
@@ -953,7 +967,7 @@ public static class RouteReader
             else
                 Out("plan", (place is null ? whyNot! : "its maker's clear width isn't confirmed (no stated_clear is sent), so where a route passes it isn't read")
                             + ": its story's escape routes aren't measured");
-            if (Sides(rec, place, sent, plans, unknown, out whyNot) is { } joins)
+            if (Sides(rec, place, sent, plans, unknown, out whyNot, offPlan) is { } joins)
             {
                 door["sides"] = new JsonArray(joins.Select(s => (JsonNode)s).ToArray());
                 sides[id] = joins;
@@ -1321,7 +1335,8 @@ public static class RouteReader
     /// wall's face). Null, with why, otherwise.</summary>
     internal static string[]? Sides(OpeningRecord rec, DoorPlace? place, HashSet<string> sent,
                                     Dictionary<string, InteriorReader.RoomPlan> plans,
-                                    List<(EnclosedArea Area, string Id, List<P2>? Outline)> unknown, out string? why)
+                                    List<(EnclosedArea Area, string Id, List<P2>? Outline)> unknown, out string? why,
+                                    IReadOnlyCollection<string?>? offPlan = null)
     {
         why = null;
         var (from, to) = (rec.FromRoom, rec.ToRoom);
@@ -1375,6 +1390,12 @@ public static class RouteReader
         // an enclosed area with no Room beyond it is that unknown space, never outside (the Children's Odyssey's
         // classroom toilets and closets, 2026-11-21); one on its level whose outline couldn't be read could be it
         var level = mine.Record.LevelId;
+        if ((offPlan ?? []).Any(l => l is null || l == level))
+        {
+            why = "Revit gives no room on one side, and a Room on its level isn't read there (not enclosed or redundant), " +
+                  "so that side may be it: never read as outside";
+            return null;
+        }
         foreach (var (area, id, outline) in unknown.Where(u => u.Area.LevelId == level || u.Area.LevelId is null))
         {
             if (outline is null && area.Area < SmallestBeyond)

@@ -4,7 +4,8 @@ using Gordium.Worker;
 namespace Gordium.Revit.Reading;
 
 /// <summary>Where one "Check my project" is (design pass section 2.6, PR 8): <see cref="Idle"/> before any, then
-/// <see cref="Reading"/> (on Revit's thread: Revit's API can only be called there, so Revit waits), then
+/// <see cref="Reading"/> (Revit's API is called on Revit's own thread, in short slices with Revit's own work between
+/// them, GOD-6; then the request is made off it), then
 /// <see cref="Checking"/> (the request sent and waited for off Revit's thread: Revit is free), then one of
 /// <see cref="Done"/>, <see cref="Cancelled"/> or <see cref="Failed"/>.</summary>
 public enum CheckStage
@@ -80,6 +81,7 @@ public sealed class CheckFlow
     private PanelHad _had;
     private long _edits;
     private long _editsAtRead;
+    private bool _copied;                         // the read's edit count kept when its copy of the model ended
     private CancellationTokenSource? _cancel;
 
     /// <summary>The stage of the running, or last, check.</summary>
@@ -120,6 +122,7 @@ public sealed class CheckFlow
             _cancel = new CancellationTokenSource();
             _current = ++_last;
             _stage = CheckStage.Reading;
+            _copied = false;
             _had = had;
             return _current;
         }
@@ -148,16 +151,41 @@ public sealed class CheckFlow
             _edits++;
     }
 
-    /// <summary>The read ended and the request is about to be sent: Reading becomes Checking, and the model's edit
-    /// count is kept, so any later edit makes the answer stale. False (nothing changes) when the ticket isn't the
-    /// running check's or it isn't reading (cancelled meanwhile: nothing is sent).</summary>
-    public bool ReadDone(long ticket)
+    /// <summary>How many edits of the model being checked were counted (<see cref="Edited"/>): a read in slices begins
+    /// again when it moves between two slices (SlicedRead).</summary>
+    public long Edits
+    {
+        get { lock (_lock) return _edits; }
+    }
+
+    /// <summary>The read's copy of the model ended (GOD-6: the request is then made off Revit's thread, while the
+    /// architect may edit): the edit count is kept now, so an edit from here on makes the answer stale, as one after
+    /// the read always did. Kept again by a later copy (the read made again after a street pick). False (nothing
+    /// changes) when the ticket isn't the running check's or it isn't reading.</summary>
+    public bool Copied(long ticket)
     {
         lock (_lock)
         {
             if (ticket != _current || _stage != CheckStage.Reading)
                 return false;
             _editsAtRead = _edits;
+            _copied = true;
+            return true;
+        }
+    }
+
+    /// <summary>The read ended and the request is about to be sent: Reading becomes Checking, and the model's edit
+    /// count is kept (unless <see cref="Copied"/> kept it when the copy of the model ended: an edit since then is
+    /// already after the read), so any later edit makes the answer stale. False (nothing changes) when the ticket
+    /// isn't the running check's or it isn't reading (cancelled meanwhile: nothing is sent).</summary>
+    public bool ReadDone(long ticket)
+    {
+        lock (_lock)
+        {
+            if (ticket != _current || _stage != CheckStage.Reading)
+                return false;
+            if (!_copied)
+                _editsAtRead = _edits;
             _stage = CheckStage.Checking;
             return true;
         }
@@ -269,8 +297,9 @@ public static class CheckWords
     public static string Button(CheckStage stage) =>
         stage is CheckStage.Reading or CheckStage.Checking ? Cancel : CheckAgain;
 
-    /// <summary>The progress line while reading: Revit waits (its API can be called only on its own thread).</summary>
-    public const string Reading = "Reading the model... Revit waits until the read ends.";
+    /// <summary>The progress line while reading: Revit is free between the read's slices (GOD-6), and an edit then
+    /// begins the read again (SlicedRead).</summary>
+    public const string Reading = "Reading the model... You can keep working: an edit now starts the read again.";
 
     /// <summary>The progress line while the checker works, with how long it has: Revit is free.</summary>
     public static string Checking(TimeSpan waited) =>

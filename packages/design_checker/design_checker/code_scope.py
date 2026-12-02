@@ -128,9 +128,14 @@ FACTS = {
     # window replacement (docs/decisions/2026-12-01_window_replacement.md): the house is, or the work makes it, an R202
     # bed and breakfast dwelling (Appendix BO's Section BO108). A classification (what the house is), never a provided
     # fact: it decides whether BO108.4 reaches the house's escape openings and never meets a requirement, so no pass
-    # resting on it is "met as stated" (docs/decisions/2026-11-30_met_as_stated.md); read by the house guard only
-    # (design_checker/existing_work.py), never by which code governs
+    # resting on it is "met as stated" (docs/decisions/2026-11-30_met_as_stated.md); read by the house guard
+    # (design_checker/existing_work.py), and by which code governs for the bed_and_breakfast_inn use alone (decide:
+    # Yes, R101.2 item 4's dwelling; No, the Building Code; blank, asked), never for any other use
     "bed_and_breakfast": "yes_no",
+    # part d2: the building's occupancy groups before a change of occupancy (every group it had, the parts not changing
+    # included), beside occupancy_groups after it: Table 1011.5's hazard categories say which way the change goes
+    # (design_checker/change_of_occupancy.py), and so what Chapter 10 makes the Building Code's means of egress rows
+    "previous_occupancy_groups": "groups",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -142,9 +147,10 @@ STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
 METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
 # facts that say what the work is (a new building or work on an existing one, design_checker/existing_work.py), never
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
-# tell which code covers this building" on every project, a house's too (review round 1 of part b)
+# tell which code covers this building" on every project, a house's too (review round 1 of part b); bed_and_breakfast
+# is read for the bed_and_breakfast_inn use alone (stated_yes_no), never left among the facts every project decides on
 NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alteration_level", "change_of_occupancy",
-                    "shared_exits_or_corridors", "bed_and_breakfast")
+                    "shared_exits_or_corridors", "bed_and_breakfast", "previous_occupancy_groups")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -255,7 +261,10 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
         "shared_exits_or_corridors": "Gordium: Shared exits or corridors",
         # window replacement: whether the house is a bed and breakfast dwelling (Appendix BO's BO108)
-        "bed_and_breakfast": "Gordium: Bed and breakfast"}
+        "bed_and_breakfast": "Gordium: Bed and breakfast",
+        "previous_occupancy_groups": "Gordium: Previous occupancy groups",
+        # Ithaca's lot fact (facts.conversion): a stated bed and breakfast dwelling beside "no conversion" asks it
+        "conversion": "Gordium: Conversion"}
 # "Met (as you stated)" quotes what the architect stated (docs/decisions/2026-11-30_met_as_stated.md): each fact a
 # met_when may read (its measure's `stated: true`), as the architect gave it, in the mark's own words. A building
 # measure worked out from a fact is said as that fact (sprinklered_903_3_1_1 true: Sprinkler system = NFPA 13)
@@ -365,6 +374,9 @@ HOUSES = {"one_family_detached": ("a detached one-family dwelling", "R101.2 item
                                        "R101.2 item 2", 2)}
 ATTACHED = "one_family_attached"                  # three to six units in a row (§325-3B): a townhouse if R202's
 BED_AND_BREAKFAST = "bed_and_breakfast_inn"       # under the Residential Code only as R202's B&B dwelling
+# a bed and breakfast stated an R202 bed and breakfast dwelling: R101.2 item 4, read as its other dwellings are (R202's:
+# "resulting from a conversion of a one-family dwelling", so one dwelling unit), its stories and means of egress checked
+BNB_DWELLING = ("an R202 bed and breakfast dwelling", "R101.2 item 4", 1)
 ASK_BY_HAND = "check which code governs by hand, then tick {mark} Yes if it is the Building Code"
 
 
@@ -528,12 +540,42 @@ def building_measures(building: dict | None, interior=None) -> dict:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
         del out["assembly_spaces"]
+    out.update(hazard_measures(facts))
     connected = stories_connected_most(facts, interior)
     if connected is not None:
         out["stories_connected_most"] = connected
     elif isinstance(interior, dict) and interior.get("has_none") and (ask := stories_connected_ask(interior)):
         out["stories_connected_ask"] = ask        # one tick stated, the other not: the panel asks the one left
     return out
+
+
+# part d2: which way a stated change of occupancy goes by Table 1011.5 (change_of_occupancy.direction), as the two
+# measures Chapter 10's flags are gated on: each true where some part may change that way, false where none can, left
+# out (unknown: the flags show) where the groups before or after aren't stated; both answered by
+# building.previous_occupancy_groups (field_of)
+HAZARD_MEASURES = ("egress_hazard_higher_possible", "egress_hazard_equal_or_lower_possible")
+
+
+def hazard_measures(facts: dict) -> dict:
+    """{egress_hazard_higher_possible, egress_hazard_equal_or_lower_possible} from the stated groups before and after
+    the change (Table 1011.5), or {} where either isn't stated."""
+    from . import change_of_occupancy as change
+    way = change.direction(facts.get("previous_occupancy_groups"), facts.get("occupancy_groups"))
+    if way is None:
+        return {}
+    return {"egress_hazard_higher_possible": way in (change.HIGHER, change.MIXED),
+            "egress_hazard_equal_or_lower_possible": way in (change.EQUAL_OR_LOWER, change.MIXED)}
+
+
+def stated_yes_no(building, values, key) -> bool | None:
+    """A yes/no fact as stated: the building block's over the check's values; given two ways, or not Yes or No, None
+    (never read as No)."""
+    block = building.get(key) if isinstance(building, dict) and key in building else None
+    given = values.get(key) if isinstance(values, dict) and key in values else None
+    if block is not None and given is not None and block != given:
+        return None
+    got = block if block is not None else given
+    return got if isinstance(got, bool) else None
 
 
 def stories_connected_most(facts: dict, interior) -> int | None:
@@ -852,6 +894,8 @@ def field_of(measure: str, values: dict | None = None) -> str | None:
             return "building.stories_above_grade_plane"
         ask = values.get("stories_connected_ask") or "has_none: basement"
         return None if ask == REFUSED else ask
+    if measure in HAZARD_MEASURES:                   # the groups after are asked first, then the groups before
+        return "building.occupancy_groups" if not (isinstance(values, dict) and values.get("occupancy_group"))             else "building.previous_occupancy_groups"
     return f"building.{DERIVED[measure][0]}" if measure in DERIVED else None
 
 
@@ -1000,10 +1044,52 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         return _answer(BUILDING, f"a building of Group {', '.join(groups)}, none of the dwellings R101.2 lists (101.2)",
                        ["R101.2", "101.2"], used)
     if use == BED_AND_BREAKFAST:
-        return _answer(None, "a bed and breakfast is under the Residential Code only as an R202 bed and breakfast "
-                       "dwelling (an owner-occupied conversion of a one-family dwelling, not more than ten transient "
-                       "lodgers and five bedrooms for them)", ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING"],
-                       used, by_hand)
+        # whether it is R202's bed and breakfast dwelling: the one fact Appendix BO's BO108 reads too (Gordium: Bed and
+        # breakfast), the building block's over the check's values, two ways or not Yes or No not read (the eval's bug
+        # 3: there was no way to say it, so every bed and breakfast was "check by hand")
+        bnb = stated_yes_no(building, values, "bed_and_breakfast")
+        if bnb is None:
+            return _answer(None, "a bed and breakfast is under the Residential Code only as an R202 bed and breakfast "
+                           "dwelling (an owner-occupied conversion of a one-family dwelling, not more than ten transient "
+                           "lodgers and five bedrooms for them)", ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING"],
+                           used, f"say whether it is an R202 bed and breakfast dwelling ({MARK['bed_and_breakfast']})")
+        if bnb is False:
+            # not R202's: none of the dwellings R101.2 lists; the Building Code, which R101.2's exception permits for any
+            # of them anyway, so never kinder than the Residential Code would be
+            return _answer(BUILDING, "a bed and breakfast stated not to be an R202 bed and breakfast dwelling (an "
+                           "owner-occupied conversion of a one-family dwelling, not more than ten transient lodgers and "
+                           "five bedrooms for them), so none of the dwellings R101.2 lists (101.2)",
+                           ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING", "101.2"], used)
+        used["bed_and_breakfast"] = True
+        # R202's is "resulting from a conversion of a one-family dwelling": stated beside a new building, or beside a
+        # use stated no conversion, it may be a lodging house built new (R101.2 item 6, its own conditions): neither
+        # read (review round 1 of the bed and breakfast PR)
+        new = stated_yes_no(building, values, "existing_building_work") is False
+        unconverted = values.get("conversion") is False
+        # nor beside groups before a change of occupancy (Gordium: Previous occupancy groups) other than Group R-3 alone,
+        # a one-family dwelling's, or that can't be read (an empty list too): what was converted may not have been a
+        # one-family dwelling (merge train 6's review: a former restaurant and office, or a restaurant below a house,
+        # stated, the Residential Code was decided all the same); an open question for the architects
+        # (docs/questions_for_architects.md 4.14): until answered, a person's check
+        def one_family(groups) -> bool:
+            got, bad = _given({"previous_occupancy_groups": groups})
+            read = got.get("previous_occupancy_groups")
+            return not bad and isinstance(read, list) and bool(read) and all(g == "R-3" for g in read)
+        before = [d["previous_occupancy_groups"] for d in (building, values)
+                  if isinstance(d, dict) and d.get("previous_occupancy_groups") is not None]
+        not_one_family = any(not one_family(b) for b in before)
+        if new or unconverted or not_one_family:
+            said = " and ".join(w for w, on in (
+                ("the building is stated new", new),
+                (f"the use is stated no conversion ({MARK['conversion']})", unconverted),
+                (f"the groups before the change of occupancy ({MARK['previous_occupancy_groups']}) aren't Group R-3 "
+                 "alone, a one-family dwelling's, or can't be read", not_one_family)) if on)
+            fix = " or ".join([MARK["bed_and_breakfast"]] + ([MARK["existing_building_work"]] if new else [])
+                              + ([MARK["conversion"]] if unconverted else [])
+                              + ([MARK["previous_occupancy_groups"]] if not_one_family else []))
+            return _answer(None, "stated an R202 bed and breakfast dwelling, which results \"from a conversion of a "
+                           f"one-family dwelling\", but {said}", ["R202 BED AND BREAKFAST DWELLING", "R101.2 item 4",
+                                                                  "R101.2 item 6"], used, f"correct {fix}")
     if by_use(use) == BUILDING:
         return _answer(BUILDING, f"its use ({use_words(use, names)}) is none of the dwellings R101.2 lists (101.2: every "
                        "other building)", ["R101.2", "101.2"], used)
@@ -1068,6 +1154,12 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                        "each is detached (or correct the count: Ithaca allows one per parcel, §325-28C(1))")
     attached_adu = adu is True and values.get("adu_detached") is False
     used["attached_adu"] = attached_adu
+    if attached_adu and use == BED_AND_BREAKFAST:
+        # R202's bed and breakfast dwelling is a converted one-family dwelling; with a second unit attached it is
+        # neither that nor plainly R101.2 item 2's two-family dwelling (review round 1 of the bed and breakfast PR)
+        return _answer(None, "an R202 bed and breakfast dwelling (a converted one-family dwelling) with an accessory "
+                       "dwelling unit attached: two dwelling units in one building, which R202's definition doesn't "
+                       "settle", ["R202 BED AND BREAKFAST DWELLING", "R202 DWELLING", "R101.2 item 4"], used, by_hand)
     if use == ATTACHED:
         units = values.get("attached_units_in_building")
         used["attached_units_in_building"] = units
@@ -1081,7 +1173,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                            f"correct the use ({MARK['use']}) or the units ({MARK['attached_units_in_building']})")
         lot_units, building_units = 1, units + (1 if attached_adu else 0)
     else:
-        what, item, n = HOUSES[use]
+        what, item, n = HOUSES[use] if use in HOUSES else BNB_DWELLING
         lot_units = 2 if use == "two_family" else 1
         building_units = n + (1 if attached_adu else 0)
         # the units of the whole building stated beside a house's use: they must be the use's own (review round 6:

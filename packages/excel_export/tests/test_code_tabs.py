@@ -169,8 +169,10 @@ def test_the_rest_of_a_section_only_partly_brought_in_is_named_for_a_person():
                      "pieces": [{"id": "1012.2", "title": "Slope", "coverage": "not_checked_yet"}]},
                     {"number": "1013", "title": "Exit Signs", "coverage": "not_brought_in", "pieces": []}]}]}]}
     (ch,) = C.code_tabs(view)["laws"][0]["chapters"]
-    assert ch["not_checked"] == ["The rest of 1011 Stairways, if any: not brought in by Gordium", "1012.2 Slope",
-                                 "The rest of 1012 Ramps, if any: not brought in by Gordium", "1013 Exit Signs"]
+    assert ch["not_checked"] == ["The rest of 1011 Stairways, if any: not checked yet by Gordium", "1012.2 Slope",
+                                 "The rest of 1012 Ramps, if any: not checked yet by Gordium", "1013 Exit Signs"]
+    # in the pane's words, never Gordium's own "brought in" (2026-12-02)
+    assert not any("brought in" in line for line in ch["not_checked"])
 
 def test_clauses_are_in_number_order_a_section_before_its_pieces():
     """Review round 1, finding 4: the contents list a section's own piece after its sub-pieces (1003: …, 1003.7, 1003,

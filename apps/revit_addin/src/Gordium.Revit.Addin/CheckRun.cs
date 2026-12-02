@@ -191,7 +191,7 @@ internal sealed class CheckRun
 
     /// <summary>Revit refused the ExternalEvent for <paramref name="what"/>: the error state (never a check left
     /// waiting with nothing to end it), unless it was cancelled meanwhile.</summary>
-    private void Refused(string what) => ResultsPane.Ui(() =>
+    internal void Refused(string what) => ResultsPane.Ui(() =>
     {
         Log["error"] = $"Revit refused {what}";
         if (!Flow.Fail(Ticket))
@@ -212,6 +212,7 @@ internal sealed class CheckRun
         var stage = Flow.Stage;
         if (Flow.Cancel() is not { } had)
             return;
+        CheckRead.StopRunning();                               // the read being copied let go at once (GOD-6)
         if (_last is { } check)
             check.Log["cancelled"] = $"{stage} at {DateTime.Now:O}";
         ResultsPane.Cancelled(had, why);
