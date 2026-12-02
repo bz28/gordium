@@ -49,7 +49,7 @@ Rows rise in round 4 by 109: 1031.2's escape-window rows go from 1 to 111, one f
 
 **What the architect sees:** 7,614 rows to review. Two thirds (5,028) come from 111 enclosed areas with no Room. Most are on datum levels: Revit closes areas between walls on every level, and Gordium reads each as a space of unknown use.
 
-**Assumption:** the zone is an Ithaca stand-in (Gordium has only Ithaca's zoning). Zoning is out of this walkthrough.
+**Assumption:** the zone is an Ithaca stand-in (Gordium has only Ithaca's zoning). Zoning is out of this walkthrough. From round 1 on, the building's use is a stand-in too (Ithaca's word, "restaurant or tavern").
 
 ## Round 1: Setup, from the architect's own notes
 
@@ -59,12 +59,13 @@ Rows rise in round 4 by 109: 1031.2's escape-window rows go from 1 to 111, one f
 
 | Setup question | Answer | His words |
 |---|---|---|
+| Use | restaurant or tavern | not his words: Ithaca's use word, a stand-in like the zone. Round 0's "state the building's use" asks for it, and the code decision waits on it before it reads the groups. |
 | Occupancy groups | A-2, F-1, S-2 | "BCNYS 903.2.1.2 (A-2), BCNYS 903.2.3 (F-1) and BCNYS 903.2.9 (S-2)" |
 | Sprinkler system | None | "An automated sprinkler system is not required for the work area" |
 | Project work | Existing building work | "the existing restaurant space and new dining addition" |
 | Existing building method | Work area | "not required for the work area per EBCNYS ... 704.2.2" |
 
-**What changed:** Gordium now says the 2025 Building Code governs ("a building of Group A-2, F-1, S-2"), and rows to review fall from 7,614 to 2,903. Because it is work on an existing building, every Building Code answer is held for the Existing Building Code, which a person checks.
+**What changed:** with the use and the groups stated, Gordium says the 2025 Building Code governs ("a building of Group A-2, F-1, S-2"), and rows to review fall from 7,614 to 2,903. Because it is work on an existing building, every Building Code answer is held for the Existing Building Code, which a person checks.
 
 ## Round 2: what the architect knows about his building
 
@@ -80,7 +81,7 @@ Rows rise in round 4 by 109: 1031.2's escape-window rows go from 1 to 111, one f
 | Egress balcony increase, emergency voice/alarm | No | none drawn or stated |
 | Standpipe system | None | three stories, none drawn |
 | Smokeproof enclosures | None | none drawn |
-| These are all the stairs | Yes | the model's stairs are the building's |
+| These are all the stairs | Yes | the model's stairs are the building's (it changes nothing while the 3 stairs are sketched: no stair is sent, and later rounds still say the stairs weren't read) |
 
 **What changed:** 76 rows that turned only on these facts now say "not applicable" for the stated reason, and the questions fall from 24 to 10. The 10 left are ones his notes don't settle: the alteration level, whether it is a change of occupancy, the previous occupancy, the manual fire alarm (his note 3 asks for one of three systems without saying which), the patio (occupied outdoor areas), shared exits, special egress spaces (the furnace room), and three about dwellings.
 
@@ -104,7 +105,7 @@ Rows rise in round 4 by 109: 1031.2's escape-window rows go from 1 to 111, one f
 | Three unexcavated basement rooms | Not occupied | unexcavated |
 | Doors 3 (main entrance), 26 (kitchen), 1 (stair to the street) | Exit: exterior door at discharge | the doors to outside |
 
-**What changed:** little. The occupant loads still aren't worked out, because Gordium doesn't yet measure a room's floor area for the Building Code ("occupant load not measured: the room's floor area isn't measured"). And no route is traced, because every room must first say whether it is a sleeping room.
+**What changed:** little. The occupant loads still aren't worked out, because Gordium doesn't yet measure a room's floor area for the Building Code ("occupant load not measured: the room's floor area isn't measured"). And no route is traced: on the first floor, 11 rooms don't yet say whether they are sleeping rooms, 20 doors' plans aren't read, 8 rooms' outlines aren't read, and 7 areas have no Room.
 
 ## Round 4: "not a sleeping room" on every room
 
@@ -158,7 +159,7 @@ Train 7's #406 (one card for each enclosed area with no Room) counts Europa's it
 
 **What changed:**
 - **The exits are marked, but still not read as exits.** The story still says "no door on the story is marked as an exit": a door counts only once the routes read it. Door 1 has no clear opening (its type name gives no size), and doors 3 and 26 open from the Vestibule and the Commercial Kitchen, which aren't read.
-- **The first decided answers.** 19 doors meet the 80 in clear height (1010.1.1), and the kitchen door (26, 42 in clear) meets the 32 in clear width: each says "The Building Code's limit is met", held for the Existing Building Code. The cold-room door (21, 34 in x 76 in) doesn't meet 80 in: "The Building Code's limit isn't met", held too, since the existing building may keep what it has (101.4.2) or the Existing Building Code may set its own limit.
+- **The first decided answers.** 19 doors meet the 80 in clear height (1010.1.1), and the kitchen door (26, 42 in clear) meets the 32 in clear width: each says "The Building Code's limit is met", held for the Existing Building Code. The cold-room door (21, 32 in x 76 in clear) doesn't meet 80 in: "The Building Code's limit isn't met", held too, since the existing building may keep what it has (101.4.2) or the Existing Building Code may set its own limit.
 - **The rows to review fall from 1,757 to 1,587.** The "no use given" rows fall from 126 to 7.
 - **The routes still aren't traced.** On the first floor, 11 rooms' floor contents ("what stands on its floor isn't given") and 8 rooms' floor outlines aren't read, and 14 doors have a side in one of those rooms. These are Gordium's reading, not marks.
 
@@ -186,7 +187,7 @@ Train 7's #406 (one card for each enclosed area with no Room) counts Europa's it
 
 Made from round 5's check, the same way the button makes it. Its tabs: a Zoning worksheet (the Ithaca stand-in: meaningless for a building that is likely in Buffalo), a Codes summary, one tab per Building Code chapter (3, 4, 5, 7, 8, 9, 10), the full Check, Inputs, Output and a Rule trace.
 
-**How good it is:** it reads like a real code-analysis form: address, applicant, which code governs, then each code section with its result and the code's own words. But it states what Gordium doesn't know as plainly as what it does, so a line the architect answered reads "no value written: needs review".
+**How good it is:** it reads like a real code-analysis form: address, applicant, which code governs, then each code section with its result and the code's own words. But it states what Gordium doesn't know as plainly as what it does, so a line the architect answered reads "no value written (see Non-conforming?)", with "Needs review: ..." and why.
 
 ### The permit sheets
 
@@ -210,7 +211,7 @@ Made from round 5's check, the same way the button makes it. Its tabs: a Zoning 
 | "(2) exits required per BCNYS 1019.1. - (2) provided" | 1006.3.3 "Exits per story by occupant load": needs review, no value written | G sheets: the same row needs review, its "Required" the formula itself; LS-101: "Exit door: not read" (the check reads no marked exit, its doors' plans unread) |
 | "114'-0" exit access travel distance (200'-0" allowed)" | "Table 1017.2 in a building of two or more groups": a person's check | the same |
 | "total occupant load: 82" (first floor; another working in the model gives 89), "40" (second floor) | no occupant load | no occupant load |
-| "1 hr vertical exit enclosure per BCNYS 1020.1" | 1023.2: needs review (stairs not read) | the same |
+| "1 hr vertical exit enclosure per BCNYS 1020.1" | 1023.2: needs review, "not known yet: enclosure rating hours, ... enclosure walls complete, holds stairs": the 1 hour he states and the stairs aren't read | the same |
 | "An automated sprinkler system is not required for the work area" | Sprinkler system: None (from Setup). The Group A-2 room rule (903.2.1.2) prints no line: in a building of two or more groups its room lines are "not applicable" by design and stay in the checker's own rows. One line, "Sprinkler systems in a building of two or more groups (BCNYS 903.2)", needs review: a person checks each group's section | the same |
 
 ## What Gordium can't do yet on this model, and why
