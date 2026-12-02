@@ -337,7 +337,9 @@ section 4 ("As built in step 4"):
 
 - **Only on the architect's tick and with nothing hidden.** `stairs` is sent only when `Gordium: These are all the
   stairs` on Project Information says Yes (a mark added by Set up; unset or No: not read) and nothing could
-  be a stair the reader doesn't walk: a stair not made of components, a multistory stair, anything else in Stairs,
+  be a stair the reader doesn't walk: a stair neither made of components nor read as one sketched the old way (Revit's
+  legacy Stair by Sketch, read as one straight flight where its own geometry shows one, else sent with its fields left
+  out: docs/revit/revit_interior_reading_design.md, step 4), a multistory stair, anything else in Stairs,
   Railings or Generic Models (an in-place or loadable family, a DirectShape), a closed workset, an unloaded link, a
   link holding stairs, a coordination model. Each is listed first in the marking list (`MarkingListResult.StairBlockers`),
   with a summary line for the tick. With no stair found, `stairs` is left out, never `[]`. An element the architect

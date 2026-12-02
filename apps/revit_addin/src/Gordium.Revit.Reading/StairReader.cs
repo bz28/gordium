@@ -9,7 +9,8 @@ namespace Gordium.Revit.Reading;
 /// The rules are the note's sections 2 and 4:
 /// <list type="bullet">
 /// <item><c>stairs</c> is sent only when the architect has ticked <c>Gordium: These are all the stairs</c> (Yes) and
-/// nothing could be a stair the reader doesn't walk (a stair not made of components, a multistory stair, anything in
+/// nothing could be a stair the reader doesn't walk (a stair neither made of components nor read as sketched the old way:
+/// <see cref="SketchedFlight"/>, a multistory stair, anything in
 /// Stairs, Railings or Generic Models that isn't a Stairs or a Railing, a closed workset, an unloaded link, a link
 /// holding stairs, a coordination model). Nothing found is never "none": with no stair found the list is left out.</item>
 /// <item>A flight found is never dropped: a value that can't be read exactly is left out, with its reason.</item>
@@ -694,6 +695,13 @@ public static class StairReader
                 return _flight;
             }
             _headZ = topZ;                                  // until the floor at the head is read: the line's top
+            // a sketched stair's own geometry is its stringers too (one element): the reading below sets the run's own
+            // faces aside, so each is judged here first (SketchedOwn)
+            if (stair.Sketched && SketchedOwn() is { } own)
+            {
+                OutAll(own, all);
+                return _flight;
+            }
             _ev["run_base"] = baseZ;
             _ev["run_top"] = topZ;
             _ev["typed_riser"] = stair.ActualRiserHeight;
@@ -1182,6 +1190,89 @@ public static class StairReader
             return (local.Min(p => p.X), local.Max(p => p.X), local.Min(p => p.Y), local.Max(p => p.Y), pts.Min(p => p.Z), pts.Max(p => p.Z));
         }
 
+        // ---- a sketched stair's own geometry beside its treads ------------------------------------------------
+
+        /// <summary>A sketched stair's own faces that aren't its treads and risers (its stringers, sketched with it as one
+        /// element), each as its extent in the flight's frame. Set aside as the run's own everywhere below (as a component
+        /// run's are, whose stringers are supports of their own), so judged here, exactly where they could matter: over
+        /// the treads' plan (from the first nosing to the riser line, between the tread ends, 1/16 in in from each) every
+        /// own face lies under the line of nosings (at the face's lowest point along the run: the line rises), so nothing
+        /// of the stair's own stands in its width or headroom, nor proud of a tread or of the floor at the head; and before
+        /// the first nosing or past the riser line, over the treads' width, it stands no higher than the first tread or
+        /// the run's top (nothing of it in front of the first riser above the floor's reach, or at the head). Beside the
+        /// treads (wholly outside their ends) a face may rise at most to a handrail's lowest (34 in) over the line of
+        /// nosings, as a support may (it can't narrow the width above it, and the sides read the walls beyond it; the
+        /// measuring code allows a side 1 1/2 in off the tread ends at most); higher, its side isn't read
+        /// (<see cref="_ownBesideHigh"/>). Null when so; else why, and nothing of the flight is read.</summary>
+        private string? SketchedOwn()
+        {
+            double lo = _treads.Min(x => x.Right) + Sixteenth, hi = _treads.Max(x => x.Left) - Sixteenth;
+            double first = _treads[0].S;
+            foreach (var f in run.Faces!)
+            {
+                var pts = f.Points.Select(_t.Apply).ToList();
+                if (pts.Count == 0)
+                    continue;
+                var local = pts.Select(p => Local(new P2(p.X, p.Y))).ToList();
+                double s0 = local.Min(p => p.X), s1 = local.Max(p => p.X), a0 = local.Min(p => p.Y), a1 = local.Max(p => p.Y);
+                double z1 = pts.Max(p => p.Z);
+                if (OverLine(f) is not { } over)
+                    return "the sketched stair's own geometry has a face that isn't flat with straight edges, which isn't read exactly";
+                if (a1 <= lo || a0 >= hi)
+                {
+                    // beside the treads: a stringer, judged as a support beside the flight (34 in over the nosings)
+                    if (over > HandrailLow + Sixteenth)
+                        _ownBesideHigh.Add(a0 >= hi ? "left" : "right");
+                    continue;
+                }
+                if (s1 <= first - Sixteenth)
+                {
+                    if (z1 > _treads[0].Z + Sixteenth)
+                        return "the sketched stair's own geometry stands in front of its first riser higher than its first tread: what it is isn't read";
+                    continue;
+                }
+                if (s0 >= _back + Sixteenth)
+                {
+                    if (z1 > _headZ + Sixteenth)
+                        return "the sketched stair's own geometry stands past its last riser higher than its top: what it is isn't read";
+                    continue;
+                }
+                if (over > Sixteenth)
+                    return $"the sketched stair's own geometry rises {In(over)} over its line of nosings over its treads " +
+                           "(a stringer or rail sketched with it standing in its width): its width and headroom aren't read";
+            }
+            return null;
+        }
+
+        /// <summary>The most a flat, straight-edged face rises over the line of nosings (<see cref="Line"/>): at its
+        /// corners and where its edges cross a nosing's place or the riser line. The line bends only there and the face
+        /// is flat, so between them the difference is linear: exact. Null for any other face.</summary>
+        private double? OverLine(SurfaceRecord f)
+        {
+            if (!f.Planar || f.Loops.Count == 0 || f.Loops.Any(l => l.Count == 0 || l.Any(c => !c.IsLine)))
+                return null;
+            var cuts = _treads.Select(x => x.S).Append(_back).ToList();
+            var worst = double.NegativeInfinity;
+            foreach (var loop in f.Loops)
+            {
+                var pts = loop.Select(c => _t.Apply(c.Start)).ToList();
+                for (var i = 0; i < pts.Count; i++)
+                {
+                    Xyz p = pts[i], q = pts[(i + 1) % pts.Count];
+                    double sp = S(new P2(p.X, p.Y)), sq = S(new P2(q.X, q.Y));
+                    worst = Math.Max(worst, p.Z - Line(sp));
+                    foreach (var cut in cuts)
+                        if ((cut - sp) * (cut - sq) < 0)
+                            worst = Math.Max(worst, p.Z + (cut - sp) / (sq - sp) * (q.Z - p.Z) - Line(cut));
+                }
+            }
+            return worst;
+        }
+
+        /// <summary>The sides on which a sketched stair's own geometry beside its treads rises higher than a handrail's
+        /// lowest over the nosings (<see cref="SketchedOwn"/>): that side isn't read.</summary>
+        private readonly HashSet<string> _ownBesideHigh = new(StringComparer.Ordinal);
+
         // ---- the treads, from the run's own faces -------------------------------------------------------------
 
         /// <summary>Each tread's top, from the run's own upward flat faces (a face sitting under another of the run's
@@ -1657,6 +1748,12 @@ public static class StairReader
             double s0 = _treads[0].S + Sixteenth, s1 = _back - Sixteenth;
             foreach (var (side, end) in new[] { ("left", hi), ("right", lo) })
             {
+                if (_ownBesideHigh.Contains(side))
+                {
+                    why = $"the sketched stair's own geometry beside its treads on the {side} (a stringer or rail sketched with it) rises more " +
+                          $"than {In(HandrailLow)} over its nosings: what of it stands in the width isn't read";
+                    return null;
+                }
                 var sign = side == "left" ? 1 : -1;
                 double aIn = mid, aOut = end + sign * SideReach;
                 double bandA0 = Math.Min(aIn, aOut), bandA1 = Math.Max(aIn, aOut);
