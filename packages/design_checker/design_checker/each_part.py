@@ -57,6 +57,7 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
     panel = {}                   # what the results panel needs beyond the words (panel_data): words and data only
     for n, rule in enumerate(rules, 1):
         got = parts.rows(rule, given, values, allowed)
+        _groups_reached(rule, got, given, values, allowed)
         for row in got:
             if not row.get("within") and row["id"] is not None:   # a window checked on its own: its room named too
                 row["home"] = home.get((row["part"], row["id"]))
@@ -97,6 +98,36 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
             items[-1].update({k: v for k, v in got.items() if k != "sources"})
             items[-1]["detail"]["sources"] = got.get("sources") or []
     return {"rows": out, "results": results, "items": items, "set_aside": set_aside}
+
+
+def _groups_reached(rule: dict, got: list[dict], given, values: dict, allowed: dict) -> None:
+    """In a building of two or more groups, a row not applicable only for want of its rule's group: needs review, a
+    person's check naming the groups it reaches (set_aside.py), never "not applicable". Each stated group is tried
+    as the building's one group (the same parts, so the same rows in the same order): a row not applicable as the
+    building is ("mixed") that isn't for some stated group is reached by that group. A row set aside whatever the
+    group (no parts of its kind, a part's own measure) stays as it is. Never a pass: a row moved is needs review."""
+    from design_checker import set_aside
+    groups = set_aside.stated_groups(values)
+    when = rule.get("applies_when")
+    if not groups or not isinstance(when, str) or not any(r["outcome"] == "not_applicable" for r in got):
+        return
+    try:
+        if set_aside.GROUP not in formula.names(when):
+            return
+    except formula.FormulaError:
+        return
+    reached = {}
+    for g in groups:
+        alt = parts.rows(rule, given, {**values, set_aside.GROUP: g}, allowed)
+        same = len(alt) == len(got) and all((a["part"], a["id"], a.get("within")) == (r["part"], r["id"], r.get("within"))
+                                            for a, r in zip(alt, got))
+        for n, row in enumerate(got):
+            if row["outcome"] == "not_applicable" and (not same or alt[n]["outcome"] != "not_applicable"):
+                reached.setdefault(n, []).append(g)       # (rows that don't line up: every one reached, never kinder)
+    for n, groups_here in reached.items():
+        got[n]["outcome"] = "needs_review"
+        got[n]["reason"] = set_aside.reached_why(values, groups_here)
+        got[n]["groups_reached"] = groups_here
 
 
 def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
