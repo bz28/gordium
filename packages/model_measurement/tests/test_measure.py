@@ -1915,6 +1915,29 @@ def test_a_closed_solid_a_hair_off_plumb_is_closed_and_one_missing_a_wall_is_ope
 EUROPA = Path(__file__).resolve().parents[3] / "test_data/permit_models/365_connecticut/revit_request_after_setup.json"
 
 
+def _twisted():
+    """A box whose west wall is twisted 0.012 in out of its plane (a Rhino face's corners sit within the join
+    tolerance of it, often 0.001 to 0.01 ft): seen edge-on from above, the wall is a bow-tie."""
+    twisted = box(10, 25, 35, 65, 0, 30, id="house")
+    for f in twisted["faces"]:
+        for p in f["points"]:
+            if p[0] == 10 and p[2] == 30:
+                p[0] = 10.001 if p[1] == 25 else 9.999
+    return twisted
+
+
+def test_a_wall_twisted_out_of_its_plane_is_closed_and_measured():
+    """Review round 1 (the grid's own failure): snapped unrepaired, the twisted wall's bow-tie raised "side location
+    conflict" on every computer and every row needed review, where main measured the house. Each face is repaired
+    (buffer(0), as before) and then snapped: closed, and measured, with no geometry error."""
+    from model_measurement.places.ithaca_city.measure import _unenclosed
+    assert _unenclosed(_twisted()) is None
+    m = measure(site(RECT, _twisted()), FACTS)
+    assert not [k for k, r in m.items() if r.get("geometry_error")]
+    assert m["lot_area"]["value"] == pytest.approx(5000.0)
+    assert m["front_yard"]["value"] == pytest.approx(25.0)
+
+
 def test_the_closed_solid_test_never_rests_on_the_floating_point_union(monkeypatch):
     """EVAL.md bug 6 (Europa, a real permit model read in Revit): seen from above, its "42x84" solid's walls are a hair
     off plumb (Revit's own ~1e-12 ft), slivers. From the same numbers and the same GEOS 3.13.1, the floating-point
@@ -1944,6 +1967,7 @@ def test_the_closed_solid_test_never_rests_on_the_floating_point_union(monkeypat
             p[0] += (i * 7 + j) % 5 * 1e-12
             p[1] -= (i * 3 + j) % 4 * 1e-12
     assert _unenclosed(noisy) is None
+    assert _unenclosed(_twisted()) is None
     # the grid never closes what is open: a wall missing, or a 3 ft square hole in the roof (0.9% of the plan)
     missing = box(10, 25, 35, 65, 0, 30, id="house")
     missing["faces"] = [f for f in missing["faces"] if not all(p[0] == 35 for p in f["points"])]

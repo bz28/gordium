@@ -37,7 +37,8 @@ TOL = 0.01                # ft: two points closer than this are the same point
 SAME = 1e-6               # ft: readings closer than this give the same value
 # ft: 1/256 inch, the grid the closed-solid test (_unenclosed) works on. A wall a hair off plumb (Revit's ~1e-12 ft)
 # seen edge-on is a sliver the floating-point union can't node; it failed on one kind of computer and not another
-# (Europa, EVAL.md bug 6). On a fixed grid the union is snap-rounded, the same on every computer. Far below TOL.
+# (Europa, EVAL.md bug 6). On a fixed grid the union is snap-rounded, the same on every computer, and each face is
+# repaired (buffer(0)) before it is snapped, so a bow-tie never reaches the grid. Far below TOL.
 GRID = 1 / 3072
 FLAT = math.cos(math.radians(2.39))   # a roof face flatter than 1/2 inch per foot (a drainage slope) is level
 MAX_UNCLEAR_EDGES = 6     # more lot lines than this that could be side or rear: too many readings to list
@@ -1581,9 +1582,10 @@ def _unenclosed(building: dict) -> str | None:
         for f in faces:
             ring = [(p[drop[0]], p[drop[1]]) for p in f["points"]]
             holes = [[(p[drop[0]], p[drop[1]]) for p in h] for h in f.get("holes") or []]
-            # on the GRID: a face seen edge-on is nothing, never a sliver; every face snapped the same way, so faces
-            # that share points still share them (a closed solid still covers its outline twice)
-            shapes.append(shapely.set_precision(Polygon(ring, holes), GRID) if len(ring) >= 3 else Polygon())
+            # repaired as before (buffer(0): a face a hair out of plane seen edge-on crosses itself, a bow-tie the grid
+            # alone can't take), then on the GRID: a face seen edge-on is nothing, never a sliver; every face snapped
+            # the same way, so faces that share points still share them (a closed solid still covers its outline twice)
+            shapes.append(shapely.set_precision(Polygon(ring, holes).buffer(0), GRID) if len(ring) >= 3 else Polygon())
         return sum(g.area for g in shapes), shapely.union_all(shapes, grid_size=GRID).area if shapes else 0.0
 
     short = []
