@@ -1691,13 +1691,14 @@ special_rooms_or_uses:
     mechanical-access enclosed parking garage (903.2.10.2), a rubbish or linen chute (903.2.11.2), ducts conveying
     hazardous exhaust or flammable or combustible materials (903.2.11.4), a commercial kitchen exhaust hood
     (903.2.11.5), a marina or boatyard (905.3.6), college or university student or staff housing (907.2.9.3), lithium
-    battery storage (907.2.10.2), a hotel, motel or lodging house (907.2.11.8), a room with electrical equipment of
-    800 amperes or more, a transformer vault or a room for batteries, energy storage or a modular data center
-    (1010.2.8.2), a correctional or detention facility (1010.2.15), a screened porch or deck (1015.5), serviceable
-    equipment or a roof hatch within 10 ft of a roof edge or open side (1015.6, 1015.7), or combustible lockers
-    (806.8), as the architect states it (a No sets aside only the rules whose law applies solely where the building
-    has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left
-    unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
+    battery storage (907.2.10.2), a hotel, motel or lodging house, a one-family dwelling with rooms rented out among
+    them (907.2.11.8, 202), a room with electrical equipment of 800 amperes or more, a transformer vault or a room for
+    batteries, energy storage or a modular data center (1010.2.8.2), a correctional or detention facility (1010.2.15),
+    a screened porch or deck (1015.5), serviceable equipment or a roof hatch within 10 ft of a roof edge or the open
+    side of a balcony, deck or other walking surface (1015.6, 1015.7), or lockers of wood, plastic or another
+    combustible material (806.8), as the architect states it (a No sets aside only the rules whose law applies solely
+    where the building has one: not applicable, resting on the statement, never a pass; a No the model contradicts
+    isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   stated: true
   fact: classification
@@ -1722,13 +1723,14 @@ special_rooms_or_uses:
 special_interior_finishes:
   meaning: 'The building uses any of the special interior finishes Revit''s Gordium: Special interior finishes lists:
     foam plastic, insulation included, left exposed or behind only a textile or vinyl facing, or foam plastic trim or
-    mouldings (802.7, 803.4, 806.6.1); textile or expanded vinyl wall or ceiling coverings (803.5 to 803.8);
-    high-density polyethylene or polypropylene, toilet partitions included (803.9); a site-fabricated stretch system
-    (803.10); a factory laminated product or a site-applied facing or veneer on a wood substrate (803.11, 803.12); or
-    heavy timber or mass timber construction, exposed or with a finish applied to its decking or planking (803.3,
-    803.15.3), as the architect states it (a No sets aside only the rules whose law applies solely where the building
-    has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left
-    unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
+    mouldings (802.7, 803.4, 806.6.1); textile or expanded vinyl wall or ceiling coverings, carpet on walls or
+    ceilings included (803.5 to 803.8); high-density polyethylene or polypropylene, toilet partitions included
+    (803.9); a site-fabricated stretch system (803.10); a factory laminated product (plastic-laminate toilet
+    partitions or panelling included) or a site-applied facing or veneer on a wood substrate (803.11, 803.12); or
+    heavy timber (2304.11''s sizes, in any construction type) or mass timber, exposed or with a finish applied to its
+    decking or planking (803.3, 803.15.3), as the architect states it (a No sets aside only the rules whose law
+    applies solely where the building has one: not applicable, resting on the statement, never a pass; a No the model
+    contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   stated: true
   fact: provided

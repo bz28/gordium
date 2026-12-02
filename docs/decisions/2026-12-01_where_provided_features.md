@@ -60,7 +60,7 @@ whose law reaches anything beyond the feature stays a person's check whatever th
 | `special_rooms_or_uses` (one checklist) | 17: 806.8, 903.2.5.3, 903.2.9.2, 903.2.10.1, 903.2.10.2, 903.2.11.2, 903.2.11.4, 903.2.11.5, 905.3.6, 907.2.9.3, 907.2.10.2, 907.2.11.8, 1010.2.8.2, 1010.2.15, 1015.5 to 1015.7 | 903.2.11.6: an index of other sections' sprinkler requirements (incidental uses, live/work units, unlimited area buildings, the Fire Code's own list) |
 | `special_interior_finishes` (one checklist: exposed foam insulation, foam mouldings, plastic toilet partitions and heavy or mass timber under a finish named, review round 1) | 16: 802.7, 803.3 to 803.12, 803.15.3, 806.6.1 | |
 | `special_door_hardware` (one checklist) | 8: Table 1010.2.4, 1010.2.8.3, 1010.2.8.4, 1010.2.9 to 1010.2.12.1 (and 1010.2.14 with elevators) | 1010.2.4: its item for dwelling unit doors' night latches, dead bolts and chains reaches nearly every apartment |
-| `alternative_systems` (one checklist) | 4: 903.1.1, 907.2.11.7, 1013.5.1, 1013.6.2 | 1013.6.1 and 1013.6.3: their words reach every exit sign (2702.2.6 sends every sign's emergency power to 1013.6.3), and the rules read them so (review round 1) |
+| `alternative_systems` (one checklist) | 4: 903.1.1, 907.2.11.7, 1013.5.1, 1013.6.2 | 1013.6.1: its words say every exit sign (Gordium's reading, to confirm, is externally lit signs only); 1013.6.3: 2702.2.6 sends every exit sign's emergency power there (review round 1) |
 | `accessory_occupancies` | 508.2.1, 508.2.2, 508.2.4 | |
 | `building_has_ramps` (the "no ramps" tick; a sloped site walk and a garage drive people walk out on count, review round 1) | 17: 1012.2 to 1012.10 | |
 

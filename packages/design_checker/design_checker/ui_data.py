@@ -80,7 +80,7 @@ FIELD_HEADLINES = {
     "building.egress_balconies": "Say whether the building has an egress balcony (1021; an exterior walkway or breezeway that unit doors open onto is one)",
     "building.exterior_exit_stairways": "Say whether the building has an exterior exit stairway or ramp (1027)",
     "building.smoke_control_system": "Say whether the building has a smoke control system or a pressurized stair, vestibule or hoistway (909)",
-    "building.special_rooms_or_uses": "Say whether the building has any of the special rooms or uses (garages, chutes, kitchen hoods, electrical rooms...)",
+    "building.special_rooms_or_uses": "Say whether the building has any of the special rooms or uses (rooftop or balcony equipment or a roof hatch near an edge, a screened porch, rooms rented out, a garage, a chute, a kitchen hood, a large electrical room...)",
     "building.special_interior_finishes": "Say whether the building uses any of the special interior finishes (exposed foam plastic or foam mouldings, textile or vinyl wall coverings, plastic toilet partitions, heavy timber...)",
     "building.special_door_hardware": "Say whether any door has special hardware (panic hardware, an electric or delayed lock, access control...)",
     "building.alternative_systems": "Say whether the building uses an alternative extinguishing system, smoke detectors for smoke alarms, or photoluminescent or externally lit exit signs (1013.6.2)",
