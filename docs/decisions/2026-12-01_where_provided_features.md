@@ -26,6 +26,18 @@ Setup form only where it can change a row (`design_checker/setup_facts.py`, PR #
   the model shows, and their card asks the architect to correct the answer or the model
   (`code_scope.features_shown`, `egress._feature_clashes`). Where the answer is blank and the model surely shows the
   feature, it is a Yes (never asked).
+- **The model's rooms or doors aren't read, the answer is No**: a No resting on room marks (smoke partitions, special
+  rooms or uses) isn't taken where the rooms aren't all read: none sent or sent as null, the host's `rooms_not_read`
+  (PR #393), enclosed areas with no room drawn (or those areas not sent as a list), or a story with no indoor room
+  read (the measuring's own `interior._unread_stories`). Likewise a No resting on door marks (exit passageways,
+  horizontal exits, exterior exit stairways, special door hardware) where no doors are sent or they are null. The
+  rows stay in review, saying "Gordium can't check your No", and their card asks to fix the model (never called a
+  contradiction: the No may be right).
+- **An answer that can't be read** (a mark holding neither Yes nor No): said on its rows, which stay in review and
+  ask it again, Yes or No. It never decides which code governs (`code_scope.NOT_FOR_DECIDING`).
+- **Never "Met (as you stated)"**: a No only ever sets rows aside as not applicable. The features aren't stated facts
+  (no `stated: true` in `proposed_measures.yaml`), so no rule's `met_when` may read one (the rule checks refuse it),
+  and they appear only in rules' `applies_when`, never in a check.
 
 Ramps reuse the tick the house check already has, **Gordium: This house has no ramps** (`has_none: ramp`), worded now
 for any building (the Setup form says "This building has no ramps"): ticked, the Building Code's 1012 rules are set

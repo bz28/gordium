@@ -641,7 +641,7 @@ def features_shown(interior) -> dict:
     doors = interior.get("doors")
     if doors is not None and not isinstance(doors, list):      # doors that can't be read may be any of them
         doors = [{"name": "(the doors can't be read)", "exit_kind": [], "hardware": []}]
-    elif "doors" not in interior:      # no door read at all (a host leaves them out): their marks can't be seen
+    elif doors is None:     # no door read at all (left out, or null: the measuring's "not read"): marks can't be seen
         for fact, what in EXIT_KIND_SHOWS.values():
             add(fact, False, f"the model sends no doors (they {UNREADABLE}), so one may be an exit into {what}")
         add("special_door_hardware", False, f"the model sends no doors (they {UNREADABLE}), so one may have panic "
@@ -666,20 +666,24 @@ def features_shown(interior) -> dict:
     if rooms is not None and not isinstance(rooms, list):       # rooms that can't be read may be any of them
         rooms = ["(the rooms can't be read)"]
     unread_rooms = interior.get("rooms_not_read")
-    why = None
-    if unread_rooms or "rooms" not in interior:
-        # no room read at all (the host says why, #393, or sends no rooms): what the room marks would show can't be
-        # seen, so a No resting on them (a corridor's smoke partition walls, a room's function) isn't taken (train
-        # 6's review)
+    why, whole = None, True
+    spaces = interior.get("unknown_spaces")
+    if unread_rooms or interior.get("rooms") is None:
+        # no room read at all (the host says why, #393, or sends no rooms, or null: the measuring's "not read"):
+        # what the room marks would show can't be seen, so a No resting on them (a corridor's smoke partition
+        # walls, a room's function) isn't taken (train 6's review)
         if not unread_rooms:
             why = "the model sends no rooms"
         elif isinstance(unread_rooms, list):
             why = "; ".join(str(w) for w in unread_rooms)
         else:
             why = str(unread_rooms)
-    elif isinstance(interior.get("unknown_spaces"), list) and interior["unknown_spaces"]:
-        n = len(interior["unknown_spaces"])                                                # may be any room
-        why = f"{n} enclosed {'area has' if n == 1 else 'areas have'} no room drawn"
+    elif spaces is not None and not isinstance(spaces, list):
+        # the enclosed areas with no room can't be read (the measuring: then no room is read at all)
+        why = "the enclosed areas with no room drawn in them aren't sent as a list"
+    elif isinstance(spaces, list) and spaces:
+        n = len(spaces)                                                                     # may be any room
+        why, whole = f"{n} enclosed {'area has' if n == 1 else 'areas have'} no room drawn", False
     elif isinstance(rooms, list):
         # a story listed with no indoor room read (an outdoor deck alone is none; a level the architect states holds
         # no room, or is no story, isn't one): the measuring's own reading of it, never one of our own
@@ -689,12 +693,12 @@ def features_shown(interior) -> dict:
         except Exception:                                       # never a crash: the story's rooms may be any
             empty = ["a story Gordium can't place"]
         if empty:
-            why = f"no room is drawn on {', '.join(empty)}"
+            why, whole = f"no room is drawn on {', '.join(empty)}", False
     if why:
-        add("smoke_partitions", False, f"the model's rooms aren't all read and {UNREADABLE} ({why}), so their walls "
-                                       "may be smoke partitions")
-        add("special_rooms_or_uses", False, f"the model's rooms aren't all read and {UNREADABLE} ({why}), so one may "
-                                            f"be one of the rooms {MARK['special_rooms_or_uses']} lists")
+        rooms_words = f"{'the' if whole else 'some of the'} model's rooms {UNREADABLE} ({why})"
+        add("smoke_partitions", False, f"{rooms_words}, so their walls may be smoke partitions")
+        add("special_rooms_or_uses", False, f"{rooms_words}, so one may be one of the rooms "
+                                            f"{MARK['special_rooms_or_uses']} lists")
     for r in rooms or []:
         if not isinstance(r, dict):
             add("smoke_partitions", False, "a room can't be read, so its walls may be smoke partitions")

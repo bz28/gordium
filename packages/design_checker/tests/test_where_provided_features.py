@@ -486,6 +486,9 @@ def test_rooms_not_read_never_let_a_no_resting_on_room_marks_stand(fact, rid):
     row = _item(law, rid, {"occupancy_groups": ["R-2"], fact: False}, interior)
     assert row["status"] == present.REVIEW and "No Rooms are drawn in the model" in row["reason"]
     assert "Gordium can't check your No" in row["reason"] and "contradicts" not in row["reason"]
+    # none read: said whole, never "aren't all read" (review: it understated it and said it twice)
+    assert "the model's rooms can't be read (No Rooms are drawn in the model)" in row["reason"]
+    assert "aren't all read" not in row["reason"] and "some of the" not in row["reason"]
     assert present.law_causes(row)[0]["kind"] == "fix_model"
     # a No resting on no room mark is still taken beside it, where the doors are read (an exit passageway is a door's)
     assert code_scope.building_measures({"exit_passageways": False}, {**interior, "doors": []})["exit_passageways"] is False
@@ -493,7 +496,11 @@ def test_rooms_not_read_never_let_a_no_resting_on_room_marks_stand(fact, rid):
 
 @pytest.mark.parametrize("interior", [
     {"doors": []},                                                       # no rooms sent, no words why
+    {"doors": [], "rooms": None},                    # null: the measuring's "not read", as a key left out (review)
     {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "unknown_spaces": [{"id": "u1"}]},   # an area with no room
+    # the enclosed areas with no room, not a list: can't be read, so no room is read (the measuring's not_a_list)
+    {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}], "unknown_spaces": {"id": "u1"}},
+    {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}], "unknown_spaces": "u1"},
     {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}, {"id": "L2", "name": "Level 2"}]},
     # a story drawn with only a deck: no indoor room read there (the measuring's _unread_stories)
     {"doors": [], "rooms": [{"id": "r1", "level": "L1"}, {"id": "d1", "name": "Deck", "level": "L2", "function": "deck"}],
@@ -501,15 +508,20 @@ def test_rooms_not_read_never_let_a_no_resting_on_room_marks_stand(fact, rid):
 def test_rooms_not_all_read_never_let_a_room_mark_no_stand(interior):
     values = code_scope.building_measures({"smoke_partitions": False, "special_rooms_or_uses": False}, interior)
     assert {"smoke_partitions", "special_rooms_or_uses"} <= set(values[code_scope.FEATURE_CLASHES])
+    # some rooms read (an area or a story without one): "some of"; none read: the rooms, whole
+    said = values[code_scope.FEATURE_CLASHES]["smoke_partitions"]
+    partial = isinstance(interior.get("unknown_spaces"), list) or "levels" in interior and "unknown_spaces" not in interior
+    assert said.startswith("some of the model's rooms can't be read (" if partial else "the model's rooms can't be read ("), said
     # every room read on every story: the No stands
     read = {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}]}
     assert code_scope.building_measures({"smoke_partitions": False}, read)["smoke_partitions"] is False
 
 
-def test_doors_not_read_never_let_a_door_mark_no_stand():
+@pytest.mark.parametrize("interior", [{"rooms": []}, {"rooms": [], "doors": None}])    # left out, or null (review)
+def test_doors_not_read_never_let_a_door_mark_no_stand(interior):
     values = code_scope.building_measures({f: False for f in ("exit_passageways", "horizontal_exits",
                                                               "exterior_exit_stairways", "special_door_hardware")},
-                                          {"rooms": []})
+                                          interior)
     assert {"exit_passageways", "horizontal_exits", "exterior_exit_stairways", "special_door_hardware"} <= set(
         values[code_scope.FEATURE_CLASHES])
 
