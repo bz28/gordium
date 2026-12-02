@@ -88,6 +88,26 @@ public sealed class UnderFloorTests
         Assert.Equal(190.0, Unconfirmed(Room(read, "A")), 6);
         Assert.Null(Room(read, "A")["floor_slope"]);
         Assert.Contains("meet at different heights, a step of 6 in", FakeFloor.Note(read, "A", "floor_elevation"));
+        // the coordinator, 2026-12-02 (live, Europa): sloped planes of one slab meeting 0.066 in apart (drawing noise,
+        // its kitchen) are one surface, walked; 0.414 in apart (its employee room) is a step, left out, with its card.
+        // Up to 1/8 in between sloped planes (a vertical change up to 1/4 in needs no treatment, ICC A117.1 303.2)
+        foreach (var (apart, walked) in new[] { (0.066, true), (0.414, false) })
+        {
+            var off = apart / 12;
+            var near = new NearbyElement("recess", "OST_Floors", "Recess",
+                Faces: [f.Face(new(-1.0 / 48, 0, 1), [(10.0, -1.0, 10.0 / 48 - off), (41.0, -1.0, 41.0 / 48 - off), (41.0, 27.0, 41.0 / 48 - off), (10.0, 27.0, 10.0 / 48 - off)])]);
+            read = InteriorReader.Read(Under(upper, near).Model());
+            if (walked)
+            {
+                Assert.Equal(0.0, Unconfirmed(Room(read, "A")), 9);
+                Assert.Equal(1.0 / 48, Room(read, "A")["floor_slope"]!.GetValue<double>(), 9);
+            }
+            else
+            {
+                Assert.Equal(190.0, Unconfirmed(Room(read, "A")), 6);
+                Assert.Contains("a step of 0.414 in", Room(read, "A")["floor_unconfirmed_why"]!.GetValue<string>());
+            }
+        }
         // the same two at one height where they meet: one surface, walked
         var level2 = new NearbyElement("recess", "OST_Floors", "Recess",
             Faces: [f.Face(new(-1.0 / 48, 0, 1), [(10.0, -1.0, 10.0 / 48), (41.0, -1.0, 41.0 / 48), (41.0, 27.0, 41.0 / 48), (10.0, 27.0, 10.0 / 48)])]);

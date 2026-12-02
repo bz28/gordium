@@ -1143,15 +1143,22 @@ public static class InteriorReader
         return left.Sum(PlanGeometry.Area) > roomArea * 1e-9;
     }
 
+    /// <summary>The least height (ft) two sloped tops may meet apart and still be one surface: 1/8 in. A corner is checked
+    /// against the other top's plane carried to it, so drawing noise is twice the 1/16 in a level check allows (Europa's
+    /// kitchen slab, sloped to its drains in several planes, met itself 0.066 in apart). A vertical change in level up to
+    /// 1/4 in needs no treatment (ICC A117.1 303.2; BCNYS 1003.5 is read with it), so 1/8 in fails nothing and needs no
+    /// remark (the coordinator, 2026-12-02).</summary>
+    public const double SlopedStep = 1.0 / 8 / 12;
+
     /// <summary>Where two sloped tops meet at different heights, the step (ft); null where every corner of each lying on
-    /// or in another (within 1/16 in in plan) is at that other's height within 1/16 in: one surface.</summary>
+    /// or in another (within 1/16 in in plan) is at that other's height within <see cref="SlopedStep"/>: one surface.</summary>
     private static double? Stepped(List<Top> tops)
     {
         double? step = null;
         foreach (var a in tops)
             foreach (var b in tops.Where(b => !ReferenceEquals(a, b)))
                 foreach (var (at, z) in a.Corners)
-                    if (OnOrIn(at, b.Loops) && Math.Abs(z - b.At(at)) > Sixteenth)
+                    if (OnOrIn(at, b.Loops) && Math.Abs(z - b.At(at)) > SlopedStep)
                         step = Math.Max(step ?? 0, Math.Abs(z - b.At(at)));
         return step;
     }
