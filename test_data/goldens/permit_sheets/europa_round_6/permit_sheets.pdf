@@ -267,7 +267,7 @@ BT /F1 6 Tf 0.1 0.1 0.1 rg 685.28 439.4 Td (the room's floor area isn't measured
 0.1 0.1 0.1 RG 994 447.4 m 994 435.4 l S
 0.4 w [] 0 d
 0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 435.4 m 994 435.4 l 994 421.4 l 68 421.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 426.4 Td (1st floor · story occupant load at least 204: NEEDS REVIEW: a room's load isn't worked out, so the story's isn't) Tj ET
+BT /F2 6.5 Tf 0 0 0 rg 71 426.4 Td (1st floor · story occupant load at least 153: NEEDS REVIEW: a room's load isn't worked out, so the story's isn't) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 71 413.4 Td (Vegetables \(12\)) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 226.86 413.4 Td (93.74 sq ft) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 300.21 413.4 Td (Accessory storage areas, mechanical equipment room \(stated\)) Tj ET
@@ -693,7 +693,7 @@ BT /F1 6 Tf 0.1 0.1 0.1 rg 685.28 209.4 Td (the room's floor area isn't measured
 BT /F2 6.5 Tf 0 0 0 rg 71 196.4 Td (Kitchen Crawl Space · story occupant load NEEDS REVIEW: a room's load isn't worked out, so the story's isn't) Tj ET
 0.4 w [] 0 d
 0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 191.4 m 994 191.4 l 994 177.4 l 68 177.4 l h B
-BT /F2 6.5 Tf 0 0 0 rg 71 182.4 Td (banquet · story occupant load at least 86: NEEDS REVIEW: a room's load isn't worked out, so the story's isn't) Tj ET
+BT /F2 6.5 Tf 0 0 0 rg 71 182.4 Td (banquet · story occupant load at least 40: NEEDS REVIEW: a room's load isn't worked out, so the story's isn't) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 71 169.4 Td (future banquet \(41\)) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 226.86 169.4 Td (595.07 sq ft) Tj ET
 BT /F1 6 Tf 0.1 0.1 0.1 rg 300.21 169.4 Td (Unconcentrated \(tables and chairs\) \(stated\)) Tj ET
@@ -867,8 +867,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (59e294e75b9a9f90f8bfb937d35dc18eca198888995fa012b8bd80e4388a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7e3b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7d7d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -945,7 +945,7 @@ BT /F1 4.5 Tf 0.35 0.35 0.35 rg 768.1 672.9 Td (NEEDS REVIEW: Stairway capacity,
 BT /F1 6 Tf 0.1 0.1 0.1 rg 71 655.4 Td (1st floor) Tj ET
 0.5 w [] 0 d
 1 0.95 0.84 rg 161.64 663.4 m 244.88 663.4 l 244.88 636.9 l 161.64 636.9 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 164.64 655.4 Td (at least 204: NEEDS) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 164.64 655.4 Td (at least 153: NEEDS) Tj ET
 BT /F2 6 Tf 0.54 0.33 0 rg 164.64 647.4 Td (REVIEW) Tj ET
 0.5 w [] 0 d
 1 0.95 0.84 rg 244.88 663.4 m 411.35 663.4 l 411.35 636.9 l 244.88 636.9 l h f
@@ -1024,7 +1024,7 @@ BT /F1 4.5 Tf 0.35 0.35 0.35 rg 768.1 621.4 Td (NEEDS REVIEW: Stairway capacity,
 BT /F1 6 Tf 0.1 0.1 0.1 rg 71 603.9 Td (banquet) Tj ET
 0.5 w [] 0 d
 1 0.95 0.84 rg 161.64 611.9 m 244.88 611.9 l 244.88 586.9 l 161.64 586.9 l h f
-BT /F2 6 Tf 0.54 0.33 0 rg 164.64 603.9 Td (at least 86: NEEDS) Tj ET
+BT /F2 6 Tf 0.54 0.33 0 rg 164.64 603.9 Td (at least 40: NEEDS) Tj ET
 BT /F2 6 Tf 0.54 0.33 0 rg 164.64 595.9 Td (REVIEW) Tj ET
 0.5 w [] 0 d
 1 0.95 0.84 rg 244.88 611.9 m 411.35 611.9 l 411.35 586.9 l 244.88 586.9 l h f
@@ -1647,8 +1647,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (59e294e75b9a9f90f8bfb937d35dc18eca198888995fa012b8bd80e4388a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7e3b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7d7d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2279,8 +2279,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (59e294e75b9a9f90f8bfb937d35dc18eca198888995fa012b8bd80e4388a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7e3b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7d7d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2399,8 +2399,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (59e294e75b9a9f90f8bfb937d35dc18eca198888995fa012b8bd80e4388a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7e3b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7d7d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2609,8 +2609,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (59e294e75b9a9f90f8bfb937d35dc18eca198888995fa012b8bd80e4388a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7e3b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7d7d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2716,8 +2716,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (59e294e75b9a9f90f8bfb937d35dc18eca198888995fa012b8bd80e4388a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7e3b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7d7d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2850,8 +2850,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (59e294e75b9a9f90f8bfb937d35dc18eca198888995fa012b8bd80e4388a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7e3b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7d7d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2958,8 +2958,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (59e294e75b9a9f90f8bfb937d35dc18eca198888995fa012b8bd80e4388a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7e3b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7d7d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3083,8 +3083,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (59e294e75b9a9f90f8bfb937d35dc18eca198888995fa012b8bd80e4388a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7e3b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (882e75fbb4de47e5fc4b1a0de2cede93e7e0502703d5ec50edc1545ae5fe) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (7d7d) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET

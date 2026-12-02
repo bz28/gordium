@@ -176,6 +176,20 @@ def test_a_storys_total_is_never_less_than_its_rooms_nor_the_checks():
         assert s["total"] is None and s["status"] == present.REVIEW and s["total_words"].endswith("NEEDS REVIEW")
 
 
+def test_with_no_story_figure_from_the_check_there_is_no_total_only_what_it_cant_be_less_than():
+    """Every room with a load but no story figure from the check: still NEEDS REVIEW, never a total the sheet made
+    up; its "at least" adds each room's lower reading (Dining's 23, never its 49)."""
+    g = got(FOUR)
+    for s in g["measured"]["parts"]["story"]:
+        s.pop("readings", None)
+        s["measures"].pop("story_occupant_load", None)
+    for s in building.occupant_loads(g):
+        assert s["total"] is None and s["total_words"] == "at least 8: NEEDS REVIEW"     # 4 + 4 + 0 + 0, not 99 + 99
+    first = next(s for s in building.occupant_loads(got(EUROPA)) if s["story"]["name"] == "1st floor")
+    assert first["total"] is None
+    assert first["total_words"] == f"at least {sum(r['low'] for r in first['rows'] if r['low'] is not None)}: NEEDS REVIEW"
+
+
 # ---- exits by story ---------------------------------------------------------------------------------------------------
 
 def test_a_limit_is_shown_only_for_a_rule_that_is_that_one_comparison():

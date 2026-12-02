@@ -166,26 +166,29 @@ def room_load(p: dict) -> dict:
     m, nm, more = p.get("measures") or {}, p.get("not_measured") or {}, p.get("more") or {}
     v = m.get("space_occupant_load")
     if type(v) in (int, float) and type(v) is not bool:
-        return {"load": persons(v), "at_least": None, "footnote": None, "note": "", "status": None}
+        return {"load": persons(v), "low": persons(v), "at_least": None, "footnote": None, "note": "",
+                "status": None}
     readings = [r.get("value") for r in (p.get("readings") or {}).get("space_occupant_load") or []
                 if type(r.get("value")) in (int, float)]
     if readings:
         lo, hi = persons(min(readings)), persons(max(readings))
-        return {"load": hi, "at_least": None, "footnote": LOWER.format(low=lo, high=hi) if lo != hi else None,
-                "note": "", "status": None}
+        return {"load": hi, "low": lo, "at_least": None,
+                "footnote": LOWER.format(low=lo, high=hi) if lo != hi else None, "note": "", "status": None}
     own = more.get(occupant_load.OWN_LOAD)
     why = nm.get("space_occupant_load") or ""
     if isinstance(own, dict) and type(own.get("lower")) in (int, float):
         lo = persons(own["lower"])
         if type(own.get("upper")) in (int, float):
             hi = persons(own["upper"])
-            return {"load": hi, "at_least": None, "footnote": LOWER.format(low=lo, high=hi) if lo != hi else None,
-                    "note": OWN_ONLY, "status": None}
-        return {"load": None, "at_least": lo, "footnote": None, "note": LOWER_ONLY.format(low=lo), "status": NR}
+            return {"load": hi, "low": lo, "at_least": None,
+                    "footnote": LOWER.format(low=lo, high=hi) if lo != hi else None, "note": OWN_ONLY, "status": None}
+        return {"load": None, "low": lo, "at_least": lo, "footnote": None, "note": LOWER_ONLY.format(low=lo),
+                "status": NR}
     if any(pat.match(why) for pat in NONE_OF_ITS_OWN):
-        return {"load": 0, "at_least": None, "footnote": None,
+        return {"load": 0, "low": 0, "at_least": None, "footnote": None,
                 "note": short(why.split(" (202")[0].split(", so a rule")[0], 80), "status": None}
-    return {"load": None, "at_least": None, "footnote": None, "note": short(why or NOT_MEASURED, 80), "status": NR}
+    return {"load": None, "low": None, "at_least": None, "footnote": None, "note": short(why or NOT_MEASURED, 80),
+            "status": NR}
 
 
 def load_words(r: dict) -> str:
@@ -198,8 +201,9 @@ def load_words(r: dict) -> str:
 
 def occupant_loads(got: dict) -> list[dict]:
     """Per story, lowest first: each space's row (room, area, function, factor, load) and the story's total: the
-    check's own story figure where it gives one, never less than the sum of the rooms' rounded-up loads; else the sum
-    where every room has a load; else "at least" the known sum, NEEDS REVIEW."""
+    check's own story figure where it gives one, rounded up, never less than the sum of the rooms' printed loads; where
+    the check gives none, NEEDS REVIEW, with "at least" the sum of what the rooms' loads can't be less than (each
+    room's lower reading, rounded up), never a total the check didn't work out."""
     interior = got.get("interior") or {}
     rooms = {r.get("id"): r for r in interior.get("rooms") or [] if isinstance(r, dict)}
     table = _factors()
@@ -221,20 +225,16 @@ def occupant_loads(got: dict) -> list[dict]:
                          "not stated",
                          "factor": f"{factor:g} {basis}" if type(factor) in (int, float) and basis else "",
                          **room_load(p)})
-        known = [r["load"] if r["load"] is not None else r["at_least"] for r in rows]
-        whole = all(r["load"] is not None for r in rows)
         sm, readings = (s.get("measures") or {}).get("story_occupant_load"), \
             [r.get("value") for r in (s.get("readings") or {}).get("story_occupant_load") or []]
         check = sm if type(sm) in (int, float) and type(sm) is not bool else (max(readings) if readings and all(
             type(v) in (int, float) for v in readings) else None)
-        total_sum = sum(k for k in known if k is not None)
         if check is not None:
-            total, status, words_ = max(persons(check), total_sum), None, None
-        elif whole and rows:
-            total, status, words_ = total_sum, None, None
+            total, status, words_ = max(persons(check), sum(r["load"] or 0 for r in rows)), None, None
         else:
+            least = sum(r["low"] for r in rows if r["low"] is not None)
             total, status = None, NR
-            words_ = (f"at least {total_sum}: NEEDS REVIEW" if total_sum else "NEEDS REVIEW")
+            words_ = (f"at least {least}: NEEDS REVIEW" if least else "NEEDS REVIEW")
         out.append({"story": s, "rows": rows, "total": total, "total_words": words_ or str(total),
                     "status": status})
     return out
