@@ -956,6 +956,24 @@ public sealed class RouteTests
         Assert.True(Covered(read, 8, 6.9));                                         // its bulge, 2 ft out
         Assert.True(Covered(read, 10.9, 5));
 
+        // caps whose outer edge is an arc sent with points and whose inner edge is a curve not read exactly (its start
+        // alone): the arc's slivers are told per Revit triangle, never as the whole half disc between its ends, which
+        // would hold the C's inside (review round 4): refused
+        SurfaceRecord Mixed(double z, bool up)
+        {
+            List<LoopCurve> loop =
+            [
+                new(At(outer[0].X, outer[0].Y, z), false, outer.Skip(1).SkipLast(1).Select(p => At(p.X, p.Y, z)).ToList()),
+                new(At(9.5, 4, z), true),
+                new(At(inner[0].X, inner[0].Y, z), false),
+                new(At(13.5, 4, z), true),
+            ];
+            return new SurfaceRecord(true, up ? At(0, 0, 1) - At(0, 0, 0) : At(0, 0, -1) - At(0, 0, 0), [loop],
+                                     outer.Select(p => At(p.X, p.Y, z)).Concat(loop.Select(c => c.Start)).ToList(), CapTriangles(z));
+        }
+        read = Desk(() => [Mixed(3, true), Mixed(0.1, false), Side(outer), Side(inner)]);
+        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(read, "A", "obstructions"));
+
         // a desk whose top has a curve not read exactly and a bay 6 in deep in its front (2 ft wide): the bay is floor
         // its hull covers, however shallow: refused (the route code samples all floor: its skeptics)
         SurfaceRecord Bay(double z, bool up, double depth = 0.5, double dy = 0, bool south = false)
@@ -1018,7 +1036,7 @@ public sealed class RouteTests
             Xyz[] T(double ax, double ay, double bx, double by, double cx, double cy) => [At(ax, ay, z), At(bx, by, z), At(cx, cy, z)];
             List<Xyz[]> tris = [T(10, 2, 16, 2, 16, 4), T(10, 2, 16, 4, 13, 4), T(10, 2, 13, 4, 10, 4)];
             return new SurfaceRecord(true, up ? At(0, 0, 1) - At(0, 0, 0) : At(0, 0, -1) - At(0, 0, 0), [loop],
-                                     loop.SelectMany(c => c.Along is { } a ? a.Prepend(c.Start) : [c.Start]).ToList(), tris);
+                                     loop.SelectMany(c => c.Along is { } a ? a.Prepend(c.Start) : new[] { c.Start }).ToList(), tris);
         }
         read = Desk(() => [Dip(3, true), Dip(0.1, false)]);
         Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(read, "A", "obstructions"));

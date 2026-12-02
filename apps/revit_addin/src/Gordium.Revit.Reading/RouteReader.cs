@@ -941,10 +941,10 @@ public static class RouteReader
     }
 
     /// <summary>A hull-read face's part in the hidden-floor check: with its triangles, its hull (the outline sent) checked,
-    /// and what it stands over its triangles in plan and, for a flat face, each arc's sliver between its chord and the
-    /// points sent along it where they bow out of the face (its material: Revit's triangles chord an arc more coarsely
-    /// than the points an inch apart, review round 2; the whole hull checked, so floor in a dip between two such arcs is
-    /// found, review round 3); without triangles (a record read before the curved-face PR), its hull taken as what it
+    /// and what it stands over its triangles in plan and, for a flat face, its arcs' slivers between Revit's chords and
+    /// the points sent along them (<see cref="Slivers"/>: Revit's triangles chord an arc more coarsely than the points an
+    /// inch apart, review round 2; the whole hull checked, so floor in a dip between two such arcs is found, review
+    /// round 3); without triangles (a record read before the curved-face PR), its hull taken as what it
     /// stands over, as before.</summary>
     private static void Covers(RevitModel model, SurfaceRecord f, List<List<P2>> outlines, List<List<P2>> hulls, List<List<P2>> cover)
     {
@@ -959,32 +959,69 @@ public static class RouteReader
             cover.AddRange(outlines);
     }
 
-    /// <summary>A flat face's arcs' slivers in plan: each arc sent with points along it, the polygon from its start along
-    /// them to the next curve's start, where it bows out of its loop (the same turn as the loop's: the material between
-    /// the chord and the arc, set out at most 1/16 in); an arc bending into the face (its sliver open floor) none.</summary>
+    /// <summary>A flat face's arcs' slivers in plan: where an edge of one of Revit's triangles is a chord of an arc sent
+    /// with points along it (both its corners on the arc's points, 1/8 in at most), the polygon from one corner along
+    /// those points to the other, when they bow away from the triangle's third corner: the face's material between
+    /// Revit's chord and the arc (the chord lies within the face, the triangle on one side of it; the arc is the face's
+    /// edge, so what lies between them is the face's; an arc bending into the face bows toward the triangle: none).
+    /// Told per triangle, never by the loop's turn, which a concave curve sent as its start alone can hide or flip (review
+    /// round 4).</summary>
     internal static List<List<P2>> Slivers(RevitModel model, SurfaceRecord f)
     {
         var slivers = new List<List<P2>>();
+        if (f.Triangles is not { Count: > 0 } triangles)
+            return slivers;
         P2 Plan(Xyz q)
         {
             var t = model.InternalToShared.Apply(q);
             return new P2(t.X, t.Y);
         }
+        var tris = triangles.Select(t => t.Select(Plan).ToArray()).ToList();
         foreach (var loop in f.Loops)
-        {
-            var turn = Math.Sign(PlanGeometry.SignedArea(loop.SelectMany(c => c.Along is { } a ? a.Prepend(c.Start) : new[] { c.Start }).Select(Plan).ToList()));
-            if (turn == 0)
-                continue;
             for (var i = 0; i < loop.Count; i++)
             {
                 if (loop[i].IsLine || loop[i].Along is not { Count: > 0 } along)
                     continue;
-                var sliver = along.Prepend(loop[i].Start).Append(loop[(i + 1) % loop.Count].Start).Select(Plan).ToList();
-                if (Math.Sign(PlanGeometry.SignedArea(sliver)) == turn)
-                    slivers.Add(turn > 0 ? sliver : Enumerable.Reverse(sliver).ToList());
+                var arc = along.Prepend(loop[i].Start).Append(loop[(i + 1) % loop.Count].Start).Select(Plan).ToList();
+                foreach (var t in tris)
+                    for (var k = 0; k < 3; k++)
+                    {
+                        P2 a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3];
+                        if (Along(arc, a) is not { } ta || Along(arc, b) is not { } tb || Math.Abs(ta - tb) < 1e-9)
+                            continue;
+                        if (ta > tb)
+                            (a, b, ta, tb) = (b, a, tb, ta);
+                        var sliver = new List<P2> { a };
+                        for (var j = (int)Math.Floor(ta) + 1; j < tb; j++)
+                            sliver.Add(arc[j]);
+                        sliver.Add(b);
+                        if (sliver.Count < 3)
+                            continue;
+                        var bow = sliver.Skip(1).SkipLast(1).Select(q => P2.Cross(b - a, q - a)).ToList();
+                        var third = P2.Cross(b - a, c - a);
+                        // every point between bows to one side, the triangle's third corner on the other
+                        if (bow.All(x => x > 1e-12) && third < 0 || bow.All(x => x < -1e-12) && third > 0)
+                            slivers.Add(PlanGeometry.SignedArea(sliver) >= 0 ? sliver : Enumerable.Reverse(sliver).ToList());
+                    }
             }
-        }
         return slivers;
+    }
+
+    /// <summary>Where a point lies along a polyline (its segment's index plus how far along it), when it is within 1/8 in
+    /// of it; else null.</summary>
+    private static double? Along(List<P2> line, P2 p)
+    {
+        (double Far, double At) best = (double.PositiveInfinity, 0);
+        for (var j = 0; j + 1 < line.Count; j++)
+        {
+            var (a, b) = (line[j], line[j + 1]);
+            double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            var t = len2 > 0 ? Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1) : 0;
+            var far = Math.Sqrt(Math.Pow(a.X + t * dx - p.X, 2) + Math.Pow(a.Y + t * dy - p.Y, 2));
+            if (far < best.Far)
+                best = (far, j + t);
+        }
+        return best.Far <= 0.125 / 12 ? best.At : null;
     }
 
     /// <summary>A triangle standing upright: its plan area at most 1e-5 of its own (its normal within 1e-5 of level: a
@@ -1036,9 +1073,9 @@ public static class RouteReader
     /// A hull is taken round the face's points and the very corners of its triangles, and what it stands over holds its
     /// triangles and its arcs' slivers, so where the element is convex they meet; an exact outline or an arc's points
     /// stand at most 1/16 in out. Two tolerances remain: floor under a hull narrower than about an inch (a spot 1/8 in
-    /// clear and the half-inch grid's half diagonal) may go unseen, nobody standing there; and where a curve that isn't
-    /// an arc bends into the element, Revit's triangles chord across the floor it bends round, by Revit's triangle
-    /// tolerance (review round 2).</summary>
+    /// clear and the half-inch grid's half diagonal) may go unseen, nobody standing there; and where a curve bends into
+    /// the element (an arc bending in, or any curve not an arc), Revit's triangles chord across the floor it bends
+    /// round, by Revit's triangle tolerance (review rounds 2 and 4).</summary>
     private const double HiddenClear = 0.125 / 12;
 
     /// <summary>A spot within one of <paramref name="hulls"/> at least <see cref="HiddenClear"/> from everything in
