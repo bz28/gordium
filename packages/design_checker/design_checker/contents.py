@@ -12,7 +12,8 @@ A piece's coverage: "rules" (rules check it), "flag" (only flag rules raise it, 
 (labeled rule or flag, with no rules a check uses), "not_for_checking" (brought in: a definition, a reference, nothing
 to check). A section's or chapter's: "not_brought_in" when none of it was extracted (Gordium hasn't read it), else
 the most telling of its pieces' (rules > flag > not_checked_yet > not_for_checking), with `counts` of each, and
-`whole` false where only some of a section was brought in (the rest is not brought in).
+`whole` false where only some of a section was brought in (the rest is not brought in; a section brought in part by
+part to its end is whole: _read_to_its_end).
 """
 
 import re
@@ -36,7 +37,7 @@ def _read(path: Path, how: str):
     stat = path.stat()
     key, mark = (str(path), how), (stat.st_size, stat.st_mtime_ns)
     if key not in _READ or _READ[key][0] != mark:
-        got = read_jsonl(path) if how == "jsonl" else load_pieces(path)[1] if how == "pieces" else load(path)
+        got = read_jsonl(path) if how == "jsonl" else load_pieces(path) if how == "pieces" else load(path)
         _READ[key] = (mark, got)
     return _READ[key][1]
 
@@ -57,12 +58,13 @@ def _folder_books(folder: Path, key: str, documents: dict) -> list[dict]:
         header, rows = _rows(path)
         file = header.get("file")
         sections_file = folder / "2_extracted_text" / (path.name[:-len(".contents.jsonl")] + ".sections.jsonl")
-        pieces = _read(sections_file, "pieces") if sections_file.is_file() else {}
+        sections_header, pieces = _read(sections_file, "pieces") if sections_file.is_file() else ({}, {})
         labels_file = folder / "3_section_labels" / (path.name[:-len(".contents.jsonl")] + ".yaml")
         labels = (_read(labels_file, "yaml") or {}).get("labels") or {} if labels_file.is_file() else {}
         out.append({"key": key, "folder": folder, "file": file,
                     "document": (documents.get(file) or {}).get("title") or file,
-                    "header": header, "rows": rows, "pieces": pieces, "labels": labels,
+                    "header": header, "rows": rows, "pieces": pieces, "sections_header": sections_header,
+                    "labels": labels,
                     "brought_in": ((documents.get(file) or {}).get("brought_in") or {})})
     return out
 
@@ -177,12 +179,47 @@ def _sum(coverages: list[str]) -> str:
 
 
 def _whole(book: dict, section: str) -> bool | None:
-    """Whether the whole section was brought in: always for a document extracted whole (no brought_in.sections),
-    else whether its own number is among the sections (or `alone` ones) brought in."""
+    """Whether the whole section was brought in: always for a document extracted whole (no brought_in.sections);
+    else when its own number is among the sections brought in, or its parts were brought in one by one to its end
+    (_read_to_its_end: Section 1020 of the Building Code, 1020.1 to 1020.7, is all of it)."""
     listed = book["brought_in"].get("sections") if isinstance(book["brought_in"], dict) else None
     if not listed:
         return True
-    return section in {str(s) for s in listed}
+    return section in {str(s) for s in listed} or _read_to_its_end(book, section)
+
+
+HEADING_LINES = 2   # a section's heading as the books print it ("SECTION 1020 CORRIDORS"): one line, or two wrapped
+
+
+def _read_to_its_end(book: dict, section: str) -> bool:
+    """Whether a section was brought in part by part to its end, so nothing of it is left out. The sections file puts
+    every line of every page read in a piece, page furniture or a part left out (its header's `outside`, by name), so
+    the parts of the section on the pages read are all known; it is whole when every one of them is a piece but its
+    heading (a title of at most HEADING_LINES lines: no law is printed in it), its heading is read (where it starts),
+    something after its last part is read (where it ends: the next section's heading), and every page from its heading
+    to there was read (no part of it on a page skipped). Anything else, or a sections file without those lists, is not
+    whole (never more than was read). A table of it printed on a page not read would be missed here as it is for a
+    section brought in by its own number: the extraction names every table on the pages read."""
+    header = book.get("sections_header") or {}
+    outside, counts = header.get("outside"), header.get("line_counts")
+    if not isinstance(outside, list) or not isinstance(counts, dict):
+        return False
+    units = []                                     # (page, first line, last line, id, brought in), in the book's order
+    for pid, piece in book["pieces"].items():
+        units += [(int(page), int(a), int(b), str(pid), True) for page, a, b in piece.get("lines") or []]
+    units += [(int(page), int(a), int(b), str(uid), False) for page, a, b, uid in outside]
+    units.sort()
+    mine = [i for i, u in enumerate(units) if section_of_piece(u[3]) == section]
+    if not mine or units[mine[0]][3] != section:   # its heading is the first of it read: where it starts
+        return False
+    if any(not units[i][4] and units[i][3] != section for i in mine):
+        return False                               # a part of it left out
+    if sum(b - a + 1 for _, a, b, uid, kept in units if uid == section and not kept) > HEADING_LINES:
+        return False                               # more than a heading left out under its number
+    after = mine[-1] + 1
+    if after >= len(units):                        # nothing read after it: it may run on
+        return False
+    return all(str(p) in counts for p in range(units[mine[0]][0], units[after][0] + 1))
 
 
 def listing(books: dict, items: list[dict], rules_for=None) -> list[dict]:

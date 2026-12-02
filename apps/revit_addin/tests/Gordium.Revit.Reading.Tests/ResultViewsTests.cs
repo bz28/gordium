@@ -497,8 +497,10 @@ public sealed class ResultViewsTests
         var m = ResultViews.Build(Parse(result));
         var sections = Walk(m.Code).Where(n => n.Level == CodeLevel.Section && !n.Greyed).ToList();
         var zoning825 = sections.Single(n => n.Number == "325-8");
-        var bc1020 = sections.Single(n => n.Number == "1020");
-        foreach (var n in new[] { zoning825, bc1020 })
+        // 1006: the rest of it isn't brought in (1006.1, 1006.2, 1006.3 to 1006.3.2); 1020 was until its parts were read
+        // one by one to its end (contents.py _read_to_its_end)
+        var bc1006 = sections.Single(n => n.Number == "1006");
+        foreach (var n in new[] { zoning825, bc1006 })
         {
             Assert.All(RowsIn(n), r => Assert.Equal(Verdict.Complies, r.Verdict));
             Assert.Equal(CodeState.NotCheckedYet, n.State);
@@ -510,8 +512,22 @@ public sealed class ResultViewsTests
                            .Where(x => x!["whole"]?.GetValue<bool>() != true
                                        || x!["pieces"]?.AsArray().Any(p => (string?)p!["coverage"] is "not_checked_yet" or "not_brought_in") == true)
                            .Select(x => (string?)x!["number"]).ToHashSet();
-        Assert.Contains("1020", listed);
+        Assert.Contains("1006", listed);
         Assert.All(sections.Where(n => listed.Contains(n.Number)), n => Assert.NotEqual(CodeState.Complies, n.State));
+    }
+
+    /// <summary>"The rest of" a section is shown only where some of it was left out, in plain words (2026-12-02: the pane
+    /// said "The rest of 1020: not brought in by Gordium" for Section 1020, brought in part by part to its end).</summary>
+    [Fact]
+    public void The_rest_of_a_section_is_shown_only_where_some_of_it_was_left_out_in_plain_words()
+    {
+        var nodes = Walk(ResultViews.Build(Apartment()).Code).ToList();
+        Assert.DoesNotContain(nodes, n => n.Title.Contains("brought in", StringComparison.Ordinal));
+        CodeNode Section(string number) => nodes.Single(n => n.Level == CodeLevel.Section && n.Number == number && !n.Greyed);
+        Assert.DoesNotContain(Walk(Section("1020").Children), n => n.Title.StartsWith("The rest of", StringComparison.Ordinal));
+        var rest = Assert.Single(Walk(Section("1006").Children), n => n.Title == "The rest of 1006");
+        Assert.Equal(CodeState.NotCheckedYet, rest.State);
+        Assert.Equal("Not checked yet by Gordium", rest.Line);
     }
 
     /// <summary>Greyed runs are folded where they are, in the document's order, and named as the document names them:

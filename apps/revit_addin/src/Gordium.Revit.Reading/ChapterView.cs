@@ -71,13 +71,18 @@ public sealed record ChapterBox(string Key, string Kind, string? Number, string 
     /// <summary>The chapter's clauses not listed, all their results in check sets turned off.</summary>
     public int Hidden { get; init; }
 
-    /// <summary>What the closed box says besides its counts, so it never reads as the whole chapter checked: parts of it
-    /// Gordium has no rules for, and clauses in check sets turned off; null when neither.</summary>
+    /// <summary>What the closed box says besides its counts, so it never reads as the whole chapter checked: that parts of
+    /// it aren't checked yet, only where its counts would read as all clear (no fail, nothing to review: the code's own
+    /// line names every chapter only partly checked, and the open chapter lists the parts), and clauses in check sets
+    /// turned off; null when neither.</summary>
     public string? Note => string.Join(" · ", new[]
     {
-        Gaps is null ? null : "Some sections not checked yet",
+        Gaps is null || Fails > 0 || Review > 0 ? null : SomeNotChecked,
         Hidden == 0 ? null : Hidden == 1 ? "1 clause in a set turned off" : $"{Hidden} clauses in sets turned off",
     }.OfType<string>()) is { Length: > 0 } s ? s : null;
+
+    /// <summary>The closed box's words for a chapter only partly checked, where its counts would read as all clear.</summary>
+    public const string SomeNotChecked = "Some sections not checked yet";
 
     /// <summary>The box's counts as its glyphs show them, worst first, each glyph its state's (ChapterView.StatusOf,
     /// so the complies glyph only ever counts clauses that comply), zero counts left out; the clauses that only don't
@@ -113,8 +118,9 @@ public sealed record ChapterBox(string Key, string Kind, string? Number, string 
 /// <param name="Document">The code's name as the checker gives it.</param>
 /// <param name="Note">"Governs this building: …" for the code the checker chose, else null.</param>
 /// <param name="Chapters">Its chapters with results, in the code's order.</param>
-/// <param name="NotChecked">"Not checked by Gordium yet: Chapters 1, 2, 6, 11–35; Appendices A–E", or null when every
-/// chapter is checked or holds nothing to check.</param>
+/// <param name="NotChecked">"Not checked by Gordium yet: Chapters 1, 2, 6, 11–35; Appendices A–E; parts of Chapters 3,
+/// 10 (listed in each)", or null when every chapter is checked whole or holds nothing to check: said once for the code,
+/// so each chapter's box needn't (ChapterBox.Note).</param>
 public sealed record CodeBook(string Document, string? Note, IReadOnlyList<ChapterBox> Chapters, string? NotChecked)
 {
     /// <summary>"In check sets turned off: Chapters 3–5, 7–9.": the checked chapters the code menu leaves out, named so
@@ -186,6 +192,7 @@ public static class ChapterView
                 continue;
             var chapters = new List<ChapterBox>();
             var notChecked = new List<(string Kind, string Number)>();
+            var partly = new List<(string Kind, string Number)>();
             var off = new List<(string Kind, string Number)>();
             foreach (var chapter in doc.Chapters)
             {
@@ -201,6 +208,8 @@ public static class ChapterView
                 }
                 // a chapter whose clauses are all in sets turned off is left out (it is checked: never said otherwise)
                 var gaps = Gaps(chapter, inAll.Select(p => p.In!).ToList());
+                if (gaps is not null)
+                    partly.Add((chapter.Kind, chapter.Number));     // named once, in the code's line
                 if (Box(doc.Document, chapter.Kind, chapter.Number, chapter.Title, inAll, shownIds, gaps) is { } box)
                     chapters.Add(box);
                 else
@@ -215,7 +224,7 @@ public static class ChapterView
                     off.Add((g.Key.Length == 0 ? "" : "chapter", g.Key.Length == 0 ? TitleCase(g.First().In!.ChapterTitle ?? OtherRules) : g.Key));
             used.UnionWith(mineAll.Select(p => p.Row.Id));
             var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
-            books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedWords(NotCheckedLead, notChecked)) { Off = NotCheckedWords(OffLead, off) });
+            books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedLine(notChecked, partly)) { Off = NotCheckedWords(OffLead, off) });
         }
         // the rows the contents can't place (no in_code, or a code they don't list): by their code, last, never dropped
         var left = placedAll.Where(p => !used.Contains(p.Row.Id)).ToList();
@@ -320,12 +329,26 @@ public static class ChapterView
 
     /// <summary>"Chapters 1, 2, 6, 11–35; Appendices A–E" after <paramref name="lead"/>, each kind its own list in the
     /// code's order, three or more side by side as a range; null when none.</summary>
-    private static string? NotCheckedWords(string lead, List<(string Kind, string Number)> chapters)
+    private static string? NotCheckedWords(string lead, List<(string Kind, string Number)> chapters) =>
+        chapters.Count == 0 ? null : lead + string.Join("; ", Kinds(chapters)) + ".";
+
+    /// <summary>The code's one line of what Gordium doesn't check yet: the chapters it has no rule in, then the chapters
+    /// it checks only partly ("Not checked by Gordium yet: Chapters 1, 2, 6, 11–35; parts of Chapters 3–5, 10 (listed
+    /// in each)."); null when neither.</summary>
+    internal static string? NotCheckedLine(List<(string Kind, string Number)> none, List<(string Kind, string Number)> partly)
     {
-        if (chapters.Count == 0)
+        if (none.Count == 0 && partly.Count == 0)
             return null;
-        // a part with no number (kind "") is named by its name alone ("Other rules"), never "Chapter Other rules"
-        var parts = chapters.GroupBy(c => c.Kind).Select(g =>
+        var said = Kinds(none).ToList();
+        if (partly.Count > 0)
+            said.Add("parts of " + string.Join(" and ", Kinds(partly)) + " (listed in each)");
+        return NotCheckedLead + string.Join("; ", said) + ".";
+    }
+
+    /// <summary>Each kind's list: "Chapters 1, 2, 6, 11–35", "Appendices A–E"; a part with no number (kind "") by its
+    /// name alone ("Other rules"), never "Chapter Other rules".</summary>
+    private static IEnumerable<string> Kinds(List<(string Kind, string Number)> chapters) =>
+        chapters.GroupBy(c => c.Kind).Select(g =>
         {
             if (g.Key.Length == 0)
                 return string.Join(", ", g.Select(c => c.Number));
@@ -333,8 +356,6 @@ public static class ChapterView
             var plural = g.Count() == 1 ? kind : kind == "appendix" ? "appendices" : kind + "s";
             return $"{char.ToUpperInvariant(plural[0])}{plural[1..]} {Runs(g.Select(c => c.Number).ToList())}";
         });
-        return lead + string.Join("; ", parts) + ".";
-    }
 
     /// <summary>Numbers as the code lists them, a run of three or more that follow one another ("11, 12, 13") as a range
     /// ("11–13"); numbers that aren't whole numbers are listed as they are.</summary>

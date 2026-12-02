@@ -223,7 +223,9 @@ public sealed class ChapterViewTests
         Assert.Equal([(PanelStatus.Fails, 1), (PanelStatus.Review, 2), (PanelStatus.MetAsStated, 1)], ch10.Glyphs);
         Assert.Equal([(PanelStatus.Review, 1)], bc.Chapters[0].Glyphs);
         Assert.Equal("5 clauses: 1 did not comply · 2 needed review · 1 was met (as you stated) · 1 didn't apply", ch10.CountWords(stale: true));
-        Assert.Equal("Some sections not checked yet", ch10.Note);      // the closed box says it (review round 1)
+        // parts of Chapter 10 aren't checked: said once in the code's line (2026-12-02: the box said it on nearly every
+        // chapter), so its box, whose counts already show a fail and reviews, needn't
+        Assert.Null(ch10.Note);
         Assert.Null(bc.Chapters[0].Note);
         // the clause that fails lists its rows worst first; met as stated beside complies: complies, marked as stated
         var doors = ch10.Clauses[2];
@@ -253,7 +255,8 @@ public sealed class ChapterViewTests
     {
         var v = Small().Views!;
         // chapter 1 and the run 4 to 6 (three side by side: a range); 2 holds definitions only, 34 is reserved
-        Assert.Equal("Not checked by Gordium yet: Chapters 1, 4–6.", v.Chapters[0].NotChecked);
+        // and Chapter 10, only partly checked, named once here (2026-12-02), its parts listed when it is opened
+        Assert.Equal("Not checked by Gordium yet: Chapters 1, 4–6; parts of Chapter 10 (listed in each).", v.Chapters[0].NotChecked);
         Assert.Equal("Not checked by Gordium yet: Article II.", v.Chapters[1].NotChecked);
         Assert.Null(v.Chapters[2].NotChecked);
         // in Chapter 10: 1001 and 1002 have no rules; 1006 has a piece not checked yet
@@ -261,6 +264,30 @@ public sealed class ChapterViewTests
         Assert.Null(v.Chapters[0].Chapters[0].Gaps);
         Assert.Equal("11–13, 15, A–C, 2.1", ChapterView.Runs(["11", "12", "13", "15", "A", "B", "C", "2.1"]));
         Assert.Equal("1, 2", ChapterView.Runs(["1", "2"]));
+    }
+
+    /// <summary>"Some sections not checked yet" is said once per code (its line names every chapter only partly
+    /// checked); a chapter's box says it only where its counts would read as all clear: no fail and nothing to review
+    /// (2026-12-02: it repeated on nearly every box).</summary>
+    [Fact]
+    public void A_box_says_some_sections_are_not_checked_only_where_its_counts_read_as_all_clear()
+    {
+        static Clause C(ClauseState state) => new("k" + state, "1010.1", "Doors", state, false, [], [], null, []);
+        static ChapterBox Box(string? gaps, params ClauseState[] states) =>
+            new("chapter:x|10", "chapter", "10", "Means of Egress", states.Select(C).ToList(), gaps);
+        const string gaps = "Not checked by Gordium yet: sections 1001, 1002";
+        Assert.Equal(ChapterBox.SomeNotChecked, Box(gaps, ClauseState.Complies).Note);
+        Assert.Equal(ChapterBox.SomeNotChecked, Box(gaps, ClauseState.Complies, ClauseState.NotApplicable).Note);
+        Assert.Equal(ChapterBox.SomeNotChecked, Box(gaps, ClauseState.NotApplicable).Note);
+        Assert.Null(Box(gaps, ClauseState.Complies, ClauseState.Review).Note);
+        Assert.Null(Box(gaps, ClauseState.Fails).Note);
+        Assert.Null(Box(null, ClauseState.Complies).Note);
+        Assert.Equal("Some sections not checked yet · 1 clause in a set turned off", (Box(gaps, ClauseState.Complies) with { Hidden = 1 }).Note);
+        // the code's line: whole chapters first, then the ones only partly checked, each kind its own list
+        Assert.Equal("Not checked by Gordium yet: parts of Chapters 3–5, 10 and Appendix B (listed in each).",
+                     ChapterView.NotCheckedLine([], [("chapter", "3"), ("chapter", "4"), ("chapter", "5"), ("chapter", "10"), ("appendix", "B")]));
+        Assert.Equal("Not checked by Gordium yet: Chapter 1.", ChapterView.NotCheckedLine([("chapter", "1")], []));
+        Assert.Null(ChapterView.NotCheckedLine([], []));
     }
 
     [Fact]
@@ -295,7 +322,7 @@ public sealed class ChapterViewTests
         Assert.Equal(["c1", "c2", "g1", "z1"], rows);
         var ch10 = zoning.Chapters.Single(b => b.Document == Bc).Chapters.Single();
         Assert.Equal(4, ch10.Hidden);
-        Assert.Equal("Some sections not checked yet · 4 clauses in sets turned off", ch10.Note);
+        Assert.Equal("4 clauses in sets turned off", ch10.Note);
         // a clause whose rows span two sets, one set on: the clause is all its rows, so it needs review (review round 1:
         // it showed complies from the row on alone)
         var occupant = Small(CheckSetChoice.All.Only("occupant_load_and_exits", cat)).Views!;
@@ -340,7 +367,8 @@ public sealed class ChapterViewTests
         // the parts not checked, the chapters not checked and an open clause's detail are keyboard stops, said in words
         // (review round 1)
         Assert.All(entries.Where(e => e is ChapterEndEntry { Gaps: not null } or NotCheckedEntry), e => Assert.True(ResultList.Stops(e)));
-        Assert.Equal("Not checked by Gordium yet: Chapters 1, 4–6.", ResultViewList.Spoken(entries.OfType<NotCheckedEntry>().First()));
+        Assert.Equal("Not checked by Gordium yet: Chapters 1, 4–6; parts of Chapter 10 (listed in each).",
+                     ResultViewList.Spoken(entries.OfType<NotCheckedEntry>().First()));
         // a code's heading is a stop too, said with which code governs (review round 4: two "Chapter 3" boxes of two
         // codes couldn't be told apart by ear)
         var book = entries.OfType<CodeBookEntry>().First();
