@@ -405,3 +405,30 @@ def test_a_waits_on_that_isnt_a_list_is_read_as_none():
            "reason": None, "values": {}, "none": False, "unknown": [], "waits_on": "sprinklered_9_7"}
     assert each_part.line(row, {"id": "r", "for_each": "corridor", "check": "sprinklered_9_7"}, {}, {}) == \
         "Corridor 1: sprinklered 9 7 not measured (or not usable)"
+
+
+RISERS = {"kind": "rule", "id": "general.bc_1011_5_2_riser_height", "for_each": "stair", "review_when": [],
+          "check": 'stair_riser_height - stair_riser_variation >= 4 and (stair_riser_height <= 7 or '
+                   '(occupancy_group == "R-3" and stair_riser_height <= 7.75))'}
+GROUPS = {"use": set(), "occupancy_group": {"R-2", "R-3", "B"}}
+
+
+@pytest.mark.parametrize("group, riser, said", [
+    ("R-2", 7.5, "riser height 7.5 in, needs ≤ 7 in"),        # Group R-3's 7 3/4 in isn't open to it
+    ("R-3", 8.0, "riser height 8 in, needs ≤ 7.75 in"),       # the most lenient limit open to it
+    ("R-3", 7.5, None),                                       # passes: nothing to say
+    ("R-2", 3.0, None),                                       # fails the minimum, a sum: never a made-up limit
+])
+def test_a_fail_whose_limit_is_a_choice_says_the_limit_that_holds(group, riser, said):
+    """2026-12-02: a riser fail said only its rule's title ("Stair risers 4 to 7 in (7 3/4 in in Group R-3)") while a
+    door fail said its width and the limit. A check whose limit is an `or` of limits says the measure and the limit
+    open to this part, never one a condition of it rules out."""
+    values = {"stair_riser_height": riser, "stair_riser_variation": 0.0, "occupancy_group": group}
+    assert each_part._choice_failing(RISERS, values, GROUPS) == said
+    assert each_part._first_failing(RISERS, values, GROUPS) is None      # the concern's words are unchanged
+
+
+def test_a_choice_of_limits_on_two_measures_is_never_said_as_one():
+    rule = {**RISERS, "check": "stair_riser_height <= 7 or stair_tread_depth >= 11"}
+    values = {"stair_riser_height": 7.5, "stair_tread_depth": 10.0}
+    assert each_part._choice_failing(rule, values, GROUPS) is None
