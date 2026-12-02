@@ -449,3 +449,29 @@ def test_a_choice_only_undecided_is_never_said_as_the_cause():
     assert each_part._choice_failing(door, values, {"use": set()}) is None
     unknown = {"stair_riser_height": 7.5, "stair_riser_variation": 4.0}
     assert each_part._choice_failing(RISERS, unknown, GROUPS) is None
+
+
+@pytest.mark.parametrize("check, values", [
+    # RCNYS R318.7.6: an outdoor stair, a door at its top not swinging over it, no top landing: the cure is a landing,
+    # never "riser count 4, needs ≤ 2"
+    ("stair_top_landing or (stair_top_door and not stair_top_door_swings_over and not stair_exterior) or (stair_exterior "
+     "and stair_top_door_exterior and stair_riser_count <= 2 and not stair_top_door_swings_over)",
+     {"stair_top_landing": False, "stair_top_door": True, "stair_top_door_swings_over": False, "stair_exterior": True,
+      "stair_top_door_exterior": True, "stair_riser_count": 4}),
+    # BCNYS 1015.8: an F2006 device on a window 120 in above grade: an F2090 device or a 4 in sphere limit are open to
+    # it, so never "needs ≥ 900 in"
+    ("(not window_admits_4_in_sphere and ((not window_marked_escape and not window_room_sleeping and not window_room_basement) "
+     "or window_sill_above_grade_least >= 900)) or window_fall_prevention_device_f2090 or (window_sill_above_grade_least >= "
+     "900 and window_fall_prevention_device_f2006)",
+     {"window_admits_4_in_sphere": True, "window_marked_escape": False, "window_room_sleeping": True,
+      "window_room_basement": False, "window_sill_above_grade_least": 120.0, "window_fall_prevention_device_f2090": False,
+      "window_fall_prevention_device_f2006": True}),
+])
+def test_a_choice_a_design_yes_no_keeps_open_names_no_one_limit(check, values):
+    """Review round 2: an alternative failing only on a yes/no the design can change (a top landing, a fall-prevention
+    device) is a way to comply, so no one limit holds and the line keeps the rule's title; only a fact about the
+    building (the occupancy group) closes an alternative."""
+    rule = {"kind": "rule", "id": "x", "for_each": "stair" if "stair" in check else "window", "review_when": [], "check": check}
+    assert each_part._choice_failing(rule, values, {"use": set()}) is None
+    assert each_part._choice_failing(RISERS, {"stair_riser_height": 7.5, "stair_riser_variation": 0.0,
+                                              "occupancy_group": "R-2"}, GROUPS) == "riser height 7.5 in, needs ≤ 7 in"

@@ -737,6 +737,10 @@ def _first_failing(rule: dict, values: dict, allowed: dict, if_it_applies: bool 
     return None
 
 
+# The facts about the building an `or`'s alternative can be closed by (never a design choice of the part).
+CLOSING_FACTS = {"occupancy_group"}
+
+
 def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
     """A failing check whose limit is a choice ("riser height ≤ 7 in, or ≤ 7 3/4 in in Group R-3"), in plain words:
     "riser height 7.5 in, needs ≤ 7 in", the limit that holds for this part. Of the `or`'s alternatives, those whose
@@ -759,9 +763,16 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
             if any(o not in ("pass", "fail") for _, o in parts_of):
                 return None                           # undecided somewhere: which limit holds isn't known
             failing = [c for c, o in parts_of if o == "fail"]
-            if len(failing) != 1 or not (isinstance(failing[0], ast.Compare) and len(failing[0].ops) == 1
-                                         and type(failing[0].ops[0]) in SIGNS):
-                continue                              # not open to this part (a condition of it fails), or not a limit
+            if len(failing) != 1:
+                continue                              # more than its limit fails it: not the part's one way out
+            if not (isinstance(failing[0], ast.Compare) and len(failing[0].ops) == 1 and type(failing[0].ops[0]) in SIGNS):
+                # closed to the part only by a fact about the building (Group R-3's 7 3/4 in where the group is R-2);
+                # a yes/no the design can change (a top landing, a door swinging with egress, a fall-prevention
+                # device) is a way to comply, so no one limit holds: the title, never an exception's threshold
+                # (review round 2: "riser count 4, needs ≤ 2" where the cure is a landing)
+                if formula_names(ast.unparse(failing[0])) <= CLOSING_FACTS and isinstance(failing[0], ast.Compare):
+                    continue
+                return None
             c = failing[0]
             left, op, right = c.left, type(c.ops[0]), c.comparators[0]
             if not isinstance(left, ast.Name) and isinstance(right, ast.Name):
