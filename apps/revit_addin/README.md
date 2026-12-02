@@ -206,7 +206,7 @@ not in the list, or a window's word on a door, is not stated, never a near guess
   Location: a schedule's, nowhere on the plan: `UnplacedRooms`) is left out, since an area meant for it with walls
   round it is sent as an enclosed area with no Room. Until 2026-12-02 either stopped every room being read (the live
   eval: Europa's 19 such Rooms left every space rule unread). An unplaced Room marked or named a sleeping room is still
-  sent, with no floor and no level.
+  sent, with no floor and `on_plan: false` (with its level where Revit gives one).
   **A mark never set is not stated** (null), never No: Revit's `Parameter.HasValue` false reads as null whatever
   `AsInteger()` says; a blank length is null, never 0. A door's operation must be a door's word ("Casement" on a
   door is not stated, for the opening as for the door): one rule (`Operations.ForOpening(word, isDoor)`) for the
@@ -249,7 +249,7 @@ nothing. What it sends, and what it leaves out:
   links of its own; the enclosed areas read (Revit's own plan circuits, `PlanTopology.Circuits` and
   `PlanCircuit.IsRoomLocated`, for the last phase). Each is listed first in the marking list. An enclosed area without
   a Room is sent as an unknown space; a Room not enclosed or redundant is sent with no floor; an unplaced one is left
-  out unless marked or named a sleeping room (then sent with no floor and no level). The way to clear an enclosed area that isn't a room (a chase, a closet) is to
+  out unless marked or named a sleeping room (then sent with no floor, `on_plan: false`). The way to clear an enclosed area that isn't a room (a chase, a closet) is to
   place a Room in it, marked Sleeping room No. With no Room at all, `rooms` is left out, never `[]`.
 - Each room's **`floor`**: its boundary at the finished faces (`SpatialElementBoundaryLocation.Finish`), sent only as
   one loop of straight segments, with nothing standing inside it that doesn't bound it (a wall set not to bound rooms,

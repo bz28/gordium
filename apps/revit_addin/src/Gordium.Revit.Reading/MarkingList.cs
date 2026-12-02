@@ -62,7 +62,8 @@ public static class MarkReading
         InDesign(model).Where(e => KindOf(e) == MarkedKind.Room && e.Placement is RoomPlacement.Unplaced).ToList();
 
     /// <summary>The <see cref="UnplacedRooms"/> that are or may be sleeping rooms: marked Gordium: Sleeping room Yes, or
-    /// not marked and named so ("Bedroom 3", "Sleeping loft"). Each is still sent, with no floor and no level, so every
+    /// not marked and named so ("Bedroom 3", "Sleeping loft"). Each is still sent, with no floor (with its level where Revit
+    /// gives one), so every
     /// sleeping-room rule needs review (an open loft or a bedroom with a gap in its walls has no enclosed area to stand
     /// for it: review round 1 of the unplaced Rooms PR).</summary>
     public static IReadOnlyList<MarkedElement> UnplacedMaybeSleeping(RevitModel model) =>
@@ -370,7 +371,7 @@ public static class MarkingList
         (string.Join(" ", new[] { e.Name, e.Number }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } label
             ? $"Room \"{label}\"" : "A room with no name or number") + ": " + (e.Placement switch
     {
-        RoomPlacement.Unplaced => "not placed, but marked or named a sleeping room, so every sleeping-room rule needs review: " +
+        RoomPlacement.Unplaced => "not placed, but marked or named a sleeping room, so its sleeping-room rules need review: " +
                                   "place it in its area, mark it Sleeping room No if no one sleeps there, or delete it",
         RoomPlacement.NotEnclosed => "not enclosed: close its walls or room separation lines, or delete it",
         RoomPlacement.Redundant => "redundant (another room is in the same area): delete one",
@@ -617,12 +618,13 @@ public static class MarkingList
         if (placement > 0)
             lines.Add((placement == 1 ? "1 Room is" : $"{placement} Rooms are") + " on the plan but not read there (listed " +
                       "above, each with its fix): " + (placement == 1 ? "it is" : "each is") + " read with no floor, so " +
-                      "every rule about " + (placement == 1 ? "it and its story's" : "them and their stories'") + " escape routes need review " +
-                      "until fixed" + (others == 0 && roomsSent ? "; the other rooms are read." : "."));
+                      (placement == 1 ? "its own rules and its story's" : "their own rules and their stories'") + " escape routes need " +
+                      "review until " + (placement == 1 ? "it is" : "each is") + " fixed" +
+                      (others == 0 && roomsSent ? "; the other rooms are read." : "."));
         if (unplaced > 0)
             lines.Add((unplaced == 1 ? "1 Room is" : $"{unplaced} Rooms are") + " not placed (in a schedule only, nowhere on " +
-                      "the plan): not read, but one marked or named a sleeping room is still sent, so every sleeping-room " +
-                      "rule needs review; place a Room in its area if it is a room of this design.");
+                      "the plan): not read; one marked or named a sleeping room is checked as a possible bedroom (its rules " +
+                      "need review); place a Room in its area if it is a room of this design.");
         if (others > 0)
             lines.Add((others == 1 ? "1 thing" : $"{others} things") + " listed above (a closed workset, a link, enclosed " +
                       "areas that couldn't be read) could hide a room, " +

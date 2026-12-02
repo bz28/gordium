@@ -196,13 +196,15 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();
         var routes = !SetupWords.IsDwelling(use) && use is not null || SetupChecklist.AnyRouteMark(model);
         var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use);
-        var fixFirst = MarkReading.RoomBlockers(model).Select(e =>
+        var fixFirst = MarkReading.RoomBlockers(model).Concat(MarkReading.UnplacedMaybeSleeping(model)).Select(e =>
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
+                RoomPlacement.Unplaced => "isn't placed, but is marked or named a sleeping room. Place it in its area, mark it Sleeping room No, or delete it.",
                 RoomPlacement.NotEnclosed => "isn't enclosed. Close its walls, or delete it.",
                 RoomPlacement.Redundant => "is in the same area as another room. Delete one.",
                 _ => "can't be read where it is placed.",
-            }) + " Until then, every rule about it and its story's escape routes need review.").ToList();
+            }) + (e.Placement is RoomPlacement.Unplaced ? " Until then, its sleeping-room rules need review."
+                  : " Until then, its own rules and its story's escape routes need review.")).ToList();
         var needed = SetupGate.Needed(model, fields, lines);
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {

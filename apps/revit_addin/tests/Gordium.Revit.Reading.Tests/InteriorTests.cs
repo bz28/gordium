@@ -139,7 +139,7 @@ public sealed class InteriorTests
     public void A_closed_workset_or_an_unloaded_link_leaves_rooms_out_and_an_unplaced_room_never_does()
     {
         // an unplaced Room (nowhere on the plan) no longer stops every room (the live eval, Europa's 19); one marked or
-        // named a sleeping room is still sent, with no floor and no level (review round 1 of the unplaced Rooms PR)
+        // named a sleeping room is still sent, with no floor and on_plan false (review round 1 of the unplaced Rooms PR)
         var house = FakeHouse.Draw("1_ranch_compliant");
         var i = house.MarkedIndex("living");
         var id = house.Marked[i].UniqueId;

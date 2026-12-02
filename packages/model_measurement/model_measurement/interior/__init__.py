@@ -303,8 +303,8 @@ def _off_plan(room: dict) -> dict:
     PR: sent with no floor and no opening, it failed R319.1 on "no escape opening"). One marked not a sleeping room
     is none."""
     from rule_format.parts import measure_kinds
-    why = Stop("room_off_plan", name=name_of(room)).reason
-    return {"id": room["id"], "name": name_of(room), "measures": {},
+    why = Stop("room_off_plan_sleeping" if room.get("sleeping") is True else "room_off_plan", name=name_of(room)).reason
+    return {"id": room.get("id"), "name": name_of(room), "measures": {},
             "not_measured": {m: why for m in measure_kinds("sleeping_room")}, "more": {}, "maybe": why}
 
 

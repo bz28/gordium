@@ -485,15 +485,20 @@ public sealed class MarksTests
             "Room \"Den\": not enclosed: close its walls or room separation lines, or delete it",
             "Room \"Hall\": its placement couldn't be read",
             "Room \"Study\": redundant (another room is in the same area): delete one",
-            "Room \"Bedroom 3\": not placed, but marked or named a sleeping room, so every sleeping-room rule needs review: " +
+            "Room \"Bedroom 3\": not placed, but marked or named a sleeping room, so its sleeping-room rules need review: " +
             "place it in its area, mark it Sleeping room No if no one sleeps there, or delete it",
         ], list.RoomBlockers);
         Assert.StartsWith("3 Rooms are on the plan but not read there (listed above, each with its fix): each is read with no " +
-                          "floor, so every rule about them and their stories' escape routes need review until fixed", list.Summary[0]);
-        Assert.Contains(list.Summary, l => l.StartsWith("1 Room is not placed (in a schedule only, nowhere on the plan): not read, " +
-                                                        "but one marked or named a sleeping room is still sent", StringComparison.Ordinal));
+                          "floor, so their own rules and their stories' escape routes need review until each is fixed", list.Summary[0]);
+        Assert.Contains(list.Summary, l => l.StartsWith("1 Room is not placed (in a schedule only, nowhere on the plan): not read; " +
+                                                        "one marked or named a sleeping room is checked as a possible bedroom", StringComparison.Ordinal));
         // "Bedroom 3" is unplaced and named a sleeping room (its mark not set): still sent, with no floor
         Assert.Contains("unplaced", MarkReading.Rooms(model)!.Select(r => r.Id));
+        // the Setup form lists it to fix too, as the marking list does (review round 3), each with its own effect
+        var fix = SetupScreen.Build(model, [], null, null).FixFirst;
+        Assert.Contains(fix, l => l.Contains("Bedroom 3", StringComparison.Ordinal) && l.EndsWith("Until then, its sleeping-room rules need review.", StringComparison.Ordinal));
+        Assert.Contains(fix, l => l.Contains("Den", StringComparison.Ordinal) && l.EndsWith("its own rules and its story's escape routes need review.", StringComparison.Ordinal));
+        Assert.Equal(4, fix.Count);
         Assert.Equal(MarkingListResult.NotAllMarked, list.Headline);
     }
 

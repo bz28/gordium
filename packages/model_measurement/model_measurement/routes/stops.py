@@ -181,6 +181,8 @@ STOPS = {
     "unread_model": "no room is read from this model ({reason}), so its spaces and corridors aren't known",
     "unread_story": "no indoor room is drawn on {name}, so its spaces and corridors aren't known (draw its rooms, or mark its level Gordium: No rooms on this level)",
     "unread_room": "the room {name} isn't on any story read ({reason}), so it isn't checked",
+    "unread_off_plan": "the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), "
+                       "so it isn't checked",
     # the rooms a space's routes pass through (intervening.py: 1016.2)
     "passed_unread": "the room {name} isn't read, so the rooms its egress passes through aren't known",
     "passed_no_exit_access": "no route from {name} reaches an exit without crossing a room a route may not cross, so the "

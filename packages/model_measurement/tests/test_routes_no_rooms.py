@@ -17,7 +17,7 @@ from rule_format.rulebook import REPO, load
 sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
 from routes_layouts import room_on_corridor  # noqa: E402
 
-NO_ROOMS_KEYS = {"story_no_rooms", "unread_model", "unread_story", "unread_room", "area_no_rooms", "room_not_on_plan"}
+NO_ROOMS_KEYS = {"story_no_rooms", "unread_model", "unread_story", "unread_room", "area_no_rooms", "room_not_on_plan", "unread_off_plan"}
 CHAPTERS = REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/general"
 PHASE = ("No room is in the phase Gordium checks, \"New Construction\" (the last): the model's 12 Rooms are in "
          "\"Existing\"")
@@ -351,8 +351,7 @@ def test_a_room_the_host_says_is_off_the_plan_is_checked_by_a_person_never_faile
     assert Stop("room_not_on_plan", name="Den 9").reason in story["not_measured"]["egress_travel_distance"]
     assert not [w for w in got["problems"] if "Bedroom 9" in w]               # no story-wide stop for one on no story
     words = {p["id"]: p[part_rules.UNREAD] for p in _unread(got, "space")}
-    assert words["y"] == Stop("unread_room", name="Bedroom 9",
-                              reason=Stop("room_not_on_plan", name="Bedroom 9").reason).reason
+    assert words["y"] == Stop("unread_off_plan", name="Bedroom 9").reason       # its own words, once (round 3)
     h = base()
     h["rooms"].append({"id": "y", "name": "Bedroom 9", "on_plan": False})         # its sleeping mark not set
     parts = measure_interior(h)["parts"]
@@ -365,3 +364,45 @@ def test_a_room_the_host_says_is_off_the_plan_is_checked_by_a_person_never_faile
     assert rows and {r["outcome"] for r in rows} == {"needs_review"}
     h["rooms"][-1]["sleeping"] = False                                        # marked not a bedroom: none
     assert not [p for p in measure_interior(h)["parts"]["sleeping_room"] if p["id"] == "y"]
+
+
+def test_rooms_off_the_plan_review_round_3():
+    """Review round 3 of the unplaced Rooms PR: a room off the plan with no id never crashes; one marked a sleeping
+    room is said to be one; the "no basements, attics or lofts" claims aren't taken beside one (any host, not Revit's
+    alone); an opening in one whose sleeping mark isn't set never crashes; a room on no story that may be in the work
+    area leaves no story "no work area"; and the work area's share isn't measured beside one."""
+    from test_interior_measures import base
+    from model_measurement.interior import measure as measure_interior
+    from model_measurement.interior.stops import Stop as InteriorStop
+    from model_measurement.routes import work_area as routes_work_area
+    from design_checker.existing_work import work_area_share
+    h = base()
+    h["rooms"].append({"name": "No id", "on_plan": False})
+    measure_interior(h)                                                         # never a crash
+    h = base()
+    h["rooms"].append({"id": "y", "name": "Bedroom 9", "on_plan": False, "sleeping": True})
+    off = next(p for p in measure_interior(h)["parts"]["sleeping_room"] if p["id"] == "y")
+    assert off["maybe"] == InteriorStop("room_off_plan_sleeping", name="Bedroom 9").reason
+    h["has_none"] = [{"kind": k, "source": "A-1"} for k in ("basement", "habitable_attic", "sleeping_loft")]
+    got = measure_interior(h)
+    assert not got["has_none"]
+    assert sum(1 for w in got["problems"] if w.startswith("the model says the house has no ")
+               and "room(s) not on the plan" in w) == 3
+    h = base()
+    h["rooms"].append({"id": "y", "name": "Bedroom 9", "on_plan": False})
+    h["openings"][0]["room"] = "y" if "room" in h["openings"][0] else h["openings"][0].get("room")
+    for o in h["openings"]:
+        o["room"] = "y"
+    measure_interior(h)                                                         # an opening in it: never a crash
+    d = room_on_corridor()
+    for r in d["rooms"]:
+        r["in_work_area"] = False
+    d["rooms"].append({"id": "y", "name": "Bedroom 9", "on_plan": False, "in_work_area": True})
+    parts = {"story": [{"id": "L1", "name": "Level 1", "measures": {}, "not_measured": {}, "more": {}}],
+             "space": [], "corridor": [], "means_of_egress_door": []}
+    routes_work_area.annotate(parts, d)
+    story = parts["story"][0]
+    assert "story_has_work_area" not in story["measures"]
+    assert story["not_measured"]["story_has_work_area"].startswith("Bedroom 9, on no story read, may be in the work area")
+    d["rooms"][0]["in_work_area"] = True
+    assert work_area_share(d) is None                                          # a room off the plan has no area read

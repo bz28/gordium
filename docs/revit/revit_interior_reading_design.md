@@ -102,7 +102,7 @@ exactly:
   (or whose placement isn't given) is sent with no floor (its own rules, and its story's escape routes, need review;
   a door or window beside it on its level is never read as opening to the outside); an unplaced Room (no Location, a
   schedule's) is left out, nowhere on the plan, unless it is marked or named a sleeping room, when it is sent with no
-  floor and no level (every sleeping-room rule needs review: an open loft has no enclosed area to stand for it); every
+  floor and `on_plan: false`, with its level where Revit gives one (its sleeping-room rules need review: an open loft has no enclosed area to stand for it); every
   Room still holds back a "no basements, attics or lofts" tick. Closed worksets, unloaded links and enclosed areas that
   can't be read still leave `rooms` out. Each Room sent so carries `on_plan: false`: the checker reads it as a sleeping
   room that may not be one (every row about it needs review, never a pass or a fail), and its story's routes as not

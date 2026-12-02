@@ -1067,7 +1067,8 @@ def work_area_share(interior) -> dict | None:
     rooms = [r for r in interior.get("rooms") or [] if isinstance(r, dict)]
     if not any(r.get(WORK_AREA) is True for r in rooms):
         return None
-
+    if any(r.get("on_plan") is False for r in rooms):
+        return None                        # a room off the plan has no area read: no share is known (review round 3)
     def area(r):
         return max(0.0, _area(r.get("floor") or []) - sum(_area(h) for h in r.get("holes") or []
                                                            if isinstance(h, list)))
