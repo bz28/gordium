@@ -12,6 +12,10 @@ add-in in Revit 2027 and checked, the result graded against the architect's own 
         test_data/permit_models/<slug>/revit_request_<pass>.json (what the add-in sent the checker: only Gordium's read
         of the model), revit_read_<pass>.yaml (the read's time and what it left out) and gordium_result_<pass>.yaml (the
         answer's digest, which the replay test pins)
+    python permit_model_eval.py inside <slug> <results.jsonl> [--offset N]
+        from the first read_interior line for <slug>'s model from byte N on (a read_inside_request.json of the upgraded
+        copy), writes test_data/permit_models/<slug>/revit_read_inside.yaml: why the rooms, stairs and guards weren't
+        read, and what Revit's layer saw of the stairs and enclosed areas
     python permit_model_eval.py render
         writes each model's grade table into test_data/permit_models/EVAL.md (from grades.yaml and statements.yaml)
 
@@ -69,25 +73,47 @@ def check_request(slug: str, trial: Path, which: str) -> dict:
 
 
 def entries(log: Path, offset: int = 0):
-    """Each line of the trial log from byte `offset` on, as read (a line cut by the offset skipped)."""
+    """Each line of the trial log from byte `offset` on: an offset at a line's start (the log's size before a request,
+    as the runbook takes it) keeps that line; one inside a line skips the rest of it (review round 1: the first line
+    was skipped either way, so a pass could be read from the next pass's line)."""
     with log.open("rb") as f:
-        f.seek(offset)
         if offset:
-            f.readline()
+            f.seek(offset - 1)
+            if f.read(1) != b"\n":
+                f.readline()
         for raw in f:
             if raw.strip():
                 yield json.loads(raw.decode("utf-8"))
 
 
-def last_check(log: Path, slug: str, offset: int = 0) -> dict:
-    found = None
+def _of(entry: dict, slug: str) -> bool:
+    return str(entry.get("file") or "").replace("\\", "/").endswith(f"/{slug}_2027.rvt")
+
+
+def first_line(log: Path, slug: str, what: str, offset: int = 0) -> dict:
+    """The first `what` line (check_project, read_interior) for <slug>'s upgraded copy from the offset on: each pass
+    is extracted from its own offset."""
     for e in entries(log, offset):
-        if e.get("what") == "check_project" and str(e.get("file") or "").replace("\\", "/").endswith(f"/{slug}_2027.rvt"):
-            found = e
-            break                       # the first from the offset: each pass is extracted from its own offset
-    if found is None:
-        raise SystemExit(f"{log}: no check_project line for {slug}_2027.rvt")
-    return found
+        if e.get("what") == what and _of(e, slug):
+            return e
+    raise SystemExit(f"{log}: no {what} line for {slug}_2027.rvt from byte {offset}")
+
+
+def last_check(log: Path, slug: str, offset: int = 0) -> dict:
+    return first_line(log, slug, "check_project", offset)
+
+
+def inside_record(entry: dict) -> dict:
+    """What Read inside logs of why rooms, stairs and guards weren't read, and what Revit's layer saw of the stairs
+    and the enclosed areas (the evidence EVAL.md's reader findings cite; RecordHouses.cs's read_interior line)."""
+    layer = entry.get("revit_layer") or []
+    return {"document": entry.get("document"), "read_s": entry.get("read_s"),
+            **{k: entry.get(k) or [] for k in ("rooms_not_read", "stairs_not_read", "guards_not_read", "doors_not_read",
+                                                 "openings_not_read", "level_conflicts")},
+            "unknown_spaces": len(entry.get("unknown_spaces") or []), "routes": entry.get("routes") or [],
+            "stair_candidates": entry.get("stair_candidates") or [],
+            "revit_layer_stairs": [line for line in layer if line.startswith(("stair ", "stairs:", "railings:"))],
+            "revit_layer_enclosed_areas": [line[:600] for line in layer if line.startswith("enclosed areas on ")]}
 
 
 def recorded_request(entry: dict) -> dict:
@@ -178,7 +204,15 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("which", choices=PASSES)
     x.add_argument("--offset", type=int, default=0)
     sub.add_parser("render")
+    i = sub.add_parser("inside")
+    i.add_argument("slug", choices=sorted(MODELS))
+    i.add_argument("log", type=Path)
+    i.add_argument("--offset", type=int, default=0)
     a = p.parse_args(argv)
+    if a.cmd == "inside":
+        _dump(FOLDER / a.slug / "revit_read_inside.yaml", inside_record(first_line(a.log, a.slug, "read_interior", a.offset)))
+        print(f"wrote {FOLDER / a.slug / 'revit_read_inside.yaml'}")
+        return 0
     if a.cmd == "render":
         path = FOLDER / "EVAL.md"
         path.write_text(rendered(path.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")

@@ -1,7 +1,9 @@
 # Each of the architect's statements (statements.yaml) against Gordium's answer after Setup
 # (gordium_result_after_setup.yaml, the pane's rows in revit_request_after_setup.json replayed). See ../EVAL.md.
-# agree: yes / no / input (a statement the Setup facts were taken from: what Gordium was told, not a test of it).
+# agree: yes / no / input (a statement given to Gordium whole as Setup facts: what it was told, not a test of it).
+# A statement that supplied a Setup fact and says more is graded on the rest, and its evidence names the fact it gave.
 # label: match, real_finding (Gordium right, the design differs), code_changed (2010 to 2025), gordium_bug, cant_tell.
+# A row any of whose cited rules came back "not applicable" only for want of rooms (EVAL.md bug 1) is gordium_bug.
 # The answer keys are never adjusted: a hand note here is the eval's, never Gordium's answer.
 model: 385 Rhode Island - permit 12.19.14.rvt
 grades:
@@ -36,12 +38,13 @@ grades:
     but for work on an existing building the existing building may keep what it has (101.4.2) or the Existing Building
     Code may set its own": needs review. 903.2.4 (Group F-1): "not applicable: no spaces", left out of the pane.
   agree: "no"
-  label: cant_tell
+  label: gordium_bug
   why: >-
-    Gordium rightly raises that the Building Code asks a sprinkler system throughout a building with a Group R fire area
+    This statement supplied the Setup fact sprinkler system None. Gordium rightly raises that the Building Code asks a sprinkler system throughout a building with a Group R fire area
     (903.2.8). The architect answers it with the Existing Building Code (2010 EBCNYS 704.2.2), which Gordium names but
     doesn't check. Whether that relief holds under the 2025 Existing Building Code is a person's check. The F-1 row is
-    bug 1's unearned not-applicable (6 Rooms unplaced, not enclosed or redundant, so none is read).
+    bug 1's unearned not-applicable (6 Rooms unplaced, not enclosed or redundant, so none is read), which makes the
+    row a Gordium bug.
 - id: fire_alarm_first_floor
   gordium: '"Group F''s manual fire alarm system (BCNYS 907.2.4)": a person''s check'
   agree: "no"
@@ -61,7 +64,7 @@ grades:
   agree: "no"
   label: cant_tell
   why: >-
-    No room read. The Setup fact "Shared exits or corridors: No" came from this statement's "one tenant, no shared
+    No room read. This statement supplied the Setup fact shared exits or corridors No, from "one tenant, no shared
     exits".
 - id: heights_areas
   gordium: '"Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet"'
@@ -86,7 +89,7 @@ grades:
   agree: "no"
   label: cant_tell
   why: >-
-    Once read, its 8.5 in treads (11 in least) and 7.15 in risers (7 in, or 7 3/4 in in Group R-3) would be held to the
+    Once read, its 8.5 in treads (11 in least, 10 in in Group R-3) and 7.15 in risers (7 in, 7 3/4 in in Group R-3) would be held to the
     Building Code. The architect keeps it as existing under the Existing Building Code, which Gordium doesn't check. The
     drawn risers (10 ft 8 5/8 in / 18 = 7.15 in) aren't the label's 7.25 in: the label and the drawing differ by 0.1 in,
     a note for the architect, not a code finding.

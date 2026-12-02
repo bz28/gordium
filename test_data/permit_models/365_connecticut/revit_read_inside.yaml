@@ -1,0 +1,118 @@
+document: 365_connecticut_2027
+read_s: 5.3448353
+rooms_not_read:
+- 19 Rooms are unplaced, not enclosed or redundant
+stairs_not_read:
+- 'Gordium: These are all the stairs is not set on Project Information: until it says Yes, a stair not drawn as one would
+  go unchecked'
+- '3 Stairs elements are each another element (Element) (2 types: 7" max riser 11" tread x2, existing stair x1; each listed
+  by id in the log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair is read'
+- '30 GenericModel elements are each a loadable family (3 types: Global Industrial-Shelving x26, 36" x 84" x2, umbrella x2;
+  each listed by id in the log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair is
+  read'
+guards_not_read:
+- 'Gordium: These are all the guards and handrails is not set on Project Information: until it says Yes, a guard not drawn
+  as a railing would go unchecked'
+- '3 Stairs elements are each another element (Element) (2 types: 7" max riser 11" tread x2, existing stair x1; each listed
+  by id in the log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair is read'
+- '30 GenericModel elements are each a loadable family (3 types: Global Industrial-Shelving x26, 36" x 84" x2, umbrella x2;
+  each listed by id in the log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair is
+  read'
+doors_not_read: []
+openings_not_read: []
+level_conflicts: []
+unknown_spaces: 0
+routes:
+- 'levels: 2 (1st floor, Kitchen Crawl Space)'
+- 'rooms: 0; with a level 0, a floor 0, holes 0 (0 in all), obstructions 0 (0 footprints); use 0, can be locked 0, pass through
+  0, marked not occupied 0'
+- 'doors: 23; with a level 23, a place in its wall 0 (its wall read 21), sides 0 (0 to outside), exits 0 (0 exits by id)'
+- 'passages: not sent'
+- 'unknown spaces: 0'
+- 'story outlines: not sent (the notes say why)'
+stair_candidates:
+- '527f03b7-61e5-4607-aa27-d20d37e7e932-000839fd Stairs "existing stair": another element (Element)'
+- '3b9cdb19-bcaa-4133-992a-3403f5c99f89-000d90ba Stairs "7" max riser 11" tread": another element (Element)'
+- '916164dd-8e18-4a9c-802c-a2cde70b785b-00105c72 Stairs "7" max riser 11" tread": another element (Element)'
+- '992f19f3-3bff-4eca-9425-0621e4891cb6-00035075 GenericModel "Cast_Iron_Radiator_8182": a loadable family'
+- '992f19f3-3bff-4eca-9425-0621e4891cb6-00035108 GenericModel "Cast_Iron_Radiator_8182": a loadable family'
+- '5798f2c7-dea5-4b5a-8f49-779ef0c0ee2b-0009f26d GenericModel "umbrella": a loadable family'
+- '5798f2c7-dea5-4b5a-8f49-779ef0c0ee2b-0009f2a2 GenericModel "umbrella": a loadable family'
+- 'eb278290-4b83-41ef-bc10-dffe36b0dfdc-000b69c6 GenericModel "Global Industrial-Shelving": a loadable family'
+- 'eb278290-4b83-41ef-bc10-dffe36b0dfdc-000b69c7 GenericModel "Global Industrial-Shelving": a loadable family'
+- '593e87aa-353c-4b28-a56c-457ebc9bab89-000b77da GenericModel "Global Industrial-Shelving": a loadable family'
+- '593e87aa-353c-4b28-a56c-457ebc9bab89-000b77db GenericModel "Global Industrial-Shelving": a loadable family'
+- '593e87aa-353c-4b28-a56c-457ebc9bab89-000b785e GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7baf GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bb0 GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bb1 GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bb2 GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bb3 GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bd5 GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bd6 GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bd7 GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bd8 GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bd9 GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bda GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bdb GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bdc GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bdd GenericModel "Global Industrial-Shelving": a loadable family'
+- '529945ac-5e00-4cdf-ae1b-ad3e1df47a12-000b7bde GenericModel "Global Industrial-Shelving": a loadable family'
+- '211df792-3768-4314-bcff-1bbc66a5dc9b-000b803e GenericModel "Global Industrial-Shelving": a loadable family'
+- '211df792-3768-4314-bcff-1bbc66a5dc9b-000b803f GenericModel "Global Industrial-Shelving": a loadable family'
+- '5fbb2d16-d700-4903-b1a0-5e7f13741058-000ca5d1 GenericModel "Global Industrial-Shelving": a loadable family'
+- '5fbb2d16-d700-4903-b1a0-5e7f13741058-000ca5d2 GenericModel "Global Industrial-Shelving": a loadable family'
+- '5fbb2d16-d700-4903-b1a0-5e7f13741058-000ca600 GenericModel "Global Industrial-Shelving": a loadable family'
+- '5fbb2d16-d700-4903-b1a0-5e7f13741058-000ca601 GenericModel "Global Industrial-Shelving": a loadable family'
+- '001d5c19-0b03-4657-8824-997745890288-000e7b82 GenericModel "36" x 84"": a loadable family'
+- '67ad95c3-f724-4b10-b738-39405a179b11-000e8e24 GenericModel "36" x 84"": a loadable family'
+revit_layer_stairs:
+- 'stairs: 0 component stairs (0 runs), 35 other elements that could be one (0 of them generic models nested inside a window
+  or door, not a stair); nested and not inside their window or door: '
+- 'railings: 8'
+revit_layer_enclosed_areas:
+- 'enclosed areas on 1st floor: 26 (7 with no Room: 2 sq ft at (14.89, 0.91) internal, 6.4 sq ft at (-4.52, -6.56) internal,
+  1.4 sq ft at (-3.13, -45.98) internal, 1.2 sq ft at (-6.75, 0.05) internal, 1.1 sq ft at (1.38, -45.98) internal, 20.2 sq
+  ft at (-2.35, -10.21) internal, 62.5 sq ft at (-5.71, -27.61) internal)'
+- 'enclosed areas on 2nd Floor: 8 (8 with no Room: 58.8 sq ft at (5.02, -15.63) internal, 8.7 sq ft at (15.99, -0.18) internal,
+  14.9 sq ft at (-2.61, -10.25) internal, 487.3 sq ft at (14.93, -9.86) internal, 1321.3 sq ft at (-1.58, -34.23) internal,
+  121.2 sq ft at (-6.77, -13.97) internal, 124.1 sq ft at (-6.76, -4.01) internal, 7.7 sq ft at (12.69, -0.41) internal)'
+- 'enclosed areas on Patio Level: 17 (17 with no Room: 2 sq ft at (14.89, 0.91) internal, 93.7 sq ft at (-52.53, -7.17) internal,
+  93.7 sq ft at (-59.03, -7.17) internal, 94.9 sq ft at (-65.56, -7.17) internal, 1.4 sq ft at (-3.13, -45.98) internal, 1.1
+  sq ft at (1.38, -45.98) internal, 81.2 sq ft at (-1.05, -39.86) internal, 39.3 sq ft at (23.11, -38.9) internal, 60.7 sq
+  ft at (-18.82, -3.89) internal, 75.6 sq ft at (19.02, -44.1) internal, 20.8 sq ft at (5.85, -44.11) internal, 110.8 sq ft
+  at (-10.35, -40) internal, 22 sq ft at (-21.04, -12.16) internal, 616 sq ft at (3.24, -11.37) internal, 594'
+- 'enclosed areas on Kitchen Slab Level: 16 (16 with no Room: 2 sq ft at (14.89, 0.91) internal, 93.7 sq ft at (-52.53, -7.17)
+  internal, 93.7 sq ft at (-59.03, -7.17) internal, 94.9 sq ft at (-65.56, -7.17) internal, 1.4 sq ft at (-3.13, -45.98) internal,
+  1.1 sq ft at (1.38, -45.98) internal, 81.2 sq ft at (-1.05, -39.86) internal, 39.3 sq ft at (23.11, -38.9) internal, 60.7
+  sq ft at (-18.82, -3.89) internal, 75.6 sq ft at (19.02, -44.1) internal, 20.8 sq ft at (5.85, -44.11) internal, 110.8 sq
+  ft at (-10.35, -40) internal, 22 sq ft at (-21.04, -12.16) internal, 594.7 sq ft at (-36.13, -11.98) in'
+- 'enclosed areas on Basement Floor: 7 (5 with no Room: 1 sq ft at (-32.53, -40.35) internal, 0 sq ft, no point inside, 0
+  sq ft, no point inside, 0 sq ft, no point inside, 0 sq ft, no point inside)'
+- 'enclosed areas on banquet: 7 (6 with no Room: 8.7 sq ft at (15.99, -0.18) internal, 7.7 sq ft at (12.69, -0.41) internal,
+  121.2 sq ft at (-6.77, -13.97) internal, 60 sq ft at (5.02, -15.49) internal, 33.5 sq ft at (12.32, -15.49) internal, 1313.7
+  sq ft at (-1.58, -34.23) internal)'
+- 'enclosed areas on Kitchen Crawl Space: 23 (23 with no Room: 2 sq ft at (14.89, 0.91) internal, 327 sq ft at (14.91, -5.25)
+  internal, 20.2 sq ft at (-2.35, -10.21) internal, 8.5 sq ft at (-1.41, -6.46) internal, 6.4 sq ft at (-4.52, -6.56) internal,
+  93.7 sq ft at (-52.53, -7.17) internal, 93.7 sq ft at (-59.03, -7.17) internal, 94.9 sq ft at (-65.56, -7.17) internal,
+  1.4 sq ft at (-3.13, -45.98) internal, 1.1 sq ft at (1.38, -45.98) internal, 81.2 sq ft at (-1.05, -39.86) internal, 1.2
+  sq ft at (-6.75, 0.05) internal, 91.6 sq ft at (-6.83, -3.73) internal, 39.3 sq ft at (23.11, -38.9) internal,'
+- 'enclosed areas on Mercantile: 3 (3 with no Room: 18.7 sq ft at (-36.24, -43.43) internal, 531.6 sq ft at (7.45, -5.39)
+  internal, 11.1 sq ft at (-7.85, -25.51) internal)'
+- 'enclosed areas on Banquet Top Plate: 3 (3 with no Room: 1321.3 sq ft at (-1.58, -34.23) internal, 526.5 sq ft at (-0.2,
+  -9.18) internal, 6.1 sq ft at (12.32, -0.87) internal)'
+- 'enclosed areas on Banquet Parapet: 1 (1 with no Room: 1321.3 sq ft at (-1.58, -34.23) internal)'
+- 'enclosed areas on 3rd Floor: 1 (1 with no Room: 1323.4 sq ft at (-1.58, -34.23) internal)'
+- 'enclosed areas on Roof: 0 (0 with no Room: )'
+- 'enclosed areas on First Floor Top Plate: 5 (5 with no Room: 2 sq ft at (14.89, 0.91) internal, 337.7 sq ft at (14.9, -5.25)
+  internal, 1.2 sq ft at (-6.75, 0.05) internal, 162.2 sq ft at (-6.63, -5.77) internal, 417.3 sq ft at (7.33, -18.35) internal)'
+- 'enclosed areas on Building Pad 1: 1 (1 with no Room: 1220.4 sq ft at (-2.75, -34.23) internal)'
+- 'enclosed areas on Building Pad 2: 0 (0 with no Room: )'
+- 'enclosed areas on t.o. masonry: 10 (10 with no Room: 2 sq ft at (14.89, 0.91) internal, 334.3 sq ft at (14.9, -5.25) internal,
+  20.2 sq ft at (-2.35, -10.21) internal, 8.5 sq ft at (-1.41, -6.46) internal, 1.2 sq ft at (-6.75, 0.05) internal, 100.2
+  sq ft at (-6.83, -3.73) internal, 75.6 sq ft at (19.02, -44.1) internal, 22 sq ft at (-21.04, -12.16) internal, 123.5 sq
+  ft at (-17.3, -16.2) internal, 1226.8 sq ft at (-1.52, -34.23) internal)'
+- 'enclosed areas on top of concrete: 3 (3 with no Room: 11.1 sq ft at (-7.85, -25.51) internal, 18.7 sq ft at (-36.24, -43.43)
+  internal, 533.8 sq ft at (7.41, -5.39) internal)'
+- 'enclosed areas on b.o. concrete: 3 (3 with no Room: 1218.3 sq ft at (-2.75, -34.23) internal, 531.2 sq ft at (7.35, -5.38)
+  internal, 1080.7 sq ft at (-31.56, -22.84) internal)'

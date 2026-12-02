@@ -33,6 +33,10 @@ facts:
     value: false
     from: means_of_egress
     quote: "Second Floor: Existing acceptable per EBNYS 705.3.1 - one tenant, no shared exits."
+    why: >-
+      said of the second floor, but it answers the whole building: the second floor's exits are shared with no one, so
+      neither the apartment nor the first floor's arts center shares exits or corridors with the other (unlike the
+      alteration level, which the notes give for the second floor alone)
   "Gordium: Stories":
     value: 2
     from: work

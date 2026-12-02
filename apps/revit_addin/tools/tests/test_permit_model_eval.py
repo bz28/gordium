@@ -64,6 +64,10 @@ def test_every_statement_is_graded_once(slug):
     cited = {c for f in facts.values() for c in (f["from"] if isinstance(f["from"], list) else [f["from"]])}
     inputs = {g["id"] for g in grades["grades"] if g["agree"] == "input"}
     assert inputs <= cited, inputs - cited
+    # review round 1: a statement that gave a Setup fact and is still graded says which fact it gave
+    for g in grades["grades"]:
+        if g["id"] in cited and g["agree"] != "input":
+            assert re.search(r"(supplied|supported) the Setup facts?", g["why"]), g["id"]
 
 
 def test_eval_md_shows_every_grade_as_recorded():
@@ -92,6 +96,39 @@ def test_the_check_requests_send_the_stated_facts_anyway(tmp_path, slug):
     assert received == {**after, "marks": {"Gordium: Zone": facts["stand_ins"]["Gordium: Zone"]["value"]}}
     u = tool.upgrade_request(slug, tmp_path)
     assert u["marks"] == [] and u["save_as"].endswith(f"{slug}_2027.rvt") and u["model"].endswith(f"{slug}_original.rvt")
+
+
+def test_an_offset_at_a_lines_start_keeps_that_line(tmp_path):
+    """Review round 1: an offset at a line's start (the log's size before a request) dropped that line, so an
+    as-received extract could take the after-Setup pass's line. At a line's start the line is kept; inside a line the
+    rest of it is skipped."""
+    log = tmp_path / "results.jsonl"
+    lines = [{"what": "set_marks"}, {"what": "check_project", "file": "C:/t/x_2027.rvt", "n": 1},
+             {"what": "check_project", "file": "C:/t/x_2027.rvt", "n": 2}]
+    text = "".join(json.dumps(x) + "\n" for x in lines)
+    log.write_text(text, encoding="utf-8", newline="\n")
+    start = len((json.dumps(lines[0]) + "\n").encode("utf-8"))
+    assert tool.first_line(log, "x", "check_project", start)["n"] == 1
+    assert tool.first_line(log, "x", "check_project", start + 3)["n"] == 2
+    assert tool.first_line(log, "x", "check_project", 0)["n"] == 1
+
+
+def test_eval_md_s_reader_findings_are_in_the_read_inside_records():
+    """What EVAL.md says the reader missed is the read-inside records' (revit_read_inside.yaml), never the log alone
+    (review round 1: traceability)."""
+    def inside(slug):
+        return yaml.safe_load((FOLDER / slug / "revit_read_inside.yaml").read_text(encoding="utf-8"))
+    assert inside("365_connecticut")["rooms_not_read"] == ["19 Rooms are unplaced, not enclosed or redundant"]
+    assert inside("385_rhode_island")["rooms_not_read"] == ["6 Rooms are unplaced, not enclosed or redundant"]
+    assert inside("422_auburn_ave")["rooms_not_read"][0].startswith("No rooms are drawn")
+    assert inside("288_linwood_ave")["rooms_not_read"] == [] and inside("288_linwood_ave")["unknown_spaces"] == 45
+    for slug, n in (("365_connecticut", 3), ("422_auburn_ave", 2), ("288_linwood_ave", 3)):   # sketched stairs
+        assert any(line.startswith(f"{n} Stairs elements are each another element") for line in inside(slug)["stairs_not_read"])
+        assert any(line.startswith("stairs: 0 component stairs") for line in inside(slug)["revit_layer_stairs"])
+    ri = inside("385_rhode_island")
+    assert any(line.startswith("stairs: 7 component stairs") for line in ri["revit_layer_stairs"])
+    assert any("riser 7.145833 in, tread 8.5 in, risers 18" in line for line in ri["revit_layer_stairs"])
+    assert ri["stairs_not_read"][0].startswith("Gordium: These are all the stairs is not set")
 
 
 def test_every_model_is_recorded_in_both_passes():

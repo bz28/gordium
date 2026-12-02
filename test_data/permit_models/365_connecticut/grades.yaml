@@ -1,7 +1,9 @@
 # Each of the architect's statements (statements.yaml) against Gordium's answer after Setup
 # (gordium_result_after_setup.yaml, the pane's rows in revit_request_after_setup.json replayed). See ../EVAL.md.
-# agree: yes / no / input (a statement the Setup facts were taken from: what Gordium was told, not a test of it).
+# agree: yes / no / input (a statement given to Gordium whole as Setup facts: what it was told, not a test of it).
+# A statement that supplied a Setup fact and says more is graded on the rest, and its evidence names the fact it gave.
 # label: match, real_finding (Gordium right, the design differs), code_changed (2010 to 2025), gordium_bug, cant_tell.
+# A row any of whose cited rules came back "not applicable" only for want of rooms (EVAL.md bug 1) is gordium_bug.
 # The answer keys are never adjusted: a hand note here is the eval's, never Gordium's answer.
 model: Europa Restaurant.rvt
 grades:
@@ -12,14 +14,15 @@ grades:
   why: Gordium doesn't check construction types yet.
 - id: sprinklers
   gordium: >-
-    903.2.1.2 (Group A-2), 903.2.4 (Group F-1) and 903.2.9 (Group S-1) "not applicable: no spaces", left out of the
-    pane; sprinkler system None as stated in Setup
+    903.2.1.2 (Group A-2) and 903.2.4 (Group F-1) "not applicable: no spaces", left out of the pane; 903.2.10 (parking
+    garages, 2025's section for the architect's S-2): a person's check
   agree: "no"
   label: gordium_bug
   why: >-
-    The outcome matches the architect's "not required", but only because no room was read (19 Rooms unplaced, not
-    enclosed or redundant): no fire area's size or occupant load was measured. An unearned not-applicable (EVAL.md bug
-    1). Also renumbered since 2010: the architect's 903.2.3 (F-1) and 903.2.9 (S-2) are 2025's 903.2.4 and 903.2.10.
+    This statement supplied the Setup facts occupancy groups (A-2, F-1, S-2) and sprinkler system None. The A-2 and F-1
+    outcome matches the architect's "not required", but only because no room was read (19 Rooms unplaced, not enclosed
+    or redundant): no fire area's size or occupant load was measured. An unearned not-applicable (EVAL.md bug 1).
+    Renumbered since 2010: the architect's 903.2.3 (F-1) and 903.2.9 (S-2) are 2025's 903.2.4 and 903.2.10.
 - id: extinguishers
   gordium: no check (the Fire Code of New York State isn't in Gordium)
   agree: "no"
@@ -31,7 +34,10 @@ grades:
     a person's check
   agree: "no"
   label: cant_tell
-  why: Both are flags a person checks; Gordium doesn't measure the assembly occupant load without rooms.
+  why: >-
+    This statement supplied the Setup fact project work (existing building work: "the existing restaurant space and new
+    dining addition"). Both rows are flags a person checks; Gordium doesn't measure the assembly occupant load without
+    rooms.
 - id: exits
   gordium: >-
     1st floor: "Exits per story by occupant load (BCNYS 1006.3.3)": needs review, "the story's routes aren't measured:

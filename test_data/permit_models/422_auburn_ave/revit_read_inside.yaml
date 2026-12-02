@@ -1,0 +1,87 @@
+document: 422_auburn_ave_2027
+read_s: 2.4136311
+rooms_not_read:
+- 'No rooms are drawn: no room is read for egress (never read as a house with none)'
+stairs_not_read:
+- 'Gordium: These are all the stairs is not set on Project Information: until it says Yes, a stair not drawn as one would
+  go unchecked'
+- '2 Stairs elements are each another element (Element) (1 type: Residential - Closed 2 Sides x2; each listed by id in the
+  log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair is read'
+- '24 GenericModel elements are each a loadable family (6 types: 4" Wide x14, 6" Wide x5, Glass_block_window_32x32 x2, Bobrick_Toilet_Paper_Dispenser_B-2888_748
+  x1, Glass_block_window_32x16 x1, Shower_and_Eyewash_Science_Lab_8958 x1; each listed by id in the log): a stair or its railing
+  drawn this way isn''t read, so Gordium can''t tell every stair is read'
+guards_not_read:
+- 'Gordium: These are all the guards and handrails is not set on Project Information: until it says Yes, a guard not drawn
+  as a railing would go unchecked'
+- '2 Stairs elements are each another element (Element) (1 type: Residential - Closed 2 Sides x2; each listed by id in the
+  log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair is read'
+- '24 GenericModel elements are each a loadable family (6 types: 4" Wide x14, 6" Wide x5, Glass_block_window_32x32 x2, Bobrick_Toilet_Paper_Dispenser_B-2888_748
+  x1, Glass_block_window_32x16 x1, Shower_and_Eyewash_Science_Lab_8958 x1; each listed by id in the log): a stair or its railing
+  drawn this way isn''t read, so Gordium can''t tell every stair is read'
+doors_not_read: []
+openings_not_read: []
+level_conflicts: []
+unknown_spaces: 0
+routes:
+- 'levels: 3 (Level 1, First Floor, Second Floor)'
+- 'rooms: 0; with a level 0, a floor 0, holes 0 (0 in all), obstructions 0 (0 footprints); use 0, can be locked 0, pass through
+  0, marked not occupied 0'
+- 'doors: 32; with a level 32, a place in its wall 0 (its wall read 31), sides 0 (0 to outside), exits 0 (0 exits by id)'
+- 'passages: not sent'
+- 'unknown spaces: 0'
+- 'story outlines: not sent (the notes say why)'
+stair_candidates:
+- '217a93a8-b43f-4e7b-9afc-b629a388aef7-0002eed0 Stairs "Residential - Closed 2 Sides": another element (Element)'
+- '52aae464-069f-40c1-a955-f79caceb1719-00039fcf Stairs "Residential - Closed 2 Sides": another element (Element)'
+- 'e070bf2b-f714-45e7-9688-477e8600bc54-00036775 GenericModel "Glass_block_window_32x32": a loadable family'
+- 'e070bf2b-f714-45e7-9688-477e8600bc54-0003686e GenericModel "Glass_block_window_32x16": a loadable family'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-000379ab GenericModel "Glass_block_window_32x32": a loadable family'
+- '2377a3e7-070b-4821-87ce-b23fd4de8a92-0004ea72 GenericModel "4" Wide": a loadable family'
+- '2377a3e7-070b-4821-87ce-b23fd4de8a92-0004ebbb GenericModel "6" Wide": a loadable family'
+- '2377a3e7-070b-4821-87ce-b23fd4de8a92-0004ed96 GenericModel "6" Wide": a loadable family'
+- '2377a3e7-070b-4821-87ce-b23fd4de8a92-0004edbc GenericModel "6" Wide": a loadable family'
+- '2377a3e7-070b-4821-87ce-b23fd4de8a92-0004eddd GenericModel "6" Wide": a loadable family'
+- '2377a3e7-070b-4821-87ce-b23fd4de8a92-0004edfe GenericModel "6" Wide": a loadable family'
+- 'a2dd6399-c1b4-467c-8d65-b0ab8ac20554-0004f89d GenericModel "4" Wide": a loadable family'
+- 'a2dd6399-c1b4-467c-8d65-b0ab8ac20554-0004f8c4 GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-00050397 GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-0005039c GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-0005039d GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-000503d4 GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-000503d9 GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-000503da GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-000503db GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-000503f1 GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-000503f2 GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-000503f3 GenericModel "4" Wide": a loadable family'
+- 'de01752c-4012-4938-8b7a-18384be71f95-000503f4 GenericModel "4" Wide": a loadable family'
+- '38b31f57-3c47-4cff-a0da-3067f48c65fd-0005666e GenericModel "Bobrick_Toilet_Paper_Dispenser_B-2888_748": a loadable family'
+- 'ab719ff2-7aee-4676-835e-887c81c8375a-00059f14 GenericModel "Shower_and_Eyewash_Science_Lab_8958": a loadable family'
+revit_layer_stairs:
+- 'stairs: 0 component stairs (0 runs), 26 other elements that could be one (0 of them generic models nested inside a window
+  or door, not a stair); nested and not inside their window or door: '
+- 'railings: 5'
+revit_layer_enclosed_areas:
+- 'enclosed areas on Level 1: 18 (18 with no Room: 554.2 sq ft at (-32.36, 72.05) internal, 45 sq ft at (-0.68, -30.95) internal,
+  13.1 sq ft at (-10.57, -35.22) internal, 341.1 sq ft at (-8.65, -26.49) internal, 275.9 sq ft at (-5.75, -5.2) internal,
+  104 sq ft at (-15.95, -5.2) internal, 12.3 sq ft at (-16.95, 21.62) internal, 17.3 sq ft at (-1.42, 22.02) internal, 266.6
+  sq ft at (-6.79, 14.63) internal, 23 sq ft at (-17, 15.11) internal, 17.8 sq ft at (-17, 8.12) internal, 18.2 sq ft at (-6.4,
+  26.38) internal, 26.4 sq ft at (-0.43, 82.36) internal, 3554.8 sq ft at (-28.42, 55.38) internal, 156.9'
+- 'enclosed areas on Roof: 2 (2 with no Room: 3.2 sq ft at (-18.64, -29.11) internal, 0 sq ft, no point inside)'
+- 'enclosed areas on First Floor: 19 (19 with no Room: 554.2 sq ft at (-32.36, 72.05) internal, 45 sq ft at (-0.68, -30.95)
+  internal, 13.1 sq ft at (-10.57, -35.22) internal, 341.1 sq ft at (-8.65, -26.49) internal, 275.9 sq ft at (-5.75, -5.2)
+  internal, 104 sq ft at (-15.95, -5.2) internal, 12.3 sq ft at (-16.95, 21.62) internal, 17.3 sq ft at (-1.42, 22.02) internal,
+  266.6 sq ft at (-6.79, 14.63) internal, 23 sq ft at (-17, 15.11) internal, 17.8 sq ft at (-17, 8.12) internal, 18.2 sq ft
+  at (-6.4, 26.38) internal, 26.4 sq ft at (-0.43, 82.36) internal, 3554.8 sq ft at (-28.42, 55.38) internal, 1'
+- 'enclosed areas on B.O. Footing: 3 (3 with no Room: 1114.2 sq ft at (-8.65, -6.47) internal, 2152.3 sq ft at (-38.51, -6.47)
+  internal, 36.8 sq ft at (-36.63, -39.54) internal)'
+- 'enclosed areas on Second Floor: 11 (11 with no Room: 75.5 sq ft at (-2.79, -22.07) internal, 6.4 sq ft at (-4.02, 10.18)
+  internal, 6.9 sq ft at (-0.44, 10.18) internal, 75.9 sq ft at (-2.06, -9.09) internal, 71.8 sq ft at (-2.06, 3.01) internal,
+  31.4 sq ft at (-16.06, 8.27) internal, 8.3 sq ft at (-12.99, 9.96) internal, 229.7 sq ft at (-8.65, 17.94) internal, 3.2
+  sq ft at (-18.64, -29.11) internal, 253.4 sq ft at (-8.65, -28.99) internal, 354.5 sq ft at (-13.27, -4.58) internal)'
+- 'enclosed areas on Brewery Roof: 3 (3 with no Room: 1151.8 sq ft at (-8.69, -6.56) internal, 3609.1 sq ft at (-28.42, 55.38)
+  internal, 595.8 sq ft at (-49.69, -18.03) internal)'
+- 'enclosed areas on T.O. Parapet: 10 (10 with no Room: 75.5 sq ft at (-2.79, -22.07) internal, 6.4 sq ft at (-4.02, 10.18)
+  internal, 6.9 sq ft at (-0.44, 10.18) internal, 75.9 sq ft at (-2.06, -9.09) internal, 71.8 sq ft at (-2.06, 3.01) internal,
+  31.4 sq ft at (-16.06, 8.27) internal, 8.3 sq ft at (-12.99, 9.96) internal, 229.7 sq ft at (-8.65, 17.94) internal, 3.2
+  sq ft at (-18.64, -29.11) internal, 595.6 sq ft at (-8.65, -12.92) internal)'

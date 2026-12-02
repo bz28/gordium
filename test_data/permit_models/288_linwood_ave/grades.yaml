@@ -1,7 +1,9 @@
 # Each of the architect's statements (statements.yaml) against Gordium's answer after Setup
 # (gordium_result_after_setup.yaml, the pane's rows in revit_request_after_setup.json replayed). See ../EVAL.md.
-# agree: yes / no / input (a statement the Setup facts were taken from: what Gordium was told, not a test of it).
+# agree: yes / no / input (a statement given to Gordium whole as Setup facts: what it was told, not a test of it).
+# A statement that supplied a Setup fact and says more is graded on the rest, and its evidence names the fact it gave.
 # label: match, real_finding (Gordium right, the design differs), code_changed (2010 to 2025), gordium_bug, cant_tell.
+# A row any of whose cited rules came back "not applicable" only for want of rooms (EVAL.md bug 1) is gordium_bug.
 # The answer keys are never adjusted: a hand note here is the eval's, never Gordium's answer.
 model: 288 Linwood building permit 05.12.14.rvt
 grades:
@@ -38,7 +40,8 @@ grades:
   agree: "no"
   label: cant_tell
   why: >-
-    Whether the Building Code or the Residential Code applies isn't settled (bug 3), and the architect's reason ("third
+    This statement supplied the Setup fact sprinkler system None. Whether the Building Code or the Residential Code
+    applies isn't settled (bug 3), and the architect's reason ("third
     floor apartment has been previously approved") is the existing building's, which Gordium doesn't check.
 - id: fire_alarm
   gordium: the 907.2 rows and the Residential Code's alarm rows, a person's check

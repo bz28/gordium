@@ -1,0 +1,64 @@
+document: 288_linwood_ave_2027
+read_s: 2.9939544
+rooms_not_read: []
+stairs_not_read:
+- 'Gordium: These are all the stairs is not set on Project Information: until it says Yes, a stair not drawn as one would
+  go unchecked'
+- '3 Stairs elements are each another element (Element) (2 types: Residential - 288 Linwood x2, Commercial - Closed 2 Sides
+  x1; each listed by id in the log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair
+  is read'
+- '5 GenericModel elements are each a loadable family (2 types: 30" x 84" x4, Grab_Bar_-_L-Shaped_Piece_3355 x1; each listed
+  by id in the log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair is read'
+guards_not_read:
+- 'Gordium: These are all the guards and handrails is not set on Project Information: until it says Yes, a guard not drawn
+  as a railing would go unchecked'
+- '3 Stairs elements are each another element (Element) (2 types: Residential - 288 Linwood x2, Commercial - Closed 2 Sides
+  x1; each listed by id in the log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair
+  is read'
+- '5 GenericModel elements are each a loadable family (2 types: 30" x 84" x4, Grab_Bar_-_L-Shaped_Piece_3355 x1; each listed
+  by id in the log): a stair or its railing drawn this way isn''t read, so Gordium can''t tell every stair is read'
+doors_not_read: []
+openings_not_read: []
+level_conflicts: []
+unknown_spaces: 45
+routes:
+- 'levels: 4 (First Floor, Second Floor, Attic Front, Attic Back)'
+- 'rooms: 25; with a level 25, a floor 13, holes 13 (0 in all), obstructions 5 (0 footprints); use 0, can be locked 0, pass
+  through 0, marked not occupied 0'
+- 'doors: 36; with a level 36, a place in its wall 0 (its wall read 31), sides 21 (0 to outside), exits 0 (0 exits by id)'
+- 'passages: 2'
+- 'unknown spaces: 45'
+- 'story outlines: not sent (the notes say why)'
+stair_candidates:
+- '9958252a-d6e4-4565-9cec-ea77f10b2cac-00056255 Stairs "Commercial - Closed 2 Sides": another element (Element)'
+- '29d5ca56-26cf-48cf-82cb-043b461e454a-00056d00 Stairs "Residential - 288 Linwood": another element (Element)'
+- '109be9ef-ce77-48cf-a85e-f0db53e8f4ca-00076796 Stairs "Residential - 288 Linwood": another element (Element)'
+- '5025a414-959c-4d4a-b558-f40f68feabad-0004a295 GenericModel "36" x 84"": a loadable family'
+- 'bb3ec5ab-1339-450b-83df-42ff7fa8268d-00050b3e GenericModel "30" x 84"": a loadable family'
+- '53bddc24-0118-476d-bc50-51099eef89d2-0005130b GenericModel "30" x 84"": a loadable family'
+- 'edc6f2c7-47ef-467a-8f6a-494bc2d3fcf3-0005175c GenericModel "30" x 84"": a loadable family'
+- 'edc6f2c7-47ef-467a-8f6a-494bc2d3fcf3-0005176a GenericModel "30" x 84"": a loadable family'
+- 'b86dc43f-8224-43c3-be35-4b95700287b2-00070b1e GenericModel "Grab_Bar_-_L-Shaped_Piece_3355": a loadable family'
+revit_layer_stairs:
+- 'stairs: 0 component stairs (0 runs), 9 other elements that could be one (0 of them generic models nested inside a window
+  or door, not a stair); nested and not inside their window or door: '
+- 'railings: 6'
+revit_layer_enclosed_areas:
+- 'enclosed areas on First Floor: 17 (5 with no Room: 8.4 sq ft at (-17.29, 37.57) internal, 36.9 sq ft at (-17.08, 30.07)
+  internal, 2.3 sq ft at (0.3, 34.51) internal, 2.9 sq ft at (0.71, 5.64) internal, 3.1 sq ft at (12.56, 25.86) internal)'
+- 'enclosed areas on Second Floor: 18 (5 with no Room: 0.6 sq ft at (-8.2, 32.29) internal, 1.3 sq ft at (-12.85, 26.41) internal,
+  3 sq ft at (0.17, 5.75) internal, 2.5 sq ft at (10.7, 23.2) internal, 5.6 sq ft at (24.91, 20.07) internal)'
+- 'enclosed areas on Attic Front: 16 (16 with no Room: 20.7 sq ft at (9.48, 29.18) internal, 274.4 sq ft at (19.76, 21.02)
+  internal, 13.2 sq ft at (9.48, 24.02) internal, 0.5 sq ft at (-8.2, 32.24) internal, 168.4 sq ft at (-0.32, 28.66) internal,
+  124.3 sq ft at (-14.5, 27.72) internal, 120.7 sq ft at (-26.51, 25.75) internal, 27.7 sq ft at (-18.07, 20.76) internal,
+  233.9 sq ft at (1.86, 13.98) internal, 14.8 sq ft at (-29.41, 11.06) internal, 18.7 sq ft at (-29.41, 16.27) internal, 78.3
+  sq ft at (-22.85, 13.88) internal, 56.5 sq ft at (-9.74, 17.94) internal, 69.7 sq ft at (-14.65, 13.97) intern'
+- 'enclosed areas on Basement: 0 (0 with no Room: )'
+- 'enclosed areas on T.O. Footing: 0 (0 with no Room: )'
+- 'enclosed areas on B.O. Footing: 0 (0 with no Room: )'
+- 'enclosed areas on Foundation: 0 (0 with no Room: )'
+- 'enclosed areas on Attic Back: 19 (19 with no Room: 120.7 sq ft at (-26.51, 25.75) internal, 27.7 sq ft at (-18.07, 20.76)
+  internal, 14.8 sq ft at (-29.41, 11.06) internal, 18.7 sq ft at (-29.41, 16.27) internal, 78.3 sq ft at (-22.85, 13.88)
+  internal, 29.2 sq ft at (-10.43, 17.94) internal, 69.7 sq ft at (-14.65, 13.97) internal, 9.9 sq ft at (-9.16, 11.06) internal,
+  116 sq ft at (-14.5, 27.47) internal, 0.6 sq ft at (-8.2, 32.29) internal, 3 sq ft at (0.17, 5.75) internal, 70.3 sq ft
+  at (17.15, 13.52) internal, 201.4 sq ft at (19.76, 24.87) internal, 263.2 sq ft at (1.86, 13.98) internal, 109'
