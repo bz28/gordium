@@ -258,7 +258,11 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
     field that answers it (C1: a building measure by the fact it is worked out from)."""
     from model_measurement.routes.stops import STOPS
     key, words = str(c.get("key") or ""), str(c.get("words") or "")
-    base = {"key": key, "why": words, "elements": list(c.get("elements") or [])}
+    # the pane's card for it: the cause's own key, or the one it shares with the same fix on other parts (a model
+    # fix's, panel_data.same_fix)
+    shared = c.get(panel_data.ASK_KEY)
+    base = {"key": shared if isinstance(shared, str) and shared.startswith("model:") and key.startswith("model:") else key,
+            "why": words, "elements": list(c.get("elements") or [])}
     for k in ("rooms", "questions", "measure"):
         if k in c:
             base[k] = c[k]

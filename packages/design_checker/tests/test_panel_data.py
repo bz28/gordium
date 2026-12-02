@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from design_checker import each_part, egress, grouping, panel_data, present
+from design_checker import each_part, egress, grouping, panel_data, present, ui_data
 from rule_format import parts
 from rule_format.rulebook import REPO, Context, load
 
@@ -742,3 +742,47 @@ def test_a_rows_reason_past_its_readings_is_shown_beside_the_facts_the_walk_asks
     load = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500"}
     got = panel_data.causes(load, told, {}, {"id": "L1"}, {}, {"story_occupant_load": said}, {}, maine[1], ())
     assert [c["key"] for c in got] == [f"model:story:story_occupant_load:{said}"], got
+
+
+def test_the_same_model_fix_on_several_parts_is_one_card_each_row_keeping_its_own_words(maine):
+    """Needs-review audit of 2026-12-01 (PR #384, docs/audits/2026-12-01_four_unit_needs_review.md): the apartment's
+    eight doors of one type, whose type gives no Fire Rating, were eight "Fix the model" cards for one job. A model
+    fix's card key (the pane's ask's, panel_data.ASK_KEY) leaves the part's own name out (panel_data.same_fix), so the
+    same reason on several parts is one card; each row's words stay whole, naming its own part, the cause keeps its
+    own key (the older panel's cards, named by one cause's words, stay one per part), and a reason that differs in
+    anything else keeps its own card."""
+    load = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500"}
+
+    def key(part, said):
+        row = {"outcome": "needs_review", "id": part["id"], "values": {}, "reason": said}
+        got = panel_data.causes(load, row, {}, part, {}, {"story_occupant_load": said}, {}, maine[1], ())
+        assert [c["words"] for c in got] == [f"occupant load not measured: {said}"], got   # words whole
+        assert [c["elements"] for c in got] == [[part["id"]]], got
+        assert [c["key"] for c in got] == [f"model:story:story_occupant_load:{said}"], got   # the cause's own
+        ask = ui_data._from_cause(got[0], "story")
+        assert ask["why"] == got[0]["words"] and ask["elements"] == [part["id"]], ask
+        assert ask["key"] == got[0].get(panel_data.ASK_KEY, got[0]["key"]), (ask, got)
+        return ask["key"]
+    one, two = {"id": "L1", "name": "Level 1"}, {"id": "L2", "name": "Level 2"}
+    a = key(one, "Level 1's rooms aren't all read")
+    assert a == key(two, "Level 2's rooms aren't all read") == \
+        "model:story:story_occupant_load:{part}'s rooms aren't all read"
+    # anything else different: its own card; a name inside a longer name or number isn't the part's (Level 1 in
+    # Level 12), nor is a part with no name; nothing to share: no ask key sent
+    assert key(two, "Level 2's rooms aren't all drawn") != a
+    assert key(one, "Level 12's rooms aren't all read") == "model:story:story_occupant_load:Level 12's rooms aren't all read"
+    assert key({"id": "L1"}, "Level 1's rooms aren't all read") == "model:story:story_occupant_load:Level 1's rooms aren't all read"
+    assert key({"id": "L1", "name": "  "}, "x") == "model:story:story_occupant_load:x"
+    # a name of digits only or under 3 characters is too likely to be some other figure in the reason (a level "2"
+    # beside "2 exits"): never taken out, so those parts keep a card each (review round 1, finding 3)
+    assert key({"id": "L2", "name": "2"}, "2 has 2 exits") == "model:story:story_occupant_load:2 has 2 exits"
+    assert key({"id": "B", "name": "B1"}, "B1 is short") == "model:story:story_occupant_load:B1 is short"
+    assert key({"id": "B", "name": "101"}, "101 is digits") == "model:story:story_occupant_load:101 is digits"
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "x"}
+    got = panel_data.causes(load, row, {}, one, {}, {"story_occupant_load": "x"}, {}, maine[1], ())
+    assert panel_data.ASK_KEY not in got[0], got
+    # a name with the regex's own characters is the name, said whole: the four-unit apartment's door type
+    door = 'Single-Flush: Door 36" x 84" (NY four-unit eval) (D01)'
+    assert panel_data.same_fix(f"the door {door}'s type gives no Fire Rating", {"name": door}) == \
+        "the door {part}'s type gives no Fire Rating"
+    assert panel_data.same_fix(None, {"name": door}) == ""
