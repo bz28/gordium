@@ -1,0 +1,95 @@
+# The architect's own code statements in "385 Rhode Island - permit 12.19.14.rvt" (see ../README.md). Read-only
+# once committed.
+model:
+  file: 385 Rhode Island - permit 12.19.14.rvt
+  revit: "2015 (build 20140322_1515)"
+  project_name: >-
+    385 Rhode Island (an earlier copy of the project information, Oct. 28, 2014); "Mixed Use Building" (the later
+    copy, Dec. 19, 2014)
+  project_address: not filled in (Revit's "Enter address here")
+  project_number: a placeholder ("xxx"), no real number
+place:
+  state: New York
+  city: likely Buffalo, to confirm
+  evidence: >-
+    the site plan names "RHODE ISLAND STREET" and "BREMEN STREET" (the lot is "NO. 385"); no city is given anywhere in
+    the model
+code_edition: >-
+  2010 Existing Building Code and Building Code of New York State (cited as "EBNYS" and "BCNYS", no year; the codes in
+  force in 2014)
+statements:
+- id: work
+  topic: what the work is
+  words: "1.1 The project consists of changes and alterations to a two story wood frame building (type VB). "
+  where: {text: "OUTLINE SPECIFICATIONS, 1.1", sheet: to confirm at the Revit read, in_file: "Partitions/677 at 1131"}
+- id: first_floor_occupancy
+  topic: occupancy
+  words: >-
+    First Floor: Change of occupancy from mercantile use (M) to a textile arts center (F-1): Existing Building Code of
+    New York State (EBNYS) chapter 9 "change of occupancy" applies.
+  where: {text: "OUTLINE SPECIFICATIONS, under 1.1", sheet: to confirm at the Revit read, in_file: "Partitions/677 at 1331"}
+- id: second_floor_occupancy
+  topic: occupancy
+  words: "Second Floor: Alteration Level 3 of one dwelling unit (R-3)"
+  where: {text: "OUTLINE SPECIFICATIONS, under 1.1", sheet: to confirm at the Revit read, in_file: "Partitions/677 at 1693"}
+- id: zoning
+  topic: zoning
+  words: "1.2 Zoning: Variance for Textile Arts Center with dyeing has been granted (Application # 216186)."
+  where: {text: "OUTLINE SPECIFICATIONS, 1.2 (the later copy)", sheet: to confirm at the Revit read,
+          in_file: "Partitions/755 at 17967 (the earlier copy, Partitions/677 at 1815, gives # 207254)"}
+- id: sprinklers
+  topic: sprinklers
+  words: "1.4 Sprinkler System: Not required for F-1 occupancy per BCNYS 903.2.3 and R-3 per EBNYS 704.2.2"
+  where: {text: "OUTLINE SPECIFICATIONS, 1.4", sheet: to confirm at the Revit read, in_file: "Partitions/677 at 2617"}
+- id: fire_alarm_first_floor
+  topic: fire alarm
+  words: >-
+    1.5 Fire alarm and detection system: First Floor: Manual fire alarm system or automatic fire detection system not
+    required per BCNYS 907.2.4
+  where: {text: "OUTLINE SPECIFICATIONS, 1.5", sheet: to confirm at the Revit read, in_file: "Partitions/677 at 2813, 2889"}
+- id: fire_alarm_second_floor
+  topic: smoke alarms
+  words: >-
+    Second Floor: Manual fire alarm system not required, interconnected and hardwired smoke alarms with battery back up
+    are located throughout the house as required by NYS code: 1 in each bedroom; 1 in vicinity of each bedroom in
+    hallway.
+  where: {text: "OUTLINE SPECIFICATIONS, under 1.5", sheet: to confirm at the Revit read, in_file: "Partitions/677 at 3099"}
+- id: means_of_egress
+  topic: means of egress
+  words: >-
+    1.8 Means of egress: First Floor: New means of egress per BCNYS. Second Floor: Existing acceptable per EBNYS
+    705.3.1 - one tenant, no shared exits.
+  where: {text: "OUTLINE SPECIFICATIONS, 1.8 (three lines)", sheet: to confirm at the Revit read,
+          in_file: "Partitions/677 at 3745, 3791, 3883"}
+- id: heights_areas
+  topic: heights and areas
+  words: "1.9 Heights and areas: Existing acceptable per EBNYS 912.5"
+  where: {text: "OUTLINE SPECIFICATIONS, 1.9", sheet: to confirm at the Revit read, in_file: "Partitions/677 at 4051"}
+- id: exterior_walls
+  topic: exterior wall rating
+  words: "1.10 Exterior wall fire-resistance rating: Existing acceptable per EBNYS 912.6"
+  where: {text: "OUTLINE SPECIFICATIONS, 1.10", sheet: to confirm at the Revit read, in_file: "Partitions/677 at 4171"}
+- id: accessibility
+  topic: accessibility
+  words: >-
+    1.11 Accessibility: 1. At least one accessible building entrance. 2. At least one accessible route from an
+    accessible building entrance to primary function areas. Accessibility can not be provided due to space
+    limitations at front of building and insufficient access to the back (see site plan). 4. At least one accessible
+    toilet room complying with Section 1109.2.1 of the Building Code of New York State
+  where: {text: "OUTLINE SPECIFICATIONS, 1.11 (no item 3 was found in the file's text)", sheet: to confirm at the Revit read,
+          in_file: "Partitions/677 at 4331 to 5105"}
+- id: existing_stair
+  topic: stairs
+  words: EXIST.  WD. STAIR TO REMAIN, 18 RISERS @ 7.25" 17 TREADS @ 8.5"
+  where: {text: a stair label on the plan (three lines), sheet: to confirm at the Revit read,
+          in_file: "Partitions/259 at 1964407 to 1964505"}
+not_stated:
+- the city (see place)
+- >-
+  occupant loads, exit counts and widths, travel distances for the new first-floor means of egress. The only clues to
+  it are plan tags not recorded here as statements: "NEW EXTERIOR STAIR & HANDRAIL, TYP OF (2)" (Partitions/541 at
+  74550), "PROVIDE NEW STEEL STAIR CONSTRUCTION AS DETAILED, TYP OF 2" (Partitions/700 at 54579), "PROVIDE 36" HIGH
+  METAL HANDRAIL" (Partitions/644 at 111926), "EXTERIOR STAIR CINSTRUCTION DRAWINGS TO BE SUBMITTED AS ADDENDUM"
+  (Partitions/753 at 33963), and "EXTEND FIRE RATED CLG. SYSTEM @ COMPLETE UNDERSIDE OF EXIST. STAIR CONSTRUCTION"
+  (Partitions/259 at 1239488)
+- which code section lets the existing stair (8.5 in treads) remain
