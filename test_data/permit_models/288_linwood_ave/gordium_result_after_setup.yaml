@@ -3,7 +3,9 @@ which_code:
   why: a bed and breakfast is under the Residential Code only as an R202 bed and breakfast dwelling (an owner-occupied conversion
     of a one-family dwelling, not more than ten transient lodgers and five bedrooms for them)
 summary:
-  egress: 'Egress: 965 to review · 2 comply · 8 parts not read yet · 109 sections not checked yet'
+  state: review
+  text: 'Zoning: 23 need review · 1 not checked in this release · Egress: 1009 to review · 2 comply · 8 parts not read yet
+    · 109 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
     needs_review: 70
@@ -1370,6 +1372,46 @@ egress_results:
   general.bf103_2_exit_into_patio_cover_r318_exits: needs_review
   general.bo106_1_addition_room_ceiling_height: not_applicable
   general.bo107_2_3_occupancy_room_ceiling_height: needs_review
+  general.ebc_1001_2_1_change_use: needs_review
+  general.ebc_1002_1_compliance_building_code: needs_review
+  general.ebc_1002_2_incidental_uses: needs_review
+  general.ebc_1002_3_change_occupancy_health_care: needs_review
+  general.ebc_1002_4_storage: needs_review
+  general.ebc_1006_1_live_loads: needs_review
+  general.ebc_1006_2_snow_wind_loads: needs_review
+  general.ebc_1006_3_seismic_loads: needs_review
+  general.ebc_1006_4_access_risk_category_iv: needs_review
+  general.ebc_1007_1_special_occupancies: needs_review
+  general.ebc_1007_2_unsafe_conditions: needs_review
+  general.ebc_1007_3_service_upgrade: needs_review
+  general.ebc_1007_4_number_electrical_outlets: needs_review
+  general.ebc_1008_1_mechanical_requirements: needs_review
+  general.ebc_1009_1_increased_demand: needs_review
+  general.ebc_1009_2_food_handling_occupancies: needs_review
+  general.ebc_1009_3_interceptor_required: needs_review
+  general.ebc_1009_4_chemical_wastes: needs_review
+  general.ebc_1009_5_group_i_2: needs_review
+  general.ebc_1010_1_light_ventilation: needs_review
+  general.ebc_1010_2_fire_apparatus_access: needs_review
+  general.ebc_1011_2_1_1_nonrequired_automatic_sprinkler_systems: needs_review
+  general.ebc_1011_2_1_automatic_sprinkler_system: needs_review
+  general.ebc_1011_2_2_fire_alarm_detection_system: needs_review
+  general.ebc_1011_3_interior_finish: needs_review
+  general.ebc_1011_5_1_means_egress_higher_hazard: needs_review
+  general.ebc_1011_5_2_means_egress_equal_lower_hazard: needs_review
+  general.ebc_1011_5_3_egress_capacity: needs_review
+  general.ebc_1011_5_4_handrails: needs_review
+  general.ebc_1011_5_5_guards: needs_review
+  general.ebc_1011_5_6_existing_emergency_escape_rescue: needs_review
+  general.ebc_1011_6_1_1_fire_wall_alternative: needs_review
+  general.ebc_1011_6_1_height_area_higher_hazard: needs_review
+  general.ebc_1011_6_3_fire_barriers: needs_review
+  general.ebc_1011_7_1_exterior_walls_higher_hazard: needs_review
+  general.ebc_1011_7_3_opening_protectives: needs_review
+  general.ebc_1011_8_1_minimum_requirements: needs_review
+  general.ebc_1011_8_2_stairways: needs_review
+  general.ebc_1011_8_3_other_vertical_shafts: needs_review
+  general.ebc_1011_8_4_openings: needs_review
   general.ebc_101_2_1_appendices: needs_review
   general.ebc_101_2_2_application_fire_code: needs_review
   general.ebc_101_4_2_buildings_previously_occupied: needs_review
@@ -1387,7 +1429,6 @@ egress_results:
   general.ebc_602_2_application: needs_review
   general.ebc_603_2_application: needs_review
   general.ebc_604_2_application: needs_review
-  general.ebc_605_2_application: needs_review
   general.ebc_606_2_application: needs_review
   general.ebc_607_2_application: needs_review
   general.ebc_701_1_scope: needs_review
@@ -1443,6 +1484,10 @@ egress_results:
   general.ebc_804_8_dead_end_corridors: needs_review
   general.ebc_804_9_1_artificial_lighting_required: needs_review
   general.ebc_804_9_2_supplemental_requirements_means_egress: needs_review
+  general.ebc_903_1_existing_shafts_vertical_openings: needs_review
+  general.ebc_905_2_means_egress_lighting: needs_review
+  general.ebc_905_3_exit_signs: needs_review
+  general.ebc_905_4_two_way_communications_systems: needs_review
   general.ebc_table_804_5_1_1_1__single_exit_b_s2_m: needs_review
   general.ebc_table_804_5_1_1_2__single_exit_r2_r3: needs_review
   general.r310_3_smoke_alarms: needs_review

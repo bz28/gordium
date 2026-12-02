@@ -213,23 +213,34 @@ SENT_AS = {"Gordium: Occupancy groups": ("occupancy_groups", "building"),
 NO_ROOMS = ("365_connecticut", "422_auburn_ave", "385_rhode_island")
 
 
-def test_bug_1_is_as_graded(replay):
-    """EVAL.md's bug 1 as recorded: in each model whose rooms aren't read, after Setup, 26 rules come back "not
-    applicable: no spaces" and 16 "no corridors", none of them in the pane. When the fix lands this fails: grade the
-    statements it touches again (grades.yaml's rule for bug 1) and record again."""
+NO_ROOM_READ = "no room is read from this model"
+# rules bug 1 hid in every model with no room read, after Setup: Europa's A-2 sprinklers (the requirement 903.2.1.2
+# item 3 makes on its second floor), the exit enclosure's rating the architect answered, and a corridor rule
+BUG_1_RULES = ("general.bc_903_2_1_2_group_a2_sprinklers", "general.bc_1023_2_exit_enclosure_walls_rating",
+               "general.bc_table_716_1_2__corridors")
+
+
+def test_bug_1_is_fixed_as_graded(replay):
+    """EVAL.md's bug 1, fixed by #393 (merge train 6): no rule comes back "not applicable" for want of rooms. In each
+    model whose rooms aren't read, the 42 rules after Setup (26 over spaces, 16 over corridors) and 16 as received that
+    were hidden need review, saying no room is read, and each is in the pane. The 42 were graded again (grades.yaml's
+    rule for bug 1, EVAL.md)."""
     slug, which, _, result = replay
-    hidden = collections.Counter(r["reason"] for r in result["egress"]["rows"]
-                                 if r["outcome"] == "not_applicable" and r.get("reason") in ("no spaces", "no corridors"))
+    rows = result["egress"]["rows"]
+    assert not [r["rule"] for r in rows if r["outcome"] == "not_applicable"
+                and r.get("reason") in ("no spaces", "no corridors")]
+    unread = [r for r in rows if (r.get("reason") or "").startswith(NO_ROOM_READ)]
     if slug not in NO_ROOMS:
-        assert not hidden["no spaces"] and not hidden["no corridors"]
+        assert not unread
         return
-    assert dict(hidden) == ({"no spaces": 26, "no corridors": 16} if which == "after_setup"
-                            else {"no spaces": 1, "no corridors": 15})
-    shown = {i.get("rule") for i in result["view"]["items"]}
-    assert not {r["rule"] for r in result["egress"]["rows"] if r["outcome"] == "not_applicable"
-                and r.get("reason") in ("no spaces", "no corridors")} & shown
-    # as received it shows, needing review (no group stated); stated A-2 and no room read, it goes (EVAL.md bug 1)
-    assert ("general.bc_903_2_1_2_group_a2_sprinklers" in shown) == (which == "as_received")
+    # 42 + 4 rules over spaces already needing review after Setup; 16 + 28 as received
+    assert len({r["rule"] for r in unread}) == (46 if which == "after_setup" else 44)
+    assert {r["outcome"] for r in unread} == {"needs_review"}
+    shown = {i.get("rule"): i.get("status") for i in result["view"]["items"]}
+    assert all(shown.get(r["rule"]) == "needs_review" for r in unread)
+    for rule in BUG_1_RULES[1:] if which == "as_received" else BUG_1_RULES:
+        assert rule in {r["rule"] for r in unread}, rule
+    assert shown.get("general.bc_903_2_1_2_group_a2_sprinklers") == "needs_review"
 
 
 @pytest.mark.parametrize("slug", sorted(tool.MODELS))

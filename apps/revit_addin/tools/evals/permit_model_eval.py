@@ -132,9 +132,9 @@ def read_record(entry: dict) -> dict:
 
 
 def digest(result: dict) -> dict:
-    """The answer, small enough to pin: which code governs, the summary's egress words, and each egress rule's rows
-    counted by outcome. Zoning is left out: the zone is an Ithaca stand-in (zoning is out of this eval), and Europa's
-    lot gives a different zoning answer on Linux than on Windows (EVAL.md bug 6), while egress is the same on both. A
+    """The answer, small enough to pin: which code governs, the summary (zoning's words and egress's), and each egress
+    rule's rows counted by outcome. The zone is an Ithaca stand-in (zoning is out of this eval), but its summary is
+    pinned again since Europa's lot gives one zoning answer on Linux and on Windows (EVAL.md bug 6, fixed by #404). A
     change here is a change to look at and record, never the statements adjusted."""
     egress = result.get("egress") or {}
     rows = collections.defaultdict(collections.Counter)
@@ -142,9 +142,8 @@ def digest(result: dict) -> dict:
         rows[r["rule"]][r["outcome"]] += 1
     whole = {k: v for k, v in sorted((egress.get("results") or {}).items())}
     summary = result.get("summary") if isinstance(result.get("summary"), dict) else {}
-    text = summary.get("text") or ""
     return {"which_code": {k: (result.get("which_code") or {}).get(k) for k in ("code", "why")},
-            "summary": {"egress": text[text.index("Egress:"):] if "Egress:" in text else None},
+            "summary": {k: summary.get(k) for k in ("state", "text")},
             "egress_rows": {rule: dict(sorted(c.items())) for rule, c in sorted(rows.items())},
             "egress_results": whole}
 
