@@ -837,6 +837,7 @@ public static class RouteReader
                 list.Add(new JsonObject
                 {
                     ["name"] = InteriorReader.Named(e),
+                    ["family"] = drawing.Family,
                     ["plan_lines"] = new JsonArray(drawing.Lines.Select(l => (JsonNode)new JsonObject
                     {
                         ["points"] = Plan(l.Points), ["style"] = l.Style, ["solid"] = l.Solid,

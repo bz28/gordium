@@ -1,11 +1,13 @@
 """A fixture drawn in plan alone (no 3D geometry: a toilet, a counter, a kitchen drawn as plan symbols): its outline is
-worked out from its drawing (floor._symbol), never its box. Train 8's review found the box (axis-aligned) hid floor
-round a U kitchen (5.3 ft short) and a counter turned 45 degrees (2.3 ft short).
+worked out from its drawing (floor._symbol), never its box or its name. Train 8's review found the box (axis-aligned)
+hid floor round a U kitchen (5.3 ft short) and a counter turned 45 degrees (2.3 ft short).
 
-Lines alone can't tell a solid face from an enclosed void, so only solid, visible lines count (a dashed, hidden,
-overhead or beyond line shows what isn't there), a fill is the evidence of material, and a face 24 in or more across,
-not filled, closed by a line inside the drawing (a U closed across its mouth) refuses: it may be floor a person stands
-on. Nothing closed, or a line closed into no face, refuses too. Each test fails if the change is undone."""
+Lines alone can't tell a solid face from an enclosed void, so only solid, visible lines close the outline; a line in a
+style marking where something goes or floor (a swing, a clearance) is left out; a dashed, hidden or overhead line
+reaching past the outline shows something at a height that isn't known (refused); a fill is no evidence of material;
+and a piece of the drawing 24 in or more across with a line or fill inside it refuses (it may be floor). Furniture
+named as floor covering (a rug) is walked over; no other name changes anything. Each test fails if the change is
+undone."""
 
 import math
 import sys
@@ -32,10 +34,10 @@ def _ring(pts, **kw):
     return [_line(pts[i], pts[(i + 1) % len(pts)], **kw) for i in range(len(pts))]
 
 
-def _kitchen(lines, fills=(), name='Casework "Kitchen"'):
+def _kitchen(lines, fills=(), name='Casework "Kitchen"', kind="casework", family=None):
     """A kitchen 0-30 by 0-20 with a door out, holding one symbol drawn in plan alone (each fill its loops)."""
-    sym = {"name": name, "plan_lines": lines, "fills": [[[list(p) for p in loop] for loop in f] for f in fills],
-           "kind": "casework", "fixed": True}
+    sym = {"name": name, "family": family, "plan_lines": lines,
+           "fills": [[[list(p) for p in loop] for loop in f] for f in fills], "kind": kind, "fixed": kind != "furniture"}
     k = room("k", rect(0, 0, 30, 20), use="other", lockable=False)
     k["obstructions"] = [sym]
     return description([k], [door("x", (-0.25, 10), (0, 1), ("k", "outside"), exit_id="x")])
@@ -64,12 +66,19 @@ def test_a_u_kitchen_drawn_in_plan_is_its_u_never_its_box():
     assert "egress_travel_distance" in measure(_kitchen(_ring(U)))["parts"]["story"][0]["measures"]
 
 
-def test_a_dashed_or_overhead_line_across_the_us_mouth_shows_what_isnt_there():
-    # upper cabinets drawn across the mouth, dashed or in an overhead style: left out, the well still floor
+def test_a_dashed_or_overhead_line_past_the_outline_stands_at_a_height_not_known():
+    # its cold review: upper cabinets drawn across the U's mouth, dashed or in an overhead or hidden style, may hang
+    # under the 80 in headroom (a 3D one there blocks): the well reached only under them, refused, never walked
     for mouth in (_line((12, 14), (18, 14), solid=False), _line((12, 14), (18, 14), style="Overhead"),
-                  _line((12, 14), (18, 14), style="Hidden Lines")):
-        k = _room(_kitchen(_ring(U) + [mouth]))
-        assert k is not None and not k.obstructions[0].contains(Point(WELL[0] * FT, WELL[1] * FT))
+                  _line((12, 14), (18, 14), style="<Hidden>")):
+        assert _story(_kitchen(_ring(U) + [mouth])).left_out["k"] == \
+            Stop("symbol_unseen_outside", name='Casework "Kitchen"', room="k").reason
+    # an upper 1 ft deep beyond a base counter 2 ft deep, overhead: refused, never only the base
+    base = _ring([(10, 0), (20, 0), (20, 2), (10, 2)])
+    upper = _ring([(10, 0), (20, 0), (20, 3), (10, 3)], style="Casework Overhead")
+    assert _story(_kitchen(base + upper)).rooms["k"] is None
+    # a hidden line inside the outline (a recessed toe kick) adds nothing: read
+    assert _room(_kitchen(base + [_line((10, 0.3), (20, 0.3), style="Hidden Lines")])) is not None
 
 
 def test_a_solid_line_closing_the_us_mouth_may_hide_floor_so_the_room_isnt_read():
@@ -155,12 +164,31 @@ def test_what_marks_floor_or_a_swing_is_never_material_and_a_fill_is_no_evidence
     swing = [_line(arc[i], arc[i + 1], style="Plan Swing") for i in range(12)] + [_line((28.5, 8), (27, 8), style="Plan Swing")]
     k = _room(_kitchen(body + swing))
     assert k is not None and not any(o.contains(Point(28.0 * FT, 8.6 * FT)) for o in k.obstructions)
-    # a rug drawn in plan alone: floor, walked over (no obstruction at all)
-    k = _room(_kitchen(_ring([(12, 2), (20, 2), (20, 10), (12, 10)]), name='Furniture "Rug 8x8"'))
+    # a rug drawn in plan alone, its family "Area_Rug", its type named by size: floor, walked over
+    rug = _ring([(12, 2), (20, 2), (20, 10), (12, 10)])
+    k = _room(_kitchen(rug, name="Furniture \"8' x 8'\"", kind="furniture", family="Area_Rug"))
     assert k is not None and k.obstructions == []
-    # but a mattress is no mat
-    k = _room(_kitchen(_ring([(12, 2), (17, 2), (17, 8.5), (12, 8.5)]), name='Furniture "Mattress"'))
-    assert k is not None and len(k.obstructions) == 1
+    # but a mattress, a mat storage rack, a chair in a mat finish are no floor covering
+    for name in ('Furniture "Mattress"', 'Furniture "Yoga Mat Storage Rack"', 'Furniture "Chair - Mat Black"'):
+        k = _room(_kitchen(rug, name=name, kind="furniture"))
+        assert k is not None and len(k.obstructions) == 1
+
+
+def test_no_name_makes_a_fixture_vanish_and_every_spelling_of_a_clearance_style_is_left_out():
+    # round 2's skeptics: a peninsula, a toilet, a panel named with a clearance or a turning space, or a mat finish, are
+    # real fixtures: they stand in the way
+    pen = _ring([(14, 3), (16, 3), (16, 20), (14, 20)])
+    for name, kind in (('Casework "Peninsula - 42in clearance"', "casework"), ('Casework "Island w/ Turning Space"', "casework"),
+                       ('Casework "Base - Mat Black"', "casework"), ('PlumbingFixtures "WC - ADA w/ Clearance"', "fixture"),
+                       ('ElectricalEquipment "Panel 200A - 36in Clearance"', "equipment"),
+                       ('SpecialityEquipment "Gym Mat Rack"', "equipment")):
+        k = _room(_kitchen(pen, name=name, kind=kind))
+        assert k is not None and len(k.obstructions) == 1, name
+    # a clear floor space drawn apart from its vanity, in any spelling of a clearance style: left out, walked
+    vanity = _ring([(28.5, 4), (30, 4), (30, 8), (28.5, 8)])
+    for style in ("Clearances", "ADA Clearances", "Clearance_Zone", "ClearFloorSpace", "Clear Space", "Accessibility"):
+        k = _room(_kitchen(vanity + _ring([(26, 0), (30, 0), (30, 2.5), (26, 2.5)], style=style)))
+        assert k is not None and len(k.obstructions) == 1 and not k.obstructions[0].contains(Point(28 * FT, 1 * FT)), style
 
 
 def test_each_piece_of_a_drawing_is_judged_whole():

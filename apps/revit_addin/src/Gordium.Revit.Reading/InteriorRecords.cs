@@ -166,7 +166,11 @@ public sealed record SwingDrawing(IReadOnlyList<SwingArc> Arcs, string? NotRead 
 /// <summary>A plan-only element's plan drawing (internal coordinates): each line, and each filled or masking region as all
 /// its loops (its outline and its holes: a ring counter's masking region has its well as a hole); <paramref name="NotRead"/>
 /// says why it couldn't be read.</summary>
-public sealed record PlanSymbol(IReadOnlyList<PlanLine> Lines, IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>> Fills, string? NotRead = null);
+public sealed record PlanSymbol(IReadOnlyList<PlanLine> Lines, IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>> Fills, string? NotRead = null)
+{
+    /// <summary>Its family's name (a rug's types are named by size: its family says it is a rug); null where not read.</summary>
+    public string? Family { get; init; }
+}
 
 /// <summary>One line of a plan drawing: its points (a curve tessellated), the name of its subcategory (its line style),
 /// and whether its line pattern is solid (null where that couldn't be read).</summary>

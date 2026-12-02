@@ -568,7 +568,7 @@ internal static class RevitInterior
         {
             return new PlanSymbol([], [], $"its plan geometry couldn't be read ({x.GetType().Name}: {x.Message})");
         }
-        return new PlanSymbol(lines, fills);
+        return new PlanSymbol(lines, fills) { Family = (e as FamilyInstance)?.Symbol?.FamilyName };
     }
 
     /// <summary>The arcs in a horizontal plane a door's geometry gives in a view (<see cref="SwingsOf"/>), nested

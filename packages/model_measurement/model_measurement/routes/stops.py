@@ -66,10 +66,13 @@ STOPS = {
                              "lines show what stands there isn't known",
     "symbol_not_closed": "{name}, drawn in plan alone in {room}: its solid lines don't close into an outline, so what of "
                          "the floor it stands on isn't known (draw it in 3D, or close its outline)",
+    "symbol_unseen_outside": "{name}, drawn in plan alone in {room}: a dashed, hidden or overhead line of it reaches "
+                             "past its outline, and what it shows (upper cabinets, a shelf) stands at a height that isn't "
+                             "known, so whether a person passes under it isn't known (draw it in 3D)",
     "symbol_fill_outside": "{name}, drawn in plan alone in {room}: a filled region of it reaches outside its lines, and "
                            "whether it is material or marks floor isn't known (draw it in 3D, or outline it)",
     "symbol_face_may_be_floor": "{name}, drawn in plan alone in {room}: a part of its drawing 24 in or more across, "
-                                "closed by a line inside it, may be floor a person stands on (a U counter's inside, a "
+                                "with a line or a fill inside it, may be floor a person stands on (a U counter's inside, a "
                                 "ring counter's well), so what stands there isn't known (draw it in 3D)",
     "floor_slope_ramp": "the room {name} isn't read: its floor's slope is given as {value}, not 0 to 1/20 (steeper is a "
                         "ramp, BCNYS 1012.1, which isn't read as floor)",
