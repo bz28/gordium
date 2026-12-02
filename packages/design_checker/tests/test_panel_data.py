@@ -745,7 +745,7 @@ def test_a_rows_reason_past_its_readings_is_shown_beside_the_facts_the_walk_asks
 
 
 def test_the_same_model_fix_on_several_parts_is_one_card_each_row_keeping_its_own_words(maine):
-    """Needs-review audit of 2026-12-01 (docs/audits/2026-12-01_four_unit_needs_review.md): the four-unit apartment's
+    """Needs-review audit of 2026-12-01 (PR #384, docs/audits/2026-12-01_four_unit_needs_review.md): the apartment's
     eight doors of one type, whose type gives no Fire Rating, were eight "Fix the model" cards for one job. A model
     fix's card key (the pane's ask's, panel_data.ASK_KEY) leaves the part's own name out (panel_data.same_fix), so the
     same reason on several parts is one card; each row's words stay whole, naming its own part, the cause keeps its
@@ -772,6 +772,11 @@ def test_the_same_model_fix_on_several_parts_is_one_card_each_row_keeping_its_ow
     assert key(one, "Level 12's rooms aren't all read") == "model:story:story_occupant_load:Level 12's rooms aren't all read"
     assert key({"id": "L1"}, "Level 1's rooms aren't all read") == "model:story:story_occupant_load:Level 1's rooms aren't all read"
     assert key({"id": "L1", "name": "  "}, "x") == "model:story:story_occupant_load:x"
+    # a name of digits only or under 3 characters is too likely to be some other figure in the reason (a level "2"
+    # beside "2 exits"): never taken out, so those parts keep a card each (review round 1, finding 3)
+    assert key({"id": "L2", "name": "2"}, "2 has 2 exits") == "model:story:story_occupant_load:2 has 2 exits"
+    assert key({"id": "B", "name": "B1"}, "B1 is short") == "model:story:story_occupant_load:B1 is short"
+    assert key({"id": "B", "name": "101"}, "101 is digits") == "model:story:story_occupant_load:101 is digits"
     row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "x"}
     got = panel_data.causes(load, row, {}, one, {}, {"story_occupant_load": "x"}, {}, maine[1], ())
     assert panel_data.ASK_KEY not in got[0], got

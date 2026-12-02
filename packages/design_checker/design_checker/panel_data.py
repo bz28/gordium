@@ -738,11 +738,11 @@ def same_fix(why: str | None, part: dict | None) -> str:
     all (the four-unit apartment's eight doors of one type whose type gives no Fire Rating: eight cards, one job;
     audit 2026-12-01). Only the pane's key (the ask's, ASK_KEY): the reason's words stay whole, each row's naming its
     own part, and the cause keeps its own key. Reasons that differ in anything but the part's name keep their own
-    cards; a part with no name keeps the reason as it is."""
+    cards; a part with no name, or one of digits only or under 3 characters, keeps the reason as it is."""
     why = why or ""
     name = part.get("name") if isinstance(part, dict) else None
-    if not isinstance(name, str) or not name.strip():
-        return why
+    if not isinstance(name, str) or len(name.strip()) < 3 or name.strip().isdigit():
+        return why                     # (too likely another figure the reason says: a level "2" beside "2 exits")
     return re.sub(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", lambda _: PART, why)
 
 

@@ -453,7 +453,7 @@ def test_the_apartments_occupancy_and_sprinkler_asks_name_their_project_fields(a
 
 def test_the_same_model_fix_on_several_doors_or_rooms_is_one_card(apartment):
     """Needs-review audit of 2026-12-01: the apartment's door type gives no Fire Rating, so each of its doors' rows
-    asked "Fix the model" on a card of its own (101 such cards for 59 jobs). An ask's key leaves the part's own name
+    asked "Fix the model" on a card of its own (101 such cards; 51 with the same fix one card). An ask's key leaves the part's own name
     out (panel_data.same_fix): one card per fix, naming every door or room it is about, each row's why still naming
     its own part whole; the cause keeps its own key."""
     asks = [(i["id"], a, c) for i in apartment["view"]["items"] for a, c in zip(i.get("asks") or [], i.get("causes") or [])
