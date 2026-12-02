@@ -283,10 +283,14 @@ REVIT_REQUESTS = [REPO / "test_data/permit_models/365_connecticut" / f"revit_req
 
 
 def _revit_answer(path: Path) -> dict:
-    """The worker's answer to a recorded Revit request (design_checker.__main__.answer): its result, or the refusal."""
+    """The worker's answer to a recorded Revit request (design_checker.__main__.answer): its result. A refusal
+    raises, so the case is written as {"error": ...} (run), which test_goldens refuses as golden, never the refusal
+    with its traceback (this computer's folders)."""
     from design_checker.__main__ import answer
     got = answer(json.loads(path.read_text(encoding="utf-8")))
-    return got["result"] if got.get("ok") is True else got
+    if got.get("ok") is not True:
+        raise RuntimeError(f"the worker refused the request: {got.get('error')}")
+    return got["result"]
 
 
 # ---- writing and checking -------------------------------------------------------------------------------------

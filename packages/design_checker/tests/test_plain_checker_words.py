@@ -83,6 +83,9 @@ DATA = {
                  "and `covers`, checked)",
     "sets": "on a check-set preset: the keys of its sets (view.check_sets.sets, the sets themselves with their name and "
             "covers, is read)",
+    "ask_key": "on a cause: the key the pane's ask takes instead (panel_data.ASK_KEY; the cause's words are `words`)",
+    "waiting_facts": "on an item: the blank Setup facts a flag waits on, as their keys (present.law_causes says them in "
+                     "words, read in the cause)",
 }
 # words let through on purpose, each with its reason: none (egress.py's two, deferred while the NY building code
 # branch changed it, were made plain once it merged, 2026-11-23)
@@ -252,29 +255,61 @@ def test_the_code_choice_quotes_the_architects_value_as_typed_and_says_blank_yes
     assert not problems({"view": {"items": [{"reason": "the sprinkler system is “nfpa_13x”"}]}})
 
 
-# goldens set aside from the scan below, each with its reason, and scanned by a test of their own that must fail
-# until they are fixed (strict: once they pass, the set-aside goes). Europa's two Revit requests (a real commercial
-# permit model) became goldens to pin one answer on every computer (PR #404's bug), and showed engineer's words the
-# Ithaca goldens never reach: a "Not applicable" row's reason and group title giving its rule's formula
-# ("occupancy_group in [...] and (sprinklered_903_3_1_1 or ..."), a door mark's ask key and the facts a row waits on
-# as keys, and Equation 7-1 ("Ae = A") in a flag's words.
-NOT_YET_CASES = {"permit_models/": "Europa's egress view: the words above, to be made plain in their own PR"}
+# goldens whose engineer's words are known, pinned exactly instead of scanned to none (where, kind, word: how many):
+# a new one fails, and so does one fixed, until this is updated. Europa's two Revit requests, a real commercial
+# permit model, became goldens to pin one answer on every computer (PR #404's bug) and show words the Ithaca goldens
+# never reach: a "Not applicable" row's reason, detail and group title giving its rule's formula
+# ("occupancy_group in [...] and (sprinklered_903_3_1_1 or ...", False), the standpipe ask's headline saying None,
+# and Equation 7-1 ("Ae = A") in a flag's words. To be made plain in their own PR.
+KNOWN_WORDS = {
+    "permit_models/365_connecticut/after_setup": {
+        "view.groups.causes.words: name = value 'Ae = A'": 1,
+        "view.groups.lines.title: code value 'False'": 17,
+        "view.groups.lines.title: identifier 'group_h_present'": 1,
+        "view.groups.lines.title: identifier 'nfpa_13r_stated'": 2,
+        "view.groups.lines.title: identifier 'occupancy_group'": 14,
+        "view.groups.lines.title: identifier 'sprinklered_903_3_1_3'": 1,
+        "view.groups.lines.title: name = value 'Ae = A'": 1,
+        "view.items.asks.headline: code value 'None'": 2,
+        "view.items.asks.why: name = value 'Ae = A'": 1,
+        "view.items.causes.words: name = value 'Ae = A'": 1,
+        "view.items.detail.line: code value 'False'": 17,
+        "view.items.detail.line: identifier 'group_h_present'": 1,
+        "view.items.detail.line: identifier 'nfpa_13r_stated'": 2,
+        "view.items.detail.line: identifier 'occupancy_group'": 14,
+        "view.items.detail.line: identifier 'sprinklered_903_3_1_3'": 1,
+        "view.items.detail.line: name = value 'Ae = A'": 1,
+        "view.items.reason: code value 'False'": 17,
+        "view.items.reason: identifier 'group_h_present'": 1,
+        "view.items.reason: identifier 'nfpa_13r_stated'": 2,
+        "view.items.reason: identifier 'occupancy_group'": 14,
+        "view.items.reason: identifier 'sprinklered_903_3_1_3'": 1,
+        "view.items.reason: name = value 'Ae = A'": 1},
+    "permit_models/365_connecticut/as_received": {
+        "view.groups.causes.words: name = value 'Ae = A'": 1,
+        "view.groups.lines.title: name = value 'Ae = A'": 1,
+        "view.items.asks.headline: code value 'None'": 2,
+        "view.items.asks.why: name = value 'Ae = A'": 1,
+        "view.items.causes.words: name = value 'Ae = A'": 1,
+        "view.items.detail.line: name = value 'Ae = A'": 1,
+        "view.items.reason: name = value 'Ae = A'": 1},
+}
 
 
 def test_no_golden_answer_shows_an_architect_an_engineers_word():
     _, answers = goldens.stored()
-    found = [f"{case}: {p}" for case, value in answers.items() if not case.startswith(tuple(NOT_YET_CASES))
+    found = [f"{case}: {p}" for case, value in answers.items() if case not in KNOWN_WORDS
              for a in _answers(value) for p in problems(a)]
     assert not found, "\n".join(found[:40])
 
 
-@pytest.mark.xfail(strict=True, reason=NOT_YET_CASES["permit_models/"])
-def test_the_goldens_set_aside_show_no_engineers_word_yet():
+def test_the_goldens_with_known_words_show_exactly_those():
+    from collections import Counter
     _, answers = goldens.stored()
-    cases = [c for c in answers if c.startswith(tuple(NOT_YET_CASES))]
-    assert cases
-    found = [f"{case}: {p}" for case in cases for a in _answers(answers[case]) for p in problems(a)]
-    assert not found, "\n".join(found[:40])
+    assert set(KNOWN_WORDS) <= set(answers)
+    got = {case: dict(Counter(p.split(" in ", 1)[0] for a in _answers(answers[case]) for p in problems(a)))
+           for case in KNOWN_WORDS}
+    assert got == KNOWN_WORDS
 
 
 def test_an_adu_on_a_corner_lot_shows_no_engineers_word():
