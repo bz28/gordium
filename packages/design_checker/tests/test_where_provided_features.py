@@ -222,6 +222,10 @@ def test_the_no_ramps_tick_sets_aside_the_ramp_rules_and_a_ramp_drawn_overrules_
         cause = present.law_causes(row)[0]
         assert "your No" not in row["reason"] and "your No" not in cause["words"], row["reason"]
         assert "untick" in cause["words"] and cause["field"] == code_scope.RAMPS_FIELD
+        # a ramp drawn contradicts the tick; ramps that can't be read don't, the tick may be right (review round 7)
+        drawn = isinstance(ramps, list)
+        assert ("This contradicts what you stated" in row["reason"]) is drawn, row["reason"]
+        assert ("Gordium can't check the tick" in row["reason"]) is not drawn, row["reason"]
     # a tick resting on a reading isn't the architect's plain statement: not read
     reading = {"has_none": [{**RAMP_TICK, "reading": True}]}
     assert code_scope.RAMPS not in code_scope.building_measures({}, reading)

@@ -793,6 +793,10 @@ FLAG_FEATURE_CLASH = (" This contradicts what you stated: {what}. Gordium doesn'
                       "person's check: correct the answer or the model.")
 FEATURE_CLASH_WHY = "{what}: correct {mark} (it says No) or the model"
 RAMPS_CLASH_WHY = "{what}: untick {mark} or correct the model"
+# the "no ramps" tick beside ramps the model sends that can't be read: never a contradiction (the tick may be right,
+# review round 7); the card stays RAMPS_CLASH_WHY's
+FLAG_TICK_UNREAD = (" Gordium can't check the tick: {what}. It isn't taken until the model's ramps can be read: untick it "
+                    "or correct the model.")
 # a flag in review whose feature the model may show, though what it sends can't be read (code_scope.FEATURE_UNREAD)
 FLAG_FEATURE_UNREAD = " Gordium can't tell whether the building has it: {what}. No answer settles this, so it isn't asked."
 FEATURE_UNREAD_WHY = "{what}: correct it in the model"
@@ -866,8 +870,13 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         if unsettled:
             why += FLAG_UNMEASURED.format(why="; ".join(unsettled))
     clashes = _feature_clashes(rule, values, allowed) if status == present.REVIEW else []
-    if [c for c in clashes if not c.get("unread")]:
-        why += FLAG_FEATURE_CLASH.format(what="; ".join(c["what"] for c in clashes if not c.get("unread")))
+    # a plain clash: what the model surely shows; the tick beside ramps that can't be read is no contradiction
+    shown = [c for c in clashes if not c.get("unread") and code_scope.UNREADABLE not in c["what"]]
+    tick_unread = [c for c in clashes if not c.get("unread") and code_scope.UNREADABLE in c["what"]]
+    if shown:
+        why += FLAG_FEATURE_CLASH.format(what="; ".join(c["what"] for c in shown))
+    if tick_unread:
+        why += FLAG_TICK_UNREAD.format(what="; ".join(c["what"] for c in tick_unread))
     if [c for c in clashes if c.get("unread") == "answer"]:
         why += " " + " ".join(c["words"].rstrip(".") + "." for c in clashes if c.get("unread") == "answer")
     if [c for c in clashes if c.get("unread") in ("model", "decide")]:
