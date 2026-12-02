@@ -17,6 +17,10 @@ public sealed class LeftOutOutlineTests
     private static List<(double X, double Y)> Read(JsonArray a) =>
         a.Select(p => (p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList();
 
+    /// <summary>Review round 1: four points whose hull, run again on its own corners, is another hull (a corner
+    /// twice): host_core's <c>_hull</c> gives 3 corners for them, and 4 for those 3.</summary>
+    private static readonly (double X, double Y)[] Unstable = [(0.5, 1.5), (1.3, 3.9), (4.5, 13.5), (1.4000000000000001, 4.2)];
+
     /// <summary>Clouds made to trip a hull: each is (name, points).</summary>
     private static List<(string Name, List<(double X, double Y)> Points)> Clouds()
     {
@@ -48,6 +52,13 @@ public sealed class LeftOutOutlineTests
         }).ToList()));
         // all on one line, and two points: no outline of 3 corners (the worker then uses the box)
         clouds.Add(("a line", Enumerable.Range(0, 100).Select(i => (i * 0.5, i * 0.25)).ToList()));
+        // review round 1: points nearly on one line (a thin wall's), where the hull of the hull may not be the hull
+        clouds.Add(("not stable", [.. Unstable]));
+        clouds.Add(("near a line", Enumerable.Range(0, 400).Select(_ =>
+        {
+            var t = random.Next(0, 60);
+            return (t * 0.1, t * 0.3);
+        }).ToList()));
         // a face sampled the way the reader samples one, 50,000 points
         clouds.Add(("50,000 points", Enumerable.Range(0, 50_000).Select(i => (Math.Round(random.NextDouble() * 60, 3), Math.Round(random.NextDouble() * 30, 3))).ToList()));
         return clouds;
@@ -102,6 +113,10 @@ public sealed class LeftOutOutlineTests
         // a square with its inside: its 4 corners, in the hull's order
         var square = Points([(0, 0), (4, 0), (4, 3), (0, 3), (2, 1), (1, 2), (3, 2.5), (2, 0)]);
         Assert.Equal([(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (0.0, 3.0)], Read(WorkerLeftOut.Outline(square)!));
+        // review round 1: corners whose own hull isn't theirs (nearly on one line): every point sent, never the corners
+        Assert.Equal(3, WorkerLeftOut.Hull(Unstable).Count);
+        Assert.NotEqual(WorkerLeftOut.Hull(Unstable), WorkerLeftOut.Hull(WorkerLeftOut.Hull(Unstable)));
+        Assert.Null(WorkerLeftOut.Outline(Points(Unstable)));
         // already only corners, too few points, or a point that isn't two finite numbers: every point sent (null)
         Assert.Null(WorkerLeftOut.Outline(Points([(0, 0), (4, 0), (4, 3), (0, 3)])));
         Assert.Null(WorkerLeftOut.Outline(Points([(0, 0), (4, 0), (4, 3)])));
