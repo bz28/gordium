@@ -276,3 +276,13 @@ def test_a_fail_under_every_group_says_a_line_alike_once():
     assert row["reason"].count("Dead ends, every group but I-4") == 1
     row = _corridor("general.bc_table_1020_3_corridor_width", ["A-2", "B"], corridor_width=20, corridor_occupant_load=10)
     assert row["reason"].count("corridor width 20 in, needs ≥ 36 in") == 1
+
+
+def test_a_fail_under_every_group_names_each_group_beside_its_own_figure():
+    """Cold review round 3: with groups A-2, B and I-2, a 20 in corridor reads A-2's and B's 36 in apart from I-2's
+    96 in; nothing pinned which group stood beside which figure."""
+    row = _corridor("general.bc_table_1020_3_corridor_width", ["A-2", "B", "I-2"], corridor_width=20,
+                    corridor_occupant_load=10)
+    assert row["outcome"] == "fail", row
+    assert "as Groups A-2 and B: corridor width 20 in, needs ≥ 36 in; as Group I-2: corridor width 20 in, needs ≥ 96 in" \
+        in row["reason"], row["reason"]
