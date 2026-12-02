@@ -825,6 +825,230 @@ public sealed class RouteTests
     }
 
     [Fact]
+    public void A_C_shaped_desks_inside_is_floor_never_hidden_under_a_hull()
+    {
+        // the curved-face PR (the coordinator, 2026-12-02): a C-shaped desk (half a ring, outer 2.5 ft, inner 1.5 ft,
+        // 3 ft high, open to the south) whose inside, where staff stand, could be the room's most remote point. Its
+        // curved sides' hulls covered that floor (seen live on the arc-points PR's half ring), so it was never sampled
+        FakeFloor floor = null!;
+        Xyz At(double x, double y, double z) => floor.Fake.Place(x, y, z);
+        List<(double X, double Y)> ArcXy(double r, double a0, double a1)
+        {
+            var n = (int)Math.Ceiling(r * Math.Abs(a1 - a0) * 12);
+            return Enumerable.Range(0, n + 1).Select(i => a0 + (a1 - a0) * i / n).Select(t => (12 + r * Math.Cos(t), 4 + r * Math.Sin(t))).ToList();
+        }
+        var outer = ArcXy(2.5, 0, Math.PI);
+        var inner = ArcXy(1.5, Math.PI, 0);
+        // the cap's loop: the outer arc, a line, the inner arc back, a line; sent with points along its arcs, or (a curve
+        // not read exactly) without, then with the cap's triangles
+        List<LoopCurve> Cap(double z, bool exact) =>
+        [
+            new(At(outer[0].X, outer[0].Y, z), false, exact ? outer.Skip(1).SkipLast(1).Select(p => At(p.X, p.Y, z)).ToList() : null),
+            new(At(9.5, 4, z), true),
+            new(At(inner[0].X, inner[0].Y, z), false, exact ? inner.Skip(1).SkipLast(1).Select(p => At(p.X, p.Y, z)).ToList() : null),
+            new(At(13.5, 4, z), true),
+        ];
+        // the cap's triangles: quads between the two arcs, 60 steps round
+        List<Xyz[]> CapTriangles(double z)
+        {
+            (double X, double Y) On(double r, int i) => (12 + r * Math.Cos(Math.PI * i / 60), 4 + r * Math.Sin(Math.PI * i / 60));
+            return Enumerable.Range(0, 60).SelectMany(i => new[]
+            {
+                new[] { On(2.5, i), On(2.5, i + 1), On(1.5, i + 1) },
+                new[] { On(2.5, i), On(1.5, i + 1), On(1.5, i) },
+            }).Select(t => t.Select(q => At(q.X, q.Y, z)).ToArray()).ToList();
+        }
+        SurfaceRecord Flat(double z, bool up, bool exact)
+        {
+            var loop = Cap(z, exact);
+            var normal = up ? At(0, 0, 1) - At(0, 0, 0) : At(0, 0, -1) - At(0, 0, 0);
+            // the add-in's points: along an arc, points on it; for a curve not read exactly, its start alone
+            var points = exact ? outer.Concat(inner).Select(p => At(p.X, p.Y, z)).ToList() : loop.Select(c => c.Start).ToList();
+            return new SurfaceRecord(true, normal, [loop], points, exact ? null : CapTriangles(z));
+        }
+        // an upright curved side along an arc: its triangles between the arc at the floor and at 3 ft (its top corners a
+        // hair off, as Revit's can be where a side is cut: the live check)
+        SurfaceRecord Side(List<(double X, double Y)> arc, bool triangles = true, double hair = 0)
+        {
+            var tris = Enumerable.Range(0, arc.Count - 1).SelectMany(i => new[]
+            {
+                new[] { At(arc[i].X, arc[i].Y, 0), At(arc[i + 1].X, arc[i + 1].Y, 0), At(arc[i + 1].X + hair, arc[i + 1].Y, 3) },
+                new[] { At(arc[i].X, arc[i].Y, 0), At(arc[i + 1].X + hair, arc[i + 1].Y, 3), At(arc[i].X + hair, arc[i].Y, 3) },
+            }).ToList();
+            return new SurfaceRecord(false, new Xyz(0, 0, 0), [], arc.SelectMany(p => new[] { At(p.X, p.Y, 0), At(p.X, p.Y, 3) }).ToList(),
+                                     triangles ? tris : null);
+        }
+        bool Covered(InteriorReadResult r, double x, double y) =>
+            Room(r, "A")["obstructions"]!.AsArray().Any(o =>
+            {
+                var ring = o!["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList();
+                var inside = false;
+                for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+                    if ((ring[i].Y > y) != (ring[j].Y > y) && x < (ring[j].X - ring[i].X) * (y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X)
+                        inside = !inside;
+                return inside;
+            });
+        InteriorReadResult Desk(Func<List<SurfaceRecord>> faces)
+        {
+            floor = new FakeFloor();
+            var list = faces();
+            floor.AddOver("A", new NearbyElement("cdesk", "OST_Casework", "C desk", Faces: list) { Banded = list });
+            return InteriorReader.Read(floor.Model());
+        }
+
+        // caps read exactly, sides upright: the desk's own outline; its inside is floor, sampled like any other
+        var read = Desk(() => [Flat(3, true, true), Flat(0.1, false, true), Side(outer), Side(inner)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 12, 6.25));                                       // the desk itself
+        Assert.False(Covered(read, 12, 4.75));                                      // its inside
+        Assert.False(Covered(read, 12, 5.25));
+        read = Desk(() => [Flat(3, true, true), Flat(0.1, false, true), Side(outer, hair: 1e-8), Side(inner, hair: 1e-8)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.False(Covered(read, 12, 4.75));
+
+        // caps whose curves aren't read exactly (no points along them): their hull covers the inside, where a person may
+        // stand 12 in clear of the desk: refused, never a hidden most remote point
+        read = Desk(() => [Flat(3, true, false), Flat(0.1, false, false), Side(outer), Side(inner)]);
+        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(read, "A", "obstructions"));
+
+        // a curved face not upright (a rounded edge sloping down inside the C): its hull covers the inside: refused
+        var fillet = ArcXy(1.5, 0, Math.PI);
+        SurfaceRecord Rounded()
+        {
+            var lower = fillet.Select(p => (X: 12 + (p.X - 12) * 1.4 / 1.5, Y: 4 + (p.Y - 4) * 1.4 / 1.5)).ToList();
+            var tris = Enumerable.Range(0, fillet.Count - 1).SelectMany(i => new[]
+            {
+                new[] { At(fillet[i].X, fillet[i].Y, 3), At(lower[i].X, lower[i].Y, 2.9), At(lower[i + 1].X, lower[i + 1].Y, 2.9) },
+                new[] { At(fillet[i].X, fillet[i].Y, 3), At(lower[i + 1].X, lower[i + 1].Y, 2.9), At(fillet[i + 1].X, fillet[i + 1].Y, 3) },
+            }).ToList();
+            return new SurfaceRecord(false, new Xyz(0, 0, 0), [], tris.SelectMany(t => t).ToList(), tris);
+        }
+        read = Desk(() => [Flat(3, true, true), Flat(0.1, false, true), Side(outer), Side(inner), Rounded()]);
+        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(read, "A", "obstructions"));
+
+        // a small curved fixture (a basin's bowl, a cone 9 in across): its hull holds nowhere a person stands: read
+        SurfaceRecord Bowl()
+        {
+            var rim = ArcXy(0.375, 0, 2 * Math.PI).Select(p => (X: p.X + 4, Y: p.Y + 1)).ToList();
+            var tris = Enumerable.Range(0, rim.Count - 1)
+                .Select(i => new[] { At(16, 5, 2), At(rim[i].X, rim[i].Y, 2.5), At(rim[i + 1].X, rim[i + 1].Y, 2.5) }).ToList();
+            return new SurfaceRecord(false, new Xyz(0, 0, 0), [], tris.SelectMany(t => t).ToList(), tris);
+        }
+        read = Desk(() => [Bowl()]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 16, 5));
+
+        // an oval table (ellipse edges, 3 by 2 ft half axes, round (8, 5)): its curves' starts alone sent, its triangles
+        // holding its bulges (its upright sides are left out, whose hulls held them before: the curved-face PR's skeptics)
+        SurfaceRecord Oval(double z, bool up)
+        {
+            var rim = Enumerable.Range(0, 48).Select(i => (X: 8 + 3 * Math.Cos(Math.PI * i / 24), Y: 5 + 2 * Math.Sin(Math.PI * i / 24))).ToList();
+            var tris = Enumerable.Range(0, 48).Select(i => new[] { At(8, 5, z), At(rim[i].X, rim[i].Y, z), At(rim[(i + 1) % 48].X, rim[(i + 1) % 48].Y, z) }).ToList();
+            List<LoopCurve> loop = [new(At(11, 5, z), false), new(At(5, 5, z), false)];
+            return new SurfaceRecord(true, up ? At(0, 0, 1) - At(0, 0, 0) : At(0, 0, -1) - At(0, 0, 0), [loop], loop.Select(c => c.Start).ToList(), tris);
+        }
+        SurfaceRecord OvalSide(bool front)
+        {
+            var rim = Enumerable.Range(0, 25).Select(i => (X: 8 + 3 * Math.Cos(Math.PI * i / 24 + (front ? Math.PI : 0)), Y: 5 + 2 * Math.Sin(Math.PI * i / 24 + (front ? Math.PI : 0)))).ToList();
+            return Side(rim);
+        }
+        read = Desk(() => [Oval(2.5, true), Oval(0.1, false), OvalSide(true), OvalSide(false)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 8, 6.9));                                         // its bulge, 2 ft out
+        Assert.True(Covered(read, 10.9, 5));
+
+        // caps whose outer edge is an arc sent with points and whose inner edge is a curve not read exactly (its start
+        // alone): the arc's slivers are told per Revit triangle, never as the whole half disc between its ends, which
+        // would hold the C's inside (review round 4): refused
+        SurfaceRecord Mixed(double z, bool up)
+        {
+            List<LoopCurve> loop =
+            [
+                new(At(outer[0].X, outer[0].Y, z), false, outer.Skip(1).SkipLast(1).Select(p => At(p.X, p.Y, z)).ToList()),
+                new(At(9.5, 4, z), true),
+                new(At(inner[0].X, inner[0].Y, z), false),
+                new(At(13.5, 4, z), true),
+            ];
+            return new SurfaceRecord(true, up ? At(0, 0, 1) - At(0, 0, 0) : At(0, 0, -1) - At(0, 0, 0), [loop],
+                                     outer.Select(p => At(p.X, p.Y, z)).Concat(loop.Select(c => c.Start)).ToList(), CapTriangles(z));
+        }
+        read = Desk(() => [Mixed(3, true), Mixed(0.1, false), Side(outer), Side(inner)]);
+        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(read, "A", "obstructions"));
+
+        // a desk whose top has a curve not read exactly and a bay 6 in deep in its front (2 ft wide): the bay is floor
+        // its hull covers, however shallow: refused (the route code samples all floor: its skeptics)
+        SurfaceRecord Bay(double z, bool up, double depth = 0.5, double dy = 0, bool south = false)
+        {
+            // a block 6 by 2 ft with a bay 2 ft wide and depth deep in its north side (or, south, in its south side)
+            double y0 = 3 + dy, y1 = 5 + dy;
+            (double X, double Y)[] corner = south
+                ? [(10, y0), (12, y0), (12, y0 + depth), (14, y0 + depth), (14, y0), (16, y0), (16, y1), (10, y1)]
+                : [(10, y0), (16, y0), (16, y1), (14, y1), (14, y1 - depth), (12, y1 - depth), (12, y1), (10, y1)];
+            List<LoopCurve> loop = corner.Select((q, i) => new LoopCurve(At(q.X, q.Y, z), i != 0)).ToList();
+            Xyz[] T(double ax, double ay, double bx, double by, double cx, double cy) => [At(ax, ay, z), At(bx, by, z), At(cx, cy, z)];
+            double b0 = south ? y0 + depth : y0, b1 = south ? y1 : y1 - depth, t0 = south ? y0 : y1 - depth, t1 = south ? y0 + depth : y1;
+            List<Xyz[]> tris = [T(10, b0, 16, b0, 16, b1), T(10, b0, 16, b1, 10, b1), T(10, t0, 12, t0, 12, t1), T(10, t0, 12, t1, 10, t1),
+                                T(14, t0, 16, t0, 16, t1), T(14, t0, 16, t1, 14, t1)];
+            return new SurfaceRecord(true, up ? At(0, 0, 1) - At(0, 0, 0) : At(0, 0, -1) - At(0, 0, 0), [loop], loop.Select(c => c.Start).ToList(), tris);
+        }
+        read = Desk(() => [Bay(3, true), Bay(0.1, false)]);
+        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(read, "A", "obstructions"));
+        // an inch deep: still floor a route may be measured from (review round 2: 1/8 in clear, never 12 in)
+        read = Desk(() => [Bay(3, true, depth: 1.0 / 12), Bay(0.1, false, depth: 1.0 / 12)]);
+        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(read, "A", "obstructions"));
+        // the bay outside the room (the desk against the south wall, its bay in the wall): no floor of the room covered
+        read = Desk(() => [Bay(3, true, dy: -3.5, south: true), Bay(0.1, false, dy: -3.5, south: true)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+
+        // a D-shaped table top (2 ft radius, round (12, 4)): its arc sent with points an inch apart, its straight back a
+        // curve not read exactly, so read by its hull; Revit's triangles round the arc far coarser (8 steps). The hull
+        // checked is the triangles' corners', which meet them: read, never refused for the arc's points standing
+        // outside the triangles' chords (review round 2)
+        SurfaceRecord D(double z, bool up)
+        {
+            var arc = ArcXy(2, 0, Math.PI);
+            List<LoopCurve> loop = [new(At(14, 4, z), false, arc.Skip(1).SkipLast(1).Select(p => At(p.X, p.Y, z)).ToList()), new(At(10, 4, z), false)];
+            var coarse = Enumerable.Range(0, 9).Select(i => (X: 12 + 2 * Math.Cos(Math.PI * i / 8), Y: 4 + 2 * Math.Sin(Math.PI * i / 8))).ToList();
+            var tris = Enumerable.Range(0, 8).Select(i => new[] { At(12, 4, z), At(coarse[i].X, coarse[i].Y, z), At(coarse[i + 1].X, coarse[i + 1].Y, z) }).ToList();
+            return new SurfaceRecord(true, up ? At(0, 0, 1) - At(0, 0, 0) : At(0, 0, -1) - At(0, 0, 0), [loop],
+                                     arc.Select(p => At(p.X, p.Y, z)).Append(At(10, 4, z)).ToList(), tris);
+        }
+        read = Desk(() => [D(2.5, true), D(0.1, false)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 12 + 1.99 * Math.Cos(Math.PI / 16), 4 + 1.99 * Math.Sin(Math.PI / 16)));   // the arc's own reach, past Revit's chord
+
+        // a counter whose front is two shallow arcs bowing out (each 3 ft long, 3 in deep) meeting at a dip, Revit's
+        // triangles one chord each, its back a curve not read exactly: the floor in the dip between the arcs' bulges is
+        // under its hull but beyond its triangles' corners: refused (review round 3: the whole hull checked)
+        SurfaceRecord Dip(double z, bool up)
+        {
+            const double r = 4.625;
+            List<(double X, double Y)> Bow(double cx, double from, double to) =>
+                Enumerable.Range(0, 33).Select(i => from + (to - from) * i / 32).Select(t => (cx + r * Math.Cos(t), -0.375 + r * Math.Sin(t))).ToList();
+            double a0 = Math.Atan2(4.375, 1.5), a1 = Math.Atan2(4.375, -1.5);
+            var (east, west) = (Bow(14.5, a0, a1), Bow(11.5, a0, a1));
+            List<LoopCurve> loop =
+            [
+                new(At(10, 2, z), false), new(At(16, 2, z), true),
+                new(At(16, 4, z), false, east.Skip(1).SkipLast(1).Select(p => At(p.X, p.Y, z)).ToList()),
+                new(At(13, 4, z), false, west.Skip(1).SkipLast(1).Select(p => At(p.X, p.Y, z)).ToList()),
+                new(At(10, 4, z), true),
+            ];
+            Xyz[] T(double ax, double ay, double bx, double by, double cx, double cy) => [At(ax, ay, z), At(bx, by, z), At(cx, cy, z)];
+            List<Xyz[]> tris = [T(10, 2, 16, 2, 16, 4), T(10, 2, 16, 4, 13, 4), T(10, 2, 13, 4, 10, 4)];
+            return new SurfaceRecord(true, up ? At(0, 0, 1) - At(0, 0, 0) : At(0, 0, -1) - At(0, 0, 0), [loop],
+                                     loop.SelectMany(c => c.Along is { } a ? a.Prepend(c.Start) : new[] { c.Start }).ToList(), tris);
+        }
+        read = Desk(() => [Dip(3, true), Dip(0.1, false)]);
+        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(read, "A", "obstructions"));
+
+        // a record read before (no triangles): its curved sides' hulls, as before
+        read = Desk(() => [Flat(3, true, true), Flat(0.1, false, true), Side(outer, triangles: false), Side(inner, triangles: false)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 12, 5.25));
+    }
+
+    [Fact]
     public void A_piece_crossing_the_floor_or_drawn_in_2D_alone_is_never_dropped()
     {
         // review round 1, P0: a wall standing in the room from 1 ft under its floor to 10 ft up has no flat face in the

@@ -1833,6 +1833,11 @@ internal static class RevitInterior
         return Enumerable.Range(1, n - 1).Select(i => P(c.Evaluate(i / (double)n, true))).Prepend(P(c.GetEndPoint(0))).ToList();
     }
 
+    /// <summary>A mesh's triangles, each its three corners.</summary>
+    private static List<Xyz[]> TrianglesOf(Mesh m) =>
+        Enumerable.Range(0, m.NumTriangles).Select(i => m.get_Triangle(i))
+            .Select(t => new[] { P(t.get_Vertex(0)), P(t.get_Vertex(1)), P(t.get_Vertex(2)) }).ToList();
+
     /// <summary>A face as the reader's record, or null when Revit can't give its edges or its triangles.</summary>
     private static SurfaceRecord? Surface(Face f)
     {
@@ -1844,11 +1849,24 @@ internal static class RevitInterior
                 .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line, Along(c, f))).ToList()).ToList();
             ReadSteps.Count("inside.faces");
             if (f is PlanarFace pf)
-                return new SurfaceRecord(true, P(pf.FaceNormal), loops, edges.SelectMany(l => l.SelectMany(OnFace)).ToList());
+            {
+                var points = edges.SelectMany(l => l.SelectMany(OnFace)).ToList();
+                // read exactly (every edge a line, or an arc with points along it): no triangles needed
+                if (loops.All(l => l.All(c => c.IsLine || c.Along is { Count: > 0 })))
+                    return new SurfaceRecord(true, P(pf.FaceNormal), loops, points);
+                // read by its hull: its triangles tell the floor it stands over (the curved-face PR); none, and the face
+                // is dropped (its element then refuses)
+                ReadSteps.Count("inside.faces_triangulated");
+                if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { NumTriangles: > 0 } flat)
+                    return null;
+                return new SurfaceRecord(true, P(pf.FaceNormal), loops, points, TrianglesOf(flat));
+            }
             ReadSteps.Count("inside.faces_triangulated");
-            if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { Vertices: { Count: > 0 } vertices })
+            // no triangles (only vertices): dropped, its element then refusing, never a face whose floor goes unchecked
+            // (review round 2 of the curved-face PR)
+            if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { NumTriangles: > 0, Vertices: { Count: > 0 } vertices } mesh)
                 return null;
-            return new SurfaceRecord(false, new Xyz(0, 0, 0), loops, vertices.Select(P).ToList());
+            return new SurfaceRecord(false, new Xyz(0, 0, 0), loops, vertices.Select(P).ToList(), TrianglesOf(mesh));
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
         {

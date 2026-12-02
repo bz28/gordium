@@ -71,6 +71,36 @@ public sealed class StairRoomTests
     }
 
     [Fact]
+    public void A_curved_rails_hull_is_checked_against_the_stair_and_its_railings_together()
+    {
+        // the curved-face PR's review round 2: a railing's curved face (a rail sloping round half a circle 3 ft across)
+        // is read by its hull; floor its hull covers that neither the stair nor its railings stand on refuses, and floor
+        // the stair stands on (its run, another element) doesn't
+        SurfaceRecord Rail(FakeFloor f, double cx, double cy)
+        {
+            List<(double X, double Y)> Arc(double r) => Enumerable.Range(0, 25).Select(i => (cx + r * Math.Cos(-Math.PI / 2 + Math.PI * i / 24), cy + r * Math.Sin(-Math.PI / 2 + Math.PI * i / 24))).ToList();
+            var (upper, lower) = (Arc(1.5), Arc(1.45));
+            var tris = Enumerable.Range(0, 24).SelectMany(i => new[]
+            {
+                new[] { f.Fake.Place(upper[i].X, upper[i].Y, 3), f.Fake.Place(lower[i].X, lower[i].Y, 2.95), f.Fake.Place(lower[i + 1].X, lower[i + 1].Y, 2.95) },
+                new[] { f.Fake.Place(upper[i].X, upper[i].Y, 3), f.Fake.Place(lower[i + 1].X, lower[i + 1].Y, 2.95), f.Fake.Place(upper[i + 1].X, upper[i + 1].Y, 3) },
+            }).ToList();
+            return new SurfaceRecord(false, new Xyz(0, 0, 0), [], tris.SelectMany(t => t).ToList(), tris);
+        }
+        void Curved(FakeFloor f, double cx, double cy)
+        {
+            var rail = Rail(f, cx, cy);
+            f.AddOver("S", new NearbyElement("rail-1", "OST_StairsRailing", "Handrail", Faces: [rail]) { Banded = [rail] });
+        }
+        // beside the stair (x 8 to 9.5, off its run at x 3 to 7): floor covered: refused
+        var (model, _) = WithStair(f => Curved(f, 8, 21));
+        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(InteriorReader.Read(model), "S", "obstructions"));
+        // over the run (x 5 to 6.5): the floor its hull covers is the run's: read
+        (model, _) = WithStair(f => Curved(f, 5, 21));
+        Assert.Null(FakeFloor.Note(InteriorReader.Read(model), "S", "obstructions"));
+    }
+
+    [Fact]
     public void A_stair_piece_lying_within_another_isnt_sent_and_the_same_floor_is_taken_out()
     {
         // a baluster standing on the run (its footprint wholly inside the run's): not sent on its own; the run's

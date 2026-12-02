@@ -724,6 +724,12 @@ public static class RouteReader
         var others = new List<List<P2>>();
         var stairPieces = new List<List<P2>>();
         var looked = new HashSet<string>(StringComparer.Ordinal);
+        var stairHulls = new List<List<P2>>();
+        var stairCover = new List<List<P2>>();
+        // the room's own floor, where a hull may cover floor (a hull reaching into a wall covers none there)
+        var planOuter = plan.Outer.ToList();
+        var planHoles = plan.Holes.Select(h => h.ToList()).ToList();
+        bool OnFloor(P2 c) => Side(c, planOuter) > 0 && planHoles.All(h => Side(c, h) < 0);
         foreach (var e in over.Where(e => InteriorReader.InDesign(model, e)))
         {
             if (e.UniqueId == rec.UniqueId || plan.Bounding.Contains(e.UniqueId) || InteriorReader.InBoundingWall(e, plan.Bounding)
@@ -777,6 +783,11 @@ public static class RouteReader
             var faces = new List<(int Face, List<List<P2>> Outers, List<List<P2>> Holes)>();
             var big = new List<(int Face, List<P2> Hole)>();
             var arcHole = false;
+            // the hulls read with the triangles of their faces, and what of the floor the element stands over (its exact
+            // footprints, those triangles, a hull read without them): a hull over floor it doesn't stand on, where a person
+            // may be, refuses (the curved-face PR)
+            var hulls = new List<List<P2>>();
+            var cover = new List<List<P2>>();
             foreach (var (f, k) in e.Banded.Select((f, k) => (f, k)))
             {
                 List<List<P2>> outlines;
@@ -794,7 +805,8 @@ public static class RouteReader
                         // round cutouts too
                         if (f.Loops.Count > 1)
                             arcHole = true;
-                        outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
+                        outlines = Hull(HullPoints(model, f)) is { } arc ? new() { arc } : new();
+                        Covers(model, f, outlines, hulls, cover);
                     }
                     else
                     {
@@ -820,7 +832,18 @@ public static class RouteReader
                     }
                 }
                 else
-                    outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } hull ? new() { hull } : new();
+                {
+                    // a curved face standing upright (a desk's curved side, a round column's: every triangle of it upright)
+                    // is a curve in plan, no footprint of its own, as a flat side; its solid's other faces hold what
+                    // it stands over (the curved-face PR: its hull covered a C-shaped desk's inside, floor where a person
+                    // stands, so the most remote point there was never measured)
+                    if (f.Triangles is { Count: > 0 } upright && upright.All(Upright))
+                        continue;
+                    outlines = Hull(HullPoints(model, f)) is { } hull ? new() { hull } : new();
+                    Covers(model, f, outlines, hulls, cover);
+                }
+                if (f.Planar && Exact(f))
+                    cover.AddRange(outlines);
                 // only a flat face read exactly covers a hole (straight edges, or curves sent with points along them): a
                 // curved face's hull, or an arc-edged face's without its points, may reach over floor it doesn't cover
                 faces.Add((k, f.Planar && Exact(f) ? outlines : new(), faceHoles));
@@ -859,6 +882,18 @@ public static class RouteReader
                       "equipment and fixtures are read as what stands in a route's way";
                 return null;
             }
+            // a hull over floor the element doesn't stand on: floor no route is measured from (the curved-face PR); a stair
+            // and the railings on it are one: their hulls checked against all of them together, below
+            if (stairElements.Contains(e.UniqueId))
+            {
+                stairHulls.AddRange(hulls);
+                stairCover.AddRange(cover);
+            }
+            else if (Hidden(hulls, cover, OnFloor) is { } spot)
+            {
+                why = HiddenWhy(InteriorReader.Named(e), spot);
+                return null;
+            }
             foreach (var shape in shapes)
                 if (seen.Add(string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal))))
                 {
@@ -870,6 +905,11 @@ public static class RouteReader
                         list.Add(new JsonObject { ["outline"] = Outline(shape), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
                     }
                 }
+        }
+        if (Hidden(stairHulls, stairCover, OnFloor) is { } stairSpot)
+        {
+            why = HiddenWhy("a stair or a railing on it", stairSpot);
+            return null;
         }
         // what the solid test found standing in the room must have been looked at above: never skipped unseen
         if (inside.Where(e => InteriorReader.InDesign(model, e) && (ObstructionKinds.ContainsKey(e.BuiltInCategory) || plan.StandingWalls?.Contains(e.UniqueId) == true
@@ -898,6 +938,210 @@ public static class RouteReader
                 list.Add(new JsonObject { ["outline"] = Outline(pieces[k]), ["kind"] = StandingStair.Kind, ["fixed"] = StandingStair.Fixed });
         }
         return list;
+    }
+
+    /// <summary>A hull-read face's part in the hidden-floor check: with its triangles, its hull (the outline sent) checked,
+    /// and what it stands over its triangles in plan and, for a flat face, its arcs' slivers between Revit's chords and
+    /// the points sent along them (<see cref="Slivers"/>: Revit's triangles chord an arc more coarsely than the points an
+    /// inch apart, review round 2; the whole hull checked, so floor in a dip between two such arcs is found, review
+    /// round 3); without triangles (a record read before the curved-face PR), its hull taken as what it
+    /// stands over, as before.</summary>
+    private static void Covers(RevitModel model, SurfaceRecord f, List<List<P2>> outlines, List<List<P2>> hulls, List<List<P2>> cover)
+    {
+        if (f.Triangles is { Count: > 0 } tris)
+        {
+            hulls.AddRange(outlines);
+            cover.AddRange(Flat(model, tris));
+            if (f.Planar)
+                cover.AddRange(Slivers(model, f));
+        }
+        else
+            cover.AddRange(outlines);
+    }
+
+    /// <summary>A flat face's arcs' slivers in plan: where an edge of one of Revit's triangles is a chord of an arc sent
+    /// with points along it (both its corners on the arc's points, 1/8 in at most), the polygon from one corner along
+    /// those points to the other, when they bow away from the triangle's third corner: the face's material between
+    /// Revit's chord and the arc (the chord lies within the face, the triangle on one side of it; the arc is the face's
+    /// edge, so what lies between them is the face's; an arc bending into the face bows toward the triangle: none).
+    /// Told per triangle, never by the loop's turn, which a concave curve sent as its start alone can hide or flip (review
+    /// round 4).</summary>
+    internal static List<List<P2>> Slivers(RevitModel model, SurfaceRecord f)
+    {
+        var slivers = new List<List<P2>>();
+        if (f.Triangles is not { Count: > 0 } triangles)
+            return slivers;
+        P2 Plan(Xyz q)
+        {
+            var t = model.InternalToShared.Apply(q);
+            return new P2(t.X, t.Y);
+        }
+        var tris = triangles.Select(t => t.Select(Plan).ToArray()).ToList();
+        foreach (var loop in f.Loops)
+            for (var i = 0; i < loop.Count; i++)
+            {
+                if (loop[i].IsLine || loop[i].Along is not { Count: > 0 } along)
+                    continue;
+                var arc = along.Prepend(loop[i].Start).Append(loop[(i + 1) % loop.Count].Start).Select(Plan).ToList();
+                foreach (var t in tris)
+                    for (var k = 0; k < 3; k++)
+                    {
+                        P2 a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3];
+                        if (Along(arc, a) is not { } ta || Along(arc, b) is not { } tb || Math.Abs(ta - tb) < 1e-9)
+                            continue;
+                        if (ta > tb)
+                            (a, b, ta, tb) = (b, a, tb, ta);
+                        var sliver = new List<P2> { a };
+                        for (var j = (int)Math.Floor(ta) + 1; j < tb; j++)
+                            sliver.Add(arc[j]);
+                        sliver.Add(b);
+                        if (sliver.Count < 3)
+                            continue;
+                        var bow = sliver.Skip(1).SkipLast(1).Select(q => P2.Cross(b - a, q - a)).ToList();
+                        var third = P2.Cross(b - a, c - a);
+                        // every point between bows to one side, the triangle's third corner on the other
+                        if (bow.All(x => x > 1e-12) && third < 0 || bow.All(x => x < -1e-12) && third > 0)
+                            slivers.Add(PlanGeometry.SignedArea(sliver) >= 0 ? sliver : Enumerable.Reverse(sliver).ToList());
+                    }
+            }
+        return slivers;
+    }
+
+    /// <summary>Where a point lies along a polyline (its segment's index plus how far along it), when it is within 1/8 in
+    /// of it; else null.</summary>
+    private static double? Along(List<P2> line, P2 p)
+    {
+        (double Far, double At) best = (double.PositiveInfinity, 0);
+        for (var j = 0; j + 1 < line.Count; j++)
+        {
+            var (a, b) = (line[j], line[j + 1]);
+            double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            var t = len2 > 0 ? Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1) : 0;
+            var far = Math.Sqrt(Math.Pow(a.X + t * dx - p.X, 2) + Math.Pow(a.Y + t * dy - p.Y, 2));
+            if (far < best.Far)
+                best = (far, j + t);
+        }
+        return best.Far <= 0.125 / 12 ? best.At : null;
+    }
+
+    /// <summary>A triangle standing upright: its plan area at most 1e-5 of its own (its normal within 1e-5 of level: a
+    /// lean under 0.001 degree; Revit's corners where a curved side is cut can stand a hair apart, review of the
+    /// curved-face PR's live check).</summary>
+    internal static bool Upright(Xyz[] t)
+    {
+        double ux = t[1].X - t[0].X, uy = t[1].Y - t[0].Y, uz = t[1].Z - t[0].Z;
+        double vx = t[2].X - t[0].X, vy = t[2].Y - t[0].Y, vz = t[2].Z - t[0].Z;
+        double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        return Math.Abs(nz) <= 1e-5 * Math.Sqrt(nx * nx + ny * ny + nz * nz);
+    }
+
+    /// <summary>The points a hull-read face's hull is taken round, in plan: its points and its triangles' corners (a flat
+    /// face with an ellipse or a spline sends its curves' starts alone: its triangles hold its bulges, which its upright
+    /// sides' hulls held before they were left out: the curved-face PR's skeptics).</summary>
+    private static IEnumerable<P2> HullPoints(RevitModel model, SurfaceRecord f) =>
+        InteriorReader.Shared(model, f.Points.Concat(f.Triangles?.SelectMany(t => t) ?? [])).Select(q => new P2(q.X, q.Y));
+
+    /// <summary>Triangles in plan (shared coordinates), anticlockwise, those standing upright left out.</summary>
+    internal static List<List<P2>> Flat(RevitModel model, IReadOnlyList<Xyz[]> triangles)
+    {
+        var flat = new List<List<P2>>();
+        foreach (var t in triangles)
+        {
+            if (Upright(t))
+                continue;
+            var q = InteriorReader.Shared(model, t).Select(p => new P2(p.X, p.Y)).ToList();
+            var a = PlanGeometry.SignedArea(q);
+            if (a == 0)
+                continue;
+            if (a < 0)
+                q.Reverse();
+            flat.Add(q);
+        }
+        return flat;
+    }
+
+    /// <summary>The refusal's words for floor a hull covers that the element doesn't stand on.</summary>
+    private static string HiddenWhy(string named, P2 spot) =>
+        $"{named} is read by the outline round its points (a curved face of it, or a flat one with curves other than " +
+        $"arcs), which covers floor it doesn't stand on (at {spot.X:0.##}, {spot.Y:0.##}), floor no escape route would be " +
+        "measured from";
+
+    /// <summary>The grid the hidden-floor check looks at a hull on (ft): every half inch.</summary>
+    private const double HiddenStep = 0.5 / 12;
+
+    /// <summary>How far a spot in a hull must be from all the element stands over to be floor it covers (ft): 1/8 in.
+    /// A hull is taken round the face's points and the very corners of its triangles, and what it stands over holds its
+    /// triangles and its arcs' slivers, so where the element is convex they meet; an exact outline or an arc's points
+    /// stand at most 1/16 in out. Two tolerances remain: floor under a hull narrower than about an inch (a spot 1/8 in
+    /// clear and the half-inch grid's half diagonal) may go unseen, nobody standing there; and where a curve bends into
+    /// the element (an arc bending in, or any curve not an arc), Revit's triangles chord across the floor it bends
+    /// round, by Revit's triangle tolerance (review rounds 2 and 4); and floor behind a throat under 1/8 in wide, where
+    /// another curve's corner comes within 1/8 in of an arc sent with points, may be taken for the arc's sliver (its
+    /// verifying skeptic: no one passes such a throat).</summary>
+    private const double HiddenClear = 0.125 / 12;
+
+    /// <summary>A spot within one of <paramref name="hulls"/> at least <see cref="HiddenClear"/> from everything in
+    /// <paramref name="cover"/> (what the element stands over: its exact footprints, its triangles in plan): floor the
+    /// hull covers that the element doesn't stand on, so floor the route code never samples, its most remote point
+    /// possibly there, however narrow or shallow (the curved-face PR: the coordinator, 2026-12-02, and its skeptics:
+    /// the route code samples all floor, so no width of it may be hidden); only spots on the room's floor
+    /// (<paramref name="onFloor"/>: a hull reaching into a wall covers no floor there); null when there is none.</summary>
+    internal static P2? Hidden(List<List<P2>> hulls, List<List<P2>> cover, Func<P2, bool> onFloor)
+    {
+        if (hulls.Count == 0)
+            return null;
+        // the cover by foot-square cells, each polygon in every cell its box (grown by the clearance) meets
+        var cells = new Dictionary<(int, int), List<int>>();
+        for (var i = 0; i < cover.Count; i++)
+        {
+            var c = cover[i];
+            int cx0 = (int)Math.Floor(c.Min(p => p.X) - HiddenClear), cx1 = (int)Math.Floor(c.Max(p => p.X) + HiddenClear);
+            int cy0 = (int)Math.Floor(c.Min(p => p.Y) - HiddenClear), cy1 = (int)Math.Floor(c.Max(p => p.Y) + HiddenClear);
+            for (var x = cx0; x <= cx1; x++)
+                for (var y = cy0; y <= cy1; y++)
+                {
+                    if (!cells.TryGetValue((x, y), out var list))
+                        cells[(x, y)] = list = [];
+                    list.Add(i);
+                }
+        }
+        bool Uncovered(P2 c)
+        {
+            if (!cells.TryGetValue(((int)Math.Floor(c.X), (int)Math.Floor(c.Y)), out var near))
+                return true;
+            foreach (var i in near)
+                if (Side(c, cover[i]) >= 0 || Distance(c, cover[i]) < HiddenClear)
+                    return false;
+            return true;
+        }
+        foreach (var hull in hulls)
+        {
+            int x0 = (int)Math.Floor(hull.Min(p => p.X) / HiddenStep), x1 = (int)Math.Ceiling(hull.Max(p => p.X) / HiddenStep);
+            int y0 = (int)Math.Floor(hull.Min(p => p.Y) / HiddenStep), y1 = (int)Math.Ceiling(hull.Max(p => p.Y) / HiddenStep);
+            for (var i = x0; i <= x1; i++)
+                for (var j = y0; j <= y1; j++)
+                {
+                    var c = new P2(i * HiddenStep, j * HiddenStep);
+                    if (Side(c, hull) > 0 && onFloor(c) && Uncovered(c))
+                        return c;
+                }
+        }
+        return null;
+    }
+
+    /// <summary>A point's distance to a loop's edges (ft).</summary>
+    private static double Distance(P2 p, List<P2> ring)
+    {
+        var least = double.PositiveInfinity;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+        {
+            var (a, b) = (ring[i], ring[j]);
+            double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            var t = len2 > 0 ? Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1) : 0;
+            double fx = a.X + t * dx - p.X, fy = a.Y + t * dy - p.Y;
+            least = Math.Min(least, Math.Sqrt(fx * fx + fy * fy));
+        }
+        return least;
     }
 
     /// <summary>The convex hull (anticlockwise), or null when the points have no area.</summary>
