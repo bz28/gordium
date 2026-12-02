@@ -60,18 +60,32 @@ try {
 # the swap: the old build moved aside whole (a rename either happens or doesn't: a file something else holds open
 # stops it with the old build intact, where deleting in place would leave it half gone), then the new one moved in
 $old = "$target.old"
-if (Test-Path $old) { Remove-Item $old -Recurse -Force }
+function Stop-Install([string]$why) {
+    Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
+    throw "Not installed: $why"
+}
+if (Test-Path $old) {
+    # left by an earlier install: put back if it is the only build there (that install stopped mid-swap), else removed
+    if (-not (Test-Path $target)) {
+        try { Rename-Item $old (Split-Path $target -Leaf) }
+        catch { Stop-Install "the previous build is in $old and couldn't be put back ($($_.Exception.Message)): rename it to current" }
+    } else {
+        Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path $old) { Stop-Install "$old (left by an earlier install) is in use; the build Revit loads is unchanged" }
+    }
+}
 if (Test-Path $target) {
     try { Rename-Item $target (Split-Path $old -Leaf) }
-    catch {
-        Remove-Item $staging -Recurse -Force
-        throw "Not installed: $target is in use ($($_.Exception.Message)); the build Revit loads is unchanged"
-    }
+    catch { Stop-Install "$target is in use ($($_.Exception.Message)); the build Revit loads is unchanged" }
 }
 try { Rename-Item $staging (Split-Path $target -Leaf) }
 catch {
-    if (Test-Path $old) { Rename-Item $old (Split-Path $target -Leaf) }
-    throw "Not installed: couldn't move the new build into place ($($_.Exception.Message)); the build Revit loads is unchanged"
+    $why = $_.Exception.Message
+    if (Test-Path $old) {
+        try { Rename-Item $old (Split-Path $target -Leaf) }
+        catch { Stop-Install "couldn't move the new build into place ($why), nor put the previous one back: it is in $old (rename it to current, or install again)" }
+    }
+    Stop-Install "couldn't move the new build into place ($why); the build Revit loads is unchanged"
 }
 if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }   # tidying only: never fails the install
 $manifestDir = Join-Path $env:APPDATA "Autodesk\Revit\Addins\$Revit"
