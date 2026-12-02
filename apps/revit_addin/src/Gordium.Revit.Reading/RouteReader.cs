@@ -1102,6 +1102,15 @@ public static class RouteReader
     /// twice; its outlines and holes, each anticlockwise, or null.</summary>
     internal static (List<List<P2>> Outers, List<List<P2>> Holes)? Overlay(List<P2[]> triangles)
     {
+        // a sliver under Tolerance across (twice its area over its perimeter) dropped: a tube's side seen edge on
+        // (live, a bent-tube chair), material no route could pass anyway
+        triangles = triangles.Where(t =>
+        {
+            var perimeter = Enumerable.Range(0, 3).Sum(i => Math.Sqrt(Math.Pow(t[(i + 1) % 3].X - t[i].X, 2) + Math.Pow(t[(i + 1) % 3].Y - t[i].Y, 2)));
+            return perimeter > 0 && 2 * PlanGeometry.Area(t) / perimeter >= Tolerance;
+        }).ToList();
+        if (triangles.Count == 0)
+            return ([], []);
         var origin = triangles[0][0];
         var tris = triangles.Select(t => t.Select(p => p - origin).ToArray()).ToList();
         var segs = tris.SelectMany(t => Enumerable.Range(0, 3).Select(i => (A: t[i], B: t[(i + 1) % 3]))).ToList();
@@ -1210,8 +1219,8 @@ public static class RouteReader
         for (var i = 0; i < tris.Count; i++)
         {
             var t = tris[i];
-            var (x0, y0) = Cell(t.Min(p => p.X), t.Min(p => p.Y));
-            var (x1, y1) = Cell(t.Max(p => p.X), t.Max(p => p.Y));
+            var (x0, y0) = Cell(t.Min(p => p.X) - Tolerance, t.Min(p => p.Y) - Tolerance);
+            var (x1, y1) = Cell(t.Max(p => p.X) + Tolerance, t.Max(p => p.Y) + Tolerance);
             for (var x = x0; x <= x1; x++)
                 for (var y = y0; y <= y1; y++)
                 {
@@ -1220,27 +1229,45 @@ public static class RouteReader
                     l.Add(i);
                 }
         }
-        bool Covered(P2 c)
+        // which sides of a piece the triangles cover: one holding its middle inside covers both; one with the piece along
+        // an edge (within Tolerance) covers the side its middle is on (told exactly, never by looking a step aside, which
+        // missed a tube's thin triangles, live)
+        (bool Left, bool Right) Sides(P2 a, P2 b)
         {
-            if (!at.TryGetValue(Cell(c.X, c.Y), out var l))
-                return false;
+            var m = new P2((a.X + b.X) / 2, (a.Y + b.Y) / 2);
+            var along = b - a;
+            var (left, right) = (false, false);
+            if (!at.TryGetValue(Cell(m.X, m.Y), out var l))
+                return (false, false);
             foreach (var i in l)
             {
-                var (a, b, d) = (tris[i][0], tris[i][1], tris[i][2]);
-                if (P2.Cross(b - a, c - a) > 0 && P2.Cross(d - b, c - b) > 0 && P2.Cross(a - d, c - d) > 0)
-                    return true;
+                var t = tris[i];
+                var d = Enumerable.Range(0, 3).Select(k =>
+                {
+                    var e = t[(k + 1) % 3] - t[k];
+                    return P2.Cross(e, m - t[k]) / Math.Sqrt(e.X * e.X + e.Y * e.Y);
+                }).ToArray();
+                if (d.Min() < -Tolerance)
+                    continue;                                        // outside it
+                if (d.All(x => x > Tolerance))
+                    return (true, true);                             // inside it
+                var c = new P2((t[0].X + t[1].X + t[2].X) / 3, (t[0].Y + t[1].Y + t[2].Y) / 3);
+                var side = P2.Cross(along, c - a);
+                if (side > 0)
+                    left = true;
+                else if (side < 0)
+                    right = true;
+                if (left && right)
+                    return (true, true);
             }
-            return false;
+            return (left, right);
         }
         // a piece is the union's edge where one side of it is covered and the other isn't, the covered side on its left
         var leaving = new Dictionary<P2, List<P2>>();
         var count = 0;
         foreach (var (a, b) in pieces)
         {
-            double ex = b.X - a.X, ey = b.Y - a.Y, len = Math.Sqrt(ex * ex + ey * ey);
-            var m = new P2((a.X + b.X) / 2, (a.Y + b.Y) / 2);
-            var n = new P2(-ey / len * Side10, ex / len * Side10);
-            bool left = Covered(m + n), right = Covered(m - n);
+            var (left, right) = Sides(a, b);
             if (left == right)
                 continue;
             var (from, to) = left ? (a, b) : (b, a);
@@ -1318,9 +1345,6 @@ public static class RouteReader
     /// precision, about 4e-6 ft apart at 36 ft from the origin (a bent-tube chair's corners failed at 1e-9, live).</summary>
     private const double Tolerance = 1e-5;
 
-    /// <summary>How far each side of an edge's middle the overlay looks for the triangles (ft): ten times
-    /// <see cref="Tolerance"/>.</summary>
-    private const double Side10 = 1e-4;
 
     private static (P2, P2) Ordered(P2 a, P2 b) => a.X < b.X || a.X == b.X && a.Y < b.Y ? (a, b) : (b, a);
 

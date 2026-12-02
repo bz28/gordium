@@ -875,6 +875,21 @@ public sealed class RouteTests
         u = RouteReader.Overlay(hair);
         Assert.NotNull(u);
         Assert.Equal(3, Net(u), 4);
+        // a tube lying along x (2 ft long, 0.1 ft across) seen from above: its top's and underside's triangles over the same
+        // strip, and its sides seen edge on, slivers a millionth of a foot across (live: a bent-tube chair's faces): the strip
+        var tube = new List<P2[]>();
+        for (var i = 0; i < 8; i++)
+        {
+            double x0 = 0.25 * i, x1 = 0.25 * (i + 1);
+            tube.Add(T(x0, 0, x1, 0, x1, 0.1));
+            tube.Add(T(x0, 0, x1, 0.1, x0, 0.1));
+            tube.Add(T(x0, 0.05, x1, 0, x1, 0.1));                                  // the underside, its corners elsewhere
+            tube.Add(T(x0, 0, x1, 1e-6, x1, 0));                                    // a side, edge on
+            tube.Add(T(x0, 0.1, x1, 0.1, x0, 0.1 + 1e-6));
+        }
+        u = RouteReader.Overlay(tube);
+        Assert.NotNull(u);
+        Assert.Equal(0.2, Net(u), 5);
     }
 
     [Fact]
