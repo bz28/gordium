@@ -227,7 +227,7 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
             if holds is True and isinstance(op, (ast.GtE, ast.LtE)) and figures.equal(p, v):
                 # equal to the checker, and it complies: both as the limit, written to within its equality (skeptic
                 # rounds 5, 6: 24.99999999 ft read 24'-11 7/8" against ≥ 25'-0"; 2.0040005 read 2.004 beside "≤ 2")
-                return f"{SYMBOL[type(op)]} {figures.exact(v)}", v, _unit(m)
+                return f"{SYMBOL[type(op)]} {figures.exact(v)}", p if p == v else v, _unit(m)
             return f"{SYMBOL[type(op)]} {figures.apart(p, v)[1]}", p, _unit(m)
     limit = " or ".join("; ".join(show(m, op, e, named or m != main) for m, op, e in alt) for alt in alternatives)
     shown_subjects = [m for m in subjects if m == main or named]
