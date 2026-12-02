@@ -207,6 +207,20 @@ public static class BuildingFacts
                             $"commas ({OccupancyGroupWords.Listed}), or leave it blank{Where}.");
             }
         }
+        // the Existing Building Code's part d2: the groups before a change of occupancy (Table 1011.5), read as the
+        // groups after it are; a word that isn't a group asked again, sent as typed (the check can't read it)
+        if (Marks.Text(Get(Marks.PreviousOccupancyGroups)) is { } before)
+        {
+            if (OccupancyGroupWords.Parse(before) is { } parsed)
+                b["previous_occupancy_groups"] = new JsonArray([.. parsed.Select(g => (JsonNode)g)]);
+            else
+            {
+                b["previous_occupancy_groups"] = before;
+                notRead.Add(Marks.PreviousOccupancyGroups);
+                missing.Add($"{Marks.PreviousOccupancyGroups.Name} is \"{before}\": type the Building Code's groups separated " +
+                            $"by commas ({OccupancyGroupWords.Listed}), or leave it blank{Where}.");
+            }
+        }
         // what a Group R-2's units are (Table 1006.3.4's notes b and c): all sleeping units true, all dwelling units
         // false, both nothing (not stated: both tables' rows need review); another word asked again, sent as typed
         if (Marks.Text(Get(Marks.R2SleepingUnits)) is { } units)

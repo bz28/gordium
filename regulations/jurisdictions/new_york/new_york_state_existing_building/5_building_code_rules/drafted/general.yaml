@@ -3150,7 +3150,7 @@ rules:
   kind: flag
   topic: existing_buildings
   title: Existing shafts and vertical openings (EBCNYS 903.1)
-  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy)
+  applies_when: work_area_method and (alteration_level_3 or (change_of_occupancy and egress_hazard_higher_possible))
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 69
@@ -3176,6 +3176,13 @@ rules:
       alteration_level_3: false
     expect: not_applicable
     note: 'Stated no change of occupancy and not Level 3: this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      alteration_level_3: false
+      change_of_occupancy: true
+      egress_hazard_higher_possible: false
+    expect: not_applicable
+    note: 'Not Level 3, and no part of the change goes to a higher hazard category (Table 1011.5), whose 1011.5.1 exception 1 sends here: 903.1 asks nothing.'
   notes: 'Chapter 9 (Level 3, 901.2; and a change of occupancy, whose 1011.5.1 exception 1 and 1011.5.2 send to 903.1 and
     905): shown unless the work is stated another method (prescriptive, Chapter 5; performance, Chapter 13), or stated neither
     Level 3 nor a change of occupancy. Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label.'
@@ -3185,7 +3192,7 @@ rules:
   kind: flag
   topic: existing_buildings
   title: Means-of-egress lighting (EBCNYS 905.2)
-  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy)
+  applies_when: work_area_method and (alteration_level_3 or (change_of_occupancy and egress_hazard_equal_or_lower_possible))
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 70
@@ -3210,6 +3217,13 @@ rules:
       alteration_level_3: false
     expect: not_applicable
     note: 'Stated no change of occupancy and not Level 3: this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      alteration_level_3: false
+      change_of_occupancy: true
+      egress_hazard_equal_or_lower_possible: false
+    expect: not_applicable
+    note: 'Not Level 3, and no part of the change goes to an equal or lower hazard category (Table 1011.5), whose 1011.5.2 sends here: 905 asks nothing.'
   notes: 'Chapter 9 (Level 3, 901.2; and a change of occupancy, whose 1011.5.1 exception 1 and 1011.5.2 send to 903.1 and
     905): shown unless the work is stated another method (prescriptive, Chapter 5; performance, Chapter 13), or stated neither
     Level 3 nor a change of occupancy. Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label.'
@@ -3219,7 +3233,7 @@ rules:
   kind: flag
   topic: existing_buildings
   title: Exit signs (EBCNYS 905.3)
-  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy)
+  applies_when: work_area_method and (alteration_level_3 or (change_of_occupancy and egress_hazard_equal_or_lower_possible))
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 70
@@ -3243,6 +3257,13 @@ rules:
       alteration_level_3: false
     expect: not_applicable
     note: 'Stated no change of occupancy and not Level 3: this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      alteration_level_3: false
+      change_of_occupancy: true
+      egress_hazard_equal_or_lower_possible: false
+    expect: not_applicable
+    note: 'Not Level 3, and no part of the change goes to an equal or lower hazard category (Table 1011.5), whose 1011.5.2 sends here: 905 asks nothing.'
   notes: 'Chapter 9 (Level 3, 901.2; and a change of occupancy, whose 1011.5.1 exception 1 and 1011.5.2 send to 903.1 and
     905): shown unless the work is stated another method (prescriptive, Chapter 5; performance, Chapter 13), or stated neither
     Level 3 nor a change of occupancy. Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label.'
@@ -3252,7 +3273,7 @@ rules:
   kind: flag
   topic: existing_buildings
   title: Two-way communications systems (EBCNYS 905.4)
-  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy)
+  applies_when: work_area_method and (alteration_level_3 or (change_of_occupancy and egress_hazard_equal_or_lower_possible))
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 70
@@ -3276,6 +3297,13 @@ rules:
       alteration_level_3: false
     expect: not_applicable
     note: 'Stated no change of occupancy and not Level 3: this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      alteration_level_3: false
+      change_of_occupancy: true
+      egress_hazard_equal_or_lower_possible: false
+    expect: not_applicable
+    note: 'Not Level 3, and no part of the change goes to an equal or lower hazard category (Table 1011.5), whose 1011.5.2 sends here: 905 asks nothing.'
   notes: 'Chapter 9 (Level 3, 901.2; and a change of occupancy, whose 1011.5.1 exception 1 and 1011.5.2 send to 903.1 and
     905): shown unless the work is stated another method (prescriptive, Chapter 5; performance, Chapter 13), or stated neither
     Level 3 nor a change of occupancy. Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label.'
@@ -4118,7 +4146,7 @@ rules:
   kind: flag
   topic: existing_buildings
   title: Means of egress, change to a higher hazard category (EBCNYS 1011.5.1)
-  applies_when: work_area_method and change_of_occupancy
+  applies_when: work_area_method and change_of_occupancy and egress_hazard_higher_possible
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 75
@@ -4128,6 +4156,13 @@ rules:
     quote: 1011.5.1 Means of egress for change to a higher-hazard category. Where a change of occupancy classification is
       made to a higher-hazard category (lower number) as shown in Table 1011.5, the means of egress shall comply with the
       requirements of Chapter 10 of the Building Code of New York State.
+  - file: gov.ny.existing.2025.pdf
+    page: 75
+    lines:
+    - 35
+    - 39
+    quote: 1 (Highest Hazard) H 2 I-2; I-3; I-4 3 A; E; I-1; M; R-1; R-2; R-4, Condition 2 4 B; F-1; R-3; R-4, Condition
+      1; S-1 5 (Lowest Hazard) F-2; S-2; U
   examples:
   - given: {}
     expect: needs_review
@@ -4143,17 +4178,20 @@ rules:
       change_of_occupancy: false
     expect: not_applicable
     note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
-  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
-    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
-    the flag of the piece''s label. Labeled rule: part d2 measures it through the Building Code''s own rules, from the groups
-    stated before and after the change; until then, a person''s check.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: true
+      egress_hazard_higher_possible: false
+    expect: not_applicable
+    note: 'Every group after the change in the same or a lower hazard category than every group before (Table 1011.5): 1011.5.2, not this.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy, or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label. The Building Code''s means of egress rows carry the rest, from the groups stated before and after the change (Gordium: Previous occupancy groups, Gordium: Occupancy groups): this row is the person''s check of the exceptions.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_1011_5_2_means_egress_equal_lower_hazard
   kind: flag
   topic: existing_buildings
   title: Means of egress, change to an equal or lower hazard (EBCNYS 1011.5.2)
-  applies_when: work_area_method and change_of_occupancy
+  applies_when: work_area_method and change_of_occupancy and egress_hazard_equal_or_lower_possible
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 76
@@ -4179,10 +4217,13 @@ rules:
       change_of_occupancy: false
     expect: not_applicable
     note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
-  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
-    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
-    the flag of the piece''s label. Labeled rule: part d2 measures it through the Building Code''s own rules, from the groups
-    stated before and after the change; until then, a person''s check.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: true
+      egress_hazard_equal_or_lower_possible: false
+    expect: not_applicable
+    note: 'Every group after the change in a higher hazard category than every group before (Table 1011.5): 1011.5.1, not this.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy, or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label. The Building Code''s means of egress rows carry the rest, from the groups stated before and after the change (Gordium: Previous occupancy groups, Gordium: Occupancy groups): this row is the person''s check of the exceptions.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_1011_5_3_egress_capacity
@@ -4522,7 +4563,7 @@ rules:
   kind: flag
   topic: existing_buildings
   title: Stairways (EBCNYS 1011.8.2)
-  applies_when: work_area_method and change_of_occupancy
+  applies_when: work_area_method and change_of_occupancy and egress_hazard_higher_possible
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 78
@@ -4546,17 +4587,20 @@ rules:
       change_of_occupancy: false
     expect: not_applicable
     note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
-  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
-    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
-    the flag of the piece''s label. Labeled rule: part d2 measures it through the Building Code''s own rules, from the groups
-    stated before and after the change; until then, a person''s check.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: true
+      egress_hazard_higher_possible: false
+    expect: not_applicable
+    note: 'No part of the change goes to a higher hazard category (Table 1011.5): this section asks nothing.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy, or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label. The Building Code''s stairway enclosure rows carry the rest, from the groups stated before and after the change: this row is the person''s check of the exceptions.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_1011_8_3_other_vertical_shafts
   kind: flag
   topic: existing_buildings
   title: Other vertical shafts (EBCNYS 1011.8.3)
-  applies_when: work_area_method and change_of_occupancy
+  applies_when: work_area_method and change_of_occupancy and egress_hazard_higher_possible
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 78
@@ -4580,6 +4624,12 @@ rules:
       change_of_occupancy: false
     expect: not_applicable
     note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: true
+      egress_hazard_higher_possible: false
+    expect: not_applicable
+    note: 'No part of the change goes to a higher hazard category (Table 1011.5): this section asks nothing.'
   notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
     or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
     the flag of the piece''s label.'

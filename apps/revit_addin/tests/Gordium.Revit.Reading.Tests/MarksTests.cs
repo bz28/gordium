@@ -129,6 +129,7 @@ public sealed class MarksTests
             ("Gordium: Alteration level", "5933e452-249d-4df0-b45d-5c0b0dc6cc21", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Change of occupancy", "dadab7e3-2136-4a80-b9f7-6de81693476b", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Shared exits or corridors", "d42e928f-e35a-42af-bc4c-d113a87a7b56", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Previous occupancy groups", "246abfb5-c745-40ea-b896-2ccd76776d11", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Work area", "60ce0c5a-e111-4ad4-b309-94a62f96161c", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Rooms"]),
             // a room of an addition to an existing house (the rear addition, 2026-12-01)
             ("Gordium: Addition", "2bedb113-5f32-4aa7-b5da-32737dfc39ef", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Rooms"]),

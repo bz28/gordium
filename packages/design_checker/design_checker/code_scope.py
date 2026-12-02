@@ -125,6 +125,10 @@ FACTS = {
     "alteration_level": "level",
     "change_of_occupancy": "yes_no",
     "shared_exits_or_corridors": "yes_no",
+    # part d2: the building's occupancy groups before a change of occupancy (every group it had, the parts not changing
+    # included), beside occupancy_groups after it: Table 1011.5's hazard categories say which way the change goes
+    # (design_checker/change_of_occupancy.py), and so what Chapter 10 makes the Building Code's means of egress rows
+    "previous_occupancy_groups": "groups",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -138,7 +142,7 @@ METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
 # tell which code covers this building" on every project, a house's too (review round 1 of part b)
 NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alteration_level", "change_of_occupancy",
-                    "shared_exits_or_corridors")
+                    "shared_exits_or_corridors", "previous_occupancy_groups")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -247,7 +251,8 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
         "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method",
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
-        "shared_exits_or_corridors": "Gordium: Shared exits or corridors"}
+        "shared_exits_or_corridors": "Gordium: Shared exits or corridors",
+        "previous_occupancy_groups": "Gordium: Previous occupancy groups"}
 # "Met (as you stated)" quotes what the architect stated (docs/decisions/2026-11-30_met_as_stated.md): each fact a
 # met_when may read (its measure's `stated: true`), as the architect gave it, in the mark's own words. A building
 # measure worked out from a fact is said as that fact (sprinklered_903_3_1_1 true: Sprinkler system = NFPA 13)
@@ -520,12 +525,31 @@ def building_measures(building: dict | None, interior=None) -> dict:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
         del out["assembly_spaces"]
+    out.update(hazard_measures(facts))
     connected = stories_connected_most(facts, interior)
     if connected is not None:
         out["stories_connected_most"] = connected
     elif isinstance(interior, dict) and interior.get("has_none") and (ask := stories_connected_ask(interior)):
         out["stories_connected_ask"] = ask        # one tick stated, the other not: the panel asks the one left
     return out
+
+
+# part d2: which way a stated change of occupancy goes by Table 1011.5 (change_of_occupancy.direction), as the two
+# measures Chapter 10's flags are gated on: each true where some part may change that way, false where none can, left
+# out (unknown: the flags show) where the groups before or after aren't stated; both answered by
+# building.previous_occupancy_groups (field_of)
+HAZARD_MEASURES = ("egress_hazard_higher_possible", "egress_hazard_equal_or_lower_possible")
+
+
+def hazard_measures(facts: dict) -> dict:
+    """{egress_hazard_higher_possible, egress_hazard_equal_or_lower_possible} from the stated groups before and after
+    the change (Table 1011.5), or {} where either isn't stated."""
+    from . import change_of_occupancy as change
+    way = change.direction(facts.get("previous_occupancy_groups"), facts.get("occupancy_groups"))
+    if way is None:
+        return {}
+    return {"egress_hazard_higher_possible": way in (change.HIGHER, change.MIXED),
+            "egress_hazard_equal_or_lower_possible": way in (change.EQUAL_OR_LOWER, change.MIXED)}
 
 
 def stories_connected_most(facts: dict, interior) -> int | None:
@@ -844,6 +868,8 @@ def field_of(measure: str, values: dict | None = None) -> str | None:
             return "building.stories_above_grade_plane"
         ask = values.get("stories_connected_ask") or "has_none: basement"
         return None if ask == REFUSED else ask
+    if measure in HAZARD_MEASURES:                   # the groups after are asked first, then the groups before
+        return "building.occupancy_groups" if not (isinstance(values, dict) and values.get("occupancy_group"))             else "building.previous_occupancy_groups"
     return f"building.{DERIVED[measure][0]}" if measure in DERIVED else None
 
 

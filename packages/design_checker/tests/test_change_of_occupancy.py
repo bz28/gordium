@@ -1,0 +1,192 @@
+"""A change of occupancy (EBCNYS Chapter 10; docs/decisions/2026-11-29_ny_existing_building_code.md, part d2): Table
+1011.5's categories read from the rows the rulebook quotes, which way a stated change goes, and the guard lifted where
+Chapter 10 makes the Building Code the law (design_checker/change_of_occupancy.py, existing_work.py). Never a false
+pass: a lifted answer is never kinder than the new building's, and nothing lifts on a fact not stated."""
+
+import pytest
+
+from design_checker import change_of_occupancy as change
+from design_checker import code_scope, existing_work, present
+from rule_format.rulebook import REPO, load
+
+EBC = REPO / "regulations/jurisdictions/new_york/new_york_state_existing_building/5_building_code_rules/drafted/general.yaml"
+BC = REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/general.yaml"
+
+
+def test_the_table_is_the_rows_the_rulebook_quotes_from_the_book():
+    """TABLE_1011_5 is word for word the rulebook's quote of Table 1011.5's rows (p.75 lines 35-39), which
+    `python -m rule_format` checks against the book: no category is typed by hand."""
+    [rule] = [r for r in load(EBC)["rules"] if r["id"] == "general.ebc_1011_5_1_means_egress_higher_hazard"]
+    [src] = [s for s in rule["sources"] if s["page"] == change.TABLE_PAGE and s["lines"] == list(change.TABLE_LINES)]
+    assert src["quote"] == " ".join(change.TABLE_1011_5)
+
+
+def test_every_group_has_its_category_and_r4_both_of_its_conditions():
+    assert set(change.CATEGORIES) == set(code_scope.GROUPS)
+    assert change.CATEGORIES["H-3"] == {1} and change.CATEGORIES["I-4"] == {2} and change.CATEGORIES["A-5"] == {3}
+    assert change.CATEGORIES["B"] == {4} and change.CATEGORIES["S-1"] == {4} and change.CATEGORIES["U"] == {5}
+    assert change.CATEGORIES["R-4"] == {3, 4}          # Condition 2 and Condition 1: the condition isn't stated
+
+
+@pytest.mark.parametrize("before, after, way, whole", [
+    (["B"], ["A-3"], "higher", True),                  # 4 to 3
+    (["S-1"], ["M"], "higher", True),
+    (["B"], ["R-3"], "equal_or_lower", True),          # 4 to 4: 288 Linwood
+    (["I-2"], ["R-2"], "equal_or_lower", True),        # 2 to 3
+    (["S-1"], ["F-2", "M", "U"], "mixed", True),       # 422 Auburn: F-2 and U lower, M higher
+    (["M", "R-3"], ["F-1", "R-3"], "equal_or_lower", False),   # 385 Rhode Island: R-3 kept
+    (["R-4"], ["R-2"], "mixed", True),                 # R-4's condition unknown: 3 or 4 to 3
+    (["R-4"], ["B"], "equal_or_lower", True),          # 3 or 4 to 4
+    (["B"], ["R-4"], "mixed", True),                   # 4 to 3 or 4
+    ([], ["B"], None, False), (["X"], ["B"], None, False), (["B"], None, None, False)])
+def test_which_way_a_change_goes(before, after, way, whole):
+    assert change.direction(before, after) == way
+    assert change.whole(before, after) is whole
+
+
+def test_the_hazard_measures_and_who_answers_them():
+    m = code_scope.building_measures({"previous_occupancy_groups": ["B"], "occupancy_groups": ["A-3"]})
+    assert m["egress_hazard_higher_possible"] is True and m["egress_hazard_equal_or_lower_possible"] is False
+    m = code_scope.building_measures({"previous_occupancy_groups": ["S-1"], "occupancy_groups": ["F-2", "M"]})
+    assert m["egress_hazard_higher_possible"] is True and m["egress_hazard_equal_or_lower_possible"] is True
+    m = code_scope.building_measures({"occupancy_groups": ["A-3"]})
+    assert "egress_hazard_higher_possible" not in m                    # not stated: unknown, its flags show
+    assert code_scope.field_of("egress_hazard_higher_possible", m) == "building.previous_occupancy_groups"
+    assert code_scope.field_of("egress_hazard_higher_possible", {}) == "building.occupancy_groups"
+
+
+def test_the_walk_covers_every_building_code_chapter_10_rule_once():
+    """The Chapter 10 walk names every measured rule of the Building Code's Chapter 10 exactly once, each fail either
+    standing in a change to a higher hazard or naming the exceptions that may accept it."""
+    walked = [r["id"] for r in load(existing_work.CHAPTER_10_RECORDS)["rules"]]
+    rules = [r["id"] for r in load(BC)["rules"] if r["kind"] == "rule"
+             and r["id"].startswith(("general.bc_10", "general.bc_table_10"))]
+    assert sorted(walked) == sorted(rules) and len(set(walked)) == len(walked)
+    for r in load(existing_work.CHAPTER_10_RECORDS)["rules"]:
+        assert r["higher"] in ("stands", "review") and r["why"].strip() and r["quote"].strip(), r["id"]
+        assert r["ebcnys"] and (r["higher"] == "stands") == (r["ebcnys"] == ["1011.5.1"]), r["id"]
+
+
+# ---- the guard lifted, on a made-up law of three Chapter 10 rules and one other -------------------------------------
+LOOSE, TIGHT, EXC, OTHER = ("general.bc_1017_2_travel_distance", "general.bc_table_1006_2_1_r2",
+                            "general.bc_1020_5_dead_end", "general.bc_903_2_8_group_r_sprinklers")
+LAW = {"scope": "building_code", "rules": [{"id": r, "kind": "rule", "title": r} for r in (LOOSE, TIGHT, EXC, OTHER)]}
+WORK = {"existing_building_work": True, "existing_building_method": "work_area", "change_of_occupancy": True,
+        "occupancy_groups": ["R-2"]}
+
+
+def _item(rule, status):
+    return {"id": f"{rule}@{status}", "rule": rule, "status": status, "mark": present.MARK[status],
+            "reason": "BCNYS words", "detail": {"line": "BCNYS words"}}
+
+
+def _run(given, values=None):
+    items = [_item(r, s) for r in (LOOSE, TIGHT, EXC, OTHER) for s in (present.COMPLIES, present.FAILS)]
+    rows = [{"rule": r, "outcome": o, "reason": "r", "line": "l"} for r in (LOOSE, TIGHT, EXC, OTHER)
+            for o in ("pass", "fail")]
+    results = {r: "fail" for r in (LOOSE, TIGHT, EXC, OTHER)}
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    return existing_work.apply(LAW, items, rows, results, given, own, values), rows, results
+
+
+def _status(out):
+    return {i["id"]: i["status"] for i in out if i.get("rule")}
+
+
+def test_a_change_to_a_higher_hazard_lets_the_building_code_stand_where_chapter_10_says():
+    """B (4) to R-2 (3), every part changed: a pass of a rule the Existing Building Code is never stricter on stands
+    (1011.5.1 asks the Building Code), saying why; a pass it can be stricter on (804.6.1.1) still needs review; a fail
+    no exception reaches stands; a dead end's fail needs review (exception 6: 804.8); a rule outside the Building Code's
+    Chapter 10 is guarded as before."""
+    out, rows, results = _run({**WORK, "previous_occupancy_groups": ["B"]})
+    s = _status(out)
+    assert s[f"{LOOSE}@{present.COMPLIES}"] == present.COMPLIES and s[f"{LOOSE}@{present.FAILS}"] == present.FAILS
+    assert s[f"{TIGHT}@{present.COMPLIES}"] == present.REVIEW and s[f"{TIGHT}@{present.FAILS}"] == present.FAILS
+    assert s[f"{EXC}@{present.COMPLIES}"] == present.COMPLIES and s[f"{EXC}@{present.FAILS}"] == present.REVIEW
+    assert s[f"{OTHER}@{present.COMPLIES}"] == present.REVIEW and s[f"{OTHER}@{present.FAILS}"] == present.REVIEW
+    kept = next(i for i in out if i["id"] == f"{LOOSE}@{present.COMPLIES}")
+    assert "1011.5.1" in kept["reason"] and "B (category 4) to R-2 (category 3)" in kept["reason"]
+    assert "704.1" in kept["reason"]
+    dead = next(i for i in out if i["id"] == f"{EXC}@{present.FAILS}")
+    assert "804.8" in dead["reason"]
+    assert results == {LOOSE: "fail", TIGHT: "fail", EXC: "needs_review", OTHER: "needs_review"}
+    assert {(r["rule"], r["outcome"]) for r in rows} >= {(LOOSE, "pass"), (LOOSE, "fail"), (TIGHT, "fail")}
+    assert "1011.5.1" in out[0]["reason"] and out[0]["id"] == existing_work.GOVERNS_ID
+
+
+@pytest.mark.parametrize("before", [["R-1"], ["I-2"], ["S-1", "B"]])
+def test_an_equal_or_lower_change_keeps_the_never_stricter_passes_and_reviews_every_fail(before):
+    """R-1 (3) to R-2 (3), I-2 (2) to R-2 (3): 1011.5.2 holds newly built elements to the Building Code and existing ones
+    to 905 (804), which asks no more on a never-stricter subject, so those passes stand; a fail may be an existing
+    element 905 accepts: it needs review, saying so. S-1 and B (4) to R-2 (3) is wholly higher."""
+    out, _, results = _run({**WORK, "previous_occupancy_groups": before})
+    s = _status(out)
+    higher = before == ["S-1", "B"]
+    assert s[f"{LOOSE}@{present.COMPLIES}"] == present.COMPLIES
+    assert s[f"{LOOSE}@{present.FAILS}"] == (present.FAILS if higher else present.REVIEW)
+    assert s[f"{TIGHT}@{present.COMPLIES}"] == present.REVIEW
+    if not higher:
+        fail = next(i for i in out if i["id"] == f"{LOOSE}@{present.FAILS}")
+        assert "905" in fail["reason"] and "1011.5.2" in fail["reason"]
+        assert results[LOOSE] == "needs_review"
+
+
+@pytest.mark.parametrize("given, values", [
+    ({**WORK}, None),                                                       # the groups before not stated
+    ({**WORK, "previous_occupancy_groups": ["R-2"]}, None),                 # shared: a part may keep its group
+    ({**WORK, "previous_occupancy_groups": ["R-2", "B"]}, None),            # shared too
+    ({**WORK, "previous_occupancy_groups": ["B"], "change_of_occupancy": None}, None),
+    ({**WORK, "previous_occupancy_groups": ["B"], "change_of_occupancy": False}, None),
+    ({**WORK, "previous_occupancy_groups": ["B"], "existing_building_method": "prescriptive"}, None),
+    ({**WORK, "previous_occupancy_groups": ["B"], "existing_building_method": "performance"}, None),
+    ({**{k: v for k, v in WORK.items() if k != "existing_building_method"}, "previous_occupancy_groups": ["B"]}, None),
+    ({**WORK, "previous_occupancy_groups": "garage"}, None),                # a word that isn't a group
+    ({**WORK, "previous_occupancy_groups": ["B"]}, {"previous_occupancy_groups": ["R-2"]}),   # two ways: neither
+    ({**WORK, "previous_occupancy_groups": ["B"]}, {"occupancy_groups": ["B"]}),              # two ways: neither
+    ({**{k: v for k, v in WORK.items() if k != "occupancy_groups"}, "previous_occupancy_groups": ["B"]}, None)])
+def test_nothing_lifts_where_the_change_isnt_stated_whole_and_read(given, values):
+    """Missing data (principle 4): every pass and fail of the Building Code needs review, as before part d2."""
+    out, _, results = _run({k: v for k, v in given.items() if v is not None}, values)
+    assert not {st for i, st in _status(out).items()} - {present.REVIEW}
+    assert set(results.values()) == {"needs_review"}
+
+
+def test_the_groups_are_asked_only_where_they_would_change_a_row():
+    out, _, _ = _run({**WORK})
+    [ask] = [i for i in out if i["id"] == existing_work.CH10_ASK_ID]
+    assert ask["causes"][0]["field"] == "building.previous_occupancy_groups"
+    assert "aren't stated" in ask["reason"]
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    flags_only = existing_work.apply(LAW, [_item(OTHER, present.FAILS)], [], {}, dict(WORK), own)
+    assert not [i for i in flags_only if i["id"] == existing_work.CH10_ASK_ID]
+    stated, _, _ = _run({**WORK, "previous_occupancy_groups": ["B"]})
+    assert not [i for i in stated if i["id"] == existing_work.CH10_ASK_ID]
+
+
+def test_stating_the_groups_before_is_a_sign_of_existing_work():
+    """A project stated new beside the groups before a change is read as neither (the guard's question shows)."""
+    out, _, _ = _run({"existing_building_work": False, "previous_occupancy_groups": ["B"],
+                      "occupancy_groups": ["R-2"]})
+    assert out[0]["id"] == existing_work.QUESTION_ID
+
+
+@pytest.mark.parametrize("before", [["B"], ["R-1"], ["I-2"], ["S-1"], ["H-2"], ["U"], ["R-4"], ["A-3", "B"]])
+def test_no_lifted_answer_is_ever_kinder_than_the_new_buildings(before):
+    """Over every direction: each answer is the new building's own or needs review, never a fail turned to a pass."""
+    base, _, _ = _run({"existing_building_work": False})
+    out, _, _ = _run({**WORK, "previous_occupancy_groups": before})
+    b, o = _status(base), _status(out)
+    assert set(b) == set(o)
+    for k in b:
+        assert o[k] in (b[k], present.REVIEW), (k, b[k], o[k])
+
+
+def test_the_governs_line_names_the_sections_of_the_way_the_change_goes():
+    """A mixed change names both sections whole (review: a cut phrase read "1011.5.1 for the parts going to a higher
+    hazard)"); an upward one says its fails stand, an equal or lower one doesn't."""
+    for before, sections, fails in ((["S-1"], "(1011.5.1 and 1011.5.2)", False), (["B"], "(1011.5.1)", True),
+                                    (["I-2"], "(1011.5.2)", False)):
+        out, _, _ = _run({**WORK, "occupancy_groups": ["R-2", "F-2"] if before == ["S-1"] else ["R-2"],
+                          "previous_occupancy_groups": before})
+        gov = out[0]["reason"]
+        assert sections in gov and ("so do the fails" in gov) is fails, (before, gov)

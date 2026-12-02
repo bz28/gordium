@@ -705,6 +705,14 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.shared_exits_or_corridors",
         "For work on an existing building: Yes when the work area includes exits or corridors shared by more than one tenant (EBCNYS 804.1: Section 804's means of egress requirements then apply to a Level 2 alteration). No when it doesn't. Blank: Section 804's checks show.");
 
+    /// <summary>The building's occupancy groups before a change of occupancy (BCNYS Chapter 3), comma separated
+    /// (<c>building.previous_occupancy_groups</c>, EBCNYS Table 1011.5).</summary>
+    public static readonly MarkDefinition PreviousOccupancyGroups = new(
+        "Gordium: Previous occupancy groups", new("246abfb5-c745-40ea-b896-2ccd76776d11"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "building.previous_occupancy_groups",
+        "For a change of occupancy: every occupancy group the building had before the work, the parts not changing included, as the 2025 Building Code of New York State classifies them (Chapter 3), separated by commas: " +
+        OccupancyGroupWords.Listed + ". With Gordium: Occupancy groups (after the work), EBCNYS Table 1011.5's hazard categories say whether the change goes to a higher hazard (1011.5.1: the means of egress meet the Building Code) or an equal or lower one (1011.5.2: existing elements meet 905, new ones the Building Code). Blank: the Building Code's means of egress rows need review.");
+
     /// <summary>Whether a room is in the work area (<c>rooms[].in_work_area</c>, EBCNYS 202 WORK AREA: the reconfigured
     /// spaces as the construction documents show them; for a house, RCNYS BO103.1 WORK AREA: any alteration work).</summary>
     public static readonly MarkDefinition WorkArea = new(
@@ -1063,7 +1071,7 @@ public static class Marks
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
-        NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
+        NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,
         WorkArea, Addition,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,

@@ -396,3 +396,25 @@ special_egress_spaces:
   unit: yes_no
   needed_by:
   - general.ebc_804_8_dead_end_corridors
+egress_hazard_higher_possible:
+  meaning: 'Some part of a change of occupancy may go to a higher means of egress hazard category (2025 EBCNYS Table 1011.5:
+    a lower number), worked out from the groups the architect states before the change (Gordium: Previous occupancy groups)
+    and after it (Gordium: Occupancy groups): yes where some group after is in a higher category than some group before
+    (design_checker/change_of_occupancy.py), no where none is; unknown where either isn''t stated'
+  unit: yes_no
+  needed_by:
+  - general.ebc_903_1_existing_shafts_vertical_openings
+  - general.ebc_1011_5_1_means_egress_higher_hazard
+  - general.ebc_1011_8_2_stairways
+  - general.ebc_1011_8_3_other_vertical_shafts
+egress_hazard_equal_or_lower_possible:
+  meaning: 'Some part of a change of occupancy may go to an equal or lower means of egress hazard category (2025 EBCNYS
+    Table 1011.5), worked out from the groups stated before and after the change, as egress_hazard_higher_possible is: yes
+    where some group after is in the same or a lower category than some group before, no where every one is higher;
+    unknown where either isn''t stated'
+  unit: yes_no
+  needed_by:
+  - general.ebc_905_2_means_egress_lighting
+  - general.ebc_905_3_exit_signs
+  - general.ebc_905_4_two_way_communications_systems
+  - general.ebc_1011_5_2_means_egress_equal_lower_hazard

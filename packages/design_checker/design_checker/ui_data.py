@@ -91,6 +91,7 @@ FIELD_HEADLINES = {
     "building.alteration_level": "Say the work's alteration level (Level 1, 2 or 3: 602 to 604)",
     "building.change_of_occupancy": "Say whether the work is or includes a change of occupancy (605)",
     "building.shared_exits_or_corridors": "Say whether the work area includes exits or corridors more than one tenant shares (804.1)",
+    "building.previous_occupancy_groups": "Type every occupancy group the building had before the change of occupancy (Table 1011.5)",
     "building.standpipe_system": "Set the standpipe: None if none anywhere, else its class throughout; blank if partial or mixed (905)",
     "building.smokeproof_enclosures": "Say whether all of the interior exit stairways and ramps are smokeproof enclosures, none is, or some are (909.20, 1023.12)",
     "building.manual_fire_alarm_system": "Say whether the whole building has a manual fire alarm system that activates occupant notification (907.2, 907.5)",

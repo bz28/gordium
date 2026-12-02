@@ -21,6 +21,13 @@ architect's statements (the building block's `existing_building_work` and `exist
   to these limits. A fail needs review too: the existing building may keep what it has (101.4.2) or the EBCNYS may set
   its own limit, which a later part checks. Passes come back as the EBCNYS's own rules are drafted (parts c to g) and
   a fact says what the work is.
+- **A change of occupancy** (part d2: stated, under the work area method, with the groups before it, Gordium: Previous
+  occupancy groups, and after it, and no group shared, so every part changed): Chapter 10 holds the means of egress to
+  the Building Code (1011.5.1 for a change to a higher hazard category by Table 1011.5; 1011.5.2 for newly built parts
+  in an equal or lower one, its existing elements to 905, so 804). On the Building Code's Chapter 10 rules (the walk,
+  CHAPTER_10_RECORDS) a pass the EBCNYS is never stricter on stands, saying why; in a change to a higher hazard a fail
+  no exception of 1011.5.1 reaches stands too. Every other answer is guarded as above, with Chapter 10's words where
+  they apply; the change stated without the groups, one line asks for them.
 
 The Residential Code's law (state.yaml scope residential_code) has its own guard, for work on an existing house:
 Appendix BO governs it (19 NYCRR 1227.2(d)(1); R102.6.1), and only the passes of the rules Appendix BO can make
@@ -234,6 +241,117 @@ METHOD_WORDS = {"prescriptive": "prescriptive, Chapter 5", "work_area": "work ar
                 "performance": "performance, Chapter 13", None: "the method not stated"}
 
 
+# ---- part d2: a change of occupancy lifts the guard where Chapter 10 makes the Building Code the law -----------------
+# For work stated a change of occupancy under the work area method, with the groups before and after stated and no
+# group shared (every part changed its classification: change_of_occupancy.whole), Chapter 10 holds the means of egress
+# to the Building Code: all of it in a change to a higher hazard category (1011.5.1), the newly built parts in an equal
+# or lower one (1011.5.2, its existing elements to 905, so 804). The walk (CHAPTER_10_RECORDS) names the Building Code's
+# Chapter 10 rules; on them a pass stands where the other walk finds the Existing Building Code never stricter on the
+# subject (it meets both), and a fail stands only in a change to a higher hazard on a subject no exception reaches.
+CHAPTER_10_RECORDS = (REPO / "regulations/jurisdictions/new_york/new_york_state_existing_building/records/"
+                      "bcnys_rules_chapter_10.yaml")
+PREVIOUS = "previous_occupancy_groups"
+CHANGE = "change_of_occupancy"
+WAY_WORDS = {"higher": "to a higher hazard category", "equal_or_lower": "to an equal or lower hazard category",
+             "mixed": "partly to a higher hazard category and partly to an equal or lower one"}
+WAY_SECTIONS = {"higher": "1011.5.1", "equal_or_lower": "1011.5.2, its existing elements by 905, which asks no more here",
+                "mixed": "1011.5.1 for the parts going to a higher hazard, 1011.5.2 and 905 for the rest, neither asking "
+                         "more here"}
+CH10_PASS = ("A change of occupancy {way} (Existing Building Code Table 1011.5: {before} to {after}): Chapter 10 holds "
+             "this to the Building Code ({sections}), so this pass stands; that alterations keep the existing level of "
+             "protection is its own line (704.1)")
+CH10_FAIL = ("A change of occupancy to a higher hazard category (Existing Building Code Table 1011.5: {before} to "
+             "{after}): Chapter 10 holds the means of egress to the Building Code (1011.5.1), and none of its exceptions "
+             "reaches this, so this fail stands (a historic building's relaxations are the code official's, Chapter 12)")
+CH10_FAIL_EXCEPTION = ("The Building Code's limit isn't met. A change of occupancy to a higher hazard category (Existing "
+                       "Building Code Table 1011.5: {before} to {after}) holds the means of egress to the Building Code "
+                       "(1011.5.1), but {why}")
+CH10_FAIL_EXISTING = ("The Building Code's limit isn't met, but in a change of occupancy {way} (Existing Building Code "
+                      "Table 1011.5: {before} to {after}) an existing element of the means of egress meets Section 905 (so "
+                      "804) where it isn't going to a higher hazard, and only a newly built or configured one the Building "
+                      "Code (1011.5.2): a person checks")
+# the sections the governs line names for each way (WAY_SECTIONS is a row's longer say)
+GOVERNS_SECTIONS = {"higher": "1011.5.1", "equal_or_lower": "1011.5.2", "mixed": "1011.5.1 and 1011.5.2"}
+# said on the governs line: what the stated change does to the Building Code's rows, or why it does nothing
+CH10_LIFTED = (". Stated a change of occupancy {way} (Table 1011.5: {before} to {after}): Chapter 10 holds the means of "
+               "egress to the Building Code ({sections}), so the passes of its Chapter 10 rows the Existing Building Code "
+               "is never stricter on stand{fails}")
+CH10_FAILS_STAND = ", and so do the fails no exception of 1011.5.1 reaches"
+CH10_SHARED = (". Stated a change of occupancy, but the groups before and after share {shared}: a part of the building may "
+               "keep its group, and Chapter 10 reaches only the parts that change (1005.1), so the Building Code's rows "
+               "still need review")
+CH10_ASK_ID = "existing_building.previous_groups"
+CH10_ASK_NAME = "The occupancy groups before the change of occupancy"
+CH10_ASK_WHY = ("Stated a change of occupancy under the work area method, but {what}: Chapter 10 holds the means of egress "
+                "to the Building Code by Table 1011.5's hazard categories of the groups before and after the change "
+                "(1011.5.1, 1011.5.2), so until both are stated the Building Code's rows need review. State every group "
+                "the building had before the work (Gordium: Previous occupancy groups) and has after it (Gordium: "
+                "Occupancy groups)")
+
+
+@functools.lru_cache(maxsize=1)
+def chapter_10() -> dict[str, dict]:
+    """The Building Code's Chapter 10 rules, each with its walk under Chapter 10 (`higher`: stands or review)."""
+    data = load(CHAPTER_10_RECORDS) or {}
+    return {r["id"]: r for r in data.get("rules") or []}
+
+
+def change_stated(building, values) -> dict:
+    """The change of occupancy as stated: {change (True, False or None), before, after (lists of groups or None),
+    two_ways (a fact given two ways, so neither is read)}; the building block's over the check's values, as `stated`
+    reads the work."""
+    keys = (CHANGE, PREVIOUS, "occupancy_groups")
+    vals = {k: values[k] for k in keys if k in values} if isinstance(values, dict) else {}
+    block = {k: building[k] for k in keys if k in building} if isinstance(building, dict) else {}
+    got, _ = code_scope._given({**vals, **block})
+    two = [k for k in keys if k in vals and k in block and vals[k] != block[k]]
+    for k in two:
+        got.pop(k, None)
+    return {"change": got.get(CHANGE) if isinstance(got.get(CHANGE), bool) else None,
+            "before": got.get(PREVIOUS), "after": got.get("occupancy_groups"), "two_ways": two}
+
+
+def chapter_10_lift(existing, method, building, values) -> dict | None:
+    """What a stated change of occupancy lets the Building Code's Chapter 10 rows say (part d2): {way, before, after}
+    where it is work on an existing building under the work area method, a change of occupancy, the groups before and
+    after both stated and read, and none shared (every part changed); else None (the guard as it was)."""
+    from . import change_of_occupancy as change
+    if existing is not True or method != "work_area":
+        return None
+    said = change_stated(building, values)
+    if said["change"] is not True or said["two_ways"]:
+        return None
+    way = change.direction(said["before"], said["after"])
+    if way is None or not change.whole(said["before"], said["after"]):
+        return None
+    return {"way": way, "before": change.words(said["before"]), "after": change.words(said["after"])}
+
+
+def chapter_10_words(existing, method, building, values, lift) -> tuple[str, str | None]:
+    """(the governs line's sentence on the change, the ask for the groups or None) where the work is stated a change
+    of occupancy under the work area method; ("", None) otherwise."""
+    from . import change_of_occupancy as change
+    if existing is not True or method != "work_area":
+        return "", None
+    said = change_stated(building, values)
+    if said["change"] is not True:
+        return "", None
+    if lift:
+        stand = CH10_FAILS_STAND if lift["way"] == change.HIGHER else ""
+        return CH10_LIFTED.format(way=WAY_WORDS[lift["way"]], before=lift["before"], after=lift["after"],
+                                  sections=GOVERNS_SECTIONS[lift["way"]], fails=stand), None
+    before, after = said["before"], said["after"]
+    if change.direction(before, after) is not None:
+        shared = ", ".join(sorted(set(before) & set(after)))
+        return CH10_SHARED.format(shared=shared), None
+    missing = [w for k, w in ((PREVIOUS, "the groups before it aren't stated"),
+                              ("occupancy_groups", "the groups after it aren't stated")) if not said[{PREVIOUS: "before",
+                                                                                                      "occupancy_groups": "after"}[k]]]
+    if said["two_ways"]:
+        missing.append("the building block and the check's facts state " + " and ".join(said["two_ways"]) + " two ways")
+    return "", CH10_ASK_WHY.format(what="; ".join(missing) or "the groups can't be read")
+
+
 @functools.lru_cache(maxsize=1)
 def tightened() -> dict[str, list[str]]:
     """The BCNYS rule ids the EBCNYS can make stricter, each with the EBCNYS sections that can (the records' walk)."""
@@ -267,7 +385,8 @@ NEW_BUT = ("stated a new building, but {what}, which only work on an existing bu
 # house guard: a project stated new beside a stated alteration level was read as new, and every pass stood)
 WORK_SIGNS = {"alteration_level": "an alteration level is given (Gordium: Alteration level)",
               METHOD: "an existing building method is given (Gordium: Existing building method)",
-              "change_of_occupancy": "a change of occupancy is given (Gordium: Change of occupancy)"}
+              "change_of_occupancy": "a change of occupancy is given (Gordium: Change of occupancy)",
+              "previous_occupancy_groups": "occupancy groups before a change are given (Gordium: Previous occupancy groups)"}
 
 
 def new_but_existing(given: dict, building, values, interior=None) -> str | None:
@@ -368,6 +487,29 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
         return items
     stricter = tightened()
     names = {r["id"]: r for r in law.get("rules") or [] if isinstance(r, dict)}
+    lift = chapter_10_lift(existing, method, building, values)
+    ch10 = chapter_10() if lift else {}
+
+    def kept(rule_id: str | None, outcome: str | None) -> str | None:
+        """The words a row Chapter 10 lets stand adds (part d2), or None: a pass of a Chapter 10 rule the Existing
+        Building Code is never stricter on, a fail in a change to a higher hazard no exception reaches."""
+        if rule_id not in ch10 or (names.get(rule_id) or {}).get("kind") != "rule":
+            return None
+        if outcome == "pass" and rule_id not in stricter:
+            return CH10_PASS.format(way=WAY_WORDS[lift["way"]], before=lift["before"], after=lift["after"],
+                                    sections=WAY_SECTIONS[lift["way"]])
+        if outcome == "fail" and lift["way"] == "higher" and ch10[rule_id].get("higher") == "stands":
+            return CH10_FAIL.format(before=lift["before"], after=lift["after"])
+        return None
+
+    def why_fail(rule_id: str) -> str:
+        """A fail Chapter 10 doesn't let stand: an exception may accept it, or the change isn't wholly to a higher
+        hazard, so an existing element meets 905 (804) instead; else the guard's own words."""
+        if rule_id in ch10:
+            if lift["way"] == "higher":
+                return CH10_FAIL_EXCEPTION.format(before=lift["before"], after=lift["after"], why=ch10[rule_id]["why"])
+            return CH10_FAIL_EXISTING.format(way=WAY_WORDS[lift["way"]], before=lift["before"], after=lift["after"])
+        return FAIL_WHY
 
     def why_pass(rule_id: str) -> str | None:
         if existing and method == "performance":
@@ -381,10 +523,12 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
     def why(rule_id: str | None, outcome: str) -> str | None:
         if not rule_id or (names.get(rule_id) or {}).get("kind") != "rule":
             return None
+        if lift and kept(rule_id, outcome):
+            return None
         if outcome == "pass":
             return why_pass(rule_id)
         if outcome == "fail" and existing:
-            return FAIL_WHY
+            return why_fail(rule_id) if lift else FAIL_WHY
         return None
 
     out = []
@@ -392,13 +536,18 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
         # a rule's pass met as stated (each_part._met) is guarded as the pass it is
         outcome = {present.COMPLIES: "pass", present.MET: "pass", present.FAILS: "fail"}.get(i.get("status"))
         w = why(i.get("rule"), outcome) if outcome else None
-        out.append(_review(i, w, existing, unread) if w else i)
+        k = kept(i.get("rule"), outcome) if lift and outcome else None
+        out.append(_review(i, w, existing, unread) if w else _kept(i, k) if k else i)
     for r in rows:
         w = why(r.get("rule"), _as_pass(r.get("outcome")))
+        k = kept(r.get("rule"), _as_pass(r.get("outcome"))) if lift else None
         if w:
             r["outcome"] = "needs_review"
             r["reason"] = _turned(r.get("reason"), w)
             r["line"] = _turned(r.get("line"), w)
+        elif k:
+            r["reason"] = _with_kept(r.get("reason"), k)
+            r["line"] = _with_kept(r.get("line"), k)
     for key, outcome in list(results.items()):
         if why(key, _as_pass(outcome)):
             results[key] = "needs_review"
@@ -412,10 +561,19 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
             else "no row passed in this check")))
         out[0]["causes"] = [cause(None, (), unread)]
     else:
+        said, ask = chapter_10_words(existing, method, building, values, lift)
         out.insert(0, own_item(GOVERNS_ID, GOVERNS_NAME, present.REVIEW,
                                GOVERNS_WHY.format(method=METHOD_WORDS[method] if method or not bad
-                                                  else "the method can't be read: " + "; ".join(bad))))
+                                                  else "the method can't be read: " + "; ".join(bad)) + said))
         out[0]["causes"] = [cause(True)]
+        # the groups before the change asked only where they would change a row: a Chapter 10 rule's pass or fail here
+        waiting = any(i.get("rule") in chapter_10() and i.get("status") in (present.COMPLIES, present.MET, present.FAILS)
+                      for i in items)
+        if ask and waiting:
+            item = own_item(CH10_ASK_ID, CH10_ASK_NAME, present.REVIEW, ask)
+            item["causes"] = [{"kind": "mark", "key": f"fact:{PREVIOUS}", "words": ask, "elements": [],
+                               "measure": PREVIOUS, "field": f"building.{PREVIOUS}"}]
+            out.insert(1, item)
     return out
 
 
@@ -724,7 +882,7 @@ def level_contradiction(building, interior, values=None) -> str | None:
     return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors + left_out, words=words)
 
 
-WORK_FACTS = ("alteration_level", "change_of_occupancy", "shared_exits_or_corridors", METHOD)
+WORK_FACTS = ("alteration_level", "change_of_occupancy", "shared_exits_or_corridors", METHOD, "previous_occupancy_groups")
 
 
 def two_ways(building, values) -> list[str]:
