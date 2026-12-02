@@ -955,3 +955,17 @@ def test_the_label_readmes_counts_are_the_labels():
     m = re.search(r"All (\d+) pieces are labeled: rule (\d+), flag (\d+), reference (\d+) .*?not_for_checking (\d+)", text)
     assert m and tuple(int(x) for x in m.groups()) == (sum(kinds.values()), kinds["rule"], kinds["flag"],
                                                        kinds["reference"], kinds["not_for_checking"])
+
+
+def test_a_section_number_read_as_inches_is_flagged_in_every_second_reading():
+    """Review round 1 of part d1 (the Existing Building Code's Chapter 10): numbers.py reads "Section 804.13 in the area"
+    as 804.13 inches in both readings, so they agree on a length that isn't one. Each such number (a dotted section
+    number recorded with the unit inch) carries a flag naming it, as part a's "quarters inch" and the Building Code's
+    "509.1 inch" do."""
+    import re
+    for path in sorted((REPO / "regulations/jurisdictions").glob("*/*/text_verification.yaml")):
+        pieces = yaml.safe_load(path.read_text(encoding="utf-8"))["pieces"]
+        for pid, e in pieces.items():
+            for n in e.get("numbers") or []:
+                if re.fullmatch(r"[1-9]\d{2,3}(?:\.\d+)+ inch", n):     # 804.13, 509.1: no length in inches
+                    assert f"'{n}'" in " ".join(e.get("flags") or []), (path.parent.name, pid, n)

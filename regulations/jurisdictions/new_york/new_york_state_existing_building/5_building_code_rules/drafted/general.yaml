@@ -4,8 +4,8 @@
 # existing building (state.yaml runs_for: design_checker/existing_work.py). Part c2 of
 # docs/decisions/2026-11-29_ny_existing_building_code.md; the measured rules are part c3's (804.6.1.1, 804.6.2) and
 # after (804.8; 804.5.1.1 in its own part). Part d1 adds Chapter 10's flags (change of occupancy, gated on it) and
-# Chapter 9's 903.1 and 905 (Level 3, or a change of occupancy); its four pieces labeled rule (1011.5.1, 1011.5.2,
-# 1011.5.6, 1011.8.2) are flags until part d2 measures them. Hand-drafted in Claude Code sessions (claude-opus-5-5,
+# Chapter 9's 903.1 and 905 (Level 3, or a change of occupancy); its three pieces labeled rule (1011.5.1, 1011.5.2,
+# 1011.8.2) are flags until part d2 measures them. Hand-drafted in Claude Code sessions (claude-opus-5-5,
 # 2026-11-29 and 2026-12-01), checked by code (python -m rule_format). Drafts: approval is deferred.
 district: general
 rules:
@@ -4339,9 +4339,10 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'An existing operable window serving as a required emergency escape and rescue opening: at least 4 square feet net
-      clear, 22 inches high and 20 inches wide, or a replacement window meeting item 1 and the largest standard size that
-      fits: the sizes are measured where the windows are read.'
+    note: 'Where a change of occupancy needs an emergency escape and rescue opening, an existing operable window serving
+      as one has at least 4 square feet net clear, 22 inches high and 20 inches wide, or is a replacement window meeting
+      item 1 and the largest standard size that fits: escape windows'' net clear sizes aren''t measured for this yet, a
+      person''s check (1011.5.1 exception 7 accepts such a window in a change to a higher hazard).'
   - given:
       work_area_method: false
     expect: not_applicable
@@ -4353,8 +4354,7 @@ rules:
     note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
   notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
     or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
-    the flag of the piece''s label. Labeled rule: part d2 measures it through the Building Code''s own rules, from the groups
-    stated before and after the change; until then, a person''s check.'
+    the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_1011_6_1_height_area_higher_hazard
