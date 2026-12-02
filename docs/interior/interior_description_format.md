@@ -322,7 +322,7 @@ building:
                                        # true sets aside 1023.12's and 403.5.4's flags as met; false, with
                                        # underground_building, high_rise_building and aircraft_related_occupancy
                                        # false (no section requires one), sets aside 1023.12.1's and 1023.12.2's
-                                       # (909.1's and 909.20's only where smoke_control_system is false too:
+                                       # (909.20's only where smoke_control_system is false too:
                                        # 909.6.3 holds every pressurized stairway to them)
   manual_fire_alarm_system: false      # a manual fire alarm system activating occupant notification per BCNYS
                                        # 907.5, throughout the building: true sets aside 907.2.1, 907.2.2, 907.2.4,
@@ -344,7 +344,7 @@ building:
   # contradicts isn't read, its rows saying what the description shows: a door's exit_kind exit_passageway,
   # horizontal_exit or exterior_stair_or_ramp; a door's hardware panic or panic_electric; a corridor's
   # walls_smoke_partitions true; features_drawn's elevator or shaft (each true too where it isn't stated)
-  fire_rated_glazing: false            # a fire window, or glass in a fire door, its sidelights or transom (716)
+  fire_rated_glazing: false            # a fire window, or any glass in a fire door, its sidelights or transom (716)
   special_fire_protectives: false      # a fire shutter or curtain, a rolling, sliding or oversized fire door (716)
   smoke_barriers: false                # 709
   smoke_partitions: false              # 710

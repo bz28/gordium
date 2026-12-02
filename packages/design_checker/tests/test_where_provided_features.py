@@ -16,12 +16,12 @@ FEATURES = tuple(code_scope.WHERE_PROVIDED) + (code_scope.RAMPS,)
 # the rules a No sets aside, by the feature condition each reads (the decision record's table: its law applies only
 # where the building has the feature). Pinned here so a rule never starts or stops reading one unseen
 EXPECTED = {
-    "fire_rated_glazing": 29, "fire_rated_glazing and horizontal_exits": 1, "special_fire_protectives": 9,
-    "smoke_barriers": 11, "smoke_partitions": 9, "smoke_partitions and elevators": 1, "elevators": 7,
-    "elevators and special_door_hardware": 1, "elevators or areas_of_refuge": 3, "areas_of_refuge": 7,
-    "shafts_or_floor_openings or elevators": 13, "shafts_or_floor_openings": 1, "exit_passageways": 11,
+    "fire_rated_glazing": 28, "fire_rated_glazing and horizontal_exits": 1, "special_fire_protectives": 9,
+    "smoke_barriers": 11, "smoke_partitions": 8, "smoke_partitions and elevators": 1, "elevators": 7,
+    "elevators and special_door_hardware": 1, "areas_of_refuge": 7,
+    "shafts_or_floor_openings or elevators": 13, "exit_passageways": 11,
     "horizontal_exits": 8, "egress_balconies": 4, "exterior_exit_stairways": 5,
-    "smoke_control_system or smokeproof_enclosures": 16, "building_has_ramps": 17, "special_rooms_or_uses": 17,
+    "smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy": 15, "building_has_ramps": 17, "special_rooms_or_uses": 17,
     "special_interior_finishes": 16, "special_door_hardware": 8, "alternative_systems": 6, "accessory_occupancies": 3}
 # the sections of the audit's feature list whose law reaches beyond the feature, so no feature fact sets them aside
 STAY = ("716_3_4_fire_window_glazing", "1009_2_1_elevators_required", "1009_7_exterior_areas_for_assisted_rescue",
@@ -29,7 +29,18 @@ STAY = ("716_3_4_fire_window_glazing", "1009_2_1_elevators_required", "1009_7_ex
         "903_3_1_2_2_corridors_balconies_13r", "903_2_11_6_other_required_systems", "1010_2_4_locks_and_latches",
         "1029_2_egress_court_width", "1029_3_egress_court_construction", "705_12_parapets", "705_12_1_parapet_construction",
         "705_10_1_voids", "705_2_1_type_i_ii_projections", "705_2_2_type_iii_iv_v_projections",
-        "705_4_exterior_wall_materials", "705_7_1_type_iii_floor_assemblies")
+        "705_4_exterior_wall_materials", "705_7_1_type_iii_floor_assemblies",
+        # review round 1: the table rates (or forbids) every window in a rated wall, a plain one too; 909.1 reaches
+        # every smoke control system another section requires
+        "table_716_1_3__fire_windows", "909_1_smoke_control_scope",
+        # 713.12: an exit stair enclosure may end at its top enclosure (707.5); 1009.8.1, 1009.8.2, 1009.11: 1010.2.4
+        # item 8 asks a two-way system at a locked door from an outdoor area; 710.8: 509.4.2 asks its dampers of
+        # incidental-use walls
+        "713_12_shaft_top", "1009_8_1_two_way_communication_system", "1009_8_2_two_way_communication_directions",
+        "1009_11_instructions", "710_8_smoke_partition_ducts")
+# the facts beside a feature under which a section can require it (1023.12: a smokeproof enclosure in an underground,
+# high-rise or aircraft-related building), read with it in 909.20's rules
+REQUIRING = ("smokeproof_enclosures", "underground_building", "high_rise_building", "aircraft_related_occupancy")
 
 
 
@@ -58,7 +69,7 @@ def test_the_rules_each_feature_sets_aside_are_the_decisions_and_no_more():
     for r in _reading():
         got[_feature_part(r)] = got.get(_feature_part(r), 0) + 1
     assert got == EXPECTED
-    assert sum(EXPECTED.values()) == 203
+    assert sum(EXPECTED.values()) == 196
 
 
 @pytest.mark.parametrize("rid", STAY)
@@ -76,7 +87,7 @@ def test_no_answer_to_the_features_ever_makes_a_row_pass():
               {"occupancy_group": "I-2"}, {"occupancy_group": "mixed", "smokeproof_enclosures": True}]
     kinds = _law()["kinds"]
     for rule in _reading():
-        feats = sorted(set(re.findall(r"[a-z_0-9]+", rule["applies_when"])) & (set(FEATURES) | {"smokeproof_enclosures"}))
+        feats = sorted(set(re.findall(r"[a-z_0-9]+", rule["applies_when"])) & (set(FEATURES) | set(REQUIRING)))
         for combo in itertools.product((True, False, None), repeat=len(feats)):
             for other in others:
                 values = {**other, **{f: v for f, v in zip(feats, combo) if v is not None}}
@@ -94,7 +105,7 @@ def test_each_rule_has_a_yes_and_a_no_worked_example():
 
 
 def _law():
-    return next(law for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")
+    return next(law for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")["laws"]
                 if law.get("scope") == code_scope.BUILDING)
 
 
@@ -116,9 +127,9 @@ def test_a_no_says_it_rests_on_the_architects_statement_in_plain_words():
                               "one, this applies")
     assert not re.search(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b", item["reason"])
     # two features, both No: both said
-    both = _item(law, "general.bc_1009_11_instructions",
-                 {"occupancy_groups": ["R-2"], "elevators": False, "areas_of_refuge": False})
-    assert "Gordium: Areas of refuge: No" in both["reason"] and "Gordium: Elevators or lifts: No" in both["reason"]
+    both = _item(law, "general.bc_712_1_9_two_story_openings",
+                 {"occupancy_groups": ["R-2"], "elevators": False, "shafts_or_floor_openings": False})
+    assert "Gordium: Shafts or floor openings: No" in both["reason"] and "Gordium: Elevators or lifts: No" in both["reason"]
     # set aside by the group, not the feature: the rule's own words, never "as you stated" about a feature
     group = _item(law, "general.bc_1009_8_two_way_communication", {"occupancy_groups": ["I-2"], "elevators": False})
     assert group["status"] == present.NOT_APPLICABLE and "as you stated: the building" not in group["reason"]
@@ -148,7 +159,7 @@ SHOWN = [({"doors": [_door(exit_kind="exit_passageway")]}, "exit_passageways", "
          ({"rooms": [{"id": "C1", "use": "corridor", "walls_smoke_partitions": True}]}, "smoke_partitions",
           "general.bc_710_6_smoke_partition_penetrations"),
          ({"features_drawn": {"elevator": ["Elevator 1"]}}, "elevators", "general.bc_1003_7_elevators_escalators_moving_walks"),
-         ({"features_drawn": {"shaft": ["Shaft Opening 7"]}}, "shafts_or_floor_openings", "general.bc_712_1_9_two_story_openings")]
+         ({"features_drawn": {"shaft": ["Shaft Opening 7"]}}, "shafts_or_floor_openings", "general.bc_713_2_shaft_construction")]
 
 
 @pytest.mark.parametrize("interior, fact, rid", SHOWN)
@@ -158,7 +169,7 @@ def test_a_no_the_model_contradicts_isnt_read_and_the_row_says_what_it_shows(int
     values = code_scope.building_measures(building, interior)
     assert fact not in values and fact in values[code_scope.FEATURE_CLASHES]
     item = _item(law, rid, building, interior)
-    assert item["status"] == present.REVIEW and "The model contradicts a No" in item["reason"]
+    assert item["status"] == present.REVIEW and "The model contradicts what you stated" in item["reason"]
     assert "waiting_facts" not in item                       # answered: the card asks to correct it, never to answer
     causes = present.law_causes(item)
     assert [c["key"] for c in causes] == [f"clash:{fact}"] and causes[0]["field"] == f"building.{fact}"
@@ -232,3 +243,38 @@ def _cs_name(marks: str, fact: str) -> str:
     m = re.search(rf"MarkDefinition (\w+) = new\(\s*\"[^\"]+\", new\(\"[0-9a-f-]+\"\), MarkValueKind\.YesNo, "
                   rf"MarkBinding\.Instance, \[ProjectInformation\],\s*\"building\.{fact}\"", marks)
     return m.group(1)
+
+
+# ---- review round 1 ------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("requires", ["high_rise_building", "underground_building", "aircraft_related_occupancy"])
+def test_909_20_stays_where_1023_12_can_require_a_smokeproof_enclosure(requires):
+    # 909.20 applies "Where required by Section 1023.12": a building that may need one keeps it, whatever it provides
+    kinds = _law()["kinds"]
+    rules = [r for r in _rules() if r["id"].startswith("general.bc_909_20")]
+    assert len(rules) == 15
+    for rule in rules:
+        no = {"smoke_control_system": False, "smokeproof_enclosures": False, "high_rise_building": False,
+              "underground_building": False, "aircraft_related_occupancy": False}
+        assert _outcome(rule, no, kinds) == "not_applicable", rule["id"]
+        assert _outcome(rule, {**no, requires: True}, kinds) == "needs_review", rule["id"]
+        assert _outcome(rule, {k: v for k, v in no.items() if k != requires}, kinds) == "needs_review", rule["id"]
+
+
+def test_a_no_sent_in_the_checks_values_is_set_aside_by_a_clash_too():
+    # a No the check's values carry (not the building block) was read back after the clash dropped it
+    law = _law()
+    values, allowed = egress._law_values(law, {"elevators": False}, {}, {"occupancy_groups": ["R-2"]},
+                                         {"features_drawn": {"elevator": ["Elevator 1"]}})
+    assert "elevators" not in values and "elevators" in values[code_scope.FEATURE_CLASHES]
+    rid = "general.bc_1003_7_elevators_escalators_moving_walks"
+    item = egress._flag_item(law, _flag(law, rid), rid, values, allowed, {}, {"elevators", "occupancy_groups"})
+    assert item["status"] == present.REVIEW and "The model contradicts what you stated" in item["reason"]
+
+
+def test_the_ramps_clash_card_says_the_tick_is_ticked():
+    law = _law()
+    clash = {"has_none": [RAMP_TICK], "ramps": [{"id": "R1"}]}
+    row = _item(law, "general.bc_1012_2_slope", {"occupancy_groups": ["R-2"]}, clash)
+    words = present.law_causes(row)[0]["words"]
+    assert "(it says No)" not in words and words.endswith("untick Gordium: This house has no ramps or correct the model")

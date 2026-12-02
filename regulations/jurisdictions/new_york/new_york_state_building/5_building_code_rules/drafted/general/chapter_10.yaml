@@ -28012,7 +28012,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Two-way communication systems' requirements (BCNYS 1009.8.1)
-  applies_when: elevators or areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 321
@@ -28032,30 +28031,13 @@ rules:
       point the fire department approves, with timed automatic telephone dial-out to an approved supervising station or emergency
       services where that point isn''t constantly attended, audible and visible signals, listed to UL 2525 and installed per
       NFPA 72: such systems aren''t in the model, so a person''s check.'
-  - given:
-      elevators: true
-      areas_of_refuge: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      elevators: false
-      areas_of_refuge: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Elevators or lifts: No and Gordium: Areas of refuge: No): the building has none,
-      so not applicable, resting on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. UL 2525 and NFPA 72 aren''t brought in. Updated
-    2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where
-    the building has an elevator, escalator, moving walk or platform lift (Gordium: Elevators or lifts) or an area of refuge
-    or an exterior area for assisted rescue (Gordium: Areas of refuge), so it shows only where the building may have one,
-    and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Elevators
-    or lifts and Gordium: Areas of refuge; a No the model contradicts isn''t taken.'
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. UL 2525 and NFPA 72 aren't brought in.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_8_2_two_way_communication_directions
   kind: flag
   topic: means_of_egress
   title: Two-way communication systems' posted directions (BCNYS 1009.8.2)
-  applies_when: elevators or areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 322
@@ -28071,23 +28053,7 @@ rules:
     note: 'Directions for using the two-way communication system, instructions for summoning help through it and written identification
       of the location are posted beside it, in ICC A117.1''s visual characters: such systems aren''t in the model, so a person''s
       check.'
-  - given:
-      elevators: true
-      areas_of_refuge: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      elevators: false
-      areas_of_refuge: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Elevators or lifts: No and Gordium: Areas of refuge: No): the building has none,
-      so not applicable, resting on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. ICC A117.1 isn''t brought in. Updated 2026-12-01,
-    the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has an elevator, escalator, moving walk or platform lift (Gordium: Elevators or lifts) or an area of refuge or an exterior
-    area for assisted rescue (Gordium: Areas of refuge), so it shows only where the building may have one, and is set aside
-    (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Elevators or lifts
-    and Gordium: Areas of refuge; a No the model contradicts isn''t taken.'
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. ICC A117.1 isn't brought in.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_9_accessibility_signage
@@ -28163,7 +28129,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Posted instructions in areas of refuge (BCNYS 1009.11)
-  applies_when: elevators or areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 322
@@ -28183,25 +28148,10 @@ rules:
       instructions for emergencies in ICC A117.1''s visual characters: that those able to use the exit stairway do so at once
       unless assisting others, the planned help with stairs or supervised elevators and how to summon it, and how to use the
       two-way communication system where provided: signs aren''t in the model, so a person''s check.'
-  - given:
-      elevators: true
-      areas_of_refuge: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      elevators: false
-      areas_of_refuge: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Elevators or lifts: No and Gordium: Areas of refuge: No): the building has none,
-      so not applicable, resting on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
-    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
-    person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has an elevator, escalator, moving walk or platform lift (Gordium: Elevators or
-    lifts) or an area of refuge or an exterior area for assisted rescue (Gordium: Areas of refuge), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Elevators or lifts and Gordium: Areas of refuge; a No the model contradicts isn''t taken.'
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
+    means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
+    is a person's check, never a pass or a fail.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1018_1_aisles_general

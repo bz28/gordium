@@ -1728,7 +1728,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: The top of a shaft enclosure (BCNYS 713.12)
-  applies_when: shafts_or_floor_openings or elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 179
@@ -1747,25 +1746,8 @@ rules:
     note: 'A shaft enclosure reaches the underside of the roof (the roof built for its type of construction, Table 601), or
       ends below it with a top of the topmost floor''s rating (at least the shaft''s), or rises through the roof per 1511:
       a person''s check. An interior exit stairway''s or exit access stairway''s enclosure may end at such a top (707.5).'
-  - given:
-      shafts_or_floor_openings: true
-      elevators: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      shafts_or_floor_openings: false
-      elevators: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Shafts or floor openings: No and Gordium: Elevators or lifts: No): the building
-      has none, so not applicable, resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. Table 601 and 1511 aren''t brought in; 707.5
-    is (its own flag). Brought in alone: 713.12.1 (penthouse mechanical rooms) isn''t egress. Shown for every building. Updated
-    2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where
-    the building has a shaft or another opening through a floor or roof (its interior exit stairways'' and ramps'' enclosures
-    aside) (Gordium: Shafts or floor openings) or an elevator, escalator, moving walk or platform lift (Gordium: Elevators
-    or lifts), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
-    never a pass) where the architect answers No to Gordium: Shafts or floor openings and Gordium: Elevators or lifts; a No
-    the model contradicts isn''t taken.'
+    is (its own flag). Brought in alone: 713.12.1 (penthouse mechanical rooms) isn''t egress. Shown for every building.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_713_14_hoistways
@@ -2587,7 +2569,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Fire windows in rated walls (BCNYS Table 716.1(3))
-  applies_when: fire_rated_glazing
   sources:
   - file: gov.ny.building.2025.pdf
     page: 186
@@ -2616,21 +2597,8 @@ rules:
       hour (OH-45 or W-60); in exterior walls, 1 1/2 hours (OH-90, or W with the wall''s rating) where rated over 1 hour,
       3/4 hour (OH-45 or W-60) where 1 hour, 1/3 hour (OH-20 or W-30) where 1/2 hour; never in a party wall. Windows into
       an exit enclosure or a rated corridor are among them: not in the model, so a person''s check.'
-  - given:
-      fire_rated_glazing: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      fire_rated_glazing: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Fire-rated glazing: No): the building has none, so not applicable, resting on
-      that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part b. 707.3.6, 707.3.7 and 707.3.9 and the Fire
-    Code''s 1207 aren''t brought in. Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has a fire window, or glass in a fire door, its sidelights or its transom (Gordium:
-    Fire-rated glazing), so it shows only where the building may have one, and is set aside (not applicable, resting on the
-    statement, never a pass) where the architect answers No to Gordium: Fire-rated glazing; a No the model contradicts isn''t
-    taken.'
+  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part b. 707.3.6, 707.3.7 and 707.3.9 and the Fire Code's
+    1207 aren't brought in. Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_716_1_2_1_safety_glazing
@@ -5568,7 +5536,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Ducts and air transfer openings through smoke partitions (BCNYS 710.8)
-  applies_when: smoke_partitions
   sources:
   - file: gov.ny.building.2025.pdf
     page: 176
@@ -5586,21 +5553,8 @@ rules:
     note: 'The space around a duct through a smoke partition is filled with an approved material against smoke, and an air
       transfer opening in it has a smoke damper per 717.3.2.2, or, where a damper would interfere with a required smoke control
       system per 909, approved other protection: a person''s check.'
-  - given:
-      smoke_partitions: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_partitions: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke partitions: No): the building has none, so not applicable, resting on
-      that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part c. 717.3.2.2 isn''t brought in, and of 909 only
-    its scope (909.1) and smokeproof enclosures (909.20, Chapter 9 part e). Shown for every building. Updated 2026-12-01,
-    the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has a smoke partition (Gordium: Smoke partitions), so it shows only where the building may have one, and is set aside
-    (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Smoke partitions;
-    a No the model contradicts isn''t taken.'
+  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part c. 717.3.2.2 isn't brought in, and of 909 only its scope (909.1) and smokeproof enclosures (909.20, Chapter 9 part e). Shown
+    for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_711_2_2_horizontal_assembly_continuity
@@ -5776,7 +5730,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Two-story openings, six conditions (BCNYS 712.1.9)
-  applies_when: shafts_or_floor_openings
+  applies_when: shafts_or_floor_openings or elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 177
@@ -5800,19 +5754,22 @@ rules:
       air transfer openings serving other floors by construction as for the required shaft enclosures: a person''s check.'
   - given:
       shafts_or_floor_openings: true
+      elevators: true
     expect: needs_review
     note: 'The building has it, as stated: as before, a person''s check.'
   - given:
       shafts_or_floor_openings: false
+      elevators: false
     expect: not_applicable
-    note: 'The architect answers No (Gordium: Shafts or floor openings: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
+    note: 'The architect answers No (Gordium: Shafts or floor openings: No and Gordium: Elevators or lifts: No): the building
+      has no vertical opening and no hoistway (713.14 sends a hoistway to 712 first), so not applicable, resting on those
+      statements alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part d. 1019.3 is brought in. Shown for every building:
     whether an opening relies on it isn''t in the model. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has a shaft or another opening through a floor or roof (its interior exit stairways''
-    and ramps'' enclosures aside) (Gordium: Shafts or floor openings), so it shows only where the building may have one, and
-    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Shafts
-    or floor openings; a No the model contradicts isn''t taken.'
+    and ramps'' enclosures aside) (Gordium: Shafts or floor openings), or an elevator''s hoistway (713.14 sends it to 712;
+    review round 1), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Shafts or floor openings; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_714_2_penetration_firestop_installation

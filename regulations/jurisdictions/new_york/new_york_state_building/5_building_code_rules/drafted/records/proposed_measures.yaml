@@ -936,6 +936,21 @@ high_rise_building:
   - general.bc_403_6_1_fire_service_access_elevators
   - general.bc_403_6_2_occupant_evacuation_elevators
   - general.bc_403_6_elevators
+  - general.bc_909_20_1_smokeproof_access
+  - general.bc_909_20_2_1_smokeproof_door_closers
+  - general.bc_909_20_2_smokeproof_construction
+  - general.bc_909_20_3_1_smokeproof_balcony_doors
+  - general.bc_909_20_3_2_smokeproof_vestibule_doors
+  - general.bc_909_20_3_3_smokeproof_vestibule_ventilation
+  - general.bc_909_20_4_stair_pressurization
+  - general.bc_909_20_5_1_pressurized_vestibule_doors
+  - general.bc_909_20_5_2_pressure_difference
+  - general.bc_909_20_5_3_relief_opening
+  - general.bc_909_20_5_4_fan_smoke_detection
+  - general.bc_909_20_6_1_ventilation_systems
+  - general.bc_909_20_6_2_smokeproof_standby_power
+  - general.bc_909_20_6_ventilating_equipment
+  - general.bc_909_20_smokeproof_enclosures
   - general.bc_911_1_fire_command_center
   - general.bc_table_1006_3_4_2__a_b_e_f_m_u
   - general.bc_table_1006_3_4_2__h_i_r
@@ -959,6 +974,21 @@ underground_building:
   - general.bc_405_7_2_smokeproof_enclosures
   - general.bc_405_7_means_of_egress
   - general.bc_905_3_4_underground_standpipes
+  - general.bc_909_20_1_smokeproof_access
+  - general.bc_909_20_2_1_smokeproof_door_closers
+  - general.bc_909_20_2_smokeproof_construction
+  - general.bc_909_20_3_1_smokeproof_balcony_doors
+  - general.bc_909_20_3_2_smokeproof_vestibule_doors
+  - general.bc_909_20_3_3_smokeproof_vestibule_ventilation
+  - general.bc_909_20_4_stair_pressurization
+  - general.bc_909_20_5_1_pressurized_vestibule_doors
+  - general.bc_909_20_5_2_pressure_difference
+  - general.bc_909_20_5_3_relief_opening
+  - general.bc_909_20_5_4_fan_smoke_detection
+  - general.bc_909_20_6_1_ventilation_systems
+  - general.bc_909_20_6_2_smokeproof_standby_power
+  - general.bc_909_20_6_ventilating_equipment
+  - general.bc_909_20_smokeproof_enclosures
   - general.bc_table_1006_3_4_1__r2_dwelling_units
   - general.bc_table_1006_3_4_2__a_b_e_f_m_u
   - general.bc_table_1006_3_4_2__h_i_r
@@ -1104,7 +1134,6 @@ smokeproof_enclosures:
   - general.bc_1023_12_2_smokeproof_access
   - general.bc_1023_12_smokeproof_enclosures
   - general.bc_403_5_4_smokeproof_enclosures
-  - general.bc_909_1_smoke_control_scope
   - general.bc_909_20_1_smokeproof_access
   - general.bc_909_20_2_1_smokeproof_door_closers
   - general.bc_909_20_2_smokeproof_construction
@@ -1238,6 +1267,21 @@ aircraft_related_occupancy:
   - general.bc_412_6_aircraft_manufacturing_facilities
   - general.bc_412_7_3_heliports_and_helistops
   - general.bc_905_3_5_helistop_standpipes
+  - general.bc_909_20_1_smokeproof_access
+  - general.bc_909_20_2_1_smokeproof_door_closers
+  - general.bc_909_20_2_smokeproof_construction
+  - general.bc_909_20_3_1_smokeproof_balcony_doors
+  - general.bc_909_20_3_2_smokeproof_vestibule_doors
+  - general.bc_909_20_3_3_smokeproof_vestibule_ventilation
+  - general.bc_909_20_4_stair_pressurization
+  - general.bc_909_20_5_1_pressurized_vestibule_doors
+  - general.bc_909_20_5_2_pressure_difference
+  - general.bc_909_20_5_3_relief_opening
+  - general.bc_909_20_5_4_fan_smoke_detection
+  - general.bc_909_20_6_1_ventilation_systems
+  - general.bc_909_20_6_2_smokeproof_standby_power
+  - general.bc_909_20_6_ventilating_equipment
+  - general.bc_909_20_smokeproof_enclosures
   - general.bc_911_1_fire_command_center
   - general.bc_table_1006_2_1_u
   - general.bc_table_412_6_aircraft_manufacturing_travel
@@ -1383,10 +1427,11 @@ story_occupant_loads_at_most:
 # the where-provided features (2026-12-01): each something the building may not have at all, whose rules apply
 # only where it has it; the architect's Yes or No (docs/decisions/2026-12-01_where_provided_features.md)
 fire_rated_glazing:
-  meaning: 'The building has fire-rated glazing: a fire window assembly (2025 BCNYS 716.3, Table 716.1(3)), or glazing in
-    a fire door assembly, its sidelights or its transom lights (716.1.2, 716.2.5), as the architect states it (a No sets aside
-    only the rules whose law applies solely where the building has one: not applicable, resting on the statement, never a
-    pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
+  meaning: 'The building has a fire window assembly (2025 BCNYS 716.3), or any glass, rated or not, in a fire door
+    assembly (20-minute corridor and smoke barrier doors included), its sidelights or its transom lights (716.1.2, 716.2.5),
+    as the architect states it (a No sets aside only the rules whose law applies solely where the building has one: not
+    applicable, resting on the statement, never a pass; Table 716.1(3) and 716.3.4 rate every opening in a rated or
+    protected wall and stay; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   stated: true
   fact: provided
@@ -1420,7 +1465,6 @@ fire_rated_glazing:
   - general.bc_716_3_5_2_fire_window_labels
   - general.bc_716_3_5_labeled_window_assemblies
   - general.bc_716_3_6_1_fire_window_closure
-  - general.bc_table_716_1_3__fire_windows
 special_fire_protectives:
   meaning: 'The building has a fire shutter (716.2.7, 716.2.8), a fire protective curtain assembly (716.4), a vertical sliding
     or rolling steel fire door (716.2.6.7), a horizontal sliding fire door (716.2.9.6) or an oversized fire door (716.2.9.2),
@@ -1478,7 +1522,6 @@ smoke_partitions:
   - general.bc_710_5_2_3_smoke_partition_self_closing_doors
   - general.bc_710_6_smoke_partition_penetrations
   - general.bc_710_7_smoke_partition_joints
-  - general.bc_710_8_smoke_partition_ducts
 elevators:
   meaning: 'The building has an elevator, an escalator, a moving walk or a platform lift (2025 BCNYS 1003.7, 1009.4, 1009.5,
     1009.8; Chapter 30), a private residence elevator among them. Also true where the model draws one (features_drawn.elevator),
@@ -1489,20 +1532,17 @@ elevators:
   fact: provided
   needed_by:
   - general.bc_1003_7_elevators_escalators_moving_walks
-  - general.bc_1009_11_instructions
   - general.bc_1009_4_1_elevator_standby_power
   - general.bc_1009_5_platform_lifts
-  - general.bc_1009_8_1_two_way_communication_system
-  - general.bc_1009_8_2_two_way_communication_directions
   - general.bc_1009_8_two_way_communication
   - general.bc_1010_2_14_elevator_lobby_doors
   - general.bc_1020_2_1_hoistway_protection
   - general.bc_1023_10_elevator_lobby_signs
   - general.bc_708_4_1_elevator_lobby_fire_partitions
   - general.bc_710_4_1_elevator_lobby_smoke_partitions
+  - general.bc_712_1_9_two_story_openings
   - general.bc_713_10_shaft_ducts
   - general.bc_713_11_shaft_bottom
-  - general.bc_713_12_shaft_top
   - general.bc_713_14_hoistways
   - general.bc_713_2_shaft_construction
   - general.bc_713_4_shaft_rating
@@ -1521,19 +1561,17 @@ areas_of_refuge:
   stated: true
   fact: provided
   needed_by:
-  - general.bc_1009_11_instructions
   - general.bc_1009_6_1_area_of_refuge_travel_distance
   - general.bc_1009_6_3_area_of_refuge_size
   - general.bc_1009_6_4_area_of_refuge_separation
   - general.bc_1009_6_5_area_of_refuge_two_way_communication
   - general.bc_1009_7_1_assisted_rescue_size
   - general.bc_1009_7_3_assisted_rescue_openness
-  - general.bc_1009_8_1_two_way_communication_system
-  - general.bc_1009_8_2_two_way_communication_directions
   - general.bc_1009_9_accessibility_signage
 shafts_or_floor_openings:
-  meaning: 'The building has a shaft enclosure (2025 BCNYS 713: a duct, chute or hoistway shaft among them) or another vertical
-    opening through a floor or roof (712.1.9), the enclosures of its interior exit stairways and ramps (1023) aside. Also
+  meaning: 'The building has a shaft enclosure (2025 BCNYS 713: a duct, chute or hoistway shaft, and an exit access stairway
+    enclosed per 1019.3, among them) or another vertical opening through a floor or roof (712: an open stair inside a dwelling
+    unit, a two-story space), the enclosures of its interior exit stairways and ramps (1023) aside. Also
     true where the model draws a shaft opening that isn''t an exit stair''s (features_drawn.shaft), as the architect states
     it (a No sets aside only the rules whose law applies solely where the building has one: not applicable, resting on the
     statement, never a pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
@@ -1544,7 +1582,6 @@ shafts_or_floor_openings:
   - general.bc_712_1_9_two_story_openings
   - general.bc_713_10_shaft_ducts
   - general.bc_713_11_shaft_bottom
-  - general.bc_713_12_shaft_top
   - general.bc_713_14_hoistways
   - general.bc_713_2_shaft_construction
   - general.bc_713_4_shaft_rating
@@ -1620,16 +1657,14 @@ exterior_exit_stairways:
   - general.bc_1027_5_location
   - general.bc_1027_6_protection
 smoke_control_system:
-  meaning: 'The building has a smoke control system (2025 BCNYS 909.1), or a pressurized stairway, ramp, vestibule or elevator
-    hoistway, which 909.6.3 holds to Section 909 and 909.20 as one (read beside smokeproof_enclosures: 909.20''s rules are
-    set aside only where both are No), as the architect states it (a No sets aside only the rules whose law applies solely
-    where the building has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t
-    read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
+  meaning: 'The building has a smoke control system (2025 BCNYS 909.1), or a pressurized stairway, ramp, vestibule or
+    elevator hoistway, which 909.6.3 holds to Section 909 and 909.20 as one, as the architect states it. 909.20''s rules
+    read it beside smokeproof_enclosures and the facts under which 1023.12 can require a smokeproof enclosure (underground,
+    high-rise, aircraft-related): set aside only where every one is No (docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   stated: true
   fact: provided
   needed_by:
-  - general.bc_909_1_smoke_control_scope
   - general.bc_909_20_1_smokeproof_access
   - general.bc_909_20_2_1_smokeproof_door_closers
   - general.bc_909_20_2_smokeproof_construction
@@ -1708,8 +1743,8 @@ special_interior_finishes:
   - general.bc_806_6_1_foam_plastic_trim
 special_door_hardware:
   meaning: 'A door of the building has any of the special door hardware Revit''s Gordium: Special door hardware lists: panic
-    or fire exit hardware (1010.2.8.3), a balanced door (1010.2.8.4), egress monitoring or access control (1010.2.9), an electric
-    lock released by its hardware or a sensor (1010.2.10, 1010.2.11), a delayed egress lock (1010.2.12), or bolts on the inactive
+    or fire exit hardware (1010.2.8.3), a balanced door (1010.2.8.4), egress monitoring or access control (1010.2.9), any electric
+    lock on an egress door (1010.2.10, 1010.2.11, 1010.2.14), a delayed egress lock (1010.2.12), or bolts on the inactive
     leaf of a pair (Table 1010.2.4). Also true where a door''s hardware is marked panic hardware (doors[].hardware panic or
     panic_electric), as the architect states it (a No sets aside only the rules whose law applies solely where the building
     has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left unstated,

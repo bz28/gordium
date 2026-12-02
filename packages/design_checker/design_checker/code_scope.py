@@ -118,7 +118,7 @@ FACTS = {
     # stay a person's check); false: it has none, and only the rules whose law applies solely where it exists are set
     # aside (not applicable, resting on the statement: never a pass); blank: not stated. Where the model shows one
     # (FEATURE_SHOWN), a stated false is a clash: not read, its rows need review naming it (building_measures)
-    "fire_rated_glazing": "yes_no",           # a fire window, or glass in a fire door, its sidelights or transom (716)
+    "fire_rated_glazing": "yes_no",           # a fire window, or any glass in a fire door, its sidelights or transom (716)
     "special_fire_protectives": "yes_no",     # fire shutters, curtains, rolling or sliding fire doors, oversized ones
     "smoke_barriers": "yes_no",               # 709
     "smoke_partitions": "yes_no",             # 710
@@ -508,7 +508,7 @@ def _given(building) -> tuple[dict, list[str]]:
 # No sets aside only the Building Code rules whose law applies solely where the feature exists (each rule's
 # applies_when reads its fact); never a pass, and the rule's line says it rests on the statement (egress._flag_item)
 WHERE_PROVIDED = {
-    "fire_rated_glazing": "no fire window and no glass in a fire door, its sidelights or its transom",
+    "fire_rated_glazing": "no fire window and no glass, rated or not, in a fire door, its sidelights or its transom",
     "special_fire_protectives": "no fire shutter, no fire protective curtain, no rolling or sliding fire door and no "
                                 "oversized fire door",
     "smoke_barriers": "no smoke barrier",

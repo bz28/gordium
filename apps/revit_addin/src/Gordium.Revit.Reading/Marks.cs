@@ -653,13 +653,13 @@ public static class Marks
     /// <summary>Fire-rated glazing (<c>building.fire_rated_glazing</c>, BCNYS 716).</summary>
     public static readonly MarkDefinition FireRatedGlazing = new(
         "Gordium: Fire-rated glazing", new("808fc6de-013d-4969-af54-d4905fdd611e"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
-        "building.fire_rated_glazing", FeatureWords("any fire-rated glazing: a fire window, or glass in a fire door, its sidelights or its transom",
-        "BCNYS 716.1.2, 716.2.5 and 716.3 (and Table 716.1(3)) govern fire-rated glazing and fire windows: their testing, labels, sizes and where each is permitted. 716.3.4's rating of exterior wall openings 705 requires protected stays whatever this says."));
+        "building.fire_rated_glazing", FeatureWords("a fire window, or any glass, rated or not, in a fire door (20-minute corridor and smoke barrier doors included), its sidelights or its transom",
+        "BCNYS 716.1.2, 716.2.5 and 716.3 govern fire-rated glazing and fire windows: their testing, labels, sizes and where each is permitted. Table 716.1(3) (the rating every window in a rated wall needs, and the walls where none is permitted) and 716.3.4 (the rating of exterior wall openings 705 requires protected) stay whatever this says."));
 
     /// <summary>Fire shutters, curtains and special fire doors (<c>building.special_fire_protectives</c>, BCNYS 716).</summary>
     public static readonly MarkDefinition SpecialFireProtectives = new(
         "Gordium: Fire shutters or special fire doors", new("df1051b8-b980-4a9a-8f58-1da916dd1826"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
-        "building.special_fire_protectives", FeatureWords("a fire shutter (swinging or rolling), a fire protective curtain, a vertical sliding or rolling steel fire door, a horizontal sliding fire door or an oversized fire door",
+        "building.special_fire_protectives", FeatureWords("a fire shutter (swinging or rolling), a fire protective curtain, a vertical sliding or rolling steel fire door, a horizontal sliding fire door or an oversized fire door (one larger than the largest size its listing was tested at)",
         "BCNYS 716.2.6.7, 716.2.7, 716.2.8, 716.2.9.2, 716.2.9.6 and 716.4 govern them."));
 
     /// <summary>Smoke barriers (<c>building.smoke_barriers</c>, BCNYS 709).</summary>
@@ -672,25 +672,25 @@ public static class Marks
     public static readonly MarkDefinition SmokePartitions = new(
         "Gordium: Smoke partitions", new("1cace5c1-95e1-4bd6-91e3-b8ba0a7623ac"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
         "building.smoke_partitions", FeatureWords("a smoke partition (BCNYS 202, 710)",
-        "BCNYS 710 governs them. A corridor marked Gordium: Smoke partition walls Yes is one."));
+        "BCNYS 710 governs them (710.8's smoke dampers stay: 509.4.2 asks them of incidental-use walls too). A corridor marked Gordium: Smoke partition walls Yes is one."));
 
     /// <summary>Elevators, escalators, moving walks and platform lifts (<c>building.elevators</c>).</summary>
     public static readonly MarkDefinition ElevatorsOrLifts = new(
         "Gordium: Elevators or lifts", new("be81f562-d5cd-4675-9797-0f8a2296f065"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
         "building.elevators", FeatureWords("an elevator (a private residence elevator included), an escalator, a moving walk or a platform lift",
-        "BCNYS 1003.7, 1009.4, 1009.5, 1009.8, 1010.2.14, 1020.2.1, 1023.10, 708.4.1 and 710.4.1 govern them and their lobbies; an elevator's hoistway is a shaft (Gordium: Shafts or floor openings). 1009.2.1, which requires an elevator in some buildings, stays whatever this says."));
+        "BCNYS 1003.7, 1009.4, 1009.5, 1009.8, 1010.2.14, 1020.2.1, 1023.10, 708.4.1 and 710.4.1 govern them and their lobbies (1009.8.1, 1009.8.2 and 1009.11 stay: 1010.2.4 item 8 asks a two-way system at a locked door from an outdoor area too); an elevator's hoistway is a shaft (Gordium: Shafts or floor openings). 1009.2.1, which requires an elevator in some buildings, stays whatever this says."));
 
     /// <summary>Areas of refuge and exterior areas for assisted rescue (<c>building.areas_of_refuge</c>, BCNYS 1009).</summary>
     public static readonly MarkDefinition AreasOfRefuge = new(
         "Gordium: Areas of refuge", new("80979b94-b11e-4c99-aa90-db81c29a6f9d"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
         "building.areas_of_refuge", FeatureWords("an area of refuge or an exterior area for assisted rescue",
-        "BCNYS 1009.6, 1009.7.1, 1009.7.3, 1009.9 and 1009.11 govern them. 1009.7, which requires an exterior area for assisted rescue where the exit discharge isn't accessible, and 1009.10's directional signs stay whatever this says."));
+        "BCNYS 1009.6, 1009.7.1, 1009.7.3 and 1009.9 govern them. 1009.7, which requires an exterior area for assisted rescue where the exit discharge isn't accessible, and 1009.10's directional signs stay whatever this says."));
 
     /// <summary>Shafts and other vertical openings (<c>building.shafts_or_floor_openings</c>, BCNYS 712, 713).</summary>
     public static readonly MarkDefinition ShaftsOrFloorOpenings = new(
         "Gordium: Shafts or floor openings", new("f3bc4df7-b9dd-438b-bfa8-57dd169d9c80"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
-        "building.shafts_or_floor_openings", FeatureWords("a shaft (a duct, chute or elevator or dumbwaiter hoistway enclosure) or any other opening through a floor or roof, an open stair inside a unit or a two-story space among them, other than the enclosures of its interior exit stairways and ramps (a pipe or duct penetration protected per BCNYS 714 isn't one)",
-        "BCNYS 713 (and 712.1.9's two-story openings) govern them; with an elevator stated (Gordium: Elevators or lifts), 713 stays. 713.1's enclosure of the interior exit stairways stays whatever this says."));
+        "building.shafts_or_floor_openings", FeatureWords("a shaft (a duct, chute or elevator or dumbwaiter hoistway enclosure) or any other opening through a floor or roof, an open stair inside a unit, a two-story space and an exit access stairway enclosed per BCNYS 1019.3 among them, other than the enclosures of its interior exit stairways and ramps (1023; a pipe or duct penetration protected per 714 isn't one)",
+        "BCNYS 713 (and 712.1.9's two-story openings) govern them; with an elevator stated (Gordium: Elevators or lifts), they stay (its hoistway is one). 713.1's enclosure of the interior exit stairways, and 713.12's top enclosure (an exit stair enclosure may end at one, 707.5), stay whatever this says."));
 
     /// <summary>Exit passageways (<c>building.exit_passageways</c>, BCNYS 1024).</summary>
     public static readonly MarkDefinition ExitPassageways = new(
@@ -720,7 +720,7 @@ public static class Marks
     public static readonly MarkDefinition SmokeControl = new(
         "Gordium: Smoke control or pressurization", new("a0bc7fef-8fed-4e42-8224-d15e84becc24"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
         "building.smoke_control_system", FeatureWords("a smoke control system, or a pressurized stairway, ramp, vestibule or elevator hoistway",
-        "BCNYS 909.1 and 909.20 govern them (909.6.3 holds every pressurized stairway or hoistway to 909 and 909.20); with Gordium: Smokeproof enclosures All or blank, they stay. The requirements to provide them (1023.12, 403.5.4, 405.7.2) stay whatever this says."));
+        "BCNYS 909.20 governs them (909.6.3 holds every pressurized stairway or hoistway to 909.20); its checks are set aside only with Gordium: Smokeproof enclosures None too and the building stated not underground, not a high-rise and not aircraft-related (no section can then require a smokeproof enclosure, 1023.12). 909.1 (a smoke control system wherever another section requires one) and the requirements to provide them (1023.12, 403.5.4, 405.7.2) stay whatever this says."));
 
     /// <summary>Special rooms and uses, one checklist (<c>building.special_rooms_or_uses</c>).</summary>
     public static readonly MarkDefinition SpecialRoomsOrUses = new(
@@ -737,7 +737,7 @@ public static class Marks
     /// <summary>Special door hardware, one checklist (<c>building.special_door_hardware</c>, BCNYS 1010.2).</summary>
     public static readonly MarkDefinition SpecialDoorHardware = new(
         "Gordium: Special door hardware", new("80796bbe-f55c-4f43-8c9f-cb4ff18e01fa"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
-        "building.special_door_hardware", FeatureWords("a door with any of these: panic or fire exit hardware (BCNYS 1010.2.8.3); a balanced door (1010.2.8.4); egress monitoring or access control (1010.2.9); an electric lock released by its hardware or a sensor (1010.2.10, 1010.2.11), an elevator lobby's included (1010.2.14); a delayed egress lock (1010.2.12); or bolts on the inactive leaf of a pair (Table 1010.2.4)",
+        "building.special_door_hardware", FeatureWords("a door with any of these: panic or fire exit hardware (BCNYS 1010.2.8.3); a balanced door (1010.2.8.4); egress monitoring or access control (1010.2.9); any electric lock on an egress door (1010.2.10, 1010.2.11, 1010.2.14); a delayed egress lock (1010.2.12); or bolts on the inactive leaf of a pair (Table 1010.2.4)",
         "Each of those sections applies only where its hardware is. 1010.2.4's locks and latches (a dwelling unit door's night latch, dead bolt or chain among them) stay whatever this says. A door whose Gordium: Hardware is panic hardware shows it."));
 
     /// <summary>Alternative systems and exit signs, one checklist (<c>building.alternative_systems</c>).</summary>
@@ -792,7 +792,7 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.smokeproof_enclosures",
         "Which of the building's interior exit stairways and ramps are smokeproof enclosures in accordance with BCNYS Sections 909.20 and 1023.12 (a vestibule or an open exterior balcony, or the pressurization alternative of 909.20.4), one of: " + SmokeproofWords.Table.Listed + ". " +
         "All: the requirement that interior exit stairways and ramps be smokeproof enclosures shows as Met (as you stated) (1023.12; 403.5.4 in a high-rise); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and so do 405.7.2 (it asks every required stairway, not only interior exit ones) and 412.2.2.1 (it also asks Section 1011). " +
-        "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside where no section can require one: the building stated not an underground building, not a high-rise and not an aircraft-related occupancy (405.7.2, 403.5.4 and 412.2.2.1 hold their stairways to 1023.12's requirements); 909.1's and 909.20's checks are set aside only where Gordium: Smoke control or pressurization is No too (909.6.3 holds every pressurized stairway to them, smokeproof or not); the requirements to provide them always stay (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
+        "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside where no section can require one: the building stated not an underground building, not a high-rise and not an aircraft-related occupancy (405.7.2, 403.5.4 and 412.2.2.1 hold their stairways to 1023.12's requirements); 909.20's checks are set aside only where Gordium: Smoke control or pressurization is No too and no section can require one (the same three statements; 909.6.3 holds every pressurized stairway to them, smokeproof or not); the requirements to provide them always stay (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
         "Some: every check shows. Blank: every check shows.");
 
     /// <summary>The work's alteration level (<c>building.alteration_level</c>, EBCNYS 602 to 604): one of

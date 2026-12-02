@@ -593,7 +593,11 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
             values = {k: v for k, v in values.items() if k not in split}
         given = {k: values[k] for k in code_scope.FACTS if k in values}
         stated = code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})}, interior)
-        values = {**values, **stated, **_stated_over_measured(_measured_building(measured)["measures"], stated)}
+        # a where-provided No the model contradicts is set aside however it was sent (the building block or the
+        # check's own values): never read back from the values (review round 1)
+        clashed = stated.get(code_scope.FEATURE_CLASHES) or {}
+        values = {**{k: v for k, v in values.items() if k not in clashed}, **stated,
+                  **_stated_over_measured(_measured_building(measured)["measures"], stated)}
         if values.get("use") in code_scope.CARE_LOT_USES:   # a day care use shows care, whatever is stated
             values["care_facility"] = True
     kinds = {k: v for k, v in (law.get("kinds") or {}).items() if (is_bc or k in values) and k not in allowed}
@@ -721,9 +725,10 @@ FLAG_FEATURE_NONE = ("Not applicable, as you stated: the building has {none}. Th
 FEATURE_SAID = "{none} ({mark}: No)"
 RAMPS_SAID = "{none} ({tick}, ticked)"
 # a flag in review because the model contradicts a where-provided feature stated No (code_scope.FEATURE_CLASHES)
-FLAG_FEATURE_CLASH = (" The model contradicts a No: {what}. Gordium doesn't take the No, so this stays a person's "
-                      "check: correct the answer or the model.")
+FLAG_FEATURE_CLASH = (" The model contradicts what you stated: {what}. Gordium doesn't take the statement, so this "
+                      "stays a person's check: correct the answer or the model.")
 FEATURE_CLASH_WHY = "{what}: correct {mark} (it says No) or the model"
+RAMPS_CLASH_WHY = "{what}: untick {mark} or correct the model"
 # a flag whose requirement a fact the architect states meets (its met_when: docs/decisions/2026-11-30_met_as_stated.md):
 # never "complies" (Gordium didn't verify it), never "not applicable" (it applies, and is met as the architect says)
 FLAG_MET = present.MET_WHY
@@ -833,8 +838,9 @@ def _feature_clashes(rule: dict, values: dict) -> list[dict]:
     for n in sorted(formula_names(when)):
         if n in found and isinstance(found[n], str):
             mark = _feature_mark(n)
+            why = RAMPS_CLASH_WHY if n == code_scope.RAMPS else FEATURE_CLASH_WHY      # the tick is ticked, not No
             out.append({"key": n, "field": code_scope.field_of(n), "what": found[n],
-                        "words": FEATURE_CLASH_WHY.format(what=found[n][:1].upper() + found[n][1:], mark=mark)})
+                        "words": why.format(what=found[n][:1].upper() + found[n][1:], mark=mark)})
     return out
 
 
