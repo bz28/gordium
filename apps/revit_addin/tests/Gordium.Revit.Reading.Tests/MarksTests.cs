@@ -117,6 +117,24 @@ public sealed class MarksTests
             // the building facts' marks, PR C (909.20, 1023.12: smokeproof enclosures)
             ("Gordium: Smokeproof enclosures", "6a1d8f3e-2b47-4c59-9e0a-7d3c5b81f2a4", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Standpipe system", "0b8e1e05-9838-44f4-b859-b18e0455e851", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            // the where-provided features (2026-12-01): a Yes/No each, a No setting aside only the rules its feature alone reaches
+            ("Gordium: Fire-rated glazing", "808fc6de-013d-4969-af54-d4905fdd611e", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Fire shutters or special fire doors", "df1051b8-b980-4a9a-8f58-1da916dd1826", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Smoke barriers", "f40e7f25-b297-4e5d-899d-daea091597f8", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Smoke partitions", "1cace5c1-95e1-4bd6-91e3-b8ba0a7623ac", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Elevators or lifts", "be81f562-d5cd-4675-9797-0f8a2296f065", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Areas of refuge", "80979b94-b11e-4c99-aa90-db81c29a6f9d", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Shafts or floor openings", "f3bc4df7-b9dd-438b-bfa8-57dd169d9c80", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Exit passageways", "344e10ae-9469-4fd3-8ca5-b81243f03285", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Horizontal exits", "62b14ad0-abf4-4da9-b6ce-186037de0c94", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Egress balconies", "01193b1e-bff9-43be-8004-640a70095394", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Exterior exit stairways", "16c81cc4-83f9-4b4b-a70c-51fb4a1d9108", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Smoke control or pressurization", "a0bc7fef-8fed-4e42-8224-d15e84becc24", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Special rooms or uses", "aa7ef894-e0ab-4a35-961a-11b3ff811fd3", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Special interior finishes", "4a9affc9-e4d4-48c0-b464-3e9bea550975", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Special door hardware", "80796bbe-f55c-4f43-8c9f-cb4ff18e01fa", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Alternative systems or exit signs", "479d9e3d-c3b1-4a2d-ad18-7897f6b490d1", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Accessory occupancies", "26ca8078-3c0f-47ed-948b-237bbfc91334", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // 903.3.1.2 items 2 and 3 (the 13R limits PR): an NFPA 13R system's heights
             ("Gordium: 13R heights within limits", "fb542ab9-5869-4104-8996-2508dc05d9c6", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // 1028.2 exceptions 1 and 2: the stated construction a stair discharging through the level rests on
