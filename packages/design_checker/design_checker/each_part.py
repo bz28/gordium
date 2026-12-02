@@ -763,15 +763,15 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
             if any(o not in ("pass", "fail") for _, o in parts_of):
                 return None                           # undecided somewhere: which limit holds isn't known
             failing = [c for c, o in parts_of if o == "fail"]
-            if len(failing) != 1:
-                continue                              # more than its limit fails it: not the part's one way out
-            if not (isinstance(failing[0], ast.Compare) and len(failing[0].ops) == 1 and type(failing[0].ops[0]) in SIGNS):
-                # closed to the part only by a fact about the building (Group R-3's 7 3/4 in where the group is R-2);
-                # a yes/no the design can change (a top landing, a door swinging with egress, a fall-prevention
-                # device) is a way to comply, so no one limit holds: the title, never an exception's threshold
-                # (review round 2: "riser count 4, needs ≤ 2" where the cure is a landing)
-                if formula_names(ast.unparse(failing[0])) <= CLOSING_FACTS and isinstance(failing[0], ast.Compare):
-                    continue
+            # closed to the part only by a fact about the building (Group R-3's 7 3/4 in where the group is R-2)
+            if any(isinstance(c, ast.Compare) and formula_names(ast.unparse(c)) <= CLOSING_FACTS for c in failing):
+                continue
+            # anything else failing it is something the design can change (a top landing, sprinklers and a rated
+            # corridor, a fall-prevention device): a way to comply, so no one limit holds and the line keeps the
+            # title, never an exception's threshold (review rounds 2 and 3: "riser count 4, needs ≤ 2" where the cure
+            # is a landing; "corridor occupant load 24, needs ≤ 10" where it is sprinklers and a rated corridor)
+            if len(failing) != 1 or not (isinstance(failing[0], ast.Compare) and len(failing[0].ops) == 1
+                                         and type(failing[0].ops[0]) in SIGNS):
                 return None
             c = failing[0]
             left, op, right = c.left, type(c.ops[0]), c.comparators[0]

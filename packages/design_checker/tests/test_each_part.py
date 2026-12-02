@@ -466,12 +466,28 @@ def test_a_choice_only_undecided_is_never_said_as_the_cause():
      {"window_admits_4_in_sphere": True, "window_marked_escape": False, "window_room_sleeping": True,
       "window_room_basement": False, "window_sill_above_grade_least": 120.0, "window_fall_prevention_device_f2090": False,
       "window_fall_prevention_device_f2006": True}),
+    # review round 3: an alternative open through two design changes (BCNYS Table 1020.2, Group R-2 corridor with no
+    # sprinklers and no rating): never "corridor occupant load 24, needs ≤ 10"
+    ("corridor_occupant_load <= 10 or ((sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and corridor_fire_rating_hours "
+     ">= 0.5) or (occupancy_group in [\"R-3\", \"R-4\"] and sprinklered_903_3_1_3 and corridor_fire_rating_hours >= 1)",
+     {"corridor_occupant_load": 24, "sprinklered_903_3_1_1": False, "sprinklered_903_3_1_2": False,
+      "sprinklered_903_3_1_3": False, "corridor_fire_rating_hours": 0.0, "occupancy_group": "R-2"}),
+    # and RCNYS R318.3.2's side door with no outside landing and a 22.5 in drop: never "outside risers 3, needs ≤ 2"
+    ("exterior_door_inside_landing and exterior_door_inside_drop <= 8.25 and ((exterior_door_outside_landing "
+     "and exterior_door_outside_drop <= 8.25) or (not exterior_door_outside_landing and exterior_door_outside_stair_risers "
+     "<= 2 and not exterior_door_swings_outward))",
+     {"exterior_door_inside_landing": True, "exterior_door_inside_drop": 2.0, "exterior_door_outside_landing": False,
+      "exterior_door_outside_drop": 22.5, "exterior_door_outside_stair_risers": 3, "exterior_door_swings_outward": False}),
 ])
 def test_a_choice_a_design_yes_no_keeps_open_names_no_one_limit(check, values):
     """Review round 2: an alternative failing only on a yes/no the design can change (a top landing, a fall-prevention
     device) is a way to comply, so no one limit holds and the line keeps the rule's title; only a fact about the
     building (the occupancy group) closes an alternative."""
-    rule = {"kind": "rule", "id": "x", "for_each": "stair" if "stair" in check else "window", "review_when": [], "check": check}
-    assert each_part._choice_failing(rule, values, {"use": set()}) is None
+    kind = "stair" if check.startswith("stair") else "window" if check.startswith("(not window") else         "corridor" if check.startswith("corridor") else "exterior_door"
+    rule = {"kind": "rule", "id": "x", "for_each": kind, "review_when": [], "check": check}
+    allowed = {"use": set(), "occupancy_group": {"R-2", "R-3", "R-4"},
+               **{k: "boolean" for k in ("sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "sprinklered_903_3_1_3")}}
+    assert each_part.part_outcome(rule, values, allowed) == "fail"          # a real fail, never a vacuous None
+    assert each_part._choice_failing(rule, values, allowed) is None
     assert each_part._choice_failing(RISERS, {"stair_riser_height": 7.5, "stair_riser_variation": 0.0,
                                               "occupancy_group": "R-2"}, GROUPS) == "riser height 7.5 in, needs ≤ 7 in"
