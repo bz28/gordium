@@ -201,7 +201,8 @@ def _read_to_its_end(book: dict, section: str) -> bool:
     whole (never more than was read). A table of it printed elsewhere is missed here as it would be for a section
     brought in by its own number: the Building Code's style names every table on the pages read (a piece of its own),
     but the Residential Code's tables run in with the text around them, so one printed after the next section's
-    heading is counted in that section (none of the sections this makes whole has one: R311 is three lines)."""
+    heading is counted in that section (none of the sections this makes whole has one: R311 is two lines, its heading
+    and R311.1, p.96 lines 52-53)."""
     header = book.get("sections_header") or {}
     outside, counts = header.get("outside"), header.get("line_counts")
     if not isinstance(outside, list) or not isinstance(counts, dict):
