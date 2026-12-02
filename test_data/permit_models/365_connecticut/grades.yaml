@@ -22,7 +22,12 @@ grades:
     This statement supplied the Setup facts occupancy groups (A-2, F-1, S-2) and sprinkler system None. The A-2 and F-1
     outcome matches the architect's "not required", but only because no room was read (19 Rooms unplaced, not enclosed
     or redundant): no fire area's size or occupant load was measured. An unearned not-applicable (EVAL.md bug 1).
-    Renumbered since 2010: the architect's 903.2.3 (F-1) and 903.2.9 (S-2) are 2025's 903.2.4 and 903.2.10.
+    And it isn't only unearned: 903.2.1.2 item 3 requires a sprinkler system where an A-2 fire area "is located on a
+    floor other than a level of exit discharge serving such occupancies", and the banquet room (statement
+    occupant_load_second_floor) is A-2 on the second floor. So the Building Code asks for sprinklers here, and the
+    architect's "not required" rests on the Existing Building Code (EBCNYS 704.2.2), as in Rhode Island, where Gordium
+    shows its 903.2.8 row. Bug 1 hid it. Renumbered since 2010: the architect's 903.2.3 (F-1) and 903.2.9 (S-2) are
+    2025's 903.2.4 and 903.2.10.
 - id: extinguishers
   gordium: no check (the Fire Code of New York State isn't in Gordium)
   agree: "no"

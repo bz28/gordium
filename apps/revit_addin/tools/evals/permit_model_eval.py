@@ -235,10 +235,13 @@ def main(argv: list[str] | None = None) -> int:
     _dump(out / f"revit_read_{a.which}.yaml", read_record(entry))
     sent = json.loads(entry["answer"]) if isinstance(entry.get("answer"), str) else entry.get("answer")
     replayed = digest(answer(request))
+    if not isinstance(sent, dict):
+        raise SystemExit("the check_project line holds no answer to compare the replay with")
+    # review round 3: a replay that differs from Revit's answer is never recorded as if it matched
+    if digest(sent["result"] if isinstance(sent.get("result"), dict) else sent) != replayed:
+        raise SystemExit("the replayed answer differs from the one Revit got: look before recording")
+    print("replayed: the same as Revit's answer")
     _dump(out / f"gordium_result_{a.which}.yaml", replayed)
-    if isinstance(sent, dict):
-        same = digest(sent["result"] if isinstance(sent.get("result"), dict) else sent) == replayed
-        print("replayed: " + ("the same as Revit's answer" if same else "DIFFERS from Revit's answer"))
     print(f"wrote {out}")
     return 0
 

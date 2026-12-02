@@ -9,9 +9,11 @@ model: 288 Linwood building permit 05.12.14.rvt
 grades:
 - id: work
   gordium: after Setup, existing building work, 3 stories, the work area method
-  agree: input
-  label: match
-  why: The Setup facts came from this statement.
+  agree: "no"
+  label: cant_tell
+  why: >-
+    This statement supplied the Setup facts existing building work and 3 stories. The rest, the construction type
+    (IIIB), isn't checked: Table 601 isn't among Gordium's rules.
 - id: occupancy_now
   gordium: no field for it (Gordium takes the groups after the change, not before)
   agree: "no"
@@ -22,10 +24,11 @@ grades:
     "Which code governs this building: can't tell yet": "a bed and breakfast is under the Residential Code only as an
     R202 bed and breakfast dwelling ...": check which code governs by hand, then tick Gordium: Follows the Building Code
     Yes if it's the Building Code
-  agree: input
-  label: match
+  agree: "no"
+  label: gordium_bug
   why: >-
-    Group R-3 and the change of occupancy came from this statement. But Gordium can't be told the statement's answer
+    This statement supplied the Setup facts Group R-3, change of occupancy and the work area method. But Gordium can't
+    be told the statement's answer
     (an owner-occupied bed and breakfast dwelling under the Residential Code): its only way out is "Follows the Building
     Code", so the code stays undecided and every egress row needs review (EVAL.md bug 3).
 - id: zoning

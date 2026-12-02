@@ -10,9 +10,11 @@ grades:
 - id: work
   gordium: >-
     after Setup, "Work on an existing building: the Existing Building Code governs" (work area method)
-  agree: input
-  label: match
-  why: The Setup facts (existing building work, two stories) came from this statement.
+  agree: "no"
+  label: cant_tell
+  why: >-
+    This statement supplied the Setup facts existing building work and two stories. The rest, the construction type
+    (VB), isn't checked: Table 601 isn't among Gordium's rules.
 - id: first_floor_occupancy
   gordium: >-
     after Setup, the Building Code: "a building of Group F-1, R-3"; "Changes of occupancy comply with Chapter 10, which
@@ -22,11 +24,12 @@ grades:
   why: The change of occupancy, Group F-1 and the work area method came from this statement.
 - id: second_floor_occupancy
   gordium: Group R-3 taken; the alteration level isn't stated, so every chapter's checks show
-  agree: input
-  label: match
+  agree: "no"
+  label: cant_tell
   why: >-
-    R-3 came from this statement. Level 3 was left blank: it's said of the second floor only, and the mark is the
-    whole work's.
+    This statement supplied the Setup fact occupancy group R-3. Its "Alteration Level 3" wasn't given: it's said of
+    the second floor only, and Gordium's mark is the whole work's, so every chapter's checks show and none is
+    settled.
 - id: zoning
   gordium: out of scope (Gordium has only the City of Ithaca's zoning; the zone sent is an Ithaca stand-in)
   agree: "no"
@@ -71,12 +74,14 @@ grades:
   gordium: '"Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet"'
   agree: "no"
   label: cant_tell
-  why: The 2010 EBCNYS 912.5 is 2025's 1011.5, in the chapter Gordium doesn't check yet.
+  why: >-
+    The 2010 EBCNYS 912.5 is in 2025's Section 1011 (change of occupancy classification), in the chapter Gordium
+    doesn't check yet.
 - id: exterior_walls
   gordium: '"Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet"'
   agree: "no"
   label: cant_tell
-  why: The 2010 EBCNYS 912.6 is 2025's 1011.6.
+  why: The 2010 EBCNYS 912.6 is in 2025's Section 1011 (change of occupancy classification), not checked yet.
 - id: accessibility
   gordium: only the accessible means of egress (1009) and accessible door hardware (1010.2.2), as a person's check
   agree: "no"

@@ -11,11 +11,12 @@ grades:
   gordium: >-
     after Setup: "Work on an existing building: the Existing Building Code governs" (work area method), and "Changes of
     occupancy comply with Chapter 10, which Gordium doesn't check yet" (EBCNYS 605.2)
-  agree: input
-  label: match
+  agree: "no"
+  label: cant_tell
   why: >-
-    The Setup facts (change of occupancy, F-2, existing building work, work area method) came from this statement.
-    Gordium takes it and says plainly that it can't check the chapter it brings in.
+    This statement supplied the Setup facts change of occupancy, Group F-2, existing building work and the work area
+    method; Gordium takes them and says plainly that it can't check the chapter they bring in. The rest, the building's
+    construction type (IIIB), isn't checked: Table 601 isn't among Gordium's rules.
 - id: attached_building
   gordium: '"Buildings on the same lot, an imaginary line between them (BCNYS 705.3)": a person''s check'
   agree: "no"
@@ -59,12 +60,16 @@ grades:
   gordium: '"Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet" (EBCNYS 605.2)'
   agree: "no"
   label: cant_tell
-  why: The 2010 EBCNYS 912.5 is 2025's 1011.5, in the chapter Gordium doesn't check yet.
+  why: >-
+    The 2010 EBCNYS 912.5 is in 2025's Section 1011 (change of occupancy classification), in the chapter Gordium
+    doesn't check yet.
 - id: exterior_walls
   gordium: '"Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet" (EBCNYS 605.2)'
   agree: "no"
   label: cant_tell
-  why: The 2010 EBCNYS 912.6 is 2025's 1011.6, in the chapter Gordium doesn't check yet.
+  why: >-
+    The 2010 EBCNYS 912.6 is in 2025's Section 1011 (change of occupancy classification), in the chapter Gordium
+    doesn't check yet.
 - id: travel_distance
   gordium: >-
     not measured ("the story's routes aren't measured: the model doesn't give its rooms: no room is read"); "Table 1017.2 in a building of two or more groups (BCNYS)": a person's check

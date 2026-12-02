@@ -92,9 +92,10 @@ def test_eval_md_s_totals_are_the_grades():
     text = (FOLDER / "EVAL.md").read_text(encoding="utf-8")
     graded = [g for s in ORDER for g in _grades(s) if g["agree"] != "input"]
     n = collections.Counter(g["label"] for g in graded)
-    assert len(graded) == 58 and not n["match"] and not n["real_finding"]
+    assert len(graded) == 63 and not n["match"] and not n["real_finding"]
+    k = 64 - len(graded)
     assert (f"**So Gordium settles none of the {len(graded)} statements it could be graded on** (the other "
-            f"{64 - len(graded)} were given to it whole as Setup answers). {n['cant_tell']} are \"can't tell\", "
+            f"{k} {'was' if k == 1 else 'were'} given to it whole as Setup answers). {n['cant_tell']} are \"can't tell\", "
             f"{n['gordium_bug']} are Gordium bugs and {n['code_changed']} is a code change since 2010.") in text
     agree = " | ".join(f"0 of {sum(g['agree'] != 'input' for g in _grades(s))}" for s in ORDER)
     assert f"| Agree | {agree} |" in text
@@ -166,6 +167,37 @@ def test_eval_md_s_reader_findings_are_in_the_read_inside_records():
     assert ri["stairs_not_read"][0].startswith("Gordium: These are all the stairs is not set")
 
 
+SENT_AS = {"Gordium: Occupancy groups": ("occupancy_groups", "building"),
+           "Gordium: Sprinkler system": ("sprinkler_system", "building"),
+           "Gordium: Project work": ("existing_building_work", "building"),
+           "Gordium: Change of occupancy": ("change_of_occupancy", "building"),
+           "Gordium: Existing building method": ("existing_building_method", "building"),
+           "Gordium: Shared exits or corridors": ("shared_exits_or_corridors", "building"),
+           "Gordium: Stories above grade plane": ("stories_above_grade_plane", "building"),
+           "Gordium: Stories": ("stories", "facts")}
+
+NO_ROOMS = ("365_connecticut", "422_auburn_ave", "385_rhode_island")
+
+
+def test_bug_1_is_as_graded(replay):
+    """EVAL.md's bug 1 as recorded: in each model whose rooms aren't read, after Setup, 26 rules come back "not
+    applicable: no spaces" and 15 "no corridors", none of them in the pane. When the fix lands this fails: grade the
+    statements it touches again (grades.yaml's rule for bug 1) and record again."""
+    slug, which, _, result = replay
+    hidden = collections.Counter(r["reason"] for r in result["egress"]["rows"]
+                                 if r["outcome"] == "not_applicable" and r.get("reason") in ("no spaces", "no corridors"))
+    if slug not in NO_ROOMS:
+        assert not hidden["no spaces"] and not hidden["no corridors"]
+        return
+    assert dict(hidden) == ({"no spaces": 26, "no corridors": 15} if which == "after_setup"
+                            else {"no spaces": 1, "no corridors": 14})
+    shown = {i.get("rule") for i in result["view"]["items"]}
+    assert not {r["rule"] for r in result["egress"]["rows"] if r["outcome"] == "not_applicable"
+                and r.get("reason") in ("no spaces", "no corridors")} & shown
+    # as received it shows, needing review (no group stated); stated A-2 and no room read, it goes (EVAL.md bug 1)
+    assert ("general.bc_903_2_1_2_group_a2_sprinklers" in shown) == (which == "as_received")
+
+
 @pytest.mark.parametrize("slug", sorted(tool.MODELS))
 def test_no_committed_record_holds_a_path_of_the_laptops(slug):
     """Review round 2: every committed record of a model, the read records too, not only the requests."""
@@ -206,6 +238,12 @@ def test_the_recorded_request_is_only_gordiums_read(replay):
             "occupancy_groups", "sprinkler_system", "existing_building_work", "change_of_occupancy"}
         return
     assert sent["facts"]["use"] == facts["stand_ins"]["Gordium: Use"]["value"]
-    groups = [g.strip() for g in facts["facts"]["Gordium: Occupancy groups"]["value"].split(",")]
-    assert sent["interior"]["building"]["occupancy_groups"] == groups
-    assert sent["interior"]["building"]["sprinkler_system"] == "none"
+    # every Setup fact as the add-in sent it (review round 3: only the groups and sprinklers were checked)
+    words = {"None": "none", "Existing building work": True, "Work area": "work_area"}
+    building = sent["interior"]["building"]
+    for mark, f in facts["facts"].items():
+        key, where = SENT_AS[mark]
+        value = ([g.strip() for g in f["value"].split(",")] if mark == "Gordium: Occupancy groups"
+                 else words.get(f["value"], f["value"]) if isinstance(f["value"], str) else f["value"])
+        assert (sent["facts"] if where == "facts" else building)[key] == value, mark
+    assert set(building) <= {key for key, where in SENT_AS.values() if where == "building"}
