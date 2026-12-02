@@ -2200,3 +2200,14 @@ def test_a_failing_coverage_delta_never_reads_at_the_limit():
     ok, _ = present._margin_of(node, {"building_area": 1250.0, "lot_area": 5000.0},
                                {"building_area": {"unit": "sf"}, "lot_area": {"unit": "sf"}})
     assert ok == 0.0
+
+
+def test_a_failing_yard_never_reads_at_the_limit_in_feet():
+    """Skeptic round 4: front_yard >= lot_depth / 7 with 362.54 and 51.79142757142857 fails (the checker compares
+    exactly) though its margin, worked out from the float limit, read "at limit"."""
+    node = ast.parse("front_yard >= lot_depth / 7", mode="eval").body
+    values = {"front_yard": 51.79142757142857, "lot_depth": 362.54}
+    text, margin = present._never_at_limit_failing(present.FAILS, "at limit", 0.0, node,
+                                                   (51.79142757142857, 362.54 / 7, 0.0, "ft", "≥"), values)
+    assert present._evaluate("front_yard >= lot_depth / 7", values) is False      # the checker: a fail
+    assert text.startswith("−") and margin < 0, text

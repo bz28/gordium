@@ -101,12 +101,12 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
     if m and isinstance(proposed, (int, float)):
         # the limit the checker compared against when it can be worked out (never the table's text read back: written
         # apart from the proposed value, it is still rounded); else the text's number
-        need = _real_need(rule, measured, proposed)
+        need, holds = _real_need(rule, measured, proposed)
         real = need is not None
         if need is None:
             need = float(m.group(2).replace(",", ""))
         sign = m.group(1)
-        fails = real and _fails(sign, proposed, need)
+        fails = real and holds is False                           # the checker's own verdict on this comparison
         # a failing comparison never reads on its passing side; the table's rounded text is never trusted for that
         got, said = figures.failing(proposed, need, sign) if fails else figures.apart(proposed, need)
         gap = abs(proposed - need)
@@ -118,30 +118,29 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
     return plain or f"{short(row['Requirement'])}: {proposed} (needs {limit})"
 
 
-def _real_need(rule: dict | None, measured: dict | None, proposed) -> float | None:
-    """The limit of a rule's one comparison whose measure is `proposed`, worked out as the checker does; None when
-    the rule has no one such comparison or it can't be worked out."""
+def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
+    """(limit, holds) of a rule's one comparison whose measure is `proposed`: the limit worked out as the checker does,
+    and the checker's own verdict on the comparison (compared exactly: the float limit can differ from it at the
+    tolerance's edge); (None, None) when the rule has no one such comparison or it can't be worked out."""
     if not rule or not measured or not isinstance(rule.get("check"), str):
-        return None
+        return None, None
     values = {k: m["value"] for k, m in measured.items() if isinstance(m, dict) and "value" in m}
     kinds = {**MEASURE_KINDS, **{k: "text" for k, v in values.items() if isinstance(v, str)}}
     found = []
     for node in ast.walk(formula.parse(rule["check"]).body):
-        if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.left, ast.Name)                 and values.get(node.left.id) == proposed:
+        # its measure's value is the one shown, or the limit shown in its place (equal to the checker: the report
+        # writes a strict limit failed by equality as the limit, report.limit_and_proposed)
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.left, ast.Name) and (
+                values.get(node.left.id) == proposed or figures.equal(values.get(node.left.id), proposed)):
             try:
                 need = formula.evaluate(ast.unparse(node.comparators[0]), values, kinds)
+                holds = formula.evaluate(ast.unparse(node), values, kinds)
             except (formula.EvaluationError, formula.MissingMeasure, ArithmeticError):
-                return None
+                return None, None
             if type(need) not in (int, float):
-                return None
-            found.append(need)
-    return found[0] if len(found) == 1 else None
-
-
-def _fails(sign: str, proposed, need) -> bool:
-    """Whether `proposed sign need` fails, as the checker compares (its exact decimals and AT_LIMIT)."""
-    op = {"≥": ast.GtE, ">": ast.Gt, "≤": ast.LtE, "<": ast.Lt}.get(sign)
-    return op is not None and not formula._ORDERING[op](formula._exact(proposed), formula._exact(need))
+                return None, None
+            found.append((need, holds))
+    return found[0] if len(found) == 1 else (None, None)
 
 
 def _n(x) -> str:

@@ -26,6 +26,7 @@ WAITING = "WAITING"
 # (met as stated before complies: the architect's word alone is never kinder than what Gordium checked)
 CAUTION = [present.FAILS, present.REVIEW, present.NOT_CHECKED, present.MET, present.COMPLIES, present.NOT_APPLICABLE]
 SIGN = {ast.GtE: "min", ast.Gt: "more than", ast.LtE: "max", ast.Lt: "less than"}
+FIGURE_SIGN = {ast.GtE: "≥", ast.Gt: ">", ast.LtE: "≤", ast.Lt: "<"}
 MIRROR = {ast.GtE: ast.LtE, ast.Gt: ast.Lt, ast.LtE: ast.GtE, ast.Lt: ast.Gt}
 NOT_MEASURED = "not measured"
 
@@ -258,18 +259,25 @@ def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None)
             limit = formula.evaluate(ast.unparse(right), values, kinds)
         except Exception:
             limit = None
+        v = values.get(m)
+        pair = None                              # (proposed, limit) for a fail outside in and sq ft (their own rounding)
+        if type(limit) in (int, float) and type(v) in (int, float) and type(v) is not bool and unit not in ("in", "sf"):
+            try:                                 # the checker's own verdict (compared exactly, never the float limit)
+                holds = formula.evaluate(ast.unparse(ast.Compare(ast.Name(m), [op()], [right])), values, kinds)
+            except Exception:
+                holds = None
+            if holds is False:
+                # a fail never reads on its passing side: apart the right way round, or both as the limit (a strict
+                # limit failed by equality: never "49.999999" beside "less than 50"); rule_format.figures.failing
+                pair = tuple(t.replace(",", "") for t in figures.failing(float(v), float(limit), FIGURE_SIGN[op]))
         if type(limit) in (int, float):
-            shown = value(limit, unit, toward(op, False))
+            shown = pair[1] if pair else value(limit, unit, toward(op, False))
             need.append(f"{label}{shown} {SIGN[op]}" if op in (ast.GtE, ast.LtE) else f"{label}{SIGN[op]} {shown}")
         else:
             text = in_words(ast.unparse(right))
             need.append(f"{label}{SIGN[op]} {text}" + (f" {'sq ft' if unit == 'sf' else unit}" if unit in ("in", "sf")
                                                       else ""))
-        v = values.get(m)
-        if type(limit) in (int, float) and type(v) in (int, float) and type(v) is not bool and unit not in ("in", "sf")                 and figures.equal(v, limit):
-            have.append(f"{label}{shown}")      # equal to the checker: the limit's own figure (never "49.999999" beside
-            continue                            # "less than 50", which reads as meeting a strict limit it fails)
-        have.append(f"{label}{value(v, unit, toward(op, True))}")
+        have.append(f"{label}{pair[0] if pair else value(v, unit, toward(op, True))}")
     # the measures set aside, as the part has them (the value that may decide a fail is never hidden)
     # rounded the way that never favours compliance: a reach (at most) up, the depth (more than 44 in) down
     reach = values.get("area_well_ladder_encroachment")

@@ -949,8 +949,10 @@ def _margin_of(node, trial: dict, measured: dict):
     proposed, required, margin, unit, sign = _numbers(node, trial, measured, "")
     if unit == "%" and isinstance(proposed, (int, float)) and isinstance(required, (int, float)):
         margin = formula.margin(proposed, required, sign not in ("≤", "<"))
-        if margin == 0.0 and sign in ("≤", "≥") and _evaluate(ast.unparse(node), trial) is False:
-            margin = -LEAST["%"]      # compared in sq ft, which tells them apart: never "at limit" (skeptic round 3)
+    if margin == 0.0 and unit in LEAST and sign in ("≤", "≥") and _evaluate(ast.unparse(node), trial) is False:
+        # the checker's own verdict says it fails (compared exactly; the margin is worked out from a float limit, or
+        # in %, which can count them equal): never "at limit" (skeptic rounds 3, 4)
+        margin = -LEAST[unit]
     return margin, unit
 
 
@@ -1778,12 +1780,14 @@ def _cell_words(source: dict) -> str:
 
 
 def _never_at_limit_failing(st: str, margin_t, margin, node, numbers: tuple, values: dict):
-    """(margin text, margin) for a row: coverage is compared in sq ft but shown in %, whose own equality is far looser,
-    so a shortfall the checker counts read "at limit" on a failing row (skeptic, 2026-12-02). A comparison that fails
-    at "at least" or "at most" is never at its limit: it shows the least step short or over (−0.01%)."""
-    if st == FAILS and margin_t == "at limit" and numbers[3] == "%" and numbers[4] in ("≤", "≥")             and _evaluate(ast.unparse(node), values) is False:
-        margin = -LEAST["%"]
-        return margin_text(margin, "%"), margin
+    """(margin text, margin) for a row: its margin is worked out from a float limit (or in %, for coverage), which can
+    count two numbers equal that the checker, comparing exactly, tells apart, so a shortfall read "at limit" on a
+    failing row (skeptics, 2026-12-02). A comparison that fails at "at least" or "at most" is never at its limit: it
+    shows the least step short or over (−0.01%, −0'-0 1/8")."""
+    if st == FAILS and margin_t == "at limit" and numbers[3] in LEAST and numbers[4] in ("≤", "≥") and (
+            _evaluate(ast.unparse(node), values) is False):
+        margin = -LEAST[numbers[3]]
+        return margin_text(margin, numbers[3]), margin
     return margin_t, margin
 
 

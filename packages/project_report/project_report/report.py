@@ -198,9 +198,20 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         if type(v) in (int, float) and type(p) in (int, float):
             # the limit read apart from the proposed value beside it (rule_format.figures): a value just short of a
             # limit worked out from the lot (≥ 15.0045 ft) never reads as meeting it (≥ 15)
+            try:                                 # the checker's own verdict (compared exactly, never the float limit)
+                holds = formula.evaluate(ast.unparse(ast.Compare(ast.Name(m), [op], [expr])), values, kinds)
+            except (EvaluationError, MissingMeasure, ArithmeticError):
+                holds = None
+            if holds is False and type(p) is not bool:
+                # a fail never reads on its passing side (rule_format.figures.failing): apart from the value, the right
+                # way round; a value on the passing side (a strict limit failed by equality) is said as the limit,
+                # both to within the checker's equality, so the two read equal wherever they are shown
+                got, said = figures.failing(p, v, SYMBOL[type(op)])
+                if got == said:
+                    return f"{SYMBOL[type(op)]} {figures.exact(v)}", v, _unit(m)
+                return f"{SYMBOL[type(op)]} {said}", p, _unit(m)
             if p != v and figures.equal(p, v):
-                # equal to the checker (a strict limit fails by it): the limit to within its equality, so the amount
-                # line finds the real comparison and says "at the limit" (skeptic round 4: "41.617 ft, needs < 41.62")
+                # equal to the checker: the limit to within its equality (skeptic round 4: "41.617 ft, needs < 41.62")
                 return f"{SYMBOL[type(op)]} {figures.exact(v)}", p, _unit(m)
             return f"{SYMBOL[type(op)]} {figures.apart(p, v)[1]}", p, _unit(m)
     limit = " or ".join("; ".join(show(m, op, e, named or m != main) for m, op, e in alt) for alt in alternatives)
