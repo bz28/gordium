@@ -695,6 +695,15 @@ def test_the_change_of_occupancy_second_reading_is_its_kept_transcript():
     assert sum(len(v) for v in rebuilt.values()) == 52
 
 
+def test_bo107_2_2s_label_says_the_change_of_occupancy_turns_r318_7_fails_to_needs_review():
+    # review round 2 of the change of occupancy: the label still said BO107.2.2 "never relaxes R318 for a new stair",
+    # though the house guard turns a flight's R318.7 fail to needs review in a change of occupancy (never a pass)
+    from rule_format.rulebook import load
+    reason = load(NY_STATE / "3_section_labels/gov.ny.residential.2025.yaml")["labels"]["BO107.2.2"]["reason"]
+    assert "never relaxes R318 for a new stair" not in reason
+    assert "never makes R318 pass" in reason and "change of occupancy the house guard" in " ".join(reason.split())
+
+
 def test_every_part_of_appendix_bo_is_brought_in_or_named_in_the_readme():
     # review round 3 of egress step 1b: the README's list of what is not brought in left out BO102.1.1, BO106.5 and others
     import re

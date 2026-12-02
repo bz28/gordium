@@ -5464,7 +5464,10 @@ labels:
       9 inches, headroom at least 6 feet 6 inches (6 feet 4 inches to basements and attics), riser variation at most 3/8 inch
       and width at least 30 inches. These limits are looser than R318''s and apply only to a stair that already exists, in
       a change of occupancy (BO107.1), and not to a stair built in conflict with the codes (BO102.1.2): the model doesn''t
-      show those, so it needs review and never relaxes R318 for a new stair.'
+      show those, so it needs review and never makes R318 pass. In a change of occupancy the house guard turns an R318.7
+      fail (not R318.7.8''s handrail nor a spiral stair''s R318.7.11) on a flight not wholly in an addition to needs review
+      where the flight is within these limits or may be, a stair the work builds included, since the model can''t tell
+      it from an existing one (design_checker/existing_work.py; docs/decisions/2026-12-01_change_of_occupancy.md).'
     sources:
     - file: gov.ny.residential.2025.pdf
       page: 972
@@ -5475,7 +5478,8 @@ labels:
         are met: 1. The product obtained by multiplying the height of the riser by the depth of the tread shall be not less
         than 70 inches (1778'
     piece_sha256: 26d36376bccdf4121e8b0473f307338cfd82f049d6398ca0ab1db684a6a64871
-    notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run. Its reason's last sentences
+      rewritten by hand for the change of occupancy (2026-12-01, review round 2), when the house guard began to read it.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   BO107.2.3:
