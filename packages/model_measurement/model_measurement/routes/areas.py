@@ -18,8 +18,9 @@ limit on storage. A room's columns are counted in (the larger area, again the le
 Day-care net area: the rooms marked `day_care`, inside their walls (Table 1004.1.1 "net"); the computed occupant load
 is that divided by 35 (shown beside a stated one).
 
-Every area that counts uses needs review while a room on the story isn't read, has no `use`, two rooms overlap, or
-an enclosed space has no room drawn in it (its use unknown). Square inches here; the parts give square feet.
+Every area that counts uses needs review while a room on the story isn't read, has no `use`, two rooms overlap, an
+enclosed space has no room drawn in it (its use unknown), or no room is drawn on the story at all. Square inches here;
+the parts give square feet.
 """
 
 from dataclasses import dataclass
@@ -50,9 +51,13 @@ def building_area(story: Story) -> list[Reading]:
 
 
 def _rooms_known(story: Story, uses: dict, unknown_spaces: list) -> None:
-    """Stop unless every room on the story is read, says its use, and no two overlap, and no space is unknown."""
+    """Stop unless every room on the story is read, says its use, and no two overlap, and no space is unknown; and
+    unless the story has a room at all (no room drawn on it, or none read: its storage or day care area isn't 0, it
+    isn't known)."""
     for name in unknown_spaces:
         raise Stop("area_unknown_space", name=name)
+    if not story.rooms:
+        raise Stop("area_no_rooms", name=story.name)
     for rid, room in sorted(story.rooms.items()):
         if room is None:
             raise Stop("area_room_not_read", name=rid)

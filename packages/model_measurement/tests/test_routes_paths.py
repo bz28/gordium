@@ -421,7 +421,8 @@ def test_every_reason_has_a_case():
     from test_routes_levels import LEVELS_KEYS                               # test_routes_levels.py
     from test_routes_intervening import INTERVENING_KEYS                     # test_routes_intervening.py
     from test_fire_ratings import FIRE_KEYS                                  # test_fire_ratings.py (marks' PR D)
-    keys = set(FLOOR_CASES) | PATH_KEYS | LATER_KEYS | DOOR_KEYS | STAIR_KEYS | PLACE_KEYS | OUTSIDE_KEYS | UNITS_KEYS |         FIRE_KEYS | LEVELS_KEYS | INTERVENING_KEYS
+    from test_routes_no_rooms import NO_ROOMS_KEYS                           # test_routes_no_rooms.py
+    keys = set(FLOOR_CASES) | PATH_KEYS | LATER_KEYS | DOOR_KEYS | STAIR_KEYS | PLACE_KEYS | OUTSIDE_KEYS | UNITS_KEYS |         FIRE_KEYS | LEVELS_KEYS | INTERVENING_KEYS | NO_ROOMS_KEYS
     assert keys == set(STOPS)
 
 

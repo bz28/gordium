@@ -22,6 +22,9 @@ STOPS = {
                             "aren't read",
     "unknown_space": "an enclosed space with no room drawn in it: its use isn't known, so it may be a sleeping room "
                      "(draw a room in it and say whether it is a sleeping room)",
+    # a story listed with nothing on it read (no room drawn, indoors or out, and no enclosed space with no room): a
+    # sleeping room may be there, never "none" on the bedrooms drawn elsewhere (the no-rooms fix, 2026-12-01)
+    "unread_story": "no room is drawn on {name}, so whether a sleeping room is on it isn't known (draw its rooms)",
     # what the description says the house has none of (has_none.py): a claim not taken leaves its kind not read
     "has_none_not_a_list": "what the model says the house has none of can't be read (it isn't a list, each entry a "
                            "kind and its source): it isn't read",

@@ -262,6 +262,28 @@ def _unknown_spaces(description: dict, problems: list):
     return got
 
 
+def _unread_stories(description: dict) -> list[dict]:
+    """A sleeping room that may be on each story listed (`levels`) with nothing on it read: no room drawn (indoors or
+    out) and no enclosed space with no room. Unread (rule_format.parts `unread`): every rule over sleeping rooms, and
+    over what sits in one, needs review in its words, never complying on the bedrooms drawn elsewhere (the no-rooms
+    fix, 2026-12-01: a story with only a door read, its walls not enclosing an area the reader could find). A level
+    that isn't a mapping with a text id is no story listed here (the routes say it), nor one the architect marks no
+    story (`all_levels[].not_a_story`)."""
+    from rule_format.parts import UNREAD
+    from model_measurement.routes import not_stories          # a level the architect states is no story: none
+    taken = not_stories(description) | {p.get("level") for key in ("rooms", "unknown_spaces")
+             for p in (description.get(key) if isinstance(description.get(key), list) else []) if isinstance(p, dict)
+             and isinstance(p.get("level"), str)}
+    out = []
+    for lv in description.get("levels") if isinstance(description.get("levels"), list) else []:
+        lid = lv.get("id") if isinstance(lv, dict) else None
+        if isinstance(lid, str) and lid.strip() and lid not in taken:
+            name = name_of(lv)
+            out.append({"id": f"{lid} (no rooms)", "name": name, "measures": {}, "not_measured": {}, "more": {},
+                        UNREAD: Stop("unread_story", name=name).reason})
+    return out
+
+
 def _unknown(space: dict) -> dict:
     """An enclosed space whose use isn't known, as a sleeping room that may not be one (`maybe`, rule_format.parts:
     every row about it needs review, never a pass or a fail): nothing of it is measured."""
@@ -322,7 +344,7 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
     spaces = _unknown_spaces(description, problems) if rooms is not None else None
     if rooms is not None and spaces is not None:
         parts["sleeping_room"] = [_part(r, measure_room(r, reader)) for r in rooms if r["sleeping"]] \
-            + [_unknown(s) for s in spaces]
+            + [_unknown(s) for s in spaces] + _unread_stories(description)
     every_room = description.get("rooms") if isinstance(description.get("rooms"), list) else None
 
     def same_id(room_id):

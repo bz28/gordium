@@ -46,6 +46,7 @@ import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
 from model_measurement.routes.stops import STOPS
+from rule_format import parts as part_rules
 from rule_format.rulebook import load
 
 SUPPORT_USES = ("corridor", "closet", "toilet")   # no load of their own unless a function says (202 NET FLOOR AREA)
@@ -395,7 +396,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             continue
         mine = [p for p in spaces if p.get("within") == story["id"]]
         gross = story["measures"].get("story_gross_floor_area")
-        loads, open_, lacking = [], [], []
+        loads, open_, lacking, unread = [], [], [], []
         plan = []
         own = {}                  # room id -> (its own load's lower reading, its upper or None): the doors' sums
         raw = {}                  # room id -> (its area, its factor, whether the factor is gross)
@@ -403,6 +404,10 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                for cid, c in corridors.items() if c.get("within") == story["id"]
                and (rooms.get(cid) or {}).get("function") is not None]
         for p in mine:
+            if p.get(part_rules.UNREAD):          # rooms not read on the story (routes.unread_parts): its load isn't
+                p["not_measured"]["space_occupant_load"] = p[part_rules.UNREAD]   # known, in their words, never 0
+                unread.append(p[part_rules.UNREAD])
+                continue
             room = rooms.get(p["id"]) or {}
             fn = room.get("function")
             area = p["measures"].get("space_floor_area")
@@ -473,14 +478,14 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 continue
             loads.append((low, high))
             _give(p, "space_occupant_load", low, high, no_share)
-        if open_ or odd:
+        if open_ or odd or unread:
             if lacking:                               # the story's ask for a function names these rooms, not the level
                 story.setdefault("more", {}).setdefault("story_occupant_load", {})[FUNCTION_ROOMS] = lacking
-            if lacking and not odd and all(w == NOT_GIVEN for _, w in open_):
+            if lacking and not odd and not unread and all(w == NOT_GIVEN for _, w in open_):
                 # only functions wait: setting them works the story's load out (a corridor's ask is them alone)
                 story["more"]["story_occupant_load"][FUNCTIONS_ONLY] = True
-            story["not_measured"]["story_occupant_load"] = "; ".join(
-                ([STORY_OPEN.format(names=", ".join(n for n, _ in open_))
+            story["not_measured"]["story_occupant_load"] = "; ".join(unread + (
+                [STORY_OPEN.format(names=", ".join(n for n, _ in open_))
                   + (STORY_FUNCTION if any(w == NOT_GIVEN for _, w in open_) else
                      ": " + STORY_STATED if any(w.endswith(LOAD_STATED) for _, w in open_) else "")]
                  if open_ else []) + odd)
