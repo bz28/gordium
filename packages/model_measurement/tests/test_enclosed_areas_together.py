@@ -133,3 +133,40 @@ def test_review_round_2():
     h["unknown_spaces"] = copy.deepcopy(AREAS)
     occ = [p for p in occupancy_rooms(h) or [] if p.get("maybe")]
     assert occ and all(p["more"].get("enclosed_areas") for p in occ)
+
+
+def test_review_round_3():
+    """Review round 3: an area id shared across two stories is kept apart in the routes too (the floor's stops and the
+    house measuring already read it building-wide), so "two parts have the id" still holds; the story stop and the
+    routes' part count the same areas; and in the house, an area sharing a sleeping room's id never takes that room's
+    escape opening (R319.1 needs review, never "no emergency escape opening")."""
+    d = room_on_corridor()
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 12})
+    d["unknown_spaces"] = [{"id": "x", "name": "X1", "level": "L1"}, {"id": "y", "name": "Y1", "level": "L1"},
+                           {"id": "x", "name": "X2", "level": "L2"}, {"id": "w", "name": "W2", "level": "L2"}]
+    got = measure(d)
+    ids = [p["id"] for p in got["parts"]["space"]]
+    assert ids.count("x") == 2 and "L1 (enclosed areas)" not in ids and "L2 (enclosed areas)" not in ids
+    rows = part_rules.rows(_rule("general.bc_1006_2_1_two_exits"), got["parts"], {"occupancy_group": "B"}, {})
+    assert any("two parts have the id 'x'" in (r.get("reason") or "") for r in rows)
+    d["unknown_spaces"] += [{"id": "z", "name": "Z1", "level": "L1"}]   # L1: y and z together, x on its own
+    got = measure(d)
+    l1 = next(p for p in got["parts"]["space"] if p["id"] == "L1 (enclosed areas)")
+    assert l1["more"]["enclosed_areas"] == ["y", "z"]
+    story = next(s for s in got["parts"]["story"] if s["id"] == "L1")
+    said = story["not_measured"]["egress_travel_distance"]
+    assert "2 enclosed areas on Level 1" in said and Stop("unknown_space", name="X1").reason in said
+    h = base()
+    for r in h["rooms"]:
+        r["level"] = "L1"
+    h["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}]
+    bed = next(r for r in h["rooms"] if r.get("sleeping"))
+    opening = next(o for o in h["openings"] if o.get("escape") and o.get("room") == bed["id"])
+    h["unknown_spaces"] = [{"id": bed["id"], "name": "Area B", "level": "L1"},
+                           {"id": "a2", "name": "Area 2", "level": "L1"}, {"id": "a3", "name": "Area 3", "level": "L1"}]
+    parts = measure_interior(h)["parts"]
+    assert [p["id"] for p in parts["sleeping_room"]].count(bed["id"]) == 2
+    assert next(p for p in parts["emergency_escape_opening"] if p["id"] == opening["id"])["within"] == bed["id"]
+    house = REPO / "regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml"
+    rule = next(r for r in load(house)["rules"] if r["id"] == "general.r319_1_sleeping_room_escape_opening_operable")
+    assert part_rules.rule_result(part_rules.rows(rule, parts, {}, {})) == "needs_review"
