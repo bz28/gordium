@@ -174,6 +174,14 @@ STOPS = {
     "readings": "given as two readings for open question {question} of the route note ({words}): a rule reading it "
                 "complies only if it complies under both, fails only if it fails under both, else needs review",
     "room_not_measured": "the room {name} isn't read: {reason}",
+    # a room's floor area (_floor_area: the occupant load's area, BCNYS 1004.5), measured whether or not its story's
+    # routes are; the host's outline at the finished wall faces, never a guess
+    "area_off_plan": "the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), "
+                     "so its floor area isn't measured",
+    "area_no_outline": "the room {name} gives no outline its floor area can be measured from (in Revit: a boundary with a "
+                       "curved segment, one that isn't a single simple outline, or none), so its floor area isn't "
+                       "measured",
+    "area_not_read": "the room {name}'s floor area isn't measured: {reason}",
     "maybe_kind": "the enclosed space {name} has no room drawn in it: it may be a {kind}",
     # rooms the model has, or may have, that aren't read (routes.unread_parts): every rule over the building's spaces
     # or corridors needs review with these words, never "not applicable" for want of a space (no_rooms_needs_review)

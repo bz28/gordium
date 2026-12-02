@@ -1112,6 +1112,7 @@
 "packages/rule_export/tests/test_workbook.py::test_text_is_in_the_architects_ink_color": 9.2,
 "packages/rule_export/tests/test_workbook.py::test_the_committed_workbook_is_current_and_check_catches_a_stale_one": 101.8,
 "packages/rule_export/tests/test_workbook.py::test_the_workbook_lays_out_every_table_with_working_links": 8.3,
+"packages/rule_format/tests/test_area_never_kinder.py::test_more_floor_area_or_occupants_never_turns_a_rule_kinder": 28.1,
 "packages/rule_format/tests/test_formula.py::test_at_the_limit_complies_for_every_whole_depth_and_area": 1.8,
 "packages/rule_format/tests/test_formula.py::test_known_answers_agree_with_every_substitution_including_ill_typed_atoms_and_division": 6.2,
 "packages/rule_format/tests/test_formula.py::test_the_type_rules_and_three_valued_logic_are_sound_over_the_whole_grammar": 11.3,
