@@ -149,7 +149,7 @@ public sealed class SleepingRoomsTests
         stated.SeeRooms(SleepingRooms.Rows(closet, stated));
         stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(closet, stated), stated));
         var said = PaneWords.SetupFooter(SetupScreen.Build(closet, [], null, stated), stated);
-        Assert.Contains("and 1 as not", said, StringComparison.Ordinal);
+        Assert.Contains("Marks 1 room as a sleeping room and 1 as not.", said, StringComparison.Ordinal);   // never "1 room as sleeping rooms"
         Assert.Contains("The rooms left blank still need marking", said, StringComparison.Ordinal);
         Assert.DoesNotContain("not ticked", said, StringComparison.OrdinalIgnoreCase);
         // an untick marks the room No: the room left blank is the other one
