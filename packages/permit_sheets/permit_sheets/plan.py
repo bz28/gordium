@@ -13,7 +13,7 @@ from shapely.geometry import Polygon
 from design_checker import present
 
 from . import words
-from .words import worst
+from .words import result_words, worst
 
 TO_INCHES = {"in": 1.0, "ft": 12.0, "mm": 1 / 25.4, "m": 1000 / 25.4}
 
@@ -229,7 +229,8 @@ def building_levels(got: dict, loads: list[dict], exits_rows: list[dict]) -> dic
             at = info.get("at") if isinstance(info, dict) else None
             if type(v) in (int, float) and isinstance(at, list) and len(at) >= 2:
                 level["markers"].append({"kind": col, "at": (float(at[0]) * k, float(at[1]) * k),
-                                         "text": f"{label} {building.feet(v)}",
+                                         "text": f"{label} {building.feet(v)}: "
+                                                 f"{(ex.get(col) or {}).get('result') or result_words(present.REVIEW)}",
                                          "status": (ex.get(col) or {}).get("status")})
         count = m.get("story_exit_count")
         ratio = more.get("exit_remoteness_ratio") if isinstance(more.get("exit_remoteness_ratio"), dict) else {}

@@ -173,8 +173,9 @@ def room_load(p: dict, function=None) -> dict:
     if type(v) in (int, float) and type(v) is not bool:
         return {"load": persons(v), "low": persons(v), "at_least": None, "footnote": None, "note": "",
                 "status": None}
-    readings = [r.get("value") for r in (p.get("readings") or {}).get("space_occupant_load") or []
-                if type(r.get("value")) in (int, float)]
+    readings = [r.get("value") for r in (p.get("readings") or {}).get("space_occupant_load") or []]
+    if readings and not all(type(v) in (int, float) for v in readings):      # a reading not a number: not known
+        return {"load": None, "low": None, "at_least": None, "footnote": None, "note": NOT_MEASURED, "status": NR}
     if readings:
         lo, hi = persons(min(readings)), persons(max(readings))
         return {"load": hi, "low": lo, "at_least": None,
@@ -193,9 +194,14 @@ def room_load(p: dict, function=None) -> dict:
         return {"load": None, "low": None, "at_least": None, "footnote": None, "note": CLASH, "status": NR}
     if VESTIBULE.match(why) or any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
         return {"load": 0, "low": 0, "at_least": None, "footnote": None,
-                "note": short(why.split(" (202")[0].split(", so a rule")[0], 80), "status": None}
-    return {"load": None, "low": None, "at_least": None, "footnote": None, "note": short(why or NOT_MEASURED, 80),
-            "status": NR}
+                "note": short(_plain(why).split(", so a rule")[0], 160), "status": None}
+    return {"load": None, "low": None, "at_least": None, "footnote": None,
+            "note": short(_plain(why) or NOT_MEASURED, 160), "status": NR}
+
+
+def _plain(why: str) -> str:
+    """The check's reason with its asides in brackets taken out, so its one line says why (never cut mid-aside)."""
+    return re.sub(r" \([^()]*\)", "", " ".join(str(why or "").split()))
 
 
 def load_words(r: dict) -> str:
@@ -237,10 +243,13 @@ def occupant_loads(got: dict) -> list[dict]:
         check = sm if type(sm) in (int, float) and type(sm) is not bool else (max(readings) if readings and all(
             type(v) in (int, float) for v in readings) else None)
         if check is not None:
-            total, status = max(persons(check), sum(r["load"] or 0 for r in rows)), None
-            words_ = str(total) + (f" (the higher of the check's two readings, {persons(min(readings))} and "
-                                   f"{persons(max(readings))})" if len(readings) > 1 and min(readings) != max(readings)
-                                   else "")
+            own = persons(check)
+            total, status = max(own, sum(r["load"] or 0 for r in rows)), None
+            if total > own:                 # the rooms' printed loads add to more: theirs, the check's beside it
+                words_ = f"{total} (its rooms' loads, each rounded up; the check's own figure: {own})"
+            else:
+                words_ = str(total) + (f" (the higher of the check's two readings, {persons(min(readings))} and "
+                                       f"{own})" if len(readings) > 1 and min(readings) != max(readings) else "")
         else:
             least = sum(r["low"] for r in rows if r["low"] is not None)
             total, status = None, NR
@@ -253,10 +262,11 @@ def occupant_loads(got: dict) -> list[dict]:
 # ---- C: exits per story ----------------------------------------------------------------------------------------------
 
 COLUMNS = {     # a column: the measure it shows (on the story, else its spaces), and the sections whose rows decide it
-    "exits": ("story_exit_count", None, ("1006.3", "804.5")),
-    "travel": ("egress_travel_distance", None, ("1017.2",)),
-    "common": ("common_path_of_travel", "space_common_path", ("1006.2.1",)),
-    "width": (None, None, ("1005.3", "1005.1")),
+    "exits": ("story_exit_count", None, re.compile(r"^(1006\.3|804\.5)")),
+    "travel": ("egress_travel_distance", None, re.compile(r"^1017\.2")),
+    # Table 1006.2.1 and 1006.2.1 itself only: 1006.2.1.1 (three exits from 501) is about exits, not the common path
+    "common": ("common_path_of_travel", "space_common_path", re.compile(r"^1006\.2\.1$")),
+    "width": (None, None, re.compile(r"^(1005\.3|1005\.1)")),
 }
 
 
@@ -264,12 +274,12 @@ def _section(x: dict) -> str:
     return ((x["item"].get("code") or {}).get("section") or "").replace("Table ", "")
 
 
-def _items_for(got: dict, story_id: str, space_ids: set, prefixes: tuple) -> list[dict]:
+def _items_for(got: dict, story_id: str, space_ids: set, prefixes) -> list[dict]:
     """The check's items (not "not applicable") of these sections about this story, its spaces, or the building."""
     out = []
     for law in got["laws"]:
         for x in law["items"]:
-            if x["status"] == present.NOT_APPLICABLE or not _section(x).startswith(prefixes):
+            if x["status"] == present.NOT_APPLICABLE or not prefixes.match(_section(x)):
                 continue
             part = x["item"].get("part") or {}
             if part.get("id") in (None, story_id) or part.get("id") in space_ids:

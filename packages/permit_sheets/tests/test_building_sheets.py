@@ -377,3 +377,84 @@ def test_a_route_tag_at_the_plans_edge_stays_on_the_plan(monkeypatch):
     monkeypatch.setattr(plan, "building_levels", east)
     for number, _, page in pages(FOUR):
         _inside_frame(number, page)
+
+
+# ---- review round 2 ---------------------------------------------------------------------------------------------------
+
+def test_a_story_total_above_the_checks_figure_is_called_the_rooms_never_the_checks():
+    """With 1004.5.1's increase ruled out, the four-unit's story readings are 6.9 and 9.0 while its rooms print 5, 5,
+    0 and 0: the 10 printed is the rooms' sum, said so, with the check's own 9 beside it."""
+    from design_checker.check import check_description
+    from permit_sheets.source import checked
+    where, facts, house = goldens.building_inputs(FOUR)
+    house["building"]["occupant_load_increased"] = False
+    g = checked(lambda: check_description(where, facts, today=goldens.DATE, interior=house), house)
+    for s in building.occupant_loads(g):
+        assert s["total"] == 10
+        assert s["total_words"] == "10 (its rooms' loads, each rounded up; the check's own figure: 9)"
+    heads = [r[1] for r in sheets._load_rows(building.occupant_loads(g)) if r[0] == "__group__"]
+    assert heads and all("check's own story figure" not in h for h in heads)
+
+
+def test_a_route_tag_says_its_result_in_words():
+    g = got(FOUR)
+    loads = building.occupant_loads(g)
+    for level in plan.building_levels(g, loads, building.exits(g, loads))["levels"]:
+        for m in level["markers"]:
+            assert m["text"].endswith((": NEEDS REVIEW", ": DOES NOT COMPLY", ": COMPLIES")), m["text"]
+
+
+def test_a_rooms_note_says_why_before_it_is_cut():
+    rows = {r["name"]: r for s in building.occupant_loads(got(FOUR)) for r in s["rows"]}
+    assert "no occupant load of its own" in rows["Stair East L1"]["note"]
+    r = building.room_load(_space(not_measured={"space_occupant_load": occupant_load.EXIT_UNKNOWN.format(
+        why="the story's routes aren't measured")}))
+    assert "isn't known" in r["note"] and "occupant load isn't worked out" in r["note"]
+
+
+def test_a_legend_box_with_nothing_in_it_prints_nothing():
+    from permit_sheets.draw import Page
+    p = Page(sheets.W_IN, sheets.H_IN)
+    assert sheets._legend_fit(p, 900, 100, 200, "NOTES", [], 700) == (100, []) and p.marks == []
+
+
+def test_exit_and_route_lines_carried_to_a_notes_sheet_name_their_story(monkeypatch):
+    monkeypatch.setattr(sheets, "BUILDING_LEGEND", sheets.BUILDING_LEGEND * 12)      # a legend filling the column
+    carried = " ".join(texts(p) for n, _, p in pages(FOUR) if "NOTES (CONTINUED)" in texts(p))
+    assert "Level 1: Common path" in carried and "Level 2: Common path" in carried
+
+
+def test_a_room_too_small_for_its_name_is_shown_by_number_and_keyed():
+    made = {n: p for n, _, p in pages(EUROPA)}
+    words_ = texts(made["LS-102"])
+    assert "30: Furnace (30)" in words_ and "FURNACE (30)" not in words_
+
+
+@pytest.mark.parametrize("name", [FOUR, EUROPA])
+def test_an_exit_tag_never_covers_a_room_label(name):
+    from permit_sheets.draw import width
+
+    def box(st, x, y):
+        w = width(st["s"], st["size"], st["bold"])
+        left = x - (w / 2 if st["anchor"] == "middle" else 0)
+        return left, y - st["size"], w, st["size"] + 1
+    for number, _, page in pages(name):
+        if not number.startswith("LS-"):
+            continue
+        labels = [box(st, *geo) for k, geo, st in page.marks if k == "text" and st["anchor"] == "middle"
+                  and st["bold"] and st["size"] <= 7 and geo[0] < 700]
+        tags = [box(st, *geo) for k, geo, st in page.marks if k == "text" and st["s"].startswith("EXIT ")]
+        for tx, ty, tw, th in tags:
+            for lx, ly, lw, lh in labels:
+                assert not (tx < lx + lw and lx < tx + tw and ty < ly + lh and ly < ty + th), (number, tx, lx)
+
+
+def test_the_common_path_column_is_never_decided_by_the_three_exit_rule():
+    g = got(EUROPA)
+    for r in building.exits(g, building.occupant_loads(g)):
+        assert "1006.2.1.1" not in r["common"]["sections"] and "Three exits" not in r["common"]["deciding"]
+
+
+def test_a_reading_that_is_not_a_number_is_needs_review():
+    r = building.room_load(_space(readings={"space_occupant_load": [{"value": 3.4}, {"value": None}]}))
+    assert r["load"] is None and r["status"] == present.REVIEW

@@ -6,6 +6,7 @@ tables (the check's), placed here.
 """
 
 import math
+import re
 
 from design_checker import egress, grouping, present
 
@@ -609,21 +610,29 @@ def _draw_level(p, level, x0, y0, x1, y1):
         if (u.get("area") or 0) >= 40:
             c = u["poly"].representative_point()
             p.text(*at(c.x, c.y), "NO ROOM ?", size=5.5, anchor="middle", fill=LOOK[present.REVIEW][0])
+    boxes = []                                      # the room labels drawn: an exit's tag is placed clear of them
     for r, dx, dy in placed:
         pts = [at(px + dx, py + dy) for px, py in r["poly"].exterior.coords[:-1]]
         p.shape(pts, stroke=INK, fill="#eef3fb" if r["sleeping"] else None, lw=1.6 if r["sleeping"] else 0.8,
                 dash=(4, 2) if r.get("dashed") else None)
         c = r["poly"].representative_point()
         cx, cy = at(c.x + dx, c.y + dy)
-        size = 7
-        if r.get("sub"):                            # a building's room: its name sized to its room (never under 4.5 pt)
+        size, name, sub = 7, r["name"].upper(), r.get("sub")
+        if sub:                                     # a building's room: its name sized to its room (never under 4.5 pt)
             rw = max(xx for xx, _ in pts) - min(xx for xx, _ in pts)
-            size = max(4.5, min(7.0, 7.0 * (rw - 4) / max(width(r["name"].upper(), 7, True), 1)))
-        p.text(cx, cy - 4, r["name"].upper(), size=size, bold=True, anchor="middle")
+            size = max(4.5, min(7.0, 7.0 * (rw - 4) / max(width(name, 7, True), 1)))
+            number = re.search(r"\((\w+)\)\s*$", r["name"])
+            if width(name, size, True) > rw - 2 and number:     # too small for its name: its number, keyed in a note
+                name, size = number.group(1), max(4.5, min(6.0, size))
+                level.setdefault("key", []).append((f"{name}: {r['name']}, {sub}", r.get("sub_status")))
+                sub = None
+            boxes.append((cx - width(name, size, True) / 2 - 1, cy - 4 - size, width(name, size, True) + 2,
+                          size + (12 if sub else 3)))
+        p.text(cx, cy - 4, name, size=size, bold=True, anchor="middle")
         if r["sleeping"]:
             p.text(cx, cy + 5, "SLEEPING ROOM", size=5.5, anchor="middle", fill=MUTED)
-        if r.get("sub"):                            # a building's room: its occupant load, or why it isn't known
-            p.text(cx, cy + (14 if r["sleeping"] else 5), r["sub"], size=min(6, size), bold=True, anchor="middle",
+        if sub:                                     # a building's room: its occupant load, or why it isn't known
+            p.text(cx, cy + (14 if r["sleeping"] else 5), sub, size=min(6, size), bold=True, anchor="middle",
                    fill=LOOK[r.get("sub_status")][0])
         ty = cy + 16
         for t in r["tags"]:
@@ -656,7 +665,13 @@ def _draw_level(p, level, x0, y0, x1, y1):
         ex, ey = at(*e["at"])
         p.shape([(ex, ey - 6), (ex - 5, ey + 3), (ex + 5, ey + 3)], stroke=None, fill="#1e6b34")
         words_ = f"EXIT {e['name']}"             # its width is in the side list: a short tag over less of the plan
-        _tag(p, _inside(ex - (width(words_, 6, True) + 8) / 2, words_, x0, x1), ey + 14, words_, None)
+        tw = width(words_, 6, True) + 8
+        spots = [(ex - tw / 2, ey + 14), (ex - tw / 2, ey - 9), (ex + 8, ey + 3), (ex - 8 - tw, ey + 3)]
+        clear = [(sx, sy) for sx, sy in spots if not any(
+            sx < bx + bw and bx < sx + tw and sy - 7.5 < by + bh and by < sy + 2.5 for bx, by, bw, bh in boxes)]
+        tx, ty = (clear or spots)[0]
+        _tag(p, _inside(tx, words_, x0, x1), ty, words_, None)
+        boxes.append((tx, ty - 7.5, tw, 10))
     for mk in level.get("markers") or []:          # a route's figure where measured: at its point, with its length
         mx, my = at(*mk["at"])
         ring = [(mx + 4 * math.cos(a * math.pi / 4), my + 4 * math.sin(a * math.pi / 4)) for a in range(8)]
@@ -746,7 +761,8 @@ def _load_rows(loads):
     rows, notes = [], []
     for e in loads:
         name = e["story"].get("name") or e["story"]["id"]
-        why = (": the check's own story figure, never less than its rooms' sum" if e["total"] is not None else
+        why = ("" if e["total"] is not None and "its rooms' loads" in e["total_words"] else
+               ": the check's own story figure" if e["total"] is not None else
                ": the check doesn't work the story's load out: " + building.short(e.get("why") or "", 110))
         rows.append(["__group__", f"{name} · story occupant load {e['total_words']}{why}"])
         for r in e["rows"]:
@@ -849,7 +865,10 @@ def building_code_analysis(got, project, headline_lines, schedule) -> list[Page]
 
 
 def _legend_fit(page, x, y, wd, title, items, bottom):
-    """A legend box that stops at `bottom`: (the y below it, the items that didn't fit), never past the frame."""
+    """A legend box that stops at `bottom`: (the y below it, the items that didn't fit), never past the frame. No
+    items: nothing, not even its heading."""
+    if not items:
+        return y, []
     if y + 20 > bottom:
         return y, items
     page.text(x, y, title, size=7, bold=True)
@@ -923,7 +942,11 @@ def building_life_safety(got, headline_lines, loads, ex) -> list[Page]:
             if not level["exits"]:
                 items.append(("No door on this story is read as an exit (Gordium: Exit)", present.REVIEW))
         y, rest2 = _legend_fit(p, sx, y, side_w, "EXITS AND ROUTES", items, bottom)
-        notes = rest + rest2 + ([(x["text"], x["status"]) for x in lv["notes"]] if n == len(levels) - 1 else [])
+        rest2 = [(f"{level['name']}: {t}", s) for t, s in rest2]     # carried on: each line says its story
+        keyed = [("Rooms shown by number (too small for their name): " + "; ".join(k for k, _ in level["key"]),
+                  present.REVIEW if any(s for _, s in level["key"]) else None)] if level and level.get("key") else []
+        notes = keyed + rest + rest2 + ([(x["text"], x["status"]) for x in lv["notes"]] if n == len(levels) - 1
+                                        else [])
         y, left = _legend_fit(p, sx, y, side_w, "NOTES", notes, bottom)
         carry += left
         pages.append(p)
