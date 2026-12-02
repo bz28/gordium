@@ -935,6 +935,16 @@ public sealed class RouteTests
         // a hole 24.1 in across in 16 steps, turned half a step: its corners read 23.6 in across, judged larger by its
         // longest edge: refused
         Assert.Contains("has a hole a person may stand in", FakeFloor.Note(Read(() => [Seat(24.1 / 24, 16, Math.PI / 16)]), "A", "obstructions"));
+        // the 3 ft hole with a second, separate piece of the same face beside it (a strip 1 ft off): the hole judged within
+        // the outline round it, never the strip's (its skeptic: judged against the strip it isn't a hole, and was filled)
+        SurfaceRecord SeatAndStrip()
+        {
+            var seat = Seat(1.5, 48);
+            Xyz[] Tri(double ax, double ay, double bx, double by, double cx, double cy) => [At(ax, ay, 1.6), At(bx, by, 1.55), At(cx, cy, 1.5)];
+            List<Xyz[]> tris = [.. seat.Triangles!, Tri(15.5, 3, 16.5, 3, 16.5, 7), Tri(15.5, 3, 16.5, 7, 15.5, 7)];
+            return seat with { Points = [.. seat.Points, .. tris.Skip(seat.Triangles!.Count).SelectMany(t => t)], Triangles = tris };
+        }
+        Assert.Contains("has a hole a person may stand in", FakeFloor.Note(Read(() => [SeatAndStrip()]), "A", "obstructions"));
         // a hole 12 in across: filled, the bench read
         var read = Read(() => [Seat(0.5, 48)]);
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
