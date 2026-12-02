@@ -316,7 +316,7 @@ public sealed class InteriorTests
         {
             Under = [new NearbyElement("a", "OST_Floors", "A", Faces: house.Prism([(-1, -1), (6, -1), (6, 30), (-1, 30)], -1, 0))],
         };
-        Assert.Contains("no one slab top covers the whole room", Elevation(house));
+        Assert.Contains("no slab top was found under part of its floor", Elevation(house));   // #418's words
 
         house = FakeHouse.Draw("1_ranch_compliant");      // the room's base offset 1 in, the slab at the level
         house.Rooms[i] = house.Rooms[i] with { BaseOffset = 1.0 / 12 };
