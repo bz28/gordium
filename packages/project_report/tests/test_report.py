@@ -612,3 +612,18 @@ def test_round_6_a_value_equal_to_one_limit_beside_a_strict_one_prints_both_unsn
     value = "front_yard = 19.791667; side_yard_larger = 12"
     need, said = plain.limit(limit, "ft", None, value), plain.proposed(value, "ft", limit)
     assert "Front yard ≥ 19.791667 ft" in need and "Front yard = 19.791667 ft" in said, (need, said)
+
+
+def test_round_6_a_value_equal_to_a_snapped_limit_beside_a_strict_one_reads_met():
+    """Skeptic A round 6: equal to 2/3 × 52 (snapped onto 34'-8") and > 34.666, in exact decimals, the value printed as
+    the snapped 34.666666667 beside the limit's 34.666667: a pass read as a fail. Mirrored for at-most."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    for check, values, said in [
+            ("front_yard >= 2 / 3 * lot_width and front_yard > 34.666 and building_height <= 35",
+             {"front_yard": 34.6666668, "lot_width": 52.0, "building_height": 30.0}, "Front yard = 34.666667 ft"),
+            ("building_height <= 0.5 * lot_width and building_height < 30.021 and front_yard >= 5",
+             {"building_height": 30.0208332, "lot_width": 60.0416664, "front_yard": 30.0}, "Building height = 30.020833 ft")]:
+        limit, proposed, _ = report.limit_and_proposed(check, values, MEASURE_KINDS, {})
+        assert said in plain.proposed(proposed, "ft", limit), (plain.limit(limit, "ft", None, proposed),
+                                                              plain.proposed(proposed, "ft", limit))
