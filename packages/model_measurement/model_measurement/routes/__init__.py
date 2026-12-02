@@ -733,7 +733,8 @@ def unread_parts(description, floor, parts, whole=None) -> None:
         said = Stop("no_level", what="room", name=name_of(r)).reason if lv is None else \
             Stop("level_unknown", what="room", name=name_of(r), level=lv).reason \
             if not isinstance(lv, str) or lv not in floor.stories else "; ".join(floor.stops) or "it isn't read"
-        why = Stop("unread_room", name=name_of(r), reason=said).reason
+        why = Stop("unread_off_plan", name=name_of(r)).reason if r.get("on_plan") is False else \
+            Stop("unread_room", name=name_of(r), reason=said).reason
         _unread(rid, name_of(r), None, why, kinds, parts)
     whole = whole if isinstance(whole, dict) else description
     unknown = {u.get("level") for u in _listed(description, "unknown_spaces")     # (a level that isn't text: none

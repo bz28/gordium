@@ -588,6 +588,9 @@ def test_the_contents_list_every_chapter_and_never_hide_a_rows_section(apartment
     assert sections["1015"]["whole"] is True and sections["1015"]["coverage"] == "rules"   # guards, windows: 7f's
     assert sections["1011"]["coverage"] == "rules" and sections["1011"]["whole"] is False          # group 7c's stairs
     assert sections["1010"]["coverage"] == "rules" and sections["1010"]["whole"] is False   # group 6a: 1010.1, 1010.1.1
+    # brought in part by part to their ends (1020.1 to 1020.7, 1005.1 to 1005.7.3...): all of them, never "the rest of
+    # 1020" said left out (the pane's chapters, 2026-12-02)
+    assert all(sections[s]["whole"] is True for s in ("1005", "1007", "1020", "1031"))
     # every row's section is in its book's contents, never as not brought in
     listed = {(b["key"], s["number"]): s for b in apartment["view"]["contents"] for c in b["chapters"]
               for s in c["sections"]}

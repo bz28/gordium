@@ -1,0 +1,39 @@
+# The Setup facts the eval states for 422 Auburn Ave (../EVAL.md), each from the permit set's own words
+# (statements.yaml): set on Project Information by the check request, as an architect sets them in the Setup form. A fact
+# the permit set doesn't state is left blank (its rules need review), never guessed.
+model: 422 Auburn permit.rvt
+stand_ins:
+  # Gordium knows only the City of Ithaca's zoning, and a check is never sent without a zone: an Ithaca district and use
+  # stand in (the building has a Buffalo use variance, statement zoning), and every zoning row is out of this eval.
+  "Gordium: Zone": {value: B-2a, why: "stand-in: an Ithaca business district; Buffalo's zoning isn't in Gordium"}
+  "Gordium: Use": {value: urban_beverage_producer, why: "Ithaca's use word for a microbrewery (statement work)"}
+facts:
+  "Gordium: Occupancy groups":
+    value: F-2, M, U
+    from: [work, sprinklers, room_future_mercantile, room_tasting_deliveries]
+    quote: "1.5 Sprinkler System: Not required for F-2, M and U occupancy per BCNYS 903.2."
+  "Gordium: Sprinkler system":
+    value: None
+    from: sprinklers
+    quote: "1.5 Sprinkler System: Not required for F-2, M and U occupancy per BCNYS 903.2."
+    why: >-
+      a permit set that says the system isn't required designs none, and None is the cautious statement: every limit
+      a sprinkler system loosens stays at its strict value. (The manual fire alarm is left blank instead: blank reads
+      as No for that mark, so stating it would change nothing.)
+  "Gordium: Project work":
+    value: Existing building work
+    from: work
+    quote: "1.1 The project consists of the change of occupancy of a one story brick building (type IIIB)"
+  "Gordium: Change of occupancy":
+    value: true
+    from: work
+    quote: "from a motor vehicle repair garage (occupancy S-1) to a Microbrewery (occupancy F-2)"
+  "Gordium: Existing building method":
+    value: Work area
+    from: work
+    quote: "Existing Building Code of New York State (EBNYS) chapter 9 \"change of occupancy\" applies."
+    why: the 2010 EBCNYS's Chapter 9 is one of the work area method's chapters
+left_blank:
+  "Gordium: Stories": "the brewery is \"a one story brick building\", attached to \"a two story building\" (statement attached_building), and the plan gives a second floor's occupant load: the count for what the model holds isn't stated"
+  "Gordium: Stories above grade plane": as Gordium Stories
+  "Gordium: Manual fire alarm system": "\"not required\" says what the code asks; the mark's blank reads as No (Marks.cs: \"Blank: as for No\"), so it is left blank"

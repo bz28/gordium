@@ -662,6 +662,9 @@ MEASURE_NAMES = {
     "alteration_level_3": "alteration level 3 (whether the work is a Level 3 alteration, 604)",
     "change_of_occupancy": "change of occupancy (whether the work is or includes a change of occupancy, 605)",
     "shared_exits_or_corridors": "shared exits or corridors (whether the work area includes exits or corridors more than one tenant shares, 804.1)",
+    # part d2: which way a change of occupancy goes by Table 1011.5, from the groups before and after it
+    "egress_hazard_higher_possible": "hazard category (whether some part of the change of occupancy may go to a higher means of egress hazard category, Table 1011.5)",
+    "egress_hazard_equal_or_lower_possible": "hazard category (whether some part of the change of occupancy may go to an equal or lower means of egress hazard category, Table 1011.5)",
     "stages_or_platforms": "stages or platforms (whether the building has a stage, a platform or a technical production area, per 410)",
     "aircraft_related_occupancy": "aircraft-related occupancy (whether the building is or holds one, per 412)",
     "service_corridors": "service corridors (whether the building has a passage for transporting HPM, per 415.11.3)",

@@ -69,14 +69,23 @@ documents:
       # part f's; 702's other parts are finishes, trim, windows' fall prevention and 702.7's materials and methods, 802.3 Group I-2's smoke
       # compartments, 802.6 fire-resistance ratings after sprinklers are added, 803 sprinklers and alarms (fire
       # protection, not the means of egress).
-      pages: 16-18, 26-32, 50-54, 56-65
-      sections: ['101.2', '101.3', '101.4', '301', '302.1', '302.2', '302.3', '302.5', '601', '602', '603', '604', '605', '606', '607', '701', '703', '704', '801', '802.1', '802.2', '802.4', '802.5', '804', 'Table 804.5.1.1(1)', 'Table 804.5.1.1(2)']
+      # Part d1 (2026-12-01): Chapter 10, change of occupancy, whole (1001 to 1011 with Tables 1011.5, 1011.6 and 1011.7,
+      # pp.72-78; p.79 prints only its footer, and p.80 is read so CHAPTER 11's SECTION 1101 closes 1011.8.4), and the two
+      # Chapter 9 pieces it sends its reader to: 903.1 (existing stairways enclosed, 1011.5.1 exception 1) and Section 905
+      # (means of egress, 1011.5.2: an equal or lower hazard's existing egress elements), pp.69-70. 903.2, 903.3, 904 and
+      # 906 share those pages but are not brought in (Level 3's fire partitions, finishes, sprinklers, alarms and
+      # structure: a later part's, the plan's part d).
+      pages: 16-18, 26-32, 50-54, 56-65, 69-70, 72-80
+      sections: ['101.2', '101.3', '101.4', '301', '302.1', '302.2', '302.3', '302.5', '601', '602', '603', '604', '605', '606', '607', '701', '703', '704', '801', '802.1', '802.2', '802.4', '802.5', '804', 'Table 804.5.1.1(1)', 'Table 804.5.1.1(2)', '903.1', '905', '1001', '1002', '1003', '1004', '1005', '1006', '1007', '1008', '1009', '1010', '1011', 'Table 1011.5', 'Table 1011.6', 'Table 1011.7']
       tables:      # each table's lines on the pages read, checked on the page image (the text doesn't say where a table
                    # ends); named here though not brought in (p.32 is read for its running head only)
         Table 304.3.1: p.32 lines 3-9
         Table 304.3.2: p.32 lines 25-44
         Table 804.5.1.1(1): p.61 lines 3-65     # part c1: the whole page under its running head, notes a to d its end
         Table 804.5.1.1(2): p.62 lines 3-67     # notes a to d its end, 804.5.1.2 after (checked on the page image)
+        Table 1011.5: p.75 lines 33-39          # part d1: title, header and five rows; 1011.5.1 after
+        Table 1011.6: p.76 lines 35-40          # title, header and four rows; 1011.6.1 after
+        Table 1011.7: p.77 lines 29-34          # title, header and four rows; 1011.7.1 after
       misread:     # where the text runs a table's raised footnote letter into the number before it ("903.3c" for
                    # 903.3 with note c): put right by line, as every check reads it (book_text.as_printed), each
                    # checked by position (character sizes) and on the page image
@@ -85,6 +94,16 @@ documents:
         p.62 line 56:
         - {ocr: '903.3c', printed: '903.3[fnc]', why: 'Table 804.5.1.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
       italic_not_defined:    # by piece: italic words Section 202 doesn't define, each with why (any other is a problem)
+        '1002.3':
+          change in use: 'Exception 1 prints "A change in use or occupancy" with "change in use" in italics (p.72 line 41,
+            the page image): the book''s italics for a defined term worded another way; the term is CHANGE OF USE (Section
+            202, brought in: the same piece''s 1006.3 neighbour prints it so), and CHANGE OF OCCUPANCY''s item 3 names it.'
+        '1006.3':
+          s: 'The seismic coefficient S with its subscript DS (S sub DS, the design spectral response acceleration at short
+            periods), printed in italics as a symbol (p.73 lines 31-32: the text reads the subscript onto its own line):
+            a symbol of the Building Code''s Chapter 16, no defined term.'
+          ds: 'The subscript DS of the seismic coefficient S (p.73 line 32, printed below the line of exception 1): part of
+            the symbol, no defined term.'
         Table 804.5.1.1(1): &table_italics
           code: 'The table prints "Building Code of New York State" in italics, broken across a cell''s lines ("Building /
             Code of New York State", "Building Code of New / York State", pp.61-62, checked on the page images), so each

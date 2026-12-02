@@ -201,8 +201,12 @@ not in the list, or a window's word on a door, is not stated, never a near guess
 - **Reading them** (`MarkReading`): by GUID only (a firm's own "Gordium: Sleeping room" is never read as
   Gordium's), and only the rooms, windows and doors in the design checked (the outside reader's phase and option
   rule, `SiteReader.InDesignChecked`; a room belongs to one phase, so only the last phase's rooms are read).
-  While any Room is unplaced, not enclosed or redundant, `MarkReading.Rooms` gives null: rooms not read (the
-  description leaves `rooms` out), never the placed rooms without it (design note, section 2).
+  A Room on the plan that can't be read there (not enclosed, redundant, its placement not given: `RoomBlockers`) is
+  sent with no floor, so every rule about it needs review while the other rooms are read; an unplaced Room (no
+  Location: a schedule's, nowhere on the plan: `UnplacedRooms`) is left out, since an area meant for it with walls
+  round it is sent as an enclosed area with no Room. Until 2026-12-02 either stopped every room being read (the live
+  eval: Europa's 19 such Rooms left every space rule unread). An unplaced Room marked or named a sleeping room is still
+  sent, with no floor and `on_plan: false` (with its level where Revit gives one).
   **A mark never set is not stated** (null), never No: Revit's `Parameter.HasValue` false reads as null whatever
   `AsInteger()` says; a blank length is null, never 0. A door's operation must be a door's word ("Casement" on a
   door is not stated, for the opening as for the door): one rule (`Operations.ForOpening(word, isDoor)`) for the
@@ -211,8 +215,8 @@ not in the list, or a window's word on a door, is not stated, never a near guess
   to a word Gordium doesn't read) first; a line per mark saying what an unset one leaves not read ("1 of 2 rooms not
   marked, so no room is read for egress"). A room named "Bedroom…" or "Sleeping…" with its mark unset shows
   "suggested: Yes" (Ben's decision 3); a suggestion is never read as the mark, and No is never suggested. A
-  Room that is unplaced, not enclosed or redundant (or whose placement couldn't be read) is listed first, as what
-  stops every room being read (design note, section 2), never as a row to mark. The headline
+  Room that is not enclosed or redundant (or whose placement couldn't be read) is listed first, as read with no floor,
+  never as a row to mark; the unplaced Rooms are counted in one line. The headline
   (`MarkingListResult.Headline`) says every room, window and door is marked only when rooms are drawn and nothing
   is unset or in the way.
 
@@ -241,10 +245,11 @@ coordinates), by the [design note](../../docs/revit/revit_interior_reading_desig
 records (`InteriorRecords.cs`) are filled by the Revit layer (`Gordium.Revit.Addin/RevitInterior.cs`), which decides
 nothing. What it sends, and what it leaves out:
 
-- **`rooms`**, only when every room counts: no Room unplaced, not enclosed or redundant; **no enclosed area without a
-  Room** on any level (Revit's own plan circuits, `PlanTopology.Circuits` and `PlanCircuit.IsRoomLocated`, for the
-  last phase); no closed workset; no linked model not loaded, holding Rooms or holding links of its own. Each is
-  listed first in the marking list. The way to clear an enclosed area that isn't a room (a chase, a closet) is to
+- **`rooms`**, only when every room counts: no closed workset; no linked model not loaded, holding Rooms or holding
+  links of its own; the enclosed areas read (Revit's own plan circuits, `PlanTopology.Circuits` and
+  `PlanCircuit.IsRoomLocated`, for the last phase). Each is listed first in the marking list. An enclosed area without
+  a Room is sent as an unknown space; a Room not enclosed or redundant is sent with no floor; an unplaced one is left
+  out unless marked or named a sleeping room (then sent with no floor, `on_plan: false`). The way to clear an enclosed area that isn't a room (a chase, a closet) is to
   place a Room in it, marked Sleeping room No. With no Room at all, `rooms` is left out, never `[]`.
 - Each room's **`floor`**: its boundary at the finished faces (`SpatialElementBoundaryLocation.Finish`), sent only as
   one loop of straight segments, with nothing standing inside it that doesn't bound it (a wall set not to bound rooms,
@@ -515,17 +520,43 @@ the jurisdiction is the City of Ithaca). Why each choice:
   is missing (above), reads both on Revit's thread, sends off it, opens the **results panel** and writes every row to
   `check_project_result.txt` and the request and answer to the log. `check_project_request.json`
   (`{"model": "<.rvt>", "marks": {...}}`) runs it with no clicks and never uses the panel (and waits on Revit's
-  thread: no one is working in Revit then).
+  thread: no one is working in Revit then); `"anyway": true` sends it as the Setup form's **Check now anyway** does
+  (each fact not set left out and logged in `not_stated`; never without the zone), for a model with no street edge
+  picked, as the real permit models (`test_data/permit_models/EVAL.md`).
 - **A check that doesn't freeze Revit** (`CheckRun.cs`; every decision in `Gordium.Revit.Reading/CheckFlow.cs`;
   design pass PR 8). Revit's API can be called only on Revit's own thread, so the read stays there and Revit waits
-  for it; everything after it doesn't. In order: the panel comes up saying *Reading the model... Revit waits until
-  the read ends.* and its button becomes **Cancel** (the read is queued for after the panel has drawn that line: the
+  for it; everything after it doesn't. In order: the panel comes up saying *Reading the model...* (since GOD-6:
+  *You can keep working: an edit now starts the read again.*, below) and its button becomes **Cancel** (the read is queued for after the panel has drawn that line: the
   read blocks Revit's thread, so nothing is drawn during it); the worker's Python is started on a pool thread at the
   same moment, so it starts while Revit reads (Revit's thread waits for it only if the read asks it which objects
   are left out: the step `worker_wait`); after the read the request is sent and waited for on a pool thread
   (`CheckFlow.Send`), the panel says *Checking (Gordium's checker, 12 s)... You can keep working: an edit now makes
   this answer stale.*, and Revit is free; the answer comes back to Revit's thread through the panel's ExternalEvent
-  and is shown. The stages are `CheckStage`: idle → reading → checking → done, cancelled or failed. The rules:
+  and is shown. The stages are `CheckStage`: idle → reading → checking → done, cancelled or failed.
+  **GOD-6 (`CheckRead.cs`, [decision](../../docs/decisions/2026-12-01_read_without_freezing.md)): the read no longer
+  holds Revit either.** The model is copied in slices of about 0.2 s (`RevitRead.Slices`, then
+  `RevitInterior.Slices`: one iterator each, which the read in one go also runs to its end), each slice queued
+  through the pane's ExternalEvent behind Revit's own work, with the slice's words under the panel's "Read the model"
+  step ("rooms, 12 of 60") and Cancel working between slices. An edit between slices, or a change Revit makes without
+  a transaction (the design option being edited, the phases, the worksets open, a linked model's status), begins the
+  read again; after two restarts it is read in one slice (`SlicedRead`, `SlicedReadTests`). A change Revit reports
+  during a slice is the read's own (its rolled-back plan views and Rooms) and is never counted. Between slices the
+  read's kept geometry is set aside (`ReadMemos`), so another command's read never gets it. When the copy ends the edit
+  count is kept (`CheckFlow.Copied`) and the request is made on a pool thread (`CheckProjectCommand.Prepare`: nothing
+  in it calls Revit, a curved lot line's points having been worked out during the read, `LotCurvePoints`); then, back
+  on Revit's thread, what always followed the read (`AfterRead`). A first check's wait for the checker's start (the
+  Setup gate asks it the place's districts) is off Revit's thread too ("Starting Gordium's checker..."). The log
+  gains `read_slices` (`slices`, `longest_s`: the longest Revit was held at once, `busy_s`, `restarts`,
+  `restarted_because`, `whole`) and `read_wall_s`; `read_s` is the read's work (the slices and the request's making),
+  never Revit's own time between slices, and every `read_steps` step is paused between slices too. A check asked for by
+  file reads in one go as before, unless it asks for `"pane": true` (the pane's own check, read in slices: the live
+  proof). **GOD-6 PR 3 (`ReadCache.cs`, `ReadReuse`): a second check reads again only what changed.** Each open
+  project's last read is kept (every element's outside record, every room's and opening's inside record with its
+  reach) with every change Revit reports since (`DocumentChanged`); the next read takes from it what wasn't touched
+  and whose reach no touched element's box meets, before or after the change, and reads the rest. Whole when the reuse
+  can't follow a change (a type, family, level, phase, design option, link, CAD link or parameter; something it didn't
+  read deleted; Gordium's marks added; what is settled changed), and always for a workshared project or one with links.
+  The log's `read_reuse` says why a read was whole and what was kept. The rules:
   - **An answer is shown fresh only for the model it read.** Every committed change to the project being checked
     that isn't the check's own (`ResultRows.ChangesTheCheck`, as for the panel's stale) is counted from Revit's
     DocumentChanged (`CheckFlow.Edited`); the count is kept when the read ends; an answer handled after a later edit
@@ -536,8 +567,8 @@ the jurisdiction is the City of Ithaca). Why each choice:
     stopped worker's error, is ignored if it still comes. The panel goes back to what it showed before: the earlier
     results **marked stale** ("These results are from 14:32, before the check you cancelled"), never shown as the new
     ones; or the empty, the "fill these in first" or the error state; its words say which was restored (never "the
-    results below" with none below). Clicked during the read, it is handled when the read ends (Revit's thread is
-    busy until then) but before anything is sent: the read's end keeps the edit count at once, and the send is
+    results below" with none below). Clicked during the read, it stops the read at once, between two of its slices
+    (GOD-6; the read in one go, by file, has no Cancel), and nothing is sent; clicked after the read but before the send: the read's end keeps the edit count at once, and the send is
     queued behind the input Revit queued during the read (WPF runs Background work only once no input is pending),
     so the click comes first; nothing is sent, the worker keeps running (never killed and restarted), and the log
     line says `cancelled_before_send`.
@@ -720,14 +751,33 @@ seconds include its own links; its elements are its own). The names:
   `prepare` (the marks read as facts, the lot, `SiteReader`, `InteriorReader` and the request made:
   `ProjectCheck.PrepareAsync`), in it `worker_wait` (the worker, started on a pool thread before the read, waited for
   when the read asks it which objects are left out; PR 8: it was `worker_start`, all of Python's start on Revit's
-  thread), `log_request` (the request written for the log). Read inside and Record houses log
-  `inside` and `interior_reader`.
+  thread), `log_request` (the request written for the log). In `prepare` (GOD-6): `prepare.interior_reader`
+  (`InteriorReader`) and `prepare.site_reader` (`SiteReader`, its left-out question included), and in the second
+  `prepare.left_out_ask` (the whole question to the worker, its wait for the worker included; the objects sent
+  counted as `prepare.left_out_objects`). Read inside and Record houses log `inside` and `interior_reader`.
 - **The outside read** (`RevitRead`; totals include linked models' elements): `outside.collect` (listing every
   element), `outside.get_geometry.fine|medium|coarse` (Revit's `get_Geometry`; medium and coarse are read for
   family instances only) and `outside.copy_geometry.*` (the faces, their 7 × 7 samples and the edges copied),
   `outside.element_rest` (the rest of each element: box, marks, kind), `outside.model_rest` and `outside.lot_lines`.
-  Counts: `outside.elements` (the project's own), `outside.family_instances`, and per detail level
-  `outside.fine|medium|coarse.solids|faces|edges|meshes`.
+  `outside.by_category.<OST_...>` is each category's whole share (a linked model's elements counted in their own
+  categories too, and inside the link's). Counts: `outside.elements` (the project's own), `outside.family_instances` (those whose geometry is copied),
+  `outside.geometry_not_needed` (elements whose geometry isn't copied, below), and per detail level
+  `outside.fine|medium|coarse.solids|faces|edges|meshes`. An element's geometry is copied only when the site reader
+  reads it (`SiteReader.ReadsGeometry`, GOD-6): never a linked model's own element (Revit's drawing of the whole
+  linked model; the linked model is read as a model of its own), a model group (its members are read), anything
+  drawn in one view only, an annotation, or a category never looked at (rooms, levels, grids, lines...), unless it
+  is a sub-component, which is read as part of its host. How we know it reads the same: `GeometryNeededTests`
+  (every conformance scene, and a scene with each such element holding geometry, in linked models too, gives the
+  same description and asks the worker the same, character for character). The left-out question sends an object's
+  plan points only where the worker reads them (`WorkerLeftOut.PointsWhereRead`: a lot sent, and the object's box
+  within `ON_LOT_REACH` and a foot of the lot's; none with no lot): on the permit models the question took 8 to 15 s,
+  nearly all of it sending points never read. How we know the answers are the same: `LeftOutPointsTests` (every
+  conformance scene through the real worker, points trimmed and not; the two reaches pinned equal). An object near the
+  lot is sent as its outline's corners only (`WorkerLeftOut.Outline`): the worker reads its points only as their convex
+  hull, so the add-in works that hull out with the worker's own steps (`WorkerLeftOut.Hull`, host_core's `_hull`) and
+  sends its corners whenever their hull is the very same, else every point; on 365 Connecticut, with a lot drawn,
+  the question still took about 15 s outlining up to 50,000 points an object. How we know: `LeftOutOutlineTests` (the
+  worker's own `_hull` of what is sent equals its hull of every point, to the bit, on clouds made to be hard).
 - **The inside read** (`RevitInterior`): `inside.marks_model`, `inside.internal_to_shared`, `inside.read`, and in it
   `inside.rooms`, `inside.openings`, `inside.stairs`, `inside.railings`, `inside.enclosed_areas`, `inside.links`,
   `inside.ramps`, `inside.separation_lines`, `inside.gross_areas`. Per room: `inside.room.boundary`

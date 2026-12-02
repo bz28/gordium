@@ -33,6 +33,6 @@ Without opening Revit: each model's compressed parts (`Partitions/<n>`) were inf
 
 **Read-only once committed.** Like every answer key here, these are the architect's words. A statement that looks wrong is not edited: note it in `docs/discrepancies_with_architects.md` with the evidence.
 
-## Not here yet
+## Gordium's answers
 
-No Gordium answers. Comparing them needs each model read in Revit (after the add-in's build signing) and an upgraded copy saved; the originals are never changed.
+[EVAL.md](EVAL.md): each model read in Revit 2027 (2026-12-01) from an upgraded copy (the originals never changed), checked as received and after Setup, and every statement graded against Gordium's answer. Beside each `statements.yaml`: `setup_facts.yaml` (the Setup facts stated, each quoting its statement), `revit_request_<pass>.json` (what the add-in sent the checker: Gordium's read only), `revit_read_<pass>.yaml` (what the read left out, and its times), `revit_read_inside.yaml` (a Read inside's account of the rooms and stairs not read), `gordium_result_<pass>.yaml` (the answer's digest, which `apps/revit_addin/tools/tests/test_permit_model_eval.py` replays) and `grades.yaml` (each statement's grade).

@@ -35,6 +35,13 @@ MEASURES = list(load(MEASURES_FILE))
 
 TOL = 0.01                # ft: two points closer than this are the same point
 SAME = 1e-6               # ft: readings closer than this give the same value
+# ft: a millionth of a foot, the grid the closed-solid test (_unenclosed) and union()'s fallback work on. A wall a hair
+# off plumb (Revit's ~1e-12 ft) seen edge-on is a sliver the floating-point union can't node: it failed on Windows and
+# not on Linux, from the same numbers (Europa, a real permit model: the permit-model eval's bug 6, PR #391). On a fixed
+# grid the union is snap-rounded, the same on every computer; each face is repaired (buffer(0)) before it is snapped,
+# so a bow-tie never reaches the grid. Fine enough that snapping moves an outline far less than the closed-solid
+# test's 0.1% (review round 3: at 1/256 in, a closed 1.75 x 3.5 in stud read as open), far below TOL.
+GRID = 1e-6
 FLAT = math.cos(math.radians(2.39))   # a roof face flatter than 1/2 inch per foot (a drainage slope) is level
 MAX_UNCLEAR_EDGES = 6     # more lot lines than this that could be side or rear: too many readings to list
 STATED = {"use": "text", "stories": "count", "sleeping_rooms": "count", "parking_spaces": "count",
@@ -374,7 +381,7 @@ def union(parts):
     try:
         return shapely.normalize(ops.unary_union(parts).buffer(0))
     except shapely.errors.GEOSException:
-        return shapely.normalize(shapely.union_all(parts, grid_size=1e-6).buffer(0))
+        return shapely.normalize(shapely.union_all(parts, grid_size=GRID).buffer(0))
 
 
 def _at_ground(building: dict, buildings: list[dict], plan_level: float, points, grade_known: bool,
@@ -1565,8 +1572,9 @@ def envelope_grade(buildings: list[dict], facts: dict) -> tuple:
 def _unenclosed(building: dict) -> str | None:
     """open_solid when a building object encloses no volume, read from its own faces (the reader also checks it;
     this never relies on that). Seen along each axis (from above, from the front, from the side), a closed solid's
-    faces cover its outline there at least twice, once on each side: every face counts as it is drawn, so a wall a
-    hair off plumb is never left out. Walls only or faces of no area (nothing seen from above), or a face missing
+    faces cover its outline there at least twice, once on each side: every face counts as it is drawn, so a leaning
+    wall still counts (on the GRID, a sliver narrower than the grid vanishes, and any face seen edge-on is noded on
+    the grid, never one the union can't take). Walls only or faces of no area (nothing seen from above), or a face missing
     (a wall: seen from the side, covered once), is open. A top missing over walls on a floor is left to no_roof,
     its own words."""
     faces = building["faces"]
@@ -1577,8 +1585,11 @@ def _unenclosed(building: dict) -> str | None:
         for f in faces:
             ring = [(p[drop[0]], p[drop[1]]) for p in f["points"]]
             holes = [[(p[drop[0]], p[drop[1]]) for p in h] for h in f.get("holes") or []]
-            shapes.append(Polygon(ring, holes).buffer(0) if len(ring) >= 3 else Polygon())
-        return sum(g.area for g in shapes), ops.unary_union(shapes).area if shapes else 0.0
+            # repaired as before (buffer(0): a face a hair out of plane seen edge-on crosses itself, a bow-tie the grid
+            # alone can't take), then on the GRID, where the union can't fail and is the same on every computer.
+            # Snapping moves each outline by about its length times GRID: far under the 0.1% below, even for a stud
+            shapes.append(shapely.set_precision(Polygon(ring, holes).buffer(0), GRID) if len(ring) >= 3 else Polygon())
+        return sum(g.area for g in shapes), shapely.union_all(shapes, grid_size=GRID).area if shapes else 0.0
 
     short = []
     for k in (2, 0, 1):
