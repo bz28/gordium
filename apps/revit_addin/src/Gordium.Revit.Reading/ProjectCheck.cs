@@ -174,13 +174,6 @@ public static class BuildingFacts
                      (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
                      // the building facts' marks, PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
                      (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
-                     // the where-provided features (docs/decisions/2026-12-01_where_provided_features.md)
-                     (Marks.FireRatedGlazing, "fire_rated_glazing"), (Marks.SpecialFireProtectives, "special_fire_protectives"), (Marks.SmokeBarriers, "smoke_barriers"),
-                     (Marks.SmokePartitions, "smoke_partitions"), (Marks.ElevatorsOrLifts, "elevators"), (Marks.AreasOfRefuge, "areas_of_refuge"),
-                     (Marks.ShaftsOrFloorOpenings, "shafts_or_floor_openings"), (Marks.ExitPassageways, "exit_passageways"), (Marks.HorizontalExits, "horizontal_exits"),
-                     (Marks.EgressBalconies, "egress_balconies"), (Marks.ExteriorExitStairways, "exterior_exit_stairways"), (Marks.SmokeControl, "smoke_control_system"),
-                     (Marks.SpecialRoomsOrUses, "special_rooms_or_uses"), (Marks.SpecialInteriorFinishes, "special_interior_finishes"), (Marks.SpecialDoorHardware, "special_door_hardware"),
-                     (Marks.AlternativeSystems, "alternative_systems"), (Marks.AccessoryOccupancies, "accessory_occupancies"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within"),
                      // 1028.2 exceptions 1 and 2: a stair discharging through the level of exit discharge

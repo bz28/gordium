@@ -5,7 +5,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: An alternative fire-extinguishing system instead of sprinklers (BCNYS 903.1.1)
-  applies_when: alternative_systems
   sources:
   - file: gov.ny.building.2025.pdf
     page: 269
@@ -21,24 +20,11 @@ rules:
     note: 'An alternative automatic fire-extinguishing system complying with Section 904 takes the place of sprinkler protection
       only where the applicable standard recognizes it and the fire code official approves it (903.1.1): whether any is used
       instead of a sprinkler system 903.2 requires is a person''s check.'
-  - given:
-      alternative_systems: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      alternative_systems: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Alternative systems or exit signs: No): the building has none, so not applicable,
-      resting on that statement alone (never a pass).'
   notes: '903.1.1: an alternative system per 904 is permitted instead of sprinklers where the standard recognizes it and the
     fire code official approves; the stated sprinkler system says nothing of one. Gordium''s reading (2026-11-27): such systems
     protect particular hazards or rooms; a stated "none" in a building 903.2 requires sprinklered fails the group''s rule,
     and this flag shows wherever an approved alternative might stand in. Hand-drafted in a Claude Code session (2026-11-27,
-    Chapter 9 part a). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has one of the alternative systems or exit signs that mark lists (Gordium: Alternative
-    systems or exit signs), so it shows only where the building may have one, and is set aside (not applicable, resting on
-    the statement, never a pass) where the architect answers No to Gordium: Alternative systems or exit signs; a No the model
-    contradicts isn''t taken.'
+    Chapter 9 part a).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_mixed_occupancies
@@ -1586,7 +1572,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: A sprinkler system where pyroxylin plastics are kept (BCNYS 903.2.5.3)
-  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 271
@@ -1601,21 +1586,9 @@ rules:
     expect: needs_review
     note: 'Where cellulose nitrate film or pyroxylin plastics are manufactured, stored or handled in quantities over 100 pounds,
       the building, or that portion of it, has a sprinkler system: what is kept isn''t in the model, a person''s check.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: '903.2.5.3: in any building, of any group, where over 100 pounds of cellulose nitrate film or pyroxylin plastics
     are manufactured, stored or handled; the contents aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27,
-    Chapter 9 part a). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or
-    uses), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never
-    a pass) where the architect answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
+    Chapter 9 part a).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_6_group_i_sprinklers
@@ -2565,7 +2538,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Bulk storage of tires (BCNYS 903.2.9.2)
-  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2580,20 +2552,8 @@ rules:
     expect: needs_review
     note: 'A building or structure storing more than 20,000 cubic feet of tires is sprinklered throughout per 903.3.1.1: a
       person''s check.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: '903.2.9.2: in a building of any group; what is stored isn''t in the model. Hand-drafted in a Claude Code session
-    (2026-11-27, Chapter 9 part b). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or
-    uses), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never
-    a pass) where the architect answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
+    (2026-11-27, Chapter 9 part b).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_9_3_distilled_spirits_wine
@@ -2685,7 +2645,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Storage of commercial motor vehicles (BCNYS 903.2.10.1)
-  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2699,29 +2658,15 @@ rules:
     expect: needs_review
     note: 'A building storing commercial motor vehicles is sprinklered throughout where the fire area exceeds 5,000 square
       feet: a person''s check.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: '903.2.10.1: the vehicles aren''t in the model, in a building of any group: the storage of vehicles accessory to
-    another occupancy is part of it (311.1.1), so a Group B office''s or F-1 plant''s truck bay is its own (review round 2).
-    Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part b). Updated 2026-12-01, the where-provided features
-    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
-    rooms or uses that mark lists (Gordium: Special rooms or uses), so it shows only where the building may have one, and
-    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
-    rooms or uses; a No the model contradicts isn''t taken.'
+  notes: '903.2.10.1: the vehicles aren''t in the model, in a building of any group: the storage of vehicles accessory to another occupancy is part
+    of it (311.1.1), so a Group B office''s or F-1 plant''s truck bay is its own (review round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
+    b).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_10_2_mechanical_access_garages
   kind: flag
   topic: means_of_egress
   title: Mechanical-access enclosed parking garages (BCNYS 903.2.10.2)
-  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2737,22 +2682,9 @@ rules:
     expect: needs_review
     note: 'A building storing motor vehicles in a mechanical-access enclosed parking garage has an approved sprinkler system
       throughout, the garage''s portion a specially engineered one: a person''s check.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: '903.2.10.2: the garage''s kind isn''t in the model, in a building of any group: the storage of vehicles accessory
-    to another occupancy is part of it (311.1.1), so a Group B office''s or F-1 plant''s truck bay is its own (review round
-    2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part b). Updated 2026-12-01, the where-provided features
-    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
-    rooms or uses that mark lists (Gordium: Special rooms or uses), so it shows only where the building may have one, and
-    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
-    rooms or uses; a No the model contradicts isn''t taken.'
+  notes: '903.2.10.2: the garage''s kind isn''t in the model, in a building of any group: the storage of vehicles accessory to another occupancy is part
+    of it (311.1.1), so a Group B office''s or F-1 plant''s truck bay is its own (review round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9
+    part b).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_1_stories_without_openings
@@ -2880,7 +2812,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Rubbish and linen chutes (BCNYS 903.2.11.2)
-  applies_when: special_rooms_or_uses and (not occupancy_group in ["U"])
+  applies_when: not occupancy_group in ["U"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 272
@@ -2904,20 +2836,7 @@ rules:
       occupancy_group: U
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: '903.2.11.2: chutes aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c). Updated
-    2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where
-    the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or uses), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
+  notes: '903.2.11.2: chutes aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_3_buildings_55_feet
@@ -2955,7 +2874,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Ducts conveying hazardous exhausts (BCNYS 903.2.11.4)
-  applies_when: special_rooms_or_uses and (not occupancy_group in ["U"])
+  applies_when: not occupancy_group in ["U"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 273
@@ -2974,27 +2893,14 @@ rules:
       occupancy_group: U
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: '903.2.11.4: the ducts aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c).
-    Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or uses), so it shows
-    only where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where
-    the architect answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
+  notes: '903.2.11.4: the ducts aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_5_commercial_cooking
   kind: flag
   topic: means_of_egress
   title: Commercial kitchen exhaust hoods and ducts (BCNYS 903.2.11.5)
-  applies_when: special_rooms_or_uses and (not occupancy_group in ["U"])
+  applies_when: not occupancy_group in ["U"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 273
@@ -3012,20 +2918,8 @@ rules:
       occupancy_group: U
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: '903.2.11.5: kitchens'' hoods aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9
-    part c). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law
-    applies only where the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or uses),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
+    part c).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_903_2_11_6_other_required_systems
@@ -3624,7 +3518,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Standpipes in marinas and boatyards (BCNYS 905.3.6)
-  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 280
@@ -3636,23 +3529,11 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Any standpipes in marinas and boatyards, required or not (901.2), comply with Chapter 36 of the Fire Code of New
-      York State: a person''s check.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Worded for whatever standpipes a marina or boatyard has, required or not (901.2), so 905.3''s exceptions for Group
-    R-2 townhouses and Group R-3 don''t set it aside (review round 3). Hand-drafted in a Claude Code session (2026-11-27,
-    Chapter 9 part e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or
-    uses), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never
-    a pass) where the architect answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
+    note: 'Any standpipes in marinas and boatyards, required or not (901.2), comply with Chapter 36 of the Fire Code of New York State: a person''s
+      check.'
+  notes: Worded for whatever standpipes a marina or boatyard has, required or not (901.2), so 905.3's exceptions for Group
+    R-2 townhouses and Group R-3 don't set it aside (review round 3). Hand-drafted in a Claude Code session (2026-11-27, Chapter
+    9 part e).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_905_3_7_roof_garden_standpipes
@@ -5198,7 +5079,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Group R-2 college and university buildings (BCNYS 907.2.9.3)
-  applies_when: special_rooms_or_uses and (occupancy_group in ["R-2", "mixed"])
+  applies_when: occupancy_group in ["R-2", "mixed"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 288
@@ -5227,21 +5108,8 @@ rules:
       occupancy_group: R-3
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: '907.2.9.3: no fire alarm fact is stated yet (the Revit-fields queue); what the model can''t show is a person''s
-    check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d). Updated 2026-12-01, the where-provided features
-    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
-    rooms or uses that mark lists (Gordium: Special rooms or uses), so it shows only where the building may have one, and
-    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
-    rooms or uses; a No the model contradicts isn''t taken.'
+    check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_10_1_storage_fire_alarm
@@ -5299,7 +5167,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Storage of lithium batteries (BCNYS 907.2.10.2)
-  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 288
@@ -5316,21 +5183,8 @@ rules:
     note: 'Where Section 320 of the Fire Code of New York State requires it for stored lithium-ion or lithium metal batteries,
       the fire area has a fire alarm system activated by air-sampling or radiant-energy detection throughout, in a building
       of any group (storage accessory to another occupancy is part of it, 311.1.1): a person''s check.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: '907.2.10.2: no fire alarm fact is stated yet (the Revit-fields queue); what the model can''t show is a person''s
-    check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d). Updated 2026-12-01, the where-provided features
-    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
-    rooms or uses that mark lists (Gordium: Special rooms or uses), so it shows only where the building may have one, and
-    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
-    rooms or uses; a No the model contradicts isn''t taken.'
+    check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_11_smoke_alarms
@@ -5586,7 +5440,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: A smoke detection system instead of smoke alarms (BCNYS 907.2.11.7)
-  applies_when: alternative_systems and (occupancy_group in ["R-1", "R-2", "R-3", "R-4", "I-1", "mixed"])
+  applies_when: occupancy_group in ["R-1", "R-2", "R-3", "R-4", "I-1", "mixed"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 289
@@ -5610,28 +5464,15 @@ rules:
       occupancy_group: B
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  - given:
-      alternative_systems: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      alternative_systems: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Alternative systems or exit signs: No): the building has none, so not applicable,
-      resting on that statement alone (never a pass).'
   notes: '907.2.11.7: smoke alarms aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    d). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one of the alternative systems or exit signs that mark lists (Gordium: Alternative systems
-    or exit signs), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
-    never a pass) where the architect answers No to Gordium: Alternative systems or exit signs; a No the model contradicts
-    isn''t taken.'
+    d).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_11_8_portable_smoke_alarms
   kind: flag
   topic: means_of_egress
   title: Portable smoke alarms in hotels and lodging houses (BCNYS 907.2.11.8)
-  applies_when: special_rooms_or_uses and (occupancy_group in ["R-1", "R-2", "R-3", "mixed"])
+  applies_when: occupancy_group in ["R-1", "R-2", "R-3", "mixed"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 289
@@ -5663,22 +5504,10 @@ rules:
       occupancy_group: B
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: '907.2.11.8: hotels and motels are Group R-1 (transient) or R-2 (nontransient, more than five guest rooms: 310.3),
     nontransient ones with five or fewer guest rooms Group R-3 (310.4), lodging houses Group R-1 with more than five guest
     rooms (310.2) or R-3 with five or fewer; smoke alarms aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27,
-    Chapter 9 part d). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or
-    uses), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never
-    a pass) where the architect answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
+    Chapter 9 part d).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_5_2_2_voice_alarm_design
@@ -5893,7 +5722,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures (BCNYS 909.20)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 301
@@ -5911,45 +5739,16 @@ rules:
     note: 'Where 1023.12 requires a smokeproof enclosure, it is an interior exit stairway or ramp enclosed per Section 1023
       with an open exterior balcony, or a pressurized stair and entrance vestibule, per 909.20, and roof access the Fire Code
       of New York State requires is from it: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20: whether a stair is a smokeproof enclosure isn''t in the model (1023.12 sends to 403.5.4: stairways serving
     floors more than 75 feet above the lowest level of fire department vehicle access; 405.7.2: more than 30 feet below the
     level of exit discharge; 412.2.2.1: airport traffic control towers). Hand-drafted in a Claude Code session (2026-11-27,
-    Chapter 9 part e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has one, or where 1023.12 can require one (the building may be underground, a
-    high-rise or aircraft-related, as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway,
-    ramp, vestibule or elevator hoistway (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof
-    enclosures), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
-    never a pass) where the architect answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures;
-    a No the model contradicts isn''t taken.'
+    Chapter 9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_1_smokeproof_access
   kind: flag
   topic: means_of_egress
   title: A smokeproof enclosure's vestibule or balcony (BCNYS 909.20.1)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 301
@@ -5967,43 +5766,14 @@ rules:
     note: 'The stairway or ramp is reached through a vestibule or open exterior balcony; the vestibule at least the corridor''s
       required clear width, not under 44 inches wide nor 72 inches long in the direction of travel, measured straight between
       the doorways'' centerlines: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.1: the vestibule isn''t marked in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9
-    part e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law
-    applies only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise
-    or aircraft-related, as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule
-    or elevator hoistway (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a
-    No the model contradicts isn''t taken.'
+    part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_2_smokeproof_construction
   kind: flag
   topic: means_of_egress
   title: A smokeproof enclosure's construction (BCNYS 909.20.2)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 301
@@ -6028,43 +5798,13 @@ rules:
     note: 'The enclosure is separated from the rest of the building, and the vestibule from the stairway or ramp, by 2-hour
       fire barriers per 707 or horizontal assemblies per 711, no openings but the required egress doors, an open exterior
       balcony built to the floor assemblies'' rating: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
-  notes: '909.20.2: the ratings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).
-    Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise or aircraft-related,
-    as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway
-    (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a No the model contradicts
-    isn''t taken.'
+  notes: '909.20.2: the ratings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_2_1_smokeproof_door_closers
   kind: flag
   topic: means_of_egress
   title: A smokeproof enclosure's door closers (BCNYS 909.20.2.1)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6080,43 +5820,14 @@ rules:
     expect: needs_review
     note: 'Its doors are self-closing or close automatically on a smoke detector per 716.2.6.6 at the floor-side entrance,
       any one detector closing every door of the enclosure at all levels, detectors per 907.3: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.2.1: the doors'' closers aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter
-    9 part e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
-    law applies only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise
-    or aircraft-related, as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule
-    or elevator hoistway (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a
-    No the model contradicts isn''t taken.'
+    9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_3_1_smokeproof_balcony_doors
   kind: flag
   topic: means_of_egress
   title: Balcony doors of a naturally ventilated enclosure (BCNYS 909.20.3.1)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6130,43 +5841,14 @@ rules:
     expect: needs_review
     note: 'In a smokeproof enclosure ventilated by natural means (909.20.3), where an open exterior balcony leads to the stairway
       or ramp, the door into the enclosure is a fire door assembly per 716: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.3.1: the doors'' ratings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter
-    9 part e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
-    law applies only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise
-    or aircraft-related, as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule
-    or elevator hoistway (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a
-    No the model contradicts isn''t taken.'
+    9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_3_2_smokeproof_vestibule_doors
   kind: flag
   topic: means_of_egress
   title: Vestibule doors of a naturally ventilated enclosure (BCNYS 909.20.3.2)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6182,43 +5864,14 @@ rules:
     note: 'In a smokeproof enclosure ventilated by natural means (909.20.3), where a vestibule leads to the stairway or ramp,
       the door into the vestibule is a fire door assembly per 716, the door from the vestibule to the stairway at least 20
       minutes per 716: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.3.2: the doors'' ratings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter
-    9 part e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
-    law applies only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise
-    or aircraft-related, as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule
-    or elevator hoistway (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a
-    No the model contradicts isn''t taken.'
+    9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_3_3_smokeproof_vestibule_ventilation
   kind: flag
   topic: means_of_egress
   title: Vestibule ventilation of a naturally ventilated enclosure (BCNYS 909.20.3.3)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6232,43 +5885,14 @@ rules:
     expect: needs_review
     note: 'In a smokeproof enclosure ventilated by natural means (909.20.3), each vestibule has at least 16 square feet of
       net opening in a wall facing an outer court, yard or public way at least 20 feet wide: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.3.3: the openings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise or aircraft-related,
-    as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway
-    (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a No the model contradicts
-    isn''t taken.'
+    e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_4_stair_pressurization
   kind: flag
   topic: means_of_egress
   title: Stairway and ramp pressurization instead of a vestibule (BCNYS 909.20.4)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6286,43 +5910,14 @@ rules:
     note: 'With a 903.3.1.1 system throughout, the vestibule may be left out where each interior exit stairway or ramp is
       pressurized to between 0.10 and 0.35 inch of water relative to the building with its doors closed under the worst stack
       and wind effect: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.4: pressurization isn''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise or aircraft-related,
-    as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway
-    (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a No the model contradicts
-    isn''t taken.'
+    e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_5_1_pressurized_vestibule_doors
   kind: flag
   topic: means_of_egress
   title: Doors of a pressurized stair and vestibule (BCNYS 909.20.5.1)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6339,43 +5934,14 @@ rules:
     note: 'In a pressurized stair and vestibule (909.20.5), the door into the vestibule is a fire door assembly per 716.2.2.1;
       the door from the vestibule to the stairway at least 20 minutes and a smoke door assembly per 716.2.2.1, installed per
       NFPA 105: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.5.1: the doors'' ratings aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter
-    9 part e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
-    law applies only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise
-    or aircraft-related, as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule
-    or elevator hoistway (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a
-    No the model contradicts isn''t taken.'
+    9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_5_2_pressure_difference
   kind: flag
   topic: means_of_egress
   title: Pressure differences in a pressurized enclosure (BCNYS 909.20.5.2)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6393,43 +5959,13 @@ rules:
     note: 'In a pressurized stair and vestibule (909.20.5), the stair is at least 0.05 inch of water above the vestibule with
       all stairway doors closed under the maximum anticipated stack pressures, and the vestibule at least 0.05 inch above
       the fire floor with all doors closed, at most 30 pounds of force to begin opening a door: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
-  notes: '909.20.5.2: pressures aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).
-    Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise or aircraft-related,
-    as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway
-    (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a No the model contradicts
-    isn''t taken.'
+  notes: '909.20.5.2: pressures aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_5_3_relief_opening
   kind: flag
   topic: means_of_egress
   title: A pressurized enclosure's relief vent (BCNYS 909.20.5.3)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6444,43 +5980,13 @@ rules:
     expect: needs_review
     note: 'A controlled relief vent discharging at least 2,500 cubic feet per minute at the design pressure difference in
       the upper part of the pressurized exit enclosure: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
-  notes: '909.20.5.3: the vent isn''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).
-    Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise or aircraft-related,
-    as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway
-    (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a No the model contradicts
-    isn''t taken.'
+  notes: '909.20.5.3: the vent isn''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_5_4_fan_smoke_detection
   kind: flag
   topic: means_of_egress
   title: A pressurized enclosure's fan shutdown (BCNYS 909.20.5.4)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6493,43 +5999,14 @@ rules:
   - given: {}
     expect: needs_review
     note: 'The fan system has a smoke detector that shuts it down when smoke is detected within it: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.5.4: the fan system isn''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise or aircraft-related,
-    as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway
-    (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a No the model contradicts
-    isn''t taken.'
+    e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_6_ventilating_equipment
   kind: flag
   topic: means_of_egress
   title: A smokeproof enclosure's ventilating equipment (BCNYS 909.20.6)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6547,43 +6024,13 @@ rules:
     note: 'Smoke detectors at each floor, at an approved location at the enclosure''s entrance, per 907.3, start the ventilating
       equipment 909.20.4 and 909.20.5 require, which runs at its required performance when the doors'' closers act on smoke
       or power failure: a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
-  notes: '909.20.6: the equipment isn''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).
-    Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise or aircraft-related,
-    as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway
-    (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a No the model contradicts
-    isn''t taken.'
+  notes: '909.20.6: the equipment isn''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_6_1_ventilation_systems
   kind: flag
   topic: means_of_egress
   title: A smokeproof enclosure's ventilation systems (BCNYS 909.20.6.1)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 302
@@ -6621,43 +6068,14 @@ rules:
       through ductwork so enclosed; or within the building, separated from the rest of it, other mechanical equipment included,
       by 2-hour fire barriers or horizontal assemblies (wiring outside them protected by 2-hour UL 2196 cables, 2 inches of
       concrete, or 2-hour electrical circuit protective systems installed per their listing): a person''s check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.6.1: the systems aren''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise or aircraft-related,
-    as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway
-    (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a No the model contradicts
-    isn''t taken.'
+    e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_909_20_6_2_smokeproof_standby_power
   kind: flag
   topic: means_of_egress
   title: Standby power for a smokeproof enclosure's systems (BCNYS 909.20.6.2)
-  applies_when: smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 303
@@ -6671,36 +6089,8 @@ rules:
     expect: needs_review
     note: 'The vestibule and shaft ventilation and automatic fire detection have standby power per Section 2702: a person''s
       check.'
-  - given:
-      smoke_control_system: true
-      smokeproof_enclosures: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      underground_building: false
-      high_rise_building: false
-      aircraft_related_occupancy: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Smoke control or pressurization: No and Gordium: Smokeproof enclosures: None),
-      and the building is stated not underground, not a high-rise and not aircraft-related (no section can require a smokeproof
-      enclosure, 1023.12): not applicable, resting on those statements alone (never a pass).'
-  - given:
-      smoke_control_system: false
-      smokeproof_enclosures: false
-      high_rise_building: true
-    expect: needs_review
-    note: 'A high-rise: 1023.12 (by 403.5.4) may require a smokeproof enclosure, and 909.20 then says how it is built, whatever
-      is provided: a person''s check.'
   notes: '909.20.6.2: the power supply isn''t in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part
-    e). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one, or where 1023.12 can require one (the building may be underground, a high-rise or aircraft-related,
-    as 1023.12.1 reads it): where it has a smoke control system or a pressurized stairway, ramp, vestibule or elevator hoistway
-    (Gordium: Smoke control or pressurization) or a smokeproof enclosure (Gordium: Smokeproof enclosures), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Smoke control or pressurization and Gordium: Smokeproof enclosures; a No the model contradicts
-    isn''t taken.'
+    e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_911_1_fire_command_center

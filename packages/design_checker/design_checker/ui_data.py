@@ -66,25 +66,6 @@ HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figu
 FIELD_HEADLINES = {
     "has_none: basement": "Tick “This building has no basements” if it has none (a cellar counts as one)",
     "has_none: habitable_attic": "Tick “This building has no habitable attics” if it has none",
-    "has_none: ramp": "Tick “This building has no ramps” if it has none, inside or out (a walk steeper than 1 in 20 is one, a garage drive people walk out on too)",
-    # the where-provided features (code_scope.WHERE_PROVIDED)
-    "building.fire_rated_glazing": "Say whether the building has a fire window, or any glass (rated or not) in a fire door, its sidelights or transom (716)",
-    "building.special_fire_protectives": "Say whether the building has a fire shutter, a fire protective curtain, a rolling or sliding fire door, or an oversized fire door (716)",
-    "building.smoke_barriers": "Say whether the building has a smoke barrier (709)",
-    "building.smoke_partitions": "Say whether the building has a smoke partition (710)",
-    "building.elevators": "Say whether the building has an elevator, escalator, moving walk or platform lift",
-    "building.areas_of_refuge": "Say whether the building has an area of refuge or an exterior area for assisted rescue (1009.6, 1009.7)",
-    "building.shafts_or_floor_openings": "Say whether the building has a shaft or another opening through a floor (an enclosed exit access stair counts), its interior exit stairways' enclosures (1023) aside (712, 713)",
-    "building.exit_passageways": "Say whether the building has an exit passageway (1024; a stair enclosure extended at grade to the outside door is one)",
-    "building.horizontal_exits": "Say whether the building has a horizontal exit (1026)",
-    "building.egress_balconies": "Say whether the building has an egress balcony (1021; an exterior walkway or breezeway that unit doors open onto is one)",
-    "building.exterior_exit_stairways": "Say whether the building has an exterior exit stairway or ramp (1027)",
-    "building.smoke_control_system": "Say whether the building has a smoke control system or a pressurized stair, vestibule or hoistway (909)",
-    "building.special_rooms_or_uses": "Say whether the building has any of the special rooms or uses (rooftop or balcony equipment or a roof hatch near an edge, a screened porch, rooms rented out, a garage, a chute, a kitchen hood, a large electrical room...)",
-    "building.special_interior_finishes": "Say whether the building uses any of the special interior finishes (exposed foam plastic or foam mouldings, textile or vinyl wall coverings, plastic toilet partitions, heavy timber...)",
-    "building.special_door_hardware": "Say whether any door has special hardware (panic hardware, an electric or delayed lock, access control...)",
-    "building.alternative_systems": "Say whether the building uses an alternative extinguishing system, smoke detectors for smoke alarms, or photoluminescent or externally lit exit signs (1013.6.2)",
-    "building.accessory_occupancies": "Say whether the building has an accessory occupancy (508.2)",
     "building.occupancy_groups": "Set the occupancy group",
     "building.sprinkler_system": "Set the sprinkler system",
     "building.egress_balcony_increase_taken": "Say whether the design takes the egress balcony travel increase",
@@ -292,12 +273,6 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
                 **({"topic": c["topic"]} if isinstance(c.get("topic"), str) and c["topic"].strip() else {})}
     measure = c.get("measure")
     kind = c.get("kind")
-    if key.startswith("unread:"):        # a where-provided feature Gordium can't tell: the model's to fix, or a person's
-        fact = key.split(":", 1)[1]
-        mark = code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK.get(fact, "the feature")
-        if kind == FIX_MODEL:
-            return {**base, "kind": FIX_MODEL, "headline": f"Fix the model so Gordium can read it ({mark})"}
-        return {**base, "kind": DECIDE, "headline": f"A person checks whether it is one of {mark}'s"}
     if kind == "mark":
         if key.startswith("fact:") and isinstance(measure, str):
             given = c.get("field") if isinstance(c.get("field"), str) and c["field"].startswith(("building.", "has_none:")) \
@@ -324,11 +299,6 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
             return {**base, "kind": MEASURE, "headline": f"Work out the {name} by hand (a person's check)"}
         if key.startswith("mark:") and isinstance(measure, str):
             return {**base, "kind": MARK, "headline": f"Mark the {_measure_name(measure, rule_kind)} in the model"}
-        if key.startswith("clash:"):     # a where-provided No (or the no-ramps tick) the model contradicts
-            fact = key.split(":", 1)[1]
-            mark = code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK.get(fact, "the answer")
-            return {**base, "kind": MARK, **({"field": c["field"]} if isinstance(c.get("field"), str) else {}),
-                    "headline": f"Correct {mark} or the model: they disagree"}
         out = {**base, "kind": MARK, "headline": _clause_head(words) or "Set the mark this asks for"}
         for k in ("field", "fields"):
             if k in c:

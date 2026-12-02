@@ -25,19 +25,6 @@ DEFINITIONS = {"202:backing", "202:decorative_materials", "202:expanded_vinyl_wa
                "202:flame_spread_index", "202:fabric_partition", "202:interior_floor_wall_base", "202:site_fabricated_stretch_system",
                "202:smoke_developed_index", "202:veneer"}
 # The only facts a Chapter 8 flag may be narrowed by, each one the architect states
-# the where-provided features (docs/decisions/2026-12-01_where_provided_features.md) may narrow a flag too: a building
-# stated to have every one sees each flag as it did before them (their own walk: design_checker's
-# test_where_provided_features.py)
-from design_checker import code_scope as _code_scope  # noqa: E402
-FEATURES = frozenset(_code_scope.WHERE_PROVIDED) | {_code_scope.RAMPS}
-FEATURES_YES = {f: True for f in FEATURES}
-
-
-def _narrowing(r) -> set:
-    """The names a flag's applies_when reads besides the where-provided features (empty: it had none before them)."""
-    from rule_format import formula as _formula
-    return _formula.names(r["applies_when"]) - FEATURES if r.get("applies_when") else set()
-
 NARROWED_BY = {"occupancy_group", "sprinklered_903_3_1_1", "sprinklered_903_3_1_2"}
 GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1", "I-2",
           "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
@@ -213,13 +200,13 @@ def test_every_chapter_8_flag_is_a_persons_check(labels, book, ctx):
         for r in _flags(book, pid):
             assert r["kind"] == "flag" and "check" not in r, r["id"]
             assert outcome(r, {}, allowed) == "needs_review", r["id"]
-            if _narrowing(r):
-                assert _narrowing(r) <= NARROWED_BY, r["id"]
+            if "applies_when" in r:
+                assert formula.names(r["applies_when"]) <= NARROWED_BY, r["id"]
                 narrowed.add(r["id"])
             else:
                 for given in ({"occupancy_group": "U", "sprinklered_903_3_1_1": True},
                               {"occupancy_group": "R-2", "sprinklered_903_3_1_1": False}):
-                    assert outcome(r, {**given, **FEATURES_YES}, allowed) == "needs_review", (r["id"], given)
+                    assert outcome(r, given, allowed) == "needs_review", (r["id"], given)
     want = {f"general.bc_table_803_13__{row}_{col}" for row in CHART for col in ("sprinklered", "nonsprinklered")}
     want |= {"general.bc_table_803_13__u_no_restrictions", "general.bc_804_4_2_class_i_floors",
              "general.bc_804_4_2_class_ii_floors", "general.bc_806_5_pyroxylin_plastic"}

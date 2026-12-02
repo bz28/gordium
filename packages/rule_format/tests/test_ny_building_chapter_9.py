@@ -13,7 +13,6 @@ import re
 import pytest
 
 from design_checker import code_scope
-from design_checker import code_scope as _code_scope
 from rule_format import formula, parts
 from rule_format.rulebook import MET, REPO, Context, load, outcome
 
@@ -138,8 +137,7 @@ def test_every_chapter_9_flag_is_a_persons_check_never_a_pass(labels, book, ctx)
           "special_egress_spaces", "underground_building", "aircraft_related_occupancy",
           "high_rise_building",                  # the merge of Chapter 4: 905.3.3 to 905.3.5, 1023.12, 909.20
           "manual_fire_alarm_system",            # the building facts' marks, PR B: 907.2's manual systems
-          "standpipe_any_class", "standpipe_class_i_connections",   # and 905's standpipes
-          "smokeproof_enclosures", *_code_scope.WHERE_PROVIDED, _code_scope.RAMPS}   # the where-provided features
+          "standpipe_any_class", "standpipe_class_i_connections"}   # and 905's standpipes
     for pid, v in labels.items():
         if v["label"] != "flag":
             continue
@@ -725,12 +723,9 @@ def test_part_es_standpipe_flags_follow_905_3s_exceptions(book, ctx):
         assert outcome(fcc, given, allowed) == want, given
     for r in book:
         if r["id"].startswith("general.bc_909_"):
-            # 909.20 is reached by 1023.12 and by 1023.3.1's and 909.6.3's pressurized stairways: set aside only where
-            # the building states none of them can (no smoke control or pressurization, no smokeproof enclosure, not
-            # underground, not a high-rise, not aircraft-related: the where-provided features, review round 1)
-            assert formula.names(r.get("applies_when") or "true") <= {
-                "smoke_control_system", "smokeproof_enclosures", "underground_building", "high_rise_building",
-                "aircraft_related_occupancy", "true"} and outcome(r, {}, allowed) == "needs_review", r["id"]
+            # shown for every building: 909.20 is reached by 1023.12 and by 1023.3.1's and 909.6.3's pressurized
+            # stairways, whatever Chapter 4's facts (the skeptic of the merge review of Chapter 4)
+            assert "applies_when" not in r and outcome(r, {}, allowed) == "needs_review", r["id"]
 
 
 def test_a_verification_flag_names_the_comparison_its_second_reading_records():
@@ -870,8 +865,7 @@ def test_part_es_review_round_2(book, ctx):
         r = _rule(book, rid)
         # set aside only by a stated system that has none of what each binds (PR B of the marks), never by a group
         assert formula.names(r.get("applies_when") or "true") <= {"standpipe_any_class",
-                                                                  "standpipe_class_i_connections", "true",
-                                                                  "special_rooms_or_uses"}, rid   # 905.3.6's marinas
+                                                                  "standpipe_class_i_connections", "true"}, rid
         assert "901.2" in _shown_note(r), rid
         for b in ({"occupancy_groups": ["R-3"]}, {"occupancy_groups": ["R-2"], "townhouse_units": True,
                                                   "separate_means_of_egress": True}, {}):

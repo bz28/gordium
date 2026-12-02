@@ -5,7 +5,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Foam plastics as interior finish or trim (BCNYS 802.7)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 262
@@ -21,20 +20,7 @@ rules:
     note: 'Foam plastics aren''t used as interior finish except as 803.4 provides, nor as interior trim except as 806.6.1
       or 2604.2 provides, whether exposed or used with a textile or vinyl facing or cover: a person''s check (no finish or
       trim material is in the model).'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. 2604.2 isn''t brought in. Hand-drafted in a Claude Code session (2026-11-29), Chapter
-    8. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one of the special interior finishes that mark lists (Gordium: Special interior finishes),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. 2604.2 isn't brought in. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_1_finish_classification
@@ -134,7 +120,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Heavy timber's finish in exit stairways and passageways (BCNYS 803.3)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -150,28 +135,14 @@ rules:
     note: 'Exposed portions of building elements of heavy timber construction (602.4 or 2304.11) are free of the interior
       finish requirements except in interior exit stairways, interior exit ramps and exit passageways, where they meet them
       (Table 803.13''s class there): a person''s check (no element''s construction or finish is in the model).'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. 602.4 and 2304.11 aren''t brought in. Hand-drafted in a Claude Code session (2026-11-29),
-    Chapter 8. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
-    law applies only where the building has one of the special interior finishes that mark lists (Gordium: Special interior
-    finishes), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
-    never a pass) where the architect answers No to Gordium: Special interior finishes; a No the model contradicts isn''t
-    taken.'
+  notes: Shown for every building. 602.4 and 2304.11 aren't brought in. Hand-drafted in a Claude Code session (2026-11-29),
+    Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_4_foam_plastic_finish
   kind: flag
   topic: means_of_egress
   title: Foam plastics as interior finish (BCNYS 803.4)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -186,27 +157,13 @@ rules:
     expect: needs_review
     note: 'Foam plastics aren''t used as interior finish except as 2603.9 provides, whether exposed or used with a textile
       or vinyl facing or cover: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. 2603.9 isn''t brought in. Hand-drafted in a Claude Code session (2026-11-29), Chapter
-    8. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one of the special interior finishes that mark lists (Gordium: Special interior finishes),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. 2603.9 isn't brought in. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_5_textile_wall_coverings
   kind: flag
   topic: means_of_egress
   title: Textile wall coverings (BCNYS 803.5)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -223,27 +180,13 @@ rules:
     note: 'Textile wall coverings used as interior wall finish (woven or nonwoven, napped, tufted, looped or similar surfaces,
       carpet and similar textiles) are tested as they''ll be used, with their mounting system and adhesive, and meet one of
       803.1.1, 803.5.1 or 803.5.2: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special interior finishes that mark lists (Gordium: Special interior finishes), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_5_1_room_corner_test
   kind: flag
   topic: means_of_egress
   title: Room corner test for textile and expanded vinyl walls (BCNYS 803.5.1)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -258,27 +201,13 @@ rules:
     expect: needs_review
     note: 'Textile and expanded vinyl wall coverings meet 803.5.1.1''s criteria when tested as they''ll be used per NFPA 265''s
       Method B protocol, with their mounting system and adhesive: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special interior finishes that mark lists (Gordium: Special interior finishes), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_5_1_1_nfpa_265_criteria
   kind: flag
   topic: means_of_egress
   title: NFPA 265 acceptance criteria (BCNYS 803.5.1.1)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -295,28 +224,14 @@ rules:
     note: 'Tested per NFPA 265 (803.5.1): during the 40 kW exposure no flame spreads to the ceiling; no flame spreads to the
       outer extremities of the samples on the 8-foot by 12-foot walls; no flashover, as NFPA 265 defines it; the total smoke
       released throughout the test does not exceed 1,000 square metres: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. The page prints the walls'' metric size as "(203 by 305 mm)"; the feet are the requirement.
-    Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has one of the special interior finishes that mark lists (Gordium: Special interior
-    finishes), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
-    never a pass) where the architect answers No to Gordium: Special interior finishes; a No the model contradicts isn''t
-    taken.'
+  notes: Shown for every building. The page prints the walls' metric size as "(203 by 305 mm)"; the feet are the requirement.
+    Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_5_2_textile_class_a_sprinklered
   kind: flag
   topic: means_of_egress
   title: 'Textile and vinyl coverings: Class A and sprinklers (BCNYS 803.5.2)'
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -333,29 +248,15 @@ rules:
     note: 'Textile and expanded vinyl wall or ceiling coverings tested to ASTM E84 or UL 723 have a Class A flame spread index
       and are protected by an automatic sprinkler system per 903.3.1.1 or 903.3.1.2, their specimens prepared and mounted
       per ASTM E2404: a person''s check (no covering, and no sprinkler coverage of a room, is in the model).'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
   notes: 'Shown for every building. A route to compliance 803.5 to 803.8 offer, never narrowed by the stated sprinkler system:
     the covering''s own test is a person''s check whatever the system. Hand-drafted in a Claude Code session (2026-11-29),
-    Chapter 8. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
-    law applies only where the building has one of the special interior finishes that mark lists (Gordium: Special interior
-    finishes), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
-    never a pass) where the architect answers No to Gordium: Special interior finishes; a No the model contradicts isn''t
-    taken.'
+    Chapter 8.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_6_textile_ceiling_coverings
   kind: flag
   topic: means_of_egress
   title: Textile ceiling coverings (BCNYS 803.6)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -371,27 +272,13 @@ rules:
     expect: needs_review
     note: 'Textile ceiling coverings used as interior ceiling finish are tested as they''ll be used, with their mounting system
       and adhesive, and meet 803.1.1 or 803.5.2: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special interior finishes that mark lists (Gordium: Special interior finishes), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_7_expanded_vinyl_wall_coverings
   kind: flag
   topic: means_of_egress
   title: Expanded vinyl wall coverings (BCNYS 803.7)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -406,27 +293,13 @@ rules:
     expect: needs_review
     note: 'Expanded vinyl wall coverings used as interior wall finish are tested as they''ll be used, with their mounting
       system and adhesive, and meet one of 803.1.1, 803.5.1 or 803.5.2: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special interior finishes that mark lists (Gordium: Special interior finishes), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_8_expanded_vinyl_ceiling_coverings
   kind: flag
   topic: means_of_egress
   title: Expanded vinyl ceiling coverings (BCNYS 803.8)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -441,27 +314,13 @@ rules:
     expect: needs_review
     note: 'Expanded vinyl ceiling coverings used as interior ceiling finish are tested as they''ll be used, with their mounting
       system and adhesive, and meet 803.1.1 or 803.5.2: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special interior finishes that mark lists (Gordium: Special interior finishes), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_9_hdpe_and_polypropylene
   kind: flag
   topic: means_of_egress
   title: High-density polyethylene and polypropylene finish (BCNYS 803.9)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -475,27 +334,13 @@ rules:
     expect: needs_review
     note: 'High-density polyethylene (HDPE) or polypropylene (PP) used as interior finish meets 803.1.1 (NFPA 286): a person''s
       check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special interior finishes that mark lists (Gordium: Special interior finishes), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_10_site_fabricated_stretch_systems
   kind: flag
   topic: means_of_egress
   title: Site-fabricated stretch systems (BCNYS 803.10)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -513,27 +358,13 @@ rules:
     note: 'A site-fabricated stretch system (all three components of its definition in Chapter 2) used as interior wall or
       ceiling finish is tested as it''ll be used and meets 803.1.1, or Class A per 803.1.2; tested to ASTM E84 or UL 723,
       its specimens prepared and mounted per ASTM E2573: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special interior finishes that mark lists (Gordium: Special interior finishes), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_11_laminated_products
   kind: flag
   topic: means_of_egress
   title: Laminated products on a wood substrate (BCNYS 803.11)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -553,27 +384,13 @@ rules:
       its mounting system and adhesive (NFPA 286''s Section 5.8), or has the Class A, B or C flame spread and smoke-developed
       indices Table 803.13 requires, per ASTM E84 or UL 723, its specimens prepared and mounted per ASTM E2579: a person''s
       check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special interior finishes that mark lists (Gordium: Special interior finishes), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_12_site_applied_facings_and_veneers
   kind: flag
   topic: means_of_egress
   title: Facings or wood veneers applied on site (BCNYS 803.12)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 263
@@ -593,20 +410,7 @@ rules:
       mounting system and adhesive (NFPA 286''s Section 5.9), or has the Class A, B or C flame spread and smoke-developed
       indices Table 803.13 requires, per ASTM E84 or UL 723, its specimens prepared and mounted per ASTM E2404: a person''s
       check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special interior finishes that mark lists (Gordium: Special interior finishes), so it shows only where
-    the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_13_finish_by_occupancy
@@ -3214,7 +3018,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Finish on heavy timber decking (BCNYS 803.15.3)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 265
@@ -3231,21 +3034,8 @@ rules:
     note: 'Wall and ceiling finishes of any class installed directly against the wood decking or planking of heavy timber
       construction (602.4.4.2 or 2304.11), or to wood furring strips applied directly to it, are fireblocked as 803.15.1.1
       specifies: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. 602.4.4.2 and 2304.11 aren''t brought in. Hand-drafted in a Claude Code session (2026-11-29),
-    Chapter 8. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
-    law applies only where the building has one of the special interior finishes that mark lists (Gordium: Special interior
-    finishes), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
-    never a pass) where the architect answers No to Gordium: Special interior finishes; a No the model contradicts isn''t
-    taken.'
+  notes: Shown for every building. 602.4.4.2 and 2304.11 aren't brought in. Hand-drafted in a Claude Code session (2026-11-29),
+    Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_803_15_4_thin_finish_materials
@@ -3607,7 +3397,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Foam plastic trim (BCNYS 806.6.1)
-  applies_when: special_interior_finishes
   sources:
   - file: gov.ny.building.2025.pdf
     page: 266
@@ -3619,20 +3408,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Foam plastic used as interior trim, in any occupancy, meets 2604.2: a person''s check.'
-  - given:
-      special_interior_finishes: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_interior_finishes: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. 2604.2 isn''t brought in. Hand-drafted in a Claude Code session (2026-11-29), Chapter
-    8. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
-    only where the building has one of the special interior finishes that mark lists (Gordium: Special interior finishes),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Special interior finishes; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. 2604.2 isn't brought in. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_806_7_floor_wall_base
@@ -3661,7 +3437,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Combustible lockers are interior finish (BCNYS 806.8)
-  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 266
@@ -3683,19 +3458,6 @@ rules:
     note: 'Lockers of combustible materials are interior finish and meet Section 803 (Table 803.13''s class where they stand,
       in a corridor among them); lockers entirely of wood and noncombustible materials may be used wherever interior finish
       is required to meet Class C per 803.1.2: a person''s check (no locker is in the model).'
-  - given:
-      special_rooms_or_uses: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      special_rooms_or_uses: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8. Updated 2026-12-01, the
-    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
-    has one of the special rooms or uses that mark lists (Gordium: Special rooms or uses), so it shows only where the building
-    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No
-    to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
+  notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft

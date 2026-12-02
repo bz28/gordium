@@ -46,7 +46,6 @@
 "packages/design_checker/tests/four_unit_apartment/test_four_unit_apartment_stated_marks.py::test_the_five_chapter_10_marks_stated_move_only_the_rules_that_read_them[True]": 19.1,
 "packages/design_checker/tests/four_unit_apartment/test_four_unit_apartment_stated_marks.py::test_the_smokeproof_mark_stated_on_the_apartment": 70.0,
 "packages/design_checker/tests/four_unit_apartment/test_four_unit_apartment_stated_marks.py::test_the_standpipe_mark_stated_on_the_apartment": 41.0,
-"packages/design_checker/tests/four_unit_apartment/test_four_unit_apartment_where_provided.py::test_a_no_to_each_feature_moves_only_its_rows_and_only_to_not_applicable": 6.0,
 "packages/design_checker/tests/stress/test_oracle.py::test_the_old_tax_map_starting_house_by_hand": 2.0,
 "packages/design_checker/tests/stress/test_oracle.py::test_the_tax_map_tolerance_by_hand": 3.3,
 "packages/design_checker/tests/stress/test_stress.py::test_a_new_false_pass_is_never_merged_into_a_known_findings_entry": 2.6,

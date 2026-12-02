@@ -5,7 +5,6 @@ rules:
   kind: flag
   topic: uses
   title: Each accessory occupancy classified on its own (BCNYS 508.2.1)
-  applies_when: accessory_occupancies
   sources:
   - file: gov.ny.building.2025.pdf
     page: 147
@@ -19,26 +18,13 @@ rules:
   - given: {}
     expect: needs_review
     note: Each accessory occupancy's classification (Section 302.1, not brought in) is the architect's statement.
-  - given:
-      accessory_occupancies: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      accessory_occupancies: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Accessory occupancies: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-21). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has an accessory occupancy (Gordium: Accessory occupancies), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Accessory occupancies; a No the model contradicts isn''t taken.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_508_2_2_height
   kind: flag
   topic: dimensions
   title: 'Accessory occupancies: allowable height (BCNYS 508.2.2)'
-  applies_when: accessory_occupancies
   sources:
   - file: gov.ny.building.2025.pdf
     page: 147
@@ -51,19 +37,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Section 504 is not brought in: a person checks.'
-  - given:
-      accessory_occupancies: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      accessory_occupancies: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Accessory occupancies: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-21). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has an accessory occupancy (Gordium: Accessory occupancies), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Accessory occupancies; a No the model contradicts isn''t taken.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_508_2_3_accessory_area
@@ -232,7 +206,6 @@ rules:
   kind: flag
   topic: fire_separation
   title: No separation from the main occupancy, with exceptions (BCNYS 508.2.4)
-  applies_when: accessory_occupancies
   sources:
   - file: gov.ny.building.2025.pdf
     page: 147
@@ -245,18 +218,6 @@ rules:
     expect: needs_review
     note: Whether exception 1 (Group H-2 to H-5) or 2 (dwelling and sleeping units of I-1, R-1, R-2, R-3) applies is the architect's
       statement; 508.4 is not brought in; exception 2's separations (420.2, 420.3) are flags of Chapter 4 part e.
-  - given:
-      accessory_occupancies: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      accessory_occupancies: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Accessory occupancies: No): the building has none, so not applicable, resting
-      on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-21). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has an accessory occupancy (Gordium: Accessory occupancies), so it shows only
-    where the building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect
-    answers No to Gordium: Accessory occupancies; a No the model contradicts isn''t taken.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
