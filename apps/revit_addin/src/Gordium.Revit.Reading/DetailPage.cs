@@ -123,10 +123,11 @@ public static class DetailPages
                 headline = null;                                  // settled: no callout, nothing to do
                 break;
             case ListSection.Fails:
+                // the callout says what to change; the steps never say it again (2026-12-02: "Change the design so it
+                // meets the limit" twice, in the callout and as step 1)
                 headline = Sentence(r.Hint ?? "Change the design so it meets the limit");
                 if (r.Hint is not null)
-                    steps.Add(Sentence(r.Hint));
-                steps.Add(r.Hint is null ? "Change the design so it meets the limit (the figures below)." : "Or change the design another way, so it meets the limit.");
+                    steps.Add("Or change the design another way, so it meets the limit.");
                 break;
             default:
                 if (asks.Count > 0)
@@ -174,7 +175,7 @@ public static class DetailPages
                               d.Quotes.Count > 0 ? d.Quotes[0] : null, more,
                               more.Count == 0 && d.Links.Count < 2 ? null : MoreWords(more.Count, d.Links.Count - 1),
                               link, link is null ? null : OpenWords(link), [.. d.Links.Skip(1)],
-                              link is null ? NoLinkWords(d.Section) : null);
+                              link is null ? NoLinkWords(d.Section, d.Quotes.FirstOrDefault()) : null);
     }
 
     /// <summary>The one cite under the title (change 32): the element when the result is about one, and the first of
@@ -198,8 +199,22 @@ public static class DetailPages
         return PageOf.Match(link.Citation) is { Success: true } m ? $"Open the code at p.{m.Groups["p"].Value}" : $"Open the code at {link.Citation}";
     }
 
-    private static string NoLinkWords(string? section) =>
-        section is { Length: > 0 } s ? $"No link for this one: find it at {s}." : "No link for this one.";
+    /// <summary>Where the code's words are when the checker sent no link: "Source: BCNYS 1010.1.1, page 322 of the PDF"
+    /// when the first quote says its book and page, else "Section 1010.1.1 (no online link)" (2026-12-02: "No link for
+    /// this one: find it at 1010.1.1." read as a fault). The section is the result's first cite.</summary>
+    public static string NoLinkWords(string? section, LawQuote? quote)
+    {
+        var first = section?.Split(';')[0].Trim() is { Length: > 0 } f ? f : null;
+        if (first is not null && quote?.Where is { } where && BookPage.Match(where) is { Success: true } m)
+            return $"Source: {m.Groups["book"].Value} {first}, page {m.Groups["p"].Value} of the PDF";
+        if (first is null)
+            return "No online link";
+        return (first.StartsWith('§') || first.StartsWith("Section", StringComparison.Ordinal) ? first : "Section " + first) + " (no online link)";
+    }
+
+    /// <summary>A quote's book and PDF page as the checker writes them: "1010.1.1, 2025 Building Code of New York State
+    /// (BCNYS), PDF p.322".</summary>
+    private static readonly Regex BookPage = new(@"\((?<book>[A-Z][A-Z0-9]+)\), PDF p\.\s*(?<p>\d+)\s*$", RegexOptions.CultureInvariant);
 
     private static string MoreWords(int quotes, int links)
     {
