@@ -7,7 +7,7 @@ kinder than the figures (room to spare rounds down; a certain shortfall is never
 
 New fields on an item (each optional; a host that doesn't know them ignores them):
 
-  causes      [{kind, key, words, elements, rooms?, field?, fields?}] for a needs-review row, the first the one to act
+  causes      [{kind, key, words, elements, rooms?, field?, fields?, ask_key?}] for a needs-review row, the first the one to act
               on first.
               kind: "mark" (a fact or a mark the architect states), "fix_model" (the model or its marks, as the
               cause's words say), "measure_by_hand" (Gordium doesn't read or measure this yet), "decide" (a person
@@ -19,6 +19,8 @@ New fields on an item (each optional; a host that doesn't know them ignores them
               "rooms[].sleeping", "stairs", "facts.zone"), so a host names its own mark (Revit's Gordium: Exit door
               feeds doors[].exit); fields: every one, when it needs several facts. No field where the description
               has none for it yet (a mark Gordium doesn't have) or the cause is a pick, never a field guessed.
+              ask_key: on a model fix whose reason names its part, the key the pane's ask takes instead (same_fix:
+              the reason with the part's name left out), so the same fix on several parts is one card there.
   how_far     how far off, in words that always carry their direction ("2.5 ft short", "1.2 ft over",
               "116.16 ft to spare if confirmed", "at the limit"), never a bare signed number; over several readings,
               what is true whichever is right ("at least …", "up to …").
@@ -723,6 +725,25 @@ def _unasked(rule: dict, base: dict, kinds: dict, allowed: dict, blank: list, li
 
 
 NOT_WORKED = (frozenset(), (), None)     # unasked's answer where nothing is worked out: every fact asked, as before
+# what stands for the part's own name in a model fix's card key (same_fix), and the cause's field that carries that
+# key for the pane's ask (ui_data._from_cause) where it isn't the cause's own: the cause's key, and so the older
+# panel's cards ("Fix these first", grouping.cause_cards, named by one cause's words), stay one per part
+PART = "{part}"
+ASK_KEY = "ask_key"
+
+
+def same_fix(why: str | None, part: dict | None) -> str:
+    """A model fix's reason as its card's key: the part's own name, wherever the reason says it as a whole name (not
+    inside a longer word or number), stands as PART, so the same fix asked of several parts is one card naming them
+    all (the four-unit apartment's eight doors of one type whose type gives no Fire Rating: eight cards, one job;
+    audit 2026-12-01). Only the pane's key (the ask's, ASK_KEY): the reason's words stay whole, each row's naming its
+    own part, and the cause keeps its own key. Reasons that differ in anything but the part's name keep their own
+    cards; a part with no name keeps the reason as it is."""
+    why = why or ""
+    name = part.get("name") if isinstance(part, dict) else None
+    if not isinstance(name, str) or not name.strip():
+        return why
+    return re.sub(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", lambda _: PART, why)
 
 
 def worked_out(rule: dict, row: dict, part: dict | None, building: dict, allowed: dict) -> tuple:
@@ -917,9 +938,11 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                  "elements": list(on) if on else own_id,
                  "measure": m, **({"field": field} if (field := field_of_why(m, why)) else {})})
         else:
-            add({"kind": FIX_MODEL, "key": f"model:{kind}:{m}:{why or ''}",
+            own_key = f"model:{kind}:{m}:{why or ''}"
+            shared = f"model:{kind}:{m}:{same_fix(why, part)}"   # the pane's card: one for the same fix on several
+            add({"kind": FIX_MODEL, "key": own_key,              # parts (same_fix)
                  "words": f"{_words(rule, m)} not measured" + (f": {why}" if why else " (or not usable)"),
-                 "elements": own_id, "measure": m})
+                 "elements": own_id, "measure": m, **({ASK_KEY: shared} if shared != own_key else {})})
     for note in o.get("inputs") or []:
         if NOT_SENT in note or NOT_TAKEN in note:
             add({"kind": FIX_MODEL, "key": f"drawing:{note}", "words": note, "elements": []})
