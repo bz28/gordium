@@ -499,3 +499,11 @@ def test_a_choice_a_design_yes_no_keeps_open_names_no_one_limit(check, values):
     assert each_part._choice_failing(rule, values, allowed) is None
     assert each_part._choice_failing(RISERS, {"stair_riser_height": 7.5, "stair_riser_variation": 0.0,
                                               "occupancy_group": "R-2"}, GROUPS) == "riser height 7.5 in, needs ≤ 7 in"
+
+
+def test_a_riser_just_over_the_limit_never_reads_as_meeting_it():
+    """2026-12-02: a 7.004 in riser read "riser height 7 in, needs ≤ 7 in"; the figure and its limit read apart."""
+    values = {"stair_riser_height": 7.004, "stair_riser_variation": 0.0, "occupancy_group": "R-2"}
+    assert each_part._choice_failing(RISERS, values, GROUPS) == "riser height 7.004 in, needs ≤ 7 in"
+    simple = {"kind": "rule", "id": "x", "for_each": "stair", "review_when": [], "check": "stair_riser_height <= 7"}
+    assert each_part._first_failing(simple, {"stair_riser_height": 7.004}, {"use": set()}) == "riser height 7.004 in, needs ≤ 7 in"

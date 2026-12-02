@@ -39,7 +39,7 @@ from model_measurement.stops import joined, reason_part
 from model_measurement.read_3dm import read_site
 from model_measurement.stops import in_words
 from project_report.report import OUTPUT_EXTRA, OUTPUT_HEADERS, build, tables
-from rule_format import formula, parts
+from rule_format import figures, formula, parts
 from rule_format.place import UnknownPlace
 from rule_format.place import place as place_of_folder
 from rule_format.place import plugin_place
@@ -88,8 +88,8 @@ def _first_failing(rule: dict, measured: dict) -> str | None:
         if holds is False:
             unit = m.get("unit") or ""
             unit = "" if unit == "count" else " " + unit
-            return (f"{plain_name(name).capitalize()} {_n(m['value'])}{unit}, needs "
-                    f"{signs[type(node.ops[0])]} {_n(need)}{unit}")
+            got, limit = figures.apart(m["value"], need)        # never "35 ft, needs ≤ 35 ft" for 35.004 ft
+            return f"{plain_name(name).capitalize()} {got}{unit}, needs {signs[type(node.ops[0])]} {limit}{unit}"
     return None
 
 
@@ -102,13 +102,14 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
         need = float(m.group(2).replace(",", ""))
         gap = abs(proposed - need)
         side = "over" if m.group(1) in "≤<" else "short"
-        return f"{short(row['Requirement'])} {_n(proposed)} {units}, needs {limit} {units} ({_n(gap)} {units} {side})"
+        got, _ = figures.apart(proposed, need)                   # read apart from the limit beside it
+        return f"{short(row['Requirement'])} {got} {units}, needs {limit} {units} ({figures.nonzero(gap)} {units} {side})"
     plain = _first_failing(rule, measured) if rule and measured and rule.get("check") else None
     return plain or f"{short(row['Requirement'])}: {proposed} (needs {limit})"
 
 
 def _n(x) -> str:
-    return f"{x:,.2f}".rstrip("0").rstrip(".") if isinstance(x, float) else f"{x:,}"
+    return figures.number(x)
 
 
 def _why(row: dict, rules: dict, measured: dict, allowed: dict | None = None, facts: dict | None = None) -> dict:
@@ -675,7 +676,8 @@ def _failing_distances(rule: dict, measured: dict, values: dict) -> list[dict]:
         if holds is False and name not in [d["measure"] for d in found]:
             sign = {ast.GtE: "≥", ast.Gt: ">", ast.LtE: "≤", ast.Lt: "<"}.get(type(node.ops[0]), "")
             found.append({"rule": rule["id"], "measure": name, "points": m["points"],
-                          "label": f"{plain_name(name)} {_n(m['value'])} ft, needs {sign} {_n(need)}"})
+                          "label": "{} {} ft, needs {} {}".format(plain_name(name), figures.apart(m["value"], need)[0], sign,
+                                                                  figures.apart(m["value"], need)[1])})
     return found
 
 
