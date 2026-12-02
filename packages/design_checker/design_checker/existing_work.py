@@ -412,22 +412,27 @@ def rooms_lift(said: dict, interior) -> dict | None:
 # classification; its means of egress is Chapter 10's (1005.1: "Means of egress in portions of buildings undergoing a
 # change of occupancy classification shall comply with Section 1011"). A row lifts only where every room its part is
 # made of is such a room: a space or corridor (with the rooms joined to it with no wall between: passages), a door (the
-# rooms either side), a story (every room on its level, none enclosed with no room drawn). Any other part (a stair, an
-# escape opening, an open side) keeps its guard here: which rooms it serves isn't read for this yet.
+# rooms either side), a story (every room on its level, none enclosed with no room drawn); part d4: a flight (the rooms
+# it stands in), a window, escape opening or sleeping room (its room), a guard along a stair (that stair's). Any other
+# part (a guard at a landing or loft, an opening or flight not found once) keeps its guard here.
 ROOM_PREVIOUS = "previous_occupancy_group"
 OUTSIDE = "outside"                              # a door's side that is no room (the format's doors[].sides)
-PART_ROOMS = ("space", "corridor", "means_of_egress_door", "story")
+PART_ROOMS = ("space", "corridor", "means_of_egress_door", "story",
+              # part d4: a flight (the rooms it stands in), a window or escape opening (its room), a sleeping room (the
+              # room), a guard or open side along a stair (that stair's rooms)
+              "stair", "window", "emergency_escape_opening", "sleeping_room", "guard", "open_side")
 CH10_PART = (". Stated a change of occupancy of part of the building: {rooms} marked with the group {they} had (Gordium: "
              "Previous occupancy group), {way} (Table 1011.5: {before} to {after}): Chapter 10 holds their means of "
-             "egress to the Building Code ({sections}), so on their spaces and corridors, the doors between them and "
-             "the stories wholly of them, the passes of its Chapter 10 rows the Existing Building Code is never stricter "
+             "egress to the Building Code ({sections}), so on their spaces and corridors, the doors between them, the "
+             "flights, openings and stair guards standing wholly in them and the stories wholly of them, the passes of its Chapter 10 rows the Existing Building Code is never stricter "
              "on stand{fails}; every other row still needs review")
 CH10_PART_DISAGREE = (". Stated a change of occupancy of the whole building (its groups before and after share none), "
                       "but rooms marked with the group they had (Gordium: Previous occupancy group) say otherwise: correct "
                       "the groups or the marks. Until then only {rooms} marked with a group {they} had that the building "
                       "no longer has lift, {way} (Table 1011.5: {before} to {after}): Chapter 10 holds their means of "
-                      "egress to the Building Code ({sections}), so on their spaces and corridors, the doors between them "
-                      "and the stories wholly of them, the passes of its Chapter 10 rows the Existing Building Code is "
+                      "egress to the Building Code ({sections}), so on their spaces and corridors, the doors between them, "
+                      "the flights, openings and stair guards standing wholly in them and the stories wholly of them, the "
+                      "passes of its Chapter 10 rows the Existing Building Code is "
                       "never stricter on stand{fails}; every other row still needs review")
 CH10_ROOMS_ASK = (". To let the part that changes stand on its own, mark each room whose use changes with the group it had "
                   "before (Gordium: Previous occupancy group){unread}")
@@ -483,16 +488,28 @@ def _joined(rid: str, interior) -> set:
     return seen
 
 
-def part_rooms(kind, pid, interior) -> set | None:
+def part_rooms(kind, pid, interior, flights=None) -> set | None:
     """The rooms a part is made of (PART_ROOMS), or None where they aren't read: a space's or corridor's room with the
     rooms joined to it; a door's rooms either side (a door to outside, its one room); a story's every room on its level,
     None where it has none or the building has an enclosed space with no room drawn (whose story isn't given)."""
     if kind not in PART_ROOMS or not isinstance(pid, str) or not isinstance(interior, dict):
         return None
     rooms = {r["id"]: r for r in interior.get("rooms") or [] if isinstance(r, dict) and isinstance(r.get("id"), str)}
-    if kind in ("space", "corridor"):
+    if kind in ("space", "corridor", "sleeping_room"):
         rid = pid.split(" (")[0]                 # a room read two ways carries its reading in brackets
         return _joined(rid, interior) if rid in rooms else None
+    if kind == "stair":
+        return _flight_rooms(interior, pid, flights)
+    if kind in ("window", "emergency_escape_opening"):
+        # the room it opens from (openings[].room), the opening found once by its id
+        found = [o for o in interior.get("openings") or [] if isinstance(o, dict) and o.get("id") == pid]
+        room = found[0].get("room") if len(found) == 1 else None
+        return _joined(room, interior) if isinstance(room, str) and room in rooms else None
+    if kind in ("guard", "open_side"):
+        # a guard along a stair stands in that stair's rooms; any other guard (a landing's, a loft's) isn't read here
+        found = [g for g in interior.get("guards") or [] if isinstance(g, dict) and g.get("id") == pid]
+        stair = found[0].get("stair") if len(found) == 1 else None
+        return _flight_rooms(interior, stair, flights) if isinstance(stair, str) else None
     if kind == "means_of_egress_door":
         # its two sides as the format gives them, each a room or outside; a side that is neither (an enclosed space
         # with no room drawn, an id that is no room's) or a list of another length: not known (review round 1 of part
@@ -510,13 +527,22 @@ def part_rooms(kind, pid, interior) -> set | None:
     return got or None
 
 
-def part_lift(lift: dict | None, kind, pid, interior) -> dict | None:
+def _flight_rooms(interior, flight, flights=None) -> set | None:
+    """The rooms a flight stands in (model_measurement's stair_rooms: under each nosing, at its foot and its head), or
+    None where it isn't found once or any point of it stands over no room; `flights`, stair_rooms worked out once for
+    the check (apply), else worked out here."""
+    from model_measurement.interior.work_area import stair_rooms
+    got = (stair_rooms(interior) if flights is None else flights).get(flight)
+    return set(got) if got else None
+
+
+def part_lift(lift: dict | None, kind, pid, interior, flights=None) -> dict | None:
     """The lift a part's row takes: the whole building's where every part changed; for a change of part of a building
     (lift["rooms"]), the part's own way and groups where every room it is made of changed, else None."""
     from . import change_of_occupancy as change
     if not lift or "rooms" not in lift:
         return lift
-    made_of = part_rooms(kind, pid, interior)
+    made_of = part_rooms(kind, pid, interior, flights)
     if not made_of or not made_of <= set(lift["rooms"]):
         return None
     ways = {lift["rooms"][r][1] for r in made_of}
@@ -718,6 +744,14 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
     lift = chapter_10_lift(existing, method, building, values, interior)
     ch10 = chapter_10() if lift else {}
     partial = bool(lift) and "rooms" in lift
+    found_flights = []
+
+    def flights() -> dict:
+        """The flights' rooms, worked out once for this check, and only for a change of part of a building."""
+        if not found_flights:
+            from model_measurement.interior.work_area import stair_rooms
+            found_flights.append(stair_rooms(interior) if partial else {})
+        return found_flights[0]
 
     def kept(rule_id: str | None, outcome: str | None, part=(None, None)) -> str | None:
         """The words a row Chapter 10 lets stand adds (part d2), or None: a pass of a Chapter 10 rule the Existing
@@ -725,7 +759,7 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
         part of a building, only on a part every room of which changed (part_lift, part d3)."""
         if rule_id not in ch10 or (names.get(rule_id) or {}).get("kind") != "rule":
             return None
-        mine = part_lift(lift, *part, interior)
+        mine = part_lift(lift, *part, interior, flights())
         if not mine:
             return None
         if outcome == "pass" and rule_id not in stricter:
@@ -739,7 +773,7 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
         """A fail Chapter 10 doesn't let stand: an exception may accept it, or the change isn't wholly to a higher
         hazard, so an existing element meets 905 (804) instead; else (a part Chapter 10 isn't shown to reach) the guard's
         own words."""
-        mine = part_lift(lift, *part, interior)
+        mine = part_lift(lift, *part, interior, flights())
         if rule_id in ch10 and mine:
             if mine["way"] == "higher":
                 return CH10_FAIL_EXCEPTION.format(before=mine["before"], after=mine["after"], why=ch10[rule_id]["why"])

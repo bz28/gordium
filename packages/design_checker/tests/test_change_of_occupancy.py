@@ -414,3 +414,81 @@ def test_a_contradicted_whole_change_says_so_even_where_rooms_lift():
     assert set(lift["rooms"]) == {"a"}
     gov = existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {}, building, own, None, {"rooms": rooms})[0]
     assert "Flat can't be read" in gov["reason"]
+
+
+# ---- part d4: flights, openings, sleeping rooms and stair guards in a change of part of a building -------------------
+TWELVE = REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json"
+
+
+def _twelve():
+    import json
+    return json.loads(TWELVE.read_text(encoding="utf-8"))["interior"]
+
+
+def test_the_twelve_unit_apartments_flights_stand_in_their_stair_rooms():
+    """Worked by hand from the Revit model (test_data/.../twelve_unit_apartment): two stairs, each four flights over
+    three levels, each flight with a mid-flight landing. Each lower flight stands in its stair's room on the lower
+    level (its landing over that room), each upper flight in the stair's rooms on both levels it joins."""
+    from model_measurement.interior.work_area import stair_rooms
+    interior = _twelve()
+    names = {r["id"]: r["name"] for r in interior["rooms"]}
+    got = {k[-8:]: sorted(names[r] for r in v) for k, v in stair_rooms(interior).items()}
+    assert got == {"0005b94e": ["STAIR 1 (S1-1)"], "0005b950": ["STAIR 1 (S1-1)", "STAIR 1 (S1-2)"],
+                   "0005b9c0": ["STAIR 2 (S2-1)"], "0005b9c2": ["STAIR 2 (S2-1)", "STAIR 2 (S2-2)"],
+                   "0005ba20": ["STAIR 1 (S1-2)"], "0005ba22": ["STAIR 1 (S1-2)", "STAIR 1 (S1-3)"],
+                   "0005ba81": ["STAIR 2 (S2-2)"], "0005ba83": ["STAIR 2 (S2-2)", "STAIR 2 (S2-3)"]}
+
+
+@pytest.mark.parametrize("levels, lifted", [
+    ("all", 8),                         # every room changed: every flight
+    ("first", 2),                       # the first level's rooms only: the two flights standing wholly on it
+    ("none", 0)])
+def test_a_flight_lifts_only_where_every_room_it_stands_in_changed(levels, lifted):
+    interior = _twelve()
+    first = interior["levels"][0]["id"]
+    for r in interior["rooms"]:
+        if levels == "all" or levels == "first" and r["level"] == first:
+            r["previous_occupancy_group"] = "B"
+    lift = existing_work.rooms_lift({"before": ["B", "R-2"], "after": ["R-2"]}, interior)
+    from model_measurement.interior.work_area import stair_rooms
+    flights = stair_rooms(interior)
+    got = [s["id"] for s in interior["stairs"] if existing_work.part_lift(lift, "stair", s["id"], interior, flights)]
+    assert len(got) == lifted, got
+
+
+def test_openings_sleeping_rooms_and_stair_guards_map_to_their_rooms():
+    interior = {**INTERIOR,
+                "openings": [{"id": "w1", "room": "a"}, {"id": "w2", "room": "c"}, {"id": "w3", "room": "zz"},
+                             {"id": "w4", "room": "a"}, {"id": "w4", "room": "b"}, {"id": "w5"}],
+                "guards": [{"id": "g1", "stair": "s9"}, {"id": "g2", "walking_surface": [[0, 0, 9]]}]}
+    assert existing_work.part_rooms("window", "w1", interior) == {"a"}
+    assert existing_work.part_rooms("emergency_escape_opening", "w2", interior) == {"b", "c"}   # c joined to b
+    for w in ("w3", "w4", "w5", "nope"):          # no room, an id given twice, no room given, not found
+        assert existing_work.part_rooms("window", w, interior) is None, w
+    assert existing_work.part_rooms("sleeping_room", "a", interior) == {"a"}
+    assert existing_work.part_rooms("open_side", "g1", interior, {"s9": frozenset({"a", "b"})}) == {"a", "b"}
+    assert existing_work.part_rooms("guard", "g1", interior, {}) is None            # its stair not found
+    assert existing_work.part_rooms("guard", "g2", interior, {}) is None            # a guard at a landing: not read
+
+
+def test_a_changed_parts_stair_and_window_rows_lift_as_chapter_10_says(monkeypatch):
+    """A flight and a window wholly in rooms changed from B to R-2 (higher): the flight's never-stricter pass stands and
+    its fail needs review (1011.5.1 exceptions 2 and 3: an existing stairway may stay with approval, a pitch that can't
+    be reduced); the window's 1015.8 pass and fail both stand (no exception reaches window openings); a flight standing
+    in an unchanged room keeps the guard."""
+    riser, window = "general.bc_1011_5_2_riser_height", "general.bc_1015_8_window_openings"
+    law = {"scope": "building_code", "rules": [{"id": riser, "kind": "rule", "title": "Risers"},
+                                               {"id": window, "kind": "rule", "title": "Windows"}]}
+    interior = {**INTERIOR, "openings": [{"id": "w1", "room": "a"}]}
+    items = []
+    for rule, kind, pid in ((riser, "stair", "s1"), (riser, "stair", "s2"), (window, "window", "w1")):
+        for st in (present.COMPLIES, present.FAILS):
+            items.append({**_item(rule, st), "id": f"{pid}@{st}", "part": {"part": kind, "id": pid}})
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    from model_measurement.interior import work_area
+    monkeypatch.setattr(work_area, "stair_rooms", lambda _: {"s1": frozenset({"a", "b"}), "s2": frozenset({"a", "c"})})
+    out = existing_work.apply(law, items, [], {}, dict(WORK), own, None, interior)
+    s = {i["id"]: i["status"] for i in out if i.get("rule")}
+    assert s == {"s1@complies": present.COMPLIES, "s1@does_not_comply": present.REVIEW,
+                 "s2@complies": present.REVIEW, "s2@does_not_comply": present.REVIEW,
+                 "w1@complies": present.COMPLIES, "w1@does_not_comply": present.FAILS}

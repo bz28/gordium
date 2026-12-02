@@ -255,6 +255,40 @@ def _stairs_whose_rooms(description, marked) -> dict[str, bool]:
     return out
 
 
+def stair_rooms(description) -> dict[str, frozenset]:
+    """{flight id: the ids of the rooms it stands in}: the room under each nosing, at its foot (one tread back from the
+    first nosing) and at its head (one tread on from the top nosing), as _flight_points and _covering find them (the
+    room under each point with the highest floor at or below it, a landing's included). A
+    flight with a point over no room, a room with no id, anything that can't be read, or an id given twice is left out
+    (not known). Its overhead isn't read: which rooms a flight stands in, not those over it (the Existing Building
+    Code's change of part of a building: design_checker/existing_work.py, part d4)."""
+    reader, rooms = _reader(description), _rooms(description)
+    stairs = description.get("stairs") if isinstance(description, dict) else None
+    if reader is None or rooms is None or not isinstance(stairs, list):
+        return {}
+    ids = [s.get("id") for s in stairs if isinstance(s, dict)]
+    out = {}
+    for st in stairs:
+        if not isinstance(st, dict) or not isinstance(st.get("id"), str) or ids.count(st["id"]) > 1:
+            continue
+        pts = _flight_points(st, reader)
+        if not pts:
+            continue
+        seen = set()
+        for x, y, z, _ in pts:
+            # the room each point stands over, its floor the highest at or below the point, whatever floor the flight
+            # starts from: a head on a mid-flight landing stands in the stair's room below it (the twelve-unit
+            # apartment's flights); reading more rooms only asks more of them to have changed
+            got = _covering(rooms, reader, x, y, z, float("-inf"))
+            if not got or not all(isinstance(r.get("id"), str) for r in got):
+                break
+            seen |= {r["id"] for r in got}
+        else:
+            if seen:
+                out[st["id"]] = frozenset(seen)
+    return out
+
+
 STORY_REACH = 72.0      # in: rooms whose floors are this close to the room's are read as on its story too (a split
 #                         basement drawn on its own level id; 6 ft, R202 STORY ABOVE GRADE PLANE's own measure)
 
