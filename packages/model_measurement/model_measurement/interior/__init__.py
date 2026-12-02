@@ -271,8 +271,14 @@ def _unread_stories(description: dict, what: str = "a sleeping room") -> list[di
     holds no room (`all_levels[].not_a_story` or `no_rooms`)."""
     from rule_format.parts import UNREAD
     from model_measurement.routes import stated_roomless      # a level the architect states holds no room: none
+    from model_measurement.routes.outdoor import outdoor_ids  # an outdoor room is no indoor room (review round 4)
+    try:
+        outside = outdoor_ids(description)
+    except Exception:                                         # never a crash: none taken as outdoors
+        outside = set()
     taken = stated_roomless(description) | {_level_id(p.get("level")) for key in ("rooms", "unknown_spaces")
-             for p in (description.get(key) if isinstance(description.get(key), list) else []) if isinstance(p, dict)}
+             for p in (description.get(key) if isinstance(description.get(key), list) else []) if isinstance(p, dict)
+             and not (key == "rooms" and p.get("id") in outside)}
     out = []
     for lv in description.get("levels") if isinstance(description.get("levels"), list) else []:
         lid = _level_id(lv.get("id")) if isinstance(lv, dict) else None      # text, or a whole number (review 3)

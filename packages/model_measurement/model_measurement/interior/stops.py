@@ -24,7 +24,7 @@ STOPS = {
                      "(draw a room in it and say whether it is a sleeping room)",
     # a story listed with nothing on it read (no room drawn, indoors or out, and no enclosed space with no room): a
     # sleeping room may be there, never "none" on the bedrooms drawn elsewhere (the no-rooms fix, 2026-12-01)
-    "unread_story": "no room is drawn on {name}, so whether {what} is on it isn't known (draw its rooms, or mark its level Gordium: No rooms on this level)",
+    "unread_story": "no indoor room is drawn on {name}, so whether {what} is on it isn't known (draw its rooms, or mark its level Gordium: No rooms on this level)",
     "unread_model": "no room is read from this model ({reason}), so whether it has {what} isn't known",
     # what the description says the house has none of (has_none.py): a claim not taken leaves its kind not read
     "has_none_not_a_list": "what the model says the house has none of can't be read (it isn't a list, each entry a "

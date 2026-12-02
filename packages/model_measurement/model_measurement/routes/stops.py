@@ -171,9 +171,9 @@ STOPS = {
     "maybe_kind": "the enclosed space {name} has no room drawn in it: it may be a {kind}",
     # rooms the model has, or may have, that aren't read (routes.unread_parts): every rule over the building's spaces
     # or corridors needs review with these words, never "not applicable" for want of a space (no_rooms_needs_review)
-    "story_no_rooms": "no room is drawn on {name}",
+    "story_no_rooms": "no indoor room is drawn on {name}",
     "unread_model": "no room is read from this model ({reason}), so its spaces and corridors aren't known",
-    "unread_story": "no room is drawn on {name}, so its spaces and corridors aren't known (draw its rooms, or mark its level Gordium: No rooms on this level)",
+    "unread_story": "no indoor room is drawn on {name}, so its spaces and corridors aren't known (draw its rooms, or mark its level Gordium: No rooms on this level)",
     "unread_room": "the room {name} isn't on any story read ({reason}), so it isn't checked",
     # the rooms a space's routes pass through (intervening.py: 1016.2)
     "passed_unread": "the room {name} isn't read, so the rooms its egress passes through aren't known",
@@ -208,7 +208,7 @@ STOPS = {
                          "joins: whether the room is the exit (a stair enclosure) or a space it serves isn't known",
     # areas (areas.py)
     "area_room_not_read": "the room {name} isn't read, so what it adds to the story's areas isn't known",
-    "area_no_rooms": "no room is drawn on {name}, so the areas its rooms count in aren't known",
+    "area_no_rooms": "no indoor room is drawn on {name}, so the areas its rooms count in aren't known",
     "area_no_use": "the room {name} has no use given: which of the story's areas it counts in isn't known",
     "area_unknown_space": "the story has an enclosed space with no room drawn in it ({name}): which area it counts in "
                           "isn't known",

@@ -116,8 +116,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     whole = description                 # the stairs and levels are read from it whole (a deck's stair is a stair)
     description, beyond = outdoor.indoors(whole)        # a porch, balcony, deck or terrace room: the outside
     floor = read(description)
-    spared = drawn_levels(whole) | stated_roomless(whole)     # a deck's level, or one stated with no room: drawn
-    for lv, story in floor.stories.items():                   # as it is, never "no room drawn" (review round 2)
+    spared = stated_roomless(whole)       # a level stated to hold no room: as stated (a deck alone spares none: a
+    for lv, story in floor.stories.items():  # balcony's level may be an upper floor drawn only outside, review round 4)
         if lv in spared:
             story.stops = [w for w in story.stops if w != Stop("story_no_rooms", name=story.name).reason]
             story.roomless_stated = True
@@ -677,30 +677,30 @@ def stated_roomless(description) -> set:
     roof). A level so marked with nothing drawn on it holds no room nobody drew (the architect's statement), so it adds
     no unread part and its story isn't "no room drawn"."""
     given = description.get("all_levels") if isinstance(description, dict) else None
-    return {lv["id"] for lv in given if isinstance(lv, dict) and isinstance(lv.get("id"), str)
+    return {_level_key(lv.get("id")) for lv in given if isinstance(lv, dict) and _level_key(lv.get("id")) is not None
             and (lv.get("not_a_story") is True or lv.get("no_rooms") is True)} if isinstance(given, list) else set()
 
 
-def drawn_levels(description) -> set:
-    """The levels a room of the whole description is on, an outdoor one too (a deck is drawn)."""
-    return {r.get("level") for r in _listed(description, "rooms")
-            if isinstance(r, dict) and isinstance(r.get("level"), str)}
+def _level_key(value):
+    """A level's id as the description may give it: text with something in it, or a whole number (never a yes/no)."""
+    return value if isinstance(value, str) and value.strip() or type(value) is int else None
 
 
 def unread_parts(description, floor, parts, whole=None) -> None:
     """The rooms the model has, or may have, that the routes didn't read, as `unread` space and corridor parts
     (rule_format.parts: every rule over spaces or corridors needs review in their words, whatever its applies_when, and
     neither kind is ever "none" for want of them; the no-rooms fix, 2026-12-01). `whole`: the description with its
-    outdoor rooms (a porch, deck, balcony or terrace: outdoor.indoors), so a level holding only a deck is a level drawn,
-    never one "with no room drawn".
+    outdoor rooms (a porch, deck, balcony or terrace: outdoor.indoors), for its levels' ticks; a level holding only an
+    outdoor room is a level with no indoor room drawn (an upper balcony's level may be a floor drawn only outside: review
+    round 4), so it keeps its placeholder until the architect ticks it.
 
     - no room read at all: `rooms` left out, not a list of entries, an entry with no id, an empty list (nothing drawn
       yet), or no room placed on any story because the reading stopped first (no levels, an id given twice, units
       Gordium doesn't read): one of each for the model, in the host's words for why (`rooms_not_read`) where it left
       `rooms` out, else the floor reading's;
     - else, a room on no story read (its level not one of `levels`): one per room, a space unless it is marked a
-      corridor, a corridor too unless its `use` is another word; and a story with no room drawn on it, indoors or out,
-      and no enclosed space with no room (those are `maybe` parts already), not stated to hold none (`stated_roomless`):
+      corridor, a corridor too unless its `use` is another word; and a story with no indoor room drawn on it (a deck
+      alone is none) and no enclosed space with no room (those are `maybe` parts already), not stated to hold none (`stated_roomless`):
       one of each for the story.
 
     Only an unread part is added: a story's rooms read are its spaces and corridors, as before."""
@@ -734,11 +734,10 @@ def unread_parts(description, floor, parts, whole=None) -> None:
         why = Stop("unread_room", name=name_of(r), reason=said).reason
         _unread(rid, name_of(r), None, why, kinds, parts)
     whole = whole if isinstance(whole, dict) else description
-    drawn = drawn_levels(whole)
     unknown = {u.get("level") for u in _listed(description, "unknown_spaces")     # (a level that isn't text: none
                if isinstance(u, dict) and isinstance(u.get("level"), str)}         # of the stories', never a crash)
     for level, story in floor.stories.items():
-        if not story.rooms and level not in unknown | drawn | stated_roomless(whole):
+        if not story.rooms and level not in unknown | stated_roomless(whole):
             _unread(f"{level} (no rooms)", story.name, level, Stop("unread_story", name=story.name).reason,
                     ("space", "corridor"), parts)
 

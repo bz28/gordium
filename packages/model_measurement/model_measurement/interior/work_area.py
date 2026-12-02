@@ -137,11 +137,10 @@ def addition_rooms(description) -> list | None:
 def _unread_stories(description, kind) -> list:
     """A room of the work area (or of the addition) that may be on each story listed with nothing read on it
     (interior._unread_stories): its rules need review there, never "no work area rooms" (review round 2 of the
-    no-rooms fix: R313.1.2 read not applicable with the basement's rooms not drawn)."""
+    no-rooms fix: R313.1.2 read not applicable with the basement's rooms not drawn). On a house stated new too: the
+    house guard decides whether "new" is read (a room marked in the work area or the addition, or the check's values
+    saying otherwise, unsettle it), and a shortcut here let BO106.1 pass on the rooms drawn (review round 4)."""
     from model_measurement.interior import _unread_stories as unread
-    block = description.get("building") if isinstance(description, dict) else None
-    if isinstance(block, dict) and block.get("existing_building_work") is False:
-        return []                          # a house stated new: no work area, no addition (review round 3)
     what = "a room of the addition" if kind == ADDITION_KIND else "a room in the work area"
     return [{**p, "id": part_id(p, kind)} for p in unread(description, what)]
 

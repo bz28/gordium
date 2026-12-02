@@ -78,7 +78,7 @@ def test_no_room_on_level_2_keeps_every_space_and_corridor_rule_open_naming_the_
     desc["doors"] = [d for d in desc["doors"] if d.get("level") != level2["id"]]
     got = _check(laws, desc)
     rows = _rows(got, _over_rooms(laws))
-    said = "no room is drawn on Level 2, so its spaces and corridors aren't known"
+    said = "no indoor room is drawn on Level 2, so its spaces and corridors aren't known"
     open_ = {r["rule"] for r in rows if r["outcome"] == "needs_review" and said in (r.get("reason") or "")}
     assert open_ == {r["rule"] for r in rows}             # every one of them, Level 1's rooms read as before
     for r in rows:
@@ -170,6 +170,27 @@ def test_a_level_ticked_no_rooms_is_set_aside_by_every_reading(laws):
     desc["all_levels"] = [dict(lv, **({"no_rooms": True} if lv["id"] == level2["id"] else {}))
                           for lv in desc.get("all_levels") or desc["levels"]]
     got = _check(laws, desc)
-    assert not [r for r in got["rows"] if "no room is drawn on Level 2" in (r.get("reason") or "")]
+    assert not [r for r in got["rows"] if "room is drawn on Level 2" in (r.get("reason") or "")]
     story = next(s for s in got["interior"]["parts"]["story"] if s["id"] == level2["id"])
     assert story["not_measured"]["story_occupant_load"] == occupant_load.STORY_EMPTY
+
+
+def test_an_upper_level_drawn_only_outside_passes_nothing_on_the_rooms_below(laws):
+    """Review round 4 (F2): Level 2's rooms not drawn but a balcony on it: the balcony was taken as the level drawn,
+    so 1006.2.1.1, 1007.1.1, 1007.1.2 and 1020.5 passed on Level 1's rooms and 29 rules read not applicable. Now every
+    rule over spaces and corridors needs review for Level 2, naming it."""
+    desc = build.interior_of()
+    level2 = next(lv for lv in desc["levels"] if lv["name"] == "Level 2")
+    kept = next(r for r in desc["rooms"] if r.get("level") == level2["id"])
+    desc["rooms"] = [r for r in desc["rooms"] if r.get("level") != level2["id"]]
+    desc["doors"] = [d for d in desc["doors"] if d.get("level") != level2["id"]]
+    balcony = dict(kept, id="balcony-2", name="Balcony", function="balcony")
+    balcony.pop("use", None)
+    desc["rooms"].append(balcony)
+    got = _check(laws, desc)
+    rows = _rows(got, _over_rooms(laws))
+    said = "no indoor room is drawn on Level 2"
+    assert {r["rule"] for r in rows if r["outcome"] == "needs_review" and said in (r.get("reason") or "")} == \
+        {r["rule"] for r in rows}
+    for rid in {r["rule"] for r in rows}:
+        assert got["results"][next(k for k in got["results"] if k.startswith(rid))] in ("needs_review", "fail"), rid
