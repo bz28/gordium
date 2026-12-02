@@ -22,8 +22,8 @@ import make_ny_build_data as build  # noqa: E402
 
 ALLOWED = Context.for_jurisdiction(REPO / "regulations/jurisdictions/new_york/ithaca_city").allowed()
 VALUES = {"use": "multiple_family", "dwelling_units": 4}
-# toward a pass: a fail, then a review, then a pass or not applicable (a row that drops out is never kinder than one
-# in review only where it is there: rows are compared where both answers have them, and none may go missing)
+# toward a pass: a fail, then a review, then a pass or not applicable (the rows with and without readings are the
+# same, so every one is compared; against the reading stated, rows are compared where both answers have them)
 RANK = {"fail": 0, "needs_review": 1, "pass": 2, "not_applicable": 2}
 # each case: the occupancy groups stated, then each apartment's function (its Gordium: Use taken off)
 CASES = {

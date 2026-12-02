@@ -23,7 +23,7 @@ MARKS = REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs"
 TABLE = REPO / ("regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/records/"
                 "occupant_load_factors.yaml")
 ROOM_USE_KEYS = {"corridor_use_read", "use_function_differ", "units_use_read", "door_side_use_read",
-                 "door_sides_no_use", "area_use_read_mechanical"}
+                 "door_sides_no_use", "area_use_read_mechanical", "pass_through_function_differ"}
 OUTDOOR = {"porch", "balcony", "deck", "terrace"}
 FUNCTIONS = sorted(yaml.safe_load(TABLE.read_text(encoding="utf-8"))["functions"]) + sorted(OUTDOOR) + ["vestibule"]
 END_ONLY_READ = ("commercial_kitchen", "accessory_storage_mechanical", "storage_stock_shipping")
@@ -304,18 +304,30 @@ def test_a_door_between_two_rooms_with_no_use_marked_names_both():
 def test_a_mechanical_room_marked_workroom_or_other_agrees_with_its_row():
     """Round 2 of the cold review, finding 1: no word of Gordium: Use names a mechanical room, and Other beside
     Accessory storage or mechanical equipment room was said to disagree forever ("whose use is Accessory storage").
-    Workroom (the word the confirm and the storage area's reason advise) and Other agree; Other with Pass through Yes
-    doesn't (a route could cross what may be a storeroom), said as the row's two uses, never "is Accessory storage".
-    On Europa's round 3 as Revit sent it, Furnace (30) so marked gives no problem, and its story's storage area doesn't
-    wait on it."""
+    Workroom (the word the confirm and the storage area's reason advise) and Other agree, and either, stated, counts
+    the room out of the story's storage area (0 sf, measured, never held: round 3, finding 1); unmarked, the area waits
+    on it. Other with Pass through Yes is said as the crossing it is (round 3, finding 2), never "the two disagree".
+    On Europa's round 3 as Revit sent it, Furnace (30) so marked gives no problem."""
     import json
     assert room_use.differ({"name": "f", "use": room_use.MECHANICAL_USE, "function": room_use.MECHANICAL}) is None
     assert room_use.differ({"name": "f", "use": "other", "function": room_use.MECHANICAL}) is None
     said = room_use.differ({"name": "f", "use": "other", "function": room_use.MECHANICAL, "pass_through": True})
-    assert said == STOPS["use_function_differ"].format(name="f", use="Other", function=room_use.FUNCTION_WORDS[
-        room_use.MECHANICAL], read=room_use.MECHANICAL_READ)
-    assert "Workroom (a mechanical room)" in said
+    assert said == STOPS["pass_through_function_differ"].format(name="f", function=room_use.FUNCTION_WORDS[
+        room_use.MECHANICAL])
+    assert "Pass through Yes" in said and "disagree" not in said
+    said = room_use.differ({"name": "f", "use": "corridor", "function": room_use.MECHANICAL})
+    assert "Workroom (a mechanical room)" in said                    # a corridor beside it: the row's two uses said
     assert "Workroom" in STOPS["area_use_read_mechanical"]
+    for word in (room_use.MECHANICAL_USE, "other", None):
+        desc = _storage_story()
+        desc["rooms"][0].update(use=word, function=room_use.MECHANICAL)
+        story = measure(desc)["parts"]["story"][0]
+        held = (story["more"].get("story_accessory_area") or {}).get(UNMARKED)
+        if word is None:
+            assert held == ["s"] and "story_accessory_area" not in (story.get("readings") or {})
+        else:
+            assert held is None, word
+            assert [r["value"] for r in story["readings"]["story_accessory_area"]] == [0.0, 0.0], word
     request = json.loads((REPO / "test_data/permit_models/365_connecticut/revit_request_round_3.json")
                          .read_text(encoding="utf-8"))
     from model_measurement.routes import outdoor
@@ -326,7 +338,3 @@ def test_a_mechanical_room_marked_workroom_or_other_agrees_with_its_row():
         furnace["use"] = word
         got = measure(outdoor.indoors(desc)[0])
         assert not [p for p in got["problems"] if "Furnace (30)" in p], (word, got["problems"])
-        assert not any(furnace["id"] in ((sp["more"].get("story_accessory_area") or {}).get(UNMARKED) or [])
-                       for sp in got["parts"]["story"]), word
-    # (unmarked, its story's storage area stops first on the rooms that state neither mark, the unexcavated spaces:
-    # the hold on a mechanical room's reading is pinned on its own, test_a_room_that_may_be_a_mechanical_room...)

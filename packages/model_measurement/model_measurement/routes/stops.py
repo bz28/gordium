@@ -231,6 +231,10 @@ STOPS = {
                                 "mechanical equipment room, doesn't say whether it is a storeroom or a mechanical "
                                 "room: whether it counts in the story's storage area isn't known (mark a storeroom's "
                                 "Gordium: Use Accessory storage, a mechanical room's Workroom). {reading}",
+    "pass_through_function_differ": "the room {name} is marked Gordium: Pass through Yes, but its Gordium: Function, "
+                                    "{function}, names a storeroom or a mechanical room, and no exit route passes "
+                                    "through a storage room (BCNYS 1016.2 item 6): a person checks whether a route may "
+                                    "cross it (or correct the marks)",
     "use_function_differ": "the room {name} is marked Gordium: Use {use} beside Gordium: Function {function}, a room "
                            "whose use is {read}: the two disagree, so Gordium reads the room by its Use as marked and a "
                            "person checks which is right (or correct one of the two marks)",

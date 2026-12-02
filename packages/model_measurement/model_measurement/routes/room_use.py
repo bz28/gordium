@@ -86,7 +86,9 @@ FUNCTION_WORDS = {
 # receives care, and the day care area). Never an end-only use (Kitchen, Accessory storage, Closet, Toilet, Workroom)
 # beside an occupied function, nor a closet or a workroom beside a storeroom's function: Table 1004.5's gross factors
 # take in the closets, toilets, storerooms and kitchens of the area they are stated for (the cold review, 2026-12-02:
-# a closet marked Accessory storage or mechanical equipment room was said to disagree)
+# a closet marked Accessory storage or mechanical equipment room was said to disagree). Other beside Accessory storage
+# or mechanical equipment room agrees too (a mechanical room: no Gordium: Use word names one, MECHANICAL_USE), unless
+# Pass through Yes is stated: then its own words say so (a route could cross what may be a storeroom)
 CROSSED = ("other", "corridor", "lobby", "day_care")
 # what every reason waiting on a reading asks, in the marks' words (panel_data reads MARK_USE in a reason as the room
 # mark's card: Gordium: Use on the rooms it names)
@@ -134,15 +136,17 @@ def differ(item, name=None) -> str | None:
     own = READ_AS[fn]
     apart = (use in CROSSED if own in ("kitchen", "accessory_storage")
              else use != own if own == "day_care" else use == "day_care")
-    if fn == MECHANICAL and use == OTHER and item.get("pass_through") is not True:
-        # a mechanical room (a furnace room) is no storage and no way through: no Gordium: Use word names it, so Other
-        # (or Workroom, MECHANICAL_USE) agrees, a room no route crosses unless Pass through Yes is stated (the cold
-        # review's round 2, finding 1: Europa's Furnace (30) marked Other was said to disagree forever)
-        apart = False
-    if not apart:
-        return None
     from model_measurement.interior.read import name_of
     from model_measurement.routes.stops import Stop
+    if fn == MECHANICAL and use == OTHER:
+        # a mechanical room (a furnace room) is no storage and no way through: no Gordium: Use word names it, so Other
+        # (or Workroom, MECHANICAL_USE) agrees, a room no route crosses unless Pass through Yes is stated (the cold
+        # review's round 2, finding 1: Europa's Furnace (30) marked Other was said to disagree forever); with it, the
+        # reason is the crossing, said as such (round 3, finding 2)
+        return (Stop("pass_through_function_differ", name=name or name_of(item), function=FUNCTION_WORDS[fn]).reason
+                if item.get("pass_through") is True else None)
+    if not apart:
+        return None
     return Stop("use_function_differ", name=name or name_of(item), use=USE_WORDS[use],
                 function=FUNCTION_WORDS[fn], read=MECHANICAL_READ if fn == MECHANICAL else USE_WORDS[own]).reason
 
