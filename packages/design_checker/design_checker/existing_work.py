@@ -502,8 +502,10 @@ def bo107_2_2(measures) -> tuple[str, list[str]]:
     between (tallest - riser variation) x shallowest and tallest x (shallowest + tread variation). Headroom: 6 ft 6 in,
     or 6 ft 4 in for a stair used only now and then to a basement or attic, which the model doesn't say (between the
     two: unknown). Width: BO107.2.2 doesn't say where it is measured, so broken only where even the flight's full width
-    between finished surfaces is under 30 in, and met only where its clear widths above and at the handrails are both
-    30 in or more."""
+    between finished surfaces is under 30 in (`stair_width`, or where that isn't given its clear width above the
+    handrails, `stair_clear_width`: the least width between its sides, a wall's face or, open, the treads' ends, which
+    no handrail narrows; review round 1: `stair_width` alone left a 26 in stair "unknown"), and met only where its clear
+    widths above and at the handrails are both 30 in or more."""
     m = measures if isinstance(measures, dict) else {}
 
     def num(k):
@@ -511,8 +513,8 @@ def bo107_2_2(measures) -> tuple[str, list[str]]:
         return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
     riser, tread, rv, tv = num("stair_riser_height"), num("stair_tread_depth"), num("stair_riser_variation"), \
         num("stair_tread_variation")
-    head, full = num("stair_headroom"), num("stair_width")
     clear = [num("stair_clear_width"), num("stair_clear_width_at_handrail")]
+    head, full = num("stair_headroom"), num("stair_width") if num("stair_width") is not None else clear[0]
     broken, unknown = [], []
     if riser is None:
         unknown.append("the riser height")

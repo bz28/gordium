@@ -142,6 +142,21 @@ def test_a_stair_outside_bo107_2_2_keeps_its_fail_saying_why():
     assert item["status"] == present.FAILS and "BO107.2.2's limits" in item["reason"]
 
 
+def test_a_stair_under_thirty_inches_wide_keeps_its_fails():
+    """Review round 1: the stair walled 26 in apart (its left side moved in): BO107.2.2's 30 in width is surely broken,
+    measured from the drawing (its clear width between the walls), so the existing stair can't remain under BO107.2.2
+    and its width and riser fails stand, saying why (stair_width alone, which no measuring gives, left it unknown)."""
+    house = _house()
+    st = house["stairs"][0]
+    st["sides"]["left"] = [[0, 86], [144, 86]]
+    st["nosings"] = [[[a[0], 60, a[2]], [b[0], 86, b[2]]] for a, b in st["nosings"]]
+    st["overhead"] = [[[10, 56, 198], [130, 56, 198], [130, 90, 198], [10, 90, 198]]]
+    got = _check(house)
+    for rule in ("general.r318_7_1_stair_clear_width_above_handrail", RISER):
+        row = _rows(got, rule)["ms"]
+        assert row["outcome"] == "fail" and "BO107.2.2's limits" in row["line"] and "under 30 in" in row["line"], rule
+
+
 def test_the_change_not_stated_is_asked_on_bo107_2_3_alone():
     """Variant 4: stated existing, Gordium: Change of occupancy left blank. BO107.2.3's row needs review and asks that
     fact (a question on Project Information); no other row asks it; the stair's and the window's fails stand (no
@@ -297,10 +312,11 @@ MET = {"stair_riser_height": 8.5, "stair_tread_depth": 9.0, "stair_riser_variati
     ({"stair_headroom": 75.0}, "broken"),
     ({"stair_width": 29.0}, "broken"),
     ({"stair_clear_width_at_handrail": 29.0}, "unknown"),
+    ({"stair_width": None, "stair_clear_width": 29.0}, "broken"),                   # walls 29 in apart
     ({"stair_riser_variation": None}, "unknown"),
     ({"stair_headroom": None}, "unknown"),
 ], ids=["within", "riser", "riser variation", "product over", "product under", "product may be over", "product edge",
-        "occasional headroom", "low headroom", "narrow", "narrow at the handrail", "variation unknown",
+        "occasional headroom", "low headroom", "narrow", "narrow at the handrail", "walls narrow", "variation unknown",
         "headroom unknown"])
 def test_bo107_2_2s_limits_each_the_cautious_way(change, state):
     m = {k: v for k, v in {**MET, **change}.items() if v is not None}
