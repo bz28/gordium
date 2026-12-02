@@ -973,14 +973,16 @@ def _meeting_cells(proposed, required, unit: str, sign: str, places: int = 1) ->
 def _writer_rounding(unit: str):
     """x on a grid, rounded as the cells are written: feet as _eighths (a millionth of a step snaps), sq ft as _area
     (none), % as _pct (1e-9)."""
-    snap = {"ft": 1e-6, "sf": 0.0, "%": 1e-9}[unit]     # in steps
-
     def rnd(x: float, step: float, direction: str) -> float:
-        q = x / step
-        if abs(q - round(q)) < snap:
-            return round(q) * step
-        return (math.floor(q) if direction == "down" else math.ceil(q) if direction == "up" else round(q)) * step
-    return rnd
+        if unit == "%":                              # exactly as _pct: x times the places, a billionth either way
+            k = round(1 / step)
+            q = x * k
+            return (math.floor(q + 1e-9) if direction == "down" else math.ceil(q - 1e-9) if direction == "up"
+                    else round(q)) / k
+        if unit == "sf" and step == 1:               # exactly as _area: no snap
+            return float(math.floor(x) if direction == "down" else math.ceil(x) if direction == "up" else round(x))
+        return figures.rounded(x, step, direction)   # feet as _eighths (a millionth of a step snaps); finer sq ft the
+    return rnd                                       # same, so float noise is never a digit (skeptic: 512.29 for 512.3)
 
 
 def _on_grid(x: float, unit: str, step: float) -> str:
@@ -2130,7 +2132,7 @@ def _raise_yards(items, measured, values, facts):
             if not isinstance(req, (int, float)) or not isinstance(v, (int, float)):
                 continue
             unit = (measured.get(m) or {}).get("unit") or ""
-            margin = v - req if sign in ("≥", ">") else req - v
+            margin = formula.margin(v, req, sign in ("≥", ">"))   # exact, as the comparison (skeptic: "short" at 0)
             expr = ast.unparse(c)
             worst = _worst_case(expr, values, formula.names(expr), measured, facts) if not facts.get("lot_surveyed") else None
             for t in items:

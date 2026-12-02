@@ -2230,3 +2230,9 @@ def test_a_pass_in_sq_ft_and_percent_reads_as_met_by_the_cells_own_rounding():
     assert present._display(800.000001, 800, 0.0, "sf", "≤", holds=True)[:2] == ("800 sf", "800 sf")
     assert present._display(701.000001, 701.04, 0.04, "sf", "≤", holds=True)[:2] == ("701.01 sf", "701.04 sf")
     assert present._display(1629.637037 / 5432.123455 * 100, 30.0, 0.0, "%", "≤", holds=True)[:2] == ("30%", "30%")
+
+
+def test_finer_sq_ft_grids_never_misstate_an_area():
+    """Skeptic round 2: with no snap on the finer grids, 512.3 sf read "512.29 sf" (float noise as a digit)."""
+    shown = present._display(512.3, 512.25, 0.05, "sf", "≥", holds=True)[:2]
+    assert shown[0] != "512.29 sf" and float(shown[0].split()[0].replace(",", "")) >= float(shown[1].split()[0].replace(",", ""))

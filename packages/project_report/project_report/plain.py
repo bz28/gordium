@@ -122,8 +122,10 @@ def _plan(limit_text, value, unit: str) -> dict:
             if got is None:
                 grid = -1                            # no grid reads it as met: the exact decimals
             elif got[0] == got[1] and (v == limit_number or figures.equal(v, limit_number)):
-                if not misses:                       # equal: as the limit is rounded (never where the value
-                    as_limit = _direction(op, False) # misses another limit: that one must still read missed)
+                if misses:                           # equal to this limit, missing another: the exact decimals, where
+                    grid = -1                        # both read true (never the limit's rounding: skeptic round 2)
+                else:
+                    as_limit = _direction(op, False)  # equal: as the limit is rounded
             elif grid >= 0:
                 grid = max(grid, steps.index(got[2]))
         plan[name] = (grid, as_limit)
