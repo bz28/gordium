@@ -342,6 +342,13 @@ These are proposed numbers for Ben to confirm or change before day 1. They are l
   the phase checked; `NearbyElement` already carries `PhaseDemolished`), verified in live Revit on a phased copy of a
   model. It waits on the Smart App Control decision (no local C# builds until then).
 - **A textbook vestibule's stair door: read which room it enters** (#374). A vestibule with only the stair's door and its own door out has every door either to outside or marked Gordium: Exit, Exit stair enclosure, so `RouteReader.ExitId`'s rule (`Only`) finds both rooms candidates and leaves the door's `exit_id` unread, with the note "both rooms it joins have only doors marked ...". Gordium's Python side now settles it where one of the two rooms is marked Gordium: Function Vestibule (use none or lobby): the door enters the other room (`floor._into_beside_vestibule`). The C# note stays and reads as a problem in the panel's notes. Change `ExitId` the same way (a room whose Gordium: Function is Vestibule is never the enclosure entered), so the door is sent with its `exit_id` and no note, and verify in live Revit on a model with such a vestibule. It waits on the Smart App Control decision.
+- **A room a stair stands in: read its ceiling** (#382, BCNYS 1003.2). The reader leaves out every ceiling of a room a
+  stair stands in, or one a stair passes up through (`InteriorReader`: "a stair stands in it: its flights and
+  landings over the floor aren't read as the room's ceiling"), so such a room has no least ceiling height and 1003.2's
+  rule for it needs review, never a pass: on a real model with stairs, every stair room (and a room an open stair rises
+  through) reads needs review. Needs a C# reader change: send the room's own ceilings and leave out only the stair's
+  flights and landings (and what is over the opening), verified in live Revit on a model whose stair rooms have
+  ceilings, against hand-measured heights. Until then it is safe (needs review), not a pass.
 
 **Where the facts above come from.** Checked on 2026-11-05 on Autodesk's pages and the projects' own documents:
 Autodesk recommends 32 GB of RAM for Revit 2027; Revit has
