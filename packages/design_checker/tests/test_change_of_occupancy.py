@@ -143,6 +143,9 @@ def test_an_equal_or_lower_change_keeps_the_never_stricter_passes_and_reviews_ev
     ({**WORK, "previous_occupancy_groups": "garage"}, None),                # a word that isn't a group
     ({**WORK, "previous_occupancy_groups": ["B"]}, {"previous_occupancy_groups": ["R-2"]}),   # two ways: neither
     ({**WORK, "previous_occupancy_groups": ["B"]}, {"occupancy_groups": ["B"]}),              # two ways: neither
+    # review round 1: the method two ways (the block's work area, the values' performance) is neither, so no lift
+    ({**WORK, "previous_occupancy_groups": ["B"]}, {"existing_building_method": "performance"}),
+    ({**WORK, "previous_occupancy_groups": ["B"]}, {"existing_building_method": "prescriptive"}),
     ({**{k: v for k, v in WORK.items() if k != "occupancy_groups"}, "previous_occupancy_groups": ["B"]}, None)])
 def test_nothing_lifts_where_the_change_isnt_stated_whole_and_read(given, values):
     """Missing data (principle 4): every pass and fail of the Building Code needs review, as before part d2."""
@@ -190,3 +193,60 @@ def test_the_governs_line_names_the_sections_of_the_way_the_change_goes():
                           "previous_occupancy_groups": before})
         gov = out[0]["reason"]
         assert sections in gov and ("so do the fails" in gov) is fails, (before, gov)
+        # review round 1: never "every pass and fail needs review" flatly beside the rows that stand
+        assert existing_work.LIFTED_REVIEW in gov, gov
+
+
+def _book_text():
+    """The Existing Building Code's whole text from the code cache, its printed lines joined with one space (and a word
+    hyphenated across a line joined back), or None where the cache doesn't have it (CI)."""
+    import json
+    from rule_format.rulebook import cached_text
+    entry = load(REPO / "regulations/jurisdictions/new_york/new_york_state_existing_building/1_source_documents/"
+                 "sources.yaml")["documents"][0]
+    path = cached_text(entry)
+    if not path.exists():
+        return None
+    with path.open(encoding="utf-8") as f:
+        next(f)
+        text = " ".join(json.loads(line)["text"] for line in f)
+    return text, text.replace("- ", "")
+
+
+def test_the_never_stricter_verdicts_the_lift_rests_on_quote_the_book():
+    """Review round 1 of part d2: a not_stricter verdict of part b's walk now lets a Chapter 10 pass stand, so each such
+    rule's quote (its parts split at " / " and "...", each less its section in brackets) is the book's own words, checked against
+    the whole text where the code cache has it."""
+    import re
+    header = existing_work.RECORDS.read_text(encoding="utf-8").split("\nrules:")[0]
+    assert "never a status" not in header and "bcnys_rules_chapter_10.yaml" in header   # it says its verdicts now decide
+    book = _book_text()
+    if book is None:
+        pytest.skip("the Existing Building Code's text is not in the code cache here")
+    walk = {r["id"]: r for r in load(existing_work.RECORDS)["rules"]}
+    lifted = [rid for rid in existing_work.chapter_10() if walk[rid]["verdict"] == "not_stricter"]
+    assert len(lifted) > 30
+    for rid in lifted:
+        for part in re.split(r" / | \.\.\. ", walk[rid]["quote"]):
+            # its section as cited, last, in brackets that may hold brackets of their own ("(Tables 804.5.1.1(1) and (2))")
+            words = re.sub(r"\s*\((?:Tables? |[A-Z]{0,2})\d(?:[^()]|\([^()]*\))*\)\s*$", "", part).strip()
+            assert words in book[0] or words in book[1], (rid, words)
+
+
+@pytest.mark.parametrize("given, field, words", [
+    ({**{k: v for k, v in WORK.items() if k != "occupancy_groups"}, "previous_occupancy_groups": ["B"]},
+     ["building.occupancy_groups"], "the groups after it aren't stated"),
+    ({**WORK}, ["building.previous_occupancy_groups"], "the groups before it aren't stated"),
+    ({**WORK, "previous_occupancy_groups": "garage"}, ["building.previous_occupancy_groups"],
+     "the groups before it can't be read"),
+    ({**{k: v for k, v in WORK.items() if k != "occupancy_groups"}},
+     ["building.previous_occupancy_groups", "building.occupancy_groups"], "the groups after it aren't stated")])
+def test_the_ask_points_at_the_groups_it_waits_on_and_never_says_not_stated_to_words_typed(given, field, words):
+    """Review round 1 of part d2: the ask's causes are the facts it waits on (the groups after the change too, never only
+    the groups before), and groups typed in words Gordium can't read are said so, never "aren't stated"."""
+    out, _, _ = _run(given)
+    [ask] = [i for i in out if i["id"] == existing_work.CH10_ASK_ID]
+    assert [c["field"] for c in ask["causes"]] == field
+    assert words in ask["reason"], ask["reason"]
+    if "can't be read" in words:
+        assert "before it aren't stated" not in ask["reason"]

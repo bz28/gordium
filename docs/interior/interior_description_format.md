@@ -293,8 +293,8 @@ building:
                                        # in_work_area contradict it (design_checker/existing_work.py)
   change_of_occupancy: false           # the work is or includes a change of occupancy (EBCNYS 202, 605)
   shared_exits_or_corridors: true      # the work area includes exits or corridors more than one tenant shares
-  previous_occupancy_groups: [B]       # every group the building had before a change of occupancy (EBCNYS Table 1011.5)
                                        # (EBCNYS 804.1: Section 804 then holds for a Level 2 alteration)
+  previous_occupancy_groups: [B]       # every group the building had before a change of occupancy (EBCNYS Table 1011.5)
   stages_or_platforms: false           # a stage, a platform or a technical production area (BCNYS 202): Section
                                        # 410.5's flags, and Table 1006.2.1's 125 ft rows (Groups R-2, R-3 and R-4)
                                        # held to 410.5.3.3's 100 ft common path. Also true where any room

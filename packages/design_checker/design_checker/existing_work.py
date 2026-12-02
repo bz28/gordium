@@ -277,6 +277,10 @@ CH10_LIFTED = (". Stated a change of occupancy {way} (Table 1011.5: {before} to 
                "egress to the Building Code ({sections}), so the passes of its Chapter 10 rows the Existing Building Code "
                "is never stricter on stand{fails}")
 CH10_FAILS_STAND = ", and so do the fails no exception of 1011.5.1 reaches"
+# the governs line's own words, as the lift qualifies them (review round 1 of part d2: "every pass and fail needs
+# review" beside "these passes stand" read as two opposite statements)
+ALL_REVIEW = "every pass and fail needs review"
+LIFTED_REVIEW = (f"{ALL_REVIEW} but the means of egress rows the change of occupancy lets stand (below)")
 CH10_SHARED = (". Stated a change of occupancy, but the groups before and after share {shared}: a part of the building may "
                "keep its group, and Chapter 10 reaches only the parts that change (1005.1), so the Building Code's rows "
                "still need review")
@@ -298,23 +302,26 @@ def chapter_10() -> dict[str, dict]:
 
 def change_stated(building, values) -> dict:
     """The change of occupancy as stated: {change (True, False or None), before, after (lists of groups or None),
-    two_ways (a fact given two ways, so neither is read)}; the building block's over the check's values, as `stated`
-    reads the work."""
-    keys = (CHANGE, PREVIOUS, "occupancy_groups")
+    two_ways (facts given two ways, so neither is read: the method among them, which the lift rests on too; review
+    round 1 of part d2), unread (facts given in words Gordium can't read)}; the building block's over the check's
+    values, as `stated` reads the work."""
+    keys = (CHANGE, PREVIOUS, "occupancy_groups", METHOD)
     vals = {k: values[k] for k in keys if k in values} if isinstance(values, dict) else {}
     block = {k: building[k] for k in keys if k in building} if isinstance(building, dict) else {}
     got, _ = code_scope._given({**vals, **block})
     two = [k for k in keys if k in vals and k in block and vals[k] != block[k]]
     for k in two:
         got.pop(k, None)
+    unread = [k for k in keys if (k in vals or k in block) and k not in got and k not in two]
     return {"change": got.get(CHANGE) if isinstance(got.get(CHANGE), bool) else None,
-            "before": got.get(PREVIOUS), "after": got.get("occupancy_groups"), "two_ways": two}
+            "before": got.get(PREVIOUS), "after": got.get("occupancy_groups"), "two_ways": two, "unread": unread}
 
 
 def chapter_10_lift(existing, method, building, values) -> dict | None:
     """What a stated change of occupancy lets the Building Code's Chapter 10 rows say (part d2): {way, before, after}
-    where it is work on an existing building under the work area method, a change of occupancy, the groups before and
-    after both stated and read, and none shared (every part changed); else None (the guard as it was)."""
+    where it is work on an existing building under the work area method (stated one way only), a change of occupancy,
+    the groups before and after both stated and read, and none shared (every part changed); else None (the guard as
+    it was)."""
     from . import change_of_occupancy as change
     if existing is not True or method != "work_area":
         return None
@@ -327,29 +334,41 @@ def chapter_10_lift(existing, method, building, values) -> dict | None:
     return {"way": way, "before": change.words(said["before"]), "after": change.words(said["after"])}
 
 
-def chapter_10_words(existing, method, building, values, lift) -> tuple[str, str | None]:
-    """(the governs line's sentence on the change, the ask for the groups or None) where the work is stated a change
-    of occupancy under the work area method; ("", None) otherwise."""
+# what the ask says of each group list it waits on: not stated, stated in words Gordium can't read, or two ways
+GROUPS_SAID = {PREVIOUS: ("the groups before it", "building.previous_occupancy_groups"),
+               "occupancy_groups": ("the groups after it", "building.occupancy_groups")}
+
+
+def chapter_10_words(existing, method, building, values, lift) -> tuple[str, str | None, list[str]]:
+    """(the governs line's sentence on the change, the ask for the groups or None, the fields the ask waits on) where
+    the work is stated a change of occupancy under the work area method; ("", None, []) otherwise, the method stated
+    two ways among them (the guard's own words stand)."""
     from . import change_of_occupancy as change
     if existing is not True or method != "work_area":
-        return "", None
+        return "", None, []
     said = change_stated(building, values)
-    if said["change"] is not True:
-        return "", None
+    if said["change"] is not True or METHOD in said["two_ways"]:
+        return "", None, []
     if lift:
         stand = CH10_FAILS_STAND if lift["way"] == change.HIGHER else ""
         return CH10_LIFTED.format(way=WAY_WORDS[lift["way"]], before=lift["before"], after=lift["after"],
-                                  sections=GOVERNS_SECTIONS[lift["way"]], fails=stand), None
+                                  sections=GOVERNS_SECTIONS[lift["way"]], fails=stand), None, []
     before, after = said["before"], said["after"]
     if change.direction(before, after) is not None:
         shared = ", ".join(sorted(set(before) & set(after)))
-        return CH10_SHARED.format(shared=shared), None
-    missing = [w for k, w in ((PREVIOUS, "the groups before it aren't stated"),
-                              ("occupancy_groups", "the groups after it aren't stated")) if not said[{PREVIOUS: "before",
-                                                                                                      "occupancy_groups": "after"}[k]]]
-    if said["two_ways"]:
-        missing.append("the building block and the check's facts state " + " and ".join(said["two_ways"]) + " two ways")
-    return "", CH10_ASK_WHY.format(what="; ".join(missing) or "the groups can't be read")
+        return CH10_SHARED.format(shared=shared), None, []
+    what, fields = [], []
+    for key, (name, field) in GROUPS_SAID.items():
+        if key in said["two_ways"]:
+            what.append(f"{name} are stated two ways (the building block and the check's facts), so neither is read")
+        elif key in said["unread"]:
+            what.append(f"{name} can't be read (type the Building Code's groups, separated by commas)")
+        elif not said["before" if key == PREVIOUS else "after"]:
+            what.append(f"{name} aren't stated")
+        else:
+            continue
+        fields.append(field)
+    return "", CH10_ASK_WHY.format(what="; ".join(what)), fields
 
 
 @functools.lru_cache(maxsize=1)
@@ -561,18 +580,19 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
             else "no row passed in this check")))
         out[0]["causes"] = [cause(None, (), unread)]
     else:
-        said, ask = chapter_10_words(existing, method, building, values, lift)
+        said, ask, fields = chapter_10_words(existing, method, building, values, lift)
         out.insert(0, own_item(GOVERNS_ID, GOVERNS_NAME, present.REVIEW,
                                GOVERNS_WHY.format(method=METHOD_WORDS[method] if method or not bad
-                                                  else "the method can't be read: " + "; ".join(bad)) + said))
+                                                  else "the method can't be read: " + "; ".join(bad))
+                               .replace(ALL_REVIEW, LIFTED_REVIEW if lift else ALL_REVIEW) + said))
         out[0]["causes"] = [cause(True)]
         # the groups before the change asked only where they would change a row: a Chapter 10 rule's pass or fail here
         waiting = any(i.get("rule") in chapter_10() and i.get("status") in (present.COMPLIES, present.MET, present.FAILS)
                       for i in items)
         if ask and waiting:
             item = own_item(CH10_ASK_ID, CH10_ASK_NAME, present.REVIEW, ask)
-            item["causes"] = [{"kind": "mark", "key": f"fact:{PREVIOUS}", "words": ask, "elements": [],
-                               "measure": PREVIOUS, "field": f"building.{PREVIOUS}"}]
+            item["causes"] = [{"kind": "mark", "key": f"fact:{f.split('.', 1)[1]}", "words": ask, "elements": [],
+                               "measure": f.split(".", 1)[1], "field": f} for f in fields]
             out.insert(1, item)
     return out
 

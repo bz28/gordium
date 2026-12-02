@@ -3,10 +3,14 @@
 # STRICTER on the rule's subject, so a renovation could pass the Building Code's rule and fail the Existing Building
 # Code? `stricter`: yes (the sections and their words); `not_stricter`: the Existing Building Code says the same, is
 # looser or sends the subject to the Building Code. design_checker/existing_work.py reads it for the words of a
-# turned pass only (a stricter rule's names the sections that can be stricter): for work on an existing building, or
-# where whether it is one isn't stated, every Building Code pass needs review whatever its verdict here
-# (docs/decisions/2026-11-29_ny_existing_building_code.md, part b). It is the base for bringing passes back as the
-# Existing Building Code's own rules are drafted (parts c to g). When unsure, stricter.
+# turned pass (a stricter rule's names the sections that can be stricter): for work on an existing building, or where
+# whether it is one isn't stated, every Building Code pass needs review whatever its verdict here
+# (docs/decisions/2026-11-29_ny_existing_building_code.md, part b), BUT for one case where the verdict decides a
+# status: since part d2, a stated change of occupancy of the whole building under the work area method lets a pass of
+# a Building Code Chapter 10 rule stand where its verdict here is not_stricter (bcnys_rules_chapter_10.yaml). A wrong
+# not_stricter there would be a false pass, so those rules' quotes are checked word for word against the book's text
+# where the code cache has it (design_checker/tests/test_change_of_occupancy.py). It is the base for bringing passes
+# back as the Existing Building Code's own rules are drafted (parts c to g). When unsure, stricter.
 # Walked by hand in a Claude Code session (claude-opus-5-5, 2026-11-29) from the two books' own words (both kept
 # outside the repo: only short quotes here), reviewed by two independent skeptics (part b's review loop: skeptic 1
 # turned 9 verdicts to stricter, 903.2.6's Group I and 1031.4 to 1031.5.2.2's escape doors and area wells, by the
@@ -18,9 +22,10 @@
 # stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
 # Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
 # hyphenated across a line, e.g. "self-clos-/ing", is joined back into the word). Most come from chapters not yet
-# extracted into 2_extracted_text (part a brought in Chapters 1 to 3 and 6), so no code checks them against the book yet:
-# they choose a reason's words, never a status, and are checked against the extracted text as parts c to g bring
-# those chapters in.
+# extracted into 2_extracted_text (part a brought in Chapters 1 to 3 and 6), so no code checks them against the book's
+# pieces yet: they choose a reason's words, and only the not_stricter verdicts of Chapter 10 rules (part d2, above)
+# decide a status, their quotes checked against the book's whole text in the code cache; the rest are checked against
+# the extracted text as parts c to g bring those chapters in.
 # Method notes used throughout:
 # - Chapter 5 (prescriptive) sends alterations, additions and changes of occupancy to the BCNYS for new
 #   construction (502.1, 503.1, 506.1), so it is never stricter than a BCNYS rule; its own extras are relaxations
