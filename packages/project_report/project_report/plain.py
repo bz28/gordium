@@ -150,7 +150,7 @@ def _plan(limit_text, value, unit: str) -> dict:
                 if misses:                           # equal to this limit, missing another: the exact decimals, where
                     grid = -1                        # both read true (never the limit's rounding: skeptic round 2)
                 else:
-                    as_limit = (limit_number, _direction(op, False))   # equal: written as the limit is
+                    as_limit = (limit_number, _direction(op, False), raw)   # equal: written as the limit is
                 continue
             # the coarsest grid where, each rounded the cautious way, they read as met (never figures.meeting's
             # tolerance shortcut: two texts the report wrote apart are apart, skeptic round 5)
@@ -193,7 +193,7 @@ def proposed(value, unit: str, limit_text, use_names=None):
     if type(value) in (int, float) and unit in ("ft", "sf"):
         op = lim[:1]
         grid, as_limit = plan.get("", (0, None))
-        return number(as_limit[0], unit, as_limit[1], grid) if as_limit else number(value, unit, _direction(op, True), grid)
+        return number(as_limit[2] if grid < 0 else as_limit[0], unit, as_limit[1], grid) if as_limit             else number(value, unit, _direction(op, True), grid)
     if not isinstance(value, str):
         return value
 
@@ -202,7 +202,8 @@ def proposed(value, unit: str, limit_text, use_names=None):
         found = re.search(re.escape(name) + r" ([≥≤<>])", lim)
         toward = _direction(found.group(1), True) if found else ("up" if name in MAXIMA else "down")
         grid, as_limit = plan.get(name, (0, None))
-        shown = number(as_limit[0], _unit(name), as_limit[1], grid) if as_limit else number(_value(raw), _unit(name), toward, grid)
+        # in exact decimals, the limit's own text as limit() writes it, never the eighth it is snapped onto (round 6)
+        shown = number(as_limit[2] if grid < 0 else as_limit[0], _unit(name), as_limit[1], grid) if as_limit             else number(_value(raw), _unit(name), toward, grid)
         return f"{name} = {shown}" if _unit(name) in ("ft", "sf") else m.group(0)
     return names(re.sub(_GIVEN, each, value), use_names)
 

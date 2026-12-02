@@ -585,3 +585,30 @@ def test_round_5_a_pass_a_hair_apart_from_its_limit_reads_as_met():
     limit, proposed, _ = report.limit_and_proposed("rear_yard >= 42.42516875", {"rear_yard": 42.4251699}, MEASURE_KINDS, {})
     said, need = plain.proposed(proposed, "ft", limit), plain.limit(limit, "ft", None, proposed)
     assert (need, said) == ("≥ 42.425169 ft", "42.4251699 ft"), (need, said)      # was 42'-5" beside ≥ 42'-5 1/8"
+
+
+def test_round_6_equal_to_the_checker_is_decided_by_the_checker_never_the_float_limit():
+    """Skeptic B round 6: 0.25 × 100.04166226666666 has more digits than a float holds; a rear yard exactly a millionth
+    under the exact limit (equal to the checker: a pass) read "≥ 25.010416" beside 25.010414566666665, and one just
+    over a millionth above another limit (not equal) was written as the limit, rounded up 1/20 in."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    check = "rear_yard >= max(min(0.25 * lot_depth, 50), 20)"
+    limit, proposed, _ = report.limit_and_proposed(check, {"lot_depth": 100.04166226666666,
+                                                           "rear_yard": 25.010414566666665}, MEASURE_KINDS, {})
+    assert limit[2:] == str(proposed), (limit, proposed)                         # equal: one number
+    assert plain.limit(limit, "ft", None, proposed)[2:] == plain.proposed(proposed, "ft", limit)
+    check = "rear_yard >= max(min(0.15 * lot_depth, 20), 10)"
+    limit, proposed, _ = report.limit_and_proposed(check, {"lot_depth": 67.95833423333333, "rear_yard": 10.193751135},
+                                                   MEASURE_KINDS, {})
+    assert proposed == 10.193751135, (limit, proposed)                            # apart: the value as it is
+
+
+def test_round_6_a_value_equal_to_one_limit_beside_a_strict_one_prints_both_unsnapped():
+    """Skeptic B round 6: ≥ a limit it equals and > one a hair under, in exact decimals: the value printed as the limit
+    snapped onto an eighth (19.791666667) beside the limit's own text (19.791667), a pass read as a fail."""
+    from project_report import plain
+    limit = "front_yard ≥ 19.791667; front_yard > 19.7916657; side_yard_larger ≥ 10"
+    value = "front_yard = 19.791667; side_yard_larger = 12"
+    need, said = plain.limit(limit, "ft", None, value), plain.proposed(value, "ft", limit)
+    assert "Front yard ≥ 19.791667 ft" in need and "Front yard = 19.791667 ft" in said, (need, said)
