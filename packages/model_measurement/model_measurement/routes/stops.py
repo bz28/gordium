@@ -61,6 +61,8 @@ STOPS = {
     "floor_unconfirmed": "no slab top was found under part of the floor of {rooms} (an opening in the floor, or a "
                          "floor not read), where a route may walk: no route is worked out over it",
     "floor_not_walked": "the floor of {name} isn't walked: {reason}",
+    "floor_slope_ramp": "the room {name} isn't read: its floor's slope is given as {value}, not 0 to 1/20 (steeper is a "
+                        "ramp, BCNYS 1012.1, which isn't read as floor)",
     "rooms_overlap": "the rooms {a} and {b} overlap ({area} sq in): which floor is which is unclear",
     "unknown_space": "the enclosed space {name} has no room drawn in it: it may hold the most remote point or a "
                      "route (open question 4)",

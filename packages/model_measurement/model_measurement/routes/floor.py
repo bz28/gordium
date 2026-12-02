@@ -667,7 +667,7 @@ def _room(item, reader, level) -> Room:
         if slope != 0:
             slope = number(slope, "its floor's slope")
             if not (0 <= slope <= WALKING_SLOPE + 1e-9):
-                raise InteriorStop("floor_slope_ramp", value=slope)
+                raise Stop("floor_slope_ramp", name=name, value=slope)
         got = item.get("obstructions")
         if got is None:
             raise InteriorStop("missing", what="what stands on its floor (an empty list for nothing)")

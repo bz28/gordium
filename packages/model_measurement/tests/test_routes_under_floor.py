@@ -9,7 +9,6 @@ import math
 import sys
 from pathlib import Path
 
-from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import LEFT_OUT, measure
 from model_measurement.routes.floor import read
 from model_measurement.routes.stops import Stop
@@ -45,7 +44,7 @@ def test_a_floor_sloped_1_in_20_is_walked_and_every_length_lengthened():
 def test_a_floor_steeper_than_1_in_20_is_a_ramp_and_its_room_isnt_read():
     story = read(_office(floor_slope=1 / 12)).stories["L1"]
     assert story.rooms["a"] is None
-    assert InteriorStop("floor_slope_ramp", value=1 / 12).reason in story.left_out["a"]
+    assert story.left_out["a"] == Stop("floor_slope_ramp", name="a", value=1 / 12).reason
     assert "egress_travel_distance" not in _story(_office(floor_slope=1 / 12))["measures"]
 
 
