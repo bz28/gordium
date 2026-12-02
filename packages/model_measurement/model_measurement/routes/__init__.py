@@ -64,7 +64,7 @@ from model_measurement.routes.common_path import _TravelOnly, at_point, corridor
 from model_measurement import fire_rating
 from model_measurement.routes import discharge_level, outdoor, stair_rooms, work_area
 from model_measurement.routes.doors import door_parts, enclosure_sides
-from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, USES, read, region
+from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, USES, function_of, read, region
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest
 from model_measurement.routes.serves import door_serves
@@ -2052,7 +2052,7 @@ def rooms_exit_outside(story, items: dict | None = None, building: dict | None =
     items = items or {}
     found, halls = spaces.spaces(story, _is_exit)
     groups = [set(g) for g in found]
-    residential = {i for i, g in enumerate(found) if any((items.get(r) or {}).get("function") == "residential" for r in g)}
+    residential = {i for i, g in enumerate(found) if any(function_of(items.get(r)) == "residential" for r in g)}
     within_units = (building or {}).get("corridors_within_dwelling_units") if isinstance(building, dict) else None
     shared_rooms = {}                                    # each common space: the rooms of the shared corridor it opens into
     common, private = set(), set()                       # spaces opening into a corridor shared between dwelling units

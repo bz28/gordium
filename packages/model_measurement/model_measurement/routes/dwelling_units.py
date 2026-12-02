@@ -61,7 +61,7 @@ state no function, or a residential one and open into rooms of two or more named
 
 import re
 
-from model_measurement.routes.floor import OUTSIDE
+from model_measurement.routes.floor import OUTSIDE, function_of
 from model_measurement.routes.spaces import spaces
 from model_measurement.routes.stops import Stop
 
@@ -150,12 +150,12 @@ def _marked(story, items: dict, is_exit) -> int:
                        rooms=", ".join(sorted(story.rooms[r].name for r in rooms - reached)))
         lived = [r for r in rooms if story.rooms[r].use not in NOT_LIVED_IN]
         if lived and all(isinstance(f, str) and f in NOT_DWELLING
-                         for f in ((items.get(r) or {}).get("function") for r in lived)):
+                         for f in (function_of(items.get(r)) for r in lived)):
             raise Stop("units_mark_not_dwelling", unit=name)
     found, halls = spaces(story, lambda _s, rid: rid in exits)
     hall_rooms = set().union(*[h for h, _ in halls]) if halls else set()
     for rid, room in sorted(story.rooms.items()):        # a room with no mark that may be a dwelling unit's
-        function = (items.get(rid) or {}).get("function")
+        function = function_of(items.get(rid))
         if rid in names or rid in exits or rid in hall_rooms or room.use in NOT_LIVED_IN or \
                 (isinstance(function, str) and function in NOT_DWELLING):
             continue
@@ -163,7 +163,7 @@ def _marked(story, items: dict, is_exit) -> int:
     for rid in sorted(exits | hall_rooms):               # a unit's room marked a hall or exit, with no unit mark
         if rid in names:
             continue
-        room, function = story.rooms[rid], (items.get(rid) or {}).get("function")
+        room, function = story.rooms[rid], function_of(items.get(rid))
         if rid in exits and function is not None:
             raise Stop("units_exit_function", name=room.name)
         # a hall stating a function a unit may have (a lobby states one: its occupant load needs it) is shared only
@@ -195,14 +195,14 @@ def units_on(story, items: dict, is_exit, stair_in, links_read) -> int:
     shared = (set(story.rooms) - grouped) | {OUTSIDE}    # the corridors, lobbies and exits, and the outside
     hall_rooms = set().union(*[h for h, _ in halls]) if halls else set()
     unit_rooms = {r for g in found for r in g          # the rooms of groups holding a lived-in residential room
-                  if any(story.rooms[x].use not in NOT_LIVED_IN and (items.get(x) or {}).get("function") == RESIDENTIAL
+                  if any(story.rooms[x].use not in NOT_LIVED_IN and function_of(items.get(x)) == RESIDENTIAL
                          for x in g)}
     unsaid = {r for g in found for r in g              # groups with a lived-in room stating no function: they stop
               if any(story.rooms[x].use not in NOT_LIVED_IN and          # below with their own reason
-                     not isinstance((items.get(x) or {}).get("function"), str) for x in g)}
+                     not isinstance(function_of(items.get(x)), str) for x in g)}
     links = [set(d.sides) for d in story.doors.values()] + [{a, b} for a, b, _ in story.passages]
     for rid in sorted(set(story.rooms) - grouped):       # a shared room that may be a unit marked wrong would drop it
-        room, function = story.rooms[rid], (items.get(rid) or {}).get("function")
+        room, function = story.rooms[rid], function_of(items.get(rid))
         if rid not in hall_rooms and function is not None:   # an exit stating a function (a unit's door marked an exit)
             raise Stop("units_exit_function", name=room.name)
         if rid in hall_rooms and function is not None and \
@@ -213,7 +213,7 @@ def units_on(story, items: dict, is_exit, stair_in, links_read) -> int:
     for g in found:
         names = ", ".join(sorted(story.rooms[r].name for r in g))
         lived = [r for r in g if story.rooms[r].use not in NOT_LIVED_IN]
-        functions = [(items.get(r) or {}).get("function") for r in lived]
+        functions = [function_of(items.get(r)) for r in lived]
         if not lived or (RESIDENTIAL not in functions and all(isinstance(f, str) and f in NOT_DWELLING
                                                               for f in functions)):
             continue                                     # no dwelling unit: nothing lived in, or a listed other use
@@ -232,7 +232,7 @@ def units_on(story, items: dict, is_exit, stair_in, links_read) -> int:
             raise Stop("units_stair", name=names)        # is downstairs may share this group's one way out
         for r in g:                                      # a closet, toilet or storeroom, or a room of another
             if story.rooms[r].use in NOT_LIVED_IN or \
-                    (items.get(r) or {}).get("function") != RESIDENTIAL:     # function (a shared vestibule, laundry,
+                    function_of(items.get(r)) != RESIDENTIAL:     # function (a shared vestibule, laundry,
                 #                                                              mail room), between two parts of it may
                 #                                                              be shared by two units
                 others = {x for _, sides in links if r in sides for x in sides} - {r}

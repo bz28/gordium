@@ -33,7 +33,10 @@ person's judgment whether they are accessory); a `lobby` among them may be an el
 electrically locked (item 4, parts.yaml's own words: an enclosed elevator lobby is counted with the rooms that can be
 locked), so neither of those two counts is measured; none can be locked, a kitchen or storage room, a sleeping room or a
 toilet (each is end-only), so those counts are 0. A lobby is known by its stated use: an enclosed elevator lobby the architect marks a
-corridor, not lockable, is taken as the corridor it is said to be (the architect's statement).
+corridor, not lockable, is taken as the corridor it is said to be (the architect's statement). A crossed room's
+function, and the space's own, are read as the floor reads them (floor.function_of: trimmed, lower case, so
+"Residential" is residential); a crossed room stating one that is none of the list's words even so ("kitchenette",
+"commercial kitchen", a number) may be a kitchen or a bedroom: items 5 and 6 aren't measured, never 0.
 
 Measured only where the space's way out is all the routes show (and no exit is reached only through a room no route crosses, from a
 room on the way: a store room at a corridor's end with the story's second exit beyond it): every door of the space is an exit's, its exit
@@ -47,6 +50,7 @@ on Gordium's reading), or one with no exit access at all.
 """
 
 from model_measurement.routes.dwelling_units import NOT_DWELLING
+from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import Stop
 
 OUTSIDE = "outside"
@@ -63,6 +67,11 @@ OUT = ("exterior_at_discharge", "exterior_stair_or_ramp")  # exits that lead out
 KITCHEN_FUNCTIONS = ("commercial_kitchen", "storage_stock_shipping", "accessory_storage_mechanical", "warehouse",
                      "library_stack")
 SLEEPING_FUNCTIONS = ("residential", "dormitory", "institutional_sleeping")
+# every function a crossed room may state that the two lists above are read against (Table 1004.5's rows and the
+# vestibule): a crossed room stating any other (a word typed outside the list, "kitchenette", "commercial kitchen", a
+# number) may be a kitchen or a bedroom, so items 5 and 6 aren't measured, never 0 (floor.function_of reads every one;
+# blank text is no mark, as the add-in leaves one out: the room's use says, as for a room stating none)
+KNOWN_FUNCTIONS = NOT_DWELLING | frozenset(SLEEPING_FUNCTIONS)
 
 
 def _exit_beyond(story, crossed, seen, own, rid=None):
@@ -130,7 +139,7 @@ def passed(story, rid, access, uses, items=None) -> tuple:
     if not is_exit and odd is not None:                  # an exit door the routes can't place
         return none(Stop("passed_exit_unclear", name=name, door=odd.name).reason)
     item = (items or {}).get(rid) or {}
-    fn = item.get("function")
+    fn = function_of(item)
     if not is_exit and not (isinstance(fn, str) and fn in NOT_DWELLING):
         # a dwelling or sleeping unit drawn as one room (or a room that may be one): its bedrooms, bathrooms and
         # closets, which its sleeping areas' egress may pass through (items 4 to 6), aren't drawn
@@ -183,12 +192,18 @@ def passed(story, rid, access, uses, items=None) -> tuple:
     others = [r for r in crossed if uses.get(r) != "corridor"]
     got = {OTHER: len(others), KITCHEN: 0, SLEEPING: 0}
     why = {}
-    fns = {r: ((items or {}).get(r) or {}).get("function") for r in crossed}
+    fns = {r: function_of((items or {}).get(r)) for r in crossed}     # trimmed, lower case: as the floor reads it
+    unread = [f"{story.rooms[r].name} ({f!r})" for r, f in sorted(fns.items()) if story.rooms.get(r) is not None
+              and f not in (None, "") and not (isinstance(f, str) and f in KNOWN_FUNCTIONS)]   # (blank: no mark)
     for measure, listed in ((KITCHEN, KITCHEN_FUNCTIONS), (SLEEPING, SLEEPING_FUNCTIONS)):
-        named = [story.rooms[r].name for r, f in fns.items() if f in listed and story.rooms.get(r) is not None]
+        named = [story.rooms[r].name for r, f in fns.items()
+                 if isinstance(f, str) and f in listed and story.rooms.get(r) is not None]
         if named:                                        # a crossed room stating a kitchen's or a bedroom's function
             got.pop(measure)
             why[measure] = Stop("passed_function_on_the_way", name=name, rooms=", ".join(named)).reason
+        elif unread:                                     # one stating a function none of the list's: may be either
+            got.pop(measure)
+            why[measure] = Stop("passed_function_unknown", name=name, rooms=", ".join(unread)).reason
     lobbies = [story.rooms[r].name for r in crossed if uses.get(r) == "lobby" and story.rooms.get(r) is not None]
     if lobbies:                                          # an elevator lobby's door may be electrically locked
         why[LOCKED] = why[LOBBY] = Stop("passed_lobby", name=name, lobbies=", ".join(lobbies)).reason

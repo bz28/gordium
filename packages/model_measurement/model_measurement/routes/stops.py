@@ -204,6 +204,9 @@ STOPS = {
                           "aren't known",
     "passed_function_on_the_way": "a room on {name}'s way out states the function of a kitchen, store room or bedroom "
                                   "({rooms}): which it is isn't known",
+    "passed_function_unknown": "a room on {name}'s way out states a function that is none of Table 1004.5's rows as "
+                               "written ({rooms}): whether it is a kitchen, store room or bedroom isn't known (state "
+                               "its function as one of the list's words)",
     "passed_unit_inside": "{name} may be a dwelling or sleeping unit drawn as one room (its function is residential, "
                           "dormitory or institutional sleeping, or isn't stated as one that is no dwelling's): its "
                           "bedrooms, bathrooms and closets aren't drawn, so what its egress passes through isn't known",
