@@ -914,7 +914,7 @@ public sealed class RouteTests
         var fillet = ArcXy(1.5, 0, Math.PI);
         SurfaceRecord Rounded()
         {
-            var lower = ArcXy(1.4, 0, Math.PI);
+            var lower = fillet.Select(p => (X: 12 + (p.X - 12) * 1.4 / 1.5, Y: 4 + (p.Y - 4) * 1.4 / 1.5)).ToList();
             var tris = Enumerable.Range(0, fillet.Count - 1).SelectMany(i => new[]
             {
                 new[] { At(fillet[i].X, fillet[i].Y, 3), At(lower[i].X, lower[i].Y, 2.9), At(lower[i + 1].X, lower[i + 1].Y, 2.9) },

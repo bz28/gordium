@@ -307,7 +307,7 @@ public sealed class ReadStepsTests
                      "ReadSteps.Count(\"inside.open_shells\");",
                      "ReadSteps.Count(\"inside.faces\");",
                      "ReadSteps.Count(\"inside.faces_triangulated\");",
-                     "ReadSteps.Time(\"inside.triangulate\", () => f.Triangulate()) is not { Vertices: { Count: > 0 } vertices }",
+                     "ReadSteps.Time(\"inside.triangulate\", () => f.Triangulate()) is not { NumTriangles: > 0, Vertices: { Count: > 0 } vertices } mesh",
                      "ReadSteps.Time(\"inside.opening.faces\", () => Faces(fi, options))",
                      "ReadSteps.Time(\"inside.opening.cut\", () => Cut(wall, fi, options))",
                      // what is read, unchanged: the box over a room to +1000 ft, any category, with its band
