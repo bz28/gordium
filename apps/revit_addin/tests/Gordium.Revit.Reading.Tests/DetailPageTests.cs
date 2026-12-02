@@ -211,6 +211,34 @@ public sealed class DetailPageTests
         Assert.Equal("Show in model", fail.Page.ActionWords);
     }
 
+    /// <summary>A failure's callout says what to change once: no step says it again (2026-12-02: "Change the design so
+    /// it meets the limit" in the callout and again as step 1).</summary>
+    [Fact]
+    public void A_failure_says_what_to_change_once()
+    {
+        foreach (var (_, _, page) in Pages(House()).Concat(Pages(Apartment())).Where(p => p.Row.Section == ListSection.Fails))
+        {
+            Assert.DoesNotContain(page.Steps, st => st.StartsWith("Change the design so it meets the limit", StringComparison.Ordinal));
+            Assert.DoesNotContain(page.Headline!, page.Steps);
+            Assert.Equal(DetailPages.CheckAgainStep, page.Steps[^1]);
+        }
+    }
+
+    /// <summary>With no link, the page says where the code's words are, plainly (2026-12-02: "No link for this one: find
+    /// it at 1010.1.1." read as a fault).</summary>
+    [Fact]
+    public void With_no_link_the_page_says_where_the_words_are()
+    {
+        var quote = new LawQuote("words", "1010.1.1, 2025 Building Code of New York State (BCNYS), PDF p.322");
+        Assert.Equal("Source: BCNYS 1010.1.1, page 322 of the PDF", DetailPages.NoLinkWords("1010.1.1", quote));
+        Assert.Equal("Source: BCNYS 1010.1.1, page 322 of the PDF", DetailPages.NoLinkWords("1010.1.1; 1010.1", quote));
+        Assert.Equal("Section 1010.1.1 (no online link)", DetailPages.NoLinkWords("1010.1.1", new LawQuote("words", "1010.1.1")));
+        Assert.Equal("Section 1010.1.1 (no online link)", DetailPages.NoLinkWords("1010.1.1", null));
+        Assert.Equal("§325-26 (no online link)", DetailPages.NoLinkWords("§325-26", null));
+        Assert.Equal("No online link", DetailPages.NoLinkWords(null, quote));
+        Assert.DoesNotContain(Pages(Apartment()).Select(p => p.Page.NoLink), n => n is not null && n.StartsWith("No link for this one", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_sentence_ends_once()
     {

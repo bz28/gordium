@@ -160,7 +160,7 @@ public sealed class ResultViewsTests
                      m.Fix.Select(g => string.Join(" ", g.Rows.Select(r => r.Id))));
         Assert.Equal(["Fails · 1", "Answer 2 questions about the project", "Mark 1 kind of element", "Fix 1 thing in the model",
                       "Get a survey", "Measure 1 thing by hand", "1 open question about the law", "5 decisions the code leaves to you",
-                      "Check the design against 2 code sections", "Not checked yet by Gordium", "Complies or doesn't apply · 3"],
+                      "Check the design against 2 code sections", "Not checked by Gordium yet", "Complies or doesn't apply · 3"],
                      m.Fix.Select(g => g.Title));
         // the code's words to check: one card per section, named by it, in the code's order (Chapter 7 before 10)
         var confirm = m.Fix.Single(g => g.Kind == FixKind.Confirm);
@@ -257,7 +257,7 @@ public sealed class ResultViewsTests
                           ResultViews.Headline([(Verdict.DoesNotComply, "exits"), (Verdict.DoesNotComply, "width")]), StringComparison.Ordinal);
         // never "complies" as the whole story: Gordium doesn't check every part of the code
         Assert.Contains("doesn't check every part", ResultViews.Headline([(Verdict.Complies, "a")]), StringComparison.Ordinal);
-        Assert.Contains("not checked yet", ResultViews.Headline([(Verdict.Complies, "a"), (Verdict.NotChecked, "b")]), StringComparison.Ordinal);
+        Assert.Contains("not checked by Gordium yet", ResultViews.Headline([(Verdict.Complies, "a"), (Verdict.NotChecked, "b")]), StringComparison.Ordinal);
     }
 
     /// <summary>Egress UI audit, finding 3: cards of a group headed by the same words (the apartment's "Check this by
@@ -293,8 +293,11 @@ public sealed class ResultViewsTests
         Assert.True(named >= decide.Cards.Count(c => c.Headline == "Decide what the code's “approved” asks here"), $"{named} named");
         Assert.True(decide.Cards.Select(c => c.Title).Distinct().Count() > decide.Cards.Select(c => c.Headline).Distinct().Count());
         // the rule part of a real row's name, and none for rows about two rules (a section's card holds several)
-        var corridors = m.Fix.Single(g => g.Kind == FixKind.Confirm).Cards.Single(c => c.Title == "Chapter 10 · 1020 Corridors");
-        Assert.Null(ResultViews.RuleOf(corridors.Rows));
+        // (1023's card: 1020's held 1020.2.1 too until the where-provided features made its elevator row a question)
+        var confirm = m.Fix.Single(g => g.Kind == FixKind.Confirm).Cards;
+        var stairs = confirm.Single(c => c.Title == "Chapter 10 · 1023 Interior Exit Stairways and Ramps");
+        Assert.Null(ResultViews.RuleOf(stairs.Rows));
+        var corridors = confirm.First(c => c.Rows.Any(r => r.Name.EndsWith("Corridor width kept clear (BCNYS 1020.4)", StringComparison.Ordinal)));
         var corridorWidth = corridors with { Rows = [corridors.Rows.First(r => r.Name.EndsWith("Corridor width kept clear (BCNYS 1020.4)", StringComparison.Ordinal))] };
         Assert.Equal("Corridor width kept clear (BCNYS 1020.4)", ResultViews.RuleOf(corridorWidth.Rows));
         Assert.Null(ResultViews.RuleOf([.. decide.Cards.Where(c => c.Rows.Count == 1).Take(2).Select(c => c.Rows[0])]));
@@ -443,7 +446,7 @@ public sealed class ResultViewsTests
         var notChecked = m.Fix.SingleOrDefault(g => g.Kind == FixKind.NotChecked);
         Assert.Equal(Count(raw, "not_checked"), notChecked?.Rows.Count ?? 0);
         if (notChecked is not null)
-            Assert.Equal("Not checked yet by Gordium", notChecked.Title);
+            Assert.Equal("Not checked by Gordium yet", notChecked.Title);
     }
 
     [Fact]
@@ -527,7 +530,7 @@ public sealed class ResultViewsTests
         Assert.DoesNotContain(Walk(Section("1020").Children), n => n.Title.StartsWith("The rest of", StringComparison.Ordinal));
         var rest = Assert.Single(Walk(Section("1006").Children), n => n.Title == "The rest of 1006");
         Assert.Equal(CodeState.NotCheckedYet, rest.State);
-        Assert.Equal("Not checked yet by Gordium", rest.Line);
+        Assert.Equal("Not checked by Gordium yet", rest.Line);
     }
 
     /// <summary>Greyed runs are folded where they are, in the document's order, and named as the document names them:
@@ -569,7 +572,7 @@ public sealed class ResultViewsTests
                                            .Single(n => n.Level == CodeLevel.Chapter && n.Number == "2");
         Assert.Equal(CodeState.NothingToCheck, Ch2(true).State);
         Assert.Equal(CodeState.NotCheckedYet, Ch2(false).State);
-        Assert.Equal("Not checked yet by Gordium", Ch2(false).Line);
+        Assert.Equal("Not checked by Gordium yet", Ch2(false).Line);
     }
 
     /// <summary>A fold's title says only what is true of every part in it (review round 2): chapters and appendices are

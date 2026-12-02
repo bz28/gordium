@@ -49,7 +49,9 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           # the Existing Building Code's part c2: the work's facts
                                           "existing_building_method": "work_area", "alteration_level": "level_2",
                                           "change_of_occupancy": False, "shared_exits_or_corridors": True,
-                                          "care_facility": False})                           # 308.5's (the audit)
+                                          "care_facility": False,                            # 308.5's (the audit)
+                                          # the where-provided features (2026-12-01)
+                                          **{f: False for f in code_scope.WHERE_PROVIDED}})
     assert set(given) == set(code_scope.DERIVED)
     assert given["occupancy_group_i4"] is False and given["other_occupancy_present"] is True
     assert given["sprinklered_903_3_1_1"] is True and given["sprinklered_903_3_1_2"] is False
@@ -307,7 +309,7 @@ def test_a_flag_waiting_on_a_blank_fact_asks_it(apartment):
         # one ask per field (two measures of one fact, 903.3.1.1's and 903.3.1.2's systems, are one question)
         assert [a.get("field") for a in i["asks"]] == list(dict.fromkeys(code_scope.field_of(m)
                                                                          for m in i["waiting_facts"])), i["id"]
-        assert all(a["kind"] == ui_data.MARK and a["field"].startswith("building.") for a in i["asks"]), i["id"]
+        assert all(a["kind"] == ui_data.MARK and a["field"].startswith(("building.", "has_none: ")) for a in i["asks"]),             i["id"]
     # a flag with no applies_when, or one worked out, is the code's words to check as before
     assert not items["egress.general.bc_716_2_9_labeled_assemblies"].get("waiting_facts")
 
@@ -707,8 +709,17 @@ def _known_fields() -> set:
                                         cs.read_text(encoding="utf-8")))
                 # a whole list a mark feeds, the first word of a part of its Feeds as CauseCards.Fields reads it
                 # ("stairs (sent only when Yes)": stairs, Gordium: These are all the stairs)
+                # and a "no ..." tick's has_none kind, whole (CauseCards.Fields: the ramp rows ask "has_none: ramp")
+                found |= set(re.findall(r'NoneTick\(\s*"[^"]+",\s*"[0-9a-f-]+",\s*"(has_none: \w+)"',
+                                        cs.read_text(encoding="utf-8")))
                 for feeds in re.findall(r'MarkBinding\.\w+,\s*\[[^\]]*\],\s*"([^"]+)"', cs.read_text(encoding="utf-8")):
                     found |= {w for w in (p.split(" ")[0] for p in feeds.split(", ")) if re.fullmatch(r"[a-z_]+", w)}
+                    # a fact, as the questions card finds its mark (ProjectQuestions.FieldFor): the whole Feeds, or its
+                    # first word with a space after it ("facts.use (on Project Information), ...": facts.use, Gordium:
+                    # Use, which a dotted name missed before)
+                    first = feeds if " " not in feeds else feeds.split(" ")[0]
+                    if re.fullmatch(r"(?:building|facts)\.[a-z0-9_]+", first):
+                        found.add(first)
         found |= {f"facts.{k}" for k in STATED_FACTS} | {f"building.{k}" for k in code_scope.FACTS}
         found |= {f"facts.{f}" for facts in ui_data.SITE_STOPS.values() for f in facts}
         _FIELDS.append(found)
@@ -733,16 +744,47 @@ def _views(answer):
             yield from _views(v)
 
 
+# goldens whose class-rule breaks are known, pinned exactly instead of scanned to none (each break, its element ids
+# as "an element": how many): a new one fails, and so does one fixed, until this is updated. Europa's two Revit
+# requests, a real commercial permit model, became goldens to pin one answer on every computer (PR #404's bug) and
+# break the rules where the Ithaca goldens never go: two asks alike ("A person decides this: see why") on a door's
+# swing and on a story's single exit, and asks naming a field no host description has (the interior's rooms, the
+# stair nosings under a floor opening). To be fixed in their own PR.
+KNOWN_BREAKS = {
+    'permit_models/365_connecticut/after_setup': {
+        'egress.interior#4: a field no host description has: rooms': 1,
+        "general.ebc_804_5_1_1_single_exit_buildings@an element: two asks alike: ('decide', 'A person decides this: see why')": 2,
+        "general.ebc_804_6_2_door_swing@an element: two asks alike: ('decide', 'A person decides this: see why')": 23},
+    'permit_models/365_connecticut/as_received': {
+        'egress.interior#1: a field no host description has: rooms': 1,
+        'egress.interior#4#new_york/new_york_state_building: a field no host description has: rooms': 1,
+        'general.r318_7_2_stair_floor_opening_headroom@an element: a field no host description has: facts.stair_nosings_under_floor_opening': 1},
+}
+
+
 def test_every_golden_answers_asks_keep_the_class_rules():
     from design_checker import goldens
     _, answers = goldens.stored()
     ctx = _ctx()
     found, problems = 0, []
     for name, answer in answers.items():
+        if name in KNOWN_BREAKS:
+            continue
         for view in _views(answer):
             found += 1
             problems += [f"{name}: {p}" for p in class_problems(view, ctx)]
     assert found >= 200 and not problems, (len(problems), problems[:10])
+
+
+def test_the_goldens_with_known_breaks_break_exactly_those():
+    from collections import Counter
+    from design_checker import goldens
+    _, answers = goldens.stored()
+    ctx = _ctx()
+    assert set(KNOWN_BREAKS) <= set(answers)
+    got = {n: dict(Counter(re.sub(r"@-/[^:]+:", "@an element:", p) for view in _views(answers[n])
+                           for p in class_problems(view, ctx))) for n in KNOWN_BREAKS}
+    assert got == KNOWN_BREAKS
 
 
 def test_the_apartments_asks_keep_the_class_rules(apartment):

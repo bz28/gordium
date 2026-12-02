@@ -8,7 +8,8 @@ move of code to another file) can prove it didn't, to the last character.
 The cases (`cases()`): the worker's `check` and `start` on both 106 Ithaca Rd models (and `start` with each of its
 options), every hand-worked scenario as drawn and after its edit (`then`), the deep-run sites the same way, `start`
 on each scenario's and site's lot, the stress test's six lots and STRESS_DESIGNS of its random designs from a fixed
-seed (the stress generator's own designs: tests/stress/generate.py), and `options`, `sample_site` and `facts`.
+seed (the stress generator's own designs: tests/stress/generate.py), `options`, `sample_site` and `facts`, and the
+worker's answer to Europa's two recorded Revit requests (REVIT_REQUESTS: a real permit model, test_data/permit_models).
 
 Each answer is written as canonical JSON (`canonical_text`): keys sorted, ASCII only, every number rounded to
 PLACES decimal places (a millionth of a foot: far below anything Gordium shows, far above the last-digit noise one
@@ -268,7 +269,28 @@ def cases() -> dict:
             return {"lot": case["lot"], "edits": done,
                     "check": check_site(gen.gordium_site(design), gen.gordium_facts(design))}
         out[f"stress/design_{k:03d}"] = checked
+    for path in REVIT_REQUESTS:
+        out[f"permit_models/{path.parent.name}/{path.stem.removeprefix('revit_request_')}"] = (
+            lambda path=path: _revit_answer(path))
     return dict(sorted(out.items()))
+
+
+# a real permit model's check requests, as the Revit add-in sent them: Europa's zoning once answered one way on Linux
+# and another on Windows (PR #404: GEOS's floating-point union failed on Windows only). The goldens run on both in
+# CI, so an answer that splits by computer again fails there.
+REVIT_REQUESTS = [REPO / "test_data/permit_models/365_connecticut" / f"revit_request_{p}.json"
+                  for p in ("as_received", "after_setup")]
+
+
+def _revit_answer(path: Path) -> dict:
+    """The worker's answer to a recorded Revit request (design_checker.__main__.answer): its result. A refusal
+    raises, so the case is written as {"error": ...} (run), which test_goldens refuses as golden, never the refusal
+    with its traceback (this computer's folders)."""
+    from design_checker.__main__ import answer
+    got = answer(json.loads(path.read_text(encoding="utf-8")))
+    if got.get("ok") is not True:
+        raise RuntimeError(f"the worker refused the request: {got.get('error')}")
+    return got["result"]
 
 
 # ---- writing and checking -------------------------------------------------------------------------------------

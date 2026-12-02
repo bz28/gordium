@@ -499,6 +499,20 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
 
     // ---- the words, the button, the stale notice ----------------------------------------------------------------
 
+    /// <summary>The header button says "Check" until a check's results were shown, then "Check again" (2026-12-02:
+    /// "Check again" before any check read as if one had run); a running check keeps Cancel.</summary>
+    [Fact]
+    public void The_header_button_says_check_until_a_checks_results_were_shown()
+    {
+        Assert.Equal("Check", CheckWords.Idle(everShownResults: false));
+        Assert.Equal("Check again", CheckWords.Idle(everShownResults: true));
+        var view = Addin("ResultsView.cs");
+        Assert.Contains("_again = new C.Button { Content = CheckWords.Check,", view, StringComparison.Ordinal);
+        Assert.Contains("_again.Content = CheckWords.Idle(_everShown);          // \"Check\" until a check's results were shown", view, StringComparison.Ordinal);
+        Assert.Contains("if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel\n            _again.Content = CheckWords.Idle(_everShown);", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("_again.Content = CheckWords.CheckAgain;", view, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_button_is_cancel_while_a_check_runs_and_the_line_says_the_stage()
     {

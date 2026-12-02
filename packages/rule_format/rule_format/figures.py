@@ -1,0 +1,126 @@
+"""How a measured figure is written beside its limit, the one way for every wording that shows them together (the
+checker's reasons, the pane's figures and the Excel export read from them, the permit sheets' plain numbers): to 2
+decimals as people write them (6,674; 22.5), and more decimals wherever 2 would make a figure and its limit read
+alike when they aren't: "riser height 7.004 in, needs ≤ 7 in", never "7 in, needs ≤ 7 in", which reads as meeting
+the limit (2026-12-02, the coordinator: "bad in a demo and bad for trust").
+
+Rounding both to the same decimals keeps their order (it never puts the figure on the other side of the limit), so
+once the two read apart they read the right way round. A figure that only equals its limit reads equal ("25 ft,
+needs < 25 ft": the sign says why it fails). A gap (how far over or short) is never written as 0 when it isn't.
+Plain code, words only: nothing here decides a result.
+"""
+
+import math
+
+PLACES = 2          # decimals as people write them
+MOST = 9            # enough for any figure the checker tells apart from its limit (it treats 1e-6 apart as equal)
+
+
+def number(x, places: int = PLACES, grouping: bool = True) -> str:
+    """A number as people write it, to `places` decimals with no trailing zeros (6,674; 22.5; 0.33); an integer
+    whole; anything else as it is. `grouping`: thousands separators (a sheet that never had them keeps none)."""
+    sep = "," if grouping else ""
+    if type(x) is bool:
+        return str(x)
+    if isinstance(x, float) and math.isfinite(x):
+        text = f"{x:{sep}.{places}f}".rstrip("0").rstrip(".")
+        return "0" if text in ("-0", "") else text
+    if isinstance(x, int):
+        return f"{x:{sep}}"
+    return str(x)
+
+
+def exact(x, grouping: bool = True) -> str:
+    """A figure or limit written alone, where what it is set against is written apart (a table's Required and
+    Proposed columns): to 2 decimals, or as many more as it takes to say it to within what the checker counts as
+    equal (15.0045, never 15; 75.00004, never 75), so two figures written this way never read alike when the
+    checker tells them apart."""
+    text = number(x, grouping=grouping)
+    if not _numeric(x) or isinstance(x, int):
+        return text
+    for places in range(PLACES + 1, MOST + 1):
+        # within half the checker's equality: two figures written this way that read alike are equal to the checker
+        # (skeptic round 2: each rounded within the whole of it, two could read alike and still be told apart)
+        if _equal(float(text.replace(",", "")), x, half=True):
+            break
+        text = number(float(x), places, grouping)
+    return text
+
+
+def failing(value, limit, sign: str) -> tuple[str, str]:
+    """(value, limit) for a comparison the checker says FAILS (sign "≤", "≥", "<" or ">"): never on the passing side,
+    whatever the float gap between a limit and the exact one the checker compared against (skeptic round 3: 0.3333323
+    against 1/3, a fail at "≥", read "0.33, needs ≥ 0.33"). A value on the failing side reads apart from it, the right
+    way round; one on the passing side or equal (a strict limit failed by equality) reads as the limit itself."""
+    v, l = number(value), number(limit)
+    if not _numeric(value) or not _numeric(limit):
+        return v, l
+    passing_side = value > limit if sign in ("≥", ">") else value < limit if sign in ("≤", "<") else None
+    if passing_side is None:
+        return apart(value, limit)
+    if passing_side or value == limit:
+        return l, l
+    for places in range(PLACES + 1, MOST + 1):
+        if v != l:
+            break
+        v, l = number(float(value), places), number(float(limit), places)
+    if v == l:                                   # past MOST decimals, still alike: said as the limit, never kinder
+        return l, l
+    return v, l
+
+
+def apart(value, limit) -> tuple[str, str]:
+    """(value, limit) as written beside each other: to 2 decimals, or to as many more as it takes for them to read
+    apart whenever they differ (0.332 against 1/3: "0.332" and "0.333"). Numbers the checker counts as equal (within
+    its AT_LIMIT, rule_format.formula) read equal, both as the limit: a strict limit failed by float noise reads "25
+    ft, needs < 25 ft", never "24.9999995 ft, needs < 25 ft", which reads as meeting it (skeptic, 2026-12-02)."""
+    v, l = number(value), number(limit)
+    if not _numeric(value) or not _numeric(limit):
+        return v, l
+    if value == limit or _equal(value, limit):
+        return l, l
+    for places in range(PLACES + 1, MOST + 1):
+        if v != l:
+            break
+        v, l = number(float(value), places), number(float(limit), places)
+    return v, l
+
+
+def places(value, limit) -> int:
+    """The decimals `apart` writes a value in beside this limit (2 when they read apart at 2, or are equal to the
+    checker): for a value set against several limits, written once with the most any of them needs."""
+    if not _numeric(value) or not _numeric(limit) or value == limit or _equal(value, limit):
+        return PLACES
+    for p in range(PLACES, MOST + 1):
+        if number(float(value), p) != number(float(limit), p):
+            return p
+    return MOST
+
+
+def nonzero(x) -> str:
+    """An amount (how far over or short) as written: to 2 decimals, or more until it doesn't read as 0 when it
+    isn't (0.004 in over, never "0 in over")."""
+    text = number(x)
+    if not _numeric(x) or x == 0:
+        return text
+    for places in range(PLACES + 1, MOST + 1):
+        if text != "0":
+            break
+        text = number(float(x), places)
+    return text
+
+
+def equal(a, b) -> bool:
+    """Whether the checker counts two numbers as equal: within formula.AT_LIMIT of each other, each read as the decimal
+    it is written as, exactly as the checker's comparisons read them."""
+    return _numeric(a) and _numeric(b) and _equal(a, b)
+
+
+def _equal(a, b, half: bool = False) -> bool:
+    from rule_format.formula import _at_limit, _exact
+    fa, fb = _exact(a), _exact(b)                      # the checker's own reading (0.2 is 1/5, never its binary)
+    return abs(fa - fb) <= _at_limit(fa, fb) / (2 if half else 1)
+
+
+def _numeric(x) -> bool:
+    return type(x) in (int, float) and math.isfinite(x)

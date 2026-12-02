@@ -8,7 +8,7 @@ present.state's, the same as the zoning rows'. Design: docs/decisions/2026-11-12
 
 import ast
 
-from rule_format import formula, parts
+from rule_format import figures, formula, parts
 from rule_format.formula import names as formula_names
 from rule_format.parts import part_outcome
 from rule_format.rulebook import MET
@@ -573,7 +573,7 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
                     " and the ".join(gone(m) for m in row["unknown"])
             names = " and the ".join(_words(rule, m) for m in row["unknown"])
             return f"{head}: {_title(rule)}: does not comply whatever the {names} (not measured)"
-        return f"{head}: {_first_failing(rule, known, allowed) or _title(rule)}"
+        return f"{head}: {_first_failing(rule, known, allowed) or _choice_failing(rule, known, allowed) or _title(rule)}"
     if row["outcome"] == "needs_review":
         from rule_format.rulebook import _kinds
         kinds = _kinds(allowed, parts.measure_kinds(rule.get("for_each")))
@@ -674,6 +674,25 @@ MEASURE_NAMES = {
     "standpipe_class_i_connections": "standpipe system (whether it has Class I hose connections: Class I or III)",
     "standpipe_class_iii": "standpipe system (whether it is Class III)",
     "standpipe_class_i": "standpipe system (whether it is Class I)",
+    # the where-provided features (code_scope.WHERE_PROVIDED), each by the mark that answers it
+    "fire_rated_glazing": "fire-rated glazing (whether the building has a fire window, or any glass in a fire door, per 716)",
+    "special_fire_protectives": "fire shutters or special fire doors (whether the building has one, per 716)",
+    "smoke_barriers": "smoke barriers (whether the building has one, per 709)",
+    "smoke_partitions": "smoke partitions (whether the building has one, per 710)",
+    "elevators": "elevators or lifts (whether the building has an elevator, escalator, moving walk or platform lift)",
+    "areas_of_refuge": "areas of refuge (whether the building has one, or an exterior area for assisted rescue)",
+    "shafts_or_floor_openings": "shafts or floor openings (whether the building has one, its interior exit stairways' enclosures aside)",
+    "exit_passageways": "exit passageways (whether the building has one, per 1024)",
+    "horizontal_exits": "horizontal exits (whether the building has one, per 1026)",
+    "egress_balconies": "egress balconies (whether the building has one, per 1021)",
+    "exterior_exit_stairways": "exterior exit stairways (whether the building has an exterior exit stairway or ramp)",
+    "smoke_control_system": "smoke control system or pressurization (whether the building has one, or a pressurized stair, vestibule or hoistway)",
+    "special_rooms_or_uses": "special rooms or uses (whether the building has any its mark lists)",
+    "special_interior_finishes": "special interior finishes (whether the building uses any its mark lists)",
+    "special_door_hardware": "special door hardware (whether any door has hardware its mark lists)",
+    "alternative_systems": "alternative systems or exit signs (whether the building uses any its mark lists)",
+    "accessory_occupancies": "accessory occupancies (whether the building has one, per 508.2)",
+    "building_has_ramps": "ramps (whether the building has one: the tick This house has no ramps)",
     # the model's levels (model_measurement/routes/story_place.py building): measured, never stated
     "stories_above_lowest_at_most": "stories above the lowest (the most any story can stand above another, as every level of the model shows)",
     "no_intermediate_level": "no level with stories both above and below it (as the model's levels show)",
@@ -735,8 +754,68 @@ def _first_failing(rule: dict, values: dict, allowed: dict, if_it_applies: bool 
         name, need = left.id, _value(ast.unparse(right), values, rule, allowed)
         if need is None:
             continue
-        return f"{_words(rule, name)} {_n(values.get(name))}{_unit(rule, name)}, needs {SIGNS[op]} " \
-               f"{_n(need)}{_unit(rule, name)}"
+        got, limit = figures.failing(values.get(name), need, SIGNS[op])   # never "7 in, needs ≤ 7 in" for 7.004 in
+        return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
+    return None
+
+
+# The facts about the building an `or`'s alternative can be closed by (never a design choice of the part).
+CLOSING_FACTS = {"occupancy_group"}
+
+
+def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
+    """A failing check whose limit is a choice ("riser height ≤ 7 in, or ≤ 7 3/4 in in Group R-3"), in plain words:
+    "riser height 7.5 in, needs ≤ 7 in", the limit that holds for this part. Of the `or`'s alternatives, those whose
+    every other condition holds (so the one comparison on a measure is all that fails them) are the limits open to it;
+    the most lenient of them is said (Group R-3's 7 3/4 in where the group is R-3). None when that can't be said
+    exactly: no such alternative, or two on different measures or in opposite directions. Words only, for a row that
+    already fails (never a result, and never a concern's words: _first_failing alone decides those); every comparison
+    is decided by outcome() itself (part_outcome), so the words never disagree with the result (2026-12-02: a riser
+    fail said only the rule's title, while a door fail said its width and the limit)."""
+    def outcome(node) -> str:
+        return part_outcome({**rule, "check": ast.unparse(node), "review_when": []}, values, allowed)
+    for node in _all_of(formula.parse(rule["check"]).body):
+        # only a choice that definitely fails (one only undecided, a measure missing, is never said as the cause:
+        # review round 1, a door's missing outside drop said as "None in" when its inside landing failed it)
+        if not (isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or)) or outcome(node) != "fail":
+            continue
+        best = None                                   # (measure, sign, limit)
+        for alt in node.values:
+            parts_of = [(c, outcome(c)) for c in _all_of(alt)]
+            if any(o not in ("pass", "fail") for _, o in parts_of):
+                return None                           # undecided somewhere: which limit holds isn't known
+            failing = [c for c, o in parts_of if o == "fail"]
+            # closed to the part only by a fact about the building (Group R-3's 7 3/4 in where the group is R-2)
+            if any(isinstance(c, ast.Compare) and formula_names(ast.unparse(c)) <= CLOSING_FACTS for c in failing):
+                continue
+            # anything else failing it is something the design can change (a top landing, sprinklers and a rated
+            # corridor, a fall-prevention device): a way to comply, so no one limit holds and the line keeps the
+            # title, never an exception's threshold (review rounds 2 and 3: "riser count 4, needs ≤ 2" where the cure
+            # is a landing; "corridor occupant load 24, needs ≤ 10" where it is sprinklers and a rated corridor)
+            if len(failing) != 1 or not (isinstance(failing[0], ast.Compare) and len(failing[0].ops) == 1
+                                         and type(failing[0].ops[0]) in SIGNS):
+                return None
+            c = failing[0]
+            left, op, right = c.left, type(c.ops[0]), c.comparators[0]
+            if not isinstance(left, ast.Name) and isinstance(right, ast.Name):
+                left, op, right = right, MIRROR[op], left
+            if not formula_names(ast.unparse(right)) <= CLOSING_FACTS:
+                return None                           # its limit moves with the design (2.5 x the dead end's width,
+                # 50 ft with sprinklers): no one limit holds (review round 4)
+            need = _value(ast.unparse(right), values, rule, allowed) if isinstance(left, ast.Name) else None
+            if need is None or type(values.get(left.id)) not in (int, float):
+                return None
+            upper = op in (ast.LtE, ast.Lt)
+            if best is None:
+                best = (left.id, op, need)
+            elif best[0] != left.id or (best[1] in (ast.LtE, ast.Lt)) != upper:
+                return None
+            elif (need > best[2]) if upper else (need < best[2]):
+                best = (left.id, op, need)
+        if best is not None:
+            name, op, need = best
+            got, limit = figures.failing(values.get(name), need, SIGNS[op])
+            return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
     return None
 
 
@@ -758,4 +837,4 @@ def _value(text: str, values: dict, rule: dict, allowed: dict):
 
 
 def _n(x) -> str:
-    return f"{x:,.2f}".rstrip("0").rstrip(".") if isinstance(x, float) else f"{x:,}" if isinstance(x, int) else str(x)
+    return figures.number(x)
