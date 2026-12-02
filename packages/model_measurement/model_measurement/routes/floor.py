@@ -36,6 +36,9 @@ EXIT_KINDS = ("exterior_at_discharge", "exit_enclosure", "exit_passageway", "hor
               "exterior_stair_or_ramp")                                             # IBC 2009 1016.1's own list
 OBSTRUCTION_KINDS = ("casework", "furniture", "equipment", "fixture")
 OUTSIDE = "outside"
+# the words after "the model doesn't give its rooms: " where the description sends no rooms list (the checker's card
+# for it is the model's fix: design_checker.present.LISTS_PLACED)
+NO_ROOM_READ = "no room is read"
 
 
 @dataclass
@@ -160,7 +163,7 @@ def read(description, apart=None) -> Floor:
             return None
         return stories[level]
 
-    rooms = _list(description, "rooms", "no room is read", stops, required=True)
+    rooms = _list(description, "rooms", NO_ROOM_READ, stops, required=True)
     if rooms is None:
         return _finish(stops, stories)
     if _twice(rooms, "room", stops):

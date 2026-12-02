@@ -678,6 +678,9 @@ def class_problems(view: dict, ctx: dict) -> list[str]:
         scope_facts = (i.get("code_scope") or {}).get("ask_facts") if isinstance(i.get("code_scope"), dict) else None
         if all(a["headline"] == "A person decides this: see why" for a in asks) and (specific or scope_facts):
             out.append(f"{i['id']}: only the generic ask, though it says {specific or scope_facts}")
+        # a card made because the asks couldn't be worked out (ui_data._fallback_asks: a crash): never in an answer
+        out += [f"{i['id']}: a fallback card (its asks weren't worked out)" for a in asks
+                if a.get(ui_data.FALLBACK) or str(a.get("key") or "").startswith(ui_data.FALLBACK_KEY)]
         seen = [(a["kind"], a["headline"]) for a in asks]
         out += [f"{i['id']}: two asks alike: {k}" for k in dict.fromkeys(seen) if seen.count(k) > 1]
         if parts and "".join(p.get("sep", "") + p["words"] for p in parts) != str(i.get("reason") or ""):
@@ -746,20 +749,11 @@ def _views(answer):
 
 # goldens whose class-rule breaks are known, pinned exactly instead of scanned to none (each break, its element ids
 # as "an element": how many): a new one fails, and so does one fixed, until this is updated. Europa's two Revit
-# requests, a real commercial permit model, became goldens to pin one answer on every computer (PR #404's bug) and
-# break the rules where the Ithaca goldens never go: two asks alike ("A person decides this: see why") on a door's
-# swing and on a story's single exit, and asks naming a field no host description has (the interior's rooms, the
-# stair nosings under a floor opening). To be fixed in their own PR.
-KNOWN_BREAKS = {
-    'permit_models/365_connecticut/after_setup': {
-        'egress.interior#4: a field no host description has: rooms': 1,
-        "general.ebc_804_5_1_1_single_exit_buildings@an element: two asks alike: ('decide', 'A person decides this: see why')": 2,
-        "general.ebc_804_6_2_door_swing@an element: two asks alike: ('decide', 'A person decides this: see why')": 23},
-    'permit_models/365_connecticut/as_received': {
-        'egress.interior#1: a field no host description has: rooms': 1,
-        'egress.interior#4#new_york/new_york_state_building: a field no host description has: rooms': 1,
-        'general.r318_7_2_stair_floor_opening_headroom@an element: a field no host description has: facts.stair_nosings_under_floor_opening': 1},
-}
+# requests (PR #409) broke the rules where the Ithaca goldens never go, all fixed since (the restaurant's wording PR):
+# two asks alike ("A person decides this: see why") on a door's swing and a story's single exit (a KeyError: the work
+# area's mark had no headline), and asks naming a field no host description has (the interior's rooms: now the model's
+# fix; the stair nosings under a floor opening: now a check by hand). None is known now: every golden is scanned.
+KNOWN_BREAKS: dict = {}
 
 
 def test_every_golden_answers_asks_keep_the_class_rules():
@@ -1161,3 +1155,98 @@ def test_the_high_rise_question_asks_the_whole_definition():
     words = ui_data.FIELD_HEADLINES["building.underground_building"]
     assert "floor level used for human occupancy" in words and "finished floor of the lowest level of exit discharge" in words
 
+
+
+# ---- Europa's restaurant (PR #409's breaks, fixed) -------------------------------------------------------------
+
+def test_every_mark_field_a_cause_names_has_a_headline():
+    """Europa's 804.5.1.1 and 804.6.2 rows: the work area's mark (rooms[].in_work_area) had no headline, so the ask's
+    KeyError left the whole row to the fallback, six "A person decides this: see why" alike on one row."""
+    fields = set(panel_data.MEASURE_FIELDS.values()) | {f for f, _ in panel_data.STATED_FIELDS.values()}
+    assert not fields - set(ui_data.FIELD_HEADLINES), fields - set(ui_data.FIELD_HEADLINES)
+    cause = {"kind": "mark", "key": "mark:story:story_has_work_area", "words": "has work area: no room is drawn on L1",
+             "elements": ["L1"], "measure": "story_has_work_area", "field": "rooms[].in_work_area"}
+    got = ui_data._from_cause(cause, "story")
+    assert (got["kind"], got["field"], got["key"]) == (ui_data.MARK, "rooms[].in_work_area", "field:rooms[].in_work_area")
+    assert got["headline"] == ui_data.FIELD_HEADLINES["rooms[].in_work_area"] and "Gordium: Work area" in got["headline"]
+
+
+def test_a_row_whose_asks_cant_be_worked_out_has_one_ask_with_its_whole_reason(monkeypatch):
+    """Never one alike card per cause: one person's card, the row's whole reason its why, every cause's elements."""
+    def boom(item, ctx):
+        raise KeyError("no headline")
+    monkeypatch.setattr(ui_data, "asks_of", boom)
+    causes = [{"kind": "mark", "key": "fact:a", "words": "a: not stated", "elements": ["e1"]},
+              {"kind": "fix_model", "key": "model:b", "words": "b: not measured", "elements": ["e2", "e1"]}]
+    item = {"id": "egress.x", "status": present.REVIEW, "reason": "L1: a: not stated; b: not measured", "causes": causes}
+    view = {"items": [item, {"id": "egress.y", "status": present.COMPLIES, "reason": "complies"}]}
+    ui_data.add(view, rules_by_id={}, laws=[], site=None, values={})
+    assert item["asks"] == [{"kind": ui_data.DECIDE, "key": "fallback:L1: a: not stated; b: not measured",
+                             "headline": ui_data.FALLBACK_HEADLINE, "why": item["reason"], "elements": ["e1", "e2"],
+                             "fallback": True}]
+    assert "asks" not in view["items"][1]
+    # marked as what it is, so a scan never takes a crash for a worked-out card (review round 1)
+    assert class_problems({"items": [item]}, _ctx()) == ["egress.x: a fallback card (its asks weren't worked out)"]
+
+
+def test_every_golden_rows_asks_are_worked_out_without_a_crash():
+    """Every row in review of every stored golden: its asks worked out again (ui_data.asks_of) raise nothing and are
+    no fallback card, so a crash like Europa's KeyError (a mark with no headline) can't hide behind the fallback."""
+    import copy
+    from design_checker import goldens
+    _, answers = goldens.stored()
+    ctx, crashes, rows = _ctx(), [], 0
+    for name, answer in answers.items():
+        for view in _views(answer):
+            for item in view.get("items") or []:
+                if item.get("status") != present.REVIEW:
+                    continue
+                rows += 1
+                try:
+                    ui_data.asks_of(copy.deepcopy(item), ctx)
+                except Exception as e:                       # noqa: BLE001 (every crash, named)
+                    crashes.append(f"{name}: {item.get('id')}: {e!r}"[:200])
+                crashes += [f"{name}: {item.get('id')}: a fallback card" for a in item.get("asks") or []
+                            if a.get(ui_data.FALLBACK)]
+    assert rows > 1000 and not crashes, crashes[:10]
+
+
+def test_rooms_not_sent_is_the_models_fix_never_a_field():
+    """Europa sent no Rooms: no host has a "these are all the rooms" tick, so the card is the model's fix (place the
+    Rooms), never a mark naming the field "rooms"; the Building Code routes' own words for it alike."""
+    from design_checker import egress
+    from model_measurement.interior.stops import Stop as InteriorStop
+    from model_measurement.routes.floor import NO_ROOM_READ
+    from model_measurement.routes.stops import Stop as RouteStop
+    for why in (InteriorStop("not_read", what="rooms", key="rooms").reason,
+                RouteStop("key_left_out", key="rooms", words=NO_ROOM_READ).reason):
+        item = {"id": "egress.interior#1", "law_short": "Egress", "status": present.REVIEW,
+                "reason": egress.INTERIOR_PROBLEM.format(why=why)}
+        item["causes"] = present.law_causes(item)
+        got, = ui_data.asks_of({**item, "group": present.LAW_GROUP}, _ctx())
+        assert (got["kind"], got.get("field"), got["headline"]) == (
+            ui_data.FIX_MODEL, None, present.LISTS_PLACED["rooms"]), why
+    # the stairs keep their tick's field ("these are all the stairs")
+    item = {"id": "egress.interior#2", "law_short": "Egress", "status": present.REVIEW,
+            "reason": egress.INTERIOR_PROBLEM.format(why=InteriorStop("not_read", what="stairs", key="stairs").reason)}
+    assert present.law_causes(item)[0]["field"] == "stairs"
+
+
+def test_a_building_fact_no_host_states_is_checked_by_hand():
+    """R318.7.2 exception 1's nosings under a floor opening: no mark or Setup question states it, so its card is a
+    check by hand, never "Set the nosings under floor opening" on a field no pane has."""
+    import yaml
+    assert not panel_data.host_states("stair_nosings_under_floor_opening")
+    assert panel_data.host_states("alteration_level_3") and panel_data.host_states("use")
+    assert panel_data.host_states("dwelling_units") and panel_data.host_states("sprinklered_9_7")   # a facts file states it
+    book = yaml.safe_load((REPO / "regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/"
+                                  "general.yaml").read_text(encoding="utf-8"))
+    rule, = [r for r in book["rules"] if r["id"] == "general.r318_7_2_stair_floor_opening_headroom"]
+    got = each_part.check_parts([rule], {"stair": [{"id": "S1", "name": "Stair 1", "measures": {}}]}, {}, {})
+    item, = got["items"]
+    assert item["status"] == present.REVIEW
+    cause, = [c for c in item["causes"] if c.get("measure") == "stair_nosings_under_floor_opening"]
+    assert cause["kind"] == panel_data.BY_HAND and "field" not in cause
+    ask = ui_data._from_cause(cause, "stair")
+    assert ask["kind"] == ui_data.MEASURE and ask["headline"] == ui_data.BY_HAND_QUESTIONS[
+        "stair_nosings_under_floor_opening"] and "field" not in ask

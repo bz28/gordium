@@ -113,6 +113,8 @@ FIELD_HEADLINES = {
     "building.bed_and_breakfast": "Say whether the house is, or the work makes it, a bed and breakfast dwelling (R202, Appendix BO's BO108)",
     "building.previous_occupancy_groups": "Type every occupancy group the building had before the change of occupancy (Table 1011.5)",
     "rooms[].previous_occupancy_group": "On each room whose use changes, type the occupancy group it had before (Table 1011.5)",
+    # the work area, each room's own mark (Revit's Gordium: Work area; panel_data.MEASURE_FIELDS)
+    "rooms[].in_work_area": "Mark each room in the work area Yes, and every other room No (Gordium: Work area)",
     "building.standpipe_system": "Set the standpipe: None if none anywhere, else its class throughout; blank if partial or mixed (905)",
     "building.smokeproof_enclosures": "Say whether all of the interior exit stairways and ramps are smokeproof enclosures, none is, or some are (909.20, 1023.12)",
     "building.manual_fire_alarm_system": "Say whether the whole building has a manual fire alarm system that activates occupant notification (907.2, 907.5)",
@@ -205,6 +207,9 @@ BY_HAND_QUESTIONS = {
     "story_dwelling_units": "Check by hand: how many dwelling units are on this story?",
     "space_exit_remoteness_ratio": "Check by hand: are the exits far enough apart (1/2 or 1/3 of the diagonal)?",
     "exit_remoteness_ratio": "Check by hand: are the exits far enough apart (1/2 or 1/3 of the diagonal)?",
+    # R318.7.2 exception 1's condition: no mark states it (panel_data.host_states)
+    "stair_nosings_under_floor_opening":
+        "Check by hand: do a stair's tread nosings run under the edge of a floor opening it passes through?",
 }
 JUDGMENT = "The code leaves this to judgment: read the words and decide"
 JUDGMENT_WORDS = "A judgment call: a person decides (this rule is a flag)."   # project_report.report's words
@@ -313,8 +318,11 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
         stated = STOPS["stated_not_given"].split("{what}")[0]
         if key.startswith("mark:") and isinstance(measure, str) and (f := panel_data.field_of_why(measure, words)):
             # a measure a host's mark states (a door type's leaves; a door's hardware, an escape opening's area well
-            # where the reason names the field)
-            return {**base, "kind": MARK, "key": f"field:{f}", "field": f, "headline": FIELD_HEADLINES[f]}
+            # where the reason names the field). Never a crash for want of a headline: a KeyError here (the work
+            # area's mark had none) left every ask of Europa's 804.5.1.1 and 804.6.2 rows the fallback "A person
+            # decides this: see why", six alike on one row
+            return {**base, "kind": MARK, "key": f"field:{f}", "field": f,
+                    "headline": FIELD_HEADLINES.get(f) or f"Mark the {_measure_name(measure, rule_kind)} in the model"}
         if key.startswith("mark:") and occupant_load.FUNCTION_STATED in words:   # a room's function: its own mark
             return {**base, "kind": MARK, "key": f"field:{occupant_load.FUNCTION_FIELD}",
                     "field": occupant_load.FUNCTION_FIELD, "headline": "Set the room's function"}
@@ -339,6 +347,8 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
                 out[k] = c[k]
         return out
     if kind == "fix_model":
+        if isinstance(c.get("headline"), str) and c["headline"].strip():   # the fix said by its cause (present.LISTS_PLACED)
+            return {**base, "kind": FIX_MODEL, "headline": c["headline"]}
         if key.startswith("rooms:"):
             return {**base, "kind": FIX_MODEL, "headline": _clause_head(words)}
         if key.startswith("model:") and isinstance(measure, str):
@@ -540,6 +550,27 @@ def _deduped(asks: list[dict]) -> list[dict]:
     return out
 
 
+FALLBACK_HEADLINE = "A person decides this: see why"
+FALLBACK, FALLBACK_KEY = "fallback", "fallback:"        # a card made because the asks couldn't be worked out
+
+
+def _fallback_asks(item: dict) -> list[dict] | None:
+    """A row in review whose asks can't be worked out (never a crash): one card, a person's to decide, its why the
+    row's whole reason (nothing it says lost) and its elements every cause's, never one alike card per cause (Europa's
+    804.6.2 rows once carried six "A person decides this: see why" each). None for a row not in review. The card says
+    it is one (FALLBACK: true; its key FALLBACK_KEY's), so a scan finds it, never mistaken for a worked-out ask
+    (test_ui_data.class_problems: a crash that no card shows was how Europa's KeyError hid, review round 1)."""
+    if item.get("status") != present.REVIEW:
+        return None
+    causes = [c for c in item.get("causes") or [] if isinstance(c, dict)]
+    why = str(item.get("reason") or "").strip() or "; ".join(dict.fromkeys(str(c.get("words") or "") for c in causes))
+    if not why and not causes:
+        return []
+    elements = list(dict.fromkeys(e for c in causes for e in c.get("elements") or []))
+    return [{"kind": DECIDE, "key": FALLBACK_KEY + why, "headline": FALLBACK_HEADLINE, "why": why, "elements": elements,
+             FALLBACK: True}]
+
+
 def _scope_field(fact: str) -> str:
     """The description's field for a fact the code choice reads: the `building` block's (code_scope.FACTS), else the
     lot facts'."""
@@ -583,6 +614,11 @@ def person_check(ask: dict, item: dict, where: dict | None) -> dict:
     card, named by `topic`. Any other ask is returned as it is. Only kind, key, headline and topic change."""
     if ask.get("kind") != DECIDE or not str(ask.get("why") or "").startswith(PERSON_CHECKS):
         return ask
+    from design_checker import set_aside
+    if str(ask.get("why") or "").startswith(set_aside.REACHED_HEAD):
+        # a row moved to review by two or more groups: that decision, never a judgment word the rule's own quote has
+        # (Table 1006.3.4(1)'s "approved" on Table 1006.3.4(2)'s rows, review round 2)
+        return {**ask, "headline": set_aside.REACHED_HEADLINE}
     term = judgment_term(item)
     if term:
         return {**ask, "headline": DECIDE_TERM.format(term=term)}
@@ -691,10 +727,8 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
             got = asks_of(item, ctx)
             if got is not None:              # a person's check: a decision, or the code's words by section
                 got = _deduped([person_check(a, item, where) for a in got])
-        except Exception:            # never a row in review without its asks: each cause as a person's to decide
-            got = [{"kind": DECIDE, "key": str(c.get("key")), "headline": "A person decides this: see why",
-                    "why": str(c.get("words") or ""), "elements": list(c.get("elements") or [])}
-                   for c in item.get("causes") or []] if item.get("status") == present.REVIEW else None
+        except Exception:            # never a row in review without its asks: a person's to decide
+            got = _fallback_asks(item)
         if got is not None:
             if high_rise_hint:
                 for a in got:

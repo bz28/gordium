@@ -114,6 +114,22 @@ def discharge_facts(why) -> list:
         DISCHARGE_FACT_SAID[f]))
 
 
+# a building fact a rule reads that no host's mark or Setup question states (host_states): its cause's words after the
+# fact's name, a person's check by hand (never a card naming a field no pane has)
+NO_MARK_STATES = "no mark in the model or Setup answer states this yet: check it by hand"
+# the building facts a rule reads that are no project's to state: each a part's own geometry the rulebook asks as one
+# yes/no (R318.7.2 exception 1: whether a stair's tread nosings run under a floor opening's edge), which no mark, Setup
+# question or facts file is meant to answer; listed by name, so a fact a facts file states (Maine's NFPA 101 facts,
+# answered in the project's facts) keeps its card
+NOT_A_PROJECT_FACT = ("stair_nosings_under_floor_opening",)
+
+
+def host_states(measure: str) -> bool:
+    """Whether the project states this building fact (a mark, a Setup question or the facts file): every one but
+    NOT_A_PROJECT_FACT's."""
+    return measure not in NOT_A_PROJECT_FACT
+
+
 def field_of_why(measure: str, why: str) -> str | None:
     """The description's field a host's mark answers for this measure's reason, or None (MEASURE_FIELDS always;
     STATED_FIELDS only where the reason names its mark)."""
@@ -910,6 +926,11 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             # area's line, review round 2 of 804.8): a person's check, never a card to mark rooms already marked
             add({"kind": DECIDE, "key": f"decide:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                  "elements": own_id})
+        elif m not in own and not host_states(m):
+            # the building's, but no host's mark or Setup question states it (R318.7.2's nosings under a floor
+            # opening): a person checks it by hand, never a card for a field no pane has (Europa, #409)
+            add({"kind": BY_HAND, "key": f"gap:{kind}:{m}", "words": f"{_words(rule, m)}: {NO_MARK_STATES}",
+                 "elements": own_id, "measure": m})
         elif m not in own:                            # the building's: a fact the architect states for the project
             add({"kind": MARK, "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
                  "elements": [], "measure": m, "field": f"facts.{m}"})

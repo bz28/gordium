@@ -2539,6 +2539,18 @@ def zoning_causes(item: dict) -> list[dict]:
              "elements": objects}]
 
 
+# the interior description's whole lists that no host states with a tick (the stairs and the guards each have one,
+# "these are all the stairs"): a list not sent is the model's to fix, each with its card's headline (ui_data)
+LISTS_PLACED = {"rooms": "Place a Room in every space of the model, so Gordium can read the interior"}
+
+
+def _rooms_left_out() -> str:
+    """The Building Code routes' words where the description sends no rooms list (model_measurement.routes.floor)."""
+    from model_measurement.routes.floor import NO_ROOM_READ
+    from model_measurement.routes.stops import Stop
+    return Stop("key_left_out", key="rooms", words=NO_ROOM_READ).reason
+
+
 def law_causes(item: dict) -> list[dict]:
     """An inherited law's own row in review that is no part's (egress._own_item's: the interior drawing's problems,
     an escape opening not checked, a rule not written for each part, the sections not checked yet, a has-none
@@ -2565,6 +2577,13 @@ def law_causes(item: dict) -> list[dict]:
         before = egress.INTERIOR_PROBLEM.split("{why}")[0]
         drawing = reason.startswith(before) and tail.startswith("interior#")
         field = asked_field(reason[len(before):]) if drawing else None
+        if drawing and reason[len(before):] == _rooms_left_out():     # the routes' words for the same list
+            field = "rooms"
+        if field in LISTS_PLACED:
+            # a whole list no host's tick states (the rooms: Revit sends the Rooms placed, and has no "these are all
+            # the rooms" tick): the model's to fix, said as the fix, never a field to answer (Europa's rooms, #409)
+            return [{"kind": panel_data.FIX_MODEL, "key": f"drawing:{reason}", "words": reason, "elements": elements,
+                     "headline": LISTS_PLACED[field]}]
         return [{"kind": panel_data.MARK if field else panel_data.FIX_MODEL, "key": f"drawing:{reason}",
                  "words": reason, "elements": elements, **({"field": field} if field else {})}]
     if tail.startswith(egress.HAS_NONE_ID):
