@@ -309,7 +309,10 @@ public sealed class CheckProjectCommand : IExternalCommand
         var outside = ReadSteps.Time("outside", () => RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance));
         var inside = ReadSteps.Time("inside", () => RevitInterior.Model(doc));
         // the lot's lines are read on this thread before anything is awaited (a lot line's points call into Revit)
-        var prepared = ReadSteps.Time("prepare", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway).GetAwaiter().GetResult());
+        // (its two readers timed apart, prepare.interior_reader and prepare.site_reader, the worker's left-out answer in
+        // the second as prepare.left_out_ask)
+        var prepared = ReadSteps.Time("prepare", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,
+                                                                                 timed: name => ReadSteps.Step(name)).GetAwaiter().GetResult());
         log["read_s"] = sw.Elapsed.TotalSeconds;
         log["missing"] = prepared.Missing;
         log["not_stated"] = prepared.NotStated.Select(m => m.Name).ToList();
@@ -340,6 +343,10 @@ public sealed class CheckProjectCommand : IExternalCommand
         public Task<IReadOnlyList<LeftOutDecision>> AskAsync(JsonObject? lot, JsonArray objects, JsonArray buildings,
                                                              JsonObject definitions, CancellationToken cancel)
         {
+            // the whole question timed, the worker waited for included, ended when its answer is in (on whichever
+            // thread that is, while Revit's waits for it); a question that throws is still timed
+            var asked = ReadSteps.Step("prepare.left_out_ask");
+            ReadSteps.Count("prepare.left_out_objects", objects.Count);
             WorkerClient client;
             try
             {
@@ -349,9 +356,27 @@ public sealed class CheckProjectCommand : IExternalCommand
             {
                 // the worker couldn't be started (no Gordium folder, Revit closing): the checker's failure, said as such
                 // in the pane, never as Revit's read (UI polish PR 5 review round 6)
+                asked.Dispose();
                 throw new WorkerUnavailableException($"The Gordium checker couldn't be started: {e.Message}", e);
             }
-            return new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel);
+            catch
+            {
+                asked.Dispose();
+                throw;
+            }
+            return Answered(new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel), asked);
+        }
+
+        private static async Task<IReadOnlyList<LeftOutDecision>> Answered(Task<IReadOnlyList<LeftOutDecision>> answer, ReadSteps.Timer asked)
+        {
+            try
+            {
+                return await answer.ConfigureAwait(false);
+            }
+            finally
+            {
+                asked.Dispose();
+            }
         }
     }
 

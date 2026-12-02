@@ -91,6 +91,17 @@ internal static class RevitRead
     private static RevitElement Element(Document doc, Element e, Options options, string version, double tolerance, int depth)
     {
         var category = e.Category;
+        // each category's share of the read (the log's read_steps only)
+        using var byCategory = ReadSteps.Step("outside.by_category." + (category is null ? "none" : category.BuiltInCategory.ToString()));
+        var bare = Bare(doc, e, category, version, tolerance, depth);
+        // the geometry only of an element the site reader reads it for (SiteReader.ReadsGeometry, tested without
+        // Revit: the description is the same with the others' geometry left out): never a linked model's whole
+        // drawing (its own model is read instead), a model group's (its members are read), a view's or an annotation's
+        if (!SiteReader.ReadsGeometry(bare))
+        {
+            ReadSteps.Count("outside.geometry_not_needed");
+            return bare;
+        }
         IReadOnlyList<GeometryItem>? geometry = null, coarser = null;
         var failed = false;
         try
@@ -120,6 +131,19 @@ internal static class RevitRead
         {
             failed = true;
         }
+        return bare with
+        {
+            Geometry = failed ? null : geometry,
+            CoarserGeometry = failed ? null : coarser,
+            GeometryFailed = failed,
+        };
+    }
+
+    /// <summary>The element's record without its geometry (<see cref="RevitElement.Geometry"/> and
+    /// <see cref="RevitElement.CoarserGeometry"/> null, not failed): everything <see cref="SiteReader.ReadsGeometry"/>
+    /// decides by, and a linked model's own model.</summary>
+    private static RevitElement Bare(Document doc, Element e, Category? category, string version, double tolerance, int depth)
+    {
         var box = e.get_BoundingBox(null);
         var (mark, floorMark) = Mark(e);
         RevitLink? link = null;
@@ -162,9 +186,6 @@ internal static class RevitRead
             Workset = e.WorksetId is { } w && w != WorksetId.InvalidWorksetId
                 ? w.IntegerValue.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
             BoundingBox = box is null ? null : new RevitBox(P(box.Min), P(box.Max), box.Transform is { } bt ? T(bt) : null),
-            Geometry = failed ? null : geometry,
-            CoarserGeometry = failed ? null : coarser,
-            GeometryFailed = failed,
             Location = e.Location is LocationPoint lp ? P(lp.Point) : MarkerPoint(e, mark),
             Link = link,
         };

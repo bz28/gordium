@@ -178,8 +178,14 @@ public sealed class ReadStepsTests
         Assert.DoesNotContain("worker_start", source);
         // (UI polish PR 5: the wait's failure is the checker's, WorkerUnavailableException; the step is still timed)
         Assert.Contains("client = ReadSteps.Time(\"worker_wait\", () => worker.GetAwaiter().GetResult());", source);
-        Assert.Contains("return new WorkerLeftOut(client).AskAsync(", source);
-        Assert.Contains("ReadSteps.Time(\"prepare\", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway).GetAwaiter().GetResult())", source);
+        Assert.Contains("return Answered(new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel), asked);", source);
+        // GOD-6: the left-out question timed whole, ended when its answer is in or it throws; the two readers timed apart
+        var lf = source.Replace("\r\n", "\n");
+        Assert.Contains("var asked = ReadSteps.Step(\"prepare.left_out_ask\");", lf);
+        Assert.Equal(2, Count(lf, "asked.Dispose();\n                throw"));
+        Assert.Contains("finally\n            {\n                asked.Dispose();", lf);
+        Assert.Contains("ReadSteps.Time(\"prepare\", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,\n" +
+                        "                                                                                 timed: name => ReadSteps.Step(name)).GetAwaiter().GetResult())", lf);
         Assert.Contains("using (ReadSteps.Step(\"log_request\"))", source);
         // logged when nothing is sent, when it is, and on a failure (then rethrown)
         Assert.Equal(3, Count(source, "log[\"read_steps\"] = steps.ToLog();"));
@@ -223,7 +229,11 @@ public sealed class ReadStepsTests
                      "using var rest = ReadSteps.Step(\"outside.element_rest\");",
                      "using var rest = ReadSteps.Step(\"outside.model_rest\");",
                      "ReadSteps.Time(\"outside.lot_lines\", () => LotLines(doc))",
-                     // what is read, unchanged: Fine for every element, Medium and Coarse again for a family instance
+                     // GOD-6: each category's share, and the elements whose geometry the reader never reads, counted
+                     "using var byCategory = ReadSteps.Step(\"outside.by_category.\" + (category is null ? \"none\" : category.BuiltInCategory.ToString()));",
+                     "ReadSteps.Count(\"outside.geometry_not_needed\");",
+                     // what is read, unchanged: Fine for every element whose geometry the reader reads
+                     // (GeometryNeededTests), Medium and Coarse again for a family instance
                      "var options = new Options { DetailLevel = ViewDetailLevel.Fine, IncludeNonVisibleObjects = false };",
                      "foreach (var level in new[] { ViewDetailLevel.Medium, ViewDetailLevel.Coarse })",
                      "linked is null || depth >= LinkDepth ? null : Model(linked, version, tolerance, depth + 1)",

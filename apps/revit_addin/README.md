@@ -695,14 +695,24 @@ seconds include its own links; its elements are its own). The names:
   `prepare` (the marks read as facts, the lot, `SiteReader`, `InteriorReader` and the request made:
   `ProjectCheck.PrepareAsync`), in it `worker_wait` (the worker, started on a pool thread before the read, waited for
   when the read asks it which objects are left out; PR 8: it was `worker_start`, all of Python's start on Revit's
-  thread), `log_request` (the request written for the log). Read inside and Record houses log
-  `inside` and `interior_reader`.
+  thread), `log_request` (the request written for the log). In `prepare` (GOD-6): `prepare.interior_reader`
+  (`InteriorReader`) and `prepare.site_reader` (`SiteReader`, its left-out question included), and in the second
+  `prepare.left_out_ask` (the whole question to the worker, its wait for the worker included; the objects sent
+  counted as `prepare.left_out_objects`). Read inside and Record houses log `inside` and `interior_reader`.
 - **The outside read** (`RevitRead`; totals include linked models' elements): `outside.collect` (listing every
   element), `outside.get_geometry.fine|medium|coarse` (Revit's `get_Geometry`; medium and coarse are read for
   family instances only) and `outside.copy_geometry.*` (the faces, their 7 × 7 samples and the edges copied),
   `outside.element_rest` (the rest of each element: box, marks, kind), `outside.model_rest` and `outside.lot_lines`.
-  Counts: `outside.elements` (the project's own), `outside.family_instances`, and per detail level
-  `outside.fine|medium|coarse.solids|faces|edges|meshes`.
+  `outside.by_category.<OST_...>` is each category's whole share (a linked model's elements counted in their own
+  categories too, and inside the link's). Counts: `outside.elements` (the project's own), `outside.family_instances`,
+  `outside.geometry_not_needed` (elements whose geometry isn't copied, below), and per detail level
+  `outside.fine|medium|coarse.solids|faces|edges|meshes`. An element's geometry is copied only when the site reader
+  reads it (`SiteReader.ReadsGeometry`, GOD-6): never a linked model's own element (Revit's drawing of the whole
+  linked model; the linked model is read as a model of its own), a model group (its members are read), anything
+  drawn in one view only, an annotation, or a category never looked at (rooms, levels, grids, lines...), unless it
+  is a sub-component, which is read as part of its host. How we know it reads the same: `GeometryNeededTests`
+  (every conformance scene, and a scene with each such element holding geometry, in linked models too, gives the
+  same description and asks the worker the same, character for character).
 - **The inside read** (`RevitInterior`): `inside.marks_model`, `inside.internal_to_shared`, `inside.read`, and in it
   `inside.rooms`, `inside.openings`, `inside.stairs`, `inside.railings`, `inside.enclosed_areas`, `inside.links`,
   `inside.ramps`, `inside.separation_lines`, `inside.gross_areas`. Per room: `inside.room.boundary`

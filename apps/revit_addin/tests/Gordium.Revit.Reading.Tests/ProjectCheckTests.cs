@@ -84,13 +84,17 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         {
             ReadSteps.Count("outside.elements", 7);
             ReadSteps.Link("Structure.rvt", 1, 0.5, 3);
-            kept = ReadSteps.Time("prepare", () => Sent(ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client))
+            // its two readers timed as the add-in times them (GOD-6)
+            kept = ReadSteps.Time("prepare", () => Sent(ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client),
+                                                                                  timed: name => ReadSteps.Step(name))
                                                       .GetAwaiter().GetResult().Request!));
         }
         Assert.Equal(plain, kept);
-        foreach (var name in new[] { "read_steps", "outside.elements", "Structure.rvt", "\"seconds\"", "\"calls\"" })
+        foreach (var name in new[] { "read_steps", "outside.elements", "Structure.rvt", "\"seconds\"", "\"calls\"", "interior_reader", "site_reader" })
             Assert.DoesNotContain(name, kept, StringComparison.Ordinal);
-        Assert.Contains("prepare", Assert.IsType<Dictionary<string, object>>(steps.ToLog()["steps"]).Keys);
+        var timed = Assert.IsType<Dictionary<string, object>>(steps.ToLog()["steps"]).Keys;
+        foreach (var name in new[] { "prepare", "prepare.interior_reader", "prepare.site_reader" })
+            Assert.Contains(name, timed);
     }
 
     /// <summary>UI design change 20, through the real worker: the house's own facts left blank keep their rules at needs
