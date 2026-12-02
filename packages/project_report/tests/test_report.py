@@ -430,11 +430,12 @@ def test_a_strict_limit_worked_out_from_the_lot_and_failed_by_equality_reads_at_
     from rule_format.rulebook import MEASURE_KINDS
     values = {"rear_yard": 41.6165003, "lot_depth": 166.466}
     limit, proposed, units = report.limit_and_proposed("rear_yard < 0.25 * lot_depth", values, MEASURE_KINDS, {})
-    assert (limit, proposed) == ("< 41.6165", 41.6165003)
+    # failed by equality: both one number (skeptic round 4: written apart, "> 11.009239" beside 11.00923919 read met)
+    assert (limit, proposed) == ("< 41.6165", 41.6165)
     row = {"Table limit": limit, "Proposed": proposed, "Units": "ft", "Requirement": "Rear yard"}
     rule = {"id": "x", "check": "rear_yard < 0.25 * lot_depth"}
     said = check._amount(row, rule, {k: {"value": v} for k, v in values.items()})
-    assert said == "Rear yard 41.6165003 ft, needs < 41.6165 ft (0.0000003 ft over)", said     # over, as it is
+    assert said == "Rear yard 41.62 ft, needs < 41.62 ft (at the limit)", said     # at a strict limit: a fail
 
 
 
@@ -513,7 +514,7 @@ def test_several_limits_keep_the_law_s_limit_and_round_the_value_the_cautious_wa
     from rule_format.rulebook import MEASURE_KINDS
     limit, proposed, _ = report.limit_and_proposed("building_height <= 35 or front_yard >= 30",
                                                    {"building_height": 34.994, "front_yard": 31.0}, MEASURE_KINDS, {})
-    assert "building_height ≤ 35" in limit and "building_height = 35" in proposed, (limit, proposed)   # up, for a most
+    assert "building_height ≤ 35" in limit and "building_height = 34.994" in proposed, (limit, proposed)   # never 35
     limit, proposed, _ = report.limit_and_proposed("rear_yard >= 0.25 * lot_depth", {"rear_yard": 30.0, "lot_depth": 122.0070116},
                                                    MEASURE_KINDS, {})
     assert limit == "≥ 30.501753", limit
@@ -527,3 +528,33 @@ def test_a_limit_from_a_fraction_reads_exactly_in_feet_and_inches():
     assert plain.limit("front_yard_eaves ≥ 34.666667", "ft", None, "front_yard_eaves = 30") == "Front yard eaves ≥ 34'-8\""
     assert plain.proposed(34.6666, "ft", "≥ 34.666667") == "34'-7 7/8\""          # a fail still reads short
     assert plain.limit("≥ 34.6666685", "ft", None, 30.0) == "≥ 34'-8 1/8\""        # not within: rounded up, as ever
+
+
+def test_a_pass_near_but_not_at_its_limit_is_never_written_as_the_limit():
+    """Skeptic round 3: R-1a's height row, a front yard of 25.371302 ft against a raised minimum of 25.37, read both
+    "25.37" and then "Front yard = 25'-4 1/2"" beside "≥ 25'-4 1/2"" (the cautious figure is below 25'-4 1/2")."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed("front_yard >= 25.37 and building_height <= 35",
+                                                   {"front_yard": 25.371302, "building_height": 30.0}, MEASURE_KINDS, {})
+    assert "front_yard ≥ 25.37;" in limit + ";" and "front_yard = 25.371;" in proposed, (limit, proposed)
+    assert "Front yard = 25'-4 1/2\"" not in plain.proposed(proposed, "ft", limit), plain.proposed(proposed, "ft", limit)
+
+
+def test_round_4_a_snapped_limit_a_strict_equal_fail_and_a_range_each_read_the_right_way_round():
+    """Skeptic round 4: (1) a rear yard exactly at a quarter of a 100'-1" lot read "≥ 25'-0 1/4"" beside "25'-0 1/8""
+    (the limit snapped onto an eighth, the value not); (2) "> 11.009239" beside 11.00923919, a strict fail equal to the
+    checker, read as met; (3) 8.0025 against ≤ 8.00305 and ≥ 8.003 read "8.003", a fail read as met."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    depth = 1201 / 12
+    limit, proposed, _ = report.limit_and_proposed("rear_yard >= max(min(0.25 * lot_depth, 50), 20)",
+                                                   {"rear_yard": 0.25 * depth, "lot_depth": depth}, MEASURE_KINDS, {})
+    assert plain.limit(limit, "ft", None, proposed)[2:] == plain.proposed(proposed, "ft", limit), (limit, proposed)
+    limit, proposed, _ = report.limit_and_proposed("rear_yard < 40 / 3", {"rear_yard": 13.333333}, MEASURE_KINDS, {})
+    assert plain.limit(limit, "ft", None, proposed)[2:] == plain.proposed(proposed, "ft", limit), (limit, proposed)
+    limit, proposed, _ = report.limit_and_proposed("rear_yard > 11.0092394", {"rear_yard": 11.00923919}, MEASURE_KINDS, {})
+    assert limit[2:] == str(proposed), (limit, proposed)
+    limit, proposed, _ = report.limit_and_proposed("front_yard <= 8.00305 and front_yard >= 8.003",
+                                                   {"front_yard": 8.0025}, MEASURE_KINDS, {})
+    assert float(proposed) < 8.003, (limit, proposed)

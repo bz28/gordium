@@ -135,18 +135,26 @@ def _plan(limit_text, value, unit: str) -> dict:
         steps = [(1 / 96 if u == "ft" else 1.0) / (2 ** k if u == "ft" else 10 ** k) for k in range(GRIDS)]
         grid, as_limit = 0, None
         mine = compares.get(name, [])
-        misses = any(op in figures.TOWARD_FAILING and not figures.meets(v, n, op) for op, n in mine)
+        def equal(n):
+            return v == n or figures.equal(v, n)
+
+        def met(op, n):
+            # as the checker reads it: equal meets an at-least or at-most and fails a strict limit (the limit may be
+            # snapped onto an eighth, _limit_value, a hair off the value written as it: skeptic round 4)
+            return (equal(n) or figures.meets(v, n, op)) if op in ("≥", "≤") else                 (figures.meets(v, n, op) and not equal(n))
+        misses = any(op in figures.TOWARD_FAILING and not met(op, n) for op, n in mine)
         for op, limit_number in mine:
-            if op not in figures.TOWARD_FAILING or not figures.meets(v, limit_number, op):
+            if op not in figures.TOWARD_FAILING or not met(op, limit_number):
                 continue                             # a fail: rounded the cautious way, as ever
-            got = figures.meeting(v, limit_number, op, steps, _rounded)
-            if got is None:
-                grid = -1                            # no grid reads it as met: the exact decimals
-            elif got[0] == got[1] and (v == limit_number or figures.equal(v, limit_number)):
+            if equal(limit_number):
                 if misses:                           # equal to this limit, missing another: the exact decimals, where
                     grid = -1                        # both read true (never the limit's rounding: skeptic round 2)
                 else:
                     as_limit = (limit_number, _direction(op, False))   # equal: written as the limit is
+                continue
+            got = figures.meeting(v, limit_number, op, steps, _rounded)
+            if got is None:
+                grid = -1                            # no grid reads it as met: the exact decimals
             elif grid >= 0:
                 grid = max(grid, steps.index(got[2]))
         plan[name] = (grid, as_limit)

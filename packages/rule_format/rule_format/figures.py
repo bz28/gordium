@@ -115,7 +115,10 @@ def meeting_decimals(value, limit, sign: str) -> tuple[str, str]:
     for places in range(PLACES, MOST + 1):
         step = 10 ** -places
         v, l = rounded(float(value), step, TOWARD_FAILING[sign]), rounded(float(limit), step, TOWARD_STRICT[sign])
-        if meets(v, l, sign):
+        # met, and apart unless the checker counts them equal: two texts alike read as equal, and the workbook writes
+        # a value equal to its limit as the limit (skeptic round 3: 25.371302 against 25.37, both "25.37", then
+        # written 25'-4 1/2" beside ≥ 25'-4 1/2", the value rounded kinder)
+        if meets(v, l, sign) and (v != l or _equal(float(value), float(limit))):
             return number(v, places), number(l, places)
     said = number(float(limit), MOST)
     return said, said
