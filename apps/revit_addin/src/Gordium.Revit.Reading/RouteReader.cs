@@ -914,8 +914,12 @@ public static class RouteReader
                     {
                         var id = -1 - 2 * k - g;                // its own face for the holes' covers
                         faces.Add((id, piece.Outers, piece.Holes));
-                        foreach (var hole in BigHoles([.. piece.Outers, .. piece.Holes]))
-                            big.Add((id, hole));
+                        // each hole judged larger by its longest edge: its corners lie on its curve, Revit's chords inside
+                        // it, each bowing in by at most half its length (its skeptic: a 24.1 in round hole in 16 steps
+                        // read 23.6 in, filled)
+                        foreach (var h in piece.Holes)
+                            foreach (var hole in BigHoles([.. piece.Outers.Where(o => Within(h, o)), h], h.Select((q, i) => Math.Sqrt(Math.Pow(h[(i + 1) % h.Count].X - q.X, 2) + Math.Pow(h[(i + 1) % h.Count].Y - q.Y, 2))).Max()))
+                                big.Add((id, hole));
                         outers.AddRange(piece.Outers);
                     }
                     // a flat face's arcs: the material between Revit's chords and the arcs' points

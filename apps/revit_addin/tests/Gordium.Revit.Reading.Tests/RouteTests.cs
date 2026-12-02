@@ -824,6 +824,75 @@ public sealed class RouteTests
     }
 
     [Fact]
+    public void A_curved_face_read_by_its_triangles_union_keeps_its_holes_and_both_turns()
+    {
+        // the union PR: a face whose hull would hide floor is read by its triangles' union; its holes judged as a flat
+        // face's (24 in or more refuses, by its corners on the curve and an allowance of its longest edge), and its
+        // triangles turning both ways in plan each kept
+        FakeFloor floor = null!;
+        Xyz At(double x, double y, double z) => floor.Fake.Place(x, y, z);
+        InteriorReadResult Read(Func<List<SurfaceRecord>> faces)
+        {
+            floor = new FakeFloor();
+            var list = faces();
+            floor.AddOver("A", new NearbyElement("bench", "OST_Furniture", "Ring bench", Faces: list) { Banded = list });
+            return InteriorReader.Read(floor.Model());
+        }
+        bool Covered(InteriorReadResult r, double x, double y) =>
+            Room(r, "A")["obstructions"]!.AsArray().Any(o =>
+            {
+                var ring = o!["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList();
+                var inside = false;
+                for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+                    if ((ring[i].Y > y) != (ring[j].Y > y) && x < (ring[j].X - ring[i].X) * (y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X)
+                        inside = !inside;
+                return inside;
+            });
+        // a ring bench's dished seat round (12, 5): a sloping ring from the hole's edge (radius inner, 1.5 ft up) to 2.5 ft
+        // out (1.6 ft up), in steps round
+        SurfaceRecord Seat(double inner, int steps, double turn = 0)
+        {
+            var outer = Enumerable.Range(0, steps).Select(i => At(12 + 2.5 * Math.Cos(2 * Math.PI * i / steps), 5 + 2.5 * Math.Sin(2 * Math.PI * i / steps), 1.6)).ToArray();
+            var hole = Enumerable.Range(0, steps).Select(i => At(12 + inner * Math.Cos(2 * Math.PI * i / steps + turn), 5 + inner * Math.Sin(2 * Math.PI * i / steps + turn), 1.5)).ToArray();
+            var tris = Enumerable.Range(0, steps).SelectMany(i => new[]
+            {
+                new[] { outer[i], outer[(i + 1) % steps], hole[(i + 1) % steps] },
+                new[] { outer[i], hole[(i + 1) % steps], hole[i] },
+            }).ToList();
+            return new SurfaceRecord(false, new Xyz(0, 0, 0), [], [.. outer, .. hole], tris);
+        }
+        // a hole 3 ft across: a person may stand in it: refused
+        Assert.Contains("has a hole a person may stand in", FakeFloor.Note(Read(() => [Seat(1.5, 48)]), "A", "obstructions"));
+        // a hole 24.1 in across in 16 steps, turned half a step: its corners read 23.6 in across, judged larger by its
+        // longest edge: refused
+        Assert.Contains("has a hole a person may stand in", FakeFloor.Note(Read(() => [Seat(24.1 / 24, 16, Math.PI / 16)]), "A", "obstructions"));
+        // a hole 12 in across: filled, the bench read
+        var read = Read(() => [Seat(0.5, 48)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 12, 5));
+        // a face turning both ways in plan: a strip round the inside of a half circle (radius 1.4 to 1.5 ft) one way, a
+        // strip round its outside (2.6 to 2.7 ft) the other: both kept, the floor between them free
+        SurfaceRecord Both()
+        {
+            List<Xyz[]> Strip(double r0, double r1, double z0, double z1, bool flip) =>
+                Enumerable.Range(0, 24).SelectMany(i =>
+                {
+                    Xyz P(double r, int k, double z) => At(12 + r * Math.Cos(Math.PI * k / 24), 4 + r * Math.Sin(Math.PI * k / 24), z);
+                    Xyz[] a = [P(r1, i, z1), P(r0, i, z0), P(r0, i + 1, z0)], b = [P(r1, i, z1), P(r0, i + 1, z0), P(r1, i + 1, z1)];
+                    return flip ? new[] { a.Reverse().ToArray(), b.Reverse().ToArray() } : new[] { a, b };
+                }).ToList();
+            List<Xyz[]> tris = [.. Strip(1.4, 1.5, 2.9, 3, false), .. Strip(2.6, 2.7, 2.9, 3, true)];
+            return new SurfaceRecord(false, new Xyz(0, 0, 0), [], tris.SelectMany(t => t).ToList(), tris);
+        }
+        read = Read(() => [Both()]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 12, 5.45));
+        Assert.True(Covered(read, 12, 6.65));
+        Assert.False(Covered(read, 12, 4.75));
+        Assert.False(Covered(read, 12, 6.0));
+    }
+
+    [Fact]
     public void A_C_shaped_desks_inside_is_floor_never_hidden_under_a_hull()
     {
         // the curved-face PR (the coordinator, 2026-12-02): a C-shaped desk (half a ring, outer 2.5 ft, inner 1.5 ft,
