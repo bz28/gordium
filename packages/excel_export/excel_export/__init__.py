@@ -14,17 +14,42 @@ class ExportError(Exception):
     and the check's own answer stands (design_checker.check says it as the report's error)."""
 
 
+# The City's zoning worksheet is written only for a zone that is the place's own: a zone given as a stand-in (Gordium
+# won't check without one, and has zoning rules for one place) or a check with no zoning section (a place with no
+# zoning rulebook) gets none, and the Codes summary says why. The check's zoning lines stay on its Check tab.
+STAND_IN = ("Zoning: no worksheet. The zone {zone} was given as a stand-in, not this site's own district (the lot "
+            "fact zone_stand_in): Gordium has no zoning rules for this place, so no City zoning form is filled in. "
+            "Zoning is checked by hand.")
+NO_ZONING = ("Zoning: no worksheet. Gordium has no zoning rulebook for this place, so no City zoning form is filled "
+             "in. Zoning is checked by hand.")
+
+
+def zoning_left_out(view: dict, facts: dict) -> str | None:
+    """Why the export writes no zoning worksheet, or None where it writes one."""
+    if (facts or {}).get("zone_stand_in") is True:
+        return STAND_IN.format(zone=(facts or {}).get("zone") or "given")
+    if not any(s.get("key") == "zoning" for s in (view or {}).get("sections") or []):
+        return NO_ZONING
+    return None
+
+
 def add_to(wb, view: dict, facts: dict, rule_ids, not_applicable=(), which_code: dict | None = None) -> list[str]:
-    """Adds the worksheet and the code tabs at the front of `wb` and opens it on the worksheet; gives their names.
-    Anything that goes wrong is an ExportError: a report is never written without its export, nor a check lost."""
+    """Adds the worksheet and the code tabs at the front of `wb` and opens it on the worksheet (on Codes summary where
+    no worksheet is written: zoning_left_out); gives their names. Anything that goes wrong is an ExportError: a report
+    is never written without its export, nor a check lost."""
     try:
         zoning = worksheet.worksheet(view, facts, rule_ids, not_applicable)
-        worksheet.write(wb, zoning, index=0)
+        left_out = zoning_left_out(view, facts)
         codes = code_tabs.code_tabs(view, which_code)
-        names = [worksheet.SHEET] + code_tabs.write(wb, codes, zoning["address"], zoning["draft"] or worksheet.DRAFT, 1)
+        draft = zoning["draft"] or worksheet.DRAFT
+        if left_out:
+            names = code_tabs.write(wb, codes, zoning["address"], draft, 0, notes=[left_out])
+        else:
+            worksheet.write(wb, zoning, index=0)
+            names = [worksheet.SHEET] + code_tabs.write(wb, codes, zoning["address"], draft, 1)
     except Exception as e:
         raise ExportError(f"the Excel export couldn't be made: {type(e).__name__}: {e}") from e
     wb.active = 0
     for ws in wb.worksheets:
-        ws.sheet_view.tabSelected = ws.title == worksheet.SHEET
+        ws.sheet_view.tabSelected = ws.title == names[0]
     return names

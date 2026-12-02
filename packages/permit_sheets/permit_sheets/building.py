@@ -278,14 +278,17 @@ def limit_of(rule: dict | None, measure: str, values: dict, kind: str) -> float 
     except SyntaxError:
         return None
     kinds = _kinds({}, part_rules.measure_kinds(kind))
-    for node in ast.walk(tree):
-        if (isinstance(node, ast.Compare) and isinstance(node.left, ast.Name) and node.left.id == measure
-                and len(node.ops) == 1 and isinstance(node.ops[0], (ast.GtE, ast.LtE, ast.Gt, ast.Lt))):
-            try:
-                v = formula.evaluate(ast.unparse(node.comparators[0]), values, kinds)
-            except Exception:
-                return None
-            return v if type(v) in (int, float) else None
+    node = tree.body
+    # only a rule that is one comparison of this measure with its limit: a limit inside an "or" (Table 1006.2.1's
+    # 125 ft for a sprinklered space of 20 or fewer, beside "two exits") isn't the part's limit, and printing it beside
+    # the measured value would read as the reason for a result it isn't
+    if (isinstance(node, ast.Compare) and isinstance(node.left, ast.Name) and node.left.id == measure
+            and len(node.ops) == 1 and isinstance(node.ops[0], (ast.GtE, ast.LtE, ast.Gt, ast.Lt))):
+        try:
+            v = formula.evaluate(ast.unparse(node.comparators[0]), values, kinds)
+        except Exception:
+            return None
+        return v if type(v) in (int, float) and type(v) is not bool else None
     return None
 
 
@@ -332,12 +335,17 @@ def exits(got: dict, loads: list[dict]) -> list[dict]:
             elif col == "width":
                 limit = "capacity: a person's check (1005.3)" if xs else ""
             else:
-                limit = "limit not worked out" if xs else ""
+                limit = ""
             if have == NOT_MEASURED and col != "width":
                 limit = ""                          # nothing measured: no limit beside it to read as a comparison
             shown = ", ".join(sections[:3]) + (f" and {len(sections) - 3} more" if len(sections) > 3 else "")
+            # which rule gives the result (the worst one's title), so a result is never read as the figure's alone
+            deciding = list(dict.fromkeys((x["rule"] or {}).get("title") or x["item"].get("name") or ""
+                                          for x in xs if x["status"] == status))
             row[col] = {"have": have, "limit": limit, "status": status, "result": result_words(status),
-                        "sections": shown or "no rule of the check"}
+                        "sections": shown or "no rule of the check",
+                        "deciding": (deciding[0] + (f" and {len(deciding) - 1} more" if len(deciding) > 1 else ""))
+                        if deciding else ""}
         out.append(row)
     return out
 

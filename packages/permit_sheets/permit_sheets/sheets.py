@@ -646,7 +646,8 @@ def _draw_level(p, level, x0, y0, x1, y1):
             continue
         ex, ey = at(*e["at"])
         p.shape([(ex, ey - 6), (ex - 5, ey + 3), (ex + 5, ey + 3)], stroke=None, fill="#1e6b34")
-        _tag(p, ex + 7, ey + 3, f"EXIT {e['name']}: {e['width']}", None)
+        words_ = f"EXIT {e['name']}: {e['width']}"
+        _tag(p, ex - (width(words_, 6, True) + 8) / 2, ey + 14, words_, None)
     for mk in level.get("markers") or []:          # a route's figure where measured: at its point, with its length
         mx, my = at(*mk["at"])
         ring = [(mx + 4 * math.cos(a * math.pi / 4), my + 4 * math.sin(a * math.pi / 4)) for a in range(8)]
@@ -758,7 +759,7 @@ def _exit_rows(ex):
         for col in ("exits", "travel", "common", "width"):
             c = r[col]
             text = "; ".join(x for x in (c["have"], c["limit"]) if x)
-            cells.append((text, c["status"], f"{c['sections']}: {c['result']}"))
+            cells.append((text, c["status"], f"{c['result']}: {c['deciding'] or c['sections']}"))
         rows.append(cells)
     return rows
 
@@ -782,7 +783,8 @@ def _summary_rows(got):
                          + " · " + " · ".join(counts)])
             for x, r in ch["fails"]:
                 rows.append([r["Code section"], r["Requirement"] or r["Item"], r["Item"],
-                             "; ".join(v for v in (r["Required"], r["Proposed"]) if v),
+                             "; ".join(v for v in (r["Required"], r["Proposed"]) if v)
+                             if not r["Required"].startswith("per formula") else "",
                              (r["Result"], r["status"]), building.one_line(x), str(r["Line"])])
             for v in ch["review"]:
                 where = "; ".join(building.short(n, 40) for n in v["parts"][:2]) + (
@@ -894,7 +896,7 @@ def building_life_safety(got, headline_lines, loads, ex) -> list[Page]:
                 c = row.get(col)
                 if c:
                     items.append((f"{label}: {'; '.join(x for x in (c['have'], c['limit']) if x)} "
-                                  f"({c['sections']}: {c['result']})", c["status"]))
+                                  f"({c['result']}: {c['deciding'] or c['sections']})", c["status"]))
             for e in level["exits"]:
                 items.append((f"Exit {e['name']}: {e['full']}, {e['width']}"
                               + ("" if e["at"] else " (no place in the plan given)"), None))
