@@ -93,21 +93,24 @@ def failing(value, limit, sign: str, written: str | None = None) -> tuple[str, s
 
 LAW_PLACES = 4      # a limit written to at most this many decimals is a number the law writes (5/16 in: 0.3125)
 def law_written(node) -> str | None:
-    """A limit the law writes as a fraction, as it writes it ("1/3"): a rule formula's limit with no measure in it,
-    whose number no short decimal says (the coordinator, 2026-12-02: the law's own number is printed as the law writes
-    it, never "0.34"); None for anything else (a measure in it: worked out, rounded toward strict; a short decimal: the
-    law's number, printed as itself)."""
+    """A limit the law writes as a fraction, as it writes it ("1/3"): a rule formula's limit that is a plain fraction, a
+    whole number over a whole number (with a minus sign at most), whose number no short decimal says (the coordinator,
+    2026-12-02: the law's own number is printed as the law writes it, never "0.34"); None for anything else (a measure
+    in it: worked out, rounded toward strict; a short decimal such as 3/8 = 0.375: the law's number, printed as itself).
+    Read from the formula's tree alone: nothing is evaluated."""
     import ast
-    if node is None or any(isinstance(n, ast.Name) for n in ast.walk(node)):
+    sign = ""
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        sign, node = "-", node.operand
+    whole = lambda n: isinstance(n, ast.Constant) and type(n.value) is int
+    if not (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and whole(node.left) and whole(node.right)
+            and node.right.value != 0):
         return None
-    try:
-        value = float(eval(compile(ast.Expression(node), "<limit>", "eval"), {"__builtins__": {}}, {}))
-    except Exception:
-        return None
+    value = node.left.value / node.right.value
     said = exact(value)
     if float(said.replace(",", "")) == value and (len(said.split(".")[1]) <= LAW_PLACES if "." in said else True):
         return None
-    return ast.unparse(node).replace(" / ", "/")
+    return f"{sign}{node.left.value}/{node.right.value}"
 
 
 TOWARD_FAILING = {"≥": "down", ">": "down", "≤": "up", "<": "up"}     # a figure against its limit: never kinder

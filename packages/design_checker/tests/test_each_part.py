@@ -563,3 +563,25 @@ def test_a_fraction_limit_reads_as_the_law_writes_it_on_a_fail_line():
     rule = {"kind": "rule", "id": "x", "for_each": "story", "review_when": [], "check": "exit_remoteness_ratio >= 1 / 3"}
     said = each_part._first_failing(rule, {"exit_remoteness_ratio": 0.3}, {"use": set()})
     assert said is not None and said.endswith("needs ≥ 1/3"), said
+
+
+def test_the_remoteness_rule_reads_one_third_as_the_law_writes_it():
+    """Cold review: the real path for 1/3 is 1007.1.1's remoteness rules, an "or" read by _choice_failing."""
+    from design_checker import egress
+    rules = {r.get("id"): r for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")["laws"]
+             for r in law["rules"]}
+    rule = rules["general.bc_1007_1_1_remoteness"]
+    values = {"exit_remoteness_ratio": 0.3, "sprinklered_903_3_1_1": True, "sprinklered_903_3_1_2": False,
+              "occupancy_group": "B"}
+    allowed = {"use": set(), "occupancy_group": {"B"}, "sprinklered_903_3_1_1": "boolean",
+               "sprinklered_903_3_1_2": "boolean"}
+    said = each_part._choice_failing(rule, values, allowed)
+    assert said is not None and said.endswith("0.3, needs ≥ 1/3"), said
+
+
+def test_a_shortfall_beside_a_fraction_limit_is_worked_out_from_its_number():
+    """Cold review: "Front yard 30 ft, needs ≥ 100/3 ft" crashed working out how far (float("100/3"))."""
+    from design_checker import check
+    row = {"Table limit": "≥ 33.34", "Proposed": 30.0, "Units": "ft", "Requirement": "Front yard"}
+    said = check._amount(row, {"id": "x", "check": "front_yard >= 100 / 3"}, {"front_yard": {"value": 30.0}})
+    assert said == "Front yard 30 ft, needs ≥ 100/3 ft (3.34 ft short)", said

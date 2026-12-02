@@ -230,3 +230,14 @@ def test_a_fraction_the_law_writes_is_printed_as_the_law_writes_it():
     assert figures.failing(0.333, 1 / 3, "≥", "1/3") == ("0.333", "1/3")
     v, l = figures.failing(0.3333323, 1 / 3, "≥", "1/3")
     assert l == "1/3" and float(v) < 1 / 3, (v, l)
+
+
+def test_only_a_plain_fraction_is_written_as_the_law_writes_it_and_nothing_is_evaluated():
+    """Cold review: law_written ran eval on the formula; it now reads the tree, and only a whole number over a whole
+    number (1/3, -1/3) is a fraction to print; anything else falls back to the decimal."""
+    import ast
+    tree = lambda t: ast.parse(t, mode="eval").body
+    assert figures.law_written(tree("-(1 / 3)")) == "-1/3"
+    for text in ("0.1 + 0.2", "0.7 * 3", "(1 + 1) / 3", "1 / 3 * 2", "0.5 * 2 / 3", "'0.3333333'", "().__class__",
+                 "1 / 0", "2 / 1", "1 / 4", "x / 3"):
+        assert figures.law_written(tree(text)) is None, text

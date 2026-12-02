@@ -114,8 +114,13 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
         if fails and got != said and type(proposed) is not bool:
             # how far, as the two figures written read it: both rounded the cautious way, so never less than it is
             # ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "0.01 ft short")
-            places = max(len(t.split(".")[1]) if "." in t else 0 for t in (got, said))
-            how = figures.number(abs(float(got.replace(",", "")) - float(said.replace(",", ""))), places)
+            places = max(len(t.split(".")[1]) if "." in t else 0 for t in (got, said) if t != written)
+            if said == written:
+                # a limit the law writes as a fraction (1/3): how far from its number, rounded up, never less than it is
+                places = max(places, figures.PLACES)
+                how = figures.number(figures.rounded(abs(float(got.replace(",", "")) - need), 10 ** -places, "up"), places)
+            else:
+                how = figures.number(abs(float(got.replace(",", "")) - float(said.replace(",", ""))), places)
         side = "over" if m.group(1) in "≤<" else "short"
         # read equal (equal to the checker, or written as the limit on its passing side): at the limit; else how far
         far = "at the limit" if got == said else f"{how} {units} {side}"
@@ -128,7 +133,7 @@ def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
     """(limit, holds, the limit as the law writes it where no decimal says it: figures.law_written) of a rule's one
     comparison whose measure is `proposed`: the limit worked out as the checker does,
     and the checker's own verdict on the comparison (compared exactly: the float limit can differ from it at the
-    tolerance's edge); (None, None) when the rule has no one such comparison or it can't be worked out."""
+    tolerance's edge); (None, None, None) when the rule has no one such comparison or it can't be worked out."""
     if not rule or not measured or not isinstance(rule.get("check"), str):
         return None, None, None
     values = {k: m["value"] for k, m in measured.items() if isinstance(m, dict) and "value" in m}
