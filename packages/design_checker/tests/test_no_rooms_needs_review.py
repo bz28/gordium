@@ -61,6 +61,9 @@ def test_no_room_sent_every_space_and_corridor_rule_needs_review_in_the_hosts_wo
     assert [r for r in rows if r["outcome"] == "not_applicable"] == []
     said = words[0].lower() + words[1:]                    # inside the sentence ("no room is in the phase...")
     assert {r["rule"] for r in rows if said in (r.get("reason") or "")} == ran
+    # the bedroom rules carry the host's words too (review round 3: the escape openings' reading dropped them)
+    sleeping = [r for r in got["rows"] if r["part"] == "sleeping_room"]
+    assert sleeping and all(said in (r.get("reason") or "") for r in sleeping)
     for rid in ran:                                        # each reaches the results (never hidden as not applicable)
         assert got["results"][next(k for k in got["results"] if k.startswith(rid))] == "needs_review"
     shown = {i.get("rule") for i in got["items"]}
@@ -152,3 +155,21 @@ def test_europa_after_setup_shows_its_a2_sprinklers_and_enclosure_walls_as_needs
                             for r in mine), rid
     assert not [r for r in rows if r["part"] in OVER and r["outcome"] == "not_applicable" and r.get("none")]
     assert "holds an occupant load of its own" not in json.dumps(got)
+
+
+def test_a_level_ticked_no_rooms_is_set_aside_by_every_reading(laws):
+    """Review round 3: Level 2's rooms not drawn and its level ticked Gordium: No rooms on this level (`no_rooms`):
+    the architect's word, so no space, corridor or sleeping-room rule looks for a room nobody drew there (the escape
+    openings' reading keeps `all_levels` for it), and its load says the story has no room, never that its spaces are
+    exits, closets or toilets."""
+    from design_checker import occupant_load
+    desc = build.interior_of()
+    level2 = next(lv for lv in desc["levels"] if lv["name"] == "Level 2")
+    desc["rooms"] = [r for r in desc["rooms"] if r.get("level") != level2["id"]]
+    desc["doors"] = [d for d in desc["doors"] if d.get("level") != level2["id"]]
+    desc["all_levels"] = [dict(lv, **({"no_rooms": True} if lv["id"] == level2["id"] else {}))
+                          for lv in desc.get("all_levels") or desc["levels"]]
+    got = _check(laws, desc)
+    assert not [r for r in got["rows"] if "no room is drawn on Level 2" in (r.get("reason") or "")]
+    story = next(s for s in got["interior"]["parts"]["story"] if s["id"] == level2["id"])
+    assert story["not_measured"]["story_occupant_load"] == occupant_load.STORY_EMPTY

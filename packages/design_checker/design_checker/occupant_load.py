@@ -90,6 +90,9 @@ NO_LOAD = ("a {use} with no function stated holds no occupant load of its own (2
 # Function mark, which Revit's tooltip says to leave blank on a closet or toilet (round 14)
 STORY_NONE = ("no room on the story holds an occupant load of its own (its spaces are exits, closets or toilets): "
               + STORY_STATED)
+# a story with no room drawn at all (a level the architect states holds none, or one holding only a deck: review round 3
+# of the no-rooms fix): none of its spaces is an exit, closet or toilet, so it says what it is
+STORY_EMPTY = "no room is drawn on the story, so no occupant load of its own is worked out from its rooms: " + STORY_STATED
 GROSS_NOT_MEASURED = "the story's gross floor area isn't measured, so the gross-function rooms' share of it can't be"
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
@@ -500,7 +503,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 high = max(high, gross / cap)
             _give(story, "story_occupant_load", low, high, no_share)
         else:
-            story["not_measured"]["story_occupant_load"] = STORY_NONE
+            story["not_measured"]["story_occupant_load"] = STORY_NONE if mine else STORY_EMPTY
         _bounds(story, mine, rooms, factors, building,
                 [cid for cid, c in corridors.items() if c.get("within") == story["id"]])
         _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)

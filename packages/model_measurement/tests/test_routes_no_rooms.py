@@ -297,3 +297,29 @@ def test_the_hosts_words_reach_the_sleeping_room_rules_too():
     assert [(r["outcome"], r["reason"]) for r in part_rules.rows(rule, got["parts"], {}, {})] == [("needs_review", why)]
     del d["rooms_not_read"]                                   # no words: not read, as before
     assert measure_interior(d)["parts"]["sleeping_room"] is None
+
+
+def test_a_house_stated_new_looks_for_no_work_area_or_addition_room_and_whole_number_levels_count():
+    """Review round 3: a house stated new (existing_building_work no) has no work area and no addition, so an empty
+    level adds no unread part for them (BO106.1 read needs review on a new house); and a level given a whole-number id
+    (the format allows it) is a story listed like any other."""
+    from test_interior_measures import base
+    from model_measurement.interior import measure as measure_interior, work_area
+    d = base()
+    for r in d["rooms"]:
+        r["level"] = 1
+    d["levels"] = [{"id": 1, "name": "Level 1", "elevation": 0}, {"id": 2, "name": "Level 2", "elevation": 10}]
+    assert [p["id"] for p in measure_interior(d)["parts"]["sleeping_room"] if part_rules.UNREAD in p] ==         ["2 (no rooms)"]
+    assert [p["id"] for p in work_area.addition_rooms(d) if part_rules.UNREAD in p] == ["2 (no rooms) (addition)"]
+    d["building"] = {"existing_building_work": False}
+    assert not [p for p in work_area.addition_rooms(d) + work_area.work_area_rooms(d) if part_rules.UNREAD in p]
+
+
+def test_a_model_of_decks_alone_says_no_indoor_room_is_drawn():
+    """Review round 3: rooms all outdoors (a deck) read as an empty list indoors; the deck is drawn."""
+    d = room_on_corridor()
+    for r in d["rooms"]:
+        r["function"] = "deck"
+        r.pop("use", None)
+    got = measure(d)
+    assert _unread(got, "space")[0][part_rules.UNREAD] == Stop("unread_model", reason="no indoor room is drawn").reason

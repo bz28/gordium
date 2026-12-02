@@ -709,8 +709,13 @@ def unread_parts(description, floor, parts, whole=None) -> None:
                                                for r in rooms)
     placed = {rid for story in floor.stories.values() for rid in story.rooms}
     if not readable or not rooms or (not placed and floor.stops):
-        why = (_host_words(description) or "the model sends none") if rooms is None else \
-            "no room is drawn yet" if rooms == [] else "; ".join(floor.stops) or "the model's rooms can't be read"
+        whole_ = whole if isinstance(whole, dict) else description
+        if rooms is None:
+            why = _host_words(description) or "the model sends none"
+        elif rooms == []:                               # a deck alone is drawn: no indoor room (review round 3)
+            why = "no indoor room is drawn" if _listed(whole_, "rooms") else "no room is drawn yet"
+        else:
+            why = "; ".join(floor.stops) or "the model's rooms can't be read"
         _unread(UNREAD_MODEL, "Rooms", None, Stop("unread_model", reason=why).reason, ("space", "corridor"), parts)
         return
     seen = set()

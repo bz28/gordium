@@ -571,7 +571,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "NOT_GIVEN": (ol.NOT_GIVEN, function), "NO_LOAD": (ol.NO_LOAD.format(use="closet"), by_hand),
         "THROUGH": (ol.THROUGH, by_hand), "SERVED": (ol.SERVED.format(names="st", es="es", their="its"), by_hand),
         "ELSEWHERE": (ol.ELSEWHERE.format(f="mall", where="402.8.2"), by_hand), "IS_EXIT": (ol.IS_EXIT, by_hand),
-        "STORY_NONE": (ol.STORY_NONE, by_hand), "VESTIBULE_LOAD": (ol.VESTIBULE_LOAD, by_hand),
+        "STORY_NONE": (ol.STORY_NONE, by_hand), "STORY_EMPTY": (ol.STORY_EMPTY, by_hand), "VESTIBULE_LOAD": (ol.VESTIBULE_LOAD, by_hand),
         "VESTIBULE_CLASH": (ol.VESTIBULE_CLASH.format(name="v", why="its use is kitchen"), model),
         "STORY_OPEN": (ol.STORY_OPEN.format(names="k"), model),                   # its rooms' floor areas, say
         "UNKNOWN": (ol.UNKNOWN.format(f="apartment"), model),
