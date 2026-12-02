@@ -42,6 +42,16 @@ public sealed class UnderFloorTests
         Assert.Null(Room(read, "A")["floor_elevation"]);
         Assert.Equal(190.0, Unconfirmed(Room(read, "A")), 6);                     // the whole 20 by 9.5 ft
         Assert.Contains("a step of 6 in inside the room (BCNYS 1003.5", FakeFloor.Note(read, "A", "floor_elevation"));
+        // and the route code is told why, in these words (never "no slab" guessed from the area: review round 1)
+        Assert.Contains("a step of 6 in", Room(read, "A")["floor_unconfirmed_why"]!.GetValue<string>());
+
+        // review round 1: a footing under the slab (its top 4 in down, under part of the room) is hidden by the slab
+        // over it: no step, the floor confirmed as before
+        read = InteriorReader.Read(Under(new NearbyElement("s1", "OST_Floors", "Slab", Faces: f.Prism([(-1, -1), (41, -1), (41, 27), (-1, 27)], -1, 0)),
+                                         new NearbyElement("ftg", "OST_StructuralFoundation", "Footing", Faces: f.Prism([(5, 2), (8, 2), (8, 5), (5, 5)], -2, -4.0 / 12))).Model());
+        Assert.Equal(0.0, Room(read, "A")["floor_elevation"]!.GetValue<double>(), 9);
+        Assert.Equal(0.0, Unconfirmed(Room(read, "A")), 9);
+        Assert.Null(Room(read, "A")["floor_unconfirmed_why"]);
     }
 
     /// <summary>A slab under the whole fake story whose top rises <paramref name="slope"/> (rise over run) eastward from
@@ -68,6 +78,22 @@ public sealed class UnderFloorTests
         Assert.Equal(190.0, Unconfirmed(Room(read, "A")), 6);
         Assert.Null(Room(read, "A")["floor_slope"]);
         Assert.Contains("steeper than 1:20: a ramp", FakeFloor.Note(read, "A", "floor_elevation"));
+        // review round 1: two slabs each sloped 1:48, the second's top 6 in lower where they meet (a recessed wash-down
+        // area): a step, never walked as one floor
+        var lower = new NearbyElement("recess", "OST_Floors", "Recess",
+            Faces: [f.Face(new(-1.0 / 48, 0, 1), [(10.0, -1.0, 10.0 / 48 - 0.5), (41.0, -1.0, 41.0 / 48 - 0.5), (41.0, 27.0, 41.0 / 48 - 0.5), (10.0, 27.0, 10.0 / 48 - 0.5)])]);
+        var upper = new NearbyElement("main", "OST_Floors", "Main",
+            Faces: [f.Face(new(-1.0 / 48, 0, 1), [(-1.0, -1.0, -1.0 / 48), (10.0, -1.0, 10.0 / 48), (10.0, 27.0, 10.0 / 48), (-1.0, 27.0, -1.0 / 48)])]);
+        read = InteriorReader.Read(Under(upper, lower).Model());
+        Assert.Equal(190.0, Unconfirmed(Room(read, "A")), 6);
+        Assert.Null(Room(read, "A")["floor_slope"]);
+        Assert.Contains("meet at different heights, a step of 6 in", FakeFloor.Note(read, "A", "floor_elevation"));
+        // the same two at one height where they meet: one surface, walked
+        var level2 = new NearbyElement("recess", "OST_Floors", "Recess",
+            Faces: [f.Face(new(-1.0 / 48, 0, 1), [(10.0, -1.0, 10.0 / 48), (41.0, -1.0, 41.0 / 48), (41.0, 27.0, 41.0 / 48), (10.0, 27.0, 10.0 / 48)])]);
+        read = InteriorReader.Read(Under(upper, level2).Model());
+        Assert.Equal(0.0, Unconfirmed(Room(read, "A")), 9);
+        Assert.Equal(1.0 / 48, Room(read, "A")["floor_slope"]!.GetValue<double>(), 9);
         // a sloped slab beside a level one: where they meet may be a step: never walked
         read = InteriorReader.Read(Under(Sloped(f, 1.0 / 48), new NearbyElement("s1", "OST_Floors", "Slab", Faces: f.Prism([(-1, -1), (5, -1), (5, 27), (-1, 27)], -1, 0))).Model());
         Assert.Equal(190.0, Unconfirmed(Room(read, "A")), 6);
@@ -80,6 +106,7 @@ public sealed class UnderFloorTests
         var read = InteriorReader.Read(Under().Model());
         Assert.Equal(190.0, Unconfirmed(Room(read, "A")), 6);
         Assert.Contains("no floor slab is drawn under it", FakeFloor.Note(read, "A", "floor_elevation"));
+        Assert.Contains("no floor slab is drawn under it", Room(read, "A")["floor_unconfirmed_why"]!.GetValue<string>());
     }
 
     [Fact]
@@ -122,6 +149,12 @@ public sealed class UnderFloorTests
         floor.AddOver("A", new NearbyElement("fd", "OST_PlumbingFixtures", "Floor Drain-2D", Faces: [],
                                              Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(12.5, 1.5, 0))));
         Assert.Single(Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray());
+        // review round 1: a small symbol of any other category (a fire extinguisher cabinet, a bin, 6 by 6 in) narrows a
+        // corridor: it stands in the way, never walked over
+        floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("ext", "OST_SpecialityEquipment", "Extinguisher-2D", Faces: [],
+                                             Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(12.5, 1.5, 0))));
+        Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
         // with no extents at all: where it stands isn't read
         floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("nobox", "OST_Furniture", "Chair-2D", Faces: []));

@@ -22,21 +22,23 @@ After [rooms left out of routes](2026-12-02_rooms_left_out_of_routes.md), Europa
 | What is under or on the floor | How it is read |
 |---|---|
 | Several slabs whose tops are level with the floor | One floor: what they cover together is walked |
-| Slab tops at different heights in one room | A step (BCNYS 1003.5): the room is left out of the routes, the step's height said. No route crosses an unremarked step |
+| Slab tops at different heights in one room, where each can be seen from above | A step (BCNYS 1003.5): the room is left out of the routes, the step's height said. No route crosses an unremarked step. A footing or a structural slab wholly under a higher top is hidden there, never a step |
+| Several sloped tops | One surface where every corner of each lying on another is at its height; a step otherwise (a recessed area), left out |
 | A sloped slab top, 1:20 or less | A walking surface (BCNYS 1012.1: steeper is a ramp). Its slope is sent (`floor_slope`), and every length on its story is lengthened by √(1 + s²), at most 0.125%: the routes measure in plan, a sloped path is longer |
 | A slab top steeper than 1:20 | A ramp, not read as floor yet: the room is left out |
 | A sloped top beside a level one | Where they meet may be a step: the room is left out |
 | No slab within a foot of the floor | "No floor slab is drawn under it": the room is left out |
 | Floor on no slab wholly within 1 in of the room's own boundary (its walls, a column it goes round) | A slab edge short of the finish face: walked. A gap anywhere else, however thin past 1/16 in, is never walked |
 | A slab standing above the floor inside the room | Refused, with its height: "a slab stands 6 in above this room's floor: is it a step or a platform?". One covering the whole room: "set the Room's Base Offset" |
-| Casework, furniture, equipment or a fixture drawn in plan only | Its plan extents stand in the way where 12 in or more either way (a toilet, a counter). Smaller (a floor drain, a cleanout) is flush with the floor: walked over. With no extents: refused |
+| Casework, furniture, equipment or a fixture drawn in plan only | Its plan extents stand in the way (a toilet, a counter, an extinguisher cabinet: a small one narrows a corridor too). Only a plumbing fixture under 12 in both ways (a floor drain, a cleanout) is flush with the floor: walked over. With no extents: refused |
 
 ## Why this can't pass a design it shouldn't
 
 - **A step is never crossed unremarked.** A room with one is left out, so no route crosses it; 1003.5 stays a person's check.
 - **A sloped floor is never read short.** Every travel, common path and dead end length on its story is multiplied by √(1 + s²) for the steepest floor slope read.
 - **Floor on no slab is walked only along the room's own boundary,** within 1 in (finish layers, a wall base): a most remote point there is at most 1 in from floor that is read. A gap in the middle of the floor stays unwalked.
-- **A plan symbol of any size that could stand in the way does.** Under 12 in both ways is a floor drain or a cleanout. The residual case is a small object drawn in plan only (a bin under 12 in): a route may pass over it by inches.
+- **A plan symbol that could stand in the way does,** whatever its size, but for a plumbing fixture under 12 in both ways (a floor drain, a cleanout). The residual case is a small plumbing fixture that isn't flush, drawn in plan only: a route may pass over it by inches.
+- **Each room's card says why its floor isn't walked** in the slab check's own words (`floor_unconfirmed_why`: no slab drawn, a step, a ramp, part on no slab), never guessed from how much of it is on no slab.
 
 ## Not done here
 

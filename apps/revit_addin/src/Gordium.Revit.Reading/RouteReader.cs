@@ -459,6 +459,9 @@ public static class RouteReader
             room["holes"] = new JsonArray(plan.Holes.Select(Outline).ToArray());
             // where no slab top was found under its floor: never walked as floor (any of it left where a route may walk stops its story's routes)
             room["floor_unconfirmed"] = new JsonArray((plan.Unconfirmed ?? [plan.Outer]).Select(Outline).ToArray());
+            // why, in the slab check's own words, so the room's card says what is under it (a step, a ramp, no slab)
+            if (plan.Unconfirmed is { Count: > 0 } && plan.SlabWhy is { } slabWhy)
+                room["floor_unconfirmed_why"] = slabWhy;
             if (Obstructions(model, plan, out var why) is { } obstructions)
                 room["obstructions"] = obstructions;
             else
@@ -793,8 +796,9 @@ public static class RouteReader
                 }
                 if (over2d <= roomArea * 1e-9 || fb.Min.Z >= floor + Headroom)
                     continue;
-                if (fb.Max.X - fb.Min.X < Symbol && fb.Max.Y - fb.Min.Y < Symbol)
-                    continue;                                // a drain, a cleanout: flush, walked over
+                if (e.BuiltInCategory == "OST_PlumbingFixtures" && fb.Max.X - fb.Min.X < Symbol && fb.Max.Y - fb.Min.Y < Symbol)
+                    continue;                                // a floor drain, a cleanout: flush, walked over (any other
+                                                             // small symbol stands in the way: it narrows a corridor too)
                 others.Add(symbol);
                 list.Add(new JsonObject { ["outline"] = Outline(symbol), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
                 continue;

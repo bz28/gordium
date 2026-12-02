@@ -57,6 +57,7 @@ class Room:
     not_occupied: bool = False       # decision 1b: the architect states nobody occupies it (left out or false: occupied)
     end_only_stated: bool = False    # end-only by what is stated (sleeping, an end-only use, lockable, or pass_through
                                      # false), never by a fact left out: no route of anyone's may cross it (section group 6b)
+    unconfirmed_why: str | None = None   # why some of its floor isn't walked, in the reader's words (`floor_unconfirmed_why`)
     slope: float = 0.0               # its floor's slope (rise over run, at most 1:20: a walking surface), 0 where level
     unconfirmed: object = None       # shapely (Multi)Polygon: the part of its floor no slab top was found under (an
                                      # opening, a floor not read), slivers under 1/16 in dropped; None: none
@@ -271,9 +272,10 @@ def read(description, apart=None) -> Floor:
             story.local_stops.append(why)
             for k, r in story.rooms.items():             # each such room left out whole: never walked, nor through
                 if r is not None and r.unconfirmed is not None:
-                    free = r.outline.area - sum(h.area for h in r.holes)
-                    story.left_out[k] = (Stop("no_slab_under", name=r.name).reason if r.unconfirmed.area >= 0.99 * free
-                                         else Stop("floor_unconfirmed", rooms=r.name).reason)
+                    # in the reader's own words where it gives them (no slab drawn, a step, a ramp: review round 1 of
+                    # #418, never guessed from how much is on no slab)
+                    story.left_out[k] = (Stop("floor_not_walked", name=r.name, reason=r.unconfirmed_why).reason
+                                         if r.unconfirmed_why else Stop("floor_unconfirmed", rooms=r.name).reason)
 
     # a story with no room drawn on it (a level something else stands on: a door, a stair): its routes, and every figure
     # counted from its rooms (its dwelling units, its rooms' ways outside), aren't known, never 0 or none
@@ -659,6 +661,8 @@ def _room(item, reader, level) -> Room:
             raise InteriorStop("missing", what="where its floor has no slab under it (an empty list for nowhere)")
         on_no_slab = _outlines_of(item, "floor_unconfirmed", reader, "a part of its floor on no slab")
         obstructions = []
+        why_unwalked = item.get("floor_unconfirmed_why")
+        why_unwalked = " ".join(why_unwalked.split()) if isinstance(why_unwalked, str) and why_unwalked.strip() else None
         slope = item.get("floor_slope", 0)
         if slope != 0:
             slope = number(slope, "its floor's slope")
@@ -699,7 +703,7 @@ def _room(item, reader, level) -> Room:
     return Room(item["id"], name, level, outline, holes, obstructions, crossable=not why, end_only_why=why, use=use,
                 function=fn.strip().lower() if isinstance(fn, str) else None,
                 lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed,
-                slope=float(slope))
+                slope=float(slope), unconfirmed_why=why_unwalked)
 
 
 def _unconfirmed(parts, outline, cut, holes=()):

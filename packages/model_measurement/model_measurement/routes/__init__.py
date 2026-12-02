@@ -587,6 +587,12 @@ def _lengthen(parts, k) -> None:
             if isinstance(p["measures"].get(m), (int, float)):
                 p["measures"][m] *= k
                 p["more"].setdefault("lengthened_for_slope", {})[m] = words
+            shown = p["more"].get(m)                     # the figures shown beside it too (review round 1 of #418)
+            if isinstance(shown, dict):
+                for f in ("figure", "greatest_sample"):
+                    if isinstance(shown.get(f), (int, float)):
+                        shown[f] *= k
+                        p["more"].setdefault("lengthened_for_slope", {})[m] = words
             for r in (p.get("readings") or {}).get(m) or []:
                 if isinstance(r.get("value"), (int, float)):
                     r["value"] *= k
@@ -647,13 +653,11 @@ def _without_left_out(sp, story, r, named) -> None:
             if pid in names and pid not in part.rooms}
     sp["more"]["egress_travel_distance"] = _over_rooms_measured(story, {**travel, **left}, names)
     sp["more"]["egress_travel_distance"]["label"] += "; " + LEFT_OUT_LABEL
-    k = _slope_factor(part)                              # a sloped floor: never a figure shorter than it is
-    if k > 1:
+    k = _slope_factor(story)                             # a sloped floor: never a figure shorter than it is (the
+    if k > 1:                                            # greatest beside the rooms left out: _lengthen, once)
         for r in rooms.values():
             if isinstance(r["travel"], float):
                 r["travel"] *= k
-        if isinstance(sp["more"]["egress_travel_distance"].get("figure"), float):
-            sp["more"]["egress_travel_distance"]["figure"] *= k
         out["lengthened_for_slope"] = SLOPE_WORDS.format(pct=f"{(k - 1) * 100:.3f}%", slope=f"1:{1 / math.sqrt(k * k - 1):.1f}")
 
 

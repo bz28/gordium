@@ -60,8 +60,7 @@ STOPS = {
     # floor on no slab where a route may walk (floor.read: every room's `floor_unconfirmed`)
     "floor_unconfirmed": "no slab top was found under part of the floor of {rooms} (an opening in the floor, or a "
                          "floor not read), where a route may walk: no route is worked out over it",
-    "no_slab_under": "no floor slab is drawn under {name} (none within a foot of its floor): an opening, or a floor not "
-                     "drawn, so no route walks it",
+    "floor_not_walked": "the floor of {name} isn't walked: {reason}",
     "rooms_overlap": "the rooms {a} and {b} overlap ({area} sq in): which floor is which is unclear",
     "unknown_space": "the enclosed space {name} has no room drawn in it: it may hold the most remote point or a "
                      "route (open question 4)",

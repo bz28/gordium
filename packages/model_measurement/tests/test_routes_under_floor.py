@@ -67,13 +67,31 @@ def test_a_slab_short_of_the_walls_finish_is_floor_a_gap_in_the_middle_is_not():
     assert read(_office(holes=[column], unconfirmed=[ring])).stories["L1"].rooms["a"].unconfirmed is None
 
 
-def test_a_room_with_no_slab_under_any_of_its_floor_says_so():
+def test_a_room_whose_floor_isnt_walked_says_why_in_the_readers_words():
+    # the reader's own words (no slab drawn, a step, a ramp), never guessed from how much is on no slab (review round 1:
+    # a room with a step was told "no floor slab is drawn under it")
+    why = "the slab tops under it are at different heights, a step of 6 in inside the room (BCNYS 1003.5), so its floor isn't walked"
     desc = description([room("a", rect(0, 0, 20, 15), use="other", lockable=False),
-                        room("s", rect(20.5, 0, 30.5, 15), use="other", lockable=False, unconfirmed=[rect(20.5, 0, 30.5, 15)])],
+                        room("s", rect(20.5, 0, 30.5, 15), use="other", lockable=False, unconfirmed=[rect(20.5, 0, 30.5, 15)],
+                             floor_unconfirmed_why=why)],
                        [door("x", (-0.25, 5), (0, 1), ("a", "outside"), exit_id="x"), door("as", (20.25, 5), (0, 1), ("a", "s"))])
     story = read(desc).stories["L1"]
-    assert story.left_out["s"] == Stop("no_slab_under", name="s").reason
-    assert _story(desc)["more"][LEFT_OUT]["left_out"]["s"]["why"].startswith("no floor slab is drawn under s")
-    # part of it on no slab: said as part
-    desc["rooms"][1]["floor_unconfirmed"] = [[list(p) for p in rect(20.5, 0, 25, 15)]]
+    assert story.left_out["s"] == Stop("floor_not_walked", name="s", reason=why).reason
+    assert _story(desc)["more"][LEFT_OUT]["left_out"]["s"]["why"] == "the floor of s isn't walked: " + why
+    # no words given: as before, part of it on no slab
+    del desc["rooms"][1]["floor_unconfirmed_why"]
     assert read(desc).stories["L1"].left_out["s"] == Stop("floor_unconfirmed", rooms="s").reason
+
+
+def test_the_figures_shown_are_lengthened_once_on_a_sloped_story():
+    # review round 1: the greatest over the rooms traced (no verdict) lengthened as the measures are, and only once
+    k = math.sqrt(1 + (1 / 20) ** 2)
+
+    def two(slope):
+        b = room("b", rect(20.5, 0, 30.5, 15), use="other", lockable=False, unconfirmed=[rect(26, 0, 30.5, 15)])
+        return description([room("a", rect(0, 0, 20, 15), use="other", lockable=False, floor_slope=slope), b],
+                           [door("x", (-0.25, 5), (0, 1), ("a", "outside"), exit_id="x"), door("ab", (20.25, 5), (0, 1), ("a", "b"))])
+    level, sloped = _story(two(0)), _story(two(1 / 20))
+    for key in ("figure", "greatest_sample"):
+        assert abs(sloped["more"]["egress_travel_distance"][key] - level["more"]["egress_travel_distance"][key] * k) < 1e-9
+    assert abs(sloped["more"][LEFT_OUT]["rooms"]["a"]["travel"] - level["more"][LEFT_OUT]["rooms"]["a"]["travel"] * k) < 1e-9
