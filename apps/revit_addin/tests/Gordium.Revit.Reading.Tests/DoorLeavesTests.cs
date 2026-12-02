@@ -90,7 +90,9 @@ public sealed class DoorLeavesTests
         // an element's own mark says nothing of types
         Assert.Equal("", CauseCards.OnType([Marks.ExitDoor]));
         // every card that asks for a mark's field has the mark that feeds it (no dead end)
-        var fed = Marks.All.SelectMany(m => m.Feeds.Split(", ").Select(p => p.Split(' ')[0])).ToHashSet(StringComparer.Ordinal);
+        // (a "has_none: ramp" tick's feeds whole, as CauseCards.Fields reads it: the Building Code's ramp rows ask it)
+        var fed = Marks.All.SelectMany(m => m.Feeds.Split(", ").Select(p => p.StartsWith("has_none: ", StringComparison.Ordinal) ? p : p.Split(' ')[0]))
+            .ToHashSet(StringComparer.Ordinal);
         Assert.All(cards.Where(c => c.Kind is FixKind.Mark or FixKind.Answer && c.Field is not null), c => Assert.Contains(c.Field!, fed));
     }
 }

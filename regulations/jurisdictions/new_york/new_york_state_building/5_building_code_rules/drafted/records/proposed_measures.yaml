@@ -1425,7 +1425,9 @@ story_occupant_loads_at_most:
   needed_by:
   - general.bc_1007_1_2_three_or_more_exits
 # the where-provided features (2026-12-01): each something the building may not have at all, whose rules apply
-# only where it has it; the architect's Yes or No (docs/decisions/2026-12-01_where_provided_features.md)
+# only where it has it; the architect's Yes or No (docs/decisions/2026-12-01_where_provided_features.md). Never
+# `stated: true`: the model can show each (a door's exit mark, a ramp drawn), and a No only sets rules aside, so no
+# met_when may read one (rule_format refuses it): a feature answered never makes a row "Met (as you stated)"
 fire_rated_glazing:
   meaning: 'The building has a fire window assembly (2025 BCNYS 716.3), or any glass, rated or not, in a fire door
     assembly (20-minute corridor and smoke barrier doors included), its sidelights or its transom lights (716.1.2, 716.2.5),
@@ -1433,8 +1435,6 @@ fire_rated_glazing:
     applicable, resting on the statement, never a pass; Table 716.1(3) and 716.3.4 rate every opening in a rated or
     protected wall and stay; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_716_1_2_1_safety_glazing
   - general.bc_716_1_2_2_1_glazing_identification
@@ -1471,8 +1471,6 @@ special_fire_protectives:
     as the architect states it (a No sets aside only the rules whose law applies solely where the building has one: not applicable,
     resting on the statement, never a pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_716_2_6_7_pedestrian_way_doors
   - general.bc_716_2_7_swinging_fire_shutters
@@ -1490,8 +1488,6 @@ smoke_barriers:
     not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left unstated, they show:
     docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_709_3_smoke_barrier_rating
   - general.bc_709_4_1_smoke_compartment_barriers
@@ -1510,8 +1506,6 @@ smoke_partitions:
     applies solely where the building has one: not applicable, resting on the statement, never a pass; a No the model contradicts
     isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_710_3_smoke_partition_rating
   - general.bc_710_4_1_elevator_lobby_smoke_partitions
@@ -1528,8 +1522,6 @@ elevators:
     as the architect states it (a No sets aside only the rules whose law applies solely where the building has one: not applicable,
     resting on the statement, never a pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_1003_7_elevators_escalators_moving_walks
   - general.bc_1009_4_1_elevator_standby_power
@@ -1558,8 +1550,6 @@ areas_of_refuge:
     architect states it (a No sets aside only the rules whose law applies solely where the building has one: not applicable,
     resting on the statement, never a pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_1009_6_1_area_of_refuge_travel_distance
   - general.bc_1009_6_3_area_of_refuge_size
@@ -1576,8 +1566,6 @@ shafts_or_floor_openings:
     it (a No sets aside only the rules whose law applies solely where the building has one: not applicable, resting on the
     statement, never a pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_712_1_9_two_story_openings
   - general.bc_713_10_shaft_ducts
@@ -1599,8 +1587,6 @@ exit_passageways:
     building has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read;
     left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_1023_3_1_extension
   - general.bc_1024_1_exit_passageways_general
@@ -1619,8 +1605,6 @@ horizontal_exits:
     has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left unstated,
     they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_1026_1_horizontal_exits_general
   - general.bc_1026_2_horizontal_exit_separation
@@ -1639,8 +1623,6 @@ egress_balconies:
     solely where the building has one: not applicable, resting on the statement, never a pass; a No the model
     contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_1021_1_egress_balconies_as_corridors
   - general.bc_1021_2_egress_balcony_separation
@@ -1652,8 +1634,6 @@ exterior_exit_stairways:
     whose law applies solely where the building has one: not applicable, resting on the statement, never a pass; a No the
     model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_1027_2_exterior_exit_stairways_use
   - general.bc_1027_3_open_side
@@ -1666,8 +1646,6 @@ smoke_control_system:
     read it beside smokeproof_enclosures and the facts under which 1023.12 can require a smokeproof enclosure (underground,
     high-rise, aircraft-related): set aside only where every one is No (docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_909_20_1_smokeproof_access
   - general.bc_909_20_2_1_smokeproof_door_closers
@@ -1700,8 +1678,6 @@ special_rooms_or_uses:
     where the building has one: not applicable, resting on the statement, never a pass; a No the model contradicts
     isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: classification
   needed_by:
   - general.bc_1010_2_15_correctional_facilities
   - general.bc_1010_2_8_2_electrical_rooms
@@ -1732,8 +1708,6 @@ special_interior_finishes:
     applies solely where the building has one: not applicable, resting on the statement, never a pass; a No the model
     contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_802_7_foam_plastics
   - general.bc_803_10_site_fabricated_stretch_systems
@@ -1760,8 +1734,6 @@ special_door_hardware:
     has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left unstated,
     they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_1010_2_10_door_hardware_release
   - general.bc_1010_2_11_sensor_release
@@ -1781,8 +1753,6 @@ alternative_systems:
     pass; a No the model contradicts isn''t read; left unstated, they show:
     docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_1013_5_1_photoluminescent_exit_signs
   - general.bc_1013_6_2_exit_sign_illumination_intensity
@@ -1794,8 +1764,6 @@ accessory_occupancies:
     one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left unstated, they
     show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
-  stated: true
-  fact: classification
   needed_by:
   - general.bc_508_2_1_classification
   - general.bc_508_2_2_height
@@ -1807,8 +1775,6 @@ building_has_ramps:
     (has_none: ramp), true where the model draws one (ramps), else not known; ticked beside a ramp drawn, the tick
     isn''t read'
   unit: yes_no
-  stated: true
-  fact: provided
   needed_by:
   - general.bc_1012_10_edge_protection
   - general.bc_1012_2_slope

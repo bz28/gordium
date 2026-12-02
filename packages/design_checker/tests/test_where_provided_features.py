@@ -226,11 +226,20 @@ def test_the_no_ramps_tick_sets_aside_the_ramp_rules_and_a_ramp_drawn_overrules_
     assert code_scope.building_measures({}, {"ramps": [{"id": "R1"}]})[code_scope.RAMPS] is True
 
 
-def test_every_feature_is_a_stated_provided_or_classification_fact_with_its_mark_and_words():
-    from rule_format.rulebook import PROPOSED_MEASURES
+def test_every_feature_has_its_mark_and_words_and_never_makes_a_row_met_as_stated():
+    # a feature answered No sets rows aside as not applicable, resting on the statement; it is never what makes a row
+    # "Met (as you stated)": none is a stated fact (stated: true, the only facts a met_when may read), so the rule
+    # checks refuse any met_when reading one (the coordinator, 2026-12-02)
+    from rule_format.rulebook import PROPOSED_MEASURES, Context, _met_when_problems
     records = load(RULES.parent.parent / PROPOSED_MEASURES)
+    ctx = Context.for_jurisdiction(RULES.parents[2])
+    assert not set(FEATURES) & (ctx.stated() | ctx.provided() | code_scope.STATED | code_scope.PROVIDED)
+    assert not any(isinstance(r.get("met_when"), str) and set(re.findall(r"[a-z_0-9]+", r["met_when"])) & set(FEATURES)
+                   for r in _rules())
     for f in FEATURES:
-        assert records[f]["stated"] is True and records[f]["fact"] in ("provided", "classification"), f
+        assert "stated" not in records[f] and "fact" not in records[f], f
+        flag = {"id": "general.x", "kind": "flag", "met_when": f}
+        assert any("isn't a fact the architect states" in p for p in _met_when_problems(flag, ctx)), f
         if f != code_scope.RAMPS:
             assert code_scope.FACTS[f] == "yes_no" and code_scope.MARK[f].startswith("Gordium: ")
             assert ui_data.FIELD_HEADLINES[f"building.{f}"]
@@ -444,3 +453,13 @@ def test_a_sure_showing_from_the_lot_wins_over_a_room_that_only_may_show_it(valu
     row = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, {"special_rooms_or_uses"})
     assert "This contradicts what you stated" in row["reason"] and "uses's" not in row["reason"]
     assert [c["key"] for c in present.law_causes(row)] == ["clash:special_rooms_or_uses"]
+
+
+def test_a_feature_answer_that_cant_be_read_is_said_never_asked_and_never_decides_the_code():
+    law = _law()
+    rid = "general.bc_1024_1_exit_passageways_general"
+    row = _item(law, rid, {"occupancy_groups": ["R-2"], "exit_passageways": "maybe"})
+    assert row["status"] == present.REVIEW and "waiting_facts" not in row
+    assert "Gordium: Exit passageways holds “maybe”" in row["reason"]
+    assert present.law_causes(row)[0]["kind"] == "fix_model"
+    assert code_scope.decide({"use": "one_family_detached"}, {"exit_passageways": "maybe"}) ==         code_scope.decide({"use": "one_family_detached"}, {})

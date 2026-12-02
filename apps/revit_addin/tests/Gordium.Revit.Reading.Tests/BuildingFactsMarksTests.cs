@@ -133,7 +133,8 @@ public sealed class BuildingFactsMarksTests
         Assert.Equal([m], CauseCards.MarksOf(card));
         // a stated fact sets flags aside, never a pass
         foreach (var each in new[] { "909.20 and 1023.12", "1023.12; 403.5.4 in a high-rise", "405.7.2 (it asks every required stairway",
-                                     "1023.12.1", "1023.12.2", "not a high-rise and not an aircraft-related occupancy", "909.20's checks all stay", "909.6.3", "412.2.2.1",
+                                     "1023.12.1", "1023.12.2", "not a high-rise and not an aircraft-related occupancy",
+                                     "909.20's checks are set aside only where Gordium: Smoke control or pressurization is No too", "909.6.3", "412.2.2.1",
                                      "Some: every check shows.", "Blank: every check shows." })
             Assert.Contains(each, m.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("pass", m.Description, StringComparison.OrdinalIgnoreCase);

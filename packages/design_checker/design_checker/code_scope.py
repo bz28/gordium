@@ -166,7 +166,13 @@ METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
 # tell which code covers this building" on every project, a house's too (review round 1 of part b)
 NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alteration_level", "change_of_occupancy",
-                    "shared_exits_or_corridors", "bed_and_breakfast")
+                    "shared_exits_or_corridors", "bed_and_breakfast",
+                    # the where-provided features never decide the book either: one that can't be read is said on the
+                    # rows it would set aside (building_measures' FEATURE_UNREAD), never "can't tell which code"
+                    "fire_rated_glazing", "special_fire_protectives", "smoke_barriers", "smoke_partitions", "elevators",
+                    "areas_of_refuge", "shafts_or_floor_openings", "exit_passageways", "horizontal_exits",
+                    "egress_balconies", "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses",
+                    "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -765,6 +771,10 @@ def building_measures(building: dict | None, interior=None) -> dict:
     # the where-provided features: a No the model contradicts isn't read (its rows need review, naming what the model
     # shows); one not stated that the model surely shows is a Yes (its rules stay a person's check, never asked)
     shown = dict(features_shown(interior))
+    for fact in WHERE_PROVIDED:             # an answer that can't be read may be either: said, never asked again
+        held = building.get(fact) if isinstance(building, dict) else None
+        if held is not None and type(held) is not bool:
+            shown.setdefault(fact, (False, f"{MARK[fact]} holds {value_words(held)}, which {UNREADABLE}"))
     for group, what in GROUPS_SHOW.items():
         if group in (facts.get("occupancy_groups") or []):
             shown["special_rooms_or_uses"] = (True, f"{MARK['occupancy_groups']} states Group {group}, {what}")
