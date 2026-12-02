@@ -317,15 +317,52 @@ def change_stated(building, values) -> dict:
             "before": got.get(PREVIOUS), "after": got.get("occupancy_groups"), "two_ways": two, "unread": unread}
 
 
-def _rooms_ask(interior, after) -> str:
-    """The governs line's ask to mark the rooms that change (part d3), naming the marks it can't read; "" where the
-    rooms aren't read."""
+def set_aside(interior, before, after) -> dict:
+    """The rooms marked with a group the reading can't use, by why (review round 1 of part d3): `unread` (no group),
+    `kept` (a group the building still has: the room may not have changed), `not_before` (a group not among the
+    building's stated groups before: one of the two is wrong)."""
+    from . import change_of_occupancy as change
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    out = {"unread": [], "kept": [], "not_before": []}
+    if not isinstance(rooms, list) or not change._is_groups(after):
+        return out
+    for r in rooms:
+        if not isinstance(r, dict) or not isinstance(r.get("id"), str) or r.get(ROOM_PREVIOUS) in (None, ""):
+            continue
+        g = r[ROOM_PREVIOUS]
+        if g not in change.CATEGORIES:
+            out["unread"].append(r["id"])
+        elif g in after:
+            out["kept"].append(r["id"])
+        elif change._is_groups(before) and g not in before:
+            out["not_before"].append(r["id"])
+    return out
+
+
+SET_ASIDE_WORDS = {"unread": "{rooms} can't be read (type one of the Building Code's groups)",
+                   "kept": "{rooms} {be} marked with a group the building still has, so may not have changed",
+                   "not_before": "{rooms} {be} marked with a group not among the building's groups before (Gordium: "
+                                 "Previous occupancy groups): one of the two is wrong"}
+
+
+def _set_aside_words(interior, before, after) -> str:
+    """"; <rooms> ..." for each kind of mark set aside, or ""."""
+    rooms = {r["id"]: r for r in (interior.get("rooms") or [] if isinstance(interior, dict) else [])
+             if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    said = []
+    for why, ids in set_aside(interior, before, after).items():
+        if ids:
+            said.append(SET_ASIDE_WORDS[why].format(rooms=_room_names(rooms, ids), be="are" if len(ids) > 1 else "is"))
+    return "".join("; " + w for w in said)
+
+
+def _rooms_ask(interior, after, before=None) -> str:
+    """The governs line's ask to mark the rooms that change (part d3), naming the marks it sets aside and why; "" where
+    the rooms aren't read."""
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
     if not isinstance(rooms, list) or not rooms:
         return ""
-    _, unread = rooms_changed(interior, after)
-    names = {r["id"]: r for r in rooms if isinstance(r, dict) and "id" in r}
-    return CH10_ROOMS_ASK.format(unread=CH10_ROOMS_UNREAD.format(rooms=_room_names(names, unread)) if unread else "")
+    return CH10_ROOMS_ASK.format(unread=_set_aside_words(interior, before, after))
 
 
 def chapter_10_lift(existing, method, building, values, interior=None) -> dict | None:
@@ -341,7 +378,12 @@ def chapter_10_lift(existing, method, building, values, interior=None) -> dict |
         return None
     way = change.direction(said["before"], said["after"])
     if way is not None and change.whole(said["before"], said["after"]):
-        return {"way": way, "before": change.words(said["before"]), "after": change.words(said["after"])}
+        # a room marked with a group the building still has, or with one not among its groups before, says the
+        # whole-building reading may be wrong: not read, the rooms marked consistently lift on their own (review
+        # round 1 of part d3: such a room's fails stood as a change to a higher hazard)
+        aside = set_aside(interior, said["before"], said["after"])
+        if not (aside["kept"] or aside["not_before"]):
+            return {"way": way, "before": change.words(said["before"]), "after": change.words(said["after"])}
     return rooms_lift(said, interior)
 
 
@@ -373,6 +415,7 @@ def rooms_lift(said: dict, interior) -> dict | None:
 # rooms either side), a story (every room on its level, none enclosed with no room drawn). Any other part (a stair, an
 # escape opening, an open side) keeps its guard here: which rooms it serves isn't read for this yet.
 ROOM_PREVIOUS = "previous_occupancy_group"
+OUTSIDE = "outside"                              # a door's side that is no room (the format's doors[].sides)
 PART_ROOMS = ("space", "corridor", "means_of_egress_door", "story")
 CH10_PART = (". Stated a change of occupancy of part of the building: {rooms} marked with the group {they} had (Gordium: "
              "Previous occupancy group), {way} (Table 1011.5: {before} to {after}): Chapter 10 holds their means of "
@@ -381,8 +424,10 @@ CH10_PART = (". Stated a change of occupancy of part of the building: {rooms} ma
              "on stand{fails}; every other row still needs review")
 CH10_ROOMS_ASK = (". To let the part that changes stand on its own, mark each room whose use changes with the group it had "
                   "before (Gordium: Previous occupancy group){unread}")
-CH10_ROOMS_UNREAD = "; {rooms} can't be read (type one of the Building Code's groups)"
 ROOMS_FIELD = "rooms[].previous_occupancy_group"
+CH10_MARKS_DISAGREE = (". Stated a change of occupancy of the whole building (its groups before and after share none), but "
+                       "rooms marked with the group they had (Gordium: Previous occupancy group) say otherwise, so the "
+                       "Building Code's rows still need review: correct the groups or the marks")
 CH10_ROOMS_ASK_WHY = ("Stated a change of occupancy, but the groups before and after share {shared}, so which part of the "
                       "building changes isn't known, and Chapter 10 reaches only that part (1005.1)")
 
@@ -438,10 +483,16 @@ def part_rooms(kind, pid, interior) -> set | None:
         rid = pid.split(" (")[0]                 # a room read two ways carries its reading in brackets
         return _joined(rid, interior) if rid in rooms else None
     if kind == "means_of_egress_door":
+        # its two sides as the format gives them, each a room or outside; a side that is neither (an enclosed space
+        # with no room drawn, an id that is no room's) or a list of another length: not known (review round 1 of part
+        # d3: such a side was dropped, and the door read as wholly in the changed part)
         door = next((d for d in interior.get("doors") or [] if isinstance(d, dict) and d.get("id") == pid), None)
         sides = (door or {}).get("sides")
-        got = {x for x in sides if isinstance(x, str) and x in rooms} if isinstance(sides, list) else set()
-        return got or None
+        if not (isinstance(sides, list) and len(sides) == 2 and all(x == OUTSIDE or x in rooms for x in sides
+                                                                     if isinstance(x, str)) and
+                all(isinstance(x, str) for x in sides)):
+            return None
+        return {x for x in sides if x != OUTSIDE} or None
     if interior.get("unknown_spaces"):
         return None
     got = {rid for rid, r in rooms.items() if r.get("level") == pid}
@@ -480,19 +531,24 @@ def chapter_10_words(existing, method, building, values, lift, interior=None) ->
         return "", None, []
     if lift and "rooms" in lift:
         stand = CH10_FAILS_STAND if lift["way"] == change.HIGHER else ""
-        rooms = {r["id"]: r for r in (interior or {}).get("rooms") or [] if isinstance(r, dict) and "id" in r}
+        rooms = {r["id"]: r for r in (interior.get("rooms") or [] if isinstance(interior, dict) else [])
+                 if isinstance(r, dict) and isinstance(r.get("id"), str)}
         n = len(lift["rooms"])
-        return CH10_PART.format(rooms=f"{n} room{'s' if n != 1 else ''} ({_room_names(rooms, sorted(lift['rooms']))})",
+        part = CH10_PART.format(rooms=f"{n} room{'s' if n != 1 else ''} ({_room_names(rooms, sorted(lift['rooms']))})",
                                 they="they" if n != 1 else "it", way=WAY_WORDS[lift["way"]], before=lift["before"],
-                                after=lift["after"], sections=GOVERNS_SECTIONS[lift["way"]], fails=stand), None, []
+                                after=lift["after"], sections=GOVERNS_SECTIONS[lift["way"]], fails=stand)
+        return part + _set_aside_words(interior, said["before"], said["after"]), None, []
     if lift:
         stand = CH10_FAILS_STAND if lift["way"] == change.HIGHER else ""
         return CH10_LIFTED.format(way=WAY_WORDS[lift["way"]], before=lift["before"], after=lift["after"],
                                   sections=GOVERNS_SECTIONS[lift["way"]], fails=stand), None, []
     before, after = said["before"], said["after"]
+    if change.direction(before, after) is not None and change.whole(before, after):
+        # the whole building reads as changed, but marked rooms say otherwise (chapter_10_lift): neither is read
+        return CH10_MARKS_DISAGREE + _set_aside_words(interior, before, after), None, []
     if change.direction(before, after) is not None:
         shared = ", ".join(sorted(set(before) & set(after)))
-        rooms_ask = _rooms_ask(interior, after)
+        rooms_ask = _rooms_ask(interior, after, before)
         if not rooms_ask:
             return CH10_SHARED.format(shared=shared), None, []
         return (CH10_SHARED.format(shared=shared) + rooms_ask,
@@ -747,7 +803,7 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
         if ask and waiting:
             item = own_item(CH10_ASK_ID, CH10_ASK_NAME, present.REVIEW, ask)
             # the rooms' own mark is asked on the rooms in the work area, where the work is (the coordinator, part d3)
-            in_work = [r["id"] for r in (interior or {}).get("rooms") or []
+            in_work = [r["id"] for r in (interior.get("rooms") or [] if isinstance(interior, dict) else [])
                        if isinstance(r, dict) and r.get(WORK_AREA) is True and isinstance(r.get("id"), str)]
             item["causes"] = [{"kind": "mark", "key": f"fact:{f.split('.', 1)[1]}", "words": ask,
                                "elements": in_work if f == ROOMS_FIELD else [], "measure": f.split(".", 1)[1],

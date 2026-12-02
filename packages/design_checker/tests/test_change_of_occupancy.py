@@ -259,8 +259,9 @@ INTERIOR = {"rooms": [{"id": "a", "level": "L1", "previous_occupancy_group": "B"
                       {"id": "d", "level": "L2", "previous_occupancy_group": "R-2"},  # a group the building still has
                       {"id": "e", "level": "L3", "previous_occupancy_group": "S-1"},
                       {"id": "f", "level": "L3", "previous_occupancy_group": "office"}],   # not a group
-            "doors": [{"id": "ab", "sides": ["a", "b"]}, {"id": "bc", "sides": ["b", "c"]}, {"id": "out", "sides": ["a"]},
-                      {"id": "none", "sides": []}],
+            "doors": [{"id": "ab", "sides": ["a", "b"]}, {"id": "bc", "sides": ["b", "c"]}, {"id": "out", "sides": ["a", "outside"]},
+                      {"id": "none", "sides": []}, {"id": "one", "sides": ["a"]}, {"id": "dark", "sides": ["a", "u"]},
+                      {"id": "typo", "sides": ["a", "zz"]}],
             "passages": [{"rooms": ["b", "c"]}]}
 
 
@@ -272,6 +273,11 @@ def test_the_rooms_marked_changed_and_the_parts_they_make():
     assert existing_work.part_rooms("means_of_egress_door", "ab", INTERIOR) == {"a", "b"}
     assert existing_work.part_rooms("means_of_egress_door", "out", INTERIOR) == {"a"}
     assert existing_work.part_rooms("means_of_egress_door", "none", INTERIOR) is None
+    # review round 1: a side that is no room and not outside (an enclosed space with no room drawn, an id that is no
+    # room's), or a list of one, is not known: never a door read as wholly in the changed part
+    dark = {**INTERIOR, "unknown_spaces": [{"id": "u", "name": "a closet"}]}
+    for door in ("one", "dark", "typo"):
+        assert existing_work.part_rooms("means_of_egress_door", door, dark) is None, door
     assert existing_work.part_rooms("story", "L1", INTERIOR) == {"a", "b", "c"}
     assert existing_work.part_rooms("story", "L9", INTERIOR) is None
     assert existing_work.part_rooms("stair", "s", INTERIOR) is None                    # not read for this yet
@@ -325,3 +331,50 @@ def test_a_shared_group_asks_to_mark_the_rooms_that_change_on_the_rooms_in_the_w
     out = existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {},
                               {**WORK, "previous_occupancy_groups": ["B", "R-2"]}, own, None, {"rooms": marked})
     assert not [i for i in out if i["id"] == existing_work.CH10_ASK_ID]
+
+
+def test_room_marks_that_contradict_a_whole_building_change_stop_that_reading():
+    """Review round 1 of part d3: with the groups before [B] and after [R-2] (the whole building), a room marked R-2 (a
+    group the building still has) or S-1 (not among the groups before) says the whole-building reading may be wrong:
+    nothing lifts on it, and the line says why; the rooms marked consistently still lift on their own."""
+    rooms = [{"id": "a", "name": "Office", "level": "L1", "previous_occupancy_group": "B"},
+             {"id": "k", "name": "Flat", "level": "L2", "previous_occupancy_group": "R-2"},
+             {"id": "s", "name": "Store", "level": "L2", "previous_occupancy_group": "S-1"}]
+    building = {**WORK, "previous_occupancy_groups": ["B"]}
+    lift = existing_work.chapter_10_lift(True, "work_area", building, None, {"rooms": rooms})
+    assert set(lift["rooms"]) == {"a"}                              # the room-by-room reading, never the whole
+    own = lambda i, n, st, r: {"id": i, "rule": None, "name": n, "status": st, "reason": r}   # noqa: E731
+    items = [{**_item(LOOSE, present.FAILS), "id": "k1", "part": {"part": "space", "id": "k"}}]
+    out = existing_work.apply(LAW, items, [], {}, building, own, None, {"rooms": rooms})
+    assert next(i for i in out if i["id"] == "k1")["status"] == present.REVIEW
+    gov = out[0]["reason"]
+    assert "Flat is marked with a group the building still has" in gov
+    assert "Store is marked with a group not among the building's groups before" in gov
+    only = [r for r in rooms if r["id"] != "a"]                      # no room marked consistently: nothing lifts
+    assert existing_work.chapter_10_lift(True, "work_area", building, None, {"rooms": only}) is None
+    out = existing_work.apply(LAW, items, [], {}, building, own, None, {"rooms": only})
+    assert existing_work.CH10_MARKS_DISAGREE in out[0]["reason"]
+
+
+def test_a_room_id_that_isnt_text_never_crashes_the_check():
+    """Review round 1 of part d3: a room whose id is a list crashed the governs line and the ask."""
+    rooms = [{"id": "a", "level": "L1", "previous_occupancy_group": "B"}, {"id": ["x"], "level": "L2",
+                                                                          "previous_occupancy_group": "garage"}]
+    own = lambda i, n, st, r: {"id": i, "rule": None, "name": n, "status": st, "reason": r}   # noqa: E731
+    for building in (dict(WORK), {**WORK, "previous_occupancy_groups": ["B", "R-2"]}):
+        existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {}, building, own, None, {"rooms": rooms})
+        existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {}, building, own, None,
+                            {"rooms": [{**rooms[1], "previous_occupancy_group": "R-2"}]})
+
+
+def test_the_ask_names_the_marks_it_sets_aside_and_why():
+    """Review round 1 of part d3: a mark set aside (a group the building still has, one not among its groups before)
+    is named with why, never "mark each room" to an architect who marked them."""
+    rooms = [{"id": "a", "name": "Shop", "level": "L1", "previous_occupancy_group": "R-2"},
+             {"id": "b", "name": "Office", "level": "L1", "previous_occupancy_group": "B"}]
+    own = lambda i, n, st, r: {"id": i, "rule": None, "name": n, "status": st, "reason": r}   # noqa: E731
+    out = existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {},
+                              {**WORK, "previous_occupancy_groups": ["S-1", "R-2"]}, own, None, {"rooms": rooms})
+    [ask] = [i for i in out if i["id"] == existing_work.CH10_ASK_ID]
+    assert "Shop is marked with a group the building still has" in ask["reason"]
+    assert "Office is marked with a group not among the building's groups before" in ask["reason"]
