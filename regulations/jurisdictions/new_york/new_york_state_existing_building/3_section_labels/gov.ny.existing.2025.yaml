@@ -1258,10 +1258,9 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '605.2':
-    label: flag
+    label: reference
     topic: existing_buildings
-    reason: 'Changes of occupancy comply with Chapter 10, not brought in yet: a person''s check once a check runs this law
-      (part d).'
+    reason: 'A pointer: changes of occupancy comply with Chapter 10, brought in (part d1) and labeled part by part.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 50
@@ -1270,7 +1269,7 @@ labels:
       - 34
       quote: 605.2 Application. Changes of occupancy shall comply with the provisions of Chapter 10.
     piece_sha256: 1b5679f8955b10afb0a76cd8e8e0698bfeb010bac4339bd5210e34fd350e7a17
-    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    notes: Drafted by hand in a Claude Code session (2026-11-29; relabeled a reference by part d1, 2026-12-01, once Chapter 10 was brought in); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '606':

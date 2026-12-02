@@ -3,8 +3,10 @@
 # is in on the work's stated facts (applies_when: unknown shows it). A check runs this law only for stated work on an
 # existing building (state.yaml runs_for: design_checker/existing_work.py). Part c2 of
 # docs/decisions/2026-11-29_ny_existing_building_code.md; the measured rules are part c3's (804.6.1.1, 804.6.2) and
-# after (804.8; 804.5.1.1 in its own part). Hand-drafted in a Claude Code session (claude-opus-5-5,
-# 2026-11-29), checked by code (python -m rule_format). Drafts: approval is deferred.
+# after (804.8; 804.5.1.1 in its own part). Part d1 adds Chapter 10's flags (change of occupancy, gated on it) and
+# Chapter 9's 903.1 and 905 (Level 3, or a change of occupancy); its four pieces labeled rule (1011.5.1, 1011.5.2,
+# 1011.5.6, 1011.8.2) are flags until part d2 measures them. Hand-drafted in Claude Code sessions (claude-opus-5-5,
+# 2026-11-29 and 2026-12-01), checked by code (python -m rule_format). Drafts: approval is deferred.
 district: general
 rules:
 - id: general.ebc_101_2_1_appendices
@@ -373,25 +375,6 @@ rules:
     expect: needs_review
     note: 'Level 3 alterations comply with Chapters 7, 8 and 9: Chapters 7 and 8''s egress sections are checked here one by
       one; Chapter 9 is a person''s check.'
-  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29): the flag of the piece''s label.'
-  drafted_by: claude_code/claude-opus-5-5
-  status: draft
-- id: general.ebc_605_2_application
-  kind: flag
-  topic: existing_buildings
-  title: Application (EBCNYS 605.2)
-  sources:
-  - file: gov.ny.existing.2025.pdf
-    page: 50
-    lines:
-    - 34
-    - 34
-    quote: 605.2 Application. Changes of occupancy shall comply with the provisions of Chapter 10.
-  examples:
-  - given: {}
-    expect: needs_review
-    note: 'Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet: a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
     Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
@@ -3161,5 +3144,1477 @@ rules:
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
     a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_903_1_existing_shafts_vertical_openings
+  kind: flag
+  topic: existing_buildings
+  title: Existing shafts and vertical openings (EBCNYS 903.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 69
+    lines:
+    - 4
+    - 5
+    quote: 903.1 Existing shafts and vertical openings. Existing stairways that are part of the means of egress shall be enclosed
+      in accordance with Section 802.2.1 from the highest work area floor to, and including, the level of exit discharge and
+      all floors below.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Existing stairways that are part of the means of egress enclosed per 802.2.1 from the highest work area floor down
+      to and including the level of exit discharge and all floors below (Level 3; and 1011.5.1 exception 1 in a change of
+      occupancy to a higher hazard): enclosure ratings and openings aren''t in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+      alteration_level_3: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy and not Level 3: this chapter isn''t the work''s.'
+  notes: 'Chapter 9 (Level 3, 901.2; and a change of occupancy, whose 1011.5.1 exception 1 and 1011.5.2 send to 903.1 and
+    905): shown unless the work is stated another method (prescriptive, Chapter 5; performance, Chapter 13), or stated neither
+    Level 3 nor a change of occupancy. Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_905_2_means_egress_lighting
+  kind: flag
+  topic: existing_buildings
+  title: Means-of-egress lighting (EBCNYS 905.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 70
+    lines:
+    - 16
+    - 17
+    quote: 905.2 Means-of-egress lighting. Means of egress from the highest work area floor to the floor of exit discharge
+      shall be provided with artificial lighting within the exit enclosure in accordance with the requirements of the Building
+      Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Artificial lighting in the exit enclosure from the highest work area floor to the floor of exit discharge, per
+      the Building Code: lighting isn''t in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+      alteration_level_3: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy and not Level 3: this chapter isn''t the work''s.'
+  notes: 'Chapter 9 (Level 3, 901.2; and a change of occupancy, whose 1011.5.1 exception 1 and 1011.5.2 send to 903.1 and
+    905): shown unless the work is stated another method (prescriptive, Chapter 5; performance, Chapter 13), or stated neither
+    Level 3 nor a change of occupancy. Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_905_3_exit_signs
+  kind: flag
+  topic: existing_buildings
+  title: Exit signs (EBCNYS 905.3)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 70
+    lines:
+    - 18
+    - 19
+    quote: 905.3 Exit signs. Means of egress from the highest work area floor to the floor of exit discharge shall be provided
+      with exit signs in accordance with the requirements of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Exit signs from the highest work area floor to the floor of exit discharge, per the Building Code: signs aren''t
+      in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+      alteration_level_3: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy and not Level 3: this chapter isn''t the work''s.'
+  notes: 'Chapter 9 (Level 3, 901.2; and a change of occupancy, whose 1011.5.1 exception 1 and 1011.5.2 send to 903.1 and
+    905): shown unless the work is stated another method (prescriptive, Chapter 5; performance, Chapter 13), or stated neither
+    Level 3 nor a change of occupancy. Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_905_4_two_way_communications_systems
+  kind: flag
+  topic: existing_buildings
+  title: Two-way communications systems (EBCNYS 905.4)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 70
+    lines:
+    - 20
+    - 21
+    quote: 905.4 Two-way communications systems. In buildings with elevator service, a two-way communication system shall
+      be provided where required by Section 1009.8 of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A two-way communication system where the Building Code''s 1009.8 requires one, in a building with elevator service:
+      not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+      alteration_level_3: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy and not Level 3: this chapter isn''t the work''s.'
+  notes: 'Chapter 9 (Level 3, 901.2; and a change of occupancy, whose 1011.5.1 exception 1 and 1011.5.2 send to 903.1 and
+    905): shown unless the work is stated another method (prescriptive, Chapter 5; performance, Chapter 13), or stated neither
+    Level 3 nor a change of occupancy. Hand-drafted in a Claude Code session (2026-12-01): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1001_2_1_change_use
+  kind: flag
+  topic: existing_buildings
+  title: Change of use (EBCNYS 1001.2.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 72
+    lines:
+    - 21
+    - 22
+    quote: 1001.2.1 Change of use. Any work undertaken in connection with a change in use shall conform to the applicable
+      requirements for the work as classified in Chapter 6 and to the requirements of Sections 1002 through 1010.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Work done with a change in use conforms to the requirements for the work as Chapter 6 classifies it (Chapters 7
+      to 9, brought in only in part) and to 1002 to 1010: law not all brought in, a person''s check (1204''s historic-building
+      relaxation is part f''s).'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1002_1_compliance_building_code
+  kind: flag
+  topic: existing_buildings
+  title: Compliance with the building code (EBCNYS 1002.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 72
+    lines:
+    - 31
+    - 34
+    quote: 1002.1 Compliance with the building code. Where an existing building or part of an existing building undergoes
+      a change of occu- pancy to one of the special use or occupancy categories as described in Chapter 4 in the Building
+      Code of New York State, the building shall comply with all of the requirements of Chapter 4 of the Building Code of
+      New York State applicable to the special use or occupancy.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A change to a special use or occupancy of the Building Code''s Chapter 4 meets all of that chapter''s requirements
+      for it: law of another book, most of it not among Gordium''s rules, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1002_2_incidental_uses
+  kind: flag
+  topic: existing_buildings
+  title: Incidental uses (EBCNYS 1002.2)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 72
+    lines:
+    - 35
+    - 37
+    quote: 1002.2 Incidental uses. Where a portion of a building undergoes a change of occupancy to one of the incidental
+      uses listed in Table 509.1 of the Building Code of New York State, the incidental use shall comply with Section 509
+      of the Building Code of New York State applicable to the incidental use.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A change to an incidental use of the Building Code''s Table 509.1 meets its Section 509 (separations, protection):
+      not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1002_3_change_occupancy_health_care
+  kind: flag
+  topic: existing_buildings
+  title: Change of occupancy in health care (EBCNYS 1002.3)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 72
+    lines:
+    - 38
+    - 39
+    quote: 1002.3 Change of occupancy in health care. Where a change of occupancy occurs to a Group I-2 or I-1 facility, the
+      work area with the change of occupancy shall comply with the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A change of occupancy to Group I-2 or I-1 brings the work area to the Building Code, with exceptions for changes
+      within health care: law of another book, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1002_4_storage
+  kind: flag
+  topic: existing_buildings
+  title: Storage (EBCNYS 1002.4)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 72
+    lines:
+    - 48
+    - 51
+    quote: 1002.4 Storage. In Group I-2 occupancies, equipped throughout with an automatic sprinkler in accordance with Section
+      903.3.1.1 of the Building Code of New York State, where a room 250 square feet (23.2 m[fn2]) or less undergoes a change
+      in occupancy to a storage room, the room shall be separated from the remainder of the building by construction capable
+      of resisting the passage of smoke in accordance with Section 509.4.2 of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In a sprinklered Group I-2, a room of 250 square feet or less changed to storage is separated by construction resisting
+      smoke (509.4.2): separations aren''t in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1006_1_live_loads
+  kind: flag
+  topic: existing_buildings
+  title: Live loads (EBCNYS 1006.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 73
+    lines:
+    - 13
+    - 16
+    quote: '[BS] 1006.1 Live loads. Structural elements carrying tributary live loads from an area with a change of occupancy
+      shall satisfy the requirements of Section 1607 of the Building Code of New York State. Design live loads for areas of
+      new occupancy shall be based on Section 1607 of the Building Code of New York State. Design live loads for other areas
+      shall be permitted to use previously approved design live loads.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Structural elements carrying live loads from a changed area meet the Building Code''s Section 1607: structure isn''t
+      among Gordium''s checks, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1006_2_snow_wind_loads
+  kind: flag
+  topic: existing_buildings
+  title: Snow and wind loads (EBCNYS 1006.2)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 73
+    lines:
+    - 19
+    - 20
+    quote: '[BS] 1006.2 Snow and wind loads. Where a change of occupancy results in a structure being assigned to a higher
+      risk category, the structure shall satisfy the requirements of Sections 1608 and 1609 of the Building Code of New York
+      State for the new risk category.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Snow and wind loads for a higher risk category (the Building Code''s 1608, 1609): structure isn''t among Gordium''s
+      checks, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1006_3_seismic_loads
+  kind: flag
+  topic: existing_buildings
+  title: Seismic loads (EBCNYS 1006.3)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 73
+    lines:
+    - 23
+    - 28
+    quote: '[BS] 1006.3 Seismic loads. Where a change of occupancy results in a building being assigned to a higher risk category,
+      or where the change is from a Group S or Group U occupancy to any occupancy other than Group S or Group U, the lateral
+      force-resisting system of the building shall comply with Section 304.3.1 for the new risk category. Where a change of
+      occupancy results in a building being assigned to Risk Category IV and Seismic Design Category D or F, nonstructural
+      components serving any portion of the building changed to Risk Category IV shall comply with the requirements of Section
+      1613 of the Building Code of New York State or shall comply with ASCE 41 using an objective of operational nonstructural
+      performance with the BSE-1N earthquake hazard level.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Seismic loads for a higher risk category, or a change from Group S or U (304.3.1, the Building Code''s 1613, ASCE
+      41): structure isn''t among Gordium''s checks, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1006_4_access_risk_category_iv
+  kind: flag
+  topic: existing_buildings
+  title: Access to Risk Category IV (EBCNYS 1006.4)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 73
+    lines:
+    - 40
+    - 43
+    quote: '[BS] 1006.4 Access to Risk Category IV. Any structure that provides operational access to an adjacent structure
+      assigned to Risk Category IV as the result of a change of occupancy shall itself comply with Sections 1608 and 1609
+      of the Building Code of New York State and Section 304.3.1 of this code. Where operational access to Risk Category IV
+      is less than 10 feet (3048 mm) from either an inte- rior lot line or from another structure, access protection from
+      potential falling debris shall be provided.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A structure giving operational access to a Risk Category IV structure meets 1608, 1609 and 304.3.1, with falling-debris
+      protection within 10 feet: not among Gordium''s checks, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1007_1_special_occupancies
+  kind: flag
+  topic: existing_buildings
+  title: Special occupancies (EBCNYS 1007.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 73
+    lines:
+    - 45
+    - 48
+    quote: '1007.1 Special occupancies. Where the occupancy of an existing building or part of an existing building is changed
+      to one of the following special occupancies as described in NFPA 70, the electrical wiring and equipment of the building
+      or portion thereof that contains the proposed occupancy shall comply with the applicable requirements of NFPA 70. Health
+      care facilities, including Group I- 2, ambulatory health care facilities and outpatient clinics, shall also comply with
+      the applicable requirements of NFPA 99:'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Electrical wiring and equipment for the special occupancies listed meet NFPA 70 (and NFPA 99 for health care):
+      electrical work isn''t among Gordium''s checks, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1007_2_unsafe_conditions
+  kind: flag
+  topic: existing_buildings
+  title: Unsafe conditions (EBCNYS 1007.2)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 6
+    - 7
+    quote: 1007.2 Unsafe conditions. Where the occupancy of an existing building or part of an existing building is changed,
+      all unsafe condi- tions shall be corrected without requiring that all parts of the electrical system comply with NFPA
+      70.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Unsafe electrical conditions corrected: not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1007_3_service_upgrade
+  kind: flag
+  topic: existing_buildings
+  title: Service upgrade (EBCNYS 1007.3)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 8
+    - 9
+    quote: 1007.3 Service upgrade. Where the occupancy of an existing building or part of an existing building is changed,
+      electrical service shall be upgraded to meet the requirements of NFPA 70 for the new occupancy.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Electrical service upgraded to NFPA 70 for the new occupancy: not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1007_4_number_electrical_outlets
+  kind: flag
+  topic: existing_buildings
+  title: Number of electrical outlets (EBCNYS 1007.4)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 10
+    - 11
+    quote: 1007.4 Number of electrical outlets. Where the occupancy of an existing building or part of an existing building
+      is changed, the number of electrical outlets shall comply with NFPA 70 for the new occupancy.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The number of electrical outlets per NFPA 70 for the new occupancy: not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1008_1_mechanical_requirements
+  kind: flag
+  topic: existing_buildings
+  title: Mechanical requirements (EBCNYS 1008.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 13
+    - 16
+    quote: 1008.1 Mechanical requirements. Where the occupancy of an existing building or part of an existing building is
+      changed such that the new occupancy is subject to different kitchen exhaust requirements or to increased mechanical
+      ventilation requirements in accordance with the Mechanical Code of New York State, the new occupancy shall comply with
+      the respective Mechanical Code of New York State provisions.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Kitchen exhaust and mechanical ventilation per the Mechanical Code of New York State for the new occupancy: not
+      in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1009_1_increased_demand
+  kind: flag
+  topic: existing_buildings
+  title: Increased demand (EBCNYS 1009.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 18
+    - 21
+    quote: 1009.1 Increased demand. Where the occupancy of an existing building or part of an existing building is changed
+      such that the new occupancy is subject to increased or different plumbing fixture requirements or to increased water
+      supply requirements in accor- dance with the Plumbing Code of New York State, the new occupancy shall comply with the
+      intent of the respective Plumbing Code of New York State provisions.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Plumbing fixtures and water supply per the Plumbing Code of New York State for the new occupancy (fixtures for
+      a story whose occupant load grows by more than 20 percent): not among Gordium''s checks, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1009_2_food_handling_occupancies
+  kind: flag
+  topic: existing_buildings
+  title: Food-handling occupancies (EBCNYS 1009.2)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 24
+    - 27
+    quote: 1009.2 Food-handling occupancies. If the new occupancy is a food-handling establishment, all existing sanitary
+      waste lines above the food or drink preparation or storage areas shall be panned or otherwise protected to prevent leaking
+      pipes or condensation on pipes from contaminating food or drink. New drainage lines shall not be installed above such
+      areas and shall be protected in accor- dance with the Plumbing Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Sanitary waste lines above food preparation or storage protected, and no new drainage lines above it: not in the
+      model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1009_3_interceptor_required
+  kind: flag
+  topic: existing_buildings
+  title: Interceptor required (EBCNYS 1009.3)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 28
+    - 29
+    quote: 1009.3 Interceptor required. If the new occupancy will produce grease or oil-laden wastes, interceptors shall be
+      provided as required in the Plumbing Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Interceptors for grease or oil-laden wastes: not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1009_4_chemical_wastes
+  kind: flag
+  topic: existing_buildings
+  title: Chemical wastes (EBCNYS 1009.4)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 30
+    - 30
+    quote: '1009.4 Chemical wastes. If the new occupancy will produce chemical wastes, the following shall apply:'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Chemical wastes neutralized or piped in compatible material, and discharged to a public sewer only with approval:
+      not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1009_5_group_i_2
+  kind: flag
+  topic: existing_buildings
+  title: Group I-2 (EBCNYS 1009.5)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 34
+    - 35
+    quote: 1009.5 Group I-2. If the occupancy group is changed to Group I-2, the plumbing system and medical gas system shall
+      comply with the applicable requirements of the Plumbing Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A change to Group I-2 brings the plumbing and medical gas systems to the Plumbing Code: not in the model, a person''s
+      check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1010_1_light_ventilation
+  kind: flag
+  topic: existing_buildings
+  title: Light and ventilation (EBCNYS 1010.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 37
+    - 38
+    quote: 1010.1 Light and ventilation. Light and ventilation shall comply with the requirements of the Building Code of
+      New York State for the new occupancy.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Light and ventilation per the Building Code for the new occupancy (its Chapter 12): not among Gordium''s checks,
+      a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1010_2_fire_apparatus_access
+  kind: flag
+  topic: existing_buildings
+  title: Fire apparatus access (EBCNYS 1010.2)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 39
+    - 41
+    quote: '[NY] 1010.2 Fire apparatus access. Where a change of occupancy classification is made to a higher-hazard category
+      (lower number) as shown in Table 1011.6, fire apparatus access roads shall be provided and maintained in accordance
+      with the requirements of the Fire Code of New York State for the new occupancy.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Fire apparatus access roads per the Fire Code of New York State for a change to a higher hazard category of Table
+      1011.6: law of another book, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_2_1_automatic_sprinkler_system
+  kind: flag
+  topic: existing_buildings
+  title: Automatic sprinkler system (EBCNYS 1011.2.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 74
+    lines:
+    - 49
+    - 52
+    quote: 1011.2.1 Automatic sprinkler system. The installation of an automatic sprinkler system shall be required where
+      there is a change of occupancy classification and Chapter 9 of the current Building Code of New York State requires
+      an automatic sprinkler system based on the new occupancy or where there is a change of occupancy within the space where
+      there is a different fire protection system threshold requirement in Chapter 9 of the current Building Code of New York
+      State than exists in the current
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'An automatic sprinkler system where Chapter 9 of the current Building Code requires one for the new occupancy,
+      within the area of the change and the areas not separated from it: the area of the change and its separations aren''t
+      in the model, a person''s check (the Building Code''s own sprinkler rules measure what they can).'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_2_1_1_nonrequired_automatic_sprinkler_systems
+  kind: flag
+  topic: existing_buildings
+  title: Nonrequired automatic sprinkler systems (EBCNYS 1011.2.1.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 75
+    lines:
+    - 9
+    - 10
+    quote: '1011.2.1.1 Nonrequired automatic sprinkler systems. The code official is authorized to permit the removal of an
+      existing automatic sprinkler system where all of the following conditions exist:'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The code official may permit removing an existing sprinkler system that new construction doesn''t require, where
+      its exposed parts are removed and it served no special feature: conditions on the design, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_2_2_fire_alarm_detection_system
+  kind: flag
+  topic: existing_buildings
+  title: Fire alarm and detection system (EBCNYS 1011.2.2)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 75
+    lines:
+    - 20
+    - 24
+    quote: 1011.2.2 Fire alarm and detection system. Where a change in occupancy classification occurs or where there is a
+      change of occupancy within a space where there is a different fire protection system threshold requirement in Chapter
+      9 of the current Build- ing Code of New York State than exists in the current building or space that requires a fire
+      alarm and detection system to be provided based on the new occupancy in accordance with Chapter 9 of the Building Code
+      of New York State, such system shall be provided throughout the area where the change of occupancy occurs. Existing
+      alarm notification appliances shall be automati-
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A fire alarm and detection system throughout the area of the change where Chapter 9 requires one for the new occupancy,
+      existing notification appliances activated throughout: the area of the change and the system aren''t in the model, a
+      person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_3_interior_finish
+  kind: flag
+  topic: existing_buildings
+  title: Interior finish (EBCNYS 1011.3)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 75
+    lines:
+    - 28
+    - 29
+    quote: 1011.3 Interior finish. In areas of the building undergoing the change of occupancy classification, the interior
+      finish of walls and ceil- ings shall comply with the requirements of the Building Code of New York State for the new
+      occupancy classification.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Interior finish of walls and ceilings in the area of the change per the Building Code for the new occupancy (its
+      Chapter 8, whose rules are a person''s check): not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_5_1_means_egress_higher_hazard
+  kind: flag
+  topic: existing_buildings
+  title: Means of egress, change to a higher hazard category (EBCNYS 1011.5.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 75
+    lines:
+    - 40
+    - 42
+    quote: 1011.5.1 Means of egress for change to a higher-hazard category. Where a change of occupancy classification is
+      made to a higher-hazard category (lower number) as shown in Table 1011.5, the means of egress shall comply with the
+      requirements of Chapter 10 of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A change to a higher hazard category (Table 1011.5) makes the means of egress meet the Building Code''s Chapter
+      10, with eight exceptions for existing stairways, corridors, dead ends, escape windows and roof guards: the Building
+      Code''s measured egress rules then apply as written, from the stated groups before and after.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label. Labeled rule: part d2 measures it through the Building Code''s own rules, from the groups
+    stated before and after the change; until then, a person''s check.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_5_2_means_egress_equal_lower_hazard
+  kind: flag
+  topic: existing_buildings
+  title: Means of egress, change to an equal or lower hazard (EBCNYS 1011.5.2)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 76
+    lines:
+    - 7
+    - 10
+    quote: 1011.5.2 Means of egress for change of use to an equal or lower-hazard category. Where a change of occupancy classification
+      is made to an equal or lesser-hazard category (higher number) as shown in Table 1011.5, existing elements of the means
+      of egress shall comply with the requirements of Section 905 for the new occupancy classification. Newly constructed
+      or configured means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A change to an equal or lower hazard category (Table 1011.5): existing means of egress elements meet Section 905
+      (so 804) for the new occupancy, newly built or configured ones the Building Code''s Chapter 10: measured where the Building
+      Code''s rules and 804''s apply, from the stated groups before and after.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label. Labeled rule: part d2 measures it through the Building Code''s own rules, from the groups
+    stated before and after the change; until then, a person''s check.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_5_3_egress_capacity
+  kind: flag
+  topic: existing_buildings
+  title: Egress capacity (EBCNYS 1011.5.3)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 76
+    lines:
+    - 18
+    - 19
+    quote: 1011.5.3 Egress capacity. Egress capacity shall meet or exceed the occupant load as specified in the Building Code
+      of New York State for the new occupancy.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Egress capacity meets the occupant load the Building Code sets for the new occupancy: the Building Code''s capacity
+      rules measure what they can (1020.3''s corridors); egress capacity as a whole is a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_5_4_handrails
+  kind: flag
+  topic: existing_buildings
+  title: Handrails (EBCNYS 1011.5.4)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 76
+    lines:
+    - 20
+    - 21
+    quote: 1011.5.4 Handrails. Existing stairways shall comply with the handrail requirements of Section 804.13 in the area
+      of the change of occupancy classification.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Existing stairways in the area of the change meet 804.13''s handrail requirements (themselves a person''s check):
+      a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_5_5_guards
+  kind: flag
+  topic: existing_buildings
+  title: Guards (EBCNYS 1011.5.5)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 76
+    lines:
+    - 22
+    - 23
+    quote: 1011.5.5 Guards. Existing guards shall comply with the requirements in Section 804.12 in the area of the change
+      of occupancy classification.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Existing guards in the area of the change meet "Section 804.12", which Gordium reads as 804.14 (Guards; 804.12
+      is Escalators: the plan''s misprint reading 1): a person''s check, as 804.14''s parts are.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_5_6_existing_emergency_escape_rescue
+  kind: flag
+  topic: existing_buildings
+  title: Existing emergency escape and rescue openings (EBCNYS 1011.5.6)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 76
+    lines:
+    - 24
+    - 26
+    quote: '1011.5.6 Existing emergency escape and rescue openings. Where a change of occupancy would require an emergency
+      escape and rescue opening in accordance with Section 1031 of the Building Code of New York State, operable windows serving
+      as the emergency escape and rescue opening shall comply with the following:'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'An existing operable window serving as a required emergency escape and rescue opening: at least 4 square feet net
+      clear, 22 inches high and 20 inches wide, or a replacement window meeting item 1 and the largest standard size that
+      fits: the sizes are measured where the windows are read.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label. Labeled rule: part d2 measures it through the Building Code''s own rules, from the groups
+    stated before and after the change; until then, a person''s check.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_6_1_height_area_higher_hazard
+  kind: flag
+  topic: existing_buildings
+  title: Height and area, change to a higher hazard category (EBCNYS 1011.6.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 76
+    lines:
+    - 41
+    - 43
+    quote: 1011.6.1 Height and area for change to a higher-hazard category. Where a change of occupancy classification is
+      made to a higher-hazard category as shown in Table 1011.6, heights and areas of buildings and structures shall comply
+      with the require- ments of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A change to a higher hazard category (Table 1011.6) brings heights and areas to the Building Code''s Chapter 5
+      for the new occupancy, with exceptions for permitted high-rises and Type IB: construction type and allowable areas aren''t
+      among Gordium''s checks, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_6_1_1_fire_wall_alternative
+  kind: flag
+  topic: existing_buildings
+  title: Fire wall alternative (EBCNYS 1011.6.1.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 77
+    lines:
+    - 3
+    - 6
+    quote: '1011.6.1.1 Fire wall alternative. In other than Groups H, F-1 and S-1, fire barriers and horizontal assemblies
+      constructed in accordance with Sections 707 and 711, respectively, of the Building Code of New York State shall be permitted
+      to be used in lieu of fire walls to subdivide the building into separate buildings for the purpose of complying with
+      the area limitations required for the new occupancy where all of the following conditions are met:'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Fire barriers and horizontal assemblies instead of fire walls to meet the new occupancy''s area limits, outside
+      Groups H, F-1 and S-1, on three conditions (sprinklers, areas, ratings): not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_6_3_fire_barriers
+  kind: flag
+  topic: existing_buildings
+  title: Fire barriers (EBCNYS 1011.6.3)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 77
+    lines:
+    - 22
+    - 24
+    quote: 1011.6.3 Fire barriers. Where a change of occupancy classification is made to a higher-hazard category as shown
+      in Table 1011.6, fire barriers in separated mixed use buildings shall comply with the fire-resistance requirements of
+      the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'For a change to a higher hazard category (Table 1011.6), fire barriers in separated mixed use buildings meet the
+      Building Code''s ratings (existing lath and plaster or 1/2-inch gypsum where 1 hour is required): ratings aren''t in
+      the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_7_1_exterior_walls_higher_hazard
+  kind: flag
+  topic: existing_buildings
+  title: Exterior walls, change to a higher hazard category (EBCNYS 1011.7.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 77
+    lines:
+    - 35
+    - 37
+    quote: 1011.7.1 Exterior wall rating for change of occupancy classification to a higher-hazard category. Where a change
+      of occu- pancy classification is made to a higher hazard category as shown in Table 1011.7, exterior walls shall have
+      fire-resistance, exterior opening areas and opening protectives as required by the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'For a change to a higher hazard category (Table 1011.7), exterior walls'' fire-resistance, opening areas and protectives
+      per the Building Code (2 hours allowed in some buildings of three stories or fewer): ratings and fire separation distances
+      aren''t in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_7_3_opening_protectives
+  kind: flag
+  topic: existing_buildings
+  title: Opening protectives (EBCNYS 1011.7.3)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 77
+    lines:
+    - 43
+    - 45
+    quote: 1011.7.3 Opening protectives. Openings in exterior walls shall be protected as required by the Building Code of
+      New York State. Where openings in the exterior walls are required to be protected because of their distance from the
+      lot line, the sum of the area of such openings shall not exceed 50 percent of the total area of the wall in each story.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Openings in exterior walls protected per the Building Code, and those required to be protected by distance to the
+      lot line at most 50 percent of each story''s wall area, with four exceptions: ratings and fire separation distances
+      aren''t in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_8_1_minimum_requirements
+  kind: flag
+  topic: existing_buildings
+  title: Minimum requirements (EBCNYS 1011.8.1)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 77
+    lines:
+    - 54
+    - 55
+    quote: 1011.8.1 Minimum requirements. Vertical shafts shall be designed to meet the Building Code of New York State requirements
+      for atriums or the requirements of this section.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Vertical shafts meet the Building Code''s atrium requirements or this section''s: shafts and atriums aren''t in
+      the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_8_2_stairways
+  kind: flag
+  topic: existing_buildings
+  title: Stairways (EBCNYS 1011.8.2)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 78
+    lines:
+    - 3
+    - 4
+    quote: 1011.8.2 Stairways. Where a change of occupancy classification is made to a higher-hazard category as shown in
+      Table 1011.5, interior stairways shall be enclosed as required by the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A change to a higher hazard category (Table 1011.5) encloses interior stairways as the Building Code requires,
+      with three exceptions for existing stairways: the Building Code''s measured stairway enclosure rules then apply, from
+      the stated groups before and after.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label. Labeled rule: part d2 measures it through the Building Code''s own rules, from the groups
+    stated before and after the change; until then, a person''s check.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_8_3_other_vertical_shafts
+  kind: flag
+  topic: existing_buildings
+  title: Other vertical shafts (EBCNYS 1011.8.3)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 78
+    lines:
+    - 14
+    - 16
+    quote: 1011.8.3 Other vertical shafts. Interior vertical shafts other than stairways, including but not limited to elevator
+      hoistways and service and utility shafts, shall be enclosed as required by the Building Code of New York State where
+      there is a change of use to a higher-hazard category as specified in Table 1011.5.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'For a change to a higher hazard category (Table 1011.5), other interior vertical shafts (hoistways, service and
+      utility shafts) enclosed per the Building Code, with two exceptions: shafts aren''t in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_1011_8_4_openings
+  kind: flag
+  topic: existing_buildings
+  title: Openings (EBCNYS 1011.8.4)
+  applies_when: work_area_method and change_of_occupancy
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 78
+    lines:
+    - 22
+    - 23
+    quote: 1011.8.4 Openings. Openings into existing vertical shaft enclosures shall be protected by fire assemblies having
+      a fire protection rating of not less than 1 hour and shall be maintained self-closing or shall be automatic-closing
+      by actuation of a smoke detector.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Openings into existing vertical shaft enclosures protected by 1-hour fire assemblies, self-closing or automatic-closing
+      by smoke detection: not in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): this chapter isn''t the work''s.'
+  - given:
+      work_area_method: true
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
+  notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
+    or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
+    the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
