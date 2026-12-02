@@ -111,34 +111,45 @@ public static class InteriorReader
     };
 
     /// <summary>How far an old Topography surface (a mesh, which Revit can't cut) rises above a room's floor anywhere
-    /// over its outline (shared plan points), ft, from its triangles as the ground reader read them
-    /// (<see cref="InteriorRecords.Grounds"/>); 0 or less where it lies at or under the floor everywhere there (the earth
-    /// is under the surface, so nothing of it stands in the room); null where its triangles weren't read. A triangle
-    /// standing upright over the outline's box counts by its highest corner (the cautious side).</summary>
-    internal static double? GroundRise(RevitModel model, NearbyElement e, List<P2> plan, double floor)
+    /// over its outline (shared plan points), ft (<see cref="GroundSpan"/>'s highest); 0 or less where it lies at or under
+    /// the floor everywhere there (the earth is under the surface, so nothing of it stands in the room); null where its
+    /// triangles weren't read.</summary>
+    internal static double? GroundRise(RevitModel model, NearbyElement e, List<P2> plan, double floor) =>
+        GroundSpan(model, e, plan, floor) is { } span ? Math.Max(span.High, 0) : null;
+
+    /// <summary>The lowest and highest an old Topography surface is over a room's outline (shared plan points), each
+    /// above its floor (ft), from its triangles as the ground reader read them (<see cref="InteriorRecords.Grounds"/>):
+    /// (0, 0) where none of it is over the room; null where its triangles weren't read. A triangle standing upright, or
+    /// one that can't be cut to the outline, counts by its lowest and highest corners over the outline's box (the
+    /// cautious side both ways).</summary>
+    internal static (double Low, double High)? GroundSpan(RevitModel model, NearbyElement e, List<P2> plan, double floor)
     {
         if (model.Interior?.Grounds?.FirstOrDefault(g => g.UniqueId == e.UniqueId) is not { Triangles: { Count: > 0 } triangles })
             return null;
         var origin = plan[0];
         var room = PlanGeometry.Local(plan, origin);
         double x0 = room.Min(p => p.X), x1 = room.Max(p => p.X), y0 = room.Min(p => p.Y), y1 = room.Max(p => p.Y);
-        var rise = double.NegativeInfinity;
+        double low = double.PositiveInfinity, high = double.NegativeInfinity;
+        void Take(double z)
+        {
+            low = Math.Min(low, z - floor);
+            high = Math.Max(high, z - floor);
+        }
         foreach (var t in triangles)
         {
             var c = new[] { t.A, t.B, t.C }.Select(model.InternalToShared.Apply).ToArray();
             var q = c.Select(p => new P2(p.X - origin.X, p.Y - origin.Y)).ToArray();
             if (q.Max(p => p.X) < x0 || q.Min(p => p.X) > x1 || q.Max(p => p.Y) < y0 || q.Min(p => p.Y) > y1)
                 continue;                                        // beside the room's box
-            if (c.Max(p => p.Z) <= floor + rise || c.Max(p => p.Z) <= floor)
-                continue;                                        // no higher than found already, or under the floor
-            // the triangle's plane: z at a plan point; upright (no area in plan), its highest corner
+            // the triangle's plane: z at a plan point; upright (no area in plan), its corners
             var a = q[1] - q[0];
             var b = q[2] - q[0];
             var det = P2.Cross(a, b);
             var size = Math.Max(Math.Max(a.X * a.X + a.Y * a.Y, b.X * b.X + b.Y * b.Y), 1e-12);
             if (Math.Abs(det) <= 1e-9 * size)
             {
-                rise = Math.Max(rise, c.Max(p => p.Z) - floor);
+                Take(c.Min(p => p.Z));
+                Take(c.Max(p => p.Z));
                 continue;
             }
             double Z(P2 p)
@@ -151,13 +162,14 @@ public static class InteriorReader
             var tri = det > 0 ? q.ToList() : Enumerable.Reverse(q).ToList();
             if (PlanGeometry.Overlap(tri, room) is not { } pieces)
             {
-                rise = Math.Max(rise, c.Max(p => p.Z) - floor);  // can't be cut to the room: its highest corner
+                Take(c.Min(p => p.Z));                           // can't be cut to the room: its corners
+                Take(c.Max(p => p.Z));
                 continue;
             }
-            foreach (var p in pieces.SelectMany(x => x))
-                rise = Math.Max(rise, Z(p) - floor);
+            foreach (var p in pieces.SelectMany(x => x))         // a plane's least and most over a piece: at its corners
+                Take(Z(p));
         }
-        return double.IsNegativeInfinity(rise) ? 0 : rise;
+        return double.IsInfinity(low) ? (0, 0) : (low, high);
     }
 
     public static InteriorReadResult Read(RevitModel model)

@@ -121,6 +121,17 @@ public sealed class StandingTests
         read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["obstructions"]);
         Assert.Contains("a loft or a deck", FakeFloor.Note(read, "A", "obstructions"));
+        // review round 4: a storage mezzanine drawn as one generic model, a 6 by 6 ft deck 7.5 ft up on four posts: its band
+        // holds the posts alone, the deck over floor it doesn't stand on: refused, never walked round as its posts
+        floor = new FakeFloor();
+        List<(double X, double Y)> Post(double x, double y) => [(x, y), (x + 0.33, y), (x + 0.33, y + 0.33), (x, y + 0.33)];
+        List<(double X, double Y)>[] posts = [Post(12, 1), Post(17.67, 1), Post(17.67, 6.67), Post(12, 6.67)];
+        List<SurfaceRecord> whole = [.. floor.Prism([(12, 1), (18, 1), (18, 7), (12, 7)], 7.5, 8), .. posts.SelectMany(q => floor.Prism(q, 0, 7.5))];
+        List<SurfaceRecord> inBand = [.. posts.SelectMany(q => floor.Prism(q, InteriorReader.Sixteenth, RouteReader.Headroom))];
+        With(new NearbyElement("mezz", "OST_GenericModel", "Mezzanine", Faces: whole) { Banded = inBand }, floor);
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["obstructions"]);
+        Assert.Contains("a loft or a mezzanine", FakeFloor.Note(read, "A", "obstructions"));
         // a box too small to stand on (1 by 1.5 ft, 3 ft high): walked round
         floor = new FakeFloor();
         With(new NearbyElement("bin", "OST_GenericModel", "Bin", Faces: floor.Prism([(12, 1), (13, 1), (13, 2.5), (12, 2.5)], 0, 3)), floor);
@@ -177,6 +188,11 @@ public sealed class StandingTests
         Assert.Contains("(the ground) rises", FakeFloor.Note(read, "A", "ceilings"));
         // rising above the floor only past office A's east wall (x 20): under its floor over the whole room, read
         Assert.NotNull(Room(InteriorReader.Read(Ground((x, y) => (x - 20.5) / 10).Model()), "A")["obstructions"]);
+        // review round 4: a basement under a lawn with no building pad, the surface 9 ft over its floor everywhere: nothing
+        // of it within the 80 in band, so it stands in no one's way (as its box read before); still no ceiling read
+        read = InteriorReader.Read(Ground((x, y) => 9).Model());
+        Assert.NotNull(Room(read, "A")["obstructions"]);
+        Assert.Contains("(the ground) rises", FakeFloor.Note(read, "A", "ceilings"));
         // its triangles not read: as before, what of it stands in the room isn't read
         read = InteriorReader.Read(Ground(null).Model());
         Assert.Null(Room(read, "A")["obstructions"]);
