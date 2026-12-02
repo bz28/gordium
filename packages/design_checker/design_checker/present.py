@@ -2146,7 +2146,8 @@ def _raise_yards(items, measured, values, facts):
                 if t is i or t.get("measure") != m or t["status"] == FAILS:
                     continue
                 shown = _display(v, req, margin, unit, sign, holds=_evaluate(expr, values))
-                t["proposed"], t["required"], t["margin"], t["hint"] = shown[0], shown[1], margin_text(margin, unit), None
+                margin = shown[3]                        # a pass is never short (the guarded margin, skeptic round 3)
+                t["proposed"], t["required"], t["margin"], t["hint"] = shown[0], shown[1], shown[2], None
                 t["_node"] = c                           # its Delta and colours are the raised minimum's
                 if unit == "ft":                         # the plan's faint required line too (review round 1, F1)
                     t["limit_ft"] = req

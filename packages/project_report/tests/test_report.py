@@ -394,7 +394,7 @@ def test_a_limit_worked_out_from_the_lot_is_written_apart_from_the_proposed_valu
     from rule_format.rulebook import MEASURE_KINDS
     limit, proposed, units = report.limit_and_proposed("rear_yard >= max(min(0.15 * lot_depth, 20), 10)",
                                                        {"rear_yard": 15.004, "lot_depth": 100.03}, MEASURE_KINDS, {})
-    assert (limit, proposed) == ("≥ 15.005", 15.004)       # read apart from 15.004, never "≥ 15"
+    assert (limit, proposed) == ("≥ 15.0045", 15.004)      # the limit to within the checker's equality, never "≥ 15"
     row = {"Table limit": limit, "Proposed": proposed, "Units": "ft", "Requirement": "Rear yard"}
     said = check._amount(row)
     # the figure and the limit read apart, the right way round, and the shortfall is never 0
@@ -410,7 +410,7 @@ def test_a_value_set_against_two_limits_is_written_apart_from_both():
     limit, proposed, _ = report.limit_and_proposed("front_yard >= 5.0050003 and front_yard >= 5.006",
                                                    {"front_yard": 5.0049998}, MEASURE_KINDS, {})
     # equal to the first (to the checker: it meets it) reads equal; the second, which it fails, reads apart and under
-    assert (limit, proposed) == ("≥ 5.005; ≥ 5.01", "5.005"), (limit, proposed)
+    assert (limit, proposed) == ("≥ 5.005; ≥ 5.006", "5.005"), (limit, proposed)
 
 
 def test_a_strict_limit_equal_to_the_value_reads_equal_beside_it():
@@ -505,3 +505,15 @@ def test_an_exactly_equal_pass_and_one_equal_to_a_limit_it_also_misses_read_true
     lim, value = "front_yard ≥ 15.0046 or lot_width ≥ 50; front_yard ≥ 15.0045", "front_yard = 15.0045; lot_width = 60"
     said = plain.proposed(value, "ft", lim)
     assert "Front yard = 15.0045 ft" in said and "≥ 15.0045 ft" in plain.limit(lim, "ft", None, value), (said, plain.limit(lim, "ft", None, value))
+
+
+def test_several_limits_keep_the_law_s_limit_and_round_the_value_the_cautious_way():
+    """Skeptic round 3: R-1b's height-bonus row at 34.994 ft read "building_height ≤ 34.99" (the value's text for the
+    law's 35) and a fail's limit, 30.5017529 ft, read "≥ 30'-6"" in the workbook (from a nearest 2 decimals)."""
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed("building_height <= 35 or front_yard >= 30",
+                                                   {"building_height": 34.994, "front_yard": 31.0}, MEASURE_KINDS, {})
+    assert "building_height ≤ 35" in limit and "building_height = 35" in proposed, (limit, proposed)   # up, for a most
+    limit, proposed, _ = report.limit_and_proposed("rear_yard >= 0.25 * lot_depth", {"rear_yard": 30.0, "lot_depth": 122.0070116},
+                                                   MEASURE_KINDS, {})
+    assert limit == "≥ 30.501753", limit

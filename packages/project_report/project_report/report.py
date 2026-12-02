@@ -177,7 +177,10 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         except (EvaluationError, MissingMeasure, ArithmeticError):
             holds = None
         if holds is False:
-            return figures.failing(have, v, SYMBOL[type(op)])
+            got, said = figures.failing(have, v, SYMBOL[type(op)])
+            # the limit to within the checker's equality (the workbook rounds it again the cautious way: from a
+            # nearest 2 decimals it could come out kinder, skeptic round 3: "≥ 30'-6"" for 30.5017529 ft)
+            return (said, said) if got == said else (got, figures.exact(v))
         # a pass: the limit to within the checker's equality (the workbook rounds it again the cautious way: from a
         # limit already rounded to the nearest it could come out kinder, skeptics 2026-12-02), the value beside it
         # with as many decimals, so the two keep their order
@@ -193,12 +196,13 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
             return "not given"
         if _unit(m) == "use" and isinstance(v, str):
             return use_names.get(v, v)
-        # read apart from every limit set on it, the right way round: written with the most decimals any pair needs
-        # (a value written with at least a limit's decimals keeps their order: rule_format.figures)
+        # the value's own text from its pairs, each the cautious way (never kinder: skeptic round 3), the one with the
+        # most decimals (a finer text keeps every coarser pair's order)
         texts = [p[0] for alt in alternatives for n, op, e in alt
                  if n == m and not isinstance(op, (ast.In, ast.NotIn)) and (p := pair(n, op, e)) is not None]
-        decimals = [len(t.split(".")[1]) if "." in t else 0 for t in texts]
-        return figures.number(float(v), max(decimals + [figures.PLACES])) if texts and type(v) is float else _number(v)
+        if not texts:
+            return _number(v)
+        return max(texts, key=lambda t: len(t.split(".")[1]) if "." in t else 0)
     def show(measure, op, expr, named):
         if isinstance(op, (ast.In, ast.NotIn)):
             allowed = [use_names.get(e.value, e.value) for e in expr.elts if isinstance(e, ast.Constant)]
@@ -207,9 +211,10 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         if v is None:
             shown = f"? ({_pretty(ast.unparse(expr))})"
         elif (p := pair(measure, op, expr)) is not None:
-            # read equal (a strict limit failed by equality, or a pass equal to the checker): written as the value is,
-            # so the two read equal (skeptic round 3); else the limit's own text, apart from the value
-            shown = proposed(measure) if p[0] == p[1] else p[1]
+            # equal to the checker (a strict limit failed by equality, or a pass at its limit): written as the value
+            # is, so the two read equal; else the limit's own text (never the value's: skeptic round 3, "≤ 34.99" for
+            # a limit of 35)
+            shown = proposed(measure) if p[0] == p[1] and figures.equal(values.get(measure), v) else p[1]
         else:
             shown = _number(v)
         return f"{measure} {SYMBOL[type(op)]} {shown}" if named else f"{SYMBOL[type(op)]} {shown}"
@@ -233,7 +238,8 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
                     # both columns one number (the workbook re-rounds each from its text: two numbers could part)
                     shown = figures.exact(v)
                     return f"{SYMBOL[type(op)]} {shown}", float(shown.replace(",", "")), _unit(m)
-                return f"{SYMBOL[type(op)]} {said}", p, _unit(m)
+                # the limit to within the checker's equality: never a nearest 2 decimals the workbook re-rounds kinder
+                return f"{SYMBOL[type(op)]} {figures.exact(v)}", p, _unit(m)
             if holds is True and isinstance(op, (ast.GtE, ast.LtE)) and figures.equal(p, v):
                 # equal to the checker, and it complies: both as the limit, written to within its equality (skeptic
                 # rounds 5, 6: 24.99999999 ft read 24'-11 7/8" against ≥ 25'-0"; 2.0040005 read 2.004 beside "≤ 2")

@@ -2236,3 +2236,16 @@ def test_finer_sq_ft_grids_never_misstate_an_area():
     """Skeptic round 2: with no snap on the finer grids, 512.3 sf read "512.29 sf" (float noise as a digit)."""
     shown = present._display(512.3, 512.25, 0.05, "sf", "≥", holds=True)[:2]
     assert shown[0] != "512.29 sf" and float(shown[0].split()[0].replace(",", "")) >= float(shown[1].split()[0].replace(",", ""))
+
+
+def test_a_raised_yard_that_passes_is_never_short():
+    """Skeptic round 3: a rear yard raised by the height bonus, passing at the checker's tolerance, showed a margin of
+    "−0'-0 1/8"" and "→ short 0'-0 1/8"" beside "complies" (the margin before _display's guard)."""
+    import ast as _ast
+    expr = "rear_yard >= max(min(0.25 * lot_depth, 50), 20) + (building_height - 35)"
+    values = {"lot_depth": 118.7273362644411, "building_height": 36.507911, "rear_yard": 31.189744066110276}
+    assert present._evaluate(expr, values) is True
+    i = {"_raises": [_ast.parse(expr, mode="eval").body], "rule": "R-1b.height", "name": "Building height"}
+    t = {"measure": "rear_yard", "status": present.COMPLIES, "name": "Rear yard", "detail": {}, "_expr": None}
+    present._raise_yards([i, t], {"rear_yard": {"unit": "ft"}}, values, {"lot_surveyed": True})
+    assert t["margin"] == "at limit" and "short" not in t["detail"]["line"], (t["margin"], t["detail"]["line"])
