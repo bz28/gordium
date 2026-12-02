@@ -765,7 +765,8 @@ def test_the_same_model_fix_on_several_parts_is_one_card_each_row_keeping_its_ow
         return ask["key"]
     one, two = {"id": "L1", "name": "Level 1"}, {"id": "L2", "name": "Level 2"}
     a = key(one, "Level 1's rooms aren't all read")
-    assert a == key(two, "Level 2's rooms aren't all read") ==         "model:story:story_occupant_load:{part}'s rooms aren't all read"
+    assert a == key(two, "Level 2's rooms aren't all read") == \
+        "model:story:story_occupant_load:{part}'s rooms aren't all read"
     # anything else different: its own card; a name inside a longer name or number isn't the part's (Level 1 in
     # Level 12), nor is a part with no name; nothing to share: no ask key sent
     assert key(two, "Level 2's rooms aren't all drawn") != a
@@ -782,5 +783,6 @@ def test_the_same_model_fix_on_several_parts_is_one_card_each_row_keeping_its_ow
     assert panel_data.ASK_KEY not in got[0], got
     # a name with the regex's own characters is the name, said whole: the four-unit apartment's door type
     door = 'Single-Flush: Door 36" x 84" (NY four-unit eval) (D01)'
-    assert panel_data.same_fix(f"the door {door}'s type gives no Fire Rating", {"name": door}) ==         "the door {part}'s type gives no Fire Rating"
+    assert panel_data.same_fix(f"the door {door}'s type gives no Fire Rating", {"name": door}) == \
+        "the door {part}'s type gives no Fire Rating"
     assert panel_data.same_fix(None, {"name": door}) == ""

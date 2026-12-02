@@ -453,11 +453,17 @@ def test_the_apartments_occupancy_and_sprinkler_asks_name_their_project_fields(a
 
 def test_the_same_model_fix_on_several_doors_or_rooms_is_one_card(apartment):
     """Needs-review audit of 2026-12-01: the apartment's door type gives no Fire Rating, so each of its doors' rows
-    asked "Fix the model" on a card of its own (101 such cards; 51 with the same fix one card). An ask's key leaves the part's own name
-    out (panel_data.same_fix): one card per fix, naming every door or room it is about, each row's why still naming
-    its own part whole; the cause keeps its own key."""
-    asks = [(i["id"], a, c) for i in apartment["view"]["items"] for a, c in zip(i.get("asks") or [], i.get("causes") or [])
-            if a["kind"] == ui_data.FIX_MODEL and a["key"].startswith("model:")]
+    asked "Fix the model" on a card of its own (101 such cards; 51 with the same fix one card). An ask's key leaves
+    the part's own name out (panel_data.same_fix): one card per fix, naming every door or room it is about, each row's
+    why still naming its own part whole; the cause keeps its own key."""
+    # each model-fix ask with the cause it came from: the one whose words are its why (a row may have fewer asks than
+    # causes, so never paired by position: review round 2)
+    asks = []
+    for i in apartment["view"]["items"]:
+        for a in i.get("asks") or []:
+            if a["kind"] == ui_data.FIX_MODEL and a["key"].startswith("model:"):
+                c, = [c for c in i.get("causes") or [] if c["key"].startswith("model:") and c["words"] == a["why"]]
+                asks.append((i["id"], a, c))
     doors = [(rid, a, c) for rid, a, c in asks if a["key"].startswith("model:means_of_egress_door:moe_door_fire_rating_hours:")]
     assert len(doors) >= 8 and len({a["key"] for _, a, _ in doors}) == 1, sorted({a["key"] for _, a, _ in doors})
     assert len({e for _, a, _ in doors for e in a["elements"]}) == len(doors)       # one card, every door named
