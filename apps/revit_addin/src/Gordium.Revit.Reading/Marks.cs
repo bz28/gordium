@@ -284,7 +284,9 @@ public static class Marks
     /// a Room the room's (escape routes, docs/revit/revit_interior_reading_design.md section 10), one of
     /// <see cref="RoomUses.Words"/>. One parameter for both (the same GUID, bound to both categories): Gordium can't add
     /// a second parameter of the same name (MarkSetup refuses a name another parameter has), and which use it is
-    /// follows from the element it is on.</summary>
+    /// follows from the element it is on. A Room with Gordium: Function and no Gordium: Use: the checker reads a use
+    /// from the function as Gordium's reading, never as stated (model_measurement/routes/room_use.py). To do: one
+    /// choice in Mark for egress for a room's Use and Function together.</summary>
     public static readonly MarkDefinition Use = new(
         "Gordium: Use", new("0a732869-f46a-4fbd-bab9-4d60735d96f3"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation, Rooms], "facts.use (on Project Information), rooms[].use (on a Room)",

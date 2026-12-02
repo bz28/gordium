@@ -41,6 +41,13 @@ internal interface IListHost
 
     /// <summary>The check sets the list is showing (the toggles read the choice they change from it), or null.</summary>
     CheckSetsShown? Sets { get; }
+
+    /// <summary>The rooms whose use the checker read from their Function (UseReadings), for the Gordium: Use card's
+    /// confirm; empty when the answer sends none.</summary>
+    IReadOnlyList<UseReading> UseReadings { get; }
+
+    /// <summary>Shows the readings, each ticked, and writes the ticked ones into Gordium: Use, then checks again.</summary>
+    void ConfirmUseReadings();
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -343,6 +350,24 @@ public sealed class EntryView : C.Border
         // the headline on one line (change 25), the checker's words behind it on hover ("Why?")
         var head = Typed(new C.TextBlock { Text = e.Card.Title, TextTrimming = W.TextTrimming.CharacterEllipsis }, "type.body");
         line.ToolTip = ResultViewList.Tip(e);
+        // the Gordium: Use card: the uses the checker read from the rooms' Functions, confirmed in one step (shown
+        // first, each room ticked; UseReadings), never written without the architect's click
+        if (UseReadings.Offered(e.Card.Field, item.Host.UseReadings))
+        {
+            var confirm = new C.Button
+            {
+                Content = UseReadings.ButtonWords(item.Host.UseReadings.Count), Padding = new W.Thickness(8, 0, 8, 0),
+                Margin = new W.Thickness(8, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center, Focusable = false,
+                ToolTip = "See each room's use read from its Function, and write the ones you tick into Gordium: Use",
+            };
+            confirm.Click += (_, a) =>
+            {
+                a.Handled = true;
+                item.Host.ConfirmUseReadings();
+            };
+            C.DockPanel.SetDock(confirm, C.Dock.Right);
+            line.Children.Add(confirm);
+        }
         line.Children.Add(head);
         // its words for a screen reader are on its list item (EntryStyles: ResultViewList.Spoken)
         return line;
