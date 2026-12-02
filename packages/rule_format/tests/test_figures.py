@@ -152,7 +152,7 @@ def test_a_fail_s_figure_rounds_toward_the_fail_side_and_its_shortfall_reads_at_
         a, b = float(v.replace(",", "")), float(l.replace(",", ""))
         assert (a <= value + 1e-6 and b >= limit - 1e-6) if sign in ("≥", ">") else \
             (a >= value - 1e-6 and b <= limit + 1e-6), (value, limit, sign, v, l)
-        assert abs(a - b) >= gap - 2e-6, (value, limit, sign, v, l)
+        assert abs(a - b) >= gap - 1e-6, (value, limit, sign, v, l)
 
 
 def test_a_fail_s_shortfall_is_never_overstated_past_a_step_of_its_own_size():
@@ -167,7 +167,7 @@ def test_a_fail_s_shortfall_is_never_overstated_past_a_step_of_its_own_size():
         v, l = figures.failing(value, limit, sign)
         written = abs(float(v.replace(",", "")) - float(l.replace(",", "")))
         places = max(len(t.split(".")[1]) if "." in t else 0 for t in (v, l))
-        assert gap - 2e-6 <= written <= gap + 2 * 10 ** -max(places, 2) + 2e-6, (value, limit, sign, v, l)
+        assert gap - 1e-6 <= written <= gap + 2 * 10 ** -max(places, 2) + 1e-6, (value, limit, sign, v, l)
 
 
 def test_a_limit_the_law_writes_is_never_printed_as_anything_but_itself():
@@ -202,3 +202,16 @@ def test_a_figure_drawn_on_a_grid_line_is_never_a_step_low():
     assert figures.failing(14.9999999, 20, "≥") == ("15", "20")
     assert figures.failing(35.0000001, 30, "≤") == ("35", "30")
     assert figures.failing(10, 0.15 * 100.0000007, "≥") == ("10", "15")
+
+
+def test_a_strict_law_limit_failed_by_equality_reads_as_the_law_writes_it():
+    """Cold review round 3: 0.375 against > 0.375 (failed by equality) read "0.38, needs > 0.38"."""
+    assert figures.failing(0.375, 0.375, ">") == ("0.375", "0.375")
+    assert figures.failing(0.3125, 0.3125, "<") == ("0.3125", "0.3125")
+
+
+def test_a_strict_limit_failed_a_hair_past_reads_as_the_limit():
+    """Cold review round 4: 70.00000000001 against < 70 (equal to the checker: a fail) read "70.000000001, needs < 70"
+    ("0.000000001 over"); a worked-out 34.6645 read "34.66, needs > 34.66", kinder than the table's "> 34.6645"."""
+    assert figures.failing(70.00000000001, 70, "<") == ("70", "70")
+    assert figures.failing(34.6645003, 34.6645000001, ">") == ("34.6645", "34.6645")

@@ -62,8 +62,12 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
     passing_side = value > limit if sign in ("≥", ">") else value < limit if sign in ("≤", "<") else None
     if passing_side is None:
         return apart(value, limit)
-    if passing_side or value == limit:
-        return l, l
+    if passing_side or value == limit or (sign in ("<", ">") and _equal(value, limit)):
+        # a strict limit failed by equality (a hair past it counts too): both as the limit, to within the checker's
+        # equality, as the workbook writes it (round 4: "70.000000001, needs < 70"; "34.66, needs > 34.66" for 34.6645).
+        # An at-least or at-most fail is never equal to the checker, so it never reads equal here
+        said = exact(float(limit))
+        return said, said
     # the figure rounded toward the fail side (a yard down, a height up: the coordinator, 2026-12-02), so the shortfall
     # reads at least as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "19.99"), to 2
     # decimals or as many more as the shortfall needs to show (a step no larger than it). The limit: a number the law
@@ -92,12 +96,13 @@ TOWARD_STRICT = {"≥": "up", ">": "up", "≤": "down", "<": "down"}       # the
 
 def _snapped(x: float, step: float) -> float:
     """x on its grid line where it is within a millionth (the checker's own equality, rule_format.formula's AT_LIMIT)
-    of one, on a grid of a ten-thousandth or coarser: a yard drawn at exactly 24.75 ft and stored as 24.749999688 is
+    of one (half a millionth: half the checker's equality, so a figure and a limit snapped toward each other stay
+    within it), on a grid of a ten-thousandth or coarser: a yard drawn at exactly 24.75 ft and stored as 24.749999688 is
     24.75, never "24.74" (cold review round 2); else x as it is."""
     if step < 1e-4:                              # a finer grid is the precision the shortfall itself needs
         return x
     q = round(x / step) * step
-    return q if abs(x - q) <= 1e-6 else x
+    return q if abs(x - q) <= 5e-7 else x       # half the equality: figure and limit together stay within it
 
 
 def rounded(x: float, step: float, direction: str) -> float:
