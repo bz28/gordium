@@ -9,13 +9,14 @@ model: 422 Auburn permit.rvt
 grades:
 - id: work
   gordium: >-
-    after Setup: "Work on an existing building: the Existing Building Code governs" (work area method), and "Changes of
-    occupancy comply with Chapter 10, which Gordium doesn't check yet" (EBCNYS 605.2)
+    after Setup: "Work on an existing building: the Existing Building Code governs" (work area method), and Chapter
+    10's flags, each a person's check: "Change of use (EBCNYS 1001.2.1)" and 43 more
   agree: "no"
   label: cant_tell
   why: >-
     This statement supplied the Setup facts change of occupancy, Group F-2, existing building work and the work area
-    method; Gordium takes them and says plainly that it can't check the chapter they bring in. The rest, the building's
+    method; Gordium takes them and lists the chapter they bring in as a person's checks (merge train 6, #394; it was
+    one line, EBCNYS 605.2's, before). The rest, the building's
     construction type (IIIB), isn't checked: Table 601 isn't among Gordium's rules.
 - id: attached_building
   gordium: '"Buildings on the same lot, an imaginary line between them (BCNYS 705.3)": a person''s check'
@@ -29,15 +30,16 @@ grades:
   why: Buffalo's zoning isn't in Gordium.
 - id: sprinklers
   gordium: >-
-    903.2.4 (Group F-1) and 903.2.7 (Group M) "not applicable: no spaces", left out of the pane; "Repair garages
-    (BCNYS 903.2.9.1)": a person's check
+    903.2.4 (Group F-1) and 903.2.7 (Group M): needs review, "Spaces: no room is read from this model (the model sends
+    none), so its spaces and corridors aren't known"; "Repair garages (BCNYS 903.2.9.1)": a person's check
   agree: "no"
-  label: gordium_bug
+  label: cant_tell
   why: >-
-    This statement supplied the Setup facts occupancy groups (F-2, M, U) and sprinkler system None. The outcome matches
-    "not required" (Group F-2 has no 903.2 requirement in either code, and 1,116 sq ft of Group M is
-    far under 903.2.7's 12,000), but no room was read: no Room is drawn in the model. An unearned not-applicable (EVAL.md
-    bug 1).
+    This statement supplied the Setup facts occupancy groups (F-2, M, U) and sprinkler system None. No Room is drawn in
+    the model, so no fire area is measured and the rows need review. By hand the architect's "not required" holds
+    (Group F-2 has no 903.2 requirement in either code, and 1,116 sq ft of Group M is far under 903.2.7's 12,000).
+    Before #393 (merge train 6) the F-1 and M rows came back "not applicable: no spaces" and left the pane, an
+    unearned not-applicable (EVAL.md bug 1, then a Gordium bug).
 - id: fire_alarm
   gordium: '"Group F''s manual fire alarm system (BCNYS 907.2.4)" and "Group M''s manual fire alarm system (907.2.7.1)": a person''s check'
   agree: "no"
@@ -57,19 +59,20 @@ grades:
     total_first_floor), more than 49 if the brewery and the future mercantile space share the story's exit: which
     occupants the one exit serves isn't stated.
 - id: heights_areas
-  gordium: '"Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet" (EBCNYS 605.2)'
+  gordium: '"Height and area, change to a higher hazard category (EBCNYS 1011.6.1)": a person''s check'
   agree: "no"
   label: cant_tell
   why: >-
-    The 2010 EBCNYS 912.5 is in 2025's Section 1011 (change of occupancy classification), in the chapter Gordium
-    doesn't check yet.
+    The 2010 EBCNYS 912.5 is in 2025's Section 1011 (change of occupancy classification). Gordium lists 1011.6.1 as a
+    person's check (merge train 6, #394): construction type and allowable areas aren't among its checks, and the
+    occupancy before the change isn't stated, so which way the change goes isn't known.
 - id: exterior_walls
-  gordium: '"Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet" (EBCNYS 605.2)'
+  gordium: '"Exterior walls, change to a higher hazard category (EBCNYS 1011.7.1)": a person''s check'
   agree: "no"
   label: cant_tell
   why: >-
-    The 2010 EBCNYS 912.6 is in 2025's Section 1011 (change of occupancy classification), in the chapter Gordium
-    doesn't check yet.
+    The 2010 EBCNYS 912.6 is in 2025's Section 1011 (change of occupancy classification). Gordium lists 1011.7.1 as a
+    person's check (merge train 6, #394): ratings and fire separation distances aren't in the model.
 - id: travel_distance
   gordium: >-
     not measured ("the story's routes aren't measured: the model doesn't give its rooms: no room is read"); "Table 1017.2 in a building of two or more groups (BCNYS)": a person's check

@@ -15,22 +15,28 @@ grades:
     This statement supplied the Setup facts existing building work and 3 stories. The rest, the construction type
     (IIIB), isn't checked: Table 601 isn't among Gordium's rules.
 - id: occupancy_now
-  gordium: no field for it (Gordium takes the groups after the change, not before)
-  agree: "no"
-  label: cant_tell
-  why: The occupancy before a change of occupancy isn't a Setup fact.
-- id: change_of_occupancy
   gordium: >-
-    "Which code governs this building: can't tell yet": "a bed and breakfast is under the Residential Code only as an
-    R202 bed and breakfast dwelling ...": check which code governs by hand, then tick Gordium: Follows the Building Code
-    Yes if it's the Building Code
+    "The occupancy groups before the change of occupancy, or the rooms that change": needs review, asking Gordium:
+    Previous occupancy groups (not stated in this recording)
   agree: "no"
   label: cant_tell
   why: >-
-    This statement supplied the Setup facts Group R-3, change of occupancy and the work area method. But Gordium can't
-    be told the statement's answer
-    (an owner-occupied bed and breakfast dwelling under the Residential Code): its only way out is "Follows the Building
-    Code", so the code stays undecided and every egress row needs review (EVAL.md bug 3).
+    The recorded check predates the fact: Gordium: Previous occupancy groups (#399, merge train 6) now takes the
+    groups before a change of occupancy, and Gordium asks it. Stated (B, R-3), it would decide which way the change
+    goes by Table 1011.5; recorded as received, it isn't stated.
+- id: change_of_occupancy
+  gordium: >-
+    "Which code governs this building: can't tell yet": "a bed and breakfast is under the Residential Code only as an
+    R202 bed and breakfast dwelling ...": say whether it is an R202 bed and breakfast dwelling (Gordium: Bed and
+    breakfast)
+  agree: "no"
+  label: cant_tell
+  why: >-
+    This statement supplied the Setup facts Group R-3, change of occupancy and the work area method. Its answer (an
+    owner-occupied bed and breakfast dwelling under the Residential Code) wasn't stated when the model was recorded:
+    there was no way to say it (EVAL.md bug 3). Since #401 (merge train 6) Gordium asks for it as Gordium: Bed and
+    breakfast; the recorded request replayed with it stated Yes gives the Residential Code (R101.2 item 4). As
+    recorded, the code stays undecided and every egress row needs review.
 - id: zoning
   gordium: out of scope (Gordium has only the City of Ithaca's zoning; the zone sent is an Ithaca stand-in)
   agree: "no"

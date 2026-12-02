@@ -17,8 +17,8 @@ grades:
     (VB), isn't checked: Table 601 isn't among Gordium's rules.
 - id: first_floor_occupancy
   gordium: >-
-    after Setup, the Building Code: "a building of Group F-1, R-3"; "Changes of occupancy comply with Chapter 10, which
-    Gordium doesn't check yet" (EBCNYS 605.2)
+    after Setup, the Building Code: "a building of Group F-1, R-3"; Chapter 10's flags, each a person's check ("Change
+    of use (EBCNYS 1001.2.1)" and 43 more)
   agree: input
   label: match
   why: The change of occupancy, Group F-1 and the work area method came from this statement.
@@ -39,15 +39,16 @@ grades:
   gordium: >-
     First and Second Floor: "Sprinkler system required: Group R (BCNYS 903.2.8)": "The Building Code's limit isn't met,
     but for work on an existing building the existing building may keep what it has (101.4.2) or the Existing Building
-    Code may set its own": needs review. 903.2.4 (Group F-1): "not applicable: no spaces", left out of the pane.
+    Code may set its own": needs review. 903.2.4 (Group F-1): needs review, "no room is read from this model".
   agree: "no"
-  label: gordium_bug
+  label: cant_tell
   why: >-
-    This statement supplied the Setup fact sprinkler system None. Gordium rightly raises that the Building Code asks a sprinkler system throughout a building with a Group R fire area
-    (903.2.8). The architect answers it with the Existing Building Code (2010 EBCNYS 704.2.2), which Gordium names but
-    doesn't check. Whether that relief holds under the 2025 Existing Building Code is a person's check. The F-1 row is
-    bug 1's unearned not-applicable (6 Rooms unplaced, not enclosed or redundant, so none is read), which makes the
-    row a Gordium bug.
+    This statement supplied the Setup fact sprinkler system None. Gordium rightly raises that the Building Code asks a
+    sprinkler system throughout a building with a Group R fire area (903.2.8). The architect answers it with the
+    Existing Building Code (2010 EBCNYS 704.2.2), which Gordium names but doesn't check. Whether that relief holds
+    under the 2025 Existing Building Code is a person's check. The F-1 row needs review because no room is read (6
+    Rooms unplaced, not enclosed or redundant); before #393 (merge train 6) it came back "not applicable: no spaces"
+    and left the pane (EVAL.md bug 1, then a Gordium bug).
 - id: fire_alarm_first_floor
   gordium: '"Group F''s manual fire alarm system (BCNYS 907.2.4)": a person''s check'
   agree: "no"
@@ -71,17 +72,19 @@ grades:
     No room read. This statement supplied the Setup fact shared exits or corridors No, from "one tenant, no shared
     exits".
 - id: heights_areas
-  gordium: '"Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet"'
+  gordium: '"Height and area, change to a higher hazard category (EBCNYS 1011.6.1)": a person''s check'
   agree: "no"
   label: cant_tell
   why: >-
-    The 2010 EBCNYS 912.5 is in 2025's Section 1011 (change of occupancy classification), in the chapter Gordium
-    doesn't check yet.
+    The 2010 EBCNYS 912.5 is in 2025's Section 1011 (change of occupancy classification). Gordium lists 1011.6.1 as a
+    person's check (merge train 6, #394): construction type and allowable areas aren't among its checks.
 - id: exterior_walls
-  gordium: '"Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet"'
+  gordium: '"Exterior walls, change to a higher hazard category (EBCNYS 1011.7.1)": a person''s check'
   agree: "no"
   label: cant_tell
-  why: The 2010 EBCNYS 912.6 is in 2025's Section 1011 (change of occupancy classification), not checked yet.
+  why: >-
+    The 2010 EBCNYS 912.6 is in 2025's Section 1011 (change of occupancy classification). Gordium lists 1011.7.1 as a
+    person's check (merge train 6, #394): ratings and fire separation distances aren't in the model.
 - id: accessibility
   gordium: only the accessible means of egress (1009) and accessible door hardware (1010.2.2), as a person's check
   agree: "no"
