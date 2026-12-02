@@ -281,24 +281,9 @@ The answer keys (`statements.yaml`) were not changed. A hand calculation in a gr
 | `co_alarm` | 16.3 Contractor to verify/provide one carbon monoxide alarm per NYS Code. Listed and approved combination CO/smoke detector may be used as needed. | "Carbon monoxide alarms (R311.1, BO102.5, BO105.12)": a person's check | disagree | can't tell | Carbon monoxide alarms aren't read from the model. |
 <!-- /grades -->
 
-## The walkthrough (to come)
+## The walkthrough
 
-**Answer:** one model, Europa, run end to end on screen, recorded as screenshots and a sped-up video on a trial copy (never the architect's files). It waits for the new results screens (merge train 5, #386) and the no-rooms fixes (#393 and #400, merge train 6), and a fresh read of the model in Revit with them.
-
-It will run the whole Revit flow, each step with its screenshot, what it shows, and how good it is:
-
-1. **Setup:** what Gordium asks, and the answers from the architect's notes.
-2. **Check:** what Gordium reads.
-3. **Needs review:** every row, the question it asks, and what the architect inputs or marks.
-4. **Results by chapter:** what changes after each answer, round by round, until nothing more can be settled.
-5. **Fixes.**
-6. **Documentation:** the Excel export (Buffalo has no zoning place in Gordium, so only the code tabs) and the permit code-analysis sheets if they can be made for this model, compared side by side with the architect's own notes (occupant loads 82 and 40, 2 exits, 114 ft).
-
-The steps so far, from the two checks above:
-
-1. **As received:** "Which code governs: can't tell yet, state the building's use". Each story's exits wait on rooms, and 23 building facts are asked.
-2. **After Setup** (the groups, sprinklers None, existing building work): the Building Code governs. Every Building Code answer is held for the Existing Building Code, and 24 building facts are asked (the groups before the change of occupancy added).
-3. **Next, in Revit:** fix or delete the 19 Rooms that stop the read (Revit's Room schedule shows which are unplaced, not enclosed or redundant), unless the reader fix (#400) already reads the placed ones. Say "these are all the stairs" (the 3 sketched stairs still won't be read). Then check again and compare the occupant loads, the 2 exits and the 114 ft travel distance with the architect's.
+**Answer:** Europa, run end to end on a trial copy with main's build of 2026-12-02, is in [365_connecticut/WALKTHROUGH.md](365_connecticut/WALKTHROUGH.md): five rounds of answers, from the architect's notes to each room's use, then the Excel workbook and the permit sheets beside his notes. Main now reads its 24 Rooms on its own. The rows to review fall from 7,614 to 1,757, but no figure can be set beside his yet: Gordium doesn't measure a room's floor area for the Building Code, and three rooms have no floor drawn. The screenshots and the video come at the screen recording.
 
 ## Reproducing it
 
