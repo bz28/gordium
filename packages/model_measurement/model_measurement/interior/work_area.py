@@ -259,7 +259,7 @@ def stair_rooms(description) -> dict[str, frozenset]:
     """{flight id: the ids of the rooms it stands in}: the room under each nosing, at its foot (one tread back from the
     first nosing) and at its head (one tread on from the top nosing), as _flight_points and _covering find them: the
     room under each point with the highest floor at or below it, on the story the point stands on (the highest level
-    at or below it, `levels[].elevation`), so a head on a mid-flight landing reads in the stair's room below it, and a
+    at or below it, of `levels` and `all_levels`), so a head on a mid-flight landing reads in the stair's room below it, and a
     point over no room on its own story is never read in a room on a story under it (review round 1 of part d4: a
     stair room not drawn upstairs read the changed one below). A flight with a point over no room on its story, a room
     with no id, the levels' elevations not read, anything that can't be read, or an id given twice is left out (not
@@ -270,10 +270,15 @@ def stair_rooms(description) -> dict[str, frozenset]:
     if reader is None or rooms is None or not isinstance(stairs, list):
         return {}
     ids = [s.get("id") for s in stairs if isinstance(s, dict)]
-    levels = description.get("levels") if isinstance(description.get("levels"), list) else []
+    # every level the model has, the stories (`levels`) and every other (`all_levels`: a story with nothing drawn on it
+    # is only there; review round 2 of part d4: left out, a flight reaching it read the changed room on the story
+    # below). A roof or datum among them only bounds more tightly; a level that can't be read, no flight known
+    levels = [lv for key in ("levels", "all_levels") for lv in (description.get(key) if isinstance(description.get(key), list)
+                                                               else [])]
+    if not all(isinstance(lv, dict) for lv in levels):
+        return {}
     try:
-        storeys = sorted(reader.length(lv.get("elevation"), "the level's elevation") for lv in levels
-                         if isinstance(lv, dict))
+        storeys = sorted(reader.length(lv.get("elevation"), "the level's elevation") for lv in levels)
     except Stop:
         return {}
     out = {}

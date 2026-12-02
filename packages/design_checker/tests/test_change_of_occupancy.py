@@ -539,3 +539,26 @@ def test_a_window_and_an_escape_opening_are_found_by_the_ids_their_rows_carry():
     interior = {**INTERIOR, "openings": [{"id": "w1", "room": "a"}]}
     assert existing_work.part_rooms("window", "w1 (window)", interior) == {"a"}
     assert existing_work.part_rooms("emergency_escape_opening", "w1 (escape opening)", interior) == {"a"}
+
+
+def test_a_story_with_nothing_drawn_still_bounds_its_flights():
+    """Review round 2 of part d4 (two skeptics): a story with nothing drawn is in `all_levels` only (the Revit reader's
+    `levels` are the stories rooms stand on); bounded by `levels` alone, flights reaching it read the changed stair room
+    on the story below and lifted. With Level 2's rooms gone and Level 2 only in all_levels, Level 1 changed: only the
+    two flights standing wholly on Level 1 lift."""
+    from model_measurement.interior.work_area import stair_rooms
+    interior = _twelve()
+    first, second = interior["levels"][0], interior["levels"][1]
+    interior["all_levels"] = [dict(lv) for lv in interior["levels"]]
+    interior["levels"] = [lv for lv in interior["levels"] if lv["id"] != second["id"]]
+    interior["rooms"] = [r for r in interior["rooms"] if r["level"] != second["id"]]
+    for r in interior["rooms"]:
+        if r["level"] == first["id"]:
+            r["previous_occupancy_group"] = "B"
+    flights = stair_rooms(interior)
+    lift = existing_work.rooms_lift({"before": ["B", "R-2"], "after": ["R-2"]}, interior)
+    got = sorted(s["id"][-8:] for s in interior["stairs"]
+                 if existing_work.part_lift(lift, "stair", s["id"], interior, flights))
+    assert got == ["0005b94e", "0005b9c0"]
+    interior["all_levels"].append("not a level")                    # a level that can't be read: no flight known
+    assert stair_rooms(interior) == {}
