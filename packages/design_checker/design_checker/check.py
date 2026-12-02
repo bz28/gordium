@@ -89,7 +89,7 @@ def _first_failing(rule: dict, measured: dict) -> str | None:
             unit = m.get("unit") or ""
             unit = "" if unit == "count" else " " + unit
             got, limit = figures.failing(m["value"], need, signs[type(node.ops[0])],   # never "35 ft, needs ≤ 35 ft" for 35.004
-                                         figures.law_written(node.comparators[0]))
+                                         figures.law_written(node.comparators[0], _chooser(values, MEASURE_KINDS)))
             return f"{plain_name(name).capitalize()} {got}{unit}, needs {signs[type(node.ops[0])]} {limit}{unit}"
     return None
 
@@ -116,9 +116,13 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
             # ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "0.01 ft short")
             places = max(len(t.split(".")[1]) if "." in t else 0 for t in (got, said) if t != written)
             if said == written:
-                # a limit the law writes as a fraction (1/3): how far from its number, rounded up, never less than it is
+                # a limit the law writes as a fraction (1/3): how far from its number, rounded up (never less than it
+                # is), to decimals enough that rounding up adds under a tenth of it ("0.034 short", never "0.04")
+                gap = abs(float(got.replace(",", "")) - need)
                 places = max(places, figures.PLACES)
-                how = figures.number(figures.rounded(abs(float(got.replace(",", "")) - need), 10 ** -places, "up"), places)
+                while 10 ** -places > gap / 10 and places < figures.MOST:
+                    places += 1
+                how = figures.number(figures.rounded(gap, 10 ** -places, "up"), places)
             else:
                 how = figures.number(abs(float(got.replace(",", "")) - float(said.replace(",", ""))), places)
         side = "over" if m.group(1) in "≤<" else "short"
@@ -127,6 +131,17 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
         return f"{short(row['Requirement'])} {got} {units}, needs {m.group(1)} {said} {units} ({far})"
     plain = _first_failing(rule, measured) if rule and measured and rule.get("check") else None
     return plain or f"{short(row['Requirement'])}: {proposed} (needs {limit})"
+
+
+def _chooser(values: dict, kinds: dict):
+    """The checker's own verdict on an if/else limit's test, for figures.law_written (True, False or None)."""
+    def choose(test):
+        try:
+            got = formula.evaluate(ast.unparse(test), values, kinds)
+        except (formula.EvaluationError, formula.MissingMeasure, ArithmeticError):
+            return None
+        return got if type(got) is bool else None
+    return choose
 
 
 def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
@@ -151,7 +166,7 @@ def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
                 return None, None, None
             if type(need) not in (int, float):
                 return None, None, None
-            found.append((need, holds, figures.law_written(node.comparators[0])))
+            found.append((need, holds, figures.law_written(node.comparators[0], _chooser(values, kinds))))
     return found[0] if len(found) == 1 else (None, None, None)
 
 

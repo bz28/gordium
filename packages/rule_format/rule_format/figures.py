@@ -6,7 +6,8 @@ the limit (2026-12-02, the coordinator: "bad in a demo and bad for trust").
 
 A fail (failing) rounds its figure toward the fail side (a yard down, a height up), so the shortfall reads at least
 as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft short)"); a limit the law writes (15, 7.75, 0.375) is printed as
-itself, a worked-out one rounded toward strict. A pass (meeting, meeting_decimals) rounds the cautious way too, with
+itself (a fraction in the rule's formula as the law writes it: "needs ≥ 1/3", law_written), a worked-out one
+rounded toward strict. A pass (meeting, meeting_decimals) rounds the cautious way too, with
 the precision that reads it as met. A figure that only equals its limit reads equal ("25 ft, needs < 25 ft": the sign
 says why it fails). A gap (how far over or short) is never written as 0 when it isn't.
 Plain code, words only: nothing here decides a result.
@@ -92,13 +93,25 @@ def failing(value, limit, sign: str, written: str | None = None) -> tuple[str, s
 
 
 LAW_PLACES = 4      # a limit written to at most this many decimals is a number the law writes (5/16 in: 0.3125)
-def law_written(node) -> str | None:
+
+
+def law_written(node, choose=None) -> str | None:
     """A limit the law writes as a fraction, as it writes it ("1/3"): a rule formula's limit that is a plain fraction, a
     whole number over a whole number (with a minus sign at most), whose number no short decimal says (the coordinator,
     2026-12-02: the law's own number is printed as the law writes it, never "0.34"); None for anything else (a measure
     in it: worked out, rounded toward strict; a short decimal such as 3/8 = 0.375: the law's number, printed as itself).
-    Read from the formula's tree alone: nothing is evaluated."""
+    Read from the formula's tree alone: nothing is evaluated. `choose(test)`: the checker's own verdict on an
+    `a if test else b` limit's test (True, False or None), so the branch it takes is read (Maine's 1007.1.1: "1/3 if
+    sprinklered else 1/2")."""
     import ast
+    if isinstance(node, ast.IfExp):
+        took = None
+        if choose is not None:
+            try:
+                took = choose(node.test)
+            except Exception:
+                took = None
+        return law_written(node.body if took is True else node.orelse, choose) if took in (True, False) else None
     sign = ""
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
         sign, node = "-", node.operand

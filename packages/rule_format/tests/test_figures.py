@@ -241,3 +241,14 @@ def test_only_a_plain_fraction_is_written_as_the_law_writes_it_and_nothing_is_ev
     for text in ("0.1 + 0.2", "0.7 * 3", "(1 + 1) / 3", "1 / 3 * 2", "0.5 * 2 / 3", "'0.3333333'", "().__class__",
                  "1 / 0", "2 / 1", "1 / 4", "x / 3"):
         assert figures.law_written(tree(text)) is None, text
+
+
+def test_a_strict_fraction_failed_by_equality_and_an_if_else_limit_read_as_the_law_writes_them():
+    """Cold review round 2: the strict-equal branch and an `a if test else b` limit (Maine's 1007.1.1: 1/3 where
+    sprinklered, else 1/2) were unpinned / read "0.34"."""
+    import ast
+    assert figures.failing(1 / 3, 1 / 3, ">", "1/3") == ("1/3", "1/3")
+    maine = ast.parse("1 / 3 if sprinklered else 1 / 2", mode="eval").body
+    assert figures.law_written(maine, lambda test: True) == "1/3"
+    assert figures.law_written(maine, lambda test: False) is None          # 1/2 is 0.5: the decimal says it
+    assert figures.law_written(maine) is None and figures.law_written(maine, lambda test: None) is None

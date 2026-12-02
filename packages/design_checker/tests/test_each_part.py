@@ -585,3 +585,18 @@ def test_a_shortfall_beside_a_fraction_limit_is_worked_out_from_its_number():
     row = {"Table limit": "≥ 33.34", "Proposed": 30.0, "Units": "ft", "Requirement": "Front yard"}
     said = check._amount(row, {"id": "x", "check": "front_yard >= 100 / 3"}, {"front_yard": {"value": 30.0}})
     assert said == "Front yard 30 ft, needs ≥ 100/3 ft (3.34 ft short)", said
+
+
+def test_a_fraction_reads_as_the_law_writes_it_in_the_checker_line_and_the_permit_sheets():
+    """Cold review round 2: the checker's first-failing line and the permit sheets were unpinned; the shortfall beside
+    a fraction is never overstated by a whole step (0.034 short for 0.0333, never 0.04)."""
+    from design_checker import check
+    from permit_sheets import words
+    said = check._first_failing({"id": "x", "check": "front_yard >= 100 / 3 and front_yard <= 50"},
+                                {"front_yard": {"value": 30.0, "unit": "ft"}})
+    assert said == "Front yard 30 ft, needs ≥ 100/3 ft", said
+    assert words.required_and_proposed({"check": "exit_remoteness_ratio >= 1 / 3", "for_each": "story"},
+                                       {"exit_remoteness_ratio": 0.3}) == ("1/3 min", "0.3")
+    row = {"Table limit": "≥ 33.34", "Proposed": 33.3, "Units": "ft", "Requirement": "Front yard"}
+    said = check._amount(row, {"id": "x", "check": "front_yard >= 100 / 3"}, {"front_yard": {"value": 33.3}})
+    assert said == "Front yard 33.3 ft, needs ≥ 100/3 ft (0.034 ft short)", said
