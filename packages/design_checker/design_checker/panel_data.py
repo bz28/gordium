@@ -114,6 +114,23 @@ def discharge_facts(why) -> list:
         DISCHARGE_FACT_SAID[f]))
 
 
+# a building fact a rule reads that no host's mark or Setup question states (host_states): its cause's words after the
+# fact's name, a person's check by hand (never a card naming a field no pane has)
+NO_MARK_STATES = "no mark in the model or Setup answer states this yet: check it by hand"
+# the lot facts a host sends beside its Setup questions (Revit's Project Information: facts.use and facts.zone)
+HOST_LOT_FACTS = ("use", "zone", "district")
+
+
+def host_states(measure: str) -> bool:
+    """Whether some host states this building fact: a building block's fact (code_scope.field_of: Revit's Project
+    Information marks), a Setup question (host_core.facts.STATED_FACTS), the site's own questions (ui_data.SITE_STOPS)
+    or a lot fact a host sends (HOST_LOT_FACTS)."""
+    from design_checker import code_scope, ui_data
+    from design_checker.host_core.facts import STATED_FACTS
+    return code_scope.field_of(measure) is not None or measure in STATED_FACTS or measure in code_scope.FACTS \
+        or measure in HOST_LOT_FACTS or any(measure in facts for facts in ui_data.SITE_STOPS.values())
+
+
 def field_of_why(measure: str, why: str) -> str | None:
     """The description's field a host's mark answers for this measure's reason, or None (MEASURE_FIELDS always;
     STATED_FIELDS only where the reason names its mark)."""
@@ -910,6 +927,11 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             # area's line, review round 2 of 804.8): a person's check, never a card to mark rooms already marked
             add({"kind": DECIDE, "key": f"decide:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                  "elements": own_id})
+        elif m not in own and not host_states(m):
+            # the building's, but no host's mark or Setup question states it (R318.7.2's nosings under a floor
+            # opening): a person checks it by hand, never a card for a field no pane has (Europa, #409)
+            add({"kind": BY_HAND, "key": f"gap:{kind}:{m}", "words": f"{_words(rule, m)}: {NO_MARK_STATES}",
+                 "elements": own_id, "measure": m})
         elif m not in own:                            # the building's: a fact the architect states for the project
             add({"kind": MARK, "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
                  "elements": [], "measure": m, "field": f"facts.{m}"})
