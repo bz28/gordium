@@ -262,8 +262,15 @@ public static class CheckWords
     /// <summary>The header button while a check runs.</summary>
     public const string Cancel = "Cancel";
 
-    /// <summary>The header button otherwise.</summary>
+    /// <summary>The header button otherwise, once a check's results were shown.</summary>
     public const string CheckAgain = "Check again";
+
+    /// <summary>The header button before any check's results were shown (2026-12-02: "Check again" before a first
+    /// check read as if one had run).</summary>
+    public const string Check = "Check";
+
+    /// <summary>The header button when no check runs: "Check" until a check's results were shown, then "Check again".</summary>
+    public static string Idle(bool everShownResults) => everShownResults ? CheckAgain : Check;
 
     /// <summary>The button's word for a stage.</summary>
     public static string Button(CheckStage stage) =>

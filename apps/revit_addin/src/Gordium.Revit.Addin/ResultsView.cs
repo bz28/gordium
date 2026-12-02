@@ -146,7 +146,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         FontFamily = new M.FontFamily(PanelTokens.TypeOf(Body).Family);
         FontSize = PanelTokens.TypeOf(Body).Size;
 
-        _again = new C.Button { Content = "Check again", Padding = new W.Thickness(10, 2, 10, 2), Margin = new W.Thickness(8, 0, 0, 0),
+        _again = new C.Button { Content = CheckWords.Check, Padding = new W.Thickness(10, 2, 10, 2), Margin = new W.Thickness(8, 0, 0, 0),
                                 Visibility = W.Visibility.Collapsed, VerticalAlignment = W.VerticalAlignment.Center };
         _again.SetResourceReference(StyleProperty, "button.primary");
         _again.Click += (_, _) => _checkAgain();
@@ -463,6 +463,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;             // a check still waiting keeps it greyed
         _everShown |= content.Model is not null;
+        if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel
+            _again.Content = CheckWords.Idle(_everShown);
         _title.Text = PaneWords.HeaderTitle(content.Project);
         _sub.Text = content.Model?.Stale is not null ? PaneWords.StaleSub(content.Model.StaleKind ?? StaleReason.ModelChanged, content.When)
                                                      : $"Checked {content.When:HH:mm}";
@@ -987,7 +989,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _ticks?.Stop();
         _ticks = null;
         Say(_checkAgainState.Stop(_status.Text));        // what the check's redraw had to say, or a failure's words
-        _again.Content = CheckWords.CheckAgain;
+        _again.Content = CheckWords.Idle(_everShown);          // "Check" until a check's results were shown
         _again.IsEnabled = _checkAgainState.Enabled;
         _progressCard = null;
         _stage = CheckStage.Idle;
