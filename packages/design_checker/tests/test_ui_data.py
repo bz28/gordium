@@ -3,6 +3,7 @@ polish design, 2026-11-23): each pinned so it fails when its change is reverted.
 fields is a status, and the goldens prove no status, verdict or figure changed (docs/revit/checker_ui_data.md)."""
 
 import json
+import re
 
 import pytest
 
@@ -448,6 +449,33 @@ def test_the_apartments_occupancy_and_sprinkler_asks_name_their_project_fields(a
     # today's cause field is as it was: the add-in on main reads what it read before
     old = [c.get("field") for i in apartment["view"]["items"] for c in i.get("causes") or []]
     assert "facts.occupancy_group_i4" in old
+
+
+def test_the_same_model_fix_on_several_doors_or_rooms_is_one_card(apartment):
+    """Needs-review audit of 2026-12-01: the apartment's door type gives no Fire Rating, so each of its doors' rows
+    asked "Fix the model" on a card of its own (101 such cards; 51 with the same fix one card). An ask's key leaves
+    the part's own name out (panel_data.same_fix): one card per fix, naming every door or room it is about, each row's
+    why still naming its own part whole; the cause keeps its own key."""
+    # each model-fix ask with the cause it came from: the one whose words are its why (a row may have fewer asks than
+    # causes, so never paired by position: review round 2)
+    asks = []
+    for i in apartment["view"]["items"]:
+        for a in i.get("asks") or []:
+            if a["kind"] == ui_data.FIX_MODEL and a["key"].startswith("model:"):
+                c, = [c for c in i.get("causes") or [] if c["key"].startswith("model:") and c["words"] == a["why"]]
+                asks.append((i["id"], a, c))
+    doors = [(rid, a, c) for rid, a, c in asks if a["key"].startswith("model:means_of_egress_door:moe_door_fire_rating_hours:")]
+    assert len(doors) >= 8 and len({a["key"] for _, a, _ in doors}) == 1, sorted({a["key"] for _, a, _ in doors})
+    assert len({e for _, a, _ in doors for e in a["elements"]}) == len(doors)       # one card, every door named
+    assert len({a["why"] for _, a, _ in doors}) == len(doors)                       # each why its own door's
+    assert len({c["key"] for _, _, c in doors}) == len(doors)                       # the causes keep their own keys
+    shared = {a["key"] for _, a, _ in asks if panel_data.PART in a["key"]}
+    assert shared and len({a["key"] for _, a, _ in asks}) < len({c["key"] for _, _, c in asks})
+    for key in shared:     # every why on a shared card is the card's reason with its own part's name in it
+        said = re.escape(key.split(":", 3)[3]).replace(re.escape(panel_data.PART), "(.+)")
+        for rid, a, _ in asks:
+            if a["key"] == key:
+                assert re.fullmatch(r".+ not measured: " + said, a["why"], re.S), (rid, a["why"], key)
 
 
 def test_the_open_walls_are_named_by_id(apartment):
