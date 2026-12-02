@@ -39,6 +39,10 @@ public sealed record RevitModel
     /// <summary>The document's phases in order, first to last (<c>Document.Phases</c>), by id.</summary>
     public IReadOnlyList<string> Phases { get; init; } = [];
 
+    /// <summary>The phases' names (<c>Phase.Name</c>), in <see cref="Phases"/>' order; empty when not read (a phase is
+    /// then said by its id).</summary>
+    public IReadOnlyList<string> PhaseNames { get; init; } = [];
+
     /// <summary>Every design option set (<c>DesignOption</c> elements grouped by their set).</summary>
     public IReadOnlyList<OptionSet> OptionSets { get; init; } = [];
 

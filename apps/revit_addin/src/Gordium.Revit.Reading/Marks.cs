@@ -955,7 +955,7 @@ public static class Marks
     /// No: its enclosed areas with no Room are each sent so, and every sleeping-room rule needs review.</summary>
     public static readonly MarkDefinition NoRoomsOnLevel = new(
         "Gordium: No rooms on this level", new("c8cc09e8-00ce-4e4b-a27a-4c2d23410a02"), MarkValueKind.YesNo, MarkBinding.Instance,
-        [Levels], "unknown_spaces (an enclosed area with no Room on a level ticked Yes isn't one)",
+        [Levels], "unknown_spaces (an enclosed area with no Room on a level ticked Yes isn't one) and all_levels[].no_rooms",
         "Yes for a level with no rooms at all (a roof, the top of a turret). Its enclosed areas with no Room are then not treated as rooms nobody drew; a Room drawn on it is listed as a conflict. Blank or No: each enclosed area with no Room on it keeps every sleeping-room rule needing review.");
 
     /// <summary>A level the architect says is no story (<c>all_levels[].not_a_story</c>): a reference or datum level, a

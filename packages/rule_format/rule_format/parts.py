@@ -276,6 +276,17 @@ def _plural(kind: str) -> str:
 
 
 ANYWHERE = object()      # an unreadable part that doesn't say where it is: it could be in any of them
+# a part the measuring knows is there, or may be, but couldn't read at all ({"id", "name", "unread": why}: the rooms of
+# a story, or of the whole model, not read; a room on no story read): every rule over its kind needs review with its
+# words, whatever the rule's applies_when, as any part that can't be read does, and its kind is never "none"
+UNREAD = "unread"
+
+
+def _unread_words(part: dict, kind: str) -> str:
+    """Why an unread part's rows need review: its own words, else that it wasn't read (never an empty reason)."""
+    why = part.get(UNREAD)
+    return " ".join(why.split()) if isinstance(why, str) and why.strip() else \
+        f"{_words(kind)} {_name(part)} isn't read"
 
 
 def _read(parts, kind: str, everywhere: dict) -> tuple[list[dict] | None, list[str], set]:
@@ -292,6 +303,8 @@ def _read(parts, kind: str, everywhere: dict) -> tuple[list[dict] | None, list[s
             problems.append(f"{_words(kind)} #{n} has no id")
         elif everywhere.get(part["id"], 0) > 1:
             problems.append(f"two parts have the id {part['id']!r}")
+        elif UNREAD in part:             # known to be there (or maybe there), never read: its own words, never "none"
+            problems.append(_unread_words(part, kind))
         elif "within" in part and not isinstance(part["within"], str):
             problems.append(f"{_words(kind)} {_name(part)}: what it is within isn't an id")
         elif "measures" in part and not isinstance(part["measures"], dict):
@@ -410,8 +423,10 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
     with none of them gets one row, the rule's when_none), never none at all.
 
     parts: {kind: [{"id", "name"?, "within"?: <id of the part it sits in>, "measures"?: {measure: value},
-    "maybe"?: <why it may not be of this kind at all: its rows, and those of the parts in it, need review>}]}. A kind
-    the rule needs that isn't a list wasn't read: one needs-review row. values: the building's measures. Only the
+    "maybe"?: <why it may not be of this kind at all: its rows, and those of the parts in it, need review>,
+    "unread"?: <why a part known (or maybe) there wasn't read at all: one needs-review row in its words, whatever the
+    rule's applies_when, and never "none">}]}. A kind the rule needs that isn't a list wasn't read: one needs-review
+    row. values: the building's measures. Only the
     part kind's own measures are taken from a part (a part can't change a building value)."""
     if rule_problems(rule):
         return [_row(rule if isinstance(rule.get("for_each"), str) else dict(rule, for_each=None), "needs_review",

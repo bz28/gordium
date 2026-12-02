@@ -464,7 +464,10 @@ def _escape_openings(interior, stated_stories=None) -> dict:
     left_out = ()
     whole = interior                                  # the windows read its stairs and openings_complete too
     if isinstance(interior, dict):
-        keep = {k: interior[k] for k in ("format", "units", "rooms", "openings", "unknown_spaces") if k in interior}
+        # its levels too: a story listed with nothing read on it may hold a sleeping room (interior._unread_stories)
+        keep = {k: interior[k] for k in ("format", "units", "rooms", "openings", "unknown_spaces", "levels",
+                                         "all_levels", "rooms_not_read")
+                if k in interior}
         interior = {**keep, "doors": []}
         left_out = tuple(InteriorStop("not_read", what=k, key=k).reason for k in ("stairs", "guards"))
     got = measure_interior(interior)
