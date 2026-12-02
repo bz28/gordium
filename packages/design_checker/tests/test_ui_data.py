@@ -308,7 +308,7 @@ def test_a_flag_waiting_on_a_blank_fact_asks_it(apartment):
         # one ask per field (two measures of one fact, 903.3.1.1's and 903.3.1.2's systems, are one question)
         assert [a.get("field") for a in i["asks"]] == list(dict.fromkeys(code_scope.field_of(m)
                                                                          for m in i["waiting_facts"])), i["id"]
-        assert all(a["kind"] == ui_data.MARK and a["field"].startswith("building.") for a in i["asks"]), i["id"]
+        assert all(a["kind"] == ui_data.MARK and a["field"].startswith(("building.", "has_none: ")) for a in i["asks"]),             i["id"]
     # a flag with no applies_when, or one worked out, is the code's words to check as before
     assert not items["egress.general.bc_716_2_9_labeled_assemblies"].get("waiting_facts")
 
@@ -678,6 +678,9 @@ def _known_fields() -> set:
                                         cs.read_text(encoding="utf-8")))
                 # a whole list a mark feeds, the first word of a part of its Feeds as CauseCards.Fields reads it
                 # ("stairs (sent only when Yes)": stairs, Gordium: These are all the stairs)
+                # and a "no ..." tick's has_none kind, whole (CauseCards.Fields: the ramp rows ask "has_none: ramp")
+                found |= set(re.findall(r'NoneTick\(\s*"[^"]+",\s*"[0-9a-f-]+",\s*"(has_none: \w+)"',
+                                        cs.read_text(encoding="utf-8")))
                 for feeds in re.findall(r'MarkBinding\.\w+,\s*\[[^\]]*\],\s*"([^"]+)"', cs.read_text(encoding="utf-8")):
                     found |= {w for w in (p.split(" ")[0] for p in feeds.split(", ")) if re.fullmatch(r"[a-z_]+", w)}
         found |= {f"facts.{k}" for k in STATED_FACTS} | {f"building.{k}" for k in code_scope.FACTS}

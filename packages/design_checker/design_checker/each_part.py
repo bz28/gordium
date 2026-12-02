@@ -683,7 +683,7 @@ MEASURE_NAMES = {
     "horizontal_exits": "horizontal exits (whether the building has one, per 1026)",
     "egress_balconies": "egress balconies (whether the building has one, per 1021)",
     "exterior_exit_stairways": "exterior exit stairways (whether the building has an exterior exit stairway or ramp)",
-    "smoke_control_system": "smoke control or pressurization (whether the building has a smoke control system or a pressurized stair, vestibule or hoistway)",
+    "smoke_control_system": "smoke control system or pressurization (whether the building has one, or a pressurized stair, vestibule or hoistway)",
     "special_rooms_or_uses": "special rooms or uses (whether the building has any its mark lists)",
     "special_interior_finishes": "special interior finishes (whether the building uses any its mark lists)",
     "special_door_hardware": "special door hardware (whether any door has hardware its mark lists)",
