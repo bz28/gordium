@@ -16,7 +16,7 @@ public sealed record RoomMarks(string Id, string? Name, bool? Sleeping, string? 
                                bool? Lockable = null, bool? PassThrough = null, bool? NotOccupied = null,
                                string? Function = null, string? FunctionWord = null, string? Unit = null,
                                int? FireRatingMinutes = null, bool? SmokePartitions = null, bool? WorkArea = null,
-                               bool? Addition = null);
+                               bool? Addition = null, string? PreviousGroup = null);
 
 /// <summary>A window's or door's marks as an opening: null when not stated (an operation word not in the list, or a
 /// door's word that isn't a door's, is not stated).</summary>
@@ -104,7 +104,8 @@ public static class MarkReading
                                        RoomFunctions.Of(Marks.Text(Get(e, Marks.RoomFunction))), Marks.Text(Get(e, Marks.RoomFunction)),
                                        Marks.Text(Get(e, Marks.RoomUnit)),
                                        Marks.Count(Get(e, Marks.CorridorFireRating)), Marks.YesNo(Get(e, Marks.SmokePartitionWalls)),
-                                       Marks.YesNo(Get(e, Marks.WorkArea)), Marks.YesNo(Get(e, Marks.Addition)))).ToList();
+                                       Marks.YesNo(Get(e, Marks.WorkArea)), Marks.YesNo(Get(e, Marks.Addition)),
+                                       Marks.Text(Get(e, Marks.PreviousOccupancyGroup)))).ToList();
 
     public static IReadOnlyList<OpeningMarks> Openings(RevitModel model) =>
         InDesign(model).Where(e => KindOf(e) is MarkedKind.Window or MarkedKind.Door)

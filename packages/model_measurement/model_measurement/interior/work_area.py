@@ -277,6 +277,61 @@ def _stairs_whose_rooms(description, marked) -> dict[str, bool]:
     return out
 
 
+def stair_rooms(description) -> dict[str, frozenset]:
+    """{flight id: the ids of the rooms it stands in}: the room under each nosing, at its foot (one tread back from the
+    first nosing) and at its head (one tread on from the top nosing), as _flight_points and _covering find them: the
+    room under each point with the highest floor at or below it, on the story the point stands on (the highest level
+    at or below it, of `levels` and `all_levels`), so a head on a mid-flight landing reads in the stair's room below it, and a
+    point over no room on its own story is never read in a room on a story under it (review round 1 of part d4: a
+    stair room not drawn upstairs read the changed one below). A flight with a point over no room on its story, a room
+    with no id, no all_levels given or the levels' elevations not read, anything that can't be read, or an id given twice is left out (not
+    known). Its overhead isn't read: which rooms a flight stands in, not those over it (the Existing Building
+    Code's change of part of a building: design_checker/existing_work.py, part d4)."""
+    reader, rooms = _reader(description), _rooms(description)
+    stairs = description.get("stairs") if isinstance(description, dict) else None
+    if reader is None or rooms is None or not isinstance(stairs, list):
+        return {}
+    ids = [s.get("id") for s in stairs if isinstance(s, dict)]
+    # every level the model has, the stories (`levels`) and every other (`all_levels`: a story with nothing drawn on it
+    # is only there; review round 2 of part d4: left out, a flight reaching it read the changed room on the story
+    # below). A roof or datum among them only bounds more tightly; a level that can't be read, no flight known
+    # without all_levels (an older host) a story with nothing drawn can't be told from none: no flight known, as
+    # routes._discharging traces no stair without it (review round 3 of part d4)
+    if not isinstance(description.get("all_levels"), list) or not description["all_levels"]:
+        return {}
+    levels = [lv for key in ("levels", "all_levels") for lv in (description.get(key) if isinstance(description.get(key), list)
+                                                               else [])]
+    if not all(isinstance(lv, dict) for lv in levels):
+        return {}
+    try:
+        storeys = sorted(reader.length(lv.get("elevation"), "the level's elevation") for lv in levels)
+    except Stop:
+        return {}
+    out = {}
+    for st in stairs:
+        if not isinstance(st, dict) or not isinstance(st.get("id"), str) or ids.count(st["id"]) > 1:
+            continue
+        pts = _flight_points(st, reader)
+        if not pts:
+            continue
+        seen = set()
+        for x, y, z, _ in pts:
+            # the room each point stands over on the story it stands on: its floor the highest at or below the point
+            # and not below that story's level (a head on a mid-flight landing stands in the stair's room below it,
+            # the twelve-unit apartment's flights; a point over no room on its story finds none)
+            under = [e for e in storeys if e <= z + LEVEL]
+            if not under:
+                break
+            got = _covering(rooms, reader, x, y, z, under[-1])
+            if not got or not all(isinstance(r.get("id"), str) for r in got):
+                break
+            seen |= {r["id"] for r in got}
+        else:
+            if seen:
+                out[st["id"]] = frozenset(seen)
+    return out
+
+
 STORY_REACH = 72.0      # in: rooms whose floors are this close to the room's are read as on its story too (a split
 #                         basement drawn on its own level id; 6 ft, R202 STORY ABOVE GRADE PLANE's own measure)
 
