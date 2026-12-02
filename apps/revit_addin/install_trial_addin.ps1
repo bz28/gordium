@@ -57,8 +57,23 @@ try {
     Remove-Item $staging -Recurse -Force
     throw "Not installed: $($_.Exception.Message) (the build Revit loads is unchanged)"
 }
-if (Test-Path $target) { Remove-Item $target -Recurse -Force }
-Rename-Item $staging (Split-Path $target -Leaf)
+# the swap: the old build moved aside whole (a rename either happens or doesn't: a file something else holds open
+# stops it with the old build intact, where deleting in place would leave it half gone), then the new one moved in
+$old = "$target.old"
+if (Test-Path $old) { Remove-Item $old -Recurse -Force }
+if (Test-Path $target) {
+    try { Rename-Item $target (Split-Path $old -Leaf) }
+    catch {
+        Remove-Item $staging -Recurse -Force
+        throw "Not installed: $target is in use ($($_.Exception.Message)); the build Revit loads is unchanged"
+    }
+}
+try { Rename-Item $staging (Split-Path $target -Leaf) }
+catch {
+    if (Test-Path $old) { Rename-Item $old (Split-Path $target -Leaf) }
+    throw "Not installed: couldn't move the new build into place ($($_.Exception.Message)); the build Revit loads is unchanged"
+}
+if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }   # tidying only: never fails the install
 $manifestDir = Join-Path $env:APPDATA "Autodesk\Revit\Addins\$Revit"
 New-Item -ItemType Directory -Force $manifestDir | Out-Null
 $manifest = @"
