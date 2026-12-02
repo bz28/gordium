@@ -717,6 +717,10 @@ def _known_fields() -> set:
                                         cs.read_text(encoding="utf-8")))
                 for feeds in re.findall(r'MarkBinding\.\w+,\s*\[[^\]]*\],\s*"([^"]+)"', cs.read_text(encoding="utf-8")):
                     found |= {w for w in (p.split(" ")[0] for p in feeds.split(", ")) if re.fullmatch(r"[a-z_]+", w)}
+                    # and a list's field after the first, as CauseCards.Fields reads every part ("facts.use (on
+                    # Project Information), rooms[].use (on a Room)": rooms[].use, Gordium: Use on a Room)
+                    found |= {w for w in (p.split(" ")[0] for p in feeds.split(", "))
+                              if re.fullmatch(r"[a-z]+\[\]\.[a-z0-9_]+", w)}
                     # a fact, as the questions card finds its mark (ProjectQuestions.FieldFor): the whole Feeds, or its
                     # first word with a space after it ("facts.use (on Project Information), ...": facts.use, Gordium:
                     # Use, which a dotted name missed before)

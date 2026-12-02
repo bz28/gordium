@@ -223,6 +223,21 @@ STOPS = {
     "area_room_not_read": "the room {name} isn't read, so what it adds to the story's areas isn't known",
     "area_no_rooms": "no indoor room is drawn on {name}, so the areas its rooms count in aren't known",
     "area_no_use": "the room {name} has no use given: which of the story's areas it counts in isn't known",
+    # a room's use read from its function (room_use.py): where a corridor or a lobby, which no function rules out,
+    # could make a figure kinder, the figure waits on the mark, its reason naming the reading
+    "corridor_use_read": "the room {name} may be a corridor: no use is marked on it, and a use read from its Function "
+                         "doesn't rule one out. {reading}",
+    "area_use_read_mechanical": "the room {name} has no use marked on it, and its Function, Accessory storage or "
+                                "mechanical equipment room, doesn't say whether it is a storeroom or a mechanical "
+                                "room: whether it counts in the story's storage area isn't known (mark a storeroom's "
+                                "Gordium: Use Accessory storage, a mechanical room's Workroom). {reading}",
+    "pass_through_function_differ": "the room {name} is marked Gordium: Pass through Yes, but its Gordium: Function, "
+                                    "{function}, names a storeroom or a mechanical room, and no exit route passes "
+                                    "through a storage room (BCNYS 1016.2 item 6): a person checks whether a route may "
+                                    "cross it (or correct the marks)",
+    "use_function_differ": "the room {name} is marked Gordium: Use {use} beside Gordium: Function {function}, a room "
+                           "whose use is {read}: the two disagree, so Gordium reads the room by its Use as marked and a "
+                           "person checks which is right (or correct one of the two marks)",
     "area_unknown_space": "the story has an enclosed space with no room drawn in it ({name}): which area it counts in "
                           "isn't known",
     "area_rooms_overlap": "the rooms {a} and {b} overlap: an area counted twice",
@@ -342,6 +357,9 @@ STOPS = {
     # the dwelling units on a story (Table 1006.3.4(1): dwelling_units.py)
     "units_use_unknown": "the room {name} has no use given: whether it is a corridor (shared) or part of a dwelling "
                          "unit isn't known",
+    "units_use_read": "the room {name} has no use marked on it: a use read from its Function doesn't rule out a "
+                      "corridor or lobby shared between dwelling units, so whether it is shared or part of a dwelling "
+                      "unit isn't known. {reading}",
     "units_function_unknown": "a room of the space of {name} states no function, or one that doesn't settle it (not "
                               "on Table 1004.5's list, or a sleeping use; Revit's room mark for it): whether it is a "
                               "dwelling unit, or a room shared between units, isn't known",
@@ -400,6 +418,10 @@ STOPS = {
     "door_sides_not_read": "the door {name}'s sides (the two rooms, or a room and outside, it joins) aren't read",
     "door_side_no_use": "a side of the door {name} is the room {room}, which has no use given: whether it is a "
                         "corridor isn't known",
+    "door_sides_no_use": "neither side of the door {name} has a use marked ({a} and {b}), so whether either is a "
+                         "corridor isn't known: {each}",
+    "door_side_use_read": "a side of the door {name} is the room {room}, which has no use marked on it: a use read "
+                          "from its Function doesn't rule a corridor out, so whether it is one isn't known. {reading}",
     "egress_side_unclear": "which way egress travel goes through the door {name} isn't worked out: travel may cross it "
                            "both ways (two rooms that both lead out through it, a room others' routes cross, an exit "
                            "stair that may discharge through it, an outdoor area whose way out is back inside)",

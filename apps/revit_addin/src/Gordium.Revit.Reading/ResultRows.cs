@@ -145,6 +145,10 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
+    /// <summary>The rooms whose use the checker read from their Function (UseReadings.Read): what the
+    /// Gordium: Use card's "Confirm the readings" shows and writes; empty when it sends none.</summary>
+    public IReadOnlyList<UseReading> UseReadings { get; init; } = [];
+
     /// <summary>The same answer as "What to fix" and "By code" (<see cref="ResultViews.Build"/>; UI polish PR 3), or
     /// null for a model made without one (the pane then shows the plain list).</summary>
     public ResultViewsModel? Views { get; init; }
@@ -210,7 +214,7 @@ public static class ResultRows
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
-            SetupFacts = SetupSettles.Read(result.Raw),
+            SetupFacts = SetupSettles.Read(result.Raw), UseReadings = Reading.UseReadings.Read(result.Raw),
         };
     }
 

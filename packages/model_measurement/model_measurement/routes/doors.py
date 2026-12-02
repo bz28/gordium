@@ -41,6 +41,7 @@ from model_measurement.interior.doors import DRAWN, clear_height, clear_width, s
 from model_measurement.interior.read import name_of, tidy
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes.floor import EXIT_KINDS, OUTSIDE, SAME, _reader
+from model_measurement.routes import room_use, work_area
 from model_measurement.routes.stops import Stop
 
 KIND = "means_of_egress_door"
@@ -364,6 +365,24 @@ def _hardware(part, item) -> None:
         part["not_measured"][k] = reason
 
 
+NO_USE = object()                                 # a side with no use marked: said once both sides are read (_no_use)
+
+
+def _no_use(name, rooms) -> str:
+    """Why a door's side to a corridor isn't known when no use is marked on a side: that room, by its use read from
+    its function where one is (room_use.py), or both rooms where neither side has a use marked (the cold review's
+    finding 5, 2026-12-02: the reason named only the room with a reading, its card only that room)."""
+    if len(rooms) == 1:
+        r = rooms[0]
+        return (Stop("door_side_use_read", name=name, room=name_of(r), reading=room_use.reading(r)).reason
+                if room_use.read_use(r) else Stop("door_side_no_use", name=name, room=name_of(r)).reason)
+    if not any(room_use.read_use(r) for r in rooms):
+        return Stop("door_side_no_use", name=name, room=name_of(rooms[0])).reason   # as before: no reading
+    each = "; ".join(f"{name_of(r)}, {room_use.reading(r)}" if room_use.read_use(r) else f"{name_of(r)} has no use given"
+                     for r in rooms)
+    return Stop("door_sides_no_use", name=name, a=name_of(rooms[0]), b=name_of(rooms[1]), each=each).reason
+
+
 def _sides(part, item, rooms, read, unknown) -> None:
     m, why = part["measures"], part["not_measured"]
     name = part["name"]
@@ -384,6 +403,7 @@ def _sides(part, item, rooms, read, unknown) -> None:
     part["more"]["sides"] = list(sides)
     m["moe_door_exterior"] = OUTSIDE in sides
     corridor, small, open_corridor, open_small = False, False, None, None
+    no_use = []                                   # the sides with no use marked, each (side, its use read or None)
     for side in sides:
         if side == OUTSIDE:
             continue
@@ -394,8 +414,9 @@ def _sides(part, item, rooms, read, unknown) -> None:
         use = rooms[side].get("use")
         if use == "corridor":
             corridor = True
-        elif use is None:
-            open_corridor = open_corridor or Stop("door_side_no_use", name=name, room=name_of(rooms[side])).reason
+        elif use is None:                         # it may be a corridor (a use read from its function never rules
+            no_use.append(side)                   # one out: room_use.py)
+            open_corridor = open_corridor or NO_USE
         room = read.get(side)
         if room is None:
             open_small = open_small or Stop("door_side_room_not_read", name=name, room=name_of(rooms[side])).reason
@@ -405,6 +426,10 @@ def _sides(part, item, rooms, read, unknown) -> None:
     if corridor or open_corridor is None:
         m["moe_door_to_corridor"] = corridor
     else:
+        if open_corridor is NO_USE:
+            open_corridor = _no_use(name, [rooms[s] for s in no_use])
+            if any(room_use.read_use(rooms[s]) for s in no_use):   # the rooms whose Gordium: Use its card asks
+                part["more"]["moe_door_to_corridor"] = {work_area.UNMARKED: no_use}   # (panel_data.causes)
         why["moe_door_to_corridor"] = open_corridor
     if small or open_small is None:
         m["moe_door_to_room_under_10_sf"] = small

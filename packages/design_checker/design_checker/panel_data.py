@@ -38,8 +38,8 @@ from rule_format import formula, parts
 from rule_format.rulebook import _kinds
 
 from model_measurement.interior.openings import WELL_FIELDS
-from model_measurement.routes import discharge_level
-from model_measurement.routes.work_area import PERSON_CHECK_MARK
+from model_measurement.routes import discharge_level, room_use
+from model_measurement.routes.work_area import PERSON_CHECK_MARK, UNMARKED
 
 from design_checker import present
 
@@ -81,6 +81,9 @@ MEASURE_FIELDS = {"moe_door_leaves": "doors[].leaves",
 # well's floor isn't given): what latches or locks a door (1010.2.8, group 6e: Revit's Gordium: Hardware), and what the
 # architect states of an escape opening and its area well (model_measurement.interior.openings.stated_well: the
 # window's or door's own marks)
+# a room's use (Revit's room mark Gordium: Use): asked where a figure waits on a use Gordium read from the room's
+# function (model_measurement/routes/room_use.py), its reason ending in room_use.MARK_USE
+USE_FIELD = "rooms[].use"
 STATED_FIELDS = {**{m: ("doors[].hardware", "a door's hardware mark")
                     for m in ("moe_door_latched", "moe_door_panic_hardware", "moe_door_electric_lock")},
                  **WELL_FIELDS}
@@ -135,6 +138,8 @@ def field_of_why(measure: str, why: str) -> str | None:
     STATED_FIELDS only where the reason names its mark)."""
     if measure in MEASURE_FIELDS:
         return MEASURE_FIELDS[measure]
+    if isinstance(why, str) and room_use.MARK_USE in why:   # a room's use read from its function: its own mark,
+        return USE_FIELD                                   # Gordium: Use on the rooms the reason names
     field, mark = STATED_FIELDS.get(measure, (None, None))
     return field if field and isinstance(why, str) and mark in why else None
 
@@ -839,6 +844,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         # the building's, asked on the building's other rows
         return [{"kind": FIX_MODEL, "key": ENCLOSED_KEY, "words": ENCLOSED_WORDS, "elements": []}]
     own_id = [row["id"]] if isinstance(row.get("id"), str) else []
+    if isinstance(part, dict) and isinstance(part.get("maybe"), str) and room_use.MARK_USE in part["maybe"]:
+        # a room that may be a corridor, its use only read from its function (room_use.py): the room's own mark,
+        # Gordium: Use, settles whether it is one, so that is the card, on the room (never a person's decision alone)
+        rooms = (part.get("more") or {}).get(UNMARKED)
+        add({"kind": MARK, "key": f"field:{USE_FIELD}", "words": part["maybe"], "field": USE_FIELD,
+             "elements": list(rooms) if isinstance(rooms, list) and rooms else own_id})
     o = open_ or {}
     flag = rule.get("kind") == "flag"
     if o.get("gordium") == "not_read":
