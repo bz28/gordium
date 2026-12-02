@@ -11,7 +11,10 @@ Only where the function settles it (READ_AS), and always the cautious way:
   not pass through kitchens, storage rooms, closets or spaces used for similar purposes"; IBC 2009 1014.2 item 4):
   Commercial kitchen as Kitchen; Accessory storage or mechanical equipment room and Storage, stock or shipping area
   as Accessory storage (item 6's Group M stockroom exception is never taken on a reading: only a stated use with
-  Pass through Yes crosses a stockroom, and intervening.py still asks of it). Day care as Day care.
+  Pass through Yes crosses a stockroom, and intervening.py still asks of it). A mechanical room is marked Workroom
+  (MECHANICAL_USE): no word of Gordium: Use names one.
+- Day care reads Day care: a room of its own use (the day care area, who receives care), never one a route crosses on
+  the reading (Day care is crossed only with Pass through Yes stated, and such a room is never read).
 - Any other occupied function (an assembly, business, mercantile, residential, classroom room ...) reads Other. That
   never makes a room crossable: Other is crossed only with Pass through Yes and Can be locked No stated, and a room
   with Pass through Yes is never read (below).
@@ -37,6 +40,11 @@ OTHER = "other"
 # Table 1004.5's one row for storerooms and mechanical rooms alike: read Accessory storage (end-only, as both are), but
 # never counted in the story's storage area on the reading (a mechanical room is no storage): routes/__init__.py
 MECHANICAL = "accessory_storage_mechanical"
+# the Gordium: Use word that marks a room of that row as a mechanical room (a furnace or boiler room): end-only, never
+# in the storage area, and never said to disagree with the row (no word of Gordium: Use names a mechanical room)
+MECHANICAL_USE = "workroom"
+# what a room of that row's use is, said where a stated use disagrees with it (`differ`)
+MECHANICAL_READ = "Accessory storage (a storeroom) or Workroom (a mechanical room)"
 # Table 1004.5's rows a use is read from (rooms[].function's ids), each with the use it reads
 READ_AS = {
     "commercial_kitchen": "kitchen",
@@ -126,12 +134,17 @@ def differ(item, name=None) -> str | None:
     own = READ_AS[fn]
     apart = (use in CROSSED if own in ("kitchen", "accessory_storage")
              else use != own if own == "day_care" else use == "day_care")
+    if fn == MECHANICAL and use == OTHER and item.get("pass_through") is not True:
+        # a mechanical room (a furnace room) is no storage and no way through: no Gordium: Use word names it, so Other
+        # (or Workroom, MECHANICAL_USE) agrees, a room no route crosses unless Pass through Yes is stated (the cold
+        # review's round 2, finding 1: Europa's Furnace (30) marked Other was said to disagree forever)
+        apart = False
     if not apart:
         return None
     from model_measurement.interior.read import name_of
     from model_measurement.routes.stops import Stop
     return Stop("use_function_differ", name=name or name_of(item), use=USE_WORDS[use],
-                function=FUNCTION_WORDS[fn], read=USE_WORDS[own]).reason
+                function=FUNCTION_WORDS[fn], read=MECHANICAL_READ if fn == MECHANICAL else USE_WORDS[own]).reason
 
 
 def listed(description) -> list:

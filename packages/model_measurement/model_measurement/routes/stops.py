@@ -229,7 +229,8 @@ STOPS = {
                          "doesn't rule one out. {reading}",
     "area_use_read_mechanical": "the room {name} has no use marked on it, and its Function, Accessory storage or "
                                 "mechanical equipment room, doesn't say whether it is a storeroom or a mechanical "
-                                "room: whether it counts in the story's storage area isn't known. {reading}",
+                                "room: whether it counts in the story's storage area isn't known (mark a storeroom's "
+                                "Gordium: Use Accessory storage, a mechanical room's Workroom). {reading}",
     "use_function_differ": "the room {name} is marked Gordium: Use {use} beside Gordium: Function {function}, a room "
                            "whose use is {read}: the two disagree, so Gordium reads the room by its Use as marked and a "
                            "person checks which is right (or correct one of the two marks)",

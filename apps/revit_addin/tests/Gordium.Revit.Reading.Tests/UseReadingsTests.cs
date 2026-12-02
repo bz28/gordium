@@ -97,6 +97,8 @@ public sealed class UseReadingsTests
         Assert.True(UseReadings.SaysMechanical(shown));                     // Dry Storage (8)'s Function is that row
         Assert.False(UseReadings.SaysMechanical(UseReadings.MayBeCrossed(shown)));
         Assert.Contains("storage area (508.2.3)", UseReadings.MechanicalMeans, StringComparison.Ordinal);
+        Assert.Contains("mark its Gordium: Use Workroom", UseReadings.MechanicalMeans, StringComparison.Ordinal);   // a word
+        Assert.Contains("Workroom", RoomUses.Words);                        // Gordium: Use has (round 2, finding 1)
         Assert.Contains(UseReadings.MechanicalFunction, UseReadings.MechanicalMeans, StringComparison.Ordinal);
         Assert.Contains(UseReadings.MechanicalFunction, RoomFunctions.Table.Words);   // the dropdown's own word
         var day = UseReadings.Read(Answer(Reading("d1", "Nap (1)", "Day care", "Day care")));
@@ -112,7 +114,13 @@ public sealed class UseReadingsTests
         Assert.StartsWith("No room use was confirmed, so nothing was checked: Room Kitchen", none, StringComparison.Ordinal);
         Assert.Contains("Mark for egress", none, StringComparison.Ordinal);
         var part = UseReadings.NotWritten(["Room B: Gordium: Use = Other (Revit refused it)"], 2, "Committed");
-        Assert.StartsWith("Confirmed 2 room uses (Ctrl+Z undoes it), but not written: Room B", part, StringComparison.Ordinal);
+        // round 2 of the cold review: what was written and what wasn't, apart; the Mark for egress advice only where a
+        // room has no Gordium: Use to write, never where Revit refused a write it had
+        Assert.Equal("Confirmed 2 room uses (Ctrl+Z undoes it); these weren't written: Room B: Gordium: Use = Other " +
+                     "(Revit refused it). Nothing was checked.", part);
+        Assert.DoesNotContain("Mark for egress", part, StringComparison.Ordinal);
+        Assert.Contains("Mark for egress", UseReadings.NotWritten(["Room C: Gordium: Use = Kitchen " + UseReadings.NoParameter], 1,
+                                                                  "Committed"), StringComparison.Ordinal);
         foreach (var words in new[] { none, part, UseReadings.NotWritten([], 0, "Failed") })
         {
             Assert.DoesNotContain("Project Information", words, StringComparison.Ordinal);

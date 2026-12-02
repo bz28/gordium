@@ -72,7 +72,7 @@ def test_a_use_read_from_a_function_never_moves_a_row_toward_a_pass(case, laws, 
     monkeypatch.setattr(room_use, "READ_AS", {})               # no use read: the room's use not given at all
     unread = _check(laws, desc)
     got, none, marked = _rows(read), _rows(unread), _rows(as_stated)
-    assert set(none) <= set(got), sorted(set(none) - set(got))[:5]     # no row of the room's use unknown drops out
+    assert set(none) == set(got), sorted(set(none) ^ set(got))[:5]      # the same rows, none dropped and none added
     for key, row in got.items():
         if key in none:                                  # never toward a pass from the use not given at all
             assert RANK[row["outcome"]] <= RANK[none[key]["outcome"]], (case, "no use", key, row["outcome"],

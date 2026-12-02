@@ -98,7 +98,7 @@ public static class UseReadings
     /// (Table 1004.5's one row for both): confirmed, it counts in the story's storage area (BCNYS 508.2.3).</summary>
     public const string MechanicalMeans = "Accessory storage or mechanical equipment room is one row for both: confirming " +
                                           "Accessory storage counts the room in the story's storage area (508.2.3). " +
-                                          "Untick a mechanical room (a furnace or boiler room) and set its use yourself.";
+                                          "Untick a mechanical room (a furnace or boiler room) and mark its Gordium: Use Workroom.";
 
     /// <summary>Gordium: Function's word for the row that names storerooms and mechanical rooms alike.</summary>
     public const string MechanicalFunction = "Accessory storage or mechanical equipment room";
@@ -125,6 +125,10 @@ public static class UseReadings
         return readings.Any(r => r.Function == MechanicalFunction);
     }
 
+    /// <summary>RevitMarks.Write's words for a write on an element that has no such parameter (the mark not bound
+    /// to its category in this project).</summary>
+    public const string NoParameter = "(the element has no such parameter)";
+
     /// <summary>What the pane says when Revit didn't take every write (the cold review's finding 3: the questions
     /// card's words spoke of Project Information and Save): what was confirmed, if anything (one Ctrl+Z undoes it),
     /// what wasn't and the likely reason (Gordium: Use not on Rooms in this project), and that nothing was checked.</summary>
@@ -133,10 +137,13 @@ public static class UseReadings
         ArgumentNullException.ThrowIfNull(refused);
         var done = applied > 0 && status == "Committed";
         var why = refused.Count > 0 ? string.Join("; ", refused) : $"Revit didn't take the change ({status})";
-        var fix = "Gordium: Use may not be on Rooms in this project: click Mark for egress, then confirm again.";
+        // the advice only where a room has no Gordium: Use to write (RevitMarks.Write's own words), never where Revit
+        // refused a write it had (the cold review's round 2, finding 2)
+        var fix = refused.Any(r => r.Contains(NoParameter, StringComparison.Ordinal))
+            ? " Gordium: Use isn't on those rooms in this project: click Mark for egress, then confirm again." : "";
         return done
-            ? $"Confirmed {applied} room use{(applied == 1 ? "" : "s")} (Ctrl+Z undoes it), but not written: {why}. Nothing was checked. {fix}"
-            : $"No room use was confirmed, so nothing was checked: {why}. {fix}";
+            ? $"Confirmed {applied} room use{(applied == 1 ? "" : "s")} (Ctrl+Z undoes it); these weren't written: {why}. Nothing was checked.{fix}"
+            : $"No room use was confirmed, so nothing was checked: {why}.{fix}";
     }
 
     private static string? Text(JsonElement o, string name) =>

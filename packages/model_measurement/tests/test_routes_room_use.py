@@ -208,15 +208,24 @@ def test_a_stated_use_its_function_disagrees_with_is_a_persons_check():
         name="r", use="Other", function="Commercial kitchen", read="Kitchen")]
     assert problems("day_care", "business") == [STOPS["use_function_differ"].format(
         name="r", use="Day care", function="Business area", read="Other")]
-    end_only = ("kitchen", "accessory_storage", "closet", "toilet", "workroom")
-    for use, function in itertools.product(USES, sorted(room_use.READ_AS)):
-        own = room_use.READ_AS[function]
-        want = (use in ("other", "corridor", "lobby", "day_care") if own in ("kitchen", "accessory_storage")
-                else use != "day_care" if own == "day_care" else use == "day_care")
-        said = room_use.differ({"id": "r", "name": "r", "use": use, "function": function})
-        assert bool(said) == want, (use, function)
-        if use in end_only and own != "day_care":
-            assert not want, (use, function)                       # an end-only use never disagrees with these
+    # each function's uses that disagree, written out by hand (round 2 of the cold review: never differ's own formula)
+    crossed = {"other", "corridor", "lobby", "day_care"}
+    disagree = {
+        "commercial_kitchen": crossed,
+        "storage_stock_shipping": crossed,
+        "accessory_storage_mechanical": {"corridor", "lobby", "day_care"},   # Other: a mechanical room (round 2)
+        "day_care": set(USES) - {"day_care"},
+        "business": {"day_care"}, "mercantile": {"day_care"}, "residential": {"day_care"},
+        "assembly_unconcentrated": {"day_care"}, "classroom": {"day_care"}, "outpatient": {"day_care"},
+    }
+    for function, want in disagree.items():
+        for use in USES:
+            said = room_use.differ({"id": "r", "name": "r", "use": use, "function": function})
+            assert bool(said) == (use in want), (use, function)
+    assert {f for f, u in room_use.READ_AS.items() if u == "other"} >= {"business", "mercantile", "residential",
+                                                                        "assembly_unconcentrated", "classroom"}
+    for function in (f for f, u in room_use.READ_AS.items() if u == "other"):    # every other occupied function too
+        assert [u for u in USES if room_use.differ({"use": u, "function": function, "name": "r"})] == ["day_care"],             function
     for use, function in (("closet", "accessory_storage_mechanical"), ("kitchen", "business"), ("toilet", "mercantile"),
                           ("other", "warehouse"), ("kitchen", None), (None, "business")):
         assert problems(use, function) == [], (use, function)
@@ -290,3 +299,34 @@ def test_a_door_between_two_rooms_with_no_use_marked_names_both():
     d = {p["id"]: p for p in measure(desc)["parts"]["means_of_egress_door"]}["d"]
     assert d["not_measured"]["moe_door_to_corridor"] == STOPS["door_side_no_use"].format(name="d", room="k")
     assert "moe_door_to_corridor" not in d["more"]
+
+
+def test_a_mechanical_room_marked_workroom_or_other_agrees_with_its_row():
+    """Round 2 of the cold review, finding 1: no word of Gordium: Use names a mechanical room, and Other beside
+    Accessory storage or mechanical equipment room was said to disagree forever ("whose use is Accessory storage").
+    Workroom (the word the confirm and the storage area's reason advise) and Other agree; Other with Pass through Yes
+    doesn't (a route could cross what may be a storeroom), said as the row's two uses, never "is Accessory storage".
+    On Europa's round 3 as Revit sent it, Furnace (30) so marked gives no problem, and its story's storage area doesn't
+    wait on it."""
+    import json
+    assert room_use.differ({"name": "f", "use": room_use.MECHANICAL_USE, "function": room_use.MECHANICAL}) is None
+    assert room_use.differ({"name": "f", "use": "other", "function": room_use.MECHANICAL}) is None
+    said = room_use.differ({"name": "f", "use": "other", "function": room_use.MECHANICAL, "pass_through": True})
+    assert said == STOPS["use_function_differ"].format(name="f", use="Other", function=room_use.FUNCTION_WORDS[
+        room_use.MECHANICAL], read=room_use.MECHANICAL_READ)
+    assert "Workroom (a mechanical room)" in said
+    assert "Workroom" in STOPS["area_use_read_mechanical"]
+    request = json.loads((REPO / "test_data/permit_models/365_connecticut/revit_request_round_3.json")
+                         .read_text(encoding="utf-8"))
+    from model_measurement.routes import outdoor
+    for word in ("workroom", "other"):
+        desc = json.loads(json.dumps(request["interior"]))
+        furnace = next(r for r in desc["rooms"] if r.get("name") == "Furnace (30)")
+        assert furnace["function"] == room_use.MECHANICAL and furnace.get("use") is None
+        furnace["use"] = word
+        got = measure(outdoor.indoors(desc)[0])
+        assert not [p for p in got["problems"] if "Furnace (30)" in p], (word, got["problems"])
+        assert not any(furnace["id"] in ((sp["more"].get("story_accessory_area") or {}).get(UNMARKED) or [])
+                       for sp in got["parts"]["story"]), word
+    # (unmarked, its story's storage area stops first on the rooms that state neither mark, the unexcavated spaces:
+    # the hold on a mechanical room's reading is pinned on its own, test_a_room_that_may_be_a_mechanical_room...)
