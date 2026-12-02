@@ -258,40 +258,19 @@ def test_the_code_choice_quotes_the_architects_value_as_typed_and_says_blank_yes
 # goldens whose engineer's words are known, pinned exactly instead of scanned to none (where, kind, word: how many,
 # every word counted: every_word): a new one fails, and so does one fixed, until this is updated. Europa's two Revit
 # requests, a real commercial permit model, became goldens to pin one answer on every computer (PR #404's bug) and
-# show what the Ithaca goldens never reach. Engineer's words, to be made plain in their own PR: a "Not applicable"
-# row's reason, detail and group title giving its rule's formula ("occupancy_group in [...] and
-# (sprinklered_903_3_1_1 or sprinklered_903_3_1_2 ...", False). The scan's false alarms, to be taught to it, never
-# reworded: the standpipe ask's "None", the dropdown's own choice word (Marks.cs), and Equation 7-1 ("Ae = A"), the
-# law's own formula in a flag's words.
+# show what the Ithaca goldens never reach. A "Not applicable" row's reason, detail and group title once gave its
+# rule's formula ("occupancy_group in [...] and (sprinklered_903_3_1_1 or ...) is not so", False): now what the
+# architect stated (design_checker/set_aside.py, the restaurant's wording PR). Left: the scan's false alarms, to be
+# taught to it, never reworded: the standpipe ask's "None", the dropdown's own choice word (Marks.cs), and Equation
+# 7-1 ("Ae = A"), the law's own formula in a flag's words.
 KNOWN_WORDS = {
     'permit_models/365_connecticut/after_setup': {
         "view.groups.causes.words: name = value 'Ae = A'": 1,
-        "view.groups.lines.title: code value 'False'": 30,
-        "view.groups.lines.title: identifier 'group_h_present'": 2,
-        "view.groups.lines.title: identifier 'nfpa_13r_stated'": 4,
-        "view.groups.lines.title: identifier 'occupancy_group'": 32,
-        "view.groups.lines.title: identifier 'sprinklered_903_3_1_1'": 26,
-        "view.groups.lines.title: identifier 'sprinklered_903_3_1_2'": 26,
-        "view.groups.lines.title: identifier 'sprinklered_903_3_1_3'": 2,
         "view.groups.lines.title: name = value 'Ae = A'": 1,
         "view.items.asks.headline: code value 'None'": 2,
         "view.items.asks.why: name = value 'Ae = A'": 1,
         "view.items.causes.words: name = value 'Ae = A'": 1,
-        "view.items.detail.line: code value 'False'": 30,
-        "view.items.detail.line: identifier 'group_h_present'": 2,
-        "view.items.detail.line: identifier 'nfpa_13r_stated'": 4,
-        "view.items.detail.line: identifier 'occupancy_group'": 32,
-        "view.items.detail.line: identifier 'sprinklered_903_3_1_1'": 26,
-        "view.items.detail.line: identifier 'sprinklered_903_3_1_2'": 26,
-        "view.items.detail.line: identifier 'sprinklered_903_3_1_3'": 2,
         "view.items.detail.line: name = value 'Ae = A'": 1,
-        "view.items.reason: code value 'False'": 30,
-        "view.items.reason: identifier 'group_h_present'": 2,
-        "view.items.reason: identifier 'nfpa_13r_stated'": 4,
-        "view.items.reason: identifier 'occupancy_group'": 32,
-        "view.items.reason: identifier 'sprinklered_903_3_1_1'": 26,
-        "view.items.reason: identifier 'sprinklered_903_3_1_2'": 26,
-        "view.items.reason: identifier 'sprinklered_903_3_1_3'": 2,
         "view.items.reason: name = value 'Ae = A'": 1},
     'permit_models/365_connecticut/as_received': {
         "view.groups.causes.words: name = value 'Ae = A'": 1,

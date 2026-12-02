@@ -1,0 +1,288 @@
+"""A Building Code rule set aside, said in the architect's words, and the per-group rules of a building of two or more
+groups (design_checker/set_aside.py). Europa's restaurant (Groups A-2, F-1 and S-2, PR #409's goldens) showed both:
+"Not applicable: occupancy_group in [...] and (sprinklered_903_3_1_1 or ...) is not so, as stated (...)" on 37 rows,
+and 903.2.1.2's Group A-2 sprinklers, Table 1017.2's rows and others reading "not applicable" to a building with a
+Group A-2 portion, because two or more groups make the building's one group "mixed"."""
+
+import copy
+import json
+import re
+import sys
+
+import pytest
+
+from design_checker import code_scope, egress, present, set_aside, ui_data
+from rule_format.rulebook import REPO, _kinds
+
+sys.path.insert(0, str(REPO / "packages/design_checker/tests"))
+from test_plain_checker_words import problems  # noqa: E402
+from test_ui_data import APARTMENT, _ctx, class_problems  # noqa: E402
+
+# the Building Code's measures as its rules read them (its proposed measures: the groups, the systems...)
+KINDS = _kinds(next(law for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")["laws"]
+                    if law["scope"] == code_scope.BUILDING)["kinds"])
+ENGINEERS = re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\b(?:None|True|False)\b|\w\s=\s\w|\[|\]")
+
+
+def _values(**building) -> dict:
+    """The law's values for a building block, as egress._law_values gives them."""
+    return {**code_scope.building_measures(building), set_aside.GIVEN: code_scope._given(building)[0]}
+
+
+# ---- the words: what was stated, never the formula ----------------------------------------------------------------
+
+@pytest.mark.parametrize("when, building, want", [
+    # Table 803.13's sprinklered rows: the groups don't decide it (mixed is listed), the system does
+    ('occupancy_group in ["A-1", "A-2", "mixed"] and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2)',
+     {"occupancy_groups": ["A-2", "F-1", "S-2"], "sprinkler_system": "none"},
+     "Not applicable, as you stated: the building has no sprinkler system (Gordium: Sprinkler system)"),
+    # 903.2.5.2: a group fact worked out from the groups, said as the groups and what they mean here
+    ('group_h_present and occupancy_group in ["H-5", "mixed"]', {"occupancy_groups": ["A-2", "F-1", "S-2"]},
+     "Not applicable, as you stated: the building's groups are A-2, F-1 and S-2, none of them Group H "
+     "(Gordium: Occupancy groups)"),
+    ('occupancy_group == "I-2"', {"occupancy_groups": ["A-2", "B"]},
+     "Not applicable, as you stated: the building's groups are A-2 and B, none of them Group I-2 "
+     "(Gordium: Occupancy groups)"),
+    ('occupancy_group == "I-2"', {"occupancy_groups": ["R-2"]},
+     "Not applicable, as you stated: the building is Group R-2, not Group I-2 (Gordium: Occupancy groups)"),
+    # a family listed whole is said by its letter
+    ('occupancy_group in ["H-1", "H-2", "H-3", "H-4", "H-5"]', {"occupancy_groups": ["R-2"]},
+     "Not applicable, as you stated: the building is Group R-2, not Group H (Gordium: Occupancy groups)"),
+    ("nfpa_13r_stated", {"sprinkler_system": "nfpa_13"},
+     "Not applicable, as you stated: the building's sprinkler system is NFPA 13 (Gordium: Sprinkler system)"),
+    # two facts, each deciding it: both said, in the marks' order
+    ("care_facility or occupancy_group_i4", {"occupancy_groups": ["B"], "care_facility": False},
+     "Not applicable, as you stated: the building is Group B, not Group I-4 (Gordium: Occupancy groups); "
+     "Care facility: No"),
+])
+def test_a_rule_set_aside_says_what_was_stated(when, building, want):
+    got = set_aside.words(when, _values(**building), KINDS)
+    assert got == want
+    assert not ENGINEERS.search(got), got
+
+
+def test_what_the_model_shows_is_never_said_as_stated():
+    """A fact whose value isn't the statement's own (a No the model contradicts, set aside; a Yes it shows) is named
+    by its mark in a neutral sentence, never "as you stated" (nor "what the model shows": it may not be the model)."""
+    values = _values(occupancy_groups=["B"], care_facility=False)
+    values["care_facility"] = True                     # as the rooms showing care would make it
+    got = set_aside.words("not care_facility", values, KINDS)
+    assert got == "Not applicable to the building's facts as Gordium has them: Care facility"
+    assert not ENGINEERS.search(got)
+
+
+# ---- two or more groups: a group of its own stated is never "not applicable" -----------------------------------
+
+def test_a_rule_for_a_stated_group_reaches_it_and_one_for_none_of_them_does_not():
+    values = _values(occupancy_groups=["A-2", "B"])
+    assert values["occupancy_group"] == code_scope.MIXED
+    assert set_aside.groups_reached('occupancy_group in ["A-2"]', values, KINDS) == ["A-2"]
+    assert set_aside.groups_reached('occupancy_group in ["A-1", "A-2", "B", "E"]', values, KINDS) == ["A-2", "B"]
+    assert set_aside.groups_reached('occupancy_group == "I-2"', values, KINDS) == []
+    assert set_aside.groups_reached('occupancy_group in ["H-1", "H-2"]', values, KINDS) == []
+    # a rule "mixed" already reaches applies: nothing to move; one building group: nothing to move
+    assert set_aside.groups_reached('occupancy_group in ["A-2", "mixed"]', values, KINDS) == []
+    assert set_aside.groups_reached('occupancy_group in ["A-2"]', _values(occupancy_groups=["B"]), KINDS) == []
+    # set aside by another stated fact whatever the group: stays set aside
+    with_system = _values(occupancy_groups=["A-2", "B"], sprinkler_system="none")
+    assert set_aside.groups_reached('occupancy_group in ["A-2"] and sprinklered_903_3_1_1', with_system, KINDS) == []
+    # a fact not stated beside it: may reach it, so reached (never "not applicable" on what isn't known)
+    assert set_aside.groups_reached('occupancy_group in ["A-2"] and sprinklered_903_3_1_1', values, KINDS) == ["A-2"]
+    why = set_aside.reached_why(values, ["A-2"])
+    assert why.startswith(ui_data.PERSON_CHECKS) and "two or more groups as you stated them (A-2 and B)" in why
+    assert "reaches Group A-2 among them" in why and "Section 508" in why and "1004.4" in why
+    assert not ENGINEERS.search(why), why
+
+
+@pytest.fixture(scope="module")
+def mixed():
+    """The four-unit apartment's Revit request, its groups stated A-2 and B (a building of two or more groups), and
+    once I-2 and B: the worker's whole answer, every surface the pane reads."""
+    from design_checker.__main__ import answer
+    out = {}
+    for groups in (["A-2", "B"], ["I-2", "B"]):
+        request = json.loads(APARTMENT.read_text(encoding="utf-8"))
+        request = copy.deepcopy(request)
+        request["interior"]["building"] = {**(request["interior"].get("building") or {}), "occupancy_groups": groups}
+        got = answer(request)
+        assert got["ok"], got.get("error")
+        out[tuple(groups)] = got["result"]
+    return out
+
+
+PER_GROUP = ("general.bc_903_2_1_2_group_a2_sprinklers",       # Group A-2, for each space
+             "general.bc_table_1017_2_a_e_f1_m_r_s1",          # Table 1017.2's row for A, each story
+             "general.bc_table_1017_2_b")                      # and its row for B
+
+
+def test_a_building_of_a2_and_b_never_reads_its_groups_rules_not_applicable(mixed):
+    got = mixed[("A-2", "B")]
+    results = got["egress"]["results"]
+    for rule in PER_GROUP:
+        assert results[rule] == "needs_review", rule
+        rows = [i for i in got["view"]["items"] if i.get("rule") == rule]
+        assert rows and all(i["status"] == present.REVIEW for i in rows), rule
+        assert any("reaches Group" in i["reason"] for i in rows), rule
+    reached = [i for i in got["view"]["items"]
+               if "two or more groups as you stated them (A-2 and B)" in (i.get("reason") or "")]
+    assert reached and {i["rule"] for i in reached} >= set(PER_GROUP)
+    # a Group H rule, and Table 1020.2 note a's Group I-2: none of the stated groups, so still not applicable
+    for rule in ("general.bc_903_2_5_1_group_h_sprinklers", "general.bc_table_1017_2_h1",
+                 "general.bc_table_1020_2_note_a_group_i2"):
+        assert results[rule] == "not_applicable", rule
+    note_a, = [i for i in got["view"]["items"] if i.get("rule") == "general.bc_table_1020_2_note_a_group_i2"]
+    assert note_a["status"] == present.NOT_APPLICABLE
+    assert note_a["reason"] == ("Not applicable, as you stated: the building's groups are A-2 and B, none of them "
+                                "Group I-2 (Gordium: Occupancy groups)")
+    # every row the move made keeps the pane's rules: an ask for each, in plain words
+    assert not class_problems({"items": reached}, _ctx())
+    # (the words the move wrote: a cause's own words, as before it, are each_part's and occupant_load's)
+    assert not problems({"view": {"items": [{"reason": i["reason"], "asks": [a for a in i["asks"] if a["why"] in i["reason"]]}
+                                            for i in reached]}})
+
+
+def test_a_flag_for_a_stated_group_is_a_persons_check(mixed):
+    """Table 1020.2 note a, a flag for Group I-2 alone: in a building of I-2 and B it reaches the I-2 portion."""
+    got = mixed[("I-2", "B")]
+    note_a, = [i for i in got["view"]["items"] if i.get("rule") == "general.bc_table_1020_2_note_a_group_i2"]
+    assert note_a["status"] == present.REVIEW and got["egress"]["results"][note_a["rule"]] == "needs_review"
+    assert "reaches Group I-2 among them" in note_a["reason"]
+    assert note_a["asks"] and not class_problems({"items": [note_a]}, _ctx())
+
+
+# ---- review round 1: a certain fail kept, cards only for what can change a row, 13R said ------------------------
+
+BUILDING_KINDS = next(law for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")["laws"]
+                      if law["scope"] == code_scope.BUILDING)["kinds"]
+RULES = {r.get("id"): r for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")["laws"]
+         for r in law["rules"] if isinstance(r, dict)}
+STATED = {"sprinkler_system": "nfpa_13", "special_egress_spaces": False, "other_level_egress_into_corridors": False,
+          "ambulatory_care_facility": False, "corridors_within_dwelling_units": False}
+
+
+def _corridor(rule_id, groups, **measures):
+    from design_checker import each_part
+    values = _values(occupancy_groups=groups, **STATED)
+    got = each_part.check_parts([RULES[rule_id]], {"corridor": [{"id": "c1", "name": "C1", "measures": measures}]},
+                                values, BUILDING_KINDS)
+    row, = got["rows"]
+    return row
+
+
+DEAD_END = {"corridor_width": 60, "corridor_occupant_load": 10, "corridor_dead_end_length": 200,
+            "corridor_dead_end_least_width": 44, "corridor_dead_end_through_door": False}
+
+
+@pytest.mark.parametrize("rule_id, groups, measures", [
+    ("general.bc_table_1020_3_corridor_width", ["A-2", "B"], {"corridor_width": 20, "corridor_occupant_load": 10}),
+    ("general.bc_1020_5_dead_end_other_groups", ["A-2", "B"], DEAD_END),
+])
+def test_a_fail_under_every_stated_group_is_a_fail(rule_id, groups, measures):
+    """1004.4: a means of egress serving several occupancies meets the more stringent of all, and each portion its own
+    (508): a fail under each stated group's own requirement is certain, never hidden as needs review."""
+    for g in groups:
+        assert _corridor(rule_id, [g], **measures)["outcome"] == "fail", g
+    row = _corridor(rule_id, groups, **measures)
+    assert row["outcome"] == "fail" and row["groups_fail"] == groups
+    assert "1004.4" in row["reason"] and "does not comply" in row["reason"].lower()
+    assert "which rooms are which group" not in row["reason"]
+
+
+def test_a_rule_not_failing_under_every_stated_group_stays_a_persons_check():
+    # passes under each: never a pass (requirements can add up across groups)
+    assert _corridor("general.bc_table_1020_3_corridor_width", ["A-1"], corridor_width=60,
+                     corridor_occupant_load=10)["outcome"] == "pass"
+    row = _corridor("general.bc_table_1020_3_corridor_width", ["A-2", "B"], corridor_width=60, corridor_occupant_load=10)
+    assert row["outcome"] == "needs_review" and "groups_fail" not in row
+    # a stated group the rule isn't for (R-2 beside B, Table 1020.2's A, B, E, F, M, S, U row): needs review
+    row = _corridor("general.bc_table_1020_2_a_b_e_f_m_s_u", ["R-2", "B"], corridor_occupant_load=60,
+                    corridor_fire_rating_hours=0)
+    assert row["outcome"] == "needs_review" and row["groups_reached"] == ["B"]
+
+
+def test_a_moved_rows_cards_ask_only_what_can_change_it(mixed):
+    """903.2.1.2 in a building of A-2 and B: no answer but the groups takes it out of review, so no card asks the
+    sprinkler system or a room's function (their words stay in its reason); its person's check card stays."""
+    rows = [i for i in mixed[("A-2", "B")]["view"]["items"] if i.get("rule") == PER_GROUP[0]]
+    assert rows
+    for row in rows:
+        kinds = [a["kind"] for a in row["asks"]]
+        assert ui_data.MARK not in kinds and ui_data.FIX_MODEL not in kinds and ui_data.MEASURE not in kinds, row["asks"]
+        assert any(a["headline"] == set_aside.REACHED_HEADLINE and a["why"] in row["reason"]
+                   and "reaches Group A-2" in a["why"] for a in row["asks"]), row["asks"]
+    said = [r for r in rows if "Once that is decided, it also needs: " in r["reason"]]
+    assert said and any("sprinkler system" in r["reason"] for r in said)
+
+
+def test_a_13r_system_903_3_1_2_does_not_count_is_said_why():
+    """An R-2 building of five stories stated with NFPA 13R: 903.3.1.2 doesn't count it (four stories at most), and the
+    Table 803.13 sprinklered rows say so, never "what the model shows"."""
+    values = _values(occupancy_groups=["R-2"], sprinkler_system="nfpa_13r", stories_above_grade_plane=5)
+    got = set_aside.words('occupancy_group in ["R-2", "mixed"] and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2)',
+                          values, KINDS)
+    assert got == ("Not applicable, as you stated: the building's sprinkler system is NFPA 13R, which 903.3.1.2 doesn't "
+                   "count above four stories above grade plane (Gordium: Sprinkler system; Gordium: Stories above grade "
+                   "plane: 5)")
+    assert not ENGINEERS.search(got) and "model" not in got
+
+
+# ---- review round 2: the moved row's card, the fact that can set it aside, a fail said once --------------------
+
+def test_a_moved_rows_card_is_the_groups_decision_never_a_judgment_word():
+    """Table 1006.3.4(2)'s rows on Europa (A-2, F-1, S-2) once read "Decide what the code's “approved” asks here": the
+    word from Table 1006.3.4(1)'s R-2 footnote in its quote. A moved row's card is the decision it is."""
+    item = {"id": "x", "status": present.REVIEW, "detail": {"quotes": [{"text": "where approved by the code official"}]}}
+    why = set_aside.reached_why(_values(occupancy_groups=["A-2", "B"]), ["A-2"])
+    assert "Gordium can't tell yet which rooms are which group" in why and "marked" not in why
+    got = ui_data.person_check({"kind": ui_data.DECIDE, "key": "k", "headline": "h", "why": why, "elements": []},
+                               item, None)
+    assert got["headline"] == set_aside.REACHED_HEADLINE and "approved" not in got["headline"]
+    # a flag's own person's check still reads its quote's word
+    flag = ui_data.person_check({"kind": ui_data.DECIDE, "key": "k", "headline": "h",
+                                 "why": ui_data.PERSON_CHECKS + "x", "elements": []}, item, None)
+    assert "approved" in flag["headline"]
+    from design_checker import goldens
+    _, answers = goldens.stored()
+    rows = [i for i in answers["permit_models/365_connecticut/after_setup"]["view"]["items"]
+            if str(i.get("rule")).startswith("general.bc_table_1006_3_4_2__")]
+    assert rows and all(a["headline"] == set_aside.REACHED_HEADLINE for i in rows for a in i["asks"]
+                        if a["why"].startswith(set_aside.REACHED_HEAD)), [i["asks"] for i in rows]
+
+
+STORY = {"story_exit_count": 1, "story_occupant_load": 8, "egress_travel_distance": 40,
+         "story_first_above_or_below_grade": False, "story_fourth_or_higher_above_grade": False}
+
+
+def test_a_moved_row_asks_the_fact_that_can_set_it_aside():
+    """Table 1006.3.4(1)'s R-2 dwelling units row, one story, groups A-2 and R-2: stating the R-2 units are sleeping
+    units sets it aside, so its card is asked (as for R-2 alone), never only the person's check."""
+    from design_checker import each_part
+    rule = RULES["general.bc_table_1006_3_4_1__r2_dwelling_units"]
+    def check(**facts):
+        values = _values(occupancy_groups=["A-2", "R-2"], **{**STATED, **facts})
+        return each_part.check_parts([rule], {"story": [{"id": "p1", "name": "P1", "measures": dict(STORY)}]},
+                                     values, BUILDING_KINDS)
+    got = check()
+    item, = got["items"]
+    assert item["status"] == present.REVIEW and "reaches Group R-2" in item["reason"]
+    asks = ui_data.asks_of({**item, "group": present.LAW_GROUP}, _ctx())
+    assert any(a.get("field") == "building.r2_sleeping_units" for a in asks), asks
+    assert check(r2_sleeping_units=True)["rows"][0]["outcome"] == "not_applicable"     # the answer moves it
+
+
+def test_a_fail_under_every_group_says_a_line_alike_once():
+    row = _corridor("general.bc_1020_5_dead_end_other_groups", ["A-2", "B", "R-2"], **DEAD_END)
+    assert row["outcome"] == "fail" and "as Group" not in row["reason"]
+    assert row["reason"].count("Dead ends, every group but I-4") == 1
+    row = _corridor("general.bc_table_1020_3_corridor_width", ["A-2", "B"], corridor_width=20, corridor_occupant_load=10)
+    assert row["reason"].count("corridor width 20 in, needs ≥ 36 in") == 1
+
+
+def test_a_fail_under_every_group_names_each_group_beside_its_own_figure():
+    """Cold review round 3: with groups A-2, B and I-2, a 20 in corridor reads A-2's and B's 36 in apart from I-2's
+    96 in; nothing pinned which group stood beside which figure."""
+    row = _corridor("general.bc_table_1020_3_corridor_width", ["A-2", "B", "I-2"], corridor_width=20,
+                    corridor_occupant_load=10)
+    assert row["outcome"] == "fail", row
+    assert "as Groups A-2 and B: corridor width 20 in, needs ≥ 36 in; as Group I-2: corridor width 20 in, needs ≥ 96 in" \
+        in row["reason"], row["reason"]
