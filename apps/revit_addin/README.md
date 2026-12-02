@@ -524,10 +524,11 @@ the jurisdiction is the City of Ithaca). Why each choice:
   (each fact not set left out and logged in `not_stated`; never without the zone), for a model with no street edge
   picked, as the real permit models (`test_data/permit_models/EVAL.md`).
 - **A check that doesn't freeze Revit** (`CheckRun.cs`; every decision in `Gordium.Revit.Reading/CheckFlow.cs`;
-  design pass PR 8). Revit's API can be called only on Revit's own thread, so the read stays there and Revit waits
-  for it; everything after it doesn't. In order: the panel comes up saying *Reading the model...* (since GOD-6:
-  *You can keep working: an edit now starts the read again.*, below) and its button becomes **Cancel** (the read is queued for after the panel has drawn that line: the
-  read blocks Revit's thread, so nothing is drawn during it); the worker's Python is started on a pool thread at the
+  design pass PR 8). Revit's API can be called only on Revit's own thread, so the read stays there, but since
+  GOD-6 it runs in short slices with Revit's own work between them (`CheckRead.cs`, below), so Revit stays free; the
+  request is made from the copy, and everything after it, off Revit's thread. In order: the panel comes up saying
+  *Reading the model... You can keep working: an edit now starts the read again.* and its button becomes **Cancel**
+  (the read is queued for after the panel has drawn that line); the worker's Python is started on a pool thread at the
   same moment, so it starts while Revit reads (Revit's thread waits for it only if the read asks it which objects
   are left out: the step `worker_wait`); after the read the request is sent and waited for on a pool thread
   (`CheckFlow.Send`), the panel says *Checking (Gordium's checker, 12 s)... You can keep working: an edit now makes
