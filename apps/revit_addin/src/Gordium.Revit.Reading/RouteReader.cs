@@ -77,8 +77,8 @@ public static class RouteReader
         "OST_FoodServiceEquipment", "OST_MedicalEquipment", "OST_Signage",
     };
 
-    /// <summary>The least plan size (ft) of a casework, furniture, equipment or fixture symbol drawn in 2D alone that is
-    /// read as standing in the way: 12 in either way (smaller: a floor drain, a cleanout, flush with the floor).</summary>
+    /// <summary>A plumbing fixture drawn in 2D alone smaller than this both ways (ft) is walked over: a floor drain, a
+    /// cleanout, flush with the floor (12 in).</summary>
     public const double Symbol = 1.0;
 
     /// <summary>What else stands on a room's floor (<see cref="StandingKinds"/>): a fixed fixture.</summary>
@@ -795,9 +795,11 @@ public static class RouteReader
                     continue;                                // nothing drawn (a base point, a line)
                 // casework, furniture, equipment or a fixture drawn in 2D alone (a plan symbol: no 3D geometry). With no
                 // box to tell where it is: not read (review round 1: it was skipped as nothing drawn). Its box beside the
-                // room, or above the headroom: nothing in it (round 2). A symbol 12 in or more either way (a toilet, a
-                // counter drawn in plan only) stands in the way by its box in plan (the coordinator, 2026-12-02); a smaller
-                // one (a floor drain, a cleanout: flush with the floor) is walked over
+                // room, or above the headroom: nothing in it (round 2). A plumbing fixture under 12 in both ways (a floor
+                // drain, a cleanout: flush with the floor) is walked over. Any other is sent with its plan drawing (its
+                // lines and fills, PlanSymbol), from which the route code works out its exact outline, or refuses the room
+                // where the drawing doesn't close or a face of it may be floor (the plan-symbol PR: its box, axis-aligned,
+                // hid floor round a U kitchen or a turned counter, train 8's review)
                 if (e.Box is not { } flat)
                 {
                     why = $"{InteriorReader.Named(e)} is drawn with no 3D faces and no extents, so where it stands isn't read";
@@ -815,8 +817,33 @@ public static class RouteReader
                 if (e.BuiltInCategory == "OST_PlumbingFixtures" && fb.Max.X - fb.Min.X < Symbol && fb.Max.Y - fb.Min.Y < Symbol)
                     continue;                                // a floor drain, a cleanout: flush, walked over (any other
                                                              // small symbol stands in the way: it narrows a corridor too)
-                others.Add(symbol);
-                list.Add(new JsonObject { ["outline"] = Outline(symbol), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
+                if (model.Interior?.PlanSymbols is not { } drawings || !drawings.TryGetValue(e.UniqueId, out var drawing))
+                {
+                    why = $"{InteriorReader.Named(e)} is drawn in plan alone (no 3D faces), and its plan lines weren't read, so where it stands isn't read";
+                    return null;
+                }
+                if (drawing.NotRead is { } unread)
+                {
+                    why = $"{InteriorReader.Named(e)} is drawn in plan alone (no 3D faces): {unread}, so where it stands isn't read";
+                    return null;
+                }
+                if (drawing.Lines.Count == 0 && drawing.Fills.Count == 0)
+                {
+                    why = $"{InteriorReader.Named(e)} is drawn with no 3D faces and no plan lines, so where it stands isn't read";
+                    return null;
+                }
+                JsonArray Plan(IEnumerable<Xyz> points) =>
+                    new(points.Select(model.InternalToShared.Apply).Select(q => (JsonNode)new JsonArray(q.X, q.Y)).ToArray());
+                list.Add(new JsonObject
+                {
+                    ["name"] = InteriorReader.Named(e),
+                    ["plan_lines"] = new JsonArray(drawing.Lines.Select(l => (JsonNode)new JsonObject
+                    {
+                        ["points"] = Plan(l.Points), ["style"] = l.Style, ["solid"] = l.Solid,
+                    }).ToArray()),
+                    ["fills"] = new JsonArray(drawing.Fills.Select(f => (JsonNode)Plan(f)).ToArray()),
+                    ["kind"] = kind.Kind, ["fixed"] = kind.Fixed,
+                });
                 continue;
             }
             // what of it lies in the room's band, from just above its floor to the headroom: the Revit layer's

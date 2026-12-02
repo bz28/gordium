@@ -61,6 +61,14 @@ STOPS = {
     "floor_unconfirmed": "no slab top was found under part of the floor of {rooms} (an opening in the floor, or a "
                          "floor not read), where a route may walk: no route is worked out over it",
     "floor_not_walked": "the floor of {name} isn't walked: {reason}",
+    # a fixture drawn in plan alone (floor._symbol)
+    "symbol_pattern_unread": "{name}, drawn in plan alone in {room}: a line's pattern couldn't be read, so which of its "
+                             "lines show what stands there isn't known",
+    "symbol_not_closed": "{name}, drawn in plan alone in {room}: its solid lines don't close into an outline, so what of "
+                         "the floor it stands on isn't known (draw it in 3D, or close its outline)",
+    "symbol_face_may_be_floor": "{name}, drawn in plan alone in {room}: a part of its drawing 24 in or more across, "
+                                "closed by a line inside it, may be floor a person stands on (a U counter's inside, a "
+                                "ring counter's well), so what stands there isn't known (draw it in 3D, or fill it)",
     "floor_slope_ramp": "the room {name} isn't read: its floor's slope is given as {value}, not 0 to 1/20 (steeper is a "
                         "ramp, BCNYS 1012.1, which isn't read as floor)",
     "rooms_overlap": "the rooms {a} and {b} overlap ({area} sq in): which floor is which is unclear",

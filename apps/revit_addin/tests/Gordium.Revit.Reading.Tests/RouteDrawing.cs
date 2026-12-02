@@ -45,6 +45,9 @@ internal sealed class FakeFloor
     /// <summary>The model's grounds (a Toposolid's or an old Topography surface's triangles): none read by default.</summary>
     public List<GroundRecord>? Grounds { get; set; }
 
+    /// <summary>The plan drawings of what is drawn in plan alone (PlanSymbol): none read by default.</summary>
+    public Dictionary<string, PlanSymbol>? PlanSymbols { get; set; }
+
     public RevitModel Model() => new()
     {
         Document = "fake floor",
@@ -54,7 +57,7 @@ internal sealed class FakeFloor
         Interior = new InteriorRecords
         {
             Rooms = Rooms, Openings = Openings, EnclosedAreas = Areas, Levels = Levels, SeparationLines = SeparationLines, GrossAreas = GrossAreas, WallRatings = WallRatings,
-            ShaftOpenings = ShaftOpenings, HasDesignOptions = HasDesignOptions, Grounds = Grounds,
+            ShaftOpenings = ShaftOpenings, HasDesignOptions = HasDesignOptions, Grounds = Grounds, PlanSymbols = PlanSymbols,
             Stairs = [], Railings = [], Ramps = [],
         },
     };

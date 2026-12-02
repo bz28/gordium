@@ -13,8 +13,10 @@ Lengths are inches (the interior reader turns the description's units into inche
 """
 
 import math
+import re
 from dataclasses import dataclass, field, replace
 
+import shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
@@ -676,7 +678,10 @@ def _room(item, reader, level) -> Room:
         for n, ob in enumerate(got, 1):
             if not isinstance(ob, dict):
                 raise InteriorStop("not_a_mapping", what="obstruction", n=n)
-            obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
+            if ob.get("outline") is None and ob.get("plan_lines") is not None:
+                obstructions.extend(_symbol(ob, n, reader, name))   # a fixture drawn in plan alone: its drawing
+            else:
+                obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
             yes_no(ob, "fixed", f"obstruction #{n}", "it is fixed", required=True)
         unconfirmed = _unconfirmed(on_no_slab, outline, holes + obstructions, holes)
@@ -704,6 +709,57 @@ def _room(item, reader, level) -> Room:
                 function=fn.strip().lower() if isinstance(fn, str) else None,
                 lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed,
                 slope=float(slope), unconfirmed_why=why_unwalked)
+
+
+NOT_DRAWN_SOLID = re.compile(r"hidden|overhead|beyond|above", re.IGNORECASE)   # a line style that shows what isn't there
+STAND_ON = 24.0          # in: a face of a plan drawing this wide (its inscribed circle) may be floor a person stands on
+
+
+def _symbol(ob, n, reader, room) -> list:
+    """The outline of a fixture drawn in plan alone (the plan-symbol PR), from its drawing: its solid, visible lines
+    (a hidden, overhead or beyond style, or a line pattern that isn't solid, shows what isn't there: left out; a pattern
+    that couldn't be read refuses), noded where they cross or meet, every face they close; and its fills (a filled or
+    masking region, the best evidence of material). Refused (the room isn't read, it needs review), never guessed:
+    nothing closed; a line closed into no face, outside the outline (an open counter drawn against a wall); a face that
+    may be floor a person stands on: 24 in or more across (its inscribed circle), not covered by a fill, and bounded by
+    a line that isn't on the drawing's outer envelope (the inside of a U kitchen closed across its mouth, a ring
+    counter's well: lines alone can't tell a solid face from an enclosed void). Its polygons, holes kept."""
+    who = ob.get("name") if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
+    lines, raw_fills = ob.get("plan_lines"), ob.get("fills", [])
+    if not isinstance(lines, list):
+        raise InteriorStop("not_a_list", key=f"obstruction #{n}'s plan lines")
+    if not isinstance(raw_fills, list):
+        raise InteriorStop("not_a_list", key=f"obstruction #{n}'s fills")
+    fills = [reader.outline(f, f"obstruction #{n}'s fill") for f in raw_fills]
+    drawn = []
+    for k, line in enumerate(lines, 1):
+        if not isinstance(line, dict):
+            raise InteriorStop("not_a_mapping", what=f"obstruction #{n}'s plan line", n=k)
+        solid, style = line.get("solid"), line.get("style")
+        if type(solid) is not bool:
+            raise Stop("symbol_pattern_unread", name=who, room=room)
+        if not solid or (isinstance(style, str) and NOT_DRAWN_SOLID.search(style)):
+            continue                                     # dashed, hidden, overhead, beyond: not what stands there
+        drawn.append(LineString(reader.points(line.get("points"), 2, f"obstruction #{n}'s plan line", 2)))
+    net = unary_union(drawn) if drawn else None
+    if net is not None:
+        net = unary_union(shapely.snap(net, net, SAME))  # ends within 1/16 in meet
+        faces = [f for f in shapely.ops.polygonize_full(net)[0].geoms if f.area > SAME * SAME]
+    else:
+        faces = []
+    region = unary_union(faces + fills)
+    if region.is_empty:
+        raise Stop("symbol_not_closed", name=who, room=room)
+    if net is not None and net.difference(region.buffer(SAME)).length > SAME:
+        raise Stop("symbol_not_closed", name=who, room=room)
+    material = unary_union(fills) if fills else None
+    envelope = unary_union([p.exterior for p in getattr(region, "geoms", [region])]).buffer(SAME)
+    for f in faces:
+        if material is not None and f.difference(material).area <= SAME * SAME:
+            continue                                     # covered by a fill: material
+        if 2 * shapely.maximum_inscribed_circle(f, SAME).length >= STAND_ON - 1e-9                 and f.boundary.difference(envelope).length > SAME:
+            raise Stop("symbol_face_may_be_floor", name=who, room=room)
+    return [p for p in getattr(region, "geoms", [region]) if p.geom_type == "Polygon" and p.area > 0]
 
 
 def _unconfirmed(parts, outline, cut, holes=()):
