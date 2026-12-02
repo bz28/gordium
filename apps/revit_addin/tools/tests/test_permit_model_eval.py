@@ -273,6 +273,27 @@ def test_the_recorded_request_replays_to_the_recorded_answer(replay):
     assert got == recorded, json.dumps(differs, ensure_ascii=False)[:3000]
 
 
+ENCLOSED_CARD = "enclosed_areas"         # design_checker.panel_data.ENCLOSED_KEY: the one card for areas with no Room
+
+
+def test_linwood_s_enclosed_areas_are_counted_as_eval_md_says(replay):
+    """EVAL.md (merge train 7, #406): after Setup, Linwood's rows about its enclosed areas with no Room all have the
+    one card; the Building Code's rules over spaces repeat once a story (68 rows: 17 rules x 4 stories), and
+    BO107.2.3's change-of-occupancy ceiling height once an area (45 rows). Skeptic A, train 7: the doc first said every
+    row repeats once a story."""
+    slug, which, _, result = replay
+    if (slug, which) != ("288_linwood_ave", "after_setup"):
+        return
+    carded = [i for i in result["view"]["items"]
+              if any(c.get("key") == ENCLOSED_CARD for c in i.get("causes") or [])]
+    grouped = [i for i in carded if "(enclosed areas)" in i["id"]]       # a story's part (as a corridor too)
+    per_area = [i for i in carded if i not in grouped]
+    assert (len(carded), len(grouped), len(per_area)) == (113, 68, 45)
+    assert {i.get("rule") for i in per_area} == {"general.bo107_2_3_occupancy_room_ceiling_height"}
+    text = (FOLDER / "EVAL.md").read_text(encoding="utf-8")
+    assert "(68 rows after Setup)" in text and "(45 rows)" in text and "All 113 rows have the one card" in text
+
+
 def test_the_recorded_request_is_only_gordiums_read(replay):
     """What is committed is what the add-in sent the checker (the site, the facts, the interior), sent anyway with the
     Setup facts: never a file path of the laptop's, and the facts as setup_facts.yaml states them."""
