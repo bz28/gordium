@@ -40,7 +40,7 @@ public static class StatusLook
         PanelStatus.MetAsStated => PaneWords.MetAsStated,
         PanelStatus.NotApplicable => "Not applicable",
         PanelStatus.Stale => "Stale: these results may not hold for the model now",   // why: the banner (PaneWords.StaleTitle)
-        PanelStatus.NotChecked => "Not checked yet by Gordium",
+        PanelStatus.NotChecked => "Not checked by Gordium yet",
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 

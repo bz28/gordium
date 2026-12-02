@@ -130,7 +130,7 @@ public sealed class ComplianceSummaryTests
         var greyed = Regex.Matches(html, "<p class=\"muted greyed\" data-greyed=\"(?<s>[A-Za-z]+)\">(?<t>.*?)</p>").ToList();
         Assert.NotEmpty(greyed);
         Assert.All(greyed, g => Assert.Contains(g.Groups["s"].Value, new[] { "NotCheckedYet", "NothingToCheck" }));
-        Assert.Contains(greyed, g => g.Groups["t"].Value.Contains("Not checked yet by Gordium", StringComparison.Ordinal));
+        Assert.Contains(greyed, g => g.Groups["t"].Value.Contains("Not checked by Gordium yet", StringComparison.Ordinal));
     }
 
     /// <summary>The pin on the words: every row's name, status word and every quote of the law (with where it is) as the

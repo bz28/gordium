@@ -566,7 +566,7 @@ public static class ResultViews
                 : $"Nothing fails yet. {Results(review)} need{(review == 1 ? "s" : "")} review; {asked} of them wait{(asked == 1 ? "s" : "")} on {below}.";
         }
         if (notChecked > 0)
-            return $"Nothing fails and nothing needs review, but {Results(notChecked)} {(notChecked == 1 ? "is" : "are")} not checked yet by Gordium: check {(notChecked == 1 ? "it" : "them")} by hand.";
+            return $"Nothing fails and nothing needs review, but {Results(notChecked)} {(notChecked == 1 ? "is" : "are")} not checked by Gordium yet: check {(notChecked == 1 ? "it" : "them")} by hand.";
         return all.Count == 0
             ? NoResults
             : AllComply + " Gordium doesn't check every part of the code: see By code for what it covers.";
@@ -648,7 +648,7 @@ public static class ResultViews
                     Add(FixKind.Fails, "row:" + row.Id, row.Name, row.Reason, null, row.Elements, row);
                     continue;
                 case Verdict.NotChecked:
-                    Add(FixKind.NotChecked, "not_checked", "Not checked yet by Gordium", null, null, [], row);
+                    Add(FixKind.NotChecked, "not_checked", NotCheckedWords, null, null, [], row);
                     continue;
                 case Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable:
                     Add(FixKind.Done, "done", "Complies or doesn't apply", null, null, [], row);
@@ -732,7 +732,7 @@ public static class ResultViews
             FixKind.Decide => ($"{n} {S(n, "decision", "decisions")} the code leaves to you", "The code leaves these to judgment, yours or the building official's. Gordium shows the words; you decide."),
             FixKind.OpenQuestion => ($"{n} open {S(n, "question", "questions")} about the law", "The law reads more than one way here, so these can't pass yet."),
             FixKind.Confirm => ($"Check the design against {n} code {S(n, "section", "sections")}", "What Gordium doesn't decide (labels, ratings, how things are installed…): read the code's words and check the design meets them."),
-            FixKind.NotChecked => ("Not checked yet by Gordium", $"{Results(rows)} Gordium has no rules for yet. Check these by hand."),
+            FixKind.NotChecked => (NotCheckedWords, $"{Results(rows)} Gordium has no rules for yet. Check these by hand."),
             // met as stated among them: named, and what it means said once (never read as Gordium's "complies")
             _ when cards.Any(c => c.Rows.Any(r => r.Verdict == Verdict.MetAsStated)) =>
                 ($"Complies, met (as you stated) or doesn't apply · {rows}", PaneWords.MetAsStatedMeans),
@@ -946,7 +946,7 @@ public static class ResultViews
     private static CodeNode Empty(CodeLevel level, string? number, string title, bool nothing)
     {
         return new CodeNode(level, number, title, null, nothing ? CodeState.NothingToCheck : CodeState.NotCheckedYet,
-                            nothing ? "Nothing to check here" : "Not checked yet by Gordium", true, [], []);
+                            nothing ? "Nothing to check here" : NotCheckedWords, true, [], []);
     }
 
     /// <summary>The pieces of a section that has rows which Gordium has no rules for yet, and the rest of a section
@@ -963,7 +963,9 @@ public static class ResultViews
         return parts;
     }
 
-    private const string NotCheckedWords = "Not checked yet by Gordium";
+    /// <summary>The one phrase for what Gordium has no rules for yet, everywhere in the pane (2026-12-02: two wordings
+    /// were in use), as the chapters' line says it (<see cref="ChapterView.NotCheckedLead"/>).</summary>
+    internal const string NotCheckedWords = "Not checked by Gordium yet";
 
     /// <summary>The part of a section only partly brought in that isn't: "The rest of 1006" (its line says not checked yet).</summary>
     internal static string RestOf(string section) => $"The rest of {section}";

@@ -181,10 +181,10 @@ def code_tabs(view: dict, which_code: dict | None = None) -> dict:
                 # brought in by #383 left the rest of R302, the fire-resistant construction, off this list). A section
                 # brought in part by part to its end is whole (contents._read_to_its_end: 1020's 1020.1 to 1020.7); "if
                 # any" because one whose start or end wasn't on the pages read is said partly read, never whole. In the
-                # pane's words: "not checked yet", never Gordium's own "brought in"
+                # pane's words: "not checked by Gordium yet", never Gordium's own "brought in"
                 if s.get("coverage") != "not_brought_in" and s.get("whole") is not True:
                     missing.append(f"The rest of {s.get('number')} {_clean(s.get('title'))}, if any: "
-                                   "not checked yet by Gordium")
+                                   "not checked by Gordium yet")
         chapters = []
         for number, ch in sorted(law["chapters"].items(), key=lambda kv: _book_order(kv[0], book)):
             pieces = sorted(ch["pieces"].items(), key=lambda kv: _clause_order(kv[0]))
