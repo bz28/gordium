@@ -347,8 +347,11 @@ internal static class Program
                             Check(p.ShownSets!.OffFails.Count == 1, "13e: the one fail made is in a set turned off");
                             Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("1 result fails in a set you've turned off", StringComparison.Ordinal)),
                                   "13e: the fail in a set turned off is one line, shown");
-                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("1 rule fails", StringComparison.Ordinal)),
-                                  "13e: the headline says it fails");
+                            // said apart by its set, never as schematic design's own fail (2026-12-02)
+                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("Also shown, from sets turned off: 1 rule that fails", StringComparison.Ordinal)),
+                                  "13e: the headline says it fails, in a set turned off");
+                            Check(!FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("Schematic design: 1 rule fails", StringComparison.Ordinal)),
+                                  "13e: the headline never counts it as schematic design's");
                         });
                         Step(make(theme, []), "13f_sets_fail_shown_apartment", 900, dark, p =>
                         {
