@@ -1,0 +1,33 @@
+# The Setup facts the eval states for 365 Connecticut, the Europa restaurant (../EVAL.md), each from the permit set's own
+# words (statements.yaml): set on Project Information by the check request, as an architect sets them in the Setup form.
+# A fact the permit set doesn't state is left blank (its rules need review), never guessed.
+model: Europa Restaurant.rvt
+stand_ins:
+  # Gordium knows only the City of Ithaca's zoning, and a check is never sent without a zone: an Ithaca district and use
+  # stand in, and every zoning row is out of this eval.
+  "Gordium: Zone": {value: B-2a, why: "stand-in: an Ithaca business district; Buffalo's zoning isn't in Gordium"}
+  "Gordium: Use": {value: restaurant_or_tavern, why: "Ithaca's use word for a restaurant"}
+facts:
+  "Gordium: Occupancy groups":
+    value: A-2, F-1, S-2
+    from: sprinklers
+    quote: "per EBCNYS (Existing Building Code of New York State) 704.2.2 and BCNYS 903.2.1.2 (A-2), BCNYS 903.2.3 (F-1) and BCNYS 903.2.9 (S-2)"
+  "Gordium: Sprinkler system":
+    value: None
+    from: sprinklers
+    quote: "1. An automated sprinkler system is not required for the work area"
+  "Gordium: Project work":
+    value: Existing building work
+    from: fire_alarm
+    quote: "in the existing restaurant space and new dining addition (BCNYS 907.2.1)"
+  "Gordium: Existing building method":
+    value: Work area
+    from: sprinklers
+    quote: "not required for the work area per EBCNYS (Existing Building Code of New York State) 704.2.2"
+    why: EBCNYS 704 is a chapter of the work area method (Level 2 alterations)
+left_blank:
+  "Gordium: Change of occupancy": not stated
+  "Gordium: Alteration level": "704.2.2 is cited, which is in the Level 2 chapter, but no level is stated"
+  "Gordium: Manual fire alarm system": "note 3 asks for \"An approved manual fire alarm system, automatic fire detection system or automatic heat detection system\": which one isn't said"
+  "Gordium: Stories": "a 3 story brick building and a 2 story frame building (statement buildings), separated by a fire wall: no one count"
+  "Gordium: Stories above grade plane": as Gordium Stories
