@@ -777,6 +777,11 @@ public static class RouteReader
             var faces = new List<(int Face, List<List<P2>> Outers, List<List<P2>> Holes)>();
             var big = new List<(int Face, List<P2> Hole)>();
             var arcHole = false;
+            // the hulls read with the triangles of their faces, and what of the floor the element stands over (its exact
+            // footprints, those triangles, a hull read without them): a hull over floor it doesn't stand on, where a person
+            // may be, refuses (the curved-face PR)
+            var hulls = new List<List<P2>>();
+            var cover = new List<List<P2>>();
             foreach (var (f, k) in e.Banded.Select((f, k) => (f, k)))
             {
                 List<List<P2>> outlines;
@@ -795,6 +800,7 @@ public static class RouteReader
                         if (f.Loops.Count > 1)
                             arcHole = true;
                         outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
+                        Covers(model, f, outlines, hulls, cover);
                     }
                     else
                     {
@@ -820,7 +826,18 @@ public static class RouteReader
                     }
                 }
                 else
+                {
+                    // a curved face standing upright (a desk's curved side, a round column's: every triangle of it upright)
+                    // is a curve in plan, no footprint of its own, as a flat side; its solid's other faces hold what
+                    // it stands over (the curved-face PR: its hull covered a C-shaped desk's inside, floor where a person
+                    // stands, so the most remote point there was never measured)
+                    if (f.Triangles is { Count: > 0 } upright && Flat(model, upright).Count == 0)
+                        continue;
                     outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } hull ? new() { hull } : new();
+                    Covers(model, f, outlines, hulls, cover);
+                }
+                if (f.Planar && Exact(f))
+                    cover.AddRange(outlines);
                 // only a flat face read exactly covers a hole (straight edges, or curves sent with points along them): a
                 // curved face's hull, or an arc-edged face's without its points, may reach over floor it doesn't cover
                 faces.Add((k, f.Planar && Exact(f) ? outlines : new(), faceHoles));
@@ -844,6 +861,13 @@ public static class RouteReader
             }
             if (!meets)
                 continue;                                    // beside the room, or above the headroom
+            if (Hidden(hulls, cover) is { } spot)
+            {
+                why = $"{InteriorReader.Named(e)} is read by the outline round its points (a curved face of it, or a flat one with " +
+                      $"curves other than arcs), which covers floor it doesn't stand on, where a person may stand 12 in clear of it all " +
+                      $"round (at {spot.X:0.##}, {spot.Y:0.##}): that floor's routes aren't measured";
+                return null;
+            }
             // a cover holds the whole hole, by area (the fourth skeptic: a C whose arms hold a hole's corners while its
             // channel runs into the hole has every corner within it)
             if (big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
@@ -898,6 +922,99 @@ public static class RouteReader
                 list.Add(new JsonObject { ["outline"] = Outline(pieces[k]), ["kind"] = StandingStair.Kind, ["fixed"] = StandingStair.Fixed });
         }
         return list;
+    }
+
+    /// <summary>A hull-read face's part in the hidden-floor check: with its triangles, its hull checked and its
+    /// triangles' plan the floor it stands over; without them (a record read before the curved-face PR), its hull
+    /// taken as what it stands over, as before.</summary>
+    private static void Covers(RevitModel model, SurfaceRecord f, List<List<P2>> outlines, List<List<P2>> hulls, List<List<P2>> cover)
+    {
+        if (f.Triangles is { Count: > 0 } tris)
+        {
+            hulls.AddRange(outlines);
+            cover.AddRange(Flat(model, tris));
+        }
+        else
+            cover.AddRange(outlines);
+    }
+
+    /// <summary>Triangles in plan (shared coordinates), anticlockwise, those with no area in plan (upright) left out.</summary>
+    internal static List<List<P2>> Flat(RevitModel model, IReadOnlyList<Xyz[]> triangles)
+    {
+        var flat = new List<List<P2>>();
+        foreach (var t in triangles)
+        {
+            var q = InteriorReader.Shared(model, t).Select(p => new P2(p.X, p.Y)).ToList();
+            var a = PlanGeometry.SignedArea(q);
+            if (Math.Abs(a) <= 1e-9)
+                continue;
+            if (a < 0)
+                q.Reverse();
+            flat.Add(q);
+        }
+        return flat;
+    }
+
+    /// <summary>The grid the hidden-floor check looks at a hull on (ft): every inch.</summary>
+    private const double HiddenStep = 1.0 / 12;
+
+    /// <summary>How far a spot must be from all the element stands over to be floor a person may stand on (ft): the route
+    /// code's 12 in clearance, less the grid's half diagonal (a spot 12 in clear has a grid point within it) and 1/16 in
+    /// for an exact outline set out round an arc, and 1/16 in more to spare.</summary>
+    private const double HiddenClear = (12 - 0.7072 - 0.125) / 12;
+
+    /// <summary>A spot within (or within an inch of) one of <paramref name="hulls"/> at least <see cref="HiddenClear"/>
+    /// from everything in <paramref name="cover"/> (what the element stands over): floor its hull covers where a person
+    /// may stand, so floor the route code would never sample (its farthest point could lie there: the curved-face PR,
+    /// the coordinator, 2026-12-02); null when there is none. Walls and other elements are left out, so it is found
+    /// wherever it may be (the cautious side).</summary>
+    internal static P2? Hidden(List<List<P2>> hulls, List<List<P2>> cover)
+    {
+        if (hulls.Count == 0)
+            return null;
+        var boxes = cover.Select(c => (MinX: c.Min(p => p.X), MaxX: c.Max(p => p.X), MinY: c.Min(p => p.Y), MaxY: c.Max(p => p.Y))).ToList();
+        bool Clear(P2 c)
+        {
+            for (var i = 0; i < cover.Count; i++)
+            {
+                var b = boxes[i];
+                if (c.X < b.MinX - HiddenClear || c.X > b.MaxX + HiddenClear || c.Y < b.MinY - HiddenClear || c.Y > b.MaxY + HiddenClear)
+                    continue;
+                if (Side(c, cover[i]) >= 0 || Distance(c, cover[i]) < HiddenClear)
+                    return false;
+            }
+            return true;
+        }
+        foreach (var hull in hulls)
+        {
+            int x0 = (int)Math.Floor((hull.Min(p => p.X) - HiddenStep) / HiddenStep), x1 = (int)Math.Ceiling((hull.Max(p => p.X) + HiddenStep) / HiddenStep);
+            int y0 = (int)Math.Floor((hull.Min(p => p.Y) - HiddenStep) / HiddenStep), y1 = (int)Math.Ceiling((hull.Max(p => p.Y) + HiddenStep) / HiddenStep);
+            for (var i = x0; i <= x1; i++)
+                for (var j = y0; j <= y1; j++)
+                {
+                    var c = new P2(i * HiddenStep, j * HiddenStep);
+                    if (Side(c, hull) < 0 && Distance(c, hull) > HiddenStep)
+                        continue;
+                    if (Clear(c))
+                        return c;
+                }
+        }
+        return null;
+    }
+
+    /// <summary>A point's distance to a loop's edges (ft).</summary>
+    private static double Distance(P2 p, List<P2> ring)
+    {
+        var least = double.PositiveInfinity;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+        {
+            var (a, b) = (ring[i], ring[j]);
+            double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            var t = len2 > 0 ? Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1) : 0;
+            double fx = a.X + t * dx - p.X, fy = a.Y + t * dy - p.Y;
+            least = Math.Min(least, Math.Sqrt(fx * fx + fy * fy));
+        }
+        return least;
     }
 
     /// <summary>The convex hull (anticlockwise), or null when the points have no area.</summary>
