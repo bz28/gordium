@@ -569,6 +569,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  R202:core:
+    label: reference
+    topic: definitions
+    reason: Defines CORE, printed in italics in the definitions of GYPSUM BOARD and STRUCTURAL INSULATED PANEL (SIP); named
+      in roman type in R302.3.6.1 and the definition of TYPE X. A definition sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 39
+      lines:
+      - 3
+      - 4
+      quote: '[RB] CORE. The lightweight middle section of a structural insulated panel, composed of foam plastic insulation,
+        that provides the link between the two facing shells.'
+    piece_sha256: a4d841749a51d898bcc8adc872038fc2cbb8f6d6a290ff59d894c327dcc04a1f
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   R202:court:
     label: reference
     topic: definitions
@@ -658,6 +675,23 @@ labels:
         see Section G2403.'
     piece_sha256: ca4a6f5f594913331ef0429a0e7149e14c027879800296ba145bba69b50761ed
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R202:draft_stop:
+    label: reference
+    topic: definitions
+    reason: Defines DRAFT STOP, printed in italics in R302.3.3.2. A definition sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 40
+      lines:
+      - 9
+      - 10
+      quote: '[RB] DRAFT STOP. A material, device or construction installed to restrict the movement of air within open spaces
+        of concealed areas of building components such as crawl spaces, floor-ceiling assemblies, roof-ceiling assemblies and
+        attics.'
+    piece_sha256: 32f1b19bfb3ace15f709de04e24ff4204405735cf25be62f6b9d8d6ddcf7bc62
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   R202:drain:
@@ -815,6 +849,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  R202:facing:
+    label: reference
+    topic: definitions
+    reason: Defines FACING, printed in italics in the definitions of CORE and STRUCTURAL INSULATED PANEL (SIP). A definition
+      sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 41
+      lines:
+      - 41
+      - 41
+      quote: '[RB] FACING. The wood structural panel facings that form the two outmost rigid layers of the structural insulated
+        panel.'
+    piece_sha256: 0a95b56967dac25d541e33f260d8178c6937f397e3970e9dc02bba45451373e2
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   R202:fire_code_of_new_york_state:
     label: reference
     topic: definitions
@@ -894,6 +945,25 @@ labels:
         applicable in Chap- ter 24, see Section G2403.'
     piece_sha256: 9dc48a33905734ede2544b51daeec0319fd24839fe53f09f83695f635601f271
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R202:foam_plastic_insulation:
+    label: reference
+    topic: definitions
+    reason: Defines FOAM PLASTIC INSULATION, printed in italics in the definition of CORE. A definition sets no requirement
+      itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 43
+      lines:
+      - 22
+      - 24
+      quote: '[RB] FOAM PLASTIC INSULATION. A plastic that is intentionally expanded by the use of a foaming agent to produce
+        a reduced-density plastic containing voids consisting of open or closed cells distributed throughout the plastic for
+        thermal insulating or acoustic purposes and that has a density less than 20 pounds per cubic foot (320 kg/m[fn3]) unless
+        it is used as interior trim.'
+    piece_sha256: 3990136b3ad1e6d5db4106ca71ac839d0ca64354ea21d9b6a91c3276d49a27b4
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   R202:fuel_gas:
@@ -1024,6 +1094,22 @@ labels:
       quote: GUESTROOM. Any room or rooms used or intended to be used by one or more guests for living or sleeping purposes.
     piece_sha256: b7f10dec2f58bbf901ba2a44c0cdab1a9adce736bb059014d4e9ded10456605f
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R202:gypsum_board:
+    label: reference
+    topic: definitions
+    reason: Defines GYPSUM BOARD, printed in italics in R302.3.3.2 and R302.3.6. A definition sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 44
+      lines:
+      - 30
+      - 30
+      quote: '[RB] GYPSUM BOARD. A type of gypsum panel product consisting of a noncombustible core primarily of gypsum with
+        paper surfacing.'
+    piece_sha256: d756f982c77f2ad105330fe33b9200cf95b97081291c193b3626373d909cd571
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   R202:habitable_space:
@@ -1754,6 +1840,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  R202:structural_insulated_panel_sip:
+    label: reference
+    topic: definitions
+    reason: Defines STRUCTURAL INSULATED PANEL (SIP), printed in italics in the definitions of CORE and FACING. A definition
+      sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 52
+      lines:
+      - 53
+      - 54
+      quote: '[RB] STRUCTURAL INSULATED PANEL (SIP). A structural sandwich panel that consists of a lightweight foam plastic
+        core securely laminated between two thin, rigid wood structural panel facings.'
+    piece_sha256: 55ff48336024a00de5e9c2188a9f078f700ea9a15a5be32384d151b5a658884b
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   R202:structure:
     label: reference
     topic: definitions
@@ -1802,6 +1905,40 @@ labels:
         a yard or public way on not less than
     piece_sha256: 5828cbeba43269765a58c29cbdb97175852050379a5477b89efdb0d13cd6f99f
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R202:trim:
+    label: reference
+    topic: definitions
+    reason: Defines TRIM, printed in italics in the definition of FOAM PLASTIC INSULATION. A definition sets no requirement
+      itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 53
+      lines:
+      - 55
+      - 56
+      quote: '[RB] TRIM. Picture molds, chair rails, baseboards, handrails, door and window frames, and similar decorative or
+        protective materials used in fixed applications.'
+    piece_sha256: 198f6e9fbb9d040c7d71e834556411cffe1abb0689c02f1958c9d594d44348cb
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R202:type_x:
+    label: reference
+    topic: definitions
+    reason: Defines TYPE X, printed in italics in R302.3.3.2; named in roman type in R302.3.6. A definition sets no requirement
+      itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 54
+      lines:
+      - 11
+      - 12
+      quote: '[RB] TYPE X. A type of gypsum panel product with special core additives to increase the fire resistance as specified
+        by the applicable standards listed in Section R702.3 (see the definition of "Gypsum panel product").'
+    piece_sha256: 28192e798ee2a969375a0497d6eb6826a0c16fecaae353674f6ef499d9d21420
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   R202:underlayment:
@@ -1969,6 +2106,253 @@ labels:
         provided by this code, on the lot
     piece_sha256: 86112f4b30c9988773f7df45733aeba111b79e4bd496919deae4272ca8d53ff8
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3:
+    label: flag
+    topic: fire_separation
+    reason: 'A two-family dwelling''s two units are separated as R302.3.1 to R302.3.7 say, whether or not a lot line runs between
+      them: which walls and floors separate the units, and how they are built, aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 79
+      lines:
+      - 56
+      - 57
+      quote: '[NY] R302.3 Two-family dwellings. Dwelling units in two-family dwellings shall be separated from each other in
+        accordance with Sections 302.3.1 through 302.3.7, regardless of whether a lot line exists between two dwelling units.'
+    piece_sha256: 70d48c54f0a9ebb6ab69c7f407925f3bd5221c2ea854578abecbf94cc6c7350b
+    notes: The book prints "Sections 302.3.1 through 302.3.7" without the R (the house code's own R302.3.1 to R302.3.7, the
+      parts printed under it); Gordium reads them so. Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy);
+      no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.1:
+    label: flag
+    topic: fire_separation
+    reason: 'The two units are separated by fire-resistance-rated assemblies, vertical, horizontal or both: which assemblies
+      separate the units isn''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 79
+      lines:
+      - 58
+      - 59
+      quote: R302.3.1 Dwelling unit separation. The two dwelling units shall be separated by fire-resistance rated assemblies
+        that are verti- cal, horizontal, or a combination thereof.
+    piece_sha256: f44a917a3569d97848307e48776da2dbccaaa2c16c637c848e11926050b24718
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.2:
+    label: flag
+    topic: fire_separation
+    reason: 'The separating assemblies are rated 1 hour, or one-half hour in a building with a P2904 sprinkler system throughout,
+      by ASTM E119 or UL 263 testing or the Building Code''s 703.2.2: an assembly''s rating is the architect''s to state, and
+      the model doesn''t hold it.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 3
+      - 6
+      quote: R302.3.2 Fire-resistance rating. Vertical and horizontal assemblies separating dwelling units shall have a fire-resistance
+        rating of 1 hour, or a fire-resistance rating of one-half hour in buildings equipped throughout with an automatic sprinkler
+        system installed in accordance with Section P2904. Fire-resistance ratings shall be based on testing in accordance with
+        ASTM E119 or UL 263, or an analytical method in accordance with Section 703.2.2 of the Building Code of New York State.
+    piece_sha256: b3fa1ee276e72a002ab973e34beeaed6f5f87043961affb6a0436337346c54b5
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.3:
+    label: flag
+    topic: fire_separation
+    reason: 'The separating assemblies keep their rating continuous between the units: how they are built isn''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 7
+      - 8
+      quote: R302.3.3 Continuity. Vertical and horizontal assemblies separating dwelling units shall be constructed in a manner
+        that provides continuity of the fire-resistance rating between the dwelling units.
+    piece_sha256: 12d81980e8884e312a7bcb022d55e2daf5ff8b14187e91f02a7b7f0a5e6c3cf6
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.3.1:
+    label: flag
+    topic: fire_separation
+    reason: 'A separating floor or ceiling extends tight to the exterior walls or to the vertical separation: how it is built
+      isn''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 9
+      - 10
+      quote: R302.3.3.1 Horizontal assemblies. Horizontal assemblies separating dwelling units shall extend to and be tight
+        against exte- rior walls or vertical separation assemblies complying with Section 302.3.2.
+    piece_sha256: 3481e7d158ae0bb4d2ffb29f8605da616832d0734a01e45f4f4692eac8c3aa2b
+    notes: The book prints "Section 302.3.2" without the R; Gordium reads R302.3.2. Drafted by hand in a Claude Code session
+      (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.3.2:
+    label: flag
+    topic: fire_separation
+    reason: 'A separating wall extends tight to the foundation, a separating floor, the roof sheathing, or a ceiling under an
+      uninhabitable attic of 5/8-inch Type X gypsum board with a draft stop above it and its framing protected by 1/2-inch gypsum
+      board: how it is built isn''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 11
+      - 19
+      quote: 'R302.3.3.2 Vertical assemblies. Vertical assemblies separating dwelling units shall extend to and be tight against
+        any combi- nation of the following: 1. The foundation. 2. A horizontal assembly complying with Section R302.3.3. 3.
+        The underside of roof sheathing. 4. The ceiling beneath an uninhabitable attic, provided that the ceiling is constructed
+        using not less than 5/8-inch (15.9 mm) Type X gypsum board, an attic draft stop constructed as specified in Section
+        R302.12.1 is provided above and along the vertical assembly terminating at the ceiling, and the structural framing supporting
+        the ceiling is protected by not less than 1/2-inch (12.7 mm) gypsum board or equivalent.'
+    piece_sha256: 987effa824592bc522be8cd06b2c65b2be31c74768a87d1bd67e53d9551ac982
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.4:
+    label: flag
+    topic: fire_separation
+    reason: 'What supports the separating assemblies is rated at least as they are: the structure and its ratings aren''t in
+      the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 20
+      - 21
+      quote: R302.3.4 Supporting construction. Vertical and horizontal assemblies separating dwelling units shall be supported
+        by construc- tion having an equal or greater fire-resistance rating.
+    piece_sha256: 2e2364b2efe15d1bd7acf7307f26f3e3b65125d81ab6c770abff5586bf26ba7c
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.5:
+    label: flag
+    topic: fire_separation
+    reason: 'Where one unit is above the other and both aren''t sprinklered (P2904), the separating assemblies, an interior
+      stairway serving the upper unit included, limit the transfer of smoke, and each unit gets a notification appliance connected
+      to the other unit''s smoke alarms: the construction and the alarms aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 22
+      - 26
+      quote: 'R302.3.5 Vertically stacked dwelling units. Where one dwelling unit in a two-family dwelling is located above
+        the other and an automatic sprinkler system complying with Section P2904 is not provided in both dwelling units, both
+        of the following shall apply: 1. Horizontal and vertical assemblies separating the dwelling units, including an interior
+        stairway serving as the means of egress for the upper dwelling unit, shall be constructed in a manner that limits the
+        transfer of smoke. 2. A notification appliance connected to smoke alarms in the other dwelling unit shall be provided
+        in each dwelling unit.'
+    piece_sha256: 6711933b78f962f91c9cc5a0bd4b861b4f50a7fbde3f5b10750fd171a1662a35
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.6:
+    label: flag
+    topic: fire_separation
+    reason: 'A room the two units share (a laundry, a storage room, a garage) is separated from each unit as Table R302.3.6
+      says (1/2-inch gypsum board on its side, 5/8-inch Type X gypsum board from habitable rooms above or below, 1/2-inch on
+      the structure supporting the separation): which rooms are shared, and their finishes, aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 27
+      - 29
+      quote: R302.3.6 Shared accessory rooms. Shared accessory rooms shall be separated from each individual dwelling unit in
+        accordance with Table R302.3.6. Openings between the shared accessory room and dwelling unit shall comply with Section
+        R302.3.6.1. Attach- ment of gypsum board shall comply with Table R702.3.5.
+    piece_sha256: 3e273bdb78199d929ee16864d037feca13a075a1cf8ba1401d4451e9f073edcc
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.6.1:
+    label: flag
+    topic: fire_separation
+    reason: 'No opening from a shared accessory room straight into a sleeping room; any other opening into a unit gets a self-closing
+      solid wood or steel door at least 1 3/8 inches thick, or a 20-minute fire door: which rooms are shared, and the doors''
+      construction, aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 40
+      - 44
+      quote: R302.3.6.1 Opening protection. Openings from a shared accessory room or area directly into a room used for sleeping
+        purposes shall not be permitted. Other openings between the shared accessory room or area and dwelling units shall be
+        equipped with solid wood doors not less than 1 3/8 inches (35 mm) in thickness, solid or honeycomb core steel doors
+        not less than 1 3/8 inches (35 mm) in thickness, or a fire door assembly with a 20-minute fire-protection rating, equipped
+        with a self-clos- ing or automatic-closing device.
+    piece_sha256: 6135a5d95d98a2648a4ac4d4ab68f25142a9f45ff6a950b12e65361cc1addf8b
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.6.2:
+    label: flag
+    topic: fire_separation
+    reason: 'A duct through the separation from a shared accessory room is No. 26 gage sheet steel or approved material, with
+      no opening into the room: ducts aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 45
+      - 47
+      quote: R302.3.6.2 Duct penetration. Ducts penetrating the walls or ceilings separating the dwelling from the shared accessory
+        room shall be constructed of sheet steel not less than No. 26 gage (0.48 mm) or other approved material and shall not
+        have openings into the shared accessory room.
+    piece_sha256: 408db44008800e11d5a796e8c6fdbc9f1bfbd410a6710ab51ec15262a8b7c5f5
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.6.3:
+    label: flag
+    topic: fire_separation
+    reason: 'Other penetrations of a shared accessory room''s separation are protected as R302.11 item 4 says (not brought in):
+      penetrations aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 48
+      - 49
+      quote: R302.3.6.3 Other penetrations. Penetrations through the walls, ceiling and floor-level separation required in Section
+        R302.3.6 shall be protected as required by Section R302.11, Item 4.
+    piece_sha256: 16c355d111d462ee6f30885e3608fe87364b2c1955dba0a4d80bf67b0bf0bb9b
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R302.3.7:
+    label: flag
+    topic: fire_separation
+    reason: 'An opening in the separation between the units gets a fire-protection-rated assembly per the Building Code''s 716;
+      with a P2904 sprinkler system throughout, a self-latching solid wood or steel door at least 1 3/8 inches thick or a 20-minute
+      door: the doors'' ratings aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 80
+      lines:
+      - 50
+      - 54
+      quote: '[NY] R302.3.7 Opening Protectives. Openings in horizontal and vertical assemblies required by Section R302.3 shall
+        have fire- protection-rated assemblies compliant with Section 716 of the Building Code of New York State. Exception:
+        Solid wood doors not less than 1 3/8 inches (35 mm) in thickness, solid or honeycomb-core steel doors not less than
+        1 3/8 inches (35 mm) thick, or a door with a 20-minute fire protection rating shall be permitted in buildings equipped
+        throughout with an automatic sprinkler system installed in accordance with Section P2904. Doors shall be self-latching.'
+    piece_sha256: 1bce9d7aed72a0ab055c587d0c65469515ad61158dd0cd8208bc746bf9984c64
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   R310.2.2:
@@ -5080,7 +5464,10 @@ labels:
       9 inches, headroom at least 6 feet 6 inches (6 feet 4 inches to basements and attics), riser variation at most 3/8 inch
       and width at least 30 inches. These limits are looser than R318''s and apply only to a stair that already exists, in
       a change of occupancy (BO107.1), and not to a stair built in conflict with the codes (BO102.1.2): the model doesn''t
-      show those, so it needs review and never relaxes R318 for a new stair.'
+      show those, so it needs review and never makes R318 pass. In a change of occupancy the house guard turns an R318.7
+      fail (not R318.7.8''s handrail nor a spiral stair''s R318.7.11) on a flight not wholly in an addition to needs review
+      where the flight is within these limits or may be, a stair the work builds included, since the model can''t tell
+      it from an existing one (design_checker/existing_work.py; docs/decisions/2026-12-01_change_of_occupancy.md).'
     sources:
     - file: gov.ny.residential.2025.pdf
       page: 972
@@ -5091,7 +5478,47 @@ labels:
         are met: 1. The product obtained by multiplying the height of the riser by the depth of the tread shall be not less
         than 70 inches (1778'
     piece_sha256: 26d36376bccdf4121e8b0473f307338cfd82f049d6398ca0ab1db684a6a64871
-    notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run. Its reason's last sentences
+      rewritten by hand for the change of occupancy (2026-12-01, review round 2), when the house guard began to read it.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  BO107.2.3:
+    label: rule
+    topic: existing_buildings
+    reason: 'Sets the least ceiling height of every habitable attic and habitable space that exists or is created in a change
+      of occupancy: 6 ft 8 in, and 6 ft 4 in for bathrooms, toilet rooms and laundry rooms, with exceptions for sloped ceilings
+      and for beams, girders, ducts or other obstructions (6 ft 4 in).'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 972
+      lines:
+      - 49
+      - 51
+      quote: '[NY] BO107.2.3 Ceiling heights. Where a habitable attic or habitable space exists or is created in an existing
+        building, ceiling heights shall be not less than 6 feet 8 inches (2032 mm). Bathrooms, toilet rooms, and laundry rooms
+        shall have an existing ceiling height of not less than 6 feet 4 inches (1930 mm).'
+    piece_sha256: 5163911d36192ce92869e679a1de4afd78a57f8683b4c9a11f28319ec1dc379d
+    notes: 'Exception 1 prints "6 feet 8 inches (2134 mm)" (p.972, lines 54-55), as BO105.9 does; 6 feet 8 inches is 2032 mm,
+      and 2134 mm is 7 feet (R313.1''s new-house figure). Gordium''s reading: 6 feet 8 inches governs, as the section''s main
+      text prints it with 2032 mm; a reading for the architects to confirm (docs/decisions/2026-11-30_existing_houses_which_law.md,
+      section 4). Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  BO107.2.6:
+    label: flag
+    topic: existing_buildings
+    reason: 'A change of occupancy provides a sprinkler system as R309 requires (not brought in): whether R309 asks one, and
+      the system, aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 973
+      lines:
+      - 8
+      - 9
+      quote: '[NY] BO107.2.6 Automatic fire sprinkler system. An automatic sprinkler system shall be provided in accordance
+        with Section R309.'
+    piece_sha256: 922833c4fd653868fe26333b7d207c8f86f5eb6ab0e24b359ba544d620759a61
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the change of occupancy); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   BO108:

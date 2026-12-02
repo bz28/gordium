@@ -49,6 +49,16 @@ Measured by `model_measurement/interior/work_area.py` for the Residential Code's
 | `addition_room_ceiling_flat` (yes/no) | As `work_area_room_ceiling_flat` | R313.1's exceptions (sloped ceilings, fixtures, beams and obstructions): only a ceiling that is one height can fail outright |
 | `addition_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is held to 7 ft; any other room may be a bathroom (6 ft 8 in) or no habitable space at all |
 
+## Every room of an existing house in a change of occupancy (`occupancy_room`)
+
+Measured by `model_measurement/interior/work_area.py` for the Residential Code's law only (`design_checker/egress.py`), and only where the work is stated a change of occupancy (`building.change_of_occupancy` true, read as the house guard reads it): one part per room not marked `in_addition: true` (an addition's rooms are new construction, held to R313.1 as `addition_room`s), exactly as a `work_area_room` is; an enclosed space with no room drawn in it (`unknown_spaces`) gives a part marked `maybe`. Why, and the rule that reads them (BO107.2.3): [the change of occupancy](../decisions/2026-12-01_change_of_occupancy.md).
+
+| Measure | How | Serves |
+|---|---|---|
+| `occupancy_room_ceiling_height` (in) | As `work_area_room_ceiling_height` | BO107.2.3 "Where a habitable attic or habitable space exists or is created in an existing building, ceiling heights shall be not less than 6 feet 8 inches (2032 mm)" (p.972) |
+| `occupancy_room_ceiling_flat` (yes/no) | As `work_area_room_ceiling_flat` | BO107.2.3's exceptions 1 (sloped ceilings) and 2 (beams, girders, ducts or other obstructions): only a ceiling that is one height can fail outright |
+| `occupancy_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is held to 6 ft 8 in; any other room may be a bathroom, toilet room or laundry room (6 ft 4 in) or no habitable space at all |
+
 ## Emergency escape and rescue openings (`emergency_escape_opening`)
 
 **The clear opening.** R319.2.2: "The net clear opening dimensions shall be the result of normal operation of the opening" (p.79). Gordium measures it seen straight on, perpendicular to the wall (what a person climbing straight out passes through), in the opening's own elevation:

@@ -672,6 +672,13 @@ rules:
     why: "R321.2.1 reaches an operable window whose clear opening's bottom is under 24 in above the floor and over 72 in above the ground; the sheets give the headers at 6'-9\" +/- and nominal unit sizes (a 3046's rough sill about 27 in up), no sill, so whether any window is reached rests on assumed sizes: a person checks (the double-hungs very likely aren't reached)"
     predicted: needs_review
     because: "every window's clear opening is absent, so window_sill_above_floor and window_sill_above_grade aren't measured and applies_when can't be worked out (operable double-hungs); the description doesn't say its openings are every window (openings_complete), so one more part stands for the windows it may leave out; the walk's verdict not_stricter, and stated new, leave it as it is"
+  # the change of occupancy (2026-12-01): one rule added after this file was first written, worked by hand here before
+  # the checker ran on it
+  - id: general.bo107_2_3_occupancy_room_ceiling_height
+    truth: not_applicable
+    why: "a new house (the check states it new), no change of occupancy: BO107.2.3's ceiling height for every room of an existing house whose use changes has nothing to read"
+    predicted: not_applicable
+    because: "the description states no change of occupancy (building.change_of_occupancy), so there are no occupancy_room parts and when_none is not applicable; stated new, Appendix BO's own rule stays not applicable (existing_work.house_own)"
   - id: general.r310_3_smoke_alarms
     truth: needs_review
     why: "R310.3 places a smoke alarm in each sleeping room, outside each sleeping area and on each story; the sheets' alarm locations aren't read, so a person checks them"
@@ -692,7 +699,7 @@ predicted_other_items:
   - "Basement window CW14 in areaway (north wall): not checked"
   - "Basement window CW14 in areaway (west wall): not checked"
   # PR #110: the egress sections Gordium has no rules for yet, listed so egress never reads complies while any is left
-  - "Not checked yet by Gordium: hallway width (R318.6), ceiling height of a new house's rooms (R313.1) and 93 more: check these by hand"
+  - "Not checked yet by Gordium: hallway width (R318.6), ceiling height of a new house's rooms (R313.1) and 107 more: check these by hand"
   # what house.yaml says the house has none of (has_none), one item each: not applicable with its source, or, for a
   # claim marked as a reading, needs review (confirm it)
   - "Sleeping lofts: not applicable"

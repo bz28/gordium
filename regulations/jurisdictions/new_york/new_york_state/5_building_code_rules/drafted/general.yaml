@@ -11371,6 +11371,162 @@ rules:
       an existing house, BO106.1): docs/decisions/2026-12-01_rear_addition.md.'
   drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
   status: draft
+- id: general.bo107_2_3_occupancy_room_ceiling_height
+  kind: rule
+  topic: existing_buildings
+  title: 'Existing house, change of occupancy: each room''s ceiling height (BO107.2.3)'
+  check: occupancy_room_ceiling_height >= 80
+  review_when:
+  - when: not (occupancy_room_ceiling_height >= 80) and not occupancy_room_ceiling_flat
+    reason: 'Under 6 ft 8 in somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over the
+      room''s required floor area and 6 ft 8 in over half of it (exception 1), and beams, girders, ducts or other
+      obstructions may come down to 6 ft 4 in (exception 2). Which parts are which isn''t in the model: a person checks.'
+  - when: not (occupancy_room_ceiling_height >= 80) and not occupancy_room_sleeping
+    reason: 'Under 6 ft 8 in, and the room isn''t marked a sleeping room: habitable space (a living room, a kitchen, a
+      dining room) needs 6 ft 8 in, a bathroom, toilet room or laundry room 6 ft 4 in, and a hallway, closet or storage room
+      isn''t habitable space, which BO107.2.3 sets no height for. What the room is isn''t in the model: a person checks.'
+  for_each: occupancy_room
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 972
+    lines:
+    - 49
+    - 51
+    quote: '[NY] BO107.2.3 Ceiling heights. Where a habitable attic or habitable space exists or is created in an existing
+      building, ceiling heights shall be not less than 6 feet 8 inches (2032 mm). Bathrooms, toilet rooms, and laundry rooms
+      shall have an existing ceiling height of not less than 6 feet 4 inches (1930 mm).'
+  - file: gov.ny.residential.2025.pdf
+    page: 972
+    lines:
+    - 52
+    - 57
+    quote: 'Exceptions: 1. For rooms with sloped ceilings, the required floor area of the room shall have a ceiling height
+      of not less than 5 feet (1524 mm), and not less than 50 percent of the required floor area shall have a ceiling height
+      of not less than 6 feet 8 inches (2134 mm). 2. At beams, girders, ducts or other obstructions, the ceiling height shall
+      be not less than 6 feet 4 inches (1930 mm) from the finished floor.'
+  - file: gov.ny.residential.2025.pdf
+    page: 972
+    lines:
+    - 30
+    - 31
+    quote: '[NY] BO107.1 General. Where the character or use of an existing building is changed to a one or two-family dwelling
+      or multiple single-family dwelling (townhouse) not more than three stories above grade plane in height with a separate
+      means of egress, or where'
+  examples:
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bed
+        name: Attic bedroom
+        measures:
+          occupancy_room_ceiling_height: 81
+          occupancy_room_ceiling_flat: true
+          occupancy_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: 'An existing bedroom at 6 ft 9 in everywhere: BO107.2.3''s 6 ft 8 in is met, for a room that exists or is created.'
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bed
+        name: Attic bedroom
+        measures:
+          occupancy_room_ceiling_height: 80
+          occupancy_room_ceiling_flat: true
+          occupancy_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: Exactly 6 ft 8 in everywhere meets "not less than 6 feet 8 inches".
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bed
+        name: Attic bedroom
+        measures:
+          occupancy_room_ceiling_height: 74
+          occupancy_room_ceiling_flat: true
+          occupancy_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: fail
+    expect: fail
+    note: 'An existing attic bedroom whose ceiling is a flat 6 ft 2 in: under 6 ft 8 in, and no exception reaches a ceiling
+      that is one height over a sleeping room.'
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bed
+        name: Attic bedroom
+        measures:
+          occupancy_room_ceiling_height: 60
+          occupancy_room_ceiling_flat: false
+          occupancy_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: needs_review
+    expect: needs_review
+    note: 'A bedroom under a roof sloping down to 5 ft: exception 1 asks 5 ft over its required floor area and 6 ft 8 in over
+      half of it, which isn''t measured.'
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bath
+        name: Bathroom
+        measures:
+          occupancy_room_ceiling_height: 78
+          occupancy_room_ceiling_flat: true
+          occupancy_room_sleeping: false
+    rows:
+    - part: bath
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom at 6 ft 6 in: enough for a bathroom (6 ft 4 in), not for a kitchen or living room.
+      Which it is isn''t in the model.'
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: kit
+        name: Kitchen
+        measures:
+          occupancy_room_ceiling_height: 96
+          occupancy_room_ceiling_flat: false
+          occupancy_room_sleeping: false
+    rows:
+    - part: kit
+      outcome: pass
+    expect: pass
+    note: 'Everything over the room at least 6 ft 8 in, whatever the room is: every limit BO107.2.3 sets is met.'
+  - given: {}
+    parts:
+      occupancy_room: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'The house isn''t stated a change of occupancy (Gordium: Change of occupancy), so no room is read.'
+  notes: 'Appendix BO''s own limit for a change of occupancy (BO107.1: an existing building whose use is changed to a one-
+    or two-family dwelling or a townhouse, a one-family house made two-family among them): every habitable attic and
+    habitable space that exists or is created, not only the work area''s. Read over every room of a house stated work on an
+    existing house (Gordium: Project work) whose work is stated a change of occupancy (Gordium: Change of occupancy), but
+    the rooms marked in an addition (Gordium: Addition: new construction, held to R313.1''s 7 ft by
+    general.bo106_1_addition_room_ceiling_height, BO106.1); an enclosed space with no room drawn in it needs review. Its
+    answers stand only for a house stated existing (design_checker/existing_work.py; the walk''s verdict appendix_bo): a
+    new house is held to R313.1''s 7 ft, so not stated, a pass needs review. A fail where the stated dwelling units are not
+    two or more needs review: BO107.2''s exception spares a change from a two-family dwelling to a one-family dwelling.
+    Exception 1 prints "6 feet 8 inches (2134 mm)": 6 feet 8 inches governs (its label''s notes). Hand-drafted in a Claude
+    Code session (2026-12-01): docs/decisions/2026-12-01_change_of_occupancy.md.'
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-12-01
+    why: 'Added whole by hand after the AI''s draft (the change of occupancy: Appendix BO''s ceiling height for every room
+      of an existing house whose use changes, BO107.2.3): docs/decisions/2026-12-01_change_of_occupancy.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft
 - id: general.r310_3_smoke_alarms
   kind: flag
   topic: alarms

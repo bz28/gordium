@@ -311,6 +311,10 @@ POINTING_OUT = {
     ("R311.1", "915"), ("BO105.12", "R311"),
     # the rear addition: a townhouse unit's sprinklers sent to R309.1 (a flag)
     ("BO106.7.1", "R309.1"),
+    # the change of occupancy: its sprinklers sent to R309; a two-family dwelling's separation sent to the Building
+    # Code's 703.2.2 and, sprinklered, to P2904; R302.3's own parts printed "302.3.1" without the R (all flags)
+    ("BO107.2.6", "R309"), ("R302.3.2", "703.2.2"), ("R302.3.2", "P2904"), ("R302.3.7", "P2904"),
+    ("R302.3", "302.3.1"),
 }
 
 
@@ -662,6 +666,42 @@ def test_the_rear_addition_second_reading_is_its_kept_transcript():
     assert set(rebuilt) == REAR_ADDITION
     assert {pid: recorded[pid]["second_reading_numbers"] for pid in rebuilt} == rebuilt
     assert sum(len(v) for v in rebuilt.values()) == 3
+
+
+CHANGE_OF_OCCUPANCY = {"R202:core", "R202:draft_stop", "R202:facing", "R202:foam_plastic_insulation", "R202:gypsum_board",
+                      "R202:structural_insulated_panel_sip", "R202:trim", "R202:type_x", "R302.3", "R302.3.1",
+                      "R302.3.2", "R302.3.3", "R302.3.3.1", "R302.3.3.2", "R302.3.4", "R302.3.5", "R302.3.6",
+                      "R302.3.6.1", "R302.3.6.2", "R302.3.6.3", "R302.3.7", "BO107.2.3", "BO107.2.6"}
+
+
+def test_the_change_of_occupancy_second_reading_is_its_kept_transcript():
+    # the change of occupancy's 23 pieces (2026-12-01), read again from 12 crops by a helper that never saw the
+    # extracted text: where the transcript is kept (the Windows trial laptop's code cache), their second-reading numbers
+    # must be rebuilt from it, every file as its README's sha256 says
+    import hashlib
+    from rule_format.rulebook import cached, load, read_jsonl
+    entry = load(NY_STATE / "1_source_documents/sources.yaml")["documents"][0]
+    folder = cached(entry).parent / "second_reading"
+    if not (folder / "change_of_occupancy_transcript.txt").exists():
+        pytest.skip("the change of occupancy's second-reading transcript is not on this machine")
+    for line in (folder / "README.md").read_text(encoding="utf-8").splitlines():
+        if len(parts := line.split()) == 2 and len(parts[0]) == 64 and parts[1].startswith("change_of_occupancy"):
+            assert hashlib.sha256((folder / parts[1]).read_bytes()).hexdigest() == parts[0], parts[1]
+    pieces = {p["id"]: p for p in read_jsonl(NY_STATE / "2_extracted_text/gov.ny.residential.2025.sections.jsonl")[1:]}
+    recorded = load(NY_STATE / "text_verification.yaml")["pieces"]
+    rebuilt = _transcript_numbers(folder, "change_of_occupancy", pieces)
+    assert set(rebuilt) == CHANGE_OF_OCCUPANCY
+    assert {pid: recorded[pid]["second_reading_numbers"] for pid in rebuilt} == rebuilt
+    assert sum(len(v) for v in rebuilt.values()) == 52
+
+
+def test_bo107_2_2s_label_says_the_change_of_occupancy_turns_r318_7_fails_to_needs_review():
+    # review round 2 of the change of occupancy: the label still said BO107.2.2 "never relaxes R318 for a new stair",
+    # though the house guard turns a flight's R318.7 fail to needs review in a change of occupancy (never a pass)
+    from rule_format.rulebook import load
+    reason = load(NY_STATE / "3_section_labels/gov.ny.residential.2025.yaml")["labels"]["BO107.2.2"]["reason"]
+    assert "never relaxes R318 for a new stair" not in reason
+    assert "never makes R318 pass" in reason and "change of occupancy the house guard" in " ".join(reason.split())
 
 
 def test_every_part_of_appendix_bo_is_brought_in_or_named_in_the_readme():

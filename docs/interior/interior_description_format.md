@@ -292,7 +292,12 @@ building:
                                        # classified (EBCNYS 602 to 604): level_1, level_2 or level_3; which of the
                                        # Existing Building Code's chapters' flags show; not read where the rooms marked
                                        # in_work_area contradict it (design_checker/existing_work.py)
-  change_of_occupancy: false           # the work is or includes a change of occupancy (EBCNYS 202, 605)
+  change_of_occupancy: false           # the work is or includes a change of occupancy (EBCNYS 202, 605). For a house
+                                       # (RCNYS R202; Appendix BO's BO107: a one-family house made two-family, say),
+                                       # stated existing: true, every room but an addition's has its ceiling checked
+                                       # (BO107.2.3), and an existing escape opening's or stair's fail BO107.2.1 or
+                                       # BO107.2.2 may spare needs review; left out, BO107.2.3's row needs review and
+                                       # asks it (design_checker/existing_work.py)
   shared_exits_or_corridors: true      # the work area includes exits or corridors more than one tenant shares
                                        # (EBCNYS 804.1: Section 804 then holds for a Level 2 alteration)
   bed_and_breakfast: false             # the house is, or the work makes it, an RCNYS R202 bed and breakfast dwelling
