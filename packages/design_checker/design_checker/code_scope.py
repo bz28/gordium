@@ -1066,18 +1066,24 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         # read (review round 1 of the bed and breakfast PR)
         new = stated_yes_no(building, values, "existing_building_work") is False
         unconverted = values.get("conversion") is False
-        # nor beside groups before a change of occupancy (Gordium: Previous occupancy groups) that hold no Group R-3, a
-        # one-family dwelling's, or can't be read: what was converted may not have been a one-family dwelling (merge
-        # train 6's review: a former restaurant and office stated, the Residential Code was decided all the same)
+        # nor beside groups before a change of occupancy (Gordium: Previous occupancy groups) other than Group R-3 alone,
+        # a one-family dwelling's, or that can't be read (an empty list too): what was converted may not have been a
+        # one-family dwelling (merge train 6's review: a former restaurant and office, or a restaurant below a house,
+        # stated, the Residential Code was decided all the same); an open question for the architects
+        # (docs/questions_for_architects.md 4.14): until answered, a person's check
+        def one_family(groups) -> bool:
+            got, bad = _given({"previous_occupancy_groups": groups})
+            read = got.get("previous_occupancy_groups")
+            return not bad and isinstance(read, list) and bool(read) and all(g == "R-3" for g in read)
         before = [d["previous_occupancy_groups"] for d in (building, values)
-                  if isinstance(d, dict) and d.get("previous_occupancy_groups") not in (None, "", [])]
-        not_one_family = any(not (isinstance(b, list) and "R-3" in b) for b in before)
+                  if isinstance(d, dict) and d.get("previous_occupancy_groups") is not None]
+        not_one_family = any(not one_family(b) for b in before)
         if new or unconverted or not_one_family:
             said = " and ".join(w for w, on in (
                 ("the building is stated new", new),
                 (f"the use is stated no conversion ({MARK['conversion']})", unconverted),
-                (f"the groups before the change of occupancy ({MARK['previous_occupancy_groups']}) don't include "
-                 "Group R-3, a one-family dwelling's, or can't be read", not_one_family)) if on)
+                (f"the groups before the change of occupancy ({MARK['previous_occupancy_groups']}) aren't Group R-3 "
+                 "alone, a one-family dwelling's, or can't be read", not_one_family)) if on)
             fix = " or ".join([MARK["bed_and_breakfast"]] + ([MARK["existing_building_work"]] if new else [])
                               + ([MARK["conversion"]] if unconverted else [])
                               + ([MARK["previous_occupancy_groups"]] if not_one_family else []))

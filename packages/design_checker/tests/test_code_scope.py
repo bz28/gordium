@@ -706,11 +706,13 @@ def test_a_bed_and_breakfast_r202_doesnt_plainly_cover_needs_review(building, va
 
 
 @pytest.mark.parametrize("before, decided", [(["A-2", "B"], False), (["B"], False), ("restaurant", False),
-                                             (["R-3"], True), (["B", "R-3"], True), (None, True)])
+                                             (["B", "R-3"], False), (["A-2", "R-3"], False),     # round 2: part not one
+                                             (["R-3", "XYZ"], False), ([], False), ("", False),    # can't be read
+                                             (["R-3"], True), (None, True)])
 def test_a_bed_and_breakfast_dwelling_beside_groups_before_with_no_one_family_dwelling_needs_review(before, decided):
     """Merge train 6's review: R202's bed and breakfast dwelling results "from a conversion of a one-family dwelling"
-    (Group R-3), so stated groups before the change of occupancy (Gordium: Previous occupancy groups) with no R-3, or
-    that can't be read, aren't read as one: a person's check, naming the fact. Before, a former restaurant and office
+    (Group R-3), so stated groups before the change of occupancy (Gordium: Previous occupancy groups) other than R-3
+    alone (a restaurant below a house wasn't one), or that can't be read, aren't read as one: a person's check, naming the fact. Before, a former restaurant and office
     stated a bed and breakfast dwelling got the Residential Code."""
     building = {"bed_and_breakfast": True, "existing_building_work": True, "change_of_occupancy": True,
                 "occupancy_groups": ["R-3"], "separate_means_of_egress": True}

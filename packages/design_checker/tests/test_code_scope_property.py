@@ -89,7 +89,7 @@ BUILDING = {
     "existing_building_work": (None, True, False, "yes"),
     # and the groups before a change of occupancy: R202's is a conversion of a one-family dwelling, Group R-3 (merge
     # train 6's review)
-    "previous_occupancy_groups": (None, ["R-3"], ["B"], "restaurant"),
+    "previous_occupancy_groups": (None, ["R-3"], ["B"], ["B", "R-3"], "restaurant"),
 }
 DOMAIN = {**VALUES, **BUILDING}
 GROUPS = set(code_scope.GROUPS)
@@ -190,7 +190,7 @@ def law(f):
         if f["existing_building_work"] is False or f["conversion"] is False:
             out.append("R202's bed and breakfast dwelling is a conversion, stated new")
         before = f["previous_occupancy_groups"]
-        if before is not None and not (isinstance(before, list) and "R-3" in before):
+        if before is not None and not (isinstance(before, list) and before and all(g == "R-3" for g in before)):
             out.append("the groups before the change hold no one-family dwelling (Group R-3)")
         if attached_adu:
             out.append("a converted one-family dwelling with a second unit attached")

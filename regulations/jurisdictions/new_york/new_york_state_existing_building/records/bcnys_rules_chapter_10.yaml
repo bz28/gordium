@@ -21,27 +21,28 @@
 # approval is deferred. When unsure, review.
 rules:
 - id: general.bc_1003_2_ceiling_height
-  higher: stands
+  higher: review
   ebcnys:
-  - 1011.5.1
-  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
-    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
-  why: 'The ceiling height of the rooms on the way out (1003.2, merge train 5''s #382, walked in merge train 6): none of 1011.5.1''s eight
-    exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
-    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches a ceiling, so the Building
-    Code''s 7 ft 6 in is the law for the existing elements too. The other walk finds the Existing Building Code never
-    stricter on it (801.4''s 7 ft is looser), so a pass meets both and stands.'
+  - 1011.5.1 exception 2
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'Every room''s ceiling height, a stair''s room among them (1003.2 with its exceptions, merge train 5''s #382, walked in
+    merge train 6). An existing stairway kept with the code official''s approval (exception 2) may keep the ceiling over
+    it, so a fail could be accepted: a person checks (the rule needs review under 90 in anyway, never a fail). The other
+    walk finds the Existing Building Code never stricter on it (801.4''s 7 ft for new spaces is looser), so a pass meets
+    both and stands.'
 - id: general.bc_1003_2_ceiling_height_corridors
   higher: stands
   ebcnys:
   - 1011.5.1
   quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
     the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
-  why: 'The ceiling height of the corridors (1003.2, merge train 5''s #382, walked in merge train 6): none of 1011.5.1''s eight
-    exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
-    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches a ceiling, so the Building
-    Code''s 7 ft 6 in is the law for the existing elements too. The other walk finds the Existing Building Code never
-    stricter on it (801.4''s 7 ft is looser), so a pass meets both and stands.'
+  why: 'Each corridor''s ceiling height (1003.2 with its exceptions, merge train 5''s #382, walked in merge train 6): none of
+    1011.5.1''s exceptions (enclosed stairways, existing stairways and their handrails and guards, a stair whose pitch
+    can''t be reduced, corridor walls, corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2)
+    reaches a corridor''s ceiling, so 1003.2 is the law for the existing corridors too (the rule needs review under 90
+    in, never a fail). The other walk finds the Existing Building Code never stricter on it (801.4''s 7 ft for new
+    corridors is looser), so a pass meets both and stands.'
 - id: general.bc_1006_2_1_two_exits
   higher: stands
   ebcnys:
