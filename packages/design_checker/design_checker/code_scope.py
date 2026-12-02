@@ -641,6 +641,8 @@ def features_shown(interior) -> dict:
     doors = interior.get("doors")
     if doors is not None and not isinstance(doors, list):      # doors that can't be read may be any of them
         doors = [{"name": "(the doors can't be read)", "exit_kind": [], "hardware": []}]
+    elif "doors" not in interior:      # no door read at all (a host leaves them out): their marks can't be seen
+        doors = [{"name": "(none is read: the model sends no doors)", "exit_kind": [], "hardware": []}]
     for d in doors or []:
         if not isinstance(d, dict):
             d = {"name": "(a door that can't be read)", "exit_kind": [], "hardware": []}
@@ -661,13 +663,24 @@ def features_shown(interior) -> dict:
     if rooms is not None and not isinstance(rooms, list):       # rooms that can't be read may be any of them
         rooms = ["(the rooms can't be read)"]
     unread_rooms = interior.get("rooms_not_read")
-    if unread_rooms:
-        # no room read at all (the host says why, #393): what the room marks would show can't be seen, so a No
-        # resting on them (a corridor's smoke partition walls, a room's function) isn't taken (train 6's review)
-        why = "; ".join(str(w) for w in unread_rooms) if isinstance(unread_rooms, list) else str(unread_rooms)
-        add("smoke_partitions", False, f"the model's rooms {UNREADABLE} ({why}), so its walls may be smoke partitions")
-        add("special_rooms_or_uses", False, f"the model's rooms {UNREADABLE} ({why}), so one may be one of "
-                                            f"{MARK['special_rooms_or_uses']}'s rooms")
+    why = None
+    if unread_rooms or "rooms" not in interior:
+        # no room read at all (the host says why, #393, or sends no rooms): what the room marks would show can't be
+        # seen, so a No resting on them (a corridor's smoke partition walls, a room's function) isn't taken (train
+        # 6's review)
+        why = ("; ".join(str(w) for w in unread_rooms) if isinstance(unread_rooms, list) else str(unread_rooms))             if unread_rooms else "the model sends no rooms"
+    elif isinstance(interior.get("unknown_spaces"), list) and interior["unknown_spaces"]:
+        why = f"{len(interior['unknown_spaces'])} enclosed area(s) with no room drawn"     # may be any room
+    elif isinstance(rooms, list):
+        levels = interior.get("levels")
+        drawn = {r.get("level") for r in rooms if isinstance(r, dict)}
+        empty = [str(lv.get("name") or lv.get("id")) for lv in levels if isinstance(lv, dict) and lv.get("id") not in drawn]             if isinstance(levels, list) else []
+        if empty:                                             # a story with no room drawn: its rooms not read
+            why = f"no room is drawn on {', '.join(empty)}"
+    if why:
+        add("smoke_partitions", False, f"the model's rooms {UNREADABLE} ({why}), so their walls may be smoke partitions")
+        add("special_rooms_or_uses", False, f"the model's rooms {UNREADABLE} ({why}), so one may be one of the "
+                                            f"rooms {MARK['special_rooms_or_uses']} lists")
     for r in rooms or []:
         if not isinstance(r, dict):
             add("smoke_partitions", False, "a room can't be read, so its walls may be smoke partitions")

@@ -658,7 +658,8 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
                 values[fact] = True
             elif fact not in values:          # may: no answer would settle it (Yes keeps it, No isn't read): not asked
                 unread = dict(values.get(code_scope.FEATURE_UNREAD) or {})
-                if code_scope.UNREADABLE not in str(unread.get(fact, "")):     # the model's to fix stays so
+                held = str(unread.get(fact, ""))      # the model's to fix stays so, and so does the architect's own
+                if code_scope.UNREADABLE not in held and code_scope.ANSWER_UNREAD not in held:     # unreadable answer
                     unread[fact] = words
                 values[code_scope.FEATURE_UNREAD] = unread
         if values.get("use") in code_scope.CARE_LOT_USES:   # a day care use shows care, whatever is stated
@@ -796,6 +797,9 @@ RAMPS_CLASH_WHY = "{what}: untick {mark} or correct the model"
 FLAG_FEATURE_UNREAD = " Gordium can't tell whether the building has it: {what}. No answer settles this, so it isn't asked."
 FEATURE_UNREAD_WHY = "{what}: correct it in the model"
 FEATURE_MAY_WHY = "{what}: a person checks whether it is"
+# a stated No beside what Gordium can't read (train 6's review): not taken, the model's to fix
+FLAG_FEATURE_UNREAD_NO = " Gordium can't check your No: {what}. It isn't taken until the model can be read."
+FEATURE_UNREAD_NO_WHY = "{what}: correct it in the model so Gordium can check your No"
 # a stated No beside something that only may be the feature (a room's function, a lot's use): not taken, never called
 # a contradiction (the No may be right): a person checks (review round 3)
 FLAG_FEATURE_MAY_NO = " Gordium doesn't take your No beside it: {what}; a person checks whether it is."
@@ -868,6 +872,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         why += " " + " ".join(c["words"].rstrip(".") + "." for c in clashes if c.get("unread") == "answer")
     if [c for c in clashes if c.get("unread") in ("model", "decide")]:
         why += FLAG_FEATURE_UNREAD.format(what="; ".join(c["what"] for c in clashes if c.get("unread") in ("model", "decide")))
+    if [c for c in clashes if c.get("unread") == "model_no"]:
+        why += FLAG_FEATURE_UNREAD_NO.format(what="; ".join(c["what"] for c in clashes if c.get("unread") == "model_no"))
     if [c for c in clashes if c.get("unread") == "may_no"]:
         why += FLAG_FEATURE_MAY_NO.format(what="; ".join(c["what"] for c in clashes if c.get("unread") == "may_no"))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
@@ -928,7 +934,12 @@ def _feature_clashes(rule: dict, values: dict, allowed: dict | None = None) -> l
         return []
     out = []
     for n in sorted(named):
-        if n in found and isinstance(found[n], str) and code_scope.MAY_BE in found[n]:
+        if n in found and isinstance(found[n], str) and code_scope.UNREADABLE in found[n] and                 code_scope.ANSWER_UNREAD not in found[n]:
+            # a No beside what Gordium can't read (the model's rooms or doors, a mark): not taken, never called a
+            # contradiction (it may be right): the model is the architect's to fix (train 6's review)
+            out.append({"key": n, "field": None, "what": found[n], "unread": "model_no",
+                        "words": FEATURE_UNREAD_NO_WHY.format(what=found[n][:1].upper() + found[n][1:])})
+        elif n in found and isinstance(found[n], str) and code_scope.MAY_BE in found[n]:
             out.append({"key": n, "field": None, "what": found[n], "unread": "may_no",
                         "words": FEATURE_MAY_NO_WHY.format(what=found[n][:1].upper() + found[n][1:])})
         elif n in found and isinstance(found[n], str):

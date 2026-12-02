@@ -485,5 +485,38 @@ def test_rooms_not_read_never_let_a_no_resting_on_room_marks_stand(fact, rid):
     assert fact not in values and "No Rooms are drawn in the model" in values[code_scope.FEATURE_CLASHES][fact]
     row = _item(law, rid, {"occupancy_groups": ["R-2"], fact: False}, interior)
     assert row["status"] == present.REVIEW and "No Rooms are drawn in the model" in row["reason"]
-    # a No resting on no room mark is still taken beside it (an exit passageway is a door's mark)
-    assert code_scope.building_measures({"exit_passageways": False}, interior)["exit_passageways"] is False
+    assert "Gordium can't check your No" in row["reason"] and "contradicts" not in row["reason"]
+    assert present.law_causes(row)[0]["kind"] == "fix_model"
+    # a No resting on no room mark is still taken beside it, where the doors are read (an exit passageway is a door's)
+    assert code_scope.building_measures({"exit_passageways": False}, {**interior, "doors": []})["exit_passageways"] is False
+
+
+@pytest.mark.parametrize("interior", [
+    {"doors": []},                                                       # no rooms sent, no words why
+    {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "unknown_spaces": [{"id": "u1"}]},   # an area with no room
+    {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}, {"id": "L2", "name": "Level 2"}]}])
+def test_rooms_not_all_read_never_let_a_room_mark_no_stand(interior):
+    values = code_scope.building_measures({"smoke_partitions": False, "special_rooms_or_uses": False}, interior)
+    assert {"smoke_partitions", "special_rooms_or_uses"} <= set(values[code_scope.FEATURE_CLASHES])
+    # every room read on every story: the No stands
+    read = {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}]}
+    assert code_scope.building_measures({"smoke_partitions": False}, read)["smoke_partitions"] is False
+
+
+def test_doors_not_read_never_let_a_door_mark_no_stand():
+    values = code_scope.building_measures({f: False for f in ("exit_passageways", "horizontal_exits",
+                                                              "exterior_exit_stairways", "special_door_hardware")},
+                                          {"rooms": []})
+    assert {"exit_passageways", "horizontal_exits", "exterior_exit_stairways", "special_door_hardware"} <= set(
+        values[code_scope.FEATURE_CLASHES])
+
+
+
+def test_an_unreadable_answer_is_said_beside_a_lot_use_that_only_may_show_it():
+    law = _law()
+    rid = "general.bc_903_2_11_5_commercial_cooking"
+    got, allowed = egress._law_values(law, {"use": "restaurant_or_tavern"}, {},
+                                      {"occupancy_groups": ["R-2"], "special_rooms_or_uses": "maybe"})
+    row = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, {"special_rooms_or_uses"})
+    assert "holds “maybe”, which Gordium can't read" in row["reason"]
+    assert present.law_causes(row)[0]["kind"] == "mark"
