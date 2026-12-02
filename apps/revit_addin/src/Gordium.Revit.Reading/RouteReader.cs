@@ -904,13 +904,13 @@ public static class RouteReader
                 // refused); a union that can't be told (its triangles folding over each other in plan) refuses as before
                 foreach (var (k, f) in hullRead)
                 {
-                    if (Union(model, f.Triangles!) is not { } pieces)
+                    if (Union(model, f.Triangles!) is not { } sets)
                     {
                         why = HiddenWhy(InteriorReader.Named(e), spot);
                         return null;
                     }
                     var outers = new List<List<P2>>();
-                    foreach (var (g, piece) in pieces.Select((piece, g) => (g, piece)))
+                    foreach (var (g, piece) in sets.Select((piece, g) => (g, piece)))
                     {
                         var id = -1 - 2 * k - g;                // its own face for the holes' covers
                         faces.Add((id, piece.Outers, piece.Holes));
