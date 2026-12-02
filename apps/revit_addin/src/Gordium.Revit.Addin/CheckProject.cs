@@ -23,8 +23,9 @@ namespace Gordium.Revit.Addin;
 /// Its first run adds the marks (as Mark for egress does); a street edge not set is asked for by a pick; any other
 /// fact missing and nothing is sent: the panel lists what to fill in. The request and the answer go to the log.
 /// <para>A check that doesn't freeze Revit (design pass PR 8; <see cref="CheckFlow"/> decides each step, tested
-/// without Revit): the panel says "Reading the model..." first, then the read runs on Revit's thread (Revit's API is
-/// called only there, so Revit waits for it); the request is sent and waited for on a pool thread (Revit is free:
+/// without Revit): the panel says "Reading the model..." first, then the model is read on Revit's thread (Revit's API is
+/// called only there) in short slices with Revit's own work between them (<see cref="CheckRead"/>: Revit stays free);
+/// the request is made from the copy and sent and waited for on a pool thread (Revit is free:
 /// "Checking..." with Cancel); the answer comes back to Revit's thread through the panel's ExternalEvent and is
 /// shown fresh only if no edit was committed since the read, else stale. Where Revit's thread went is the log's
 /// <c>ui_thread</c>.</para>
@@ -80,6 +81,19 @@ public sealed class CheckProjectCommand : IExternalCommand
         if (!CheckRun.Flow.IsCurrent(check.Ticket) || !doc.IsValidObject)
         {
             check.End("cancelled");                       // cancelled (or the project closed) before the read began
+            return;
+        }
+        // GOD-6: the checker being started is never waited for on Revit's thread (the Setup gate below asks it the
+        // place's districts, unless they are known): this begins again once it has started, or couldn't (then the gate
+        // says so, as before); with them known the read goes on at once, the start overlapping it (review round 1)
+        if (!check.Anyway && !SetupRun.HasOptions && !check.Worker.IsCompleted)
+        {
+            ResultsPane.Step(CheckRead.StartingChecker);
+            // (back on the pane's thread, then behind Revit's queued input, then Revit's own queue)
+            check.Worker.ContinueWith(_ => ResultsPane.Ui(() => ResultsPane.AfterInput(() => ResultsPane.Post("Read the model",
+                                          app => ReadAndSend(app, doc, check), refused: () => check.Refused("the model's read")))),
+                                      CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+            Blocked();
             return;
         }
         try
@@ -139,10 +153,61 @@ public sealed class CheckProjectCommand : IExternalCommand
                 check.End("cancelled");                   // cancelled during the pick (Revit answers then): not read
                 return;
             }
-            var prepared = ReadModel(doc, ui.Application, log, check.Worker, anyway);
+            // the model read in slices, Revit free between them, the request made off its thread (GOD-6,
+            // docs/decisions/2026-12-01_read_without_freezing.md); what follows the read is AfterRead's
+            CheckRead.Begin(doc, check, new CheckRead.Before(added.Count, clear, view, ask, anyway, Again: false));
+            Blocked();
+        }
+        catch (Exception e)
+        {
+            Blocked();
+            ReadFailed(ui, check, e, clear, marksAdded);
+        }
+    }
+
+    /// <summary>The read failed (before it, in a slice, making the request, or after it): the panel's error state, no
+    /// row of this check shown, unless it was cancelled meanwhile.</summary>
+    internal static void ReadFailed(UIApplication ui, CheckRun check, Exception e, string clear, int marksAdded)
+    {
+        var log = check.Log;
+        log["error"] = $"{e.GetType().Name}: {e.Message}";
+        log["where"] = e.StackTrace?.Split('\n').Take(8).Select(l => l.Trim()).ToList();
+        if (!CheckRun.Flow.Fail(check.Ticket))
+        {
+            check.End("cancelled");                       // cancelled meanwhile (a pick, the project closed): not shown
+            return;
+        }
+        check.End("failed");
+        // the last check's rows taken down: never left showing as if they were this one's; in the pane, never a
+        // dialog that blocks Revit (UI polish change 16), the technical words only behind Copy details
+        ResultsPane.Reveal(ui);                           // the old dialog always showed: a hidden pane is brought up
+        ResultsPane.Failed(CheckFailures.OfRead(e, clear + $"Nothing was checked: {e.GetType().Name}: {e.Message} (logged to {Trial.LogPath()})")
+                                        .After(ClearPrefills.StatusLine(marksAdded, clear), check.Wrote));
+    }
+
+    /// <summary>What follows the read (Revit's thread, queued once the request was made off it: <see cref="CheckRead"/>):
+    /// the street edge asked for again when the one kept isn't on the lot read (then read again), else what the read
+    /// gave: the request sent, or with nothing to send the Setup form saying what to fill in. As the read in one go
+    /// always went on.</summary>
+    internal static void AfterRead(UIApplication ui, Document doc, CheckRun check, CheckRead.Before before, ProjectPrepared prepared)
+    {
+        var log = check.Log;
+        var started = Stopwatch.GetTimestamp();
+        var picked = check.Clock.ArchitectSeconds;
+        void Blocked() => check.Clock.Blocked("read", Stopwatch.GetElapsedTime(started).TotalSeconds - (check.Clock.ArchitectSeconds - picked));
+        var (clear, ask, anyway, view) = (before.Clear, before.Ask, before.Anyway, before.View);
+        if (!doc.IsValidObject)
+        {
+            Blocked();
+            check.End("cancelled");                       // the project closed meanwhile: nothing sent
+            return;
+        }
+        try
+        {
+            bool Active() => ui.ActiveUIDocument?.Document.Equals(doc) == true;
             // the edge kept can't be sent (no longer a lot edge, or matching two): asked for again at once, as its
             // message says, and checked once more (the typed reason, never its words); in a view that can show it
-            if (StreetEdges.NeedsNewPick(prepared))
+            if (!before.Again && CheckRun.Flow.IsCurrent(check.Ticket) && StreetEdges.NeedsNewPick(prepared))
             {
                 ask = StreetEdges.Ask(ProjectFacts.Read(RevitMarks.Model(doc)), needed: true, view && Active(), Active());
                 log["street_ask_again"] = ask.ToString();
@@ -151,10 +216,14 @@ public sealed class CheckProjectCommand : IExternalCommand
                 {
                     check.Wrote = true;                   // the edge picked is written to its mark
                     if (CheckRun.Flow.IsCurrent(check.Ticket))
-                        prepared = ReadModel(doc, ui.Application, log, check.Worker, anyway);
+                    {
+                        CheckRead.Begin(doc, check, before with { Ask = ask, Again = true });
+                        Blocked();
+                        return;
+                    }
                 }
             }
-            check.Read(prepared, added.Count, ask, clear);
+            check.Read(prepared, before.MarksAdded, ask, clear);
             if (prepared.Request is not { } request)
             {
                 // nothing sent: what to fill in, shown now (Done), unless the check was cancelled during a pick
@@ -175,28 +244,16 @@ public sealed class CheckProjectCommand : IExternalCommand
                 return;
             }
             Blocked();
-            // the read's end (its edit count kept now: an edit made after it makes the answer stale), then the send,
-            // queued behind the input Revit queued during the read (WPF runs Background work after pending input): a
-            // Cancel clicked during the read is handled first, and then nothing is sent and the worker keeps running
+            // the read's end, then the send, queued behind the input Revit queued meanwhile (WPF runs Background work
+            // after pending input): a Cancel clicked during the read is handled first, and then nothing is sent and
+            // the worker keeps running (the edit count was kept when the model's copy ended: CheckFlow.Copied)
             if (check.ReadEnded())
                 ResultsPane.AfterInput(() => check.Send(request));
         }
         catch (Exception e)
         {
             Blocked();
-            log["error"] = $"{e.GetType().Name}: {e.Message}";
-            log["where"] = e.StackTrace?.Split('\n').Take(8).Select(l => l.Trim()).ToList();
-            if (!CheckRun.Flow.Fail(check.Ticket))
-            {
-                check.End("cancelled");                   // cancelled meanwhile (a pick, the project closed): not shown
-                return;
-            }
-            check.End("failed");
-            // the last check's rows taken down: never left showing as if they were this one's; in the pane, never a
-            // dialog that blocks Revit (UI polish change 16), the technical words only behind Copy details
-            ResultsPane.Reveal(ui);                       // the old dialog always showed: a hidden pane is brought up
-            ResultsPane.Failed(CheckFailures.OfRead(e, clear + $"Nothing was checked: {e.GetType().Name}: {e.Message} (logged to {Trial.LogPath()})")
-                                            .After(ClearPrefills.StatusLine(marksAdded, clear), check.Wrote));
+            ReadFailed(ui, check, e, clear, before.MarksAdded);
         }
     }
 
@@ -259,9 +316,9 @@ public sealed class CheckProjectCommand : IExternalCommand
 
     /// <summary>Reads, sends and logs one check of the document, all on this thread (the check asked for by file:
     /// no panel, nothing to keep free); everything in the log, whatever happens.</summary>
-    internal static Ran Run(Document doc, RevitApplication app, Dictionary<string, object?> log)
+    internal static Ran Run(Document doc, RevitApplication app, Dictionary<string, object?> log, bool anyway = false)
     {
-        var prepared = ReadModel(doc, app, log, Trial.WorkerAsync());
+        var prepared = ReadModel(doc, app, log, Trial.WorkerAsync(), anyway);
         if (prepared.Request is not { } request)
         {
             Trial.Log("check_project", log);
@@ -308,9 +365,26 @@ public sealed class CheckProjectCommand : IExternalCommand
         // both reads on Revit's thread, one after the other, of the same document: the same phases and options
         var outside = ReadSteps.Time("outside", () => RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance));
         var inside = ReadSteps.Time("inside", () => RevitInterior.Model(doc));
-        // the lot's lines are read on this thread before anything is awaited (a lot line's points call into Revit)
-        var prepared = ReadSteps.Time("prepare", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway).GetAwaiter().GetResult());
-        log["read_s"] = sw.Elapsed.TotalSeconds;
+        var prepared = Prepare(outside, inside, worker, anyway);
+        Logged(log, outside, prepared, steps, sw.Elapsed.TotalSeconds);
+        return prepared;
+    }
+
+    /// <summary>The request made from the read's two models (on any thread: nothing in it calls Revit, a curved lot
+    /// line's points having been worked out during the read, LotCurvePoints).</summary>
+    internal static ProjectPrepared Prepare(RevitModel outside, RevitModel inside, Task<WorkerClient> worker, bool anyway)
+    {
+        // (its two readers timed apart, prepare.interior_reader and prepare.site_reader, the worker's left-out answer in
+        // the second as prepare.left_out_ask)
+        return ReadSteps.Time("prepare", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,
+                                                                         timed: name => ReadSteps.Step(name)).GetAwaiter().GetResult());
+    }
+
+    /// <summary>What the read gave, in the log (Revit's thread: the check's log line is written there): its seconds,
+    /// what is missing, the lot's edges, the request, and where the read's time went (read_steps).</summary>
+    internal static void Logged(Dictionary<string, object?> log, RevitModel outside, ProjectPrepared prepared, ReadSteps steps, double seconds)
+    {
+        log["read_s"] = seconds;
         log["missing"] = prepared.Missing;
         log["not_stated"] = prepared.NotStated.Select(m => m.Name).ToList();
         // in Revit's internal coordinates, as the Street edge mark keeps them (the request's site is in shared ones)
@@ -319,18 +393,13 @@ public sealed class CheckProjectCommand : IExternalCommand
             ["property_line"] = l.UniqueId,
             ["edges"] = l.Curves.Select(c => StreetEdges.Format([(c.Start, c.End)])).ToList(),
         }).ToList();
-        if (prepared.Request is not { } request)
-        {
-            log["read_steps"] = steps.ToLog();
-            return prepared;
-        }
-        using (ReadSteps.Step("log_request"))
-            log["request"] = new JsonObject
-            {
-                ["site"] = request.Site.DeepClone(), ["facts"] = request.Facts.DeepClone(), ["interior"] = request.Interior.DeepClone(),
-            }.ToJsonString();
+        if (prepared.Request is { } request)
+            using (ReadSteps.Step("log_request"))
+                log["request"] = new JsonObject
+                {
+                    ["site"] = request.Site.DeepClone(), ["facts"] = request.Facts.DeepClone(), ["interior"] = request.Interior.DeepClone(),
+                }.ToJsonString();
         log["read_steps"] = steps.ToLog();
-        return prepared;
     }
 
     /// <summary>The worker's left-out question (<see cref="WorkerLeftOut"/>), the worker being started waited for only
@@ -340,6 +409,10 @@ public sealed class CheckProjectCommand : IExternalCommand
         public Task<IReadOnlyList<LeftOutDecision>> AskAsync(JsonObject? lot, JsonArray objects, JsonArray buildings,
                                                              JsonObject definitions, CancellationToken cancel)
         {
+            // the whole question timed, the worker waited for included, ended when its answer is in (on whichever
+            // thread that is, while Revit's waits for it); a question that throws is still timed
+            var asked = ReadSteps.Step("prepare.left_out_ask");
+            ReadSteps.Count("prepare.left_out_objects", objects.Count);
             WorkerClient client;
             try
             {
@@ -349,9 +422,27 @@ public sealed class CheckProjectCommand : IExternalCommand
             {
                 // the worker couldn't be started (no Gordium folder, Revit closing): the checker's failure, said as such
                 // in the pane, never as Revit's read (UI polish PR 5 review round 6)
+                asked.Dispose();
                 throw new WorkerUnavailableException($"The Gordium checker couldn't be started: {e.Message}", e);
             }
-            return new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel);
+            catch
+            {
+                asked.Dispose();
+                throw;
+            }
+            return Answered(new WorkerLeftOut(client).AskAsync(lot, objects, buildings, definitions, cancel), asked);
+        }
+
+        private static async Task<IReadOnlyList<LeftOutDecision>> Answered(Task<IReadOnlyList<LeftOutDecision>> answer, ReadSteps.Timer asked)
+        {
+            try
+            {
+                return await answer.ConfigureAwait(false);
+            }
+            finally
+            {
+                asked.Dispose();
+            }
         }
     }
 
@@ -551,36 +642,36 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// <summary>A check asked for by file while Revit is idle, no clicks (check_project_request.json:
     /// <c>{"model": "&lt;path&gt;.rvt", "marks": {"Gordium: Zone": "R-1b", "Gordium: Lot surveyed": true, ...}}</c>,
     /// "marks" optional): the model opened, the marks given set (Gordium's marks added first), checked as the button
-    /// checks it but with no street pick, logged (the result's words too) and closed unsaved.</summary>
+    /// checks it but with no street pick, logged (the result's words too) and closed unsaved. <c>"anyway": true</c>
+    /// (optional) is the Setup form's Check now anyway: sent with what is set, each fact left out logged in
+    /// <c>not_stated</c> (a model with no lot drawn, such as a permit set's; never without the zone). With
+    /// <c>"pane": true</c> (GOD-6's live proof of the read in slices): the model opened as the active project, the marks
+    /// set, and the pane's own check begun (<see cref="CheckRun.Start"/>, <c>"anyway"</c> its Check now anyway), read in
+    /// slices as the architect's click reads it; logged as that check is, and left open (the trial closes Revit after its
+    /// line).</summary>
     internal static string RequestPath => Path.Combine(Path.GetDirectoryName(Trial.LogPath())!, "check_project_request.json");
 
-    internal static void RunRequest(RevitApplication app, string requestFile)
+    internal static void RunRequest(UIApplication ui, string requestFile)
     {
         var request = JsonNode.Parse(File.ReadAllText(requestFile, Encoding.UTF8))!;
         var path = request["model"]!.GetValue<string>();
+        if (request["pane"]?.GetValue<bool>() == true)
+        {
+            // through the pane's queue: a project is opened and made active from an API call, not from Revit's Idling
+            ResultsPane.Post("Check a project by file", app => PaneRequest(app, path, request));
+            return;
+        }
+        var app = ui.Application;
         var log = new Dictionary<string, object?> { ["file"] = path };
         var doc = app.OpenDocumentFile(path);
         try
         {
             log["document"] = doc.Title;
             if (request["marks"] is JsonObject marks)
-            {
-                RevitMarks.AddMarks(doc, app, MarkSetup.Plan(RevitMarks.Bindings(doc)));
-                using var t = new Transaction(doc, "Gordium: the request's marks");
-                t.Start();
-                foreach (var (name, value) in marks)
-                {
-                    var m = Marks.All.FirstOrDefault(x => x.Name == name)
-                            ?? throw new InvalidOperationException($"{name} is not one of Gordium's marks");
-                    var p = doc.ProjectInformation.get_Parameter(m.Guid)
-                            ?? throw new InvalidOperationException($"{name} isn't on Project Information");
-                    // by the mark's own kind: a value of another kind, or a Set Revit refuses, and nothing is checked
-                    var (yesNo, words) = ProjectFacts.RequestValue(m, value);
-                    ProjectFacts.Write(m, value?.ToJsonString() ?? "null", () => yesNo is { } i ? p.Set(i) : p.Set(words!));
-                }
-                t.Commit();
-            }
-            var run = Run(doc, app, log);
+                SetRequestMarks(doc, app, marks);
+            var anyway = request["anyway"]?.GetValue<bool>() == true;
+            log["anyway"] = anyway;
+            var run = Run(doc, app, log, anyway);
             if (run.FullText is { } text)
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(Trial.LogPath())!, "check_project_result.txt"), text + "\n",
                                   new UTF8Encoding(false));
@@ -595,5 +686,93 @@ public sealed class CheckProjectCommand : IExternalCommand
         {
             doc.Close(false);
         }
+    }
+
+    /// <summary>The request's marks set on Project Information (Gordium's marks added first), each by its own kind.</summary>
+    private static void SetRequestMarks(Document doc, RevitApplication app, JsonObject marks)
+    {
+        RevitMarks.AddMarks(doc, app, MarkSetup.Plan(RevitMarks.Bindings(doc)));
+        using var t = new Transaction(doc, "Gordium: the request's marks");
+        t.Start();
+        foreach (var (name, value) in marks)
+        {
+            var m = Marks.All.FirstOrDefault(x => x.Name == name)
+                    ?? throw new InvalidOperationException($"{name} is not one of Gordium's marks");
+            var p = doc.ProjectInformation.get_Parameter(m.Guid)
+                    ?? throw new InvalidOperationException($"{name} isn't on Project Information");
+            // by the mark's own kind: a value of another kind, or a Set Revit refuses, and nothing is checked
+            var (yesNo, words) = ProjectFacts.RequestValue(m, value);
+            ProjectFacts.Write(m, value?.ToJsonString() ?? "null", () => yesNo is { } i ? p.Set(i) : p.Set(words!));
+        }
+        t.Commit();
+    }
+
+    /// <summary>The pane's own check of a project opened by file (<see cref="RunRequest"/>'s <c>"pane"</c>).</summary>
+    private static void PaneRequest(UIApplication ui, string path, JsonNode request)
+    {
+        var log = new Dictionary<string, object?> { ["file"] = path, ["pane"] = true };
+        try
+        {
+            var doc = ui.OpenAndActivateDocument(path).Document;
+            // GOD-6 PR 3's live proof that a read again after a change is the full read: edits made as an architect
+            // would make them (each its own transaction, so Revit reports what it changed), then no check; and a check
+            // made with the project's last read let go (a full read, to compare with)
+            if (request["edits"] is JsonArray edits)
+            {
+                log["edits"] = Edit(doc, edits);
+                Trial.Log("check_project_edits", log);
+                return;
+            }
+            if (request["forget"]?.GetValue<bool>() == true)
+                ReadCache.Forget(doc);
+            if (request["marks"] is JsonObject marks)
+                SetRequestMarks(doc, ui.Application, marks);
+            if (CheckRun.Start(ui, doc, anyway: request["anyway"]?.GetValue<bool>() == true) is { } refused)
+            {
+                log["error"] = refused;
+                Trial.Log("check_project", log);
+            }
+        }
+        catch (Exception e)
+        {
+            log["error"] = $"{e.GetType().Name}: {e.Message}";
+            log["where"] = e.StackTrace?.Split('\n').Take(8).Select(l => l.Trim()).ToList();
+            Trial.Log("check_project", log);
+        }
+    }
+
+    /// <summary>The trial's edits (<see cref="PaneRequest"/>'s <c>"edits"</c>), each in its own transaction:
+    /// <c>{"move": uid, "by": [dx, dy, dz]}</c> (feet), <c>{"delete": uid}</c>, <c>{"set": uid, "parameter": built-in
+    /// name, "text": words}</c>. What each did, or why it couldn't.</summary>
+    private static List<string> Edit(Document doc, JsonArray edits)
+    {
+        var said = new List<string>();
+        foreach (var edit in edits.OfType<JsonObject>())
+        {
+            var uid = (edit["move"] ?? edit["delete"] ?? edit["set"])?.GetValue<string>() ?? "";
+            if (doc.GetElement(uid) is not { } e)
+            {
+                said.Add($"{uid}: not in the model");
+                continue;
+            }
+            var label = $"{uid} ({e.Category?.Name} {e.Name})";
+            using var t = new Transaction(doc, "Gordium trial: an edit");
+            t.Start();
+            if (edit["move"] is not null && edit["by"] is JsonArray by)
+                ElementTransformUtils.MoveElement(doc, e.Id, new XYZ(by[0]!.GetValue<double>(), by[1]!.GetValue<double>(), by[2]!.GetValue<double>()));
+            else if (edit["delete"] is not null)
+                doc.Delete(e.Id);
+            else if (edit["set"] is not null && Enum.TryParse<BuiltInParameter>(edit["parameter"]?.GetValue<string>(), out var bip)
+                     && e.get_Parameter(bip) is { IsReadOnly: false } p)
+                p.Set(edit["text"]?.GetValue<string>() ?? "");
+            else
+            {
+                t.RollBack();
+                said.Add($"{uid}: not an edit the trial makes");
+                continue;
+            }
+            said.Add($"{label}: {t.Commit()}");
+        }
+        return said;
     }
 }

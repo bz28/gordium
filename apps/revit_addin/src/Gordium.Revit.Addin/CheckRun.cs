@@ -13,9 +13,11 @@ namespace Gordium.Revit.Addin;
 /// <list type="number">
 /// <item><see cref="Start"/> (Revit's thread, a command or a panel action): refused while a check runs; else the
 /// worker's start begun on a pool thread, the panel brought up saying "Reading the model..." with Cancel, and the read
-/// queued for after the panel has drawn that line (the read blocks Revit's thread, so nothing is drawn during it).</item>
-/// <item>The read (<see cref="CheckProjectCommand.ReadAndSend"/>, Revit's thread through the panel's ExternalEvent):
-/// Revit waits, as Revit's API requires.</item>
+/// queued for after the panel has drawn that line.</item>
+/// <item>The read (<see cref="CheckProjectCommand.ReadAndSend"/>, then <see cref="CheckRead"/>): Revit's API is called
+/// only on Revit's thread, so the model is copied there, in short slices through the panel's ExternalEvent with
+/// Revit's own work (a redraw, a click on Cancel) between them, and the request is made from the copy on a pool
+/// thread: Revit stays free, and an edit during the read starts it again.</item>
 /// <item><see cref="Send"/>: the request sent and waited for on a pool thread; the panel says "Checking..." and Revit
 /// is free. Cancel cancels the wait's token: the worker is stopped (WorkerClient stops it on a cancel) and the next
 /// check starts a new one.</item>
@@ -191,7 +193,7 @@ internal sealed class CheckRun
 
     /// <summary>Revit refused the ExternalEvent for <paramref name="what"/>: the error state (never a check left
     /// waiting with nothing to end it), unless it was cancelled meanwhile.</summary>
-    private void Refused(string what) => ResultsPane.Ui(() =>
+    internal void Refused(string what) => ResultsPane.Ui(() =>
     {
         Log["error"] = $"Revit refused {what}";
         if (!Flow.Fail(Ticket))
@@ -212,6 +214,7 @@ internal sealed class CheckRun
         var stage = Flow.Stage;
         if (Flow.Cancel() is not { } had)
             return;
+        CheckRead.StopRunning();                               // the read being copied let go at once (GOD-6)
         if (_last is { } check)
             check.Log["cancelled"] = $"{stage} at {DateTime.Now:O}";
         ResultsPane.Cancelled(had, why);

@@ -1,0 +1,1481 @@
+which_code:
+  code: null
+  why: the building's use isn't stated
+summary:
+  state: review
+  text: 'Zoning: 19 need review · 1 not checked in this release · 3 use details to answer · Egress: 870 to review · 10 parts
+    not read yet · 109 sections not checked yet'
+egress_rows:
+  general.bc_1003_2_ceiling_height:
+    needs_review: 1
+  general.bc_1003_2_ceiling_height_corridors:
+    needs_review: 1
+  general.bc_1006_2_1_1_three_or_more_exits:
+    needs_review: 1
+  general.bc_1006_2_1_two_exits:
+    needs_review: 1
+  general.bc_1006_2_2_6_r3_r4_nfpa_13d:
+    needs_review: 2
+  general.bc_1006_3_3_story_exits:
+    needs_review: 2
+  general.bc_1007_1_1_remoteness:
+    needs_review: 2
+  general.bc_1007_1_1_space_remoteness:
+    needs_review: 1
+  general.bc_1007_1_2_space_three_or_more:
+    needs_review: 1
+  general.bc_1010_1_1_door_height:
+    needs_review: 9
+  general.bc_1010_1_1_door_width:
+    needs_review: 9
+  general.bc_1010_1_2_1_direction_of_swing:
+    needs_review: 9
+  general.bc_1010_1_2_door_types:
+    needs_review: 9
+  general.bc_1010_1_3_2_sliding_door_latch:
+    needs_review: 9
+  general.bc_1010_2_8_panic_hardware:
+    needs_review: 9
+  general.bc_1011_11_stair_handrails:
+    needs_review: 1
+  general.bc_1011_1_stairways_general:
+    needs_review: 1
+  general.bc_1011_2_stair_width:
+    needs_review: 1
+  general.bc_1011_3_stair_headroom:
+    needs_review: 1
+  general.bc_1011_5_2_riser_height:
+    needs_review: 1
+  general.bc_1011_5_2_tread_depth:
+    needs_review: 1
+  general.bc_1011_5_4_riser_uniformity:
+    needs_review: 1
+  general.bc_1011_5_4_tread_uniformity:
+    needs_review: 1
+  general.bc_1011_6_stair_landings:
+    needs_review: 1
+  general.bc_1015_3_guard_height:
+    needs_review: 1
+  general.bc_1015_4_guard_openings:
+    needs_review: 1
+  general.bc_1015_4_guard_stair_triangle:
+    needs_review: 1
+  general.bc_1015_8_window_openings:
+    needs_review: 33
+  general.bc_1016_2_intervening_spaces:
+    needs_review: 1
+  general.bc_1016_2_intervening_spaces_other_groups:
+    needs_review: 1
+  general.bc_1017_2_travel_distance:
+    needs_review: 2
+  general.bc_1020_2_fire_partitions:
+    needs_review: 1
+  general.bc_1020_3_corridor_capacity:
+    needs_review: 1
+  general.bc_1020_5_dead_end:
+    needs_review: 1
+  general.bc_1020_5_dead_end_other_groups:
+    needs_review: 1
+  general.bc_1020_7_continuity:
+    needs_review: 1
+  general.bc_1023_2_exit_enclosure_walls_rating:
+    needs_review: 1
+  general.bc_1031_2_escape_opening_where_required:
+    needs_review: 1
+  general.bc_1031_3_1_escape_opening_min_area:
+    needs_review: 1
+  general.bc_1031_3_2_escape_opening_min_height:
+    needs_review: 1
+  general.bc_1031_3_2_escape_opening_min_width:
+    needs_review: 1
+  general.bc_1031_3_3_escape_opening_max_sill_height:
+    needs_review: 1
+  general.bc_1031_4_escape_door_swinging_or_sliding:
+    needs_review: 1
+  general.bc_1031_5_1_area_well_allows_full_opening:
+    needs_review: 1
+  general.bc_1031_5_1_area_well_min_projection:
+    needs_review: 1
+  general.bc_1031_5_1_area_well_min_width:
+    needs_review: 1
+  general.bc_1031_5_2_1_area_well_ladder:
+    needs_review: 1
+  general.bc_1031_5_2_2_area_well_steps:
+    needs_review: 1
+  general.bc_1031_5_2_area_well_ladder_over_44:
+    needs_review: 1
+  general.bc_1031_5_area_well_required:
+    needs_review: 1
+  general.bc_407_4_2_sleeping_room_travel:
+    needs_review: 2
+  general.bc_508_2_3_accessory_area:
+    needs_review: 2
+  general.bc_903_2_1_1_group_a1_sprinklers:
+    needs_review: 1
+  general.bc_903_2_1_2_group_a2_sprinklers:
+    needs_review: 1
+  general.bc_903_2_1_3_group_a3_sprinklers:
+    needs_review: 1
+  general.bc_903_2_1_4_group_a4_sprinklers:
+    needs_review: 1
+  general.bc_903_2_3_group_e_sprinklers:
+    needs_review: 1
+  general.bc_903_2_4_group_f1_sprinklers:
+    needs_review: 1
+  general.bc_903_2_5_1_group_h_sprinklers:
+    needs_review: 2
+  general.bc_903_2_6_group_i_sprinklers:
+    needs_review: 2
+  general.bc_903_2_7_group_m_sprinklers:
+    needs_review: 1
+  general.bc_903_2_8_group_r_sprinklers:
+    needs_review: 2
+  general.bc_903_2_9_group_s1_sprinklers:
+    needs_review: 1
+  general.bc_905_3_1_class_iii_by_height:
+    needs_review: 2
+  general.bc_907_2_1_1_group_a_voice_alarm:
+    needs_review: 1
+  general.bc_907_2_3_group_e_voice_alarm:
+    needs_review: 2
+  general.bc_table_1006_2_1_a_e_m:
+    needs_review: 1
+  general.bc_table_1006_2_1_b:
+    needs_review: 1
+  general.bc_table_1006_2_1_f:
+    needs_review: 1
+  general.bc_table_1006_2_1_h1_h2_h3:
+    needs_review: 1
+  general.bc_table_1006_2_1_h4_h5:
+    needs_review: 1
+  general.bc_table_1006_2_1_i1_i2:
+    needs_review: 1
+  general.bc_table_1006_2_1_i3:
+    needs_review: 1
+  general.bc_table_1006_2_1_r1:
+    needs_review: 1
+  general.bc_table_1006_2_1_r2:
+    needs_review: 1
+  general.bc_table_1006_2_1_r3_r4:
+    needs_review: 1
+  general.bc_table_1006_2_1_s:
+    needs_review: 1
+  general.bc_table_1006_2_1_u:
+    needs_review: 1
+  general.bc_table_1006_3_4_1__r2_dwelling_units:
+    needs_review: 2
+  general.bc_table_1006_3_4_2__a_b_e_f_m_u:
+    needs_review: 2
+  general.bc_table_1006_3_4_2__h_i_r:
+    needs_review: 2
+  general.bc_table_1006_3_4_2__s:
+    needs_review: 2
+  general.bc_table_1017_2_a_e_f1_m_r_s1:
+    needs_review: 2
+  general.bc_table_1017_2_b:
+    needs_review: 2
+  general.bc_table_1017_2_f2_s2_u:
+    needs_review: 2
+  general.bc_table_1017_2_h1:
+    needs_review: 2
+  general.bc_table_1017_2_h2:
+    needs_review: 2
+  general.bc_table_1017_2_h3:
+    needs_review: 2
+  general.bc_table_1017_2_h4:
+    needs_review: 2
+  general.bc_table_1017_2_h5:
+    needs_review: 2
+  general.bc_table_1017_2_i1:
+    needs_review: 2
+  general.bc_table_1017_2_i2_i3:
+    needs_review: 2
+  general.bc_table_1020_2_a_b_e_f_m_s_u:
+    needs_review: 1
+  general.bc_table_1020_2_h1_h2_h3:
+    needs_review: 1
+  general.bc_table_1020_2_h4_h5:
+    needs_review: 1
+  general.bc_table_1020_2_i1_i3:
+    needs_review: 1
+  general.bc_table_1020_2_i2:
+    needs_review: 1
+  general.bc_table_1020_2_i4:
+    needs_review: 1
+  general.bc_table_1020_2_r:
+    needs_review: 1
+  general.bc_table_1020_3_corridor_width:
+    needs_review: 1
+  general.bc_table_716_1_2__corridor_doors_rating:
+    needs_review: 9
+  general.bc_table_716_1_2__corridors:
+    needs_review: 1
+  general.bc_table_716_1_2__exit_enclosure_doors_rating:
+    needs_review: 9
+  general.bf103_2_escape_opening_into_patio_cover_unenclosed:
+    needs_review: 1
+  general.bf103_2_exit_into_patio_cover_r318_exits:
+    needs_review: 1
+  general.bo106_1_addition_room_ceiling_height:
+    needs_review: 1
+  general.bo107_2_3_occupancy_room_ceiling_height:
+    not_applicable: 1
+  general.r313_1_2_work_area_room_ceiling_height:
+    needs_review: 1
+  general.r315_2_sleeping_loft_ceiling_height_limit:
+    needs_review: 1
+  general.r315_2_sleeping_loft_floor_area_limit:
+    needs_review: 1
+  general.r315_3_sleeping_loft_ceiling_height:
+    needs_review: 1
+  general.r315_3_sleeping_loft_clear_height_below:
+    needs_review: 1
+  general.r315_5_2_1_sleeping_loft_stair_clear_width_at_or_above_handrail:
+    needs_review: 1
+  general.r315_5_2_1_sleeping_loft_stair_clear_width_below_handrail:
+    needs_review: 1
+  general.r315_5_2_2_sleeping_loft_stair_riser_height:
+    needs_review: 1
+  general.r315_5_2_2_sleeping_loft_stair_tread_riser_formula:
+    needs_review: 1
+  general.r318_2_egress_door_clear_height:
+    needs_review: 1
+  general.r318_2_egress_door_clear_width:
+    needs_review: 1
+  general.r318_2_egress_door_per_dwelling_unit:
+    needs_review: 1
+  general.r318_2_egress_door_readily_openable:
+    needs_review: 1
+  general.r318_2_egress_door_side_hinged:
+    needs_review: 1
+  general.r318_3_1_egress_door_exterior_landing_access_to_grade:
+    needs_review: 1
+  general.r318_3_1_egress_door_given_as_exterior_door:
+    needs_review: 1
+  general.r318_3_1_egress_door_inside_floor_drop:
+    needs_review: 1
+  general.r318_3_1_egress_door_outside_floor_drop:
+    needs_review: 1
+  general.r318_3_2_other_exterior_door_floor_elevation:
+    needs_review: 1
+  general.r318_3_exterior_door_landing_depth:
+    needs_review: 1
+  general.r318_3_exterior_door_landing_each_side:
+    needs_review: 1
+  general.r318_3_exterior_door_landing_slope:
+    needs_review: 1
+  general.r318_3_exterior_door_landing_width:
+    needs_review: 1
+  general.r318_7_11_1_spiral_stair_clear_width:
+    needs_review: 1
+  general.r318_7_11_1_spiral_stair_headroom:
+    needs_review: 1
+  general.r318_7_11_1_spiral_stair_identical_treads:
+    needs_review: 1
+  general.r318_7_11_1_spiral_stair_rise:
+    needs_review: 1
+  general.r318_7_11_1_spiral_stair_tread_depth:
+    needs_review: 1
+  general.r318_7_11_1_spiral_stair_walkline_radius:
+    needs_review: 1
+  general.r318_7_12_1_atd_angle:
+    needs_review: 1
+  general.r318_7_12_1_atd_first_tread_at_floor:
+    needs_review: 1
+  general.r318_7_12_1_atd_projected_tread_depth:
+    needs_review: 1
+  general.r318_7_12_1_atd_riser_height:
+    needs_review: 1
+  general.r318_7_12_1_atd_tread_depth:
+    needs_review: 1
+  general.r318_7_12_1_atd_tread_width:
+    needs_review: 1
+  general.r318_7_12_2_atd_handrails_both_sides:
+    needs_review: 1
+  general.r318_7_12_2_atd_handrails_comply_r320:
+    needs_review: 1
+  general.r318_7_12_atd_clear_width:
+    needs_review: 1
+  general.r318_7_12_atd_not_in_means_of_egress:
+    needs_review: 1
+  general.r318_7_13_1_ships_ladder_riser_height:
+    needs_review: 1
+  general.r318_7_13_1_ships_ladder_tread_depth:
+    needs_review: 1
+  general.r318_7_13_1_ships_ladder_tread_plus_nosing:
+    needs_review: 1
+  general.r318_7_13_2_ships_ladder_handrails_both_sides:
+    needs_review: 1
+  general.r318_7_13_ship_ladder_clear_width:
+    needs_review: 1
+  general.r318_7_13_ship_ladder_egress_use:
+    needs_review: 1
+  general.r318_7_1_stair_clear_width_above_handrail:
+    needs_review: 1
+  general.r318_7_1_stair_clear_width_at_handrail:
+    needs_review: 1
+  general.r318_7_2_stair_floor_opening_headroom:
+    needs_review: 1
+  general.r318_7_2_stair_headroom:
+    needs_review: 1
+  general.r318_7_3_stair_vertical_rise_max:
+    needs_review: 1
+  general.r318_7_5_1_stair_open_riser_sphere:
+    needs_review: 1
+  general.r318_7_5_1_stair_riser_height_max:
+    needs_review: 1
+  general.r318_7_5_1_stair_riser_slope:
+    needs_review: 1
+  general.r318_7_5_1_stair_riser_variation_max:
+    needs_review: 1
+  general.r318_7_5_2_stair_tread_depth_min:
+    needs_review: 1
+  general.r318_7_5_2_stair_tread_variation_max:
+    needs_review: 1
+  general.r318_7_6_bottom_landing_width:
+    needs_review: 1
+  general.r318_7_6_deck_stair_bottom_landing_width:
+    needs_review: 1
+  general.r318_7_6_garage_top_landing_drop:
+    needs_review: 1
+  general.r318_7_6_nonrectangular_landing:
+    needs_review: 1
+  general.r318_7_6_stair_bottom_landing:
+    needs_review: 1
+  general.r318_7_6_stair_top_landing:
+    needs_review: 1
+  general.r318_7_6_straight_run_landing_depth:
+    needs_review: 1
+  general.r318_7_6_top_landing_width:
+    needs_review: 1
+  general.r318_7_8_stair_handrail_one_side:
+    needs_review: 1
+  general.r318_8_1_ramp_max_slope_egress_door:
+    needs_review: 1
+  general.r318_8_1_ramp_max_slope_infeasible:
+    needs_review: 1
+  general.r318_8_1_ramp_max_slope_other:
+    needs_review: 1
+  general.r318_8_2_ramp_landing_depth:
+    needs_review: 1
+  general.r318_8_2_ramp_landing_width:
+    needs_review: 1
+  general.r318_8_2_ramp_landings_present:
+    needs_review: 1
+  general.r318_8_3_ramp_handrail_one_side:
+    needs_review: 1
+  general.r319_1_basement_escape_opening_operable:
+    needs_review: 1
+  general.r319_1_escape_opening_opens_to_public_way_or_yard:
+    needs_review: 1
+  general.r319_1_habitable_attic_escape_opening_operable:
+    needs_review: 1
+  general.r319_1_loft_room_escape_opening_operable:
+    needs_review: 1
+  general.r319_1_room_a_sleeping_loft_is_open_to:
+    needs_review: 1
+  general.r319_1_sleeping_room_escape_opening_operable:
+    needs_review: 1
+  general.r319_2_1_escape_opening_min_net_clear_area:
+    needs_review: 1
+  general.r319_2_2_escape_opening_min_net_clear_height:
+    needs_review: 1
+  general.r319_2_2_escape_opening_min_net_clear_width:
+    needs_review: 1
+  general.r319_2_3_escape_opening_max_sill_height:
+    needs_review: 1
+  general.r319_2_4_under_projection_openable_path:
+    needs_review: 1
+  general.r319_3_escape_door_side_hinged_or_sliding:
+    needs_review: 1
+  general.r319_4_1_area_well_allows_full_opening:
+    needs_review: 1
+  general.r319_4_1_area_well_min_area:
+    needs_review: 1
+  general.r319_4_1_area_well_min_projection:
+    needs_review: 1
+  general.r319_4_1_area_well_min_width:
+    needs_review: 1
+  general.r319_4_2_1_area_well_ladder_full_height:
+    needs_review: 1
+  general.r319_4_2_1_area_well_ladder_projection:
+    needs_review: 1
+  general.r319_4_2_1_area_well_ladder_rung_spacing:
+    needs_review: 1
+  general.r319_4_2_1_area_well_ladder_width:
+    needs_review: 1
+  general.r319_4_2_2_area_well_steps_requirements:
+    needs_review: 1
+  general.r319_4_2_area_well_ladder_over_44:
+    needs_review: 1
+  general.r319_4_area_well_required:
+    needs_review: 1
+  general.r319_6_addition_basement_escape_opening:
+    needs_review: 1
+  general.r319_6_addition_sleeping_room_escape_opening:
+    needs_review: 1
+  general.r320_2_handrail_height_34_38:
+    needs_review: 1
+  general.r320_3_handrail_projection:
+    needs_review: 1
+  general.r320_4_handrail_wall_clearance:
+    needs_review: 1
+  general.r320_5_handrail_continuity:
+    needs_review: 1
+  general.r320_5_handrail_end_returned:
+    needs_review: 1
+  general.r320_5_handrail_return_gap:
+    needs_review: 1
+  general.r320_6_handrail_circular_diameter:
+    needs_review: 1
+  general.r320_6_handrail_edge_radius:
+    needs_review: 1
+  general.r320_6_handrail_type_i_noncircular:
+    needs_review: 1
+  general.r320_6_handrail_type_ii_recess:
+    needs_review: 1
+  general.r321_1_1_guard_required_open_side:
+    needs_review: 1
+  general.r321_1_2_guard_height_open_side_not_stair:
+    needs_review: 1
+  general.r321_1_2_guard_height_stair_guard_as_handrail:
+    needs_review: 1
+  general.r321_1_2_guard_height_stair_open_side:
+    needs_review: 1
+  general.r321_1_3_guard_opening_4_inch_sphere:
+    needs_review: 1
+  general.r321_1_3_guard_stair_opening_4_3_8_sphere:
+    needs_review: 1
+  general.r321_1_3_guard_stair_triangle_6_inch_sphere:
+    needs_review: 1
+  general.r321_2_1_window_fall_protection:
+    needs_review: 33
+egress_results:
+  general.bc_1003_2_ceiling_height: needs_review
+  general.bc_1003_2_ceiling_height_corridors: needs_review
+  general.bc_1003_2_ceiling_height_exterior: needs_review
+  general.bc_1003_3_1_headroom: needs_review
+  general.bc_1003_3_2_post_mounted_objects: needs_review
+  general.bc_1003_3_3_horizontal_projections: needs_review
+  general.bc_1003_3_4_clear_width: needs_review
+  general.bc_1003_4_slip_resistant_surface: needs_review
+  general.bc_1003_5_elevation_change: needs_review
+  general.bc_1003_6_means_of_egress_continuity: needs_review
+  general.bc_1003_7_elevators_escalators_moving_walks: needs_review
+  general.bc_1004_7_outdoor_areas: needs_review
+  general.bc_1004_9_posting: needs_review
+  general.bc_1005_3_1_stairway_capacity: needs_review
+  general.bc_1005_3_2_other_components: needs_review
+  general.bc_1005_4_continuity: needs_review
+  general.bc_1005_5_distribution: needs_review
+  general.bc_1005_6_convergence: needs_review
+  general.bc_1005_7_1_door_encroachment: needs_review
+  general.bc_1005_7_2_projections: needs_review
+  general.bc_1005_7_3_protruding_objects: needs_review
+  general.bc_1006_2_1_1_three_or_more_exits: needs_review
+  general.bc_1006_2_1_two_exits: needs_review
+  general.bc_1006_2_2_1_boiler_rooms: needs_review
+  general.bc_1006_2_2_2_refrigeration_machinery_rooms: needs_review
+  general.bc_1006_2_2_3_refrigerated_rooms: needs_review
+  general.bc_1006_2_2_4_electrical_rooms: needs_review
+  general.bc_1006_2_2_5_vehicular_ramps: needs_review
+  general.bc_1006_2_2_6_r3_r4_nfpa_13d: needs_review
+  general.bc_1006_3_3_story_exits: needs_review
+  general.bc_1006_3_4_1_mixed_occupancies: needs_review
+  general.bc_1007_1_1_remoteness: needs_review
+  general.bc_1007_1_1_space_remoteness: needs_review
+  general.bc_1007_1_2_space_three_or_more: needs_review
+  general.bc_1007_1_2_three_or_more_exits: needs_review
+  general.bc_1007_1_3_1_three_or_more_stairways: needs_review
+  general.bc_1007_1_3_exit_access_stairways: needs_review
+  general.bc_1008_2_1_illumination_level: needs_review
+  general.bc_1008_2_2_group_i2_exterior_landings: needs_review
+  general.bc_1008_2_3_exit_discharge_illumination: needs_review
+  general.bc_1008_2_4_power_for_illumination: needs_review
+  general.bc_1008_2_illumination_required: needs_review
+  general.bc_1008_3_1_emergency_power_duration: needs_review
+  general.bc_1008_3_2_emergency_illumination_level: needs_review
+  general.bc_1008_3_emergency_illumination: needs_review
+  general.bc_1009_10_directional_signage: needs_review
+  general.bc_1009_11_instructions: needs_review
+  general.bc_1009_1_accessible_means_of_egress_required: needs_review
+  general.bc_1009_2_1_elevators_required: needs_review
+  general.bc_1009_2_2_doors: needs_review
+  general.bc_1009_2_continuity_and_components: needs_review
+  general.bc_1009_3_1_exit_access_stairways: needs_review
+  general.bc_1009_3_2_stairway_width: needs_review
+  general.bc_1009_3_3_area_of_refuge_at_stairways: needs_review
+  general.bc_1009_4_1_elevator_standby_power: needs_review
+  general.bc_1009_4_2_elevator_area_of_refuge: needs_review
+  general.bc_1009_5_platform_lifts: needs_review
+  general.bc_1009_6_1_area_of_refuge_travel_distance: needs_review
+  general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access: needs_review
+  general.bc_1009_6_3_area_of_refuge_size: needs_review
+  general.bc_1009_6_4_area_of_refuge_separation: needs_review
+  general.bc_1009_6_5_area_of_refuge_two_way_communication: needs_review
+  general.bc_1009_6_areas_of_refuge: needs_review
+  general.bc_1009_7_1_assisted_rescue_size: needs_review
+  general.bc_1009_7_2_assisted_rescue_separation: needs_review
+  general.bc_1009_7_3_assisted_rescue_openness: needs_review
+  general.bc_1009_7_4_assisted_rescue_stairways: needs_review
+  general.bc_1009_7_exterior_areas_for_assisted_rescue: needs_review
+  general.bc_1009_8_1_two_way_communication_system: needs_review
+  general.bc_1009_8_2_two_way_communication_directions: needs_review
+  general.bc_1009_8_two_way_communication: needs_review
+  general.bc_1009_9_accessibility_signage: needs_review
+  general.bc_1010_1_1_1_projections: needs_review
+  general.bc_1010_1_1_door_capacity: needs_review
+  general.bc_1010_1_1_door_height: needs_review
+  general.bc_1010_1_1_door_width: needs_review
+  general.bc_1010_1_2_1_direction_of_swing: needs_review
+  general.bc_1010_1_2_door_types: needs_review
+  general.bc_1010_1_3_2_sliding_door_latch: needs_review
+  general.bc_1010_1_3_door_forces: needs_review
+  general.bc_1010_1_4_floor_elevation: needs_review
+  general.bc_1010_1_5_landings: needs_review
+  general.bc_1010_1_6_thresholds: needs_review
+  general.bc_1010_1_7_door_arrangement: needs_review
+  general.bc_1010_1_doors_general: needs_review
+  general.bc_1010_2_10_door_hardware_release: needs_review
+  general.bc_1010_2_11_sensor_release: needs_review
+  general.bc_1010_2_12_1_delayed_egress_locking_system: needs_review
+  general.bc_1010_2_12_delayed_egress: needs_review
+  general.bc_1010_2_13_controlled_egress: needs_review
+  general.bc_1010_2_14_elevator_lobby_doors: needs_review
+  general.bc_1010_2_15_correctional_facilities: needs_review
+  general.bc_1010_2_1_unlatching: needs_review
+  general.bc_1010_2_2_hardware: needs_review
+  general.bc_1010_2_3_hardware_height: needs_review
+  general.bc_1010_2_4_locks_and_latches: needs_review
+  general.bc_1010_2_5_closet_doors: needs_review
+  general.bc_1010_2_6_stairway_doors: needs_review
+  general.bc_1010_2_7_educational_locking: needs_review
+  general.bc_1010_2_8_1_refrigeration_machinery_rooms: needs_review
+  general.bc_1010_2_8_2_electrical_rooms: needs_review
+  general.bc_1010_2_8_3_panic_hardware_installation: needs_review
+  general.bc_1010_2_8_4_balanced_doors: needs_review
+  general.bc_1010_2_8_panic_hardware: needs_review
+  general.bc_1010_2_9_access_control: needs_review
+  general.bc_1010_2_door_operations: needs_review
+  general.bc_1011_11_stair_handrails: needs_review
+  general.bc_1011_1_stairways_general: needs_review
+  general.bc_1011_2_stair_width: needs_review
+  general.bc_1011_3_stair_headroom: needs_review
+  general.bc_1011_5_2_riser_height: needs_review
+  general.bc_1011_5_2_tread_depth: needs_review
+  general.bc_1011_5_4_riser_uniformity: needs_review
+  general.bc_1011_5_4_tread_uniformity: needs_review
+  general.bc_1011_6_stair_landings: needs_review
+  general.bc_1012_10_edge_protection: needs_review
+  general.bc_1012_2_slope: needs_review
+  general.bc_1012_3_cross_slope: needs_review
+  general.bc_1012_4_vertical_rise: needs_review
+  general.bc_1012_5_1_width_and_capacity: needs_review
+  general.bc_1012_5_2_headroom: needs_review
+  general.bc_1012_5_3_restrictions: needs_review
+  general.bc_1012_6_1_landing_slope: needs_review
+  general.bc_1012_6_2_landing_width: needs_review
+  general.bc_1012_6_3_landing_length: needs_review
+  general.bc_1012_6_4_change_in_direction: needs_review
+  general.bc_1012_6_landings: needs_review
+  general.bc_1012_7_1_ramp_surface: needs_review
+  general.bc_1012_7_2_outdoor_conditions: needs_review
+  general.bc_1012_7_ramp_construction: needs_review
+  general.bc_1012_8_handrails: needs_review
+  general.bc_1012_9_guards: needs_review
+  general.bc_1013_1_exit_signs_where_required: needs_review
+  general.bc_1013_2_low_level_exit_signs_group_r1: needs_review
+  general.bc_1013_3_exit_sign_illumination: needs_review
+  general.bc_1013_4_raised_character_braille_exit_signs: needs_review
+  general.bc_1013_5_1_photoluminescent_exit_signs: needs_review
+  general.bc_1013_5_internally_illuminated_exit_signs: needs_review
+  general.bc_1013_6_1_exit_sign_graphics: needs_review
+  general.bc_1013_6_2_exit_sign_illumination_intensity: needs_review
+  general.bc_1013_6_3_exit_sign_power_source: needs_review
+  general.bc_1014_10_intermediate_handrails: needs_review
+  general.bc_1014_1_handrails_strength: needs_review
+  general.bc_1014_2_handrail_height: needs_review
+  general.bc_1014_3_handrail_lateral_location: needs_review
+  general.bc_1014_4_1_type_i_handrails: needs_review
+  general.bc_1014_4_2_type_ii_handrails: needs_review
+  general.bc_1014_4_handrail_graspability: needs_review
+  general.bc_1014_5_handrail_continuity: needs_review
+  general.bc_1014_6_handrail_fittings: needs_review
+  general.bc_1014_7_handrail_extensions: needs_review
+  general.bc_1014_8_handrail_clearance: needs_review
+  general.bc_1014_9_handrail_projections: needs_review
+  general.bc_1015_2_1_glazed_guards: needs_review
+  general.bc_1015_2_guards_where_required: needs_review
+  general.bc_1015_3_guard_height: needs_review
+  general.bc_1015_4_guard_openings: needs_review
+  general.bc_1015_4_guard_stair_triangle: needs_review
+  general.bc_1015_5_screen_porches: needs_review
+  general.bc_1015_6_equipment_guards: needs_review
+  general.bc_1015_7_roof_hatch_guards: needs_review
+  general.bc_1015_8_window_openings: needs_review
+  general.bc_1016_2_1_multiple_tenants: needs_review
+  general.bc_1016_2_intervening_spaces: needs_review
+  general.bc_1016_2_intervening_spaces_other_groups: needs_review
+  general.bc_1016_2_other_occupancies: needs_review
+  general.bc_1017_2_1_balcony_increase: needs_review
+  general.bc_1017_2_2_f1_s1_increase: needs_review
+  general.bc_1017_2_3_h5_increase: needs_review
+  general.bc_1017_2_travel_distance: needs_review
+  general.bc_1017_3_2_3_atrium: needs_review
+  general.bc_1018_1_aisles_general: needs_review
+  general.bc_1018_3_aisles_groups_b_m: needs_review
+  general.bc_1018_4_merchandise_pads: needs_review
+  general.bc_1018_5_aisles_other_occupancies: needs_review
+  general.bc_1019_3_exit_access_stairway_enclosure: needs_review
+  general.bc_1019_4_exit_access_stairways_groups_i2_i3: needs_review
+  general.bc_1020_2_1_hoistway_protection: needs_review
+  general.bc_1020_2_fire_partitions: needs_review
+  general.bc_1020_3_corridor_capacity: needs_review
+  general.bc_1020_4_obstruction: needs_review
+  general.bc_1020_5_dead_end: needs_review
+  general.bc_1020_5_dead_end_other_groups: needs_review
+  general.bc_1020_5_other_occupancies: needs_review
+  general.bc_1020_6_air_movement: needs_review
+  general.bc_1020_7_continuity: needs_review
+  general.bc_1021_1_egress_balconies_as_corridors: needs_review
+  general.bc_1021_2_egress_balcony_separation: needs_review
+  general.bc_1021_3_egress_balcony_openness: needs_review
+  general.bc_1021_4_egress_balcony_location: needs_review
+  general.bc_1022_1_exits_general: needs_review
+  general.bc_1022_2_2_exterior_exit_door_arrangement: needs_review
+  general.bc_1022_2_exterior_exit_door: needs_review
+  general.bc_1023_10_elevator_lobby_signs: needs_review
+  general.bc_1023_11_tactile_floor_level_signs: needs_review
+  general.bc_1023_12_1_smokeproof_termination: needs_review
+  general.bc_1023_12_2_smokeproof_access: needs_review
+  general.bc_1023_12_smokeproof_enclosures: needs_review
+  general.bc_1023_13_standpipes: needs_review
+  general.bc_1023_1_interior_exit_stairways_general: needs_review
+  general.bc_1023_2_enclosure_construction: needs_review
+  general.bc_1023_2_exit_enclosure_walls_rating: needs_review
+  general.bc_1023_3_1_extension: needs_review
+  general.bc_1023_3_termination: needs_review
+  general.bc_1023_4_openings: needs_review
+  general.bc_1023_5_penetrations: needs_review
+  general.bc_1023_6_ventilation: needs_review
+  general.bc_1023_7_1_building_exterior_walls: needs_review
+  general.bc_1023_7_2_roof_assemblies: needs_review
+  general.bc_1023_7_exterior_walls: needs_review
+  general.bc_1023_8_barrier_at_exit_discharge: needs_review
+  general.bc_1023_9_1_stairway_sign_requirements: needs_review
+  general.bc_1023_9_stairway_identification_signs: needs_review
+  general.bc_1024_1_exit_passageways_general: needs_review
+  general.bc_1024_2_exit_passageway_width: needs_review
+  general.bc_1024_3_exit_passageway_construction: needs_review
+  general.bc_1024_4_exit_passageway_termination: needs_review
+  general.bc_1024_5_exit_passageway_openings: needs_review
+  general.bc_1024_6_exit_passageway_penetrations: needs_review
+  general.bc_1024_7_exit_passageway_ventilation: needs_review
+  general.bc_1024_8_exit_passageway_exterior_walls: needs_review
+  general.bc_1024_9_exit_passageway_standpipes: needs_review
+  general.bc_1025_1_luminous_markings_where_required: needs_review
+  general.bc_1025_2_1_steps: needs_review
+  general.bc_1025_2_2_landings: needs_review
+  general.bc_1025_2_3_handrails: needs_review
+  general.bc_1025_2_4_1_floor_mounted_lines: needs_review
+  general.bc_1025_2_4_2_wall_mounted_lines: needs_review
+  general.bc_1025_2_4_3_transition: needs_review
+  general.bc_1025_2_4_perimeter_demarcation_lines: needs_review
+  general.bc_1025_2_5_obstacles: needs_review
+  general.bc_1025_2_6_1_emergency_exit_symbol: needs_review
+  general.bc_1025_2_6_2_door_hardware_markings: needs_review
+  general.bc_1025_2_6_3_door_frame_markings: needs_review
+  general.bc_1025_3_uniformity: needs_review
+  general.bc_1025_4_self_luminous_photoluminescent: needs_review
+  general.bc_1025_5_illumination: needs_review
+  general.bc_1026_1_horizontal_exits_general: needs_review
+  general.bc_1026_2_horizontal_exit_separation: needs_review
+  general.bc_1026_3_horizontal_exit_opening_protectives: needs_review
+  general.bc_1026_4_1_refuge_area_capacity: needs_review
+  general.bc_1026_4_2_refuge_area_exits: needs_review
+  general.bc_1026_4_refuge_area: needs_review
+  general.bc_1026_5_horizontal_exit_standpipes: needs_review
+  general.bc_1027_2_exterior_exit_stairways_use: needs_review
+  general.bc_1027_3_open_side: needs_review
+  general.bc_1027_4_side_yards: needs_review
+  general.bc_1027_5_location: needs_review
+  general.bc_1027_6_protection: needs_review
+  general.bc_1028_2_exit_discharge: needs_review
+  general.bc_1028_3_exit_discharge_width: needs_review
+  general.bc_1028_4_exit_discharge_components: needs_review
+  general.bc_1028_5_access_to_public_way: needs_review
+  general.bc_1029_2_egress_court_width: needs_review
+  general.bc_1029_3_egress_court_construction: needs_review
+  general.bc_1030_10_1_transitions_keeping_stepped_aisle_dimensions: needs_review
+  general.bc_1030_10_2_1_straight_run_transitions: needs_review
+  general.bc_1030_10_2_2_transitions_changing_direction: needs_review
+  general.bc_1030_10_3_transition_marking: needs_review
+  general.bc_1030_11_1_stepped_aisles_changing_direction_at_vomitories: needs_review
+  general.bc_1030_11_2_transitions_at_top_of_vomitories: needs_review
+  general.bc_1030_12_1_walking_surface: needs_review
+  general.bc_1030_12_2_outdoor_conditions: needs_review
+  general.bc_1030_12_construction: needs_review
+  general.bc_1030_13_1_1_table_aisle_accessway_width: needs_review
+  general.bc_1030_13_1_2_table_aisle_accessway_length: needs_review
+  general.bc_1030_13_1_seating_at_tables: needs_review
+  general.bc_1030_13_2_1_dual_access: needs_review
+  general.bc_1030_13_2_2_single_access: needs_review
+  general.bc_1030_13_2_rows_of_seats: needs_review
+  general.bc_1030_14_1_1_cross_slope: needs_review
+  general.bc_1030_14_1_2_ramped_aisle_landings: needs_review
+  general.bc_1030_14_1_3_ramped_aisle_edge_protection: needs_review
+  general.bc_1030_14_1_ramped_aisles: needs_review
+  general.bc_1030_14_2_1_stepped_aisle_treads: needs_review
+  general.bc_1030_14_2_2_1_construction_tolerances: needs_review
+  general.bc_1030_14_2_2_stepped_aisle_risers: needs_review
+  general.bc_1030_14_2_3_tread_contrasting_marking_stripe: needs_review
+  general.bc_1030_14_2_4_nosing_and_profile: needs_review
+  general.bc_1030_14_2_stepped_aisles: needs_review
+  general.bc_1030_15_seat_stability: needs_review
+  general.bc_1030_16_1_discontinuous_mid_aisle_handrails: needs_review
+  general.bc_1030_16_2_handrail_termination: needs_review
+  general.bc_1030_16_3_mid_aisle_termination: needs_review
+  general.bc_1030_16_4_rails: needs_review
+  general.bc_1030_16_handrails: needs_review
+  general.bc_1030_17_1_perimeter_guards: needs_review
+  general.bc_1030_17_2_cross_aisle_guards: needs_review
+  general.bc_1030_17_3_sightline_constrained_guard_heights: needs_review
+  general.bc_1030_17_4_guards_at_end_of_aisles: needs_review
+  general.bc_1030_17_assembly_guards: needs_review
+  general.bc_1030_1_1_1_spaces_under_grandstands: needs_review
+  general.bc_1030_1_1_bleachers: needs_review
+  general.bc_1030_2_assembly_main_exit: needs_review
+  general.bc_1030_3_assembly_other_exits: needs_review
+  general.bc_1030_4_foyers_and_lobbies: needs_review
+  general.bc_1030_5_balcony_and_gallery_egress: needs_review
+  general.bc_1030_6_1_aisle_capacity_without_smoke_protection: needs_review
+  general.bc_1030_6_2_1_smoke_control: needs_review
+  general.bc_1030_6_2_2_roof_height: needs_review
+  general.bc_1030_6_2_3_smoke_protected_sprinklers: needs_review
+  general.bc_1030_6_2_smoke_protected_aisle_capacity: needs_review
+  general.bc_1030_6_3_1_open_air_sprinklers: needs_review
+  general.bc_1030_6_3_open_air_aisle_capacity: needs_review
+  general.bc_1030_8_1_path_through_adjacent_row: needs_review
+  general.bc_1030_8_fixed_seating_common_path: needs_review
+  general.bc_1030_9_1_minimum_aisle_width: needs_review
+  general.bc_1030_9_2_aisle_catchment_area: needs_review
+  general.bc_1030_9_3_converging_aisles: needs_review
+  general.bc_1030_9_4_uniform_width_and_capacity: needs_review
+  general.bc_1030_9_5_dead_end_aisles: needs_review
+  general.bc_1030_9_6_1_assembly_aisle_obstructions: needs_review
+  general.bc_1030_9_6_aisle_measurement: needs_review
+  general.bc_1030_9_7_stairways_connecting_to_stepped_aisles: needs_review
+  general.bc_1030_9_8_stairways_connecting_to_vomitories: needs_review
+  general.bc_1030_9_assembly_aisles_required: needs_review
+  general.bc_1031_2_1_operational_constraints: needs_review
+  general.bc_1031_2_basements: needs_review
+  general.bc_1031_2_escape_opening_where_required: needs_review
+  general.bc_1031_2_openings_to_public_way: needs_review
+  general.bc_1031_3_1_escape_opening_min_area: needs_review
+  general.bc_1031_3_2_escape_opening_min_height: needs_review
+  general.bc_1031_3_2_escape_opening_min_width: needs_review
+  general.bc_1031_3_3_escape_opening_max_sill_height: needs_review
+  general.bc_1031_4_escape_door_swinging_or_sliding: needs_review
+  general.bc_1031_5_1_area_well_allows_full_opening: needs_review
+  general.bc_1031_5_1_area_well_min_projection: needs_review
+  general.bc_1031_5_1_area_well_min_width: needs_review
+  general.bc_1031_5_2_1_area_well_ladder: needs_review
+  general.bc_1031_5_2_2_area_well_steps: needs_review
+  general.bc_1031_5_2_area_well_ladder_over_44: needs_review
+  general.bc_1031_5_3_area_well_drainage: needs_review
+  general.bc_1031_5_area_well_required: needs_review
+  general.bc_1031_6_bars_grilles_covers_screens: needs_review
+  general.bc_308_5_1_group_e: needs_review
+  general.bc_308_5_2_religious_worship: needs_review
+  general.bc_308_5_3_five_or_fewer: needs_review
+  general.bc_308_5_4_dwelling_unit: needs_review
+  general.bc_308_5_classification: needs_review
+  general.bc_402_1_mall_buildings: needs_review
+  general.bc_402_8_1_1_mall_minimum_width: needs_review
+  general.bc_402_8_1_mall_width: needs_review
+  general.bc_402_8_2_1_mall_occupant_formula: needs_review
+  general.bc_402_8_2_2_olf_range: needs_review
+  general.bc_402_8_2_3_anchor_buildings: needs_review
+  general.bc_402_8_2_4_food_courts: needs_review
+  general.bc_402_8_2_tenant_occupant_load: needs_review
+  general.bc_402_8_3_tenant_two_means_of_egress: needs_review
+  general.bc_402_8_4_1_anchor_building_egress: needs_review
+  general.bc_402_8_4_assembly_in_a_mall: needs_review
+  general.bc_402_8_5_distance_to_exits: needs_review
+  general.bc_402_8_6_1_exit_passageways: needs_review
+  general.bc_402_8_6_access_to_exits: needs_review
+  general.bc_402_8_7_service_areas_on_exit_passageways: needs_review
+  general.bc_402_8_8_security_grilles_and_doors: needs_review
+  general.bc_402_8_means_of_egress: needs_review
+  general.bc_403_1_high_rise_buildings: needs_review
+  general.bc_403_2_2_1_enclosure_wall_panels: needs_review
+  general.bc_403_2_2_2_concrete_and_masonry_walls: needs_review
+  general.bc_403_2_2_3_other_wall_assemblies: needs_review
+  general.bc_403_2_2_4_glass_walls: needs_review
+  general.bc_403_2_2_exit_stairway_enclosure_strength: needs_review
+  general.bc_403_5_1_remoteness_of_exit_stairways: needs_review
+  general.bc_403_5_2_additional_exit_stairway: needs_review
+  general.bc_403_5_3_1_stairway_communication_system: needs_review
+  general.bc_403_5_3_stairway_door_operation: needs_review
+  general.bc_403_5_4_smokeproof_enclosures: needs_review
+  general.bc_403_5_5_luminous_egress_path_markings: needs_review
+  general.bc_403_5_means_of_egress_and_evacuation: needs_review
+  general.bc_403_6_1_fire_service_access_elevators: needs_review
+  general.bc_403_6_2_occupant_evacuation_elevators: needs_review
+  general.bc_403_6_elevators: needs_review
+  general.bc_404_10_exit_stairways_in_an_atrium: needs_review
+  general.bc_404_11_stairway_discharge_through_an_atrium: needs_review
+  general.bc_404_1_atriums: needs_review
+  general.bc_404_9_atrium_travel_distance: needs_review
+  general.bc_405_1_underground_buildings: needs_review
+  general.bc_405_4_1_number_of_compartments: needs_review
+  general.bc_405_4_2_smoke_barrier_between_compartments: needs_review
+  general.bc_405_4_3_compartment_elevators: needs_review
+  general.bc_405_4_compartmentation: needs_review
+  general.bc_405_7_1_two_exits_on_each_floor_level: needs_review
+  general.bc_405_7_2_smokeproof_enclosures: needs_review
+  general.bc_405_7_means_of_egress: needs_review
+  general.bc_406_4_3_vehicle_ramps: needs_review
+  general.bc_406_5_7_open_parking_garage_egress: needs_review
+  general.bc_407_10_secured_yards: needs_review
+  general.bc_407_1_group_i2: needs_review
+  general.bc_407_2_1_waiting_areas_open_to_a_corridor: needs_review
+  general.bc_407_2_2_care_providers_stations: needs_review
+  general.bc_407_2_3_psychiatric_treatment_areas: needs_review
+  general.bc_407_2_4_gift_shops: needs_review
+  general.bc_407_2_5_nursing_home_housing_units: needs_review
+  general.bc_407_2_6_nursing_home_cooking_facilities: needs_review
+  general.bc_407_2_7_domestic_cooking_appliances: needs_review
+  general.bc_407_2_corridor_continuity_and_separation: needs_review
+  general.bc_407_3_1_1_corridor_door_construction: needs_review
+  general.bc_407_3_1_corridor_doors: needs_review
+  general.bc_407_3_corridor_wall_construction: needs_review
+  general.bc_407_4_1_1_locking_devices: needs_review
+  general.bc_407_4_1_direct_access_to_a_corridor: needs_review
+  general.bc_407_4_2_sleeping_room_travel: needs_review
+  general.bc_407_4_3_projections_in_nursing_home_corridors: needs_review
+  general.bc_407_4_4_1_exit_access_through_care_suites: needs_review
+  general.bc_407_4_4_2_care_suite_separation: needs_review
+  general.bc_407_4_4_3_care_suite_access_to_corridor: needs_review
+  general.bc_407_4_4_4_care_suite_circulation_paths: needs_review
+  general.bc_407_4_4_5_doors_within_care_suites: needs_review
+  general.bc_407_4_4_6_1_sleeping_care_suite_area: needs_review
+  general.bc_407_4_4_6_2_sleeping_care_suite_exit_access: needs_review
+  general.bc_407_4_4_6_care_suites_with_sleeping_rooms: needs_review
+  general.bc_407_4_4_7_1_treatment_care_suite_area: needs_review
+  general.bc_407_4_4_7_2_treatment_care_suite_exit_access: needs_review
+  general.bc_407_4_4_7_care_suites_without_sleeping_rooms: needs_review
+  general.bc_407_4_4_care_suites: needs_review
+  general.bc_407_4_means_of_egress: needs_review
+  general.bc_407_5_1_smoke_compartment_size: needs_review
+  general.bc_407_5_2_travel_to_a_smoke_barrier_door: needs_review
+  general.bc_407_5_3_refuge_area: needs_review
+  general.bc_407_5_4_independent_egress: needs_review
+  general.bc_407_5_5_horizontal_assemblies: needs_review
+  general.bc_407_5_smoke_barriers: needs_review
+  general.bc_407_6_1_activation_of_automatic_closing_doors: needs_review
+  general.bc_407_6_automatic_closing_doors: needs_review
+  general.bc_408_1_group_i3: needs_review
+  general.bc_408_2_other_occupancies: needs_review
+  general.bc_408_3_1_door_width: needs_review
+  general.bc_408_3_2_sliding_doors: needs_review
+  general.bc_408_3_3_guard_tower_doors: needs_review
+  general.bc_408_3_4_spiral_stairways: needs_review
+  general.bc_408_3_5_ships_ladders: needs_review
+  general.bc_408_3_6_exit_discharge_to_a_courtyard: needs_review
+  general.bc_408_3_7_sallyports: needs_review
+  general.bc_408_3_8_glazed_exit_stairway: needs_review
+  general.bc_408_3_means_of_egress: needs_review
+  general.bc_408_4_1_remote_release: needs_review
+  general.bc_408_4_2_power_operated_doors_and_locks: needs_review
+  general.bc_408_4_3_redundant_operation: needs_review
+  general.bc_408_4_4_relock_capability: needs_review
+  general.bc_408_4_locks: needs_review
+  general.bc_408_6_1_smoke_compartments: needs_review
+  general.bc_408_6_2_refuge_area: needs_review
+  general.bc_408_6_3_independent_egress: needs_review
+  general.bc_408_6_smoke_barrier: needs_review
+  general.bc_408_8_1_occupancy_conditions_3_and_4: needs_review
+  general.bc_408_8_2_occupancy_condition_5: needs_review
+  general.bc_408_8_3_openings_in_room_face: needs_review
+  general.bc_408_8_4_smoke_tight_doors: needs_review
+  general.bc_408_8_subdivision_of_resident_housing_areas: needs_review
+  general.bc_410_5_1_arrangement: needs_review
+  general.bc_410_5_2_stairway_and_ramp_enclosure: needs_review
+  general.bc_410_5_3_1_number_of_means_of_egress: needs_review
+  general.bc_410_5_3_2_exit_access_travel_distance: needs_review
+  general.bc_410_5_3_3_two_means_of_egress: needs_review
+  general.bc_410_5_3_4_path_of_egress_travel: needs_review
+  general.bc_410_5_3_5_width: needs_review
+  general.bc_410_5_3_technical_production_areas: needs_review
+  general.bc_410_5_means_of_egress: needs_review
+  general.bc_411_4_1_photoluminescent_exit_signs: needs_review
+  general.bc_411_4_exit_marking: needs_review
+  general.bc_412_2_2_1_stairways: needs_review
+  general.bc_412_2_2_2_exit_access: needs_review
+  general.bc_412_2_2_3_1_interior_finish: needs_review
+  general.bc_412_2_2_3_2_exit_separation: needs_review
+  general.bc_412_2_2_3_number_of_exits: needs_review
+  general.bc_412_2_2_airport_traffic_control_towers: needs_review
+  general.bc_412_4_2_residential_aircraft_hangar_egress: needs_review
+  general.bc_412_6_1_ancillary_areas: needs_review
+  general.bc_412_6_aircraft_manufacturing_facilities: needs_review
+  general.bc_412_7_3_heliports_and_helistops: needs_review
+  general.bc_415_11_3_3_service_corridor_egress: needs_review
+  general.bc_415_11_3_4_service_corridor_width: needs_review
+  general.bc_415_11_6_6_hpm_room_exits: needs_review
+  general.bc_415_11_6_7_hpm_room_doors: needs_review
+  general.bc_420_1_groups_i1_and_r: needs_review
+  general.bc_420_2_separation_walls: needs_review
+  general.bc_420_3_horizontal_separation: needs_review
+  general.bc_420_6_1_refuge_area: needs_review
+  general.bc_420_6_smoke_barriers_in_group_i1_condition_2: needs_review
+  general.bc_420_7_assisted_living_housing_units: needs_review
+  general.bc_420_8_group_i1_cooking_facilities: needs_review
+  general.bc_420_9_domestic_cooking_appliances: needs_review
+  general.bc_422_1_ambulatory_care_facilities: needs_review
+  general.bc_422_2_separation: needs_review
+  general.bc_422_3_1_means_of_egress: needs_review
+  general.bc_422_3_2_refuge_area: needs_review
+  general.bc_422_3_3_independent_egress: needs_review
+  general.bc_422_3_smoke_compartments: needs_review
+  general.bc_508_2_1_classification: needs_review
+  general.bc_508_2_2_height: needs_review
+  general.bc_508_2_3_accessory_area: needs_review
+  general.bc_508_2_3_tabular_values: needs_review
+  general.bc_508_2_4_separation: needs_review
+  general.bc_703_2_1_1_nonsymmetrical_walls: needs_review
+  general.bc_703_5_marking: needs_review
+  general.bc_705_10_1_voids: needs_review
+  general.bc_705_10_joints: needs_review
+  general.bc_705_11_ducts: needs_review
+  general.bc_705_12_1_parapet_construction: needs_review
+  general.bc_705_12_parapets: needs_review
+  general.bc_705_2_1_type_i_ii_projections: needs_review
+  general.bc_705_2_2_type_iii_iv_v_projections: needs_review
+  general.bc_705_2_3_1_balconies: needs_review
+  general.bc_705_2_3_projection_protection: needs_review
+  general.bc_705_2_projections: needs_review
+  general.bc_705_3_buildings_on_the_same_lot: needs_review
+  general.bc_705_4_exterior_wall_materials: needs_review
+  general.bc_705_5_exterior_wall_ratings: needs_review
+  general.bc_705_6_exterior_wall_continuity: needs_review
+  general.bc_705_7_1_type_iii_floor_assemblies: needs_review
+  general.bc_705_7_structural_stability: needs_review
+  general.bc_705_8_unexposed_surface_temperature: needs_review
+  general.bc_705_9_1_allowable_opening_area: needs_review
+  general.bc_705_9_2_protected_openings: needs_review
+  general.bc_705_9_3_unprotected_openings: needs_review
+  general.bc_705_9_4_mixed_openings: needs_review
+  general.bc_705_9_5_vertical_separation: needs_review
+  general.bc_705_9_6_vertical_exposure: needs_review
+  general.bc_707_10_ducts: needs_review
+  general.bc_707_3_2_exit_stairway_fire_barriers: needs_review
+  general.bc_707_3_4_exit_passageway_fire_barriers: needs_review
+  general.bc_707_3_5_horizontal_exit_separation: needs_review
+  general.bc_707_4_exterior_walls: needs_review
+  general.bc_707_5_1_supporting_construction: needs_review
+  general.bc_707_5_continuity: needs_review
+  general.bc_707_6_openings: needs_review
+  general.bc_707_7_1_prohibited_penetrations: needs_review
+  general.bc_707_7_penetrations: needs_review
+  general.bc_707_8_joints: needs_review
+  general.bc_707_9_voids: needs_review
+  general.bc_708_1_which_walls_are_fire_partitions: needs_review
+  general.bc_708_3_fire_partition_rating: needs_review
+  general.bc_708_4_1_elevator_lobby_fire_partitions: needs_review
+  general.bc_708_4_2_fire_partition_support: needs_review
+  general.bc_708_4_3_fireblocks_draftstops: needs_review
+  general.bc_708_4_fire_partition_continuity: needs_review
+  general.bc_708_5_fire_partition_exterior_walls: needs_review
+  general.bc_708_6_fire_partition_openings: needs_review
+  general.bc_708_7_fire_partition_penetrations: needs_review
+  general.bc_708_8_fire_partition_joints: needs_review
+  general.bc_708_9_fire_partition_ducts: needs_review
+  general.bc_709_3_smoke_barrier_rating: needs_review
+  general.bc_709_4_1_smoke_compartment_barriers: needs_review
+  general.bc_709_4_2_refuge_lobby_smoke_barriers: needs_review
+  general.bc_709_4_smoke_barrier_continuity: needs_review
+  general.bc_709_5_1_i2_smoke_barrier_doors: needs_review
+  general.bc_709_5_smoke_barrier_openings: needs_review
+  general.bc_709_6_smoke_barrier_penetrations: needs_review
+  general.bc_709_7_smoke_barrier_joints: needs_review
+  general.bc_709_8_smoke_barrier_ducts: needs_review
+  general.bc_710_3_smoke_partition_rating: needs_review
+  general.bc_710_4_1_elevator_lobby_smoke_partitions: needs_review
+  general.bc_710_4_smoke_partition_continuity: needs_review
+  general.bc_710_5_1_smoke_partition_windows: needs_review
+  general.bc_710_5_2_1_smoke_partition_door_louvers: needs_review
+  general.bc_710_5_2_2_smoke_partition_draft_control_doors: needs_review
+  general.bc_710_5_2_3_smoke_partition_self_closing_doors: needs_review
+  general.bc_710_5_3_i2_pass_through_openings: needs_review
+  general.bc_710_6_smoke_partition_penetrations: needs_review
+  general.bc_710_7_smoke_partition_joints: needs_review
+  general.bc_710_8_smoke_partition_ducts: needs_review
+  general.bc_711_2_2_horizontal_assembly_continuity: needs_review
+  general.bc_711_2_3_horizontal_assembly_support: needs_review
+  general.bc_711_2_4_4_smoke_compartment_floors: needs_review
+  general.bc_711_2_4_6_other_horizontal_separations: needs_review
+  general.bc_711_2_4_horizontal_assembly_rating: needs_review
+  general.bc_711_3_2_unrated_floor_continuity: needs_review
+  general.bc_712_1_9_two_story_openings: needs_review
+  general.bc_712_1_vertical_openings: needs_review
+  general.bc_713_10_shaft_ducts: needs_review
+  general.bc_713_11_shaft_bottom: needs_review
+  general.bc_713_12_shaft_top: needs_review
+  general.bc_713_14_hoistways: needs_review
+  general.bc_713_1_shafts_and_exit_stairways: needs_review
+  general.bc_713_2_shaft_construction: needs_review
+  general.bc_713_4_shaft_rating: needs_review
+  general.bc_713_5_shaft_continuity: needs_review
+  general.bc_713_6_shaft_exterior_walls: needs_review
+  general.bc_713_7_1_shaft_prohibited_openings: needs_review
+  general.bc_713_7_shaft_openings: needs_review
+  general.bc_713_8_1_shaft_prohibited_penetrations: needs_review
+  general.bc_713_8_shaft_penetrations: needs_review
+  general.bc_713_9_shaft_joints: needs_review
+  general.bc_714_2_penetration_firestop_installation: needs_review
+  general.bc_714_3_sleeves: needs_review
+  general.bc_714_4_1_1_tested_assembly_penetrations: needs_review
+  general.bc_714_4_1_2_through_penetration_firestop: needs_review
+  general.bc_714_4_1_through_penetrations: needs_review
+  general.bc_714_4_2_membrane_penetrations: needs_review
+  general.bc_714_4_3_dissimilar_materials: needs_review
+  general.bc_714_4_rated_wall_penetrations: needs_review
+  general.bc_714_5_1_1_floor_tested_assembly_penetrations: needs_review
+  general.bc_714_5_1_2_floor_firestop_systems: needs_review
+  general.bc_714_5_1_floor_through_penetrations: needs_review
+  general.bc_714_5_2_floor_membrane_penetrations: needs_review
+  general.bc_714_5_3_floor_dissimilar_materials: needs_review
+  general.bc_714_5_4_smoke_barrier_penetrations: needs_review
+  general.bc_714_5_horizontal_assembly_penetrations: needs_review
+  general.bc_716_1_2_1_safety_glazing: needs_review
+  general.bc_716_1_2_2_1_glazing_identification: needs_review
+  general.bc_716_1_2_2_2_fire_protection_glazing_identification: needs_review
+  general.bc_716_1_2_2_3_fire_resistance_glazing_identification: needs_review
+  general.bc_716_1_2_2_marking_glazing: needs_review
+  general.bc_716_1_opening_protectives_general: needs_review
+  general.bc_716_2_10_smoke_door_installation: needs_review
+  general.bc_716_2_1_1_swinging_door_tests: needs_review
+  general.bc_716_2_1_2_other_door_tests: needs_review
+  general.bc_716_2_1_3_transom_sidelight_glazing: needs_review
+  general.bc_716_2_1_4_smoke_draft_control_test: needs_review
+  general.bc_716_2_1_fire_door_testing: needs_review
+  general.bc_716_2_2_1_1_smoke_draft_control: needs_review
+  general.bc_716_2_2_1_corridor_smoke_barrier_doors: needs_review
+  general.bc_716_2_2_2_other_fire_partition_doors: needs_review
+  general.bc_716_2_2_3_1_glazing_in_exit_enclosure_doors: needs_review
+  general.bc_716_2_2_3_exit_enclosure_door_temperature_rise: needs_review
+  general.bc_716_2_2_fire_door_performance: needs_review
+  general.bc_716_2_3_fire_doors: needs_review
+  general.bc_716_2_4_fire_door_frames: needs_review
+  general.bc_716_2_5_1_1_fire_resistance_rated_door_glazing: needs_review
+  general.bc_716_2_5_1_2_1_horizontal_exit_vision_panels: needs_review
+  general.bc_716_2_5_1_2_2_fire_barrier_door_glazing: needs_review
+  general.bc_716_2_5_1_2_fire_protection_rated_door_glazing: needs_review
+  general.bc_716_2_5_1_glazing_size_limitations: needs_review
+  general.bc_716_2_5_2_stairway_door_vision: needs_review
+  general.bc_716_2_5_3_corridor_door_glazing: needs_review
+  general.bc_716_2_5_4_transoms_and_sidelights: needs_review
+  general.bc_716_2_6_1_door_closing: needs_review
+  general.bc_716_2_6_2_latch_required: needs_review
+  general.bc_716_2_6_4_automatic_closing_assemblies: needs_review
+  general.bc_716_2_6_6_smoke_activated_doors: needs_review
+  general.bc_716_2_6_7_pedestrian_way_doors: needs_review
+  general.bc_716_2_7_swinging_fire_shutters: needs_review
+  general.bc_716_2_8_rolling_fire_shutters: needs_review
+  general.bc_716_2_9_1_fire_door_labels: needs_review
+  general.bc_716_2_9_2_oversized_doors: needs_review
+  general.bc_716_2_9_3_smoke_door_labels: needs_review
+  general.bc_716_2_9_4_frame_labels: needs_review
+  general.bc_716_2_9_5_glazing_labels: needs_review
+  general.bc_716_2_9_6_operator_labels: needs_review
+  general.bc_716_2_9_labeled_assemblies: needs_review
+  general.bc_716_3_1_1_positive_pressure_test: needs_review
+  general.bc_716_3_1_2_nonsymmetrical_glazing: needs_review
+  general.bc_716_3_1_fire_window_testing: needs_review
+  general.bc_716_3_2_1_1_three_quarter_hour_windows: needs_review
+  general.bc_716_3_2_1_2_fire_window_area: needs_review
+  general.bc_716_3_2_1_interior_fire_windows: needs_review
+  general.bc_716_3_2_fire_window_performance: needs_review
+  general.bc_716_3_3_1_window_mullions: needs_review
+  general.bc_716_3_3_fire_window_frames: needs_review
+  general.bc_716_3_4_1_glass_and_glazing: needs_review
+  general.bc_716_3_4_fire_window_glazing: needs_review
+  general.bc_716_3_5_1_fire_window_frames_approved: needs_review
+  general.bc_716_3_5_2_fire_window_labels: needs_review
+  general.bc_716_3_5_labeled_window_assemblies: needs_review
+  general.bc_716_3_6_1_fire_window_closure: needs_review
+  general.bc_716_4_1_curtain_labels: needs_review
+  general.bc_716_4_2_curtain_smoke_control: needs_review
+  general.bc_716_4_3_curtain_installation: needs_review
+  general.bc_716_4_fire_protective_curtains: needs_review
+  general.bc_802_7_foam_plastics: needs_review
+  general.bc_803_10_site_fabricated_stretch_systems: needs_review
+  general.bc_803_11_laminated_products: needs_review
+  general.bc_803_12_site_applied_facings_and_veneers: needs_review
+  general.bc_803_13_finish_by_occupancy: needs_review
+  general.bc_803_14_stability: needs_review
+  general.bc_803_15_1_1_furred_construction: needs_review
+  general.bc_803_15_1_direct_attachment: needs_review
+  general.bc_803_15_2_1_hangers_and_assembly_members: needs_review
+  general.bc_803_15_2_set_out_construction: needs_review
+  general.bc_803_15_3_heavy_timber_fireblocking: needs_review
+  general.bc_803_15_4_thin_finish_materials: needs_review
+  general.bc_803_1_1_1_nfpa_286_criteria: needs_review
+  general.bc_803_1_1_nfpa_286: needs_review
+  general.bc_803_1_2_astm_e84_classes: needs_review
+  general.bc_803_1_finish_classification: needs_review
+  general.bc_803_3_heavy_timber_in_exits: needs_review
+  general.bc_803_4_foam_plastic_finish: needs_review
+  general.bc_803_5_1_1_nfpa_265_criteria: needs_review
+  general.bc_803_5_1_room_corner_test: needs_review
+  general.bc_803_5_2_textile_class_a_sprinklered: needs_review
+  general.bc_803_5_textile_wall_coverings: needs_review
+  general.bc_803_6_textile_ceiling_coverings: needs_review
+  general.bc_803_7_expanded_vinyl_wall_coverings: needs_review
+  general.bc_803_8_expanded_vinyl_ceiling_coverings: needs_review
+  general.bc_803_9_hdpe_and_polypropylene: needs_review
+  general.bc_804_2_floor_classification: needs_review
+  general.bc_804_3_floor_testing_and_identification: needs_review
+  general.bc_804_4_1_pill_test: needs_review
+  general.bc_804_4_2_class_i_floors: needs_review
+  general.bc_804_4_2_class_ii_floors: needs_review
+  general.bc_806_1_furnishings_and_decorations: needs_review
+  general.bc_806_2_combustible_decorative_materials: needs_review
+  general.bc_806_3_occupancy_based_decorative_limits: needs_review
+  general.bc_806_4_decorative_material_tests: needs_review
+  general.bc_806_5_pyroxylin_plastic: needs_review
+  general.bc_806_6_1_foam_plastic_trim: needs_review
+  general.bc_806_6_interior_trim: needs_review
+  general.bc_806_7_floor_wall_base: needs_review
+  general.bc_806_8_combustible_lockers: needs_review
+  general.bc_903_1_1_alternative_protection: needs_review
+  general.bc_903_2_10_1_commercial_parking: needs_review
+  general.bc_903_2_10_2_mechanical_access_garages: needs_review
+  general.bc_903_2_10_parking_garages: needs_review
+  general.bc_903_2_11_1_1_opening_dimensions: needs_review
+  general.bc_903_2_11_1_2_openings_on_one_side: needs_review
+  general.bc_903_2_11_1_3_basements: needs_review
+  general.bc_903_2_11_1_stories_without_openings: needs_review
+  general.bc_903_2_11_2_chutes: needs_review
+  general.bc_903_2_11_3_buildings_55_feet: needs_review
+  general.bc_903_2_11_4_hazardous_exhaust_ducts: needs_review
+  general.bc_903_2_11_5_commercial_cooking: needs_review
+  general.bc_903_2_11_6_other_required_systems: needs_review
+  general.bc_903_2_12_during_construction: needs_review
+  general.bc_903_2_1_1_group_a1_sprinklers: needs_review
+  general.bc_903_2_1_2_group_a2_sprinklers: needs_review
+  general.bc_903_2_1_3_group_a3_sprinklers: needs_review
+  general.bc_903_2_1_4_group_a4_sprinklers: needs_review
+  general.bc_903_2_1_5_1_under_grandstands: needs_review
+  general.bc_903_2_1_5_a5_accessory_areas: needs_review
+  general.bc_903_2_1_6_assembly_on_roofs: needs_review
+  general.bc_903_2_1_7_multiple_a_fire_areas: needs_review
+  general.bc_903_2_2_1_ambulatory_care: needs_review
+  general.bc_903_2_2_2_battery_laboratories: needs_review
+  general.bc_903_2_3_group_e_sprinklers: needs_review
+  general.bc_903_2_4_1_woodworking: needs_review
+  general.bc_903_2_4_2_distilled_spirits: needs_review
+  general.bc_903_2_4_3_upholstered_furniture: needs_review
+  general.bc_903_2_4_group_f1_sprinklers: needs_review
+  general.bc_903_2_5_1_group_h_sprinklers: needs_review
+  general.bc_903_2_5_2_h5_sprinkler_design: needs_review
+  general.bc_903_2_5_3_pyroxylin_plastics: needs_review
+  general.bc_903_2_6_group_i_sprinklers: needs_review
+  general.bc_903_2_7_1_high_piled_storage: needs_review
+  general.bc_903_2_7_2_upholstered_furniture: needs_review
+  general.bc_903_2_7_3_battery_storage: needs_review
+  general.bc_903_2_7_group_m_sprinklers: needs_review
+  general.bc_903_2_8_group_r_sprinklers: needs_review
+  general.bc_903_2_9_1_repair_garages: needs_review
+  general.bc_903_2_9_2_bulk_tires: needs_review
+  general.bc_903_2_9_3_distilled_spirits_wine: needs_review
+  general.bc_903_2_9_4_upholstered_furniture: needs_review
+  general.bc_903_2_9_group_s1_sprinklers: needs_review
+  general.bc_903_2_mixed_occupancies: needs_review
+  general.bc_903_3_1_2_2_corridors_balconies_13r: needs_review
+  general.bc_903_3_1_2_nfpa_13r_limits: needs_review
+  general.bc_903_3_1_3_nfpa_13d_scope: needs_review
+  general.bc_905_3_1_class_iii_by_height: needs_review
+  general.bc_905_3_2_group_a_standpipes: needs_review
+  general.bc_905_3_3_mall_standpipes: needs_review
+  general.bc_905_3_4_underground_standpipes: needs_review
+  general.bc_905_3_5_helistop_standpipes: needs_review
+  general.bc_905_3_6_marina_standpipes: needs_review
+  general.bc_905_3_7_roof_garden_standpipes: needs_review
+  general.bc_905_3_standpipes_required: needs_review
+  general.bc_905_4_1_standpipe_protection: needs_review
+  general.bc_905_4_2_standpipe_interconnection: needs_review
+  general.bc_905_4_class_i_hose_connections: needs_review
+  general.bc_907_1_3_listed_equipment: needs_review
+  general.bc_907_2_10_1_storage_fire_alarm: needs_review
+  general.bc_907_2_10_2_battery_storage_detection: needs_review
+  general.bc_907_2_11_1_group_r1_smoke_alarm_locations: needs_review
+  general.bc_907_2_11_2_group_r_smoke_alarm_locations: needs_review
+  general.bc_907_2_11_3_smoke_alarms_near_cooking: needs_review
+  general.bc_907_2_11_4_smoke_alarms_near_bathrooms: needs_review
+  general.bc_907_2_11_5_smoke_alarm_interconnection: needs_review
+  general.bc_907_2_11_6_smoke_alarm_power: needs_review
+  general.bc_907_2_11_7_smoke_detection_instead: needs_review
+  general.bc_907_2_11_8_portable_smoke_alarms: needs_review
+  general.bc_907_2_11_smoke_alarms: needs_review
+  general.bc_907_2_1_1_group_a_voice_alarm: needs_review
+  general.bc_907_2_1_1_mixed_voice_alarm: needs_review
+  general.bc_907_2_1_2_captions: needs_review
+  general.bc_907_2_1_3_group_a_smoke_detection: needs_review
+  general.bc_907_2_1_group_a_fire_alarm: needs_review
+  general.bc_907_2_2_1_ambulatory_care_detection: needs_review
+  general.bc_907_2_2_2_battery_laboratory_detection: needs_review
+  general.bc_907_2_2_group_b_fire_alarm: needs_review
+  general.bc_907_2_3_group_e_manual_fire_alarm: needs_review
+  general.bc_907_2_3_group_e_voice_alarm: needs_review
+  general.bc_907_2_4_1_battery_manufacturing: needs_review
+  general.bc_907_2_4_group_f_fire_alarm: needs_review
+  general.bc_907_2_5_group_h_fire_alarm: needs_review
+  general.bc_907_2_6_1_1_group_i1_smoke_alarms: needs_review
+  general.bc_907_2_6_1_group_i1_smoke_detection: needs_review
+  general.bc_907_2_6_2_group_i2_smoke_detection: needs_review
+  general.bc_907_2_6_3_1_group_i3_initiation: needs_review
+  general.bc_907_2_6_3_2_1_group_i3_locked_boxes: needs_review
+  general.bc_907_2_6_3_2_group_i3_alarm_boxes: needs_review
+  general.bc_907_2_6_3_3_group_i3_smoke_detection: needs_review
+  general.bc_907_2_6_3_group_i3_fire_alarm: needs_review
+  general.bc_907_2_6_group_i_fire_alarm: needs_review
+  general.bc_907_2_7_1_1_group_m_notification: needs_review
+  general.bc_907_2_7_1_group_m_fire_alarm: needs_review
+  general.bc_907_2_7_2_group_m_battery_storage: needs_review
+  general.bc_907_2_8_1_group_r1_fire_alarm: needs_review
+  general.bc_907_2_8_2_group_r1_corridor_detection: needs_review
+  general.bc_907_2_8_3_group_r1_smoke_alarms: needs_review
+  general.bc_907_2_9_1_group_r2_fire_alarm: needs_review
+  general.bc_907_2_9_2_group_r2_smoke_alarms: needs_review
+  general.bc_907_2_9_3_group_r2_college_detection: needs_review
+  general.bc_907_2_where_required: needs_review
+  general.bc_907_5_2_2_1_voice_alarm_override: needs_review
+  general.bc_907_5_2_2_2_voice_alarm_live_messages: needs_review
+  general.bc_907_5_2_2_3_voice_alarm_other_uses: needs_review
+  general.bc_907_5_2_2_4_voice_alarm_captions: needs_review
+  general.bc_907_5_2_2_5_voice_alarm_standby_power: needs_review
+  general.bc_907_5_2_2_voice_alarm_design: needs_review
+  general.bc_909_1_smoke_control_scope: needs_review
+  general.bc_909_20_1_smokeproof_access: needs_review
+  general.bc_909_20_2_1_smokeproof_door_closers: needs_review
+  general.bc_909_20_2_smokeproof_construction: needs_review
+  general.bc_909_20_3_1_smokeproof_balcony_doors: needs_review
+  general.bc_909_20_3_2_smokeproof_vestibule_doors: needs_review
+  general.bc_909_20_3_3_smokeproof_vestibule_ventilation: needs_review
+  general.bc_909_20_4_stair_pressurization: needs_review
+  general.bc_909_20_5_1_pressurized_vestibule_doors: needs_review
+  general.bc_909_20_5_2_pressure_difference: needs_review
+  general.bc_909_20_5_3_relief_opening: needs_review
+  general.bc_909_20_5_4_fan_smoke_detection: needs_review
+  general.bc_909_20_6_1_ventilation_systems: needs_review
+  general.bc_909_20_6_2_smokeproof_standby_power: needs_review
+  general.bc_909_20_6_ventilating_equipment: needs_review
+  general.bc_909_20_smokeproof_enclosures: needs_review
+  general.bc_911_1_fire_command_center: needs_review
+  general.bc_table_1006_2_1_a_e_m: needs_review
+  general.bc_table_1006_2_1_b: needs_review
+  general.bc_table_1006_2_1_f: needs_review
+  general.bc_table_1006_2_1_h1_h2_h3: needs_review
+  general.bc_table_1006_2_1_h4_h5: needs_review
+  general.bc_table_1006_2_1_i1_i2: needs_review
+  general.bc_table_1006_2_1_i3: needs_review
+  general.bc_table_1006_2_1_other_occupancies: needs_review
+  general.bc_table_1006_2_1_r1: needs_review
+  general.bc_table_1006_2_1_r2: needs_review
+  general.bc_table_1006_2_1_r3_r4: needs_review
+  general.bc_table_1006_2_1_s: needs_review
+  general.bc_table_1006_2_1_u: needs_review
+  general.bc_table_1006_3_4_1__r2_dwelling_units: needs_review
+  general.bc_table_1006_3_4_2__a_b_e_f_m_u: needs_review
+  general.bc_table_1006_3_4_2__h_i_r: needs_review
+  general.bc_table_1006_3_4_2__other_occupancies: needs_review
+  general.bc_table_1006_3_4_2__s: needs_review
+  general.bc_table_1010_2_4_inactive_leaf_bolts: needs_review
+  general.bc_table_1017_2_a_e_f1_m_r_s1: needs_review
+  general.bc_table_1017_2_b: needs_review
+  general.bc_table_1017_2_f2_s2_u: needs_review
+  general.bc_table_1017_2_h1: needs_review
+  general.bc_table_1017_2_h2: needs_review
+  general.bc_table_1017_2_h3: needs_review
+  general.bc_table_1017_2_h4: needs_review
+  general.bc_table_1017_2_h5: needs_review
+  general.bc_table_1017_2_i1: needs_review
+  general.bc_table_1017_2_i2_i3: needs_review
+  general.bc_table_1017_2_note_a: needs_review
+  general.bc_table_1017_2_note_d_group_h: needs_review
+  general.bc_table_1017_2_other_occupancies: needs_review
+  general.bc_table_1020_2_a_b_e_f_m_s_u: needs_review
+  general.bc_table_1020_2_h1_h2_h3: needs_review
+  general.bc_table_1020_2_h4_h5: needs_review
+  general.bc_table_1020_2_i1_i3: needs_review
+  general.bc_table_1020_2_i2: needs_review
+  general.bc_table_1020_2_i4: needs_review
+  general.bc_table_1020_2_note_a_group_i2: needs_review
+  general.bc_table_1020_2_other_occupancies: needs_review
+  general.bc_table_1020_2_r: needs_review
+  general.bc_table_1020_3_corridor_width: needs_review
+  general.bc_table_1020_3_other_occupancies: needs_review
+  general.bc_table_1030_13_2_1_smoke_protected_row_lengths: needs_review
+  general.bc_table_1030_6_2_smoke_protected_aisle_factors: needs_review
+  general.bc_table_412_6_aircraft_manufacturing_travel: needs_review
+  general.bc_table_705_2_projection_distances: needs_review
+  general.bc_table_705_5_exterior_wall_ratings: needs_review
+  general.bc_table_705_9_exterior_wall_openings: needs_review
+  general.bc_table_716_1_2__corridor_doors_rating: needs_review
+  general.bc_table_716_1_2__corridors: needs_review
+  general.bc_table_716_1_2__exit_enclosure_doors_rating: needs_review
+  general.bc_table_716_1_2__exit_enclosures: needs_review
+  general.bc_table_716_1_2__other_assemblies: needs_review
+  general.bc_table_716_1_2__smoke_barriers: needs_review
+  general.bc_table_716_1_3__fire_windows: needs_review
+  general.bc_table_803_13__a1_a2_nonsprinklered: needs_review
+  general.bc_table_803_13__a1_a2_sprinklered: needs_review
+  general.bc_table_803_13__a3_a4_a5_nonsprinklered: needs_review
+  general.bc_table_803_13__a3_a4_a5_sprinklered: needs_review
+  general.bc_table_803_13__b_e_m_r1_nonsprinklered: needs_review
+  general.bc_table_803_13__b_e_m_r1_sprinklered: needs_review
+  general.bc_table_803_13__f_nonsprinklered: needs_review
+  general.bc_table_803_13__f_sprinklered: needs_review
+  general.bc_table_803_13__h_nonsprinklered: needs_review
+  general.bc_table_803_13__h_sprinklered: needs_review
+  general.bc_table_803_13__i1_nonsprinklered: needs_review
+  general.bc_table_803_13__i1_sprinklered: needs_review
+  general.bc_table_803_13__i2_nonsprinklered: needs_review
+  general.bc_table_803_13__i2_sprinklered: needs_review
+  general.bc_table_803_13__i3_nonsprinklered: needs_review
+  general.bc_table_803_13__i3_sprinklered: needs_review
+  general.bc_table_803_13__i4_nonsprinklered: needs_review
+  general.bc_table_803_13__i4_sprinklered: needs_review
+  general.bc_table_803_13__r2_nonsprinklered: needs_review
+  general.bc_table_803_13__r2_sprinklered: needs_review
+  general.bc_table_803_13__r3_nonsprinklered: needs_review
+  general.bc_table_803_13__r3_sprinklered: needs_review
+  general.bc_table_803_13__r4_nonsprinklered: needs_review
+  general.bc_table_803_13__r4_sprinklered: needs_review
+  general.bc_table_803_13__s_nonsprinklered: needs_review
+  general.bc_table_803_13__s_sprinklered: needs_review
+  general.bc_table_803_13__u_no_restrictions: needs_review
+  general.bf103_2_escape_opening_into_patio_cover_unenclosed: needs_review
+  general.bf103_2_exit_into_patio_cover_r318_exits: needs_review
+  general.bo106_1_addition_room_ceiling_height: needs_review
+  general.bo107_2_3_occupancy_room_ceiling_height: not_applicable
+  general.r310_3_smoke_alarms: needs_review
+  general.r311_1_carbon_monoxide_alarms: needs_review
+  general.r313_1_2_work_area_room_ceiling_height: needs_review
+  general.r315_2_sleeping_loft_ceiling_height_limit: needs_review
+  general.r315_2_sleeping_loft_floor_area_limit: needs_review
+  general.r315_3_sleeping_loft_ceiling_height: needs_review
+  general.r315_3_sleeping_loft_clear_height_below: needs_review
+  general.r315_5_2_1_sleeping_loft_stair_clear_width_at_or_above_handrail: needs_review
+  general.r315_5_2_1_sleeping_loft_stair_clear_width_below_handrail: needs_review
+  general.r315_5_2_2_sleeping_loft_stair_riser_height: needs_review
+  general.r315_5_2_2_sleeping_loft_stair_tread_riser_formula: needs_review
+  general.r318_2_egress_door_clear_height: needs_review
+  general.r318_2_egress_door_clear_width: needs_review
+  general.r318_2_egress_door_per_dwelling_unit: needs_review
+  general.r318_2_egress_door_readily_openable: needs_review
+  general.r318_2_egress_door_side_hinged: needs_review
+  general.r318_3_1_egress_door_exterior_landing_access_to_grade: needs_review
+  general.r318_3_1_egress_door_given_as_exterior_door: needs_review
+  general.r318_3_1_egress_door_inside_floor_drop: needs_review
+  general.r318_3_1_egress_door_outside_floor_drop: needs_review
+  general.r318_3_2_other_exterior_door_floor_elevation: needs_review
+  general.r318_3_exterior_door_landing_depth: needs_review
+  general.r318_3_exterior_door_landing_each_side: needs_review
+  general.r318_3_exterior_door_landing_slope: needs_review
+  general.r318_3_exterior_door_landing_width: needs_review
+  general.r318_7_11_1_spiral_stair_clear_width: needs_review
+  general.r318_7_11_1_spiral_stair_headroom: needs_review
+  general.r318_7_11_1_spiral_stair_identical_treads: needs_review
+  general.r318_7_11_1_spiral_stair_rise: needs_review
+  general.r318_7_11_1_spiral_stair_tread_depth: needs_review
+  general.r318_7_11_1_spiral_stair_walkline_radius: needs_review
+  general.r318_7_12_1_atd_angle: needs_review
+  general.r318_7_12_1_atd_first_tread_at_floor: needs_review
+  general.r318_7_12_1_atd_projected_tread_depth: needs_review
+  general.r318_7_12_1_atd_riser_height: needs_review
+  general.r318_7_12_1_atd_tread_depth: needs_review
+  general.r318_7_12_1_atd_tread_width: needs_review
+  general.r318_7_12_2_atd_handrails_both_sides: needs_review
+  general.r318_7_12_2_atd_handrails_comply_r320: needs_review
+  general.r318_7_12_atd_clear_width: needs_review
+  general.r318_7_12_atd_not_in_means_of_egress: needs_review
+  general.r318_7_13_1_ships_ladder_riser_height: needs_review
+  general.r318_7_13_1_ships_ladder_tread_depth: needs_review
+  general.r318_7_13_1_ships_ladder_tread_plus_nosing: needs_review
+  general.r318_7_13_2_ships_ladder_handrails_both_sides: needs_review
+  general.r318_7_13_ship_ladder_clear_width: needs_review
+  general.r318_7_13_ship_ladder_egress_use: needs_review
+  general.r318_7_1_stair_clear_width_above_handrail: needs_review
+  general.r318_7_1_stair_clear_width_at_handrail: needs_review
+  general.r318_7_2_stair_floor_opening_headroom: needs_review
+  general.r318_7_2_stair_headroom: needs_review
+  general.r318_7_3_stair_vertical_rise_max: needs_review
+  general.r318_7_5_1_stair_open_riser_sphere: needs_review
+  general.r318_7_5_1_stair_riser_height_max: needs_review
+  general.r318_7_5_1_stair_riser_slope: needs_review
+  general.r318_7_5_1_stair_riser_variation_max: needs_review
+  general.r318_7_5_2_stair_tread_depth_min: needs_review
+  general.r318_7_5_2_stair_tread_variation_max: needs_review
+  general.r318_7_6_bottom_landing_width: needs_review
+  general.r318_7_6_deck_stair_bottom_landing_width: needs_review
+  general.r318_7_6_garage_top_landing_drop: needs_review
+  general.r318_7_6_nonrectangular_landing: needs_review
+  general.r318_7_6_stair_bottom_landing: needs_review
+  general.r318_7_6_stair_top_landing: needs_review
+  general.r318_7_6_straight_run_landing_depth: needs_review
+  general.r318_7_6_top_landing_width: needs_review
+  general.r318_7_8_stair_handrail_one_side: needs_review
+  general.r318_8_1_ramp_max_slope_egress_door: needs_review
+  general.r318_8_1_ramp_max_slope_infeasible: needs_review
+  general.r318_8_1_ramp_max_slope_other: needs_review
+  general.r318_8_2_ramp_landing_depth: needs_review
+  general.r318_8_2_ramp_landing_width: needs_review
+  general.r318_8_2_ramp_landings_present: needs_review
+  general.r318_8_3_ramp_handrail_one_side: needs_review
+  general.r319_1_basement_escape_opening_operable: needs_review
+  general.r319_1_escape_opening_opens_to_public_way_or_yard: needs_review
+  general.r319_1_habitable_attic_escape_opening_operable: needs_review
+  general.r319_1_loft_room_escape_opening_operable: needs_review
+  general.r319_1_room_a_sleeping_loft_is_open_to: needs_review
+  general.r319_1_sleeping_room_escape_opening_operable: needs_review
+  general.r319_2_1_escape_opening_min_net_clear_area: needs_review
+  general.r319_2_2_escape_opening_min_net_clear_height: needs_review
+  general.r319_2_2_escape_opening_min_net_clear_width: needs_review
+  general.r319_2_3_escape_opening_max_sill_height: needs_review
+  general.r319_2_4_under_projection_openable_path: needs_review
+  general.r319_3_escape_door_side_hinged_or_sliding: needs_review
+  general.r319_4_1_area_well_allows_full_opening: needs_review
+  general.r319_4_1_area_well_min_area: needs_review
+  general.r319_4_1_area_well_min_projection: needs_review
+  general.r319_4_1_area_well_min_width: needs_review
+  general.r319_4_2_1_area_well_ladder_full_height: needs_review
+  general.r319_4_2_1_area_well_ladder_projection: needs_review
+  general.r319_4_2_1_area_well_ladder_rung_spacing: needs_review
+  general.r319_4_2_1_area_well_ladder_width: needs_review
+  general.r319_4_2_2_area_well_steps_requirements: needs_review
+  general.r319_4_2_area_well_ladder_over_44: needs_review
+  general.r319_4_area_well_required: needs_review
+  general.r319_6_addition_basement_escape_opening: needs_review
+  general.r319_6_addition_sleeping_room_escape_opening: needs_review
+  general.r320_2_handrail_height_34_38: needs_review
+  general.r320_3_handrail_projection: needs_review
+  general.r320_4_handrail_wall_clearance: needs_review
+  general.r320_5_handrail_continuity: needs_review
+  general.r320_5_handrail_end_returned: needs_review
+  general.r320_5_handrail_return_gap: needs_review
+  general.r320_6_handrail_circular_diameter: needs_review
+  general.r320_6_handrail_edge_radius: needs_review
+  general.r320_6_handrail_type_i_noncircular: needs_review
+  general.r320_6_handrail_type_ii_recess: needs_review
+  general.r321_1_1_guard_required_open_side: needs_review
+  general.r321_1_2_guard_height_open_side_not_stair: needs_review
+  general.r321_1_2_guard_height_stair_guard_as_handrail: needs_review
+  general.r321_1_2_guard_height_stair_open_side: needs_review
+  general.r321_1_3_guard_opening_4_inch_sphere: needs_review
+  general.r321_1_3_guard_stair_opening_4_3_8_sphere: needs_review
+  general.r321_1_3_guard_stair_triangle_6_inch_sphere: needs_review
+  general.r321_2_1_window_fall_protection: needs_review

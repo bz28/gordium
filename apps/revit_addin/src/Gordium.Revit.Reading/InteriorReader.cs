@@ -126,21 +126,32 @@ public static class InteriorReader
                 else
                     notes.Add(new(r.Id, "sleeping", Marks.SleepingRoom.Name + " is not set"));
                 var rec = records.Rooms.FirstOrDefault(x => x.UniqueId == r.Id);
-                if (rec is null)
+                if (marked[r.Id].Placement is not RoomPlacement.Placed)
+                {
+                    // on the plan but not readable there (not enclosed, redundant), or unplaced and maybe a bedroom: sent
+                    // with no floor and `on_plan: false`, so every rule about it needs review, never a pass or a fail
+                    // (review round 2: with no opening linked it failed R319.1), while the other rooms are read
+                    room["on_plan"] = false;
+                    notes.Add(new(r.Id, "floor", NotOnPlanWhy(marked[r.Id].Placement)));
+                }
+                else if (rec is null)
                     notes.Add(new(r.Id, "floor", "the Revit layer gave nothing for this room"));
                 else
                     ReadRoom(model, records, rec, room, notes, r.Sleeping, plans);
                 RouteReader.RoomMarks(r, room, routeNotes);
-                if (rec is not null)
+                if (rec is not null && marked[r.Id].Placement is RoomPlacement.Placed)
                     RouteReader.BoundaryRatings(exitDoors, records, rec, room, routeNotes, evidence);
                 rooms.Add(room);
             }
         }
         if (roomsNotRead.Count == 0 && rooms.Count == 0)
-            roomsNotRead = [MarkingListResult.NoRooms + ": no room is read for egress (never read as a house with none)"];
+            roomsNotRead = new[] { AllUnplaced(model), RoomsInOtherPhases(model) }.OfType<string>().ToList() is { Count: > 0 } why
+                ? why : [NoRoomsRead];
         var unknown = roomsNotRead.Count == 0 ? UnknownAreas(model) : [];
         if (roomsNotRead.Count == 0)
             interior["rooms"] = rooms;
+        else    // why, in words: the checker's reason on every rule over the building's spaces (never "no spaces")
+            interior["rooms_not_read"] = new JsonArray(roomsNotRead.Select(w => (JsonNode?)(w == NoRoomsRead ? NoRoomsSent : w)).ToArray());
         // an enclosed area with no Room doesn't stop the rooms drawn being read: each is sent as a space whose use
         // isn't known, a sleeping room that may not be one (every rule about it needs review, never a pass)
         if (unknown.Count > 0)
@@ -254,16 +265,15 @@ public static class InteriorReader
 
     // ---- what stops a kind being read ---------------------------------------------------------------------------
 
-    /// <summary>Why no room can be read: every Room not on the plan, enclosed areas that couldn't be read, every
-    /// closed workset and every link that could hold one (design note, section 2). The marking list shows these first.
-    /// An enclosed area with no Room doesn't stop the rooms being read: it is sent as a space whose use isn't known
-    /// (<see cref="UnknownAreas"/>), whose every sleeping-room rule needs review.</summary>
+    /// <summary>Why no room can be read: enclosed areas that couldn't be read, every closed workset and every link that
+    /// could hold one (design note, section 2). The marking list shows these first. A Room not on the plan no longer
+    /// stops the others (the live eval, 2026-12-01): one not enclosed or redundant is sent with no floor
+    /// (<see cref="MarkReading.RoomBlockers"/>), an unplaced one is left out (<see cref="MarkReading.UnplacedRooms"/>).
+    /// An enclosed area with no Room doesn't stop the rooms being read either: it is sent as a space whose use isn't
+    /// known (<see cref="UnknownAreas"/>), whose every sleeping-room rule needs review.</summary>
     public static List<string> RoomsNotRead(RevitModel model)
     {
         var why = new List<string>();
-        var placement = MarkReading.RoomBlockers(model).Count;
-        if (placement > 0)
-            why.Add((placement == 1 ? "1 Room is" : $"{placement} Rooms are") + " unplaced, not enclosed or redundant");
         if (model.Interior is null)
         {
             why.Add("the model's inside wasn't read");
@@ -271,6 +281,66 @@ public static class InteriorReader
         }
         why.AddRange(OtherRoomBlockers(model));
         return why;
+    }
+
+    /// <summary>The levels of the Rooms on the plan that aren't read there (<see cref="MarkReading.RoomBlockers"/>), by
+    /// id, null for one whose level isn't given (it may be on any): the far side of a door or a window on such a level
+    /// may be that Room, never outside (review round 1 of the unplaced Rooms PR: a door into a Room not enclosed read as
+    /// a door to the outside, and 716.1(2)'s door rules as not applicable).</summary>
+    internal static IReadOnlyCollection<string?> OffPlanLevels(RevitModel model)
+    {
+        var blockers = MarkReading.RoomBlockers(model);
+        if (blockers.Count == 0)
+            return [];
+        var levels = (model.Interior?.Rooms ?? []).ToDictionary(r => r.UniqueId, r => r.LevelId, StringComparer.Ordinal);
+        return blockers.Select(e => levels.TryGetValue(e.UniqueId, out var l) ? l : null).Distinct().ToList();
+    }
+
+    /// <summary>Why a Room on the plan isn't read there: it is sent with no floor, so every rule about it needs review.</summary>
+    public static string NotOnPlanWhy(RoomPlacement? placement) => placement switch
+    {
+        RoomPlacement.Unplaced => "the Room isn't placed (in a schedule only, nowhere on the plan), but it is marked or named " +
+                                  "a sleeping room, so its floor isn't read",
+        RoomPlacement.NotEnclosed => "the Room isn't enclosed (its walls or room separation lines don't close round it), " +
+                                     "so its floor isn't read",
+        RoomPlacement.Redundant => "the Room is redundant (another Room is in the same area), so its floor isn't read",
+        _ => "where the Room is placed can't be read, so its floor isn't read",
+    };
+
+    /// <summary>Where every Room of the design checked is unplaced (in schedules only), why none is read, in words; null
+    /// otherwise.</summary>
+    public static string? AllUnplaced(RevitModel model) =>
+        MarkReading.UnplacedRooms(model).Count is var n and > 0
+            ? (n == 1 ? "the model's 1 Room is" : $"the model's {n} Rooms are") + " not placed (in a schedule only, nowhere on the plan)"
+            : null;
+
+    /// <summary>Why no room is read where none is drawn, as the marking list and the pane say it.</summary>
+    public const string NoRoomsRead = MarkingListResult.NoRooms + ": no room is read for egress (never read as a house with none)";
+
+    /// <summary>The same, as the checker says it inside its reason on every rule over the building's spaces.</summary>
+    public const string NoRoomsSent = "no Rooms are drawn in the model";
+
+    /// <summary>Where no Room is in the phase checked (the last) but the model has Rooms in another phase, why in words:
+    /// "No room is in the phase Gordium checks, \"New Construction\" (the last): the model's 12 Rooms are in
+    /// \"Existing\"" (Europa, the live eval: an architect reads "no rooms are drawn" as wrong); null otherwise. Only the
+    /// Rooms in the design checked otherwise (the main model and the options checked, not demolished).</summary>
+    public static string? RoomsInOtherPhases(RevitModel model)
+    {
+        if (model.Phases.Count < 2)
+            return null;
+        var elsewhere = model.Marked
+            .Where(e => MarkReading.KindOf(e) == MarkedKind.Room && e.PhaseCreated is { } p && p != model.Phases[^1]
+                        && model.Phases.Contains(p) && SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption))
+            .GroupBy(e => e.PhaseCreated!, StringComparer.Ordinal).ToList();
+        if (elsewhere.Count == 0)
+            return null;
+        string Name(string id) => model.Phases.ToList().IndexOf(id) is var i && i >= 0 && i < model.PhaseNames.Count
+            ? model.PhaseNames[i] : id;
+        var count = elsewhere.Sum(g => g.Count());
+        var where = string.Join(", ", elsewhere.OrderBy(g => model.Phases.ToList().IndexOf(g.Key))
+                                               .Select(g => $"\"{Name(g.Key)}\"" + (elsewhere.Count > 1 ? $" ({g.Count()})" : "")));
+        return $"No room is in the phase Gordium checks, \"{Name(model.Phases[^1])}\" (the last): the model's " +
+               (count == 1 ? "1 Room is" : $"{count} Rooms are") + $" in {where}";
     }
 
     /// <summary>What stops every room being read besides a Room not on the plan (the marking list lists those itself):
@@ -427,6 +497,10 @@ public static class InteriorReader
         foreach (var (a, id, outline) in UnknownSpaceList(model, areas))
         {
             var space = new JsonObject { ["id"] = id, ["name"] = AreaWords(model, a) };
+            // its size (Revit's own area of the circuit, square feet): the checker says the sizes of a story's areas
+            // together, one line for the story, never a row each (Europa's 111: the enclosed-areas PR)
+            if (double.IsFinite(a.Area) && a.Area >= 0)
+                space["area_sq_ft"] = Math.Round(a.Area, 1);
             // its story (escape routes): an unknown space on a story keeps that story's routes needing review
             if (a.LevelId is { } level && (model.Interior?.Levels ?? []).Any(l => l.UniqueId == level))
                 space["level"] = level;

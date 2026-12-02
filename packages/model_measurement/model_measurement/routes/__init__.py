@@ -64,11 +64,12 @@ from model_measurement.routes.common_path import _TravelOnly, at_point, corridor
 from model_measurement import fire_rating
 from model_measurement.routes import discharge_level, outdoor, stair_rooms, work_area
 from model_measurement.routes.doors import door_parts, enclosure_sides
-from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, read, region
+from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, USES, read, region
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest
 from model_measurement.routes.serves import door_serves
 from model_measurement.routes.stops import Stop
+from rule_format.parts import UNREAD
 
 MEASURED_FORMAT = "gordium.routes_measured/1"
 KINDS = ("story", "space", "corridor", "means_of_egress_door")
@@ -115,7 +116,13 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
            "parts": {k: None for k in KINDS}, "problems": []}
     whole = description                 # the stairs and levels are read from it whole (a deck's stair is a stair)
     description, beyond = outdoor.indoors(whole)        # a porch, balcony, deck or terrace room: the outside
-    floor = read(description)
+    from model_measurement.interior import enclosed
+    floor = read(description, apart=enclosed.alone(whole))   # read on the whole: a porch's id too (review round 4)
+    spared = stated_roomless(whole)       # a level stated to hold no room: as stated (a deck alone spares none: a
+    for lv, story in floor.stories.items():  # balcony's level may be an upper floor drawn only outside, review round 4)
+        if lv in spared:
+            story.stops = [w for w in story.stops if w != Stop("story_no_rooms", name=story.name).reason]
+            story.roomless_stated = True
     out["problems"] = list(floor.stops)
     for levels, why in beyond:                          # what can't be told about one: its story needs review
         if levels is None:                              # a door wholly outdoors: said, and read by no door rule
@@ -126,6 +133,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
             story.stops.append(why)
     if not floor.stories:
         out["building"] = story_place.building(description, None, {}, ground, floor.stops)
+        if isinstance(description, dict):               # no story read: the rooms aren't, their kinds never "none"
+            out["parts"].update(space=[], corridor=[])
+            unread_parts(description, floor, out["parts"], whole)
         return out
     # the building's own level facts (the most stories it can have, nothing below its level of exit discharge), read
     # with the outdoor rooms as the outside (a door onto an upper porch or balcony is a door out on an upper story:
@@ -141,6 +151,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                                 floor.stops)
     items = {r["id"]: r for r in _listed(description, "rooms") if isinstance(r, dict) and isinstance(r.get("id"), str)}
     unknown = [u for u in _listed(description, "unknown_spaces") if isinstance(u, dict)]
+    from model_measurement.interior import enclosed
+    apart = enclosed.alone(whole)                      # the areas never said together (review rounds 2 to 4)
     parts = {k: [] for k in KINDS}
     toward, via = {}, set()                         # door id -> the side egress travel goes into, or why not known;
                                                     # the doors whose side is read from a door to outside
@@ -160,7 +172,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
-                              _links_listed(description), discharging, Reader(description["units"]))
+                              _links_listed(description), discharging, Reader(description["units"]), apart)
         toward.update(_egress_sides(story, access, getattr(discharging, "derived_doors", frozenset()), via,
                                     _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
@@ -224,6 +236,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         for u in unknown:
             if not isinstance(u.get("level"), str) or u.get("level") not in floor.stories:
                 _maybe_parts(u, None, parts)
+    unread_parts(description, floor, parts, whole)       # rooms not read: never "no spaces", never "no corridors"
     # the work area of work on an existing building (EBCNYS), read from every room marked: a porch marked in it is in
     # it, its door too (review round 2: read without the outdoor rooms, a porch's door read as no door of it)
     work_area.annotate(parts, whole)
@@ -371,7 +384,8 @@ def _readings(part, name, readings, words) -> None:
     part["not_measured"][name] = Stop("readings", question=question, words=words).reason
 
 
-def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=(), discharging=None, reader=None):
+def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=(), discharging=None, reader=None,
+                 apart=frozenset()):
     """The story's parts; returns its rooms' exit access ({room id: {door id: ...}} or a Stop), None where its routes
     aren't measured."""
     sp = _part(story.level, story.name)
@@ -439,8 +453,26 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             cp = _part(f"{rid} (as a corridor)", name, story.level)
             cp["maybe"] = Stop("area_no_use", name=name).reason
             parts["corridor"].append(cp)
-    for u in unknown:
+    from model_measurement.interior import enclosed
+    # an id a room or another area shares anywhere in the building (enclosed.alone, as the floor's stops and the house
+    # measuring read it: review round 3), or none: on its own, so its duplicate id still holds its rows at review
+    alone = lambda u: not isinstance(u.get("id"), str) or u["id"] in apart or u["id"] in items
+    on_own = [u for u in unknown if alone(u)]
+    unknown = [u for u in unknown if not alone(u)]
+    for u in on_own:
         _maybe_parts(u, story.level, parts)
+    if len(unknown) >= enclosed.TOGETHER:                # one part for the story's areas (the enclosed-areas PR)
+        for kind, suffix in (("space", ""), ("corridor", AS_CORRIDOR)):
+            p = _part(enclosed.part_id(story.level) + suffix, f"{len(unknown)} enclosed areas with no Room on {story.name}",
+                      story.level)
+            p["maybe"] = Stop("maybe_kind_story", n=len(unknown), name=story.name, sizes=enclosed.sizes(unknown),
+                              kind=kind).reason
+            p["more"]["enclosed_areas"] = [u.get("id") for u in unknown]
+            p["more"]["enclosed_area_names"] = [name_of(u) for u in unknown]   # each with its place, for the pane
+            parts[kind].append(p)
+    else:
+        for u in unknown:
+            _maybe_parts(u, story.level, parts)
     if routes is not None and _distinct_exits(story.level, routes.exits, discharging) < len(routes.exits):
         why = Stop("exits_merge_below").reason           # round 4 (a skeptic): the common path's pairs of exits read
         for part in [sp] + (parts.get("space") or [])[first_space:]:   # merged stairs as two (14.7 ft where, one
@@ -642,11 +674,105 @@ def _egress_sides(story, access, derived_doors=frozenset(), via=None, untraced=f
     return out
 
 
+UNREAD_MODEL = "rooms not read"                  # the unread parts' ids (unique across every kind, as every part's)
+AS_CORRIDOR = " (as a corridor)"
+
+
+def _host_words(description) -> str | None:
+    """Why the host left `rooms` out, in its own words (`rooms_not_read`: "No rooms are drawn", "the Rooms are in phase
+    Existing; Gordium checks the last phase, New Construction"), joined; None where it gives none."""
+    got = description.get("rooms_not_read") if isinstance(description, dict) else None
+    words = [" ".join(w.split()) for w in got if isinstance(w, str) and w.strip()] if isinstance(got, list) else []
+    # inside a sentence: "No rooms are drawn" reads "no rooms are drawn" (a capital that starts a name is kept)
+    words = [w[0].lower() + w[1:] if len(w) > 1 and w[1].islower() else w for w in words]
+    return "; ".join(dict.fromkeys(words)) or None
+
+
+def _unread(pid, name, within, why, kinds, parts) -> None:
+    for kind in kinds:
+        p = _part(pid + ("" if kind == "space" else AS_CORRIDOR), name, within)
+        p[UNREAD] = why
+        parts[kind].append(p)
+
+
+def stated_roomless(description) -> set:
+    """The levels the architect states hold no room: marked no story (`all_levels[].not_a_story` true: a roof, a
+    datum) or no rooms on the level (`all_levels[].no_rooms` true, Gordium: No rooms on this level: a garage level, a
+    roof). A level so marked with nothing drawn on it holds no room nobody drew (the architect's statement), so it adds
+    no unread part and its story isn't "no room drawn"."""
+    given = description.get("all_levels") if isinstance(description, dict) else None
+    return {_level_key(lv.get("id")) for lv in given if isinstance(lv, dict) and _level_key(lv.get("id")) is not None
+            and (lv.get("not_a_story") is True or lv.get("no_rooms") is True)} if isinstance(given, list) else set()
+
+
+def _level_key(value):
+    """A level's id as the description may give it: text with something in it, or a whole number (never a yes/no)."""
+    return value if isinstance(value, str) and value.strip() or type(value) is int else None
+
+
+def unread_parts(description, floor, parts, whole=None) -> None:
+    """The rooms the model has, or may have, that the routes didn't read, as `unread` space and corridor parts
+    (rule_format.parts: every rule over spaces or corridors needs review in their words, whatever its applies_when, and
+    neither kind is ever "none" for want of them; the no-rooms fix, 2026-12-01). `whole`: the description with its
+    outdoor rooms (a porch, deck, balcony or terrace: outdoor.indoors), for its levels' ticks; a level holding only an
+    outdoor room is a level with no indoor room drawn (an upper balcony's level may be a floor drawn only outside: review
+    round 4), so it keeps its placeholder until the architect ticks it.
+
+    - no room read at all: `rooms` left out, not a list of entries, an entry with no id, an empty list (nothing drawn
+      yet), or no room placed on any story because the reading stopped first (no levels, an id given twice, units
+      Gordium doesn't read): one of each for the model, in the host's words for why (`rooms_not_read`) where it left
+      `rooms` out, else the floor reading's;
+    - else, a room on no story read (its level not one of `levels`): one per room, a space unless it is marked a
+      corridor, a corridor too unless its `use` is another word; and a story with no indoor room drawn on it (a deck
+      alone is none) and no enclosed space with no room (those are `maybe` parts already), not stated to hold none (`stated_roomless`):
+      one of each for the story.
+
+    Only an unread part is added: a story's rooms read are its spaces and corridors, as before."""
+    rooms = description.get("rooms")
+    readable = isinstance(rooms, list) and all(isinstance(r, dict) and isinstance(r.get("id"), str) and r["id"].strip()
+                                               for r in rooms)
+    placed = {rid for story in floor.stories.values() for rid in story.rooms}
+    if not readable or not rooms or (not placed and floor.stops):
+        whole_ = whole if isinstance(whole, dict) else description
+        if rooms is None:
+            why = _host_words(description) or "the model sends none"
+        elif rooms == []:                               # a deck alone is drawn: no indoor room (review round 3)
+            why = "no indoor room is drawn" if _listed(whole_, "rooms") else "no room is drawn yet"
+        else:
+            why = "; ".join(floor.stops) or "the model's rooms can't be read"
+        _unread(UNREAD_MODEL, "Rooms", None, Stop("unread_model", reason=why).reason, ("space", "corridor"), parts)
+        return
+    seen = set()
+    for r in rooms:
+        rid = r["id"]
+        if rid in placed or rid in seen:
+            continue
+        seen.add(rid)
+        use = r.get("use")
+        kinds = ("corridor",) if use == "corridor" else ("space",) if isinstance(use, str) and use in USES else \
+            ("space", "corridor")
+        lv = r.get("level")
+        said = Stop("no_level", what="room", name=name_of(r)).reason if lv is None else \
+            Stop("level_unknown", what="room", name=name_of(r), level=lv).reason \
+            if not isinstance(lv, str) or lv not in floor.stories else "; ".join(floor.stops) or "it isn't read"
+        why = Stop("unread_off_plan", name=name_of(r)).reason if r.get("on_plan") is False else \
+            Stop("unread_room", name=name_of(r), reason=said).reason
+        _unread(rid, name_of(r), None, why, kinds, parts)
+    whole = whole if isinstance(whole, dict) else description
+    unknown = {u.get("level") for u in _listed(description, "unknown_spaces")     # (a level that isn't text: none
+               if isinstance(u, dict) and isinstance(u.get("level"), str)}         # of the stories', never a crash)
+    for level, story in floor.stories.items():
+        if not story.rooms and level not in unknown | stated_roomless(whole):
+            _unread(f"{level} (no rooms)", story.name, level, Stop("unread_story", name=story.name).reason,
+                    ("space", "corridor"), parts)
+
+
 def _maybe_parts(u, level, parts) -> None:
     name = name_of(u)
     for kind, suffix in (("space", ""), ("corridor", " (as a corridor)")):
         p = _part(f"{u.get('id')}{suffix}", name, level)
         p["maybe"] = Stop("maybe_kind", name=name, kind=kind).reason
+        p["more"]["enclosed_areas"] = [u.get("id")]      # (one card for every such area: design_checker.panel_data)
         parts[kind].append(p)
 
 

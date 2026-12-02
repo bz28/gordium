@@ -161,6 +161,34 @@ public sealed class RouteTests
             "import json; from model_measurement.routes import story_place as s; print(json.dumps(s.NOT_A_STORY))"))!.GetValue<string>());
     }
 
+    /// <summary>A level ticked Gordium: No rooms on this level is sent with <c>no_rooms</c> true, so the checker looks for
+    /// no room nobody drew there (the no-rooms fix, review round 2: a garage or roof level with a door on it kept every
+    /// space rule needing review against the architect's word); No or blank is left out, and the route code reads it.</summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    [InlineData(null, false)]
+    public void A_level_marked_no_rooms_is_sent_so_and_only_yes(int? tick, bool sent)
+    {
+        var floor = new FakeFloor();
+        floor.Levels!.Add(new LevelRecord("level-roof", "Roof", floor.Fake.Place(0, 0, 30).Z));
+        floor.Marked.Add(new MarkedElement
+        {
+            UniqueId = "level-roof", BuiltInCategory = Marks.Levels, Name = "Roof",
+            Instance = tick is { } v ? new Dictionary<Guid, MarkValue> { [Marks.NoRoomsOnLevel.Guid] = new(true, v) } : [],
+        });
+        var all = InteriorReader.Read(floor.Model()).Interior["all_levels"]!.AsArray();
+        var roof = all.Single(l => l!["id"]!.GetValue<string>() == "level-roof")!;
+        Assert.Equal(sent, roof["no_rooms"] is not null);
+        if (sent)
+            Assert.True(roof["no_rooms"]!.GetValue<bool>());
+        Assert.Null(all.Single(l => l!["id"]!.GetValue<string>() == FakeFloor.Level)!["no_rooms"]);
+        Assert.Contains("all_levels[].no_rooms", Marks.NoRoomsOnLevel.Feeds);
+        Assert.Equal("[\"level-roof\"]", Env.RunCode(
+            "import json; from model_measurement.routes import stated_roomless; " +
+            "print(json.dumps(sorted(stated_roomless({'all_levels': [{'id': 'level-roof', 'no_rooms': True}, {'id': 'x'}]}))))").Trim());
+    }
+
     /// <summary>Review round 1 (PR 2): a level ticked Not a story with Rooms on it disagrees with the mark, so no story is
     /// placed; the reader lists it first among the level conflicts (as for No rooms on this level), and the tooltip names
     /// an enclosed area with no Room too.</summary>
@@ -252,6 +280,21 @@ public sealed class RouteTests
         Assert.False(Room(read, "B")["in_work_area"]!.GetValue<bool>());
         Assert.Null(Room(read, "C")["in_work_area"]);
         Assert.Null(Room(read, "L")["in_work_area"]);
+    }
+
+    /// <summary>The group a room had before a change of occupancy (Gordium: Previous occupancy group, part d3): a group
+    /// sent as the book writes it, a word that isn't one sent as typed and said, never set left out.</summary>
+    [Fact]
+    public void A_rooms_previous_occupancy_group_is_sent_as_a_group_or_as_typed()
+    {
+        var floor = new FakeFloor();
+        floor.SetMark("A", Marks.PreviousOccupancyGroup, new(true, Text: " b "));
+        floor.SetMark("B", Marks.PreviousOccupancyGroup, new(true, Text: "garage"));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Equal("B", Room(read, "A")["previous_occupancy_group"]!.GetValue<string>());
+        Assert.Equal("garage", Room(read, "B")["previous_occupancy_group"]!.GetValue<string>());
+        Assert.Contains("not one of the Building Code's groups", FakeFloor.Note(read, "B", "previous_occupancy_group"));
+        Assert.Null(Room(read, "C")["previous_occupancy_group"]);
     }
 
     /// <summary>A room in an addition (Gordium: Addition, the rear addition): sent as marked, Yes as true and No as
@@ -460,6 +503,29 @@ public sealed class RouteTests
         Assert.Null(Door(read, "dB")["sides"]);
         Assert.Null(Door(read, "dS2")["sides"]);
         Assert.Contains("no room on either side", FakeFloor.Note(read, "dS2", "doors.sides"));
+        Assert.Contains("another phase or design option", FakeFloor.Note(read, "dA", "doors.sides"));
+
+        // no room read at all: never said to be another phase's (the live eval, 422 Auburn)
+        var door = new OpeningRecord { UniqueId = "d1", FromRoom = "r1", ToRoom = "r2" };
+        Assert.Null(RouteReader.Sides(door, null, [], [], [], out var why));
+        Assert.Equal("Revit gives a room on one side (r1), but no room is read from the model", why);
+    }
+
+    [Fact]
+    public void A_door_beside_a_room_not_read_on_its_level_never_opens_to_outside()
+    {
+        // review round 1 of the unplaced Rooms PR: a Room not enclosed is sent with no floor, and Revit gives no room on
+        // a door's side toward it; that side read as outside (716.1(2)'s door rules then not applicable). Room C not
+        // enclosed: dA's far side may be it
+        var floor = new FakeFloor();
+        var i = floor.OpeningIndex("dA");
+        floor.Openings[i] = floor.Openings[i] with { ToRoom = null };
+        var c = floor.Marked.FindIndex(e => e.UniqueId == FakeFloor.Uid("C"));
+        floor.Marked[c] = floor.Marked[c] with { Placement = RoomPlacement.NotEnclosed };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.NotNull(read.Interior["rooms"]);                       // the other rooms are read
+        Assert.Null(Door(read, "dA")["sides"]);
+        Assert.Contains("a Room on its level isn't read there", FakeFloor.Note(read, "dA", "doors.sides"));
     }
 
     [Fact]
@@ -473,6 +539,7 @@ public sealed class RouteTests
                                          beyondE.Select(p => floor.Fake.Place(p.X, p.Y, 0)).ToList()));
         var read = InteriorReader.Read(floor.Model());
         var space = Assert.Single(read.Interior["unknown_spaces"]!.AsArray())!;
+        Assert.Equal(55.0, space["area_sq_ft"]!.GetValue<double>());      // its size, for the story's one line (sq ft)
         var id = space["id"]!.GetValue<string>();
         Assert.Equal(4, space["outline"]!.AsArray().Count);
         Assert.Equal([U("L"), id], Door(read, "dE")["sides"]!.AsArray().Select(x => x!.GetValue<string>()));

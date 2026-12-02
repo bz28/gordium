@@ -283,6 +283,11 @@ def read(description: dict) -> tuple[dict, list[str]]:
             problems.append(Stop("has_none_unknown_space", words=KINDS[kind]["words"],
                                  count=len(spaces) if isinstance(spaces, list) else "some").reason)
             continue
+        off = [r for r in description.get("rooms") or [] if isinstance(r, dict) and r.get("on_plan") is False] \
+            if isinstance(description.get("rooms"), list) else []
+        if kind in SPACES and off:
+            problems.append(Stop("has_none_off_plan", words=KINDS[kind]["words"], count=len(off)).reason)
+            continue
         if kind == "basement" and (below := below_ground(description)):
             problems.append(Stop("has_none_below_ground", what=below).reason)
             continue

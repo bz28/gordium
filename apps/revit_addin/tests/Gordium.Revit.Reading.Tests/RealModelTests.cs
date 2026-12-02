@@ -314,18 +314,45 @@ public sealed class RealModelTests
     }
 
     [Fact]
-    public void Beside_an_unplaced_room_the_list_never_says_the_rooms_drawn_are_read()
+    public void Beside_an_unplaced_room_the_rooms_drawn_are_read_and_the_list_says_so()
     {
-        // review round 1: the area's line said "the rooms drawn are read" while an unplaced Room stopped every room
+        // the live eval (2026-12-01): Europa's unplaced Rooms stopped every room being read; one nowhere on the plan
+        // now holds no room back, and the area's line says the rooms drawn are read (review round 1 of the list: it
+        // must never say so while they aren't)
         var house = Ranch();
         house.Areas.Add(Unroomed());
         var i = house.MarkedIndex("living");
         house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.Unplaced };
-        Assert.Null(InteriorReader.Read(house.Model()).Interior["rooms"]);
+        var read = InteriorReader.Read(house.Model());
+        var rooms = read.Interior["rooms"]!.AsArray().Select(r => r!["id"]!.GetValue<string>()).ToList();
+        Assert.DoesNotContain(house.Marked[i].UniqueId, rooms);
+        Assert.NotEmpty(rooms);
+        Assert.Empty(read.RoomsNotRead);
         var summary = MarkingList.Build(house.Model()).Summary;
-        Assert.Contains(summary, s => s.Contains("so no room is read for egress until each is placed or deleted"));
-        Assert.DoesNotContain(summary, s => s.Contains("the rooms drawn are read"));
-        Assert.Contains(summary, s => s.StartsWith("1 enclosed area has no Room (listed above): once the rooms are read", StringComparison.Ordinal));
+        Assert.Contains(summary, s => s.StartsWith("1 Room is not placed (in a schedule only, nowhere on the plan)", StringComparison.Ordinal));
+        Assert.Contains(summary, s => s.Contains("the rooms drawn are read"));
+    }
+
+    [Fact]
+    public void A_room_not_enclosed_is_read_with_no_floor_and_the_others_as_before()
+    {
+        // the live eval: a Room not enclosed stopped every room; now its own rules need review (no floor sent, the
+        // reason in the notes) and every other room is read as before
+        var house = Ranch();
+        var before = InteriorReader.Read(house.Model()).Interior["rooms"]!.AsArray().ToDictionary(
+            r => r!["id"]!.GetValue<string>(), r => r!.ToJsonString());
+        var i = house.MarkedIndex("living");
+        var id = house.Marked[i].UniqueId;
+        house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.NotEnclosed };
+        var read = InteriorReader.Read(house.Model());
+        var after = read.Interior["rooms"]!.AsArray().ToDictionary(r => r!["id"]!.GetValue<string>(), r => r!);
+        Assert.Equal(before.Keys.Order(), after.Keys.Order());
+        Assert.Null(after[id]["floor"]);
+        Assert.False(after[id]["on_plan"]!.GetValue<bool>());
+        Assert.Null(after[id]["floor_elevation"]);
+        Assert.Contains(read.Notes, n => n.Part == id && n.Field == "floor" && n.Why.StartsWith("the Room isn't enclosed", StringComparison.Ordinal));
+        foreach (var (k, json) in before.Where(p => p.Key != id))
+            Assert.Equal(json, after[k].ToJsonString());
     }
 
     [Fact]
