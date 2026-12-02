@@ -2,8 +2,7 @@ which_code:
   code: building_code
   why: a building of Group A-2, F-1, S-2, none of the dwellings R101.2 lists (101.2)
 summary:
-  state: review
-  text: 'Zoning: 17 need review · 1 complies · 1 not checked in this release · Egress: 950 to review · 1 part not read yet'
+  egress: 'Egress: 950 to review · 1 part not read yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
     needs_review: 1

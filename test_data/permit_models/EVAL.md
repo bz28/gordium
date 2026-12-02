@@ -2,7 +2,7 @@
 
 **Purpose:** the first test of Gordium on real architects' work. Four permit-set Revit models were read in live Revit 2027 and checked, and each of the architect's 64 code notes was set beside Gordium's answer.\
 **For:** Ben, architects and shareholders; whoever fixes the bugs or plans the next reader work; anyone choosing a model for a demo.\
-**Kept current by:** whoever records these models again (the replay test fails when the checker's outcome counts or code decision change for a recorded request: look, then record again with `apps/revit_addin/tools/evals/permit_model_eval.py`).
+**Kept current by:** whoever records these models again (the replay test fails when the checker's egress outcome counts or code decision change for a recorded request: look, then `python apps/revit_addin/tools/evals/permit_model_eval.py replay <model> <pass>`, which takes added rules and refuses a changed one).
 
 ## The answer
 
@@ -85,7 +85,7 @@ False-pass risks come first.
 | 3 | A bed and breakfast can't be settled. | Linwood | Everything stays at review |
 | 4 | A door's reason blames "another phase or design option" when the real cause is bug 2. | Europa (23 doors), Rhode Island (9) | Misleading words |
 | 5 | A story's exits row says its spaces "are exits, closets or toilets" when no room was read at all. | Europa, Auburn, Rhode Island | Misleading words |
-| 6 | Zoning can't work out the geometry of Europa's lot (a "TopologyException"). | Europa | A crash path (zoning is out of this eval) |
+| 6 | Europa's lot gets a different zoning answer on Linux and on Windows. On Windows the geometry fails (a "TopologyException") and zoning needs review; on Linux (GitHub's test machines) it works out, and lot coverage "does not comply". Egress is the same on both. | Europa | Same model, different answer by machine (zoning is out of this eval) |
 
 **Bug 1 in detail.**
 - The 42 rules are 26 that run over spaces ("no spaces") and 16 over corridors ("no corridors").

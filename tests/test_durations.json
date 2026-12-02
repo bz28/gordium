@@ -972,6 +972,7 @@
 "packages/model_measurement/tests/test_routes_discharge_level.py::test_credit_on_round_3_an_opening_or_a_neck_narrower_than_36_in_is_no_free_path": 39.6,
 "packages/model_measurement/tests/test_routes_discharge_level.py::test_credit_on_round_4_both_exceptions_together_are_never_credited": 9.4,
 "packages/model_measurement/tests/test_routes_discharge_level.py::test_credit_on_round_4_the_sprinkler_and_joined_room_reasons_say_what_holds": 5.7,
+"packages/model_measurement/tests/test_routes_discharge_level.py::test_round_2_unread_flights_and_ramps_and_facts_asked_only_where_they_change_the_row": 39.9,
 "packages/model_measurement/tests/test_routes_discharge_level.py::test_round_3_a_ramp_claim_the_format_refuses_a_reversed_nosing_and_a_fact_stated_no": 30.2,
 "packages/model_measurement/tests/test_routes_discharge_level.py::test_switched_off_no_stair_is_credited": 6.1,
 "packages/model_measurement/tests/test_routes_discharge_level.py::test_the_credit_ships_off": 4.3,

@@ -2,9 +2,7 @@ which_code:
   code: null
   why: the building's use isn't stated
 summary:
-  state: review
-  text: 'Zoning: 40 need review · 1 to answer · 1 not checked in this release · 4 use details to answer · Egress: 1019 to
-    review · 8 parts not read yet · 109 sections not checked yet'
+  egress: 'Egress: 1019 to review · 8 parts not read yet · 109 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
     needs_review: 70

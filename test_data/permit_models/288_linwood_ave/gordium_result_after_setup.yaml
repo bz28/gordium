@@ -3,9 +3,7 @@ which_code:
   why: a bed and breakfast is under the Residential Code only as an R202 bed and breakfast dwelling (an owner-occupied conversion
     of a one-family dwelling, not more than ten transient lodgers and five bedrooms for them)
 summary:
-  state: review
-  text: 'Zoning: 23 need review · 1 not checked in this release · Egress: 965 to review · 2 comply · 8 parts not read yet
-    · 109 sections not checked yet'
+  egress: 'Egress: 965 to review · 2 comply · 8 parts not read yet · 109 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
     needs_review: 70
