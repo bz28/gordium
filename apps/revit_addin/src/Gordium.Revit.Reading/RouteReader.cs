@@ -953,6 +953,10 @@ public static class RouteReader
     /// together (larger than any one part: the cautious side).</summary>
     internal static string? StandingProblem(RevitModel model, NearbyElement e, double floor, List<P2> room, P2 origin)
     {
+        // a piece of an open top left after what covers it is taken off, more than a hair: Revit's cut can move a corner
+        // by about 1e-7 ft, and slivers along a shelf's edges (areas near 1e-6 sq ft), together, could span 24 in (its
+        // verify pass); 1e-4 sq ft (1/70 sq in) is far above that and far below anything a person stands on
+        static bool Standable(List<P2> piece) => piece.Count >= 3 && PlanGeometry.Area(piece) > 1e-4;
         var faces = (e.Banded ?? []).Select(f => (Face: f, Points: InteriorReader.Shared(model, f.Points))).Where(x => x.Points.Count > 0).ToList();
         if (faces.Count == 0)
             return null;
@@ -970,8 +974,10 @@ public static class RouteReader
         {
             if (!f.Planar || InteriorReader.Turned(model, f.Normal).Z <= 1e-9)
                 continue;                                    // a side, an underside, or a curved face (its hull below)
+            // a top any part of which is 4 ft up or less (a ramp's sloped top crossing 4 ft too: its verify pass), judged
+            // by what of the thing is over its highest point
             var top = pts.Max(p => p.Z);
-            if (top > floor + PlatformTop)
+            if (pts.Min(p => p.Z) > floor + PlatformTop)
                 continue;
             // the top's part in the room: exact, or its points' hull (larger)
             var region = Exact(f) ? PlanGeometry.Over(room, Local(PlanLoops(model, f)))
@@ -1000,7 +1006,7 @@ public static class RouteReader
             }
             if (left.Count == 0)
                 continue;
-            open.AddRange(left.SelectMany(p => p));
+            open.AddRange(left.Where(Standable).SelectMany(p => p));
             lowest = Math.Min(lowest, top);
         }
         if (open.Count > 0 && open.Max(p => p.X) - open.Min(p => p.X) >= Stand - 1e-9 && open.Max(p => p.Y) - open.Min(p => p.Y) >= Stand - 1e-9)
@@ -1012,7 +1018,10 @@ public static class RouteReader
         // shelf's top is over the shelves under it). Its geometry not read: whether it has one isn't known
         if (e.GeometryFailed || e.Faces is null)
             return $"the geometry of {InteriorReader.Named(e)} isn't read whole, so whether it holds a deck a person may stand on isn't read";
-        var footprint = faces.Where(x => Exact(x.Face) && Math.Abs(InteriorReader.Turned(model, x.Face.Normal).Z) > 1e-9)
+        // what it stands on is its band faces at a person's height (4 ft up or less): a deck's own slice of the band is
+        // never what the deck stands on (its verify pass: a loft 5.5 to 6 ft up on posts was "over itself")
+        var footprint = faces.Where(x => Exact(x.Face) && Math.Abs(InteriorReader.Turned(model, x.Face.Normal).Z) > 1e-9
+                                         && x.Points.Max(p => p.Z) <= floor + PlatformTop)
                              .Select(x => Local(PlanLoops(model, x.Face))).ToList();
         foreach (var f in e.Faces)
         {
@@ -1038,7 +1047,7 @@ public static class RouteReader
                 }
                 left = next;
             }
-            var all = left.SelectMany(p => p).ToList();
+            var all = left.Where(Standable).SelectMany(p => p).ToList();
             if (all.Count > 0 && all.Max(p => p.X) - all.Min(p => p.X) >= Stand - 1e-9 && all.Max(p => p.Y) - all.Min(p => p.Y) >= Stand - 1e-9)
                 return $"{InteriorReader.Named(e)} has a top {ClearStamp.Inches(pts.Max(p => p.Z) - floor)} above its floor over floor it doesn't stand " +
                        "on (a loft or a mezzanine people may stand on?), so where it stands isn't read";

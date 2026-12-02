@@ -132,6 +132,33 @@ public sealed class StandingTests
         read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["obstructions"]);
         Assert.Contains("a loft or a mezzanine", FakeFloor.Note(read, "A", "obstructions"));
+        // its verify pass: a deck in the band (5.5 to 6 ft up on posts), and a 12 in deck from 6.5 to 7.5 ft whose underside
+        // is in the band: the deck's own slice is never what it stands on, so both refuse the same way
+        foreach (var (under, over) in new[] { (5.5, 6.0), (6.5, 7.5) })
+        {
+            floor = new FakeFloor();
+            List<SurfaceRecord> deck = [.. floor.Prism([(12, 1), (18, 1), (18, 7), (12, 7)], under, over), .. posts.SelectMany(q => floor.Prism(q, 0, under))];
+            List<SurfaceRecord> cut = [.. floor.Prism([(12, 1), (18, 1), (18, 7), (12, 7)], under, Math.Min(over, RouteReader.Headroom)),
+                                       .. posts.SelectMany(q => floor.Prism(q, InteriorReader.Sixteenth, under))];
+            With(new NearbyElement("deck", "OST_GenericModel", "Loft", Faces: deck) { Banded = cut }, floor);
+            read = InteriorReader.Read(floor.Model());
+            Assert.Null(Room(read, "A")["obstructions"]);
+            Assert.Contains("a loft or a mezzanine", FakeFloor.Note(read, "A", "obstructions"));
+        }
+        // and a ramp drawn as a generic model, 4 ft wide, rising from the floor to 5 ft over 6 ft: its sloped top crosses
+        // 4 ft, its lower part a top people walk on: refused
+        floor = new FakeFloor();
+        var slope = floor.Fake.Place(-5.0 / 6, 0, 1) - floor.Fake.Place(0, 0, 0);
+        List<SurfaceRecord> ramp =
+        [
+            new SurfaceRecord(true, slope, [new List<(double X, double Y, double Z)> { (12, 1, InteriorReader.Sixteenth), (18, 1, 5), (18, 5, 5), (12, 5, InteriorReader.Sixteenth) }
+                .Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, q.Z), true)).ToList()],
+                new List<(double X, double Y, double Z)> { (12, 1, InteriorReader.Sixteenth), (18, 1, 5), (18, 5, 5), (12, 5, InteriorReader.Sixteenth) }
+                    .Select(q => floor.Fake.Place(q.X, q.Y, q.Z)).ToList()),
+            floor.Face(new(0, 0, -1), [(12.0, 1.0, InteriorReader.Sixteenth), (18.0, 1.0, InteriorReader.Sixteenth), (18.0, 5.0, InteriorReader.Sixteenth), (12.0, 5.0, InteriorReader.Sixteenth)]),
+        ];
+        With(new NearbyElement("ramp", "OST_GenericModel", "Ramp", Faces: ramp) { Banded = ramp }, floor);
+        Assert.Contains("a platform or steps a person may stand on", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
         // a box too small to stand on (1 by 1.5 ft, 3 ft high): walked round
         floor = new FakeFloor();
         With(new NearbyElement("bin", "OST_GenericModel", "Bin", Faces: floor.Prism([(12, 1), (13, 1), (13, 2.5), (12, 2.5)], 0, 3)), floor);
