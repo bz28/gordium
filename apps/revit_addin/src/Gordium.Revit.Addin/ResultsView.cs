@@ -342,8 +342,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The check's progress as one card (UI polish change 12): "Checking {project}", three steps (Read the
     /// model ✓ 2 s · Checking zoning and egress rules 34 s · Showing results), the checker's own stage under the one
-    /// running, and one line on what is safe (Revit waits while it reads; free while it checks; after 40 s, that large
-    /// models take a minute or two). Redrawn each second while the checker works.</summary>
+    /// running, and one line on what is safe (keep working while it reads, an edit starting the read again; free while
+    /// it checks; after 40 s, that large models take a minute or two). Redrawn each second while the checker works.</summary>
     private C.Border Progressing()
     {
         _progressCard = new C.Border { BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(12, 10, 12, 12), Tag = ProgressTag };

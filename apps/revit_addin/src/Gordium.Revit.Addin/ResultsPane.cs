@@ -218,8 +218,8 @@ internal sealed class ResultsPane : IDockablePaneProvider
     internal static void Checking(DateTime since) => View().Progress(CheckStage.Checking, since);
 
     /// <summary>Runs <paramref name="act"/> once the panel has drawn what it was just given (WPF lays out and draws at
-    /// Loaded and Render priority, before Background): the read that follows blocks Revit's thread, so its line must
-    /// be on screen first.</summary>
+    /// Loaded and Render priority, before Background): the read's first slice follows on Revit's thread, so its line
+    /// is on screen first.</summary>
     internal static void AfterDrawn(Action act) =>
         View().Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, act);
 
