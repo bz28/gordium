@@ -25,7 +25,7 @@ grades:
     R202 bed and breakfast dwelling ...": check which code governs by hand, then tick Gordium: Follows the Building Code
     Yes if it's the Building Code
   agree: "no"
-  label: gordium_bug
+  label: cant_tell
   why: >-
     This statement supplied the Setup facts Group R-3, change of occupancy and the work area method. But Gordium can't
     be told the statement's answer

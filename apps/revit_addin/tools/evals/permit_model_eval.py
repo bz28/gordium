@@ -228,22 +228,27 @@ def main(argv: list[str] | None = None) -> int:
             _dump(a.trial / f"{a.slug}_check_{which}.json", check_request(a.slug, a.trial, which), as_json=True)
         print(f"wrote {a.slug}_upgrade.json and {a.slug}_check_<pass>.json under {a.trial}")
         return 0
-    entry = check_line(a.log, a.slug, a.offset)
-    out = FOLDER / a.slug
+    record(check_line(a.log, a.slug, a.offset), a.which, FOLDER / a.slug)
+    print("replayed: the same as Revit's answer")
+    print(f"wrote {FOLDER / a.slug}")
+    return 0
+
+
+def record(entry: dict, which: str, out: Path, replay=None) -> dict:
+    """Writes the pass's request, read record and answer digest into `out`, only once the request replays on today's
+    checker (`replay`, the worker's answer) to the answer Revit got: a replay that differs writes nothing (review
+    rounds 3 and 4)."""
     request = recorded_request(entry)
-    _dump(out / f"revit_request_{a.which}.json", request, as_json=True)
-    _dump(out / f"revit_read_{a.which}.yaml", read_record(entry))
     sent = json.loads(entry["answer"]) if isinstance(entry.get("answer"), str) else entry.get("answer")
-    replayed = digest(answer(request))
     if not isinstance(sent, dict):
         raise SystemExit("the check_project line holds no answer to compare the replay with")
-    # review round 3: a replay that differs from Revit's answer is never recorded as if it matched
+    replayed = digest((replay or answer)(request))
     if digest(sent["result"] if isinstance(sent.get("result"), dict) else sent) != replayed:
         raise SystemExit("the replayed answer differs from the one Revit got: look before recording")
-    print("replayed: the same as Revit's answer")
-    _dump(out / f"gordium_result_{a.which}.yaml", replayed)
-    print(f"wrote {out}")
-    return 0
+    _dump(out / f"revit_request_{which}.json", request, as_json=True)
+    _dump(out / f"revit_read_{which}.yaml", read_record(entry))
+    _dump(out / f"gordium_result_{which}.yaml", replayed)
+    return replayed
 
 
 if __name__ == "__main__":

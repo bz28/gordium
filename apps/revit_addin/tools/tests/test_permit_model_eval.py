@@ -149,6 +149,22 @@ def test_an_offset_at_a_lines_start_keeps_that_line(tmp_path):
     assert tool.first_line(log, "x", "check_project", 0)["n"] == 1
 
 
+def test_a_replay_that_differs_writes_nothing(tmp_path):
+    """Review round 4: extract wrote the request and the read record before comparing the replay with Revit's answer.
+    A replay that differs now writes no file; one that matches writes all three."""
+    answer = {"which_code": {"code": "building_code", "why": "w"}, "summary": {"state": "review", "text": "t"},
+              "egress": {"rows": [{"rule": "r", "outcome": "needs_review"}], "results": {"r": "needs_review"}}}
+    entry = {"what": "check_project", "file": "C:/t/x_2027.rvt", "read_s": 1.0,
+             "request": json.dumps({"site": {}, "facts": {}, "interior": {}}), "answer": json.dumps({"result": answer})}
+    other = json.loads(json.dumps(answer)); other["egress"]["rows"][0]["outcome"] = "pass"
+    with pytest.raises(SystemExit):
+        tool.record(entry, "after_setup", tmp_path, replay=lambda request: other)
+    assert not list(tmp_path.iterdir())
+    tool.record(entry, "after_setup", tmp_path, replay=lambda request: answer)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["gordium_result_after_setup.yaml", "revit_read_after_setup.yaml",
+                                                         "revit_request_after_setup.json"]
+
+
 def test_eval_md_s_reader_findings_are_in_the_read_inside_records():
     """What EVAL.md says the reader missed is the read-inside records' (revit_read_inside.yaml), never the log alone
     (review round 1: traceability)."""
@@ -234,8 +250,7 @@ def test_the_recorded_request_is_only_gordiums_read(replay):
     assert sent["facts"]["zone"] == facts["stand_ins"]["Gordium: Zone"]["value"]
     if which == "as_received":          # nothing of the Setup facts: what Gordium knows on its own
         assert "use" not in sent["facts"]
-        assert not set(sent["interior"].get("building") or {}) & {
-            "occupancy_groups", "sprinkler_system", "existing_building_work", "change_of_occupancy"}
+        assert not sent["interior"].get("building") and "stories" not in sent["facts"]
         return
     assert sent["facts"]["use"] == facts["stand_ins"]["Gordium: Use"]["value"]
     # every Setup fact as the add-in sent it (review round 3: only the groups and sprinklers were checked)
@@ -246,4 +261,7 @@ def test_the_recorded_request_is_only_gordiums_read(replay):
         value = ([g.strip() for g in f["value"].split(",")] if mark == "Gordium: Occupancy groups"
                  else words.get(f["value"], f["value"]) if isinstance(f["value"], str) else f["value"])
         assert (sent["facts"] if where == "facts" else building)[key] == value, mark
-    assert set(building) <= {key for key, where in SENT_AS.values() if where == "building"}
+    # review round 4: and nothing the eval left blank (only what setup_facts.yaml states is sent)
+    stated = {SENT_AS[m] for m in facts["facts"]}
+    assert set(building) == {key for key, where in stated if where == "building"}
+    assert ("stories" in sent["facts"]) == ("Gordium: Stories" in facts["facts"])
