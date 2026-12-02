@@ -459,7 +459,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 continue
             if area is None or entry is None or entry.get("factor") is None:
                 said = (p.get("not_measured") or {}).get("space_floor_area")
-                why = (AREA_OPEN + (f": {said}" if isinstance(said, str) and said else "") if area is None else
+                why = (AREA_OPEN + (f": {said}" if isinstance(said, str) and said and said != STOPS["not_measured_yet"]
+                                    else "") if area is None else
                        NOT_GIVEN if fn is None else
                        UNKNOWN.format(f=fn) if entry is None else ELSEWHERE.format(f=fn, where=entry["elsewhere"]))
                 p["not_measured"]["space_occupant_load"] = why
