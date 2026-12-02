@@ -869,6 +869,13 @@ public static class RouteReader
                 why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read (only its arcs' starts are), which may be floor it shuts in";
                 return null;
             }
+            if (!meets && thing)
+            {
+                // found standing in the room by Revit's solid test, but nothing of it in the band: above the headroom
+                // (a loft or deck people stand on, review round 3) or beside it; never passed over
+                why = $"{InteriorReader.Named(e)} stands in it, but nothing of it is within {Headroom * 12:0} in of its floor (a loft or a deck people may stand on?), so what it is isn't read";
+                return null;
+            }
             if (!meets)
                 continue;                                    // beside the room, or above the headroom
             // a cover holds the whole hole, by area (the fourth skeptic: a C whose arms hold a hole's corners while its
@@ -935,8 +942,9 @@ public static class RouteReader
 
     /// <summary>Why a thing standing in a room (<see cref="StandingKinds"/>: shelving, a column) can't be walked round as an
     /// obstruction, from what of it is in the band (null when it can): its lowest more than <see cref="OnFloor"/> above
-    /// the floor (a person may be under it), or a top of it no higher than <see cref="PlatformTop"/> with no more of it
-    /// over it, a part of it 24 in or more across both ways within the room (<paramref name="room"/>, local plan from
+    /// the floor (a person may be under it), or its tops no higher than <see cref="PlatformTop"/> with no more of it
+    /// over them, 24 in or more across both ways together (a stair's treads, each under 24 in deep, together are steps
+    /// people stand on: review round 3) within the room (<paramref name="room"/>, local plan from
     /// <paramref name="origin"/>): a platform or a stage a person may stand on, whose floor would go unmeasured. A top
     /// counts as covered only under a flat face of straight edges above it (exact); a curved or arc-edged top is taken
     /// by its points' hull (larger: the cautious side), and the parts left uncovered are judged by their plan box
@@ -952,6 +960,10 @@ public static class RouteReader
                    "so where it stands isn't read";
         List<List<P2>> Local(IEnumerable<List<P2>> loops) => loops.Select(l => PlanGeometry.Local(l, origin)).ToList();
         bool Exact(SurfaceRecord f) => f.Planar && f.Loops.All(l => l.All(c => c.IsLine));
+        // what of its low tops nothing of it covers, judged together (review round 3: each tread of a stair drawn as a
+        // generic model is under 24 in deep alone; together they are a stair people stand on)
+        var open = new List<P2>();
+        var lowest = double.PositiveInfinity;
         foreach (var (f, pts) in faces)
         {
             if (!f.Planar || InteriorReader.Turned(model, f.Normal).Z <= 1e-9)
@@ -986,11 +998,12 @@ public static class RouteReader
             }
             if (left.Count == 0)
                 continue;
-            var all = left.SelectMany(p => p).ToList();
-            if (all.Max(p => p.X) - all.Min(p => p.X) >= Stand - 1e-9 && all.Max(p => p.Y) - all.Min(p => p.Y) >= Stand - 1e-9)
-                return $"{InteriorReader.Named(e)} has a top {ClearStamp.Inches(top - floor)} above its floor with nothing of it over it, " +
-                       "24 in or more across: a platform a person may stand on, so where it stands isn't read";
+            open.AddRange(left.SelectMany(p => p));
+            lowest = Math.Min(lowest, top);
         }
+        if (open.Count > 0 && open.Max(p => p.X) - open.Min(p => p.X) >= Stand - 1e-9 && open.Max(p => p.Y) - open.Min(p => p.Y) >= Stand - 1e-9)
+            return $"{InteriorReader.Named(e)} has a top {ClearStamp.Inches(lowest - floor)} above its floor with nothing of it over it " +
+                   "(its open tops together 24 in or more across): a platform or steps a person may stand on, so where it stands isn't read";
         // a curved top lower than the platform height: its hull refuses the same way where it is 24 in across
         foreach (var (f, pts) in faces.Where(x => !x.Face.Planar))
         {

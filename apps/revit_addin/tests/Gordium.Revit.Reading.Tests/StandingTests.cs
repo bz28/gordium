@@ -92,7 +92,7 @@ public sealed class StandingTests
         With(new NearbyElement("stage", "OST_GenericModel", "Box", Faces: floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], 0, 1.5)), floor);
         var read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["obstructions"]);
-        Assert.Contains("a platform a person may stand on", FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Contains("a platform or steps a person may stand on", FakeFloor.Note(read, "A", "obstructions"));
         // the same box with a shelf over it at 4.5 ft (covering its whole top): no one stands on it, walked round
         floor = new FakeFloor();
         List<SurfaceRecord> covered = [.. floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], InteriorReader.Sixteenth, 1.5),
@@ -104,7 +104,23 @@ public sealed class StandingTests
         List<SurfaceRecord> half = [.. floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], InteriorReader.Sixteenth, 1.5),
                                     .. floor.Prism([(12, 1), (16, 1), (16, 3), (12, 3)], 4.5, 4.6)];
         With(new NearbyElement("stage", "OST_GenericModel", "Box", Faces: half) { Banded = half }, floor);
-        Assert.Contains("a platform a person may stand on", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        Assert.Contains("a platform or steps a person may stand on", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        // review round 3: a stair drawn as a generic model, 3 ft wide, treads 11 in deep rising 7 in each from the floor:
+        // no tread alone is 24 in deep, but together they are steps people stand on: refused, never walked round
+        floor = new FakeFloor();
+        List<SurfaceRecord> steps = [];
+        for (var k = 0; k < 6; k++)
+            steps.AddRange(floor.Prism([(12 + k * 11.0 / 12, 1), (12 + (k + 1) * 11.0 / 12, 1), (12 + (k + 1) * 11.0 / 12, 4), (12 + k * 11.0 / 12, 4)],
+                                       InteriorReader.Sixteenth, (k + 1) * 7.0 / 12));
+        With(new NearbyElement("gm-stair", "OST_GenericModel", "Steps", Faces: steps) { Banded = steps }, floor);
+        Assert.Contains("a platform or steps a person may stand on", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        // and a deck drawn as a generic model found standing in the room with nothing of it within 80 in of the floor (a
+        // loft over a double-height room): what it is isn't read, never passed over
+        floor = new FakeFloor();
+        With(new NearbyElement("loft", "OST_GenericModel", "Loft", Faces: floor.Prism([(12, 1), (18, 1), (18, 7), (12, 7)], 9, 9.5)), floor);
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["obstructions"]);
+        Assert.Contains("a loft or a deck", FakeFloor.Note(read, "A", "obstructions"));
         // a box too small to stand on (1 by 1.5 ft, 3 ft high): walked round
         floor = new FakeFloor();
         With(new NearbyElement("bin", "OST_GenericModel", "Bin", Faces: floor.Prism([(12, 1), (13, 1), (13, 2.5), (12, 2.5)], 0, 3)), floor);
