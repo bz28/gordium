@@ -30,7 +30,10 @@ STAND = {"general.bc_1006_2_1_1_three_or_more_exits", "general.bc_1007_1_1_remot
          "general.bc_1007_1_1_space_remoteness", "general.bc_1007_1_2_space_three_or_more",
          "general.bc_1010_1_1_door_height", "general.bc_1016_2_intervening_spaces_other_groups",
          "general.bc_1020_5_dead_end_other_groups"}
-PASS_REVIEW = {"general.bc_1010_2_8_panic_hardware", "general.bc_table_1006_2_1_r2"}
+# 1003.2's ceiling heights (merge train 5's #382, measured at 108 in, pass in the new building) are no rule the walk
+# of part b lifts, so their passes need review under every change (merge train 6: the cautious side)
+PASS_REVIEW = {"general.bc_1010_2_8_panic_hardware", "general.bc_table_1006_2_1_r2",
+               "general.bc_1003_2_ceiling_height", "general.bc_1003_2_ceiling_height_corridors"}
 FAIL_STANDS = {"general.bc_table_1006_2_1_r2"}
 FAIL_REVIEW = {"general.bc_903_2_8_group_r_sprinklers"}
 

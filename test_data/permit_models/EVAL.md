@@ -77,7 +77,7 @@ The figures are today's checker's (merge train 6, #407, 2026-12-02). Merge train
 
 In Linwood, most of another 1,051 rows come from its 45 enclosed areas with no Room, 35 of them on the two attic levels (the owner's apartment, drawn without Rooms). Each is read as a space whose use isn't known and repeats about 15 rules.
 
-**What Gordium still asks after Setup** (Europa): 23 building facts no note states, most of them yes or no. Examples: an atrium, a high-rise, a standpipe system, a manual fire alarm system, the alteration level, fixed seating, occupied outdoor areas, shared exits.
+**What Gordium still asks after Setup** (Europa): 24 building facts no note states (since merge train 6, #399, the groups before the change of occupancy among them), most of them yes or no. Examples: an atrium, a high-rise, a standpipe system, a manual fire alarm system, the alteration level, fixed seating, occupied outdoor areas, shared exits.
 
 ## The bugs
 
@@ -297,7 +297,7 @@ It will run the whole Revit flow, each step with its screenshot, what it shows, 
 The steps so far, from the two checks above:
 
 1. **As received:** "Which code governs: can't tell yet, state the building's use". Each story's exits wait on rooms, and 23 building facts are asked.
-2. **After Setup** (the groups, sprinklers None, existing building work): the Building Code governs. Every Building Code answer is held for the Existing Building Code, and the 23 building facts are still asked.
+2. **After Setup** (the groups, sprinklers None, existing building work): the Building Code governs. Every Building Code answer is held for the Existing Building Code, and 24 building facts are asked (the groups before the change of occupancy added).
 3. **Next, in Revit:** fix or delete the 19 Rooms that stop the read (Revit's Room schedule shows which are unplaced, not enclosed or redundant), unless the reader fix (#400) already reads the placed ones. Say "these are all the stairs" (the 3 sketched stairs still won't be read). Then check again and compare the occupant loads, the 2 exits and the 114 ft travel distance with the architect's.
 
 ## Reproducing it
