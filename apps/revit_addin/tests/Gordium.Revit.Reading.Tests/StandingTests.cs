@@ -99,6 +99,20 @@ public sealed class StandingTests
                                        .. floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], 4.5, 4.6)];
         With(new NearbyElement("stage", "OST_GenericModel", "Box", Faces: covered) { Banded = covered }, floor);
         Assert.NotNull(Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]);
+        // the train 8 to-do (round 4's skeptic T2): a stage 1 ft high under a canopy on a post, 6 ft up (within the band,
+        // 80 in: one higher isn't read at all): 5 ft clear, a platform a person stands on, refused; a cabinet's base 30 in
+        // high under its top 22 in above (51 in up): covered, walked round
+        floor = new FakeFloor();
+        List<SurfaceRecord> canopy = [.. floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], InteriorReader.Sixteenth, 1),
+                                      .. floor.Prism([(13.9, 2.9), (14.1, 2.9), (14.1, 3.1), (13.9, 3.1)], 1, 6),
+                                      .. floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], 6, 6.1)];
+        With(new NearbyElement("stage", "OST_GenericModel", "Stage", Faces: canopy) { Banded = canopy }, floor);
+        Assert.Contains("a platform or steps a person may stand on", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        floor = new FakeFloor();
+        List<SurfaceRecord> cabinet = [.. floor.Prism([(12, 1), (16, 1), (16, 4), (12, 4)], InteriorReader.Sixteenth, 2.5),
+                                       .. floor.Prism([(12, 1), (16, 1), (16, 4), (12, 4)], 2.5 + 21.0 / 12, 2.5 + 22.0 / 12)];
+        With(new NearbyElement("cab", "OST_GenericModel", "Cabinet", Faces: cabinet) { Banded = cabinet }, floor);
+        Assert.NotNull(Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]);
         // a shelf over only half of it: the other half (4 by 2 ft) is still a platform
         floor = new FakeFloor();
         List<SurfaceRecord> half = [.. floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], InteriorReader.Sixteenth, 1.5),
@@ -503,6 +517,56 @@ public sealed class StandingTests
                 Assert.Contains("a loft or a mezzanine", why);
             else
                 Assert.Null(why);
+        }
+
+        // the train 8 to-do (its verify pass V2): a deck 30 to 39 in wide on that pedestal, its edges cutting the circle
+        // at a slant, 24.0005 in of it truly over open floor along its edges. The pedestal read by the outline that holds
+        // it (the polygon round its arcs) left up to 0.4 in less open, walked round; read on its material's side (its
+        // arcs' tangent points), whatever the turn of its corners: refused, every one
+        foreach (var halfIn in new[] { 15.0, 18, 19, 19.5 })
+            for (var k = 0; k < 16; k++)
+            {
+                floor = new FakeFloor();
+                var wd = 2 * halfIn / 12;
+                var xc = Math.Sqrt(r * r - wd / 2 * (wd / 2));
+                var start = k * Math.PI / (20 * 16);
+                var ring = Ring(8, 5, r, r, 128);
+                List<SurfaceRecord> deck = [.. floor.Prism(Box(8, 5 - wd / 2, 8 + xc + 2 + 0.0005 / 12, 5 + wd / 2), 7.5, 8),
+                                            Disc(floor, 8, 5, r, 0, start, false), Side(floor, ring, 0, 7.5)];
+                List<SurfaceRecord> deckBand = [Disc(floor, 8, 5, r, InteriorReader.Sixteenth, start, false), Disc(floor, 8, 5, r, RouteReader.Headroom, start, true),
+                                                Side(floor, ring, InteriorReader.Sixteenth, RouteReader.Headroom)];
+                Assert.Contains("a loft or a mezzanine", Loft(floor, deck, deckBand));
+            }
+
+        // and an arc bending into the material, which V2's port left out: a pedestal 4 ft square with a round bite cut into
+        // one side (a C counter's front), 24.0005 in across and 24.00025 in deep, under a deck as large as the pedestal.
+        // The add-in sends the bite's arcs by points on them (the outline holding the material: the bite read smaller),
+        // so the bite read under 24 in deep and, with no allowance, was walked round; read on the material's side (the
+        // polygon round its arcs), whatever the turn of its points: refused
+        SurfaceRecord Bitten(FakeFloor f, double z, bool up, double turn)
+        {
+            Xyz P(double x, double y) => f.Fake.Place(x, y, z);
+            var rb = 12.00025 / 12;
+            var m = Math.Sqrt(rb * rb - 1);
+            var (t1, t2) = (Math.Atan2(1, m), Math.PI - Math.Atan2(1, m));
+            var step = Math.Min(2 * Math.Acos(1 - 1.0 / 192 / rb), 2 * Math.PI / 3);
+            LoopCurve Arc(double a0, double a1)
+            {
+                var n = (int)Math.Clamp(Math.Ceiling(Math.Abs(a1 - a0) / step), 2, 512);
+                Xyz At(double a) => P(8 + rb * Math.Cos(a), 6 + rb * Math.Sin(a));
+                return new(At(a0), false, Enumerable.Range(1, n - 1).Select(k => At(a0 + (a1 - a0) * k / n)).ToList());
+            }
+            var mid = -Math.PI / 2 + turn;
+            List<LoopCurve> loop = [new(P(6, 3), true), new(P(10, 3), true), new(P(10, 7), true), Arc(t1, mid), Arc(mid, t2 - 2 * Math.PI),
+                                    new(P(8 - m, 7), true), new(P(6, 7), true)];
+            return new SurfaceRecord(true, f.Fake.Place(0, 0, up ? 1 : -1) - f.Fake.Place(0, 0, 0), [loop], loop.Select(c => c.Start).ToList());
+        }
+        foreach (var turn in new[] { 0.0, 0.07, 0.19 })
+        {
+            floor = new FakeFloor();
+            List<SurfaceRecord> bitten = [.. floor.Prism(Box(6, 3, 10, 7), 7.5, 8), Bitten(floor, 0, false, turn)];
+            List<SurfaceRecord> bittenBand = [Bitten(floor, InteriorReader.Sixteenth, false, turn), Bitten(floor, RouteReader.Headroom, true, turn)];
+            Assert.Contains("a loft or a mezzanine", Loft(floor, bitten, bittenBand));
         }
     }
 }

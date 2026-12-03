@@ -1613,6 +1613,69 @@ public static class RouteReader
                                      .Select(x => x.c.Along!.Prepend(x.c.Start).Append(l[(x.i + 1) % l.Count].Start)
                                                    .Select(model.InternalToShared.Apply).Select(q => new P2(q.X, q.Y)).ToList()))
              .ToList();
+        // a face's arcs read on its material's side (the train 8 to-do, its verify pass V2: what a deck stands on read by
+        // the outline that holds it stood up to 1/16 in out of each arc, so where a deck's edge cuts a round footprint at a
+        // slant the open part read up to 0.4 in short): the add-in sends each arc's points on its open side (the polygon
+        // round a bulging arc, points on one bending into the material), so a bulging arc is read by the points where
+        // that polygon touches it (its corners' midpoints) and a bending one by the polygon round it (where the tangents
+        // at its points meet). Which: whether the cap between the arc's chord and its middle point is the face's
+        P2 Plan(Xyz q) { var t = model.InternalToShared.Apply(q); return new P2(t.X, t.Y); }
+        List<(int Loop, int Curve, List<P2> Points)> MaterialArcs(SurfaceRecord f)
+        {
+            var outline = PlanLoops(model, f);
+            var outers = Outers(outline);
+            bool Material(P2 q) => outers.Any(o => Side(q, o) > 0) && !outline.Where(l => !outers.Contains(l)).Any(h => Side(q, h) > 0);
+            var out_ = new List<(int, int, List<P2>)>();
+            for (var k = 0; k < f.Loops.Count; k++)
+            {
+                var l = f.Loops[k];
+                for (var i = 0; i < l.Count; i++)
+                {
+                    if (l[i].IsLine || l[i].Along is not { Count: > 0 } along)
+                        continue;
+                    var (from, to) = (Plan(l[i].Start), Plan(l[(i + 1) % l.Count].Start));
+                    var a = along.Select(Plan).ToList();
+                    var bow = a[a.Count / 2];
+                    var probe = new P2(((from.X + to.X) / 2 + bow.X) / 2, ((from.Y + to.Y) / 2 + bow.Y) / 2);
+                    if (Material(probe))
+                    {
+                        out_.Add((k, i, a.Zip(a.Skip(1), (p, q) => new P2((p.X + q.X) / 2, (p.Y + q.Y) / 2)).ToList()));
+                        continue;
+                    }
+                    // bending into the material: its points are on the arc; its centre from three of them
+                    var on = a.Prepend(from).Append(to).ToList();
+                    var (ax, ay, bx, by, cx, cy) = (from.X, from.Y, bow.X, bow.Y, to.X, to.Y);
+                    var d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+                    if (Math.Abs(d) < 1e-12)
+                    {
+                        out_.Add((k, i, a));                 // no bow to read: its points as sent
+                        continue;
+                    }
+                    var ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d;
+                    var uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d;
+                    var r2 = (ax - ux) * (ax - ux) + (ay - uy) * (ay - uy);
+                    out_.Add((k, i, on.Zip(on.Skip(1), (p, q) =>
+                    {
+                        var (mx, my) = ((p.X + q.X) / 2 - ux, (p.Y + q.Y) / 2 - uy);
+                        var m2 = mx * mx + my * my;
+                        return m2 <= 1e-18 ? new P2(ux, uy) : new P2(ux + mx * r2 / m2, uy + my * r2 / m2);
+                    }).ToList()));
+                }
+            }
+            return out_;
+        }
+        // the face's loops so (its curves' starts, each arc's points on its material's side)
+        List<List<P2>> MaterialLoops(SurfaceRecord f)
+        {
+            var arcs = MaterialArcs(f).ToDictionary(x => (x.Loop, x.Curve), x => x.Points);
+            return f.Loops.Select((l, k) => PlanGeometry.Clean(l.SelectMany((c, i) =>
+                       arcs.TryGetValue((k, i), out var pts) ? pts.Prepend(Plan(c.Start)) : new[] { Plan(c.Start) }).ToList()))
+                   .OfType<List<P2>>().ToList();
+        }
+        // each arc as that polyline (its start, its points, the next curve's start)
+        List<List<P2>> MaterialLines(SurfaceRecord f) =>
+            MaterialArcs(f).Select(x => x.Points.Prepend(Plan(f.Loops[x.Loop][x.Curve].Start))
+                                                .Append(Plan(f.Loops[x.Loop][(x.Curve + 1) % f.Loops[x.Loop].Count].Start)).ToList()).ToList();
         // what of its low tops nothing of it covers, judged together (review round 3: each tread of a stair drawn as a
         // generic model is under 24 in deep alone; together they are a stair people stand on)
         var open = new List<P2>();
@@ -1631,12 +1694,15 @@ public static class RouteReader
                 : Hulled(f) is { } hull ? PlanGeometry.Overlap(room, hull) : new List<List<P2>>();
             if (region is null)
                 return $"a top of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
-            // less what of it is over that top: every flat face of straight edges higher than it, by its own region
+            // less what of it is over that top: every flat face of straight edges higher than it, but under 24 in above
+            // it all of it (a shelf in a cabinet; the train 8 to-do, round 4's skeptic T2: a stage under a canopy on a
+            // post was covered however much clearance was between them; the coordinator, 2026-12-02: with 24 in or more
+            // clear a person stands or sits upright on it, a platform), by its own region
             var left = region;
             foreach (var (g, gp) in faces)
             {
                 if (ReferenceEquals(g, f) || !Straight(g) || Math.Abs(InteriorReader.Turned(model, g.Normal).Z) <= 1e-9
-                    || gp.Min(p => p.Z) <= top + InteriorReader.Sixteenth)
+                    || gp.Min(p => p.Z) <= top + InteriorReader.Sixteenth || gp.Max(p => p.Z) >= top + Stand - 1e-9)
                     continue;
                 var loops = Local(PlanLoops(model, g));
                 var next = new List<List<P2>>();
@@ -1669,8 +1735,9 @@ public static class RouteReader
         // never what the deck stands on (its verify pass: a loft 5.5 to 6 ft up on posts was "over itself")
         var footprint = faces.Where(x => Read(x.Face) && Math.Abs(InteriorReader.Turned(model, x.Face.Normal).Z) > 1e-9
                                          && x.Points.Max(p => p.Z) <= floor + PlatformTop)
-                             .Select(x => (Loops: Local(PlanLoops(model, x.Face)), Arcs: Local(ArcLines(x.Face)))).ToList();
-        // a tip left a hair beyond what it stands on: a round column's top and its band's cap, each drawn round its circle
+                             .Select(x => (Loops: Local(MaterialLoops(x.Face)), Arcs: Local([.. ArcLines(x.Face), .. MaterialLines(x.Face)]))).ToList();
+        // a tip left a hair beyond what it stands on (its arcs hug either the outline's or the material's polyline: the
+        // train 8 to-do, V2): a round column's top and its band's cap, each drawn round its circle
         // with corners at other turns, stand up to 1/16 in out of each other all round, tips that together spanned 24 in
         // (merge train 8, F2: a round column refused as a loft). A piece under 1/8 in thick (twice its area over its
         // perimeter) all of whose edges, looked at every inch, lie within 1/8 in both of an arc of a footprint (its start,
@@ -1695,11 +1762,10 @@ public static class RouteReader
             }
             return true;
         }
-        // a footprint's arcs stand up to 1/16 in outside them (the polygon round a bulging arc), so a clear 24 in of deck
-        // beside one may read up to that short on each side: judged 1/8 in looser there, as a curved hole is (round 4,
-        // skeptic T2: a deck 24.04 in out from a round pedestal read 23.98 in). A deck meeting an arc at a grazing angle
-        // can read shorter still in its box, but has no clear 24 in there (its verify pass)
-        var reach = footprint.Any(x => x.Arcs.Count > 0) ? Stand - CurveSlack : Stand;
+        // a footprint read on its material's side is never larger than it is, so what is left open is never smaller: 24 in
+        // with no allowance (the train 8 to-do: the 1/8 in allowance its arcs stood out by didn't hold where a deck's
+        // edge cuts a round footprint at a slant, 0.4 in short)
+        var reach = Stand;
         // what of its high tops is over floor it doesn't stand on, judged together (round 4, skeptic T1: a loft drawn as
         // three boards, each 16 in, was walked round: its open parts are judged together, as its low tops' are)
         var decks = new List<P2>();
