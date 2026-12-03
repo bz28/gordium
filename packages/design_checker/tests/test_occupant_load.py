@@ -1451,4 +1451,5 @@ def test_a_load_said_in_words_is_rounded_the_cautious_way():
     assert part["not_measured"]["space_occupant_load"].startswith("given as two readings (23.06 from the room's own "
                                                                   "area; 49.1 grossed up"), part["not_measured"]
     assert occupant_load._tenth(40.0, "up") == "40.0" and occupant_load._tenth(39.99999999, "up") == "40.0"
+    assert occupant_load._tenth(343.0000028 / 7, "up") == "49.0"      # equal to 49 to the checker (round 3)
     assert occupant_load._tenth(500.04, "down") == "500.04" and occupant_load._tenth(1234.51, "up", True) == "1,234.6"

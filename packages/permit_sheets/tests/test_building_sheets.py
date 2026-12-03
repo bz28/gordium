@@ -596,7 +596,8 @@ def test_an_apartments_load_says_it_is_the_increased_load_and_what_table_1004_5_
     rows = {r["name"]: r for s in building.occupant_loads(got(FOUR)) for r in s["rows"]}
     r = rows["Apartment North L1"]
     assert r["seven"] and building.load_words(r) == "99 at 1 per 7 sq ft: NEEDS REVIEW"
-    assert r["footnote"].startswith("4 by Table 1004.5 (690 sq ft / 200 gross); 99 at one occupant per 7 sq ft")
+    assert r["footnote"].startswith("4 by Table 1004.5 from the room's own area (690 sq ft / 200 gross); 99 at one "
+                                    "occupant per 7 sq ft")
     assert "Gordium: Occupant load increased: No" in r["footnote"]
     ls = " ".join(texts(p) for n, _, p in pages(FOUR) if n == "LS-101")
     assert "OL 99 at 1 per 7 sq ft ?" in ls and "OL 99 " not in ls.replace("OL 99 at", "")
@@ -612,27 +613,33 @@ def test_a_gross_rooms_increased_load_footnote_never_names_a_load_the_check_does
     say "the load is 4". A net-factor room's own area is its load: said as before."""
     gross = building._two(690 / 200, 690 / 7, 690, 200, "gross")
     assert gross["seven"] and gross["status"] == building.NR
-    assert "the load is" not in gross["footnote"] and "more than 4" in gross["footnote"], gross["footnote"]
+    assert "the load is" not in gross["footnote"] and "at least 4" in gross["footnote"], gross["footnote"]
     net = building._two(451.07 / 15, 451.07 / 7, 451.07, 15, "net")
     assert net["seven"] and net["footnote"].endswith("and the load is 31"), net["footnote"]
+    # a room whose routes aren't measured: the check then gives its own load only (round 3, skeptic A): Europa's Dining
+    own = building._two(340.28 / 15, 340.28 / 7, 340.28, 15, "net", own=True)
+    assert "the load is" not in own["footnote"] and "its own load is then at least 23" in own["footnote"]
+    for s in building.occupant_loads(got(EUROPA)):
+        for r in s["rows"]:
+            assert "and the load is" not in (r.get("footnote") or ""), (r["name"], r["footnote"])
 
 
 def test_a_moved_rows_person_check_is_counted_as_one_and_a_fail_keeps_its_reading():
     """Round 2 (cold review and skeptic B): #423's moved rows read "<part>: A person checks this ...", so G-001's
-    summary missed them as a person's check (the part's name first), and its one-line reason dropped what they are a
-    check of; a fail under every group resting on Gordium's reading lost the reading on G-001's line."""
+    summary missed them as a person's check (the part's name first); a fail under every group resting on Gordium's
+    reading lost the reading on G-001's line (a fail's only: a review line stands for many rows, round 3)."""
     element = "1st floor › Vegetables (12)"
     why = ("A person checks this (Gordium doesn't decide it): the building has two or more groups as you stated them "
            "(A-2, F-1 and S-2), and this rule reaches Group A-2 among them. Each portion of the building follows its "
            "own group's requirements (BCNYS 508)")
     item = {"reason": f"{element}: {why}", "element": element}
     assert building._own_reason(item).startswith(building.PERSON)
-    assert "reaches Group A-2" in building.short(why, 120)
     reading = "Gordium's reading, to confirm: Office through Lobby"
     fail = {"reason": "Office: Does not comply under any of the groups you stated (A-2 and E): " + "x" * 120,
             "element": "Office"}
-    line = building.one_line({"item": fail, "row": {"confirm": [reading]}})
+    line = building.one_line({"item": fail, "row": {"confirm": [reading]}, "status": present.FAILS})
     assert line.endswith(f"({reading})"), line
+    assert reading not in building.one_line({"item": fail, "row": {"confirm": [reading]}, "status": building.NR})
     # Europa: every needs-review item whose own reason is a person's check is counted as one
     g = got(EUROPA)
     by_id = {r["Item id"]: r for r in building.code_rows(g)}

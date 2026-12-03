@@ -1,7 +1,7 @@
 {
  "files": {
   "G-001.svg": "368a72d5eed33b483e287cebc692f851ead60d4d4a460e061c6ad59ec38cc988",
-  "G-002.svg": "a17e2e21956939ccc13192189d29cbed93424787878a3d6320070ebb36bc4d23",
+  "G-002.svg": "69f02b153d132cc5bceec99201e0dafdb2351662f6090223a67646b13bbcb205",
   "G-003.svg": "6dc67a36f060f31d57d3f680f23e87fef454125b0214bae333ebd4135fe1918b",
   "LS-101.svg": "d013a7f6f9d23d77dd24f88d2a11a3e7f30dea0b05bdd258d02ca9a245f3a74d",
   "LS-102.svg": "0f94b4e86f799d7077f91778a134f12d75429ce6f4b1de657fa7ce3fd8b37774",
@@ -11,7 +11,7 @@
   "LS-106.svg": "0ae81bbe60a7775978c056f35e898ace8dd0b7882dcffac9c1c0c5ea51609163",
   "code_analysis.csv": "9c8c4442a902bdf5d44869e7339fe73396993df924618a63a748ff09888ab7b8",
   "escape_window_schedule.csv": "5e40a98d7ac54edcc2bbe15e1482237e2d2daf4e164ac230ff8d195ca1599de6",
-  "permit_sheets.pdf": "f7cdfc4c96b5d30d8a6be8203c070c02107f0cbf8b2de1e0d38f9938aca49bba"
+  "permit_sheets.pdf": "9c5bdd149c7e3f640932c208df895be3cad934ba16e39a246c0ed3a00a5d094a"
  },
  "rulebook_sha256": {
   "new_york/new_york_state_building": "d87073cdd0a373871c453005eafd5844796e28c3b4e7f08c8562c685ce03c655",

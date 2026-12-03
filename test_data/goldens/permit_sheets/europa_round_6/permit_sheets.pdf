@@ -858,7 +858,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 39655 >>
+<< /Length 39967 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -903,21 +903,21 @@ BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 678.4 Td (the room's floor area isn't measured
 0.1 0.1 0.1 RG 68 666.4 m 68 657.4 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 994 666.4 m 994 657.4 l S
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 659.4 Td (\(1\) 23 by Table 1004.5 \(340.28 sq ft / 15 net\); 49 at one occupant per 7 sq ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no increase, mark Gordium: Occupant load increased: No, and the load is 23) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 659.4 Td (\(1\) 23 by Table 1004.5 from the room's own area \(340.28 sq ft / 15 net\); 49 at one occupant per 7 sq ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no increase, mark Gordium: Occupant load increased: No; its own load is then at least 23, and anyone whose way out passes through it would add \(1004.2\)) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 656.4 m 994 656.4 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 68 655.4 m 68 646.4 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 994 655.4 m 994 646.4 l S
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 648.4 Td (\(2\) 23 by Table 1004.5 \(330.31 sq ft / 15 net\); 48 at one occupant per 7 sq ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no increase, mark Gordium: Occupant load increased: No, and the load is 23) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 648.4 Td (\(2\) 23 by Table 1004.5 from the room's own area \(330.31 sq ft / 15 net\); 48 at one occupant per 7 sq ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no increase, mark Gordium: Occupant load increased: No; its own load is then at least 23, and anyone whose way out passes through it would add \(1004.2\)) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 645.4 m 994 645.4 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 68 644.4 m 68 635.4 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 994 644.4 m 994 635.4 l S
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 637.4 Td (\(3\) 40 by Table 1004.5 \(595.07 sq ft / 15 net\); 86 at one occupant per 7 sq ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no increase, mark Gordium: Occupant load increased: No, and the load is 40) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 637.4 Td (\(3\) 40 by Table 1004.5 from the room's own area \(595.07 sq ft / 15 net\); 86 at one occupant per 7 sq ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no increase, mark Gordium: Occupant load increased: No; its own load is then at least 40, and anyone whose way out passes through it would add \(1004.2\)) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 634.4 m 994 634.4 l S
 0.6 w [] 0 d
@@ -3059,24 +3059,24 @@ xref
 0000000375 00000 n 
 0000039934 00000 n 
 0000040071 00000 n 
-0000079778 00000 n 
-0000079915 00000 n 
-0000115164 00000 n 
-0000115302 00000 n 
-0000124425 00000 n 
-0000124564 00000 n 
-0000139688 00000 n 
-0000139827 00000 n 
-0000147914 00000 n 
-0000148053 00000 n 
-0000158757 00000 n 
-0000158896 00000 n 
-0000166958 00000 n 
-0000167097 00000 n 
-0000176552 00000 n 
-0000176691 00000 n 
+0000080090 00000 n 
+0000080227 00000 n 
+0000115476 00000 n 
+0000115614 00000 n 
+0000124737 00000 n 
+0000124876 00000 n 
+0000140000 00000 n 
+0000140139 00000 n 
+0000148226 00000 n 
+0000148365 00000 n 
+0000159069 00000 n 
+0000159208 00000 n 
+0000167270 00000 n 
+0000167409 00000 n 
+0000176864 00000 n 
+0000177003 00000 n 
 trailer
 << /Size 24 /Root 1 0 R /Info 23 0 R >>
 startxref
-176849
+177161
 %%EOF

@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 30009 >>
+<< /Length 30008 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -323,7 +323,7 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 394.4 Td (\(1\) 4 by Table 1004.5 from the room'
 0.1 0.1 0.1 RG 68 392.4 m 68 383.4 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 994 392.4 m 994 383.4 l S
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 385.4 Td (stairs and walls \(more than 4\)) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 385.4 Td (stairs and walls \(at least 4\)) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 382.4 m 994 382.4 l S
 0.6 w [] 0 d
@@ -1822,20 +1822,20 @@ xref
 0000000155 00000 n 
 0000000252 00000 n 
 0000000354 00000 n 
-0000030415 00000 n 
-0000030552 00000 n 
-0000068839 00000 n 
-0000068976 00000 n 
-0000074275 00000 n 
-0000074413 00000 n 
-0000083879 00000 n 
-0000084018 00000 n 
-0000093620 00000 n 
-0000093759 00000 n 
-0000099362 00000 n 
-0000099501 00000 n 
+0000030414 00000 n 
+0000030551 00000 n 
+0000068838 00000 n 
+0000068975 00000 n 
+0000074274 00000 n 
+0000074412 00000 n 
+0000083878 00000 n 
+0000084017 00000 n 
+0000093619 00000 n 
+0000093758 00000 n 
+0000099361 00000 n 
+0000099500 00000 n 
 trailer
 << /Size 18 /Root 1 0 R /Info 17 0 R >>
 startxref
-99650
+99649
 %%EOF

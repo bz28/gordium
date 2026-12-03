@@ -201,7 +201,7 @@
 <text x="72" y="397.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(1) 4 by Table 1004.5 from the room's own area (690 sq ft / 200 gross); 99 at one occupant per 7 sq ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no increase, mark Gordium: Occupant load increased: No, and the check works the load out again, the room grossed up by the story's share of corridors,</text>
 <line x1="68" y1="399.6" x2="68" y2="408.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="994" y1="399.6" x2="994" y2="408.6" stroke="#1a1a1a" stroke-width="0.6"/>
-<text x="72" y="406.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">stairs and walls (more than 4)</text>
+<text x="72" y="406.6" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">stairs and walls (at least 4)</text>
 <line x1="68" y1="409.6" x2="994" y2="409.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="68" y1="410.6" x2="994" y2="410.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <text x="68" y="430.6" font-size="9" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">C  EXITS BY STORY (BCNYS 1005, 1006, 1017)</text>

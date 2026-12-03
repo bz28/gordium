@@ -663,7 +663,8 @@ def _tenth(x: float, direction: str, grouping: bool = False) -> str:
     it could read as meeting a limit it exceeds, and rounded up it would claim more than the reading is (skeptic A)."""
     if direction == "down":
         return figures.exact(float(x), grouping)
-    return f"{figures.rounded(x, 0.1, direction):{',' if grouping else ''}.1f}"
+    # snapped first (within the checker's equality of a tenth, that tenth: 49.0000004 reads 49.0, round 3)
+    return f"{figures.rounded(figures._snapped(float(x), 0.1), 0.1, direction):{',' if grouping else ''}.1f}"
 
 
 def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None, no_share: str, why: str) -> None:

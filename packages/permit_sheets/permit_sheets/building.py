@@ -90,8 +90,8 @@ def short(text, room: int = 110) -> str:
         return first
     pieces = _top_split(first, ": ")
     head = pieces[0]
-    if len(pieces) > 1 and (len(head.split()) < 6 or head.endswith(LEAD_INS) or head == PERSON):
-        head = ": ".join(pieces[:2])       # (a person's check says what of: merge train 9, round 2)
+    if len(pieces) > 1 and (len(head.split()) < 6 or head.endswith(LEAD_INS)):
+        head = ": ".join(pieces[:2])
     return head or first
 
 
@@ -194,12 +194,18 @@ INCREASED = ("{low} by Table 1004.5 ({area} / {factor}); {high} at one occupant 
              "1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no "
              "increase, mark Gordium: Occupant load increased: No, and the load is {low}")
 # a gross factor: with the increase ruled out the check grosses the room up by the story's share of corridors, stairs
-# and walls (occupant_load._give), so its load is then more than {low}: never named as {low} (merge train 9, round 2)
+# and walls (occupant_load._give), so its load is then at least {low}: never named as {low} (merge train 9, round 2)
 INCREASED_GROSS = ("{low} by Table 1004.5 from the room's own area ({area} / {factor}); {high} at one occupant per 7 sq "
                    "ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: "
                    "where the design takes no increase, mark Gordium: Occupant load increased: No, and the check works "
-                   "the load out again, the room grossed up by the story's share of corridors, stairs and walls (more "
-                   "than {low})")
+                   "the load out again, the room grossed up by the story's share of corridors, stairs and walls (at "
+                   "least {low})")
+# a room whose story's routes aren't measured (its own-load record): with the increase ruled out the check still gives
+# only its own load, others passing through it not added (1004.2), never "the load is" (merge train 9, round 3)
+INCREASED_OWN = ("{low} by Table 1004.5 from the room's own area ({area} / {factor}); {high} at one occupant per 7 sq "
+                 "ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: "
+                 "where the design takes no increase, mark Gordium: Occupant load increased: No; its own load is then "
+                 "at least {low}, and anyone whose way out passes through it would add (1004.2)")
 SEVEN = "at 1 per 7 sq ft"
 
 
@@ -209,13 +215,13 @@ def _increased(hi_value: float, area) -> bool:
     return type(area) in (int, float) and area > 0 and abs(hi_value - area / 7) < 1e-6 * max(1.0, hi_value)
 
 
-def _two(lo_value, hi_value, area, factor, basis) -> dict:
+def _two(lo_value, hi_value, area, factor, basis, own: bool = False) -> dict:
     """Two readings of a load: the higher shown, said which it is, and NEEDS REVIEW (the check doesn't say which)."""
     lo, hi = persons(lo_value), persons(hi_value)
     if lo == hi:
         return {"load": hi, "low": lo, "footnote": None, "seven": False, "status": None}
     seven = _increased(hi_value, area)
-    said = INCREASED_GROSS if basis == "gross" else INCREASED
+    said = INCREASED_OWN if own else INCREASED_GROSS if basis == "gross" else INCREASED
     words = said.format(low=lo, high=hi, area=words_area(area), factor=f"{factor:g} {basis}" if factor else
                         "its factor") if seven else LOWER.format(low=lo, high=hi)
     return {"load": hi, "low": lo, "footnote": words, "seven": seven, "status": NR}
@@ -257,7 +263,8 @@ def _room_load(p, function, m, nm, more, entry) -> dict:
     if isinstance(own, dict) and type(own.get("lower")) in (int, float):
         lo = persons(own["lower"])
         if type(own.get("upper")) in (int, float):
-            two = _two(own["lower"], own["upper"], own.get("area_sf"), own.get("factor"), own.get("area_basis"))
+            two = _two(own["lower"], own["upper"], own.get("area_sf"), own.get("factor"), own.get("area_basis"),
+                       own=True)
             return {**two, "at_least": None, "own": True, "note": OWN_ONLY, "status": NR}
         return {"load": None, "low": lo, "at_least": lo, "footnote": None, "note": LOWER_ONLY.format(low=lo),
                 "status": NR}
@@ -489,9 +496,12 @@ def one_line(x: dict) -> str:
         names = list(dict.fromkeys(" ".join(str(m).split(" (")[0].split()) for m in open_))
         return "not known yet: " + ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
     text = short(_own_reason(item) or "Gordium couldn't decide it", 120)
-    # the reading or statement the row's figures stand on (each_part.line says it beside the line): a fail under every
+    # the reading or statement a fail's figures stand on (each_part.line says it beside the line): a fail under every
     # group of a building of two or more groups (#423) says it after its long reason, which short() cuts, so said
-    # here, never a fail on a reading read as certain (merge train 9, round 2)
+    # here, never a fail on a reading read as certain (merge train 9, round 2). A fail's line is its own row's; a
+    # review line stands for many rows, so it never carries one part's reading (round 3)
+    if x.get("status") != present.FAILS:
+        return text
     row = x.get("row") or {}
     said = [str(c) for key in ("confirm", "architect_stated", "rests_on") for c in row.get(key) or []]
     said = [s for s in dict.fromkeys(said) if s not in text]
