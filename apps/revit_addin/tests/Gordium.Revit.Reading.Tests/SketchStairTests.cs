@@ -134,35 +134,41 @@ public sealed class SketchStairTests
     }
 
     [Fact]
-    public void Its_nosings_stand_its_nosing_length_in_front_of_its_riser_lines()
+    public void Its_riser_lines_are_its_nosings_and_its_risers_faces_stand_the_nosing_length_behind()
     {
-        // house 2's sketch drawn with its riser lines 1 in up the run of each tread's front, the type's nosing length 1 in:
-        // the same nosings, read from the sketch less the nosing
-        var house = FakeHouse.Draw(Two);
-        var st = house.StairDrawing("s1");
+        // house 2 with its type's nosing length 1 in: its riser lines are still its treads' fronts (a legacy stair's riser
+        // line is the tread's nosing: Europa's basement stair, Revit 2027.4), the last riser's face 1 in past the last
+        // line, and the upper floor's edge on that line read where it is drawn (reaching back over the last tread): the
+        // same nosings as the stair drawn with components
         var want = Flight(Read(FakeHouse.Draw(Two)), "run-s1")!["nosings"];
-        var id = Sketch(house, "s1", sketch: lines => [.. lines.Select(l => l.Kind == SketchLine.Riser ? l with { Start = Up(l.Start), End = Up(l.End) } : l)]);
+        var house = FakeHouse.Draw(Two);
+        var id = Sketch(house, "s1");
         house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = 1.0 / 12 };
-        Xyz Up(Xyz p)
-        {
-            var (x0, y0) = (D(st["path"]![0]![0]), D(st["path"]![0]![1]));
-            var (x1, y1) = (D(st["path"]![1]![0]), D(st["path"]![1]![1]));
-            var len = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
-            return p + house.Fake.Place((x1 - x0) / len / 12, (y1 - y0) / len / 12, 0) - house.Fake.Place(0, 0, 0);
-        }
-        // the treads' fronts stay where they are drawn; the last riser line moves up 1 in with the rest, so the head's
-        // edge is read there: the last tread 1 in deeper, as drawn
         var read = Read(house);
-        var got = Flight(read, id)!["nosings"]!.AsArray();
-        for (var k = 0; k < 15; k++)
-            Same(want![k], got[k], $"nosing {k + 1}");
-        // and drawn with no nosing at all, a nosing length of 1 in disagrees with the geometry: not read
+        Same(want, Flight(read, id)!["nosings"], "nosings");
+        // its riser lines sketched 1 in up the run of its treads' fronts: the geometry disagrees, not read
         house = FakeHouse.Draw(Two);
-        id = Sketch(house, "s1");
-        house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = 1.0 / 12 };
+        var st = house.StairDrawing("s1");
+        var (x0, y0) = (D(st["path"]![0]![0]), D(st["path"]![0]![1]));
+        var (x1, y1) = (D(st["path"]![1]![0]), D(st["path"]![1]![1]));
+        var len = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+        var up = house.Fake.Place((x1 - x0) / len / 12, (y1 - y0) / len / 12, 0) - house.Fake.Place(0, 0, 0);
+        id = Sketch(house, "s1", sketch: lines => [.. lines.Select(l => l.Kind == SketchLine.Riser ? l with { Start = l.Start + up, End = l.End + up } : l)]);
         read = Read(house);
         Assert.Null(Flight(read, id)!["nosings"]);
-        Assert.Contains("its type's nosing length is 1 in", Note(read, id, "nosings"));
+        Assert.Contains("tread 1's front is drawn 1 in in front of its riser line", Note(read, id, "nosings"));
+    }
+
+    [Fact]
+    public void A_riser_line_past_its_run_lines_end_is_its_runs()
+    {
+        // Europa's L stair (Revit 2027.4): its second run's last riser line a tread past the end of its run line
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        var t = D(st["tread"]);
+        var id = Sketch(house, "s1", sketch: lines => [.. lines.Select(l => l.Kind == SketchLine.Run ? l with { End = l.Start + (1 - 2 * t / 12.5) * (l.End - l.Start) } : l)]);
+        Assert.Equal([], InteriorTests.Problems(house, Read(house)));
+        _ = id;
     }
 
     [Fact]
@@ -173,6 +179,49 @@ public sealed class SketchStairTests
         var rail = Flight(Read(house), id)!["handrails"]!.AsArray().Single()!;
         Assert.Equal("right", rail["side"]!.GetValue<string>());
         Assert.Equal(3.5 / 12, rail["inner_edge"]![0]![1]!.GetValue<double>(), 9);
+    }
+
+    /// <summary>A curved face as Revit's layer gives one: no normal, no loops, its points its triangulation's (here only
+    /// at its ends across the run, as Linwood's rounded nosings were, Revit 2027.4).</summary>
+    private static SurfaceRecord Curved(FakeHouse h, JsonObject st, double s0, double s1, double a0, double a1, double z0, double z1)
+    {
+        Xyz At(double s, double a, double z)
+        {
+            var (x, y) = FakeHouse.StairAt(st, s, a);
+            return h.Fake.Place(x, y, z);
+        }
+        return new SurfaceRecord(false, new Xyz(0, 0, 0), [], [At(s0, a0, z1), At(s0, a1, z1), At(s1, a0, z0), At(s1, a1, z0), At(s1, a0, z1), At(s1, a1, z1)]);
+    }
+
+    [Fact]
+    public void Rounded_nosings_and_their_returns_read_as_the_treads_fronts()
+    {
+        // each tread of house 2 given a rounded nosing (a curved face from its riser line 1/2 in back, 1 in down, its points
+        // only at the tread's ends) and a return past each end: read as the stair drawn with components
+        var want = Flight(Read(FakeHouse.Draw(Two)), "run-s1")!["nosings"];
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+        var n = st["risers"]!.GetValue<int>();
+        var round = new List<SurfaceRecord>();
+        for (var k = 1; k < n; k++)
+        {
+            double s = (k - 1) * t, z = b + k * r;
+            round.Add(Curved(house, st, s, s + 0.5 / 12, -w / 2, w / 2, z - 1.0 / 12, z));
+            round.Add(Curved(house, st, s, s + t, -w / 2 - 0.5 / 12, -w / 2, z - 1.0 / 12, z));
+            round.Add(Curved(house, st, s, s + t, w / 2, w / 2 + 0.5 / 12, z - 1.0 / 12, z));
+        }
+        var id = Sketch(house, "s1", run => run with { Faces = [.. run.Faces!, .. round] });
+        house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = 1.0 / 12 };
+        var read = Read(house);
+        Same(want, Flight(read, id)!["nosings"], "nosings");
+        Assert.NotNull(Flight(read, id)!["sides"]);
+        // a curved face over the treads anywhere else (3 in over tread 3's top): not read exactly, nothing read
+        house = FakeHouse.Draw(Two);
+        id = Sketch(house, "s1", run => run with { Faces = [.. run.Faces!, Curved(house, st, 2 * t + 0.2, 2 * t + 0.4, -0.5, 0.5, b + 3 * r + 0.25, b + 3 * r + 0.3)] });
+        read = Read(house);
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Contains("a curved face of the sketched stair's own geometry stands over its treads", Note(read, id, "nosings"));
     }
 
     // ---- two runs and a landing ---------------------------------------------------------------------------
@@ -282,7 +331,7 @@ public sealed class SketchStairTests
         { "tapered", "narrows or widens along it" },
         { "tread depth", "but Revit's actual tread depth is" },
         { "no run", "no run line to tell which way it rises" },
-        { "reversed", "its own geometry has no flat top at tread 1's height" },
+        { "reversed", "tread 1's front is drawn nowhere near its riser line" },
         { "treads high", "its own geometry has no flat top at tread 1's height" },
     };
 
