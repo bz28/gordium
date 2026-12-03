@@ -112,6 +112,21 @@ internal static class Program
                         var more = FindAll<Expander>(form).Single();
                         scroll.ScrollToVerticalOffset(more.TranslatePoint(new Point(0, 0), form).Y - 8);
                     });
+                    // a mixed building's groups (Europa, a restaurant: A-2, F-1 and S-2; 2026-12-02): one box says them all
+                    var mixed = Filled(blank, "apartment");
+                    mixed.Choose(Marks.OccupancyGroups, "A-2, F-1, S-2");
+                    var mixedScreen = SetupScreen.Build(model, sides, options, mixed);
+                    Step(make(theme, []), "03c_setup_groups_mixed_apartment", 740, dark, p =>
+                    {
+                        p.Setup(title, mixedScreen, mixed);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var box = FindAll<System.Windows.Controls.Primitives.ToggleButton>(form).SingleOrDefault(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+                        var said = box is null ? null : FindAll<TextBlock>(box).Select(TextOf).FirstOrDefault(t => t.Contains('-', StringComparison.Ordinal));
+                        Check(said == "A-2, F-1, S-2" && mixedScreen.Steps.Single(st => st.Field?.Mark == Marks.OccupancyGroups).Done,
+                              $"03c: the groups' box says all three groups (“{said}”), the step set");
+                        HelpLinesOneLine(p.View, "03c apartment");
+                    });
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());
@@ -804,6 +819,9 @@ internal static class Program
             var (_, im, isides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
             Interaction.Wheel(apartment, Labels(apartment), SetupScreen.Build(im, isides, options).Fields);
             Interaction.SetupClicks(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
+            // Europa's recording (2026-12-02): a dropdown choice at the form's top keeps the rows still; the groups ticked
+            Interaction.SetupChoiceAtTop(im, isides, options);
+            Interaction.GroupTicks(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
         }
         File.WriteAllText(Path.Combine(_out, "numbers.tsv"), Numbers.ToString());
         Console.WriteLine(Numbers.ToString());
