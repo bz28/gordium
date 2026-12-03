@@ -106,7 +106,8 @@ def _space(**kw):
 def test_a_rooms_load_is_the_checks_rounded_up_the_higher_reading_shown():
     assert building.room_load(_space(measures={"space_occupant_load": 22.1}))["load"] == 23
     two = building.room_load(_space(readings={"space_occupant_load": [{"value": 3.45}, {"value": 98.57}]}))
-    assert two["load"] == 99 and "4 from the room's own area" in two["footnote"] and two["status"] is None
+    # two readings: the higher shown, NEEDS REVIEW (which applies isn't known), the lower named in the footnote
+    assert two["load"] == 99 and "4 by Table 1004.5" in two["footnote"] and two["status"] == present.REVIEW
 
 
 def test_a_rooms_own_load_record_with_no_upper_reading_is_at_least_needs_review():
@@ -116,7 +117,7 @@ def test_a_rooms_own_load_record_with_no_upper_reading_is_at_least_needs_review(
     assert r["load"] is None and r["at_least"] == 3 and r["status"] == present.REVIEW
     assert building.load_words(r) == "at least 3: NEEDS REVIEW"
     both = building.room_load(_space(more={occupant_load.OWN_LOAD: {"lower": 22.7, "upper": 48.6}}))
-    assert both["load"] == 49 and "23 from the room's own area" in both["footnote"]
+    assert both["load"] == 49 and "23 by Table 1004.5" in both["footnote"]
     # the room's own load only (others whose way out passes through it would add, 1004.2): never a settled figure
     assert both["status"] == present.REVIEW and both["own"] and building.load_words(both) == "49 own: NEEDS REVIEW"
     assert both["low"] == 23
@@ -189,7 +190,7 @@ def test_a_storys_total_is_never_less_than_its_rooms_nor_the_checks():
         rooms = sum(r["load"] for r in s["rows"])
         part = s["story"]
         check = max(r["value"] for r in part["readings"]["story_occupant_load"])
-        assert s["total"] == max(rooms, math.ceil(check)) and s["status"] is None
+        assert s["total"] == max(rooms, math.ceil(check)) and s["status"] == present.REVIEW
     # a room whose load isn't known: "at least" the known sum, NEEDS REVIEW, never a total
     for p in g["measured"]["parts"]["space"]:
         p.pop("readings", None)
@@ -391,7 +392,8 @@ def test_a_story_total_above_the_checks_figure_is_called_the_rooms_never_the_che
     g = checked(lambda: check_description(where, facts, today=goldens.DATE, interior=house), house)
     for s in building.occupant_loads(g):
         assert s["total"] == 10
-        assert s["total_words"] == "10 (its rooms' loads, each rounded up; the check's own figure: 9)"
+        # its rooms' loads are each a reading to confirm (two readings), so the total is too
+        assert s["total_words"] == "10 (its rooms' loads, each rounded up; the check's own figure: 9): NEEDS REVIEW"
     heads = [r[1] for r in sheets._load_rows(building.occupant_loads(g)) if r[0] == "__group__"]
     assert heads and all("check's own story figure" not in h for h in heads)
 
@@ -584,3 +586,19 @@ def test_a_plans_unmeasured_routes_point_at_the_workbook_line():
     words_ = " ".join(texts(p) for n, _, p in pages(EUROPA) if n.startswith("LS-"))
     assert "(the whole reason: workbook line" in words_
     assert "drawn: the story's routes aren't measured (the" not in words_     # never the lead-in alone
+
+
+def test_an_apartments_load_says_it_is_the_increased_load_and_what_table_1004_5_gives():
+    """The four-unit's apartments (690 sq ft, residential, 200 gross) are 4 by Table 1004.5 and 99 at one per 7 sq ft
+    (1004.5.1's increase, which the building doesn't rule out): printed "99 at 1 per 7 sq ft: NEEDS REVIEW", the plan
+    "OL 99 at 1 per 7 sq ft ?", the footnote naming the 4 and the mark that settles it (coordinator, 2026-12-02: a bare
+    "OL 99" for an apartment read as a wrong figure)."""
+    rows = {r["name"]: r for s in building.occupant_loads(got(FOUR)) for r in s["rows"]}
+    r = rows["Apartment North L1"]
+    assert r["seven"] and building.load_words(r) == "99 at 1 per 7 sq ft: NEEDS REVIEW"
+    assert r["footnote"].startswith("4 by Table 1004.5 (690 sq ft / 200 gross); 99 at one occupant per 7 sq ft")
+    assert "Gordium: Occupant load increased: No" in r["footnote"]
+    ls = " ".join(texts(p) for n, _, p in pages(FOUR) if n == "LS-101")
+    assert "OL 99 at 1 per 7 sq ft ?" in ls and "OL 99 " not in ls.replace("OL 99 at", "")
+    total = building.occupant_loads(got(FOUR))[0]
+    assert "one occupant per 7 sq ft, 1004.5.1's increased load" in total["total_words"]

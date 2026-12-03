@@ -187,28 +187,53 @@ NONE_IF_NO_FUNCTION = (re.compile(re.escape(occupant_load.IS_EXIT.split(":")[0])
                        re.compile("an? [a-z ]+" + re.escape(occupant_load.NO_LOAD.split("{use}")[1].split(" (")[0])))
 VESTIBULE = re.compile(re.escape(occupant_load.VESTIBULE_LOAD.split(",")[0]))
 CLASH = "it is itself an exit, yet states a function: which it is isn't known, so its load isn't either"
-LOWER = "{low} from the room's own area alone; {high} with the story's share of corridors, stairs and walls added " \
-        "(a gross factor), or at one occupant per 7 sq ft where 1004.5.1's increase isn't ruled out: the higher is " \
-        "shown. Confirm which applies"
+LOWER = ("{low} by Table 1004.5 from the room's own area; {high} with the story's share of corridors, stairs and walls "
+         "added (a gross factor). The higher is shown: confirm which applies")
+# the higher reading is 1004.5.1's increased load (one occupant per 7 sq ft), which the building doesn't rule out
+INCREASED = ("{low} by Table 1004.5 ({area} / {factor}); {high} at one occupant per 7 sq ft, the increased load "
+             "1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no "
+             "increase, mark Gordium: Occupant load increased: No, and the load is {low}")
+SEVEN = "at 1 per 7 sq ft"
+
+
+def _increased(hi_value: float, area) -> bool:
+    """Whether the higher reading is 1004.5.1's one occupant per 7 sq ft of the room's area (occupant_load._give:
+    the upper reading is at least area / 7 where the increase isn't ruled out)."""
+    return type(area) in (int, float) and area > 0 and abs(hi_value - area / 7) < 1e-6 * max(1.0, hi_value)
+
+
+def _two(lo_value, hi_value, area, factor, basis) -> dict:
+    """Two readings of a load: the higher shown, said which it is, and NEEDS REVIEW (the check doesn't say which)."""
+    lo, hi = persons(lo_value), persons(hi_value)
+    if lo == hi:
+        return {"load": hi, "low": lo, "footnote": None, "seven": False, "status": None}
+    seven = _increased(hi_value, area)
+    words = INCREASED.format(low=lo, high=hi, area=words_area(area), factor=f"{factor:g} {basis}" if factor else
+                             "its factor") if seven else LOWER.format(low=lo, high=hi)
+    return {"load": hi, "low": lo, "footnote": words, "seven": seven, "status": NR}
+
+
+def words_area(area) -> str:
+    return words.area(area, "up") if type(area) in (int, float) else "its area"
 LOWER_ONLY = "at least {low} from its own area; its grossed-up reading needs the story's gross area, not measured"
 OWN_ONLY = "its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes "            "aren't measured"
 
 
-def room_load(p: dict, function=None) -> dict:
+def room_load(p: dict, function=None, entry: dict | None = None) -> dict:
     """One space's occupant load as the sheets print it: {load, low, at_least, own, footnote, note, status}. `load` is
     whole persons, the cautious (higher) reading, from the check's measure or its two readings; from its own-load
     record it is the room's own load only (`own`: others whose way out passes through it would add, so NEEDS REVIEW);
     None where the check gives none (NEEDS REVIEW, with its first clause). `low` is what the load can't be less than
     (the lower reading), for a story's "at least". `function`: the room's stated Table 1004.5 function, if any."""
     m, nm, more = p.get("measures") or {}, p.get("not_measured") or {}, p.get("more") or {}
-    r = _room_load(p, function, m, nm, more)
+    r = _room_load(p, function, m, nm, more, entry or {})
     whole = _plain(nm.get("space_occupant_load") or "")
     r["cut"] = bool(r["note"]) and r["note"] not in (whole, OWN_ONLY, CLASH, NOT_MEASURED) and not r["note"].startswith(
         "at least")                                   # a note shorter than the check's reason: the sheet points on
     return r
 
 
-def _room_load(p, function, m, nm, more) -> dict:
+def _room_load(p, function, m, nm, more, entry) -> dict:
     v = m.get("space_occupant_load")
     if type(v) in (int, float) and type(v) is not bool:
         return {"load": persons(v), "low": persons(v), "at_least": None, "footnote": None, "note": "",
@@ -217,17 +242,15 @@ def _room_load(p, function, m, nm, more) -> dict:
     if readings and not all(type(v) in (int, float) for v in readings):      # a reading not a number: not known
         return {"load": None, "low": None, "at_least": None, "footnote": None, "note": NOT_MEASURED, "status": NR}
     if readings:
-        lo, hi = persons(min(readings)), persons(max(readings))
-        return {"load": hi, "low": lo, "at_least": None,
-                "footnote": LOWER.format(low=lo, high=hi) if lo != hi else None, "note": "", "status": None}
+        two = _two(min(readings), max(readings), m.get("space_floor_area"), entry.get("factor"), entry.get("area"))
+        return {**two, "at_least": None, "note": ""}
     own = more.get(occupant_load.OWN_LOAD)
     why = nm.get("space_occupant_load") or ""
     if isinstance(own, dict) and type(own.get("lower")) in (int, float):
         lo = persons(own["lower"])
         if type(own.get("upper")) in (int, float):
-            hi = persons(own["upper"])
-            return {"load": hi, "low": lo, "at_least": None, "own": True,
-                    "footnote": LOWER.format(low=lo, high=hi) if lo != hi else None, "note": OWN_ONLY, "status": NR}
+            two = _two(own["lower"], own["upper"], own.get("area_sf"), own.get("factor"), own.get("area_basis"))
+            return {**two, "at_least": None, "own": True, "note": OWN_ONLY, "status": NR}
         return {"load": None, "low": lo, "at_least": lo, "footnote": None, "note": LOWER_ONLY.format(low=lo),
                 "status": NR}
     if function is not None and any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
@@ -246,7 +269,9 @@ def _plain(why: str) -> str:
 
 def load_words(r: dict) -> str:
     if r["load"] is not None:
-        return f"{r['load']} own: NEEDS REVIEW" if r.get("own") else str(r["load"])
+        at = f" {SEVEN}" if r.get("seven") else ""
+        return (f"{r['load']}{at} own: NEEDS REVIEW" if r.get("own") else
+                f"{r['load']}{at}: NEEDS REVIEW" if r.get("status") else str(r["load"]))
     if r["at_least"] is not None:
         return f"at least {r['at_least']}: NEEDS REVIEW"
     return "NEEDS REVIEW"
@@ -277,7 +302,7 @@ def occupant_loads(got: dict) -> list[dict]:
                          "function": function_words(fn, entry) + (" (stated)" if fn else "") if fn else
                          "not stated",
                          "factor": f"{factor:g} {basis}" if type(factor) in (int, float) and basis else "",
-                         **room_load(p, fn)})
+                         **room_load(p, fn, entry)})
         sm, readings = (s.get("measures") or {}).get("story_occupant_load"), \
             [r.get("value") for r in (s.get("readings") or {}).get("story_occupant_load") or []]
         check = sm if type(sm) in (int, float) and type(sm) is not bool else (max(readings) if readings and all(
@@ -288,8 +313,16 @@ def occupant_loads(got: dict) -> list[dict]:
             if total > own:                 # the rooms' printed loads add to more: theirs, the check's beside it
                 words_ = f"{total} (its rooms' loads, each rounded up; the check's own figure: {own})"
             else:
+                two = len(readings) > 1 and min(readings) != max(readings)
+                seven = two and _increased(max(readings), (s.get("measures") or {}).get("story_gross_floor_area"))
                 words_ = str(total) + (f" (the higher of the check's two readings, {persons(min(readings))} and "
-                                       f"{own})" if len(readings) > 1 and min(readings) != max(readings) else "")
+                                       f"{own}" + (": one occupant per 7 sq ft, 1004.5.1's increased load, which "
+                                                   "the building doesn't rule out" if seven else "") + ")"
+                                       if two else "") + (": NEEDS REVIEW" if two else "")
+                status = NR if two else None
+            if any(r["status"] for r in rows):     # a room's load is a reading to confirm: so is the story's
+                status = NR
+                words_ += "" if words_.endswith("NEEDS REVIEW") else ": NEEDS REVIEW"
         else:
             least = sum(r["low"] for r in rows if r["low"] is not None)
             total, status = None, NR

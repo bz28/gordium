@@ -200,7 +200,8 @@ def building_levels(got: dict, loads: list[dict], exits_rows: list[dict]) -> dic
             lw = building.load_words(row) if row["load"] is not None or row["at_least"] is not None else "?"
             level["rooms"].append({"id": row["id"], "name": row["name"], "poly": poly, "sleeping": r.get("sleeping")
                                    is True, "tags": [], "dashed": outline == "revit",
-                                   "sub": (f"OL {row['load']} own ?" if row.get("own") else f"OL {row['load']}")
+                                   "sub": (f"OL {row['load']}" + (f" {building.SEVEN}" if row.get("seven") else "")
+                                           + (" own ?" if row.get("own") else " ?" if row["status"] else ""))
                                    if row["load"] is not None else
                                    (f"OL at least {row['at_least']} ?" if row["at_least"] is not None else "OL ?"),
                                    "sub_status": row["status"], "_lw": lw})

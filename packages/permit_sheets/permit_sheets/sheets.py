@@ -941,7 +941,8 @@ def _legend_fit(page, x, y, wd, title, items, bottom):
 
 BUILDING_LEGEND = [
     ("Room: its name and occupant load (OL, persons, rounded up; G-001 table B); OL ? where it isn't worked out; "
-     "OL n own ? where it is the room's own load only (others passing through not added)", None),
+     "OL n own ? where it is the room's own load only (others passing through not added); OL n at 1 per 7 sq ft ? "
+     "where it is 1004.5.1's increased load, which the building doesn't rule out (G-001 gives Table 1004.5's)", None),
     ("Solid outline: the room's floor as read; dashed: the room's own Revit outline, its floor not read", None),
     ("Grey, dashed: an enclosed area with no Room (NEEDS REVIEW: a room the check can't read)", None),
     ("Green triangle: an exit door the check read (Gordium: Exit), at its place in the plan (its clear width is "
