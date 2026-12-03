@@ -1578,7 +1578,8 @@ public static class RouteReader
     /// over them, 24 in or more across both ways together (a stair's treads, each under 24 in deep, together are steps
     /// people stand on: review round 3) within the room (<paramref name="room"/>, local plan from
     /// <paramref name="origin"/>): a platform or a stage a person may stand on, whose floor would go unmeasured. A top
-    /// counts as covered only under a flat face of straight edges above it (exact); a top is taken by its outline where
+    /// counts as covered only under a flat face of straight edges above it, all of it under 24 in above the top (exact; with
+    /// 24 in or more clear a person stands or sits upright on it: a platform); a top is taken by its outline where
     /// it is read exactly (straight edges, or arcs sent with points: the outline never smaller than the face), else by
     /// the hull of its points and its triangles' corners (larger: the cautious side), and the parts left uncovered are
     /// judged by their plan box together (larger than any one part: the cautious side).</summary>
@@ -1618,17 +1619,22 @@ public static class RouteReader
         // slant the open part read up to 0.4 in short): the add-in sends each arc's points on its open side (the polygon
         // round a bulging arc, points on one bending into the material), so a bulging arc is read by the points where
         // that polygon touches it (its corners' midpoints) and a bending one by the polygon round it (where the tangents
-        // at its points meet). Which: whether the cap between the arc's chord and its middle point is the face's
+        // at its points meet). Which, exactly (its skeptic: a probe in the arc's cap missed a thin curved base, read
+        // bending, its footprint 0.12 in out): an outer loop holds its material inside, a hole outside; the loop's turn
+        // (its area's sign) says which hand that is, and the arc bulges where its middle point lies on the other hand
+        // of its chord
         P2 Plan(Xyz q) { var t = model.InternalToShared.Apply(q); return new P2(t.X, t.Y); }
         List<(int Loop, int Curve, List<P2> Points)> MaterialArcs(SurfaceRecord f)
         {
-            var outline = PlanLoops(model, f);
-            var outers = Outers(outline);
-            bool Material(P2 q) => outers.Any(o => Side(q, o) > 0) && !outline.Where(l => !outers.Contains(l)).Any(h => Side(q, h) > 0);
+            var polys = f.Loops.Select(l => l.SelectMany(c => c.Along is { } al ? al.Prepend(c.Start) : new[] { c.Start }).Select(Plan).ToList()).ToList();
             var out_ = new List<(int, int, List<P2>)>();
             for (var k = 0; k < f.Loops.Count; k++)
             {
                 var l = f.Loops[k];
+                var poly = polys[k];
+                var hole = polys.Where((o, j) => j != k && Within(poly, o) && !Within(o, poly)).Any();
+                var turn = poly.Select((p, j) => p.X * poly[(j + 1) % poly.Count].Y - poly[(j + 1) % poly.Count].X * p.Y).Sum();
+                var materialLeft = hole ? turn < 0 : turn > 0;
                 for (var i = 0; i < l.Count; i++)
                 {
                     if (l[i].IsLine || l[i].Along is not { Count: > 0 } along)
@@ -1636,8 +1642,13 @@ public static class RouteReader
                     var (from, to) = (Plan(l[i].Start), Plan(l[(i + 1) % l.Count].Start));
                     var a = along.Select(Plan).ToList();
                     var bow = a[a.Count / 2];
-                    var probe = new P2(((from.X + to.X) / 2 + bow.X) / 2, ((from.Y + to.Y) / 2 + bow.Y) / 2);
-                    if (Material(probe))
+                    var cross = (to.X - from.X) * (bow.Y - from.Y) - (to.Y - from.Y) * (bow.X - from.X);
+                    if (Math.Abs(cross) < 1e-12)
+                    {
+                        out_.Add((k, i, a));                 // no bow to read: its points as sent
+                        continue;
+                    }
+                    if (materialLeft ? cross < 0 : cross > 0)
                     {
                         out_.Add((k, i, a.Zip(a.Skip(1), (p, q) => new P2((p.X + q.X) / 2, (p.Y + q.Y) / 2)).ToList()));
                         continue;
