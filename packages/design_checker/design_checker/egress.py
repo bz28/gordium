@@ -45,7 +45,7 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior import has_none
+from model_measurement.interior import enclosed, has_none
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -348,7 +348,10 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # the rooms whose use the routes read from their function (model_measurement/routes/room_use.py), for the
             # pane's one confirm (Revit: Gordium: Use written as shown); only where the routes measured them
             "room_use_readings": room_use.listed(outdoor.indoors(interior)[0]) if any(
-                k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else []}
+                k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else [],
+            # the enclosed areas with no Room, for the enclosed-areas card's "Place Rooms for me" (Revit finds each again
+            # by its id and places a Room only where the architect ticks; words only, never read by a rule)
+            "enclosed_areas": enclosed.to_place(interior)}
 
 
 def which_code(got: dict) -> dict | None:
@@ -1164,6 +1167,8 @@ def add_to_view(view: dict, got: dict, place_name: str) -> None:
     view["groups"] = present.grouped(view["items"])
     if got.get("room_use_readings"):              # the uses read from rooms' functions, each as the pane confirms it
         view["room_use_readings"] = got["room_use_readings"]
+    if got.get("enclosed_areas"):                 # the enclosed areas with no Room, for the card's "Place Rooms for me"
+        view["enclosed_areas"] = got["enclosed_areas"]
     view["sections"] = [{"key": "zoning", "title": f"Zoning ({place_name})", "state": present.state(zoning),
                          "summary": present._summary(zoning)}] + [
         {k: s[k] for k in ("key", "title", "state", "summary")} for s in got["sections"]]

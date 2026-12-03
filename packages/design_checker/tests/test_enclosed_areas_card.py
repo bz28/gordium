@@ -68,3 +68,27 @@ def test_one_area_alone_is_its_own_part_with_the_same_card(laws):
     asks = {(a["kind"], a["key"]) for i in got["items"] if str((i.get("part") or {}).get("id") or "").startswith("area-2")
             and i.get("status") == "needs_review" for a in i.get("causes") or []}
     assert asks == {("fix_model", panel_data.ENCLOSED_KEY)}
+
+
+def test_the_answer_sends_the_areas_for_place_rooms_for_me_and_no_rule_reads_them(laws):
+    """The card's "Place Rooms for me" (docs/decisions/2026-12-02_place_rooms_for_me.md): the answer's view lists each
+    enclosed area with no Room once, with its level and size, so the add-in finds each again by its id; with none, the
+    view says nothing. The list is words only: every row is the same with it as without it."""
+    from model_measurement.interior import enclosed
+    desc, level2 = _with_areas(3)
+    got = _check(laws, desc)
+    want = [{"id": f"area-{k}", "level": level2["id"], "level_name": "Level 2", "area_sq_ft": float(k)} for k in (2, 30, 140)]
+    assert got["enclosed_areas"] == want
+    view = {"items": []}
+    egress.add_to_view(view, got, "City of Ithaca")
+    assert view["enclosed_areas"] == want
+    plain = _check(laws, build.interior_of())
+    assert plain["enclosed_areas"] == []
+    view = {"items": []}
+    egress.add_to_view(view, plain, "City of Ithaca")
+    assert "enclosed_areas" not in view
+    # each area once, an id that isn't text left out, no level or size said where the host gave none
+    odd = {"unknown_spaces": [{"id": "a", "level": 7, "area_sq_ft": -1}, {"id": "a"}, {"id": 3}, "x",
+                              {"id": "b", "level": "L9", "area_sq_ft": True}]}
+    assert enclosed.to_place(odd) == [{"id": "a"}, {"id": "b", "level": "L9", "level_name": "L9"}]
+    assert enclosed.to_place(None) == [] and enclosed.to_place({"unknown_spaces": 3}) == []

@@ -35,7 +35,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
-        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings,
+        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, FindAndPlaceRooms = PlaceRoomsForMe,
     };
 
     /// <summary>The check sets chosen in the pane, kept on Project Information (<see cref="CheckSetsMark"/>), so the
@@ -98,6 +98,64 @@ internal sealed class ResultsPane : IDockablePaneProvider
         }
         Say(applied.Count == 0 ? "" : $"Confirmed {applied.Count} room use{(applied.Count == 1 ? "" : "s")} (Ctrl+Z undoes it).");
         if (CheckRun.Start(ui, doc) is { } refusedCheck)
+            Say(refusedCheck);
+    });
+
+    /// <summary>"Place Rooms for me" on the enclosed-areas card (Reading.PlaceRooms): on Revit's thread, the card's areas
+    /// found again and outlined (rolled back), the list shown (PlaceRoomsView: nothing is written until Place), then a
+    /// Room placed in each area ticked, named as listed, in one transaction (one Ctrl+Z), and the project checked
+    /// again so the next check reads the new Rooms; Cancel, or nothing ticked, writes nothing and checks nothing.</summary>
+    private static void PlaceRoomsForMe(IReadOnlyList<AreaToPlace> areas) => Post("Place Rooms for me", ui =>
+    {
+        if (_checked is not { IsValidObject: true } doc)
+        {
+            Say("The project checked is closed: open it and click Check project.");
+            return;
+        }
+        var log = new List<string>();
+        RevitPlaceRooms.Found found;
+        try
+        {
+            found = RevitPlaceRooms.Propose(doc, areas, log);
+        }
+        catch (ReadRefusedException x)
+        {
+            Say(x.Message);
+            return;
+        }
+        Trial.Log("place_rooms_found", new Dictionary<string, object?>
+        {
+            ["document"] = doc.Title, ["phase"] = found.Phase, ["asked"] = areas.Count, ["found"] = found.Rows.Count,
+            ["not_found"] = found.NotFound, ["log"] = log,
+            ["rows"] = found.Rows.Select(r => new Dictionary<string, object?>
+            {
+                ["level"] = r.LevelName, ["area_sq_ft"] = Math.Round(r.AreaSqFt, 1), ["name"] = r.Name, ["note"] = r.Note,
+                ["group"] = r.Label?.Group, ["note_area_sq_ft"] = r.Label?.AreaSqFt, ["occupants"] = r.Label?.Occupants,
+                ["others"] = r.Others, ["ticked"] = r.Ticked, ["unticked"] = r.Why.ToString(),
+            }).ToList(),
+        });
+        if (found.Rows.Count == 0)
+        {
+            Say(PlaceRooms.NoneFound);
+            return;
+        }
+        if (PlaceRoomsView.Ask(found.Rows, found.Phase, found.NotFound) is not { } chosen)
+            return;                                                // Cancel: nothing written
+        if (chosen.Count == 0)
+        {
+            Say(PlaceRooms.NothingTicked);
+            return;
+        }
+        var (placed, refused, status) = RevitPlaceRooms.Place(doc, chosen, log);
+        Trial.Log("place_rooms", new Dictionary<string, object?>
+        {
+            ["document"] = doc.Title, ["transaction"] = PlaceRooms.Transaction, ["status"] = status,
+            ["placed"] = placed, ["refused"] = refused, ["names"] = chosen.Select(c => c.Name).ToList(),
+        });
+        if (placed > 0 && status != "Committed")
+            refused.Add($"Revit didn't keep the change ({status})");
+        Say(PlaceRooms.Placed(status == "Committed" ? placed : 0, refused));
+        if (placed > 0 && status == "Committed" && CheckRun.Start(ui, doc) is { } refusedCheck)
             Say(refusedCheck);
     });
 

@@ -78,3 +78,25 @@ def level_name(description, level) -> str:
 def part_id(level) -> str:
     """The one part's id for a story's enclosed areas (unique across every kind: a level's id with its reading)."""
     return f"{level} (enclosed areas)"
+
+
+def to_place(description) -> list:
+    """The enclosed areas with no Room, as the pane's "Place Rooms for me" finds them again in Revit (the card's one
+    action, docs/decisions/2026-12-02_place_rooms_for_me.md): [{id, level, level_name, area_sq_ft}], each area the
+    description sends once, in its order, with an id that is text; `level` and `level_name` only where its level is
+    text (a level id the host gave), `area_sq_ft` only where the host gave a figure. Words only: the host finds each
+    area again by its id and places nothing the architect doesn't tick; the checker never reads this list."""
+    spaces = description.get("unknown_spaces") if isinstance(description, dict) else None
+    out, seen = [], set()
+    for s in spaces if isinstance(spaces, list) else []:
+        if not isinstance(s, dict) or not isinstance(s.get("id"), str) or not s["id"].strip() or s["id"] in seen:
+            continue
+        seen.add(s["id"])
+        one = {"id": s["id"]}
+        if isinstance(s.get("level"), str) and s["level"].strip():
+            one["level"] = s["level"]
+            one["level_name"] = level_name(description, s["level"])
+        if _figure(s.get("area_sq_ft")) is not None:
+            one["area_sq_ft"] = s["area_sq_ft"]
+        out.append(one)
+    return out

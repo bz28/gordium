@@ -805,6 +805,10 @@ internal static class Program
             Interaction.Wheel(apartment, Labels(apartment), SetupScreen.Build(im, isides, options).Fields);
             Interaction.SetupClicks(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
         }
+        // "Place Rooms for me"'s list (PlaceRoomsView), as Revit shows it: Auburn's areas and labels (the room labels of
+        // test_data/permit_models/422_auburn_ave/statements.yaml; areas as the read logged them), so the list is seen
+        // before it is first shown in Revit
+        PlaceRoomsList();
         File.WriteAllText(Path.Combine(_out, "numbers.tsv"), Numbers.ToString());
         Console.WriteLine(Numbers.ToString());
         Console.WriteLine(Failures == 0 ? "ALL CHECKS OK" : $"{Failures} CHECKS FAILED");
@@ -942,6 +946,45 @@ internal static class Program
         if (list.ItemContainerGenerator.ContainerFromIndex(at) is FrameworkElement box)
             sv.ScrollToVerticalOffset(sv.VerticalOffset + box.TranslatePoint(new Point(0, 0), sv).Y - 8);
         Settle(view);
+    }
+
+    private static void PlaceRoomsList()
+    {
+        AreaToPlace[] card = [new("l1", "L1", "Level 1", null), new("roof", "R", "Brewery Roof", null)];
+        RoomProposal Row(string id, string level, string name, double sf, string? note, bool stair = false) =>
+            PlaceRooms.Propose(id, level, name, sf, note is null ? [] : [new PlanNote(note, 0, 0)], 0, 0, stair, false);
+        var rows = PlaceRooms.Ordered(
+        [
+            Row("a", "L1", "Level 1", 1712.4, "BREWERY (F-2)\r1,734 SF\r9 OCCUPANTS"),
+            Row("b", "L1", "Level 1", 1103.9, "FUTURE MERCANTILE SPACE (M)\r1,116 SF\r37 OCCUPANTS"),
+            Row("c", "L1", "Level 1", 581.0, "DELIVERIES (U)\r587.5 SF\r3 OCCUPANTS"),
+            Row("d", "L1", "Level 1", 136.2, "UTILITY ROOM - 138 SF - 1 OCCUPANT"),
+            Row("e", "L1", "Level 1", 64.0, "TASTING AND VENDING"),
+            Row("f", "L1", "Level 1", 96.5, null, stair: true),
+            Row("g", "L1", "Level 1", 8.3, null),
+            Row("h", "L1", "Level 1", 3.2, null),
+            Row("i", "R", "Brewery Roof", 1151.8, null),
+        ], card);
+        var page = PlaceRoomsView.Build(rows, "New Construction", 1);
+        var frame = new Border { Child = page.Root, Width = 640, Background = Brushes.White };
+        var window = new Window
+        {
+            Content = frame, WindowStyle = WindowStyle.None, ShowInTaskbar = false, Left = -20000, Top = -20000,
+            ShowActivated = false, SizeToContent = SizeToContent.WidthAndHeight,
+        };
+        window.Show();
+        Render(frame, Path.Combine(_out, "60_place_rooms_list.png"));
+        var ticked = page.Ticks.Count(t => t.IsChecked == true);
+        Check(ticked == 5, $"place rooms: the 5 rooms start ticked, the sliver, the stair and the roof don't ({ticked})");
+        Check(Equals(page.Place.Content, "Place 5 Rooms"), $"place rooms: the button says what it places ({page.Place.Content})");
+        Check(page.Names["a"].Text == "BREWERY" && page.Names["e"].Text == "TASTING AND VENDING" && page.Names["g"].Text == "",
+              "place rooms: each name box holds the name read, blank where no note names it");
+        page.Ticks.First(t => Equals(t.Tag, "a")).IsChecked = false;
+        page.Names["b"].Text = "MERCANTILE";
+        var chosen = PlaceRoomsView.Chosen(rows, page);
+        Check(chosen.Select(c => c.AreaId).SequenceEqual(["b", "c", "d", "e"]) && chosen[0].Name == "MERCANTILE",
+              "place rooms: unticking a row leaves it out, and an edited name is the one placed");
+        window.Close();
     }
 
     internal static void Check(bool ok, string what)

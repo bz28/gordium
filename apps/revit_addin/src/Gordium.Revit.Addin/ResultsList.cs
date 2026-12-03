@@ -48,6 +48,14 @@ internal interface IListHost
 
     /// <summary>Shows the readings, each ticked, and writes the ticked ones into Gordium: Use, then checks again.</summary>
     void ConfirmUseReadings();
+
+    /// <summary>The enclosed areas with no Room the answer sends (PlaceRooms), for the enclosed-areas card's "Place
+    /// Rooms for me"; empty when it sends none.</summary>
+    IReadOnlyList<AreaToPlace> EnclosedAreas { get; }
+
+    /// <summary>Finds the areas again in Revit, shows each with the Room proposed in it, and places the ticked ones
+    /// (one transaction), then checks again.</summary>
+    void PlaceRoomsForMe();
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -368,6 +376,23 @@ public sealed class EntryView : C.Border
             C.DockPanel.SetDock(confirm, C.Dock.Right);
             line.Children.Add(confirm);
         }
+        // the enclosed-areas card: a Room placed in each area the architect ticks, named from the note inside it, the
+        // list shown first (PlaceRooms), never written without the architect's click
+        if (PlaceRooms.Offered(e.Card.Key, item.Host.EnclosedAreas))
+        {
+            var place = new C.Button
+            {
+                Content = PlaceRooms.ButtonWords, Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
+                VerticalAlignment = W.VerticalAlignment.Center, Focusable = false, ToolTip = PlaceRooms.ButtonTip, Tag = PlaceRoomsTag,
+            };
+            place.Click += (_, a) =>
+            {
+                a.Handled = true;
+                item.Host.PlaceRoomsForMe();
+            };
+            C.DockPanel.SetDock(place, C.Dock.Right);
+            line.Children.Add(place);
+        }
         line.Children.Add(head);
         // its words for a screen reader are on its list item (EntryStyles: ResultViewList.Spoken)
         return line;
@@ -558,6 +583,9 @@ public sealed class EntryView : C.Border
 
     /// <summary>The check sets' fold's tag (the renders find it by it).</summary>
     internal const string CheckSetsTag = "pane.check_sets";
+
+    /// <summary>The enclosed-areas card's "Place Rooms for me" button's tag (the renders find it by it).</summary>
+    internal const string PlaceRoomsTag = "pane.place_rooms";
 
     /// <summary>One set: a box to tick (on: listed), its name, its counts; what it covers on hover.</summary>
     private static W.UIElement SetToggleView(SetToggleItem item)

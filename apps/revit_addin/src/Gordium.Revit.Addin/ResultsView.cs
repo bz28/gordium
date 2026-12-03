@@ -65,6 +65,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
     /// nothing by default.</summary>
     internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
+    /// <summary>"Place Rooms for me" on Revit's thread (the card's areas found again, the list shown, the ticked ones
+    /// placed in one transaction, then checked again: ResultsPane.PlaceRoomsForMe); nothing by default.</summary>
+    internal Action<IReadOnlyList<AreaToPlace>> FindAndPlaceRooms { get; init; } = _ => { };
     // UI polish changes 22, 23: the answers chosen in the questions card, not saved yet (each new check starts afresh)
     private SetupDraft _answers = new();
     private readonly C.TextBlock _sub = Small("");
@@ -1964,6 +1967,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         }
         ConfirmReadings(writes);
+    }
+
+    // ---- the enclosed areas with no Room (Reading.PlaceRooms; IListHost) -----------------------------------------
+
+    public IReadOnlyList<AreaToPlace> EnclosedAreas => _content?.Model?.EnclosedAreas ?? [];
+
+    /// <summary>"Place Rooms for me": the card's areas found again in Revit and listed before anything is written
+    /// (ResultsPane.PlaceRoomsForMe), never on results the model has moved on from.</summary>
+    public void PlaceRoomsForMe()
+    {
+        var areas = EnclosedAreas;
+        if (areas.Count == 0 || _content?.Model?.Stale is not null)
+        {
+            Say(areas.Count == 0 ? "" : "The model changed since this check: check again first.");
+            return;
+        }
+        FindAndPlaceRooms(areas);
     }
 
     // ---- check sets (docs/decisions/2026-11-29_check_sets.md; IListHost) --------------------------------------

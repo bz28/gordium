@@ -149,6 +149,10 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// Gordium: Use card's "Confirm the readings" shows and writes; empty when it sends none.</summary>
     public IReadOnlyList<UseReading> UseReadings { get; init; } = [];
 
+    /// <summary>The enclosed areas with no Room the answer sends (PlaceRooms.Read): what the enclosed-areas card's
+    /// "Place Rooms for me" finds again in Revit; empty when it sends none.</summary>
+    public IReadOnlyList<AreaToPlace> EnclosedAreas { get; init; } = [];
+
     /// <summary>The same answer as "What to fix" and "By code" (<see cref="ResultViews.Build"/>; UI polish PR 3), or
     /// null for a model made without one (the pane then shows the plain list).</summary>
     public ResultViewsModel? Views { get; init; }
@@ -215,6 +219,7 @@ public static class ResultRows
         {
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
             SetupFacts = SetupSettles.Read(result.Raw), UseReadings = Reading.UseReadings.Read(result.Raw),
+            EnclosedAreas = PlaceRooms.Read(result.Raw),
         };
     }
 

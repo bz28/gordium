@@ -593,10 +593,7 @@ public static class InteriorReader
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var a in areas ?? UnknownAreas(model))
         {
-            var id = a.PointInside is { } inside
-                ? string.Format(CultureInfo.InvariantCulture, "enclosed-area:{0}:{1:0.###},{2:0.###}", a.LevelId ?? a.Level,
-                                model.InternalToShared.Apply(inside).X, model.InternalToShared.Apply(inside).Y)
-                : string.Format(CultureInfo.InvariantCulture, "enclosed-area:{0}:no-point:{1:0.###}sf", a.LevelId ?? a.Level, a.Area);
+            var id = AreaKey(a, model.InternalToShared);
             for (var n = 2; !ids.Add(id); n++)
                 id = $"{id}#{n}";
             var outline = a.Outline is { Count: >= 3 } o
@@ -604,6 +601,19 @@ public static class InteriorReader
             list.Add((a, id, outline is not null && PlanGeometry.IsSimple(outline) ? outline : null));
         }
         return list;
+    }
+
+    /// <summary>An enclosed area's id in the description, before a twin's "#2" (<see cref="UnknownSpaceList"/>): its level
+    /// and its point inside in shared feet, or its area where Revit gives no point; the same at every read of the same
+    /// model, so "Place Rooms for me" finds the card's areas again by it (<see cref="PlaceRooms"/>).</summary>
+    public static string AreaKey(EnclosedArea a, Transform3 internalToShared)
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        ArgumentNullException.ThrowIfNull(internalToShared);
+        return a.PointInside is { } inside
+            ? string.Format(CultureInfo.InvariantCulture, "enclosed-area:{0}:{1:0.###},{2:0.###}", a.LevelId ?? a.Level,
+                            internalToShared.Apply(inside).X, internalToShared.Apply(inside).Y)
+            : string.Format(CultureInfo.InvariantCulture, "enclosed-area:{0}:no-point:{1:0.###}sf", a.LevelId ?? a.Level, a.Area);
     }
 
     private static IEnumerable<string> WorksetAndLinkBlockers(RevitModel model, bool rooms)
