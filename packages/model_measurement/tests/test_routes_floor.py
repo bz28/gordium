@@ -308,3 +308,28 @@ def test_each_reading_stop_happens_and_is_said(key, monkeypatch):
     assert reasons, f"{key} didn't happen"
     said = floor.stops + [r for s in floor.stories.values() for r in s.stops + [s.outline_stop or ""]]
     assert any(r in x for r in reasons for x in said), (key, said)
+
+
+def test_a_room_sent_without_its_floor_says_the_hosts_reason_never_a_guess():
+    """A room sent with no floor outline: its story's stop gives the host's own words for why (`floor_not_read`), or
+    says none was given. Never "a curved wall" unless the host says so (Europa round 7: the Stair Hall's 6.5 in slab
+    and New Dining's 1/4 in foundation slab were both said to be curved walls)."""
+    from model_measurement.routes.floor import NO_FLOOR_SAID
+    slab = "something people may stand on stands inside it above its floor: a slab stands 6.5 in above this room's floor"
+    d = _without(room_on_corridor(), "rooms", 0, "floor")
+    d["rooms"][0]["floor_not_read"] = "  " + slab.replace(": ", ":\n  ") + " "
+    said = " ".join(story_stops(d))
+    assert f"the room r has no floor outline: {slab}" in said
+    assert "curved" not in said
+    for missing in (None, "", "   ", 7, ["words"]):
+        d = _without(room_on_corridor(), "rooms", 0, "floor")
+        if missing is not None:
+            d["rooms"][0]["floor_not_read"] = missing
+        said = " ".join(story_stops(d))
+        assert f"the room r has no floor outline: {NO_FLOOR_SAID}" in said, missing
+        assert "curved" not in said
+
+
+def story_stops(d) -> list:
+    floor = read(d)
+    return floor.stops + [r for s in floor.stories.values() for r in s.stops]

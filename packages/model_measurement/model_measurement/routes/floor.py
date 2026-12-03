@@ -634,6 +634,9 @@ def _levels(description, reader, stops):
     return levels
 
 
+NO_FLOOR_SAID = "the model sends none, and doesn't say why"
+
+
 FLAG_QUESTIONS = {"lockable": "it can be locked", "pass_through": "an exit route may pass through it",
                   "not_occupied": "it is not occupied"}
 
@@ -647,7 +650,12 @@ def _flag(item, key):
 def _room(item, reader, level) -> Room:
     name = name_of(item)
     if item.get("floor") is None:
-        raise Stop("room_no_floor", name=name, reason="no floor is given")
+        # why, in the host's words (`floor_not_read`: something people stand on inside it, a curved or broken boundary,
+        # a link over it), or that none is said: never a reason Gordium guesses (Europa round 7: a 6.5 in slab in the
+        # Stair Hall was said to be a curved wall)
+        why = item.get("floor_not_read")
+        why = " ".join(why.split()) if isinstance(why, str) and why.strip() else NO_FLOOR_SAID
+        raise Stop("room_no_floor", name=name, reason=why)
     try:
         sleeping = yes_no(item, "sleeping", "it", "it is a sleeping room", required=True)
         outline = reader.outline(item["floor"], "the room's floor outline")

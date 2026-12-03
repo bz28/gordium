@@ -750,7 +750,15 @@ public static class InteriorReader
     {
         var id = rec.UniqueId;
         var t = model.InternalToShared;
-        void Out(string field, string why) => notes.Add(new(id, field, why));
+        // the first reason the floor outline isn't sent, sent with the room too (`floor_not_read`), so its routes stop
+        // says the real reason (Europa round 7: a 6.5 in slab was said to be a curved wall)
+        string? floorWhy = null;
+        void Out(string field, string why)
+        {
+            notes.Add(new(id, field, why));
+            if (field == "floor")
+                floorWhy ??= why;
+        }
 
         // the floor area's outline (`area_outline`: the area the room's occupant load is worked out from, BCNYS 1004.5),
         // sent even where `floor` isn't (something stands inside it, a link reaches over it, a sleeping room with a
@@ -850,12 +858,15 @@ public static class InteriorReader
                          " reaches over this room, and what is in a link isn't read yet");
             Out("floor_elevation", "a linked model reaches over this room");
             Out("ceilings", "a linked model reaches over this room");
+            room["floor_not_read"] = floorWhy;
             return;
         }
         if (plan is null)
         {
             Out("floor_elevation", "checked against the slab under the whole floor, which needs the floor's outline");
             Out("ceilings", "clipped to the floor's outline, which wasn't read");
+            if (floorWhy is not null)
+                room["floor_not_read"] = floorWhy;
             return;
         }
         room["floor"] = new JsonArray(plan.Select(p => (JsonNode)new JsonArray(p.X, p.Y)).ToArray());
