@@ -1497,14 +1497,6 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         return _answer(None, "people outside the household receive care here" + where + ": five or fewer may stay under "
                        "the Residential Code only as 308.2.4 or 310.4.1 allow (with a sprinkler system), more are a "
                        "Building Code occupancy", ["308.2.4", "310.4.1"], used, by_hand)
-    odd = unread_marks(interior)
-    if odd:     # a room's function or use Gordium can't read may be one of care: never the Residential Code on it
-        named = ", ".join(f"{name} ({key} {value!r})" for name, key, value in odd)
-        return _answer(None, f"the room{'s' if len(odd) > 1 else ''} {named} state{'' if len(odd) > 1 else 's'} a "
-                       "function or use Gordium can't read (none of the listed words, Gordium: Function or Use: correct "
-                       "it), so whether people outside the household receive care here isn't known: five or fewer may "
-                       "stay under the Residential Code only as 308.2.4 or 310.4.1 allow, more are a Building Code "
-                       "occupancy", ["308.2.4", "310.4.1"], used, by_hand)
     if values.get("home_occupation") is True:
         used["home_occupation"] = True
         return _answer(None, "a home occupation is planned: a unit whose significant part is a business run by the "
@@ -1673,6 +1665,17 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                            cites + ["R101.2", "101.2"], used)
         return _answer(None, f"{what}: Ithaca's count could be {most} stories, and a habitable attic Ithaca counts may not be a "
                        "story above grade plane (R316.3's exceptions)", cites + ["R101.2", "R316.3"], used, ask)
+    odd = unread_marks(interior)
+    # a room's function or use Gordium can't read may be one of care: it only ever keeps a building out of the
+    # Residential Code, so it is read last, where nothing else has settled the book (the Building Code's own answers
+    # above stand: review of fix/room-fields-normalised)
+    if odd:
+        named = ", ".join(f"{name} ({key} {value!r})" for name, key, value in odd)
+        return _answer(None, f"the room{'s' if len(odd) > 1 else ''} {named} state{'' if len(odd) > 1 else 's'} a "
+                       "function or use Gordium can't read (none of the listed words, Gordium: Function or Use: correct "
+                       "it), so whether people outside the household receive care here isn't known: five or fewer may "
+                       "stay under the Residential Code only as 308.2.4 or 310.4.1 allow, more are a Building Code "
+                       "occupancy", ["308.2.4", "310.4.1"], used, by_hand)
     said = (f"; Gordium assumes {_joined(assumes)} (not stated): if any is so, say it "
             f"({', '.join(MARK[k] for k in assumed)})" if assumes else "")
     return _answer(RESIDENTIAL, f"{what}, {most} stories above grade plane at most ({where}) ({item}){said}",
