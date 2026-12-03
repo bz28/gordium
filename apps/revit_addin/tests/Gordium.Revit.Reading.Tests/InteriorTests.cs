@@ -324,7 +324,11 @@ public sealed class InteriorTests
             var read = InteriorReader.Read(house.Model());
             if (walked)
             {
-                Assert.Null(Note(read, "bed1", "floor_elevation"));
+                // walked (its floor sent), but its one elevation isn't confirmed: a ceiling or a sill measured from it
+                // could be off by the step, so neither is (the quarter-inch PR's cold reviewer)
+                Assert.NotNull(Room(read, "bed1")!["floor"]);
+                Assert.Null(Room(read, "bed1")!["floor_elevation"]);
+                Assert.Contains("walked as one floor", Note(read, "bed1", "floor_elevation"));
                 Assert.Contains("0.25 in apart", Room(read, "bed1")!["level_change_reading"]!.GetValue<string>());
             }
             else

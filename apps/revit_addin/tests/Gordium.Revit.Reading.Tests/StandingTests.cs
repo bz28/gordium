@@ -103,6 +103,8 @@ public sealed class StandingTests
                 Assert.NotNull(Room(read, "A")["floor"]);
                 Assert.Contains("Foundation Slab", Room(read, "A")["level_change_reading"]!.GetValue<string>());
                 Assert.Contains("0.25 in above its floor", Room(read, "A")["level_change_reading"]!.GetValue<string>());
+                Assert.Null(Room(read, "A")["floor_elevation"]);         // its one elevation isn't confirmed (a ceiling
+                Assert.Contains("1/4 in", FakeFloor.Note(read, "A", "floor_elevation"));   // over the slab is lower)
                 Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
                 Assert.DoesNotContain(Room(read, "A")["obstructions"]!.AsArray(),
                                       o => o!["outline"]!.AsArray().Any(p => p![0]!.GetValue<double>() == 18 && p[1]!.GetValue<double>() == 6));

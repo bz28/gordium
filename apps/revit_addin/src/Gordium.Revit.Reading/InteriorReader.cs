@@ -891,6 +891,11 @@ public static class InteriorReader
         // slab tops under it 1/4 in or less apart: walked as one floor, Gordium's reading said beside the slabs standing in it
         if (stepped is not null)
             room["level_change_reading"] = room["level_change_reading"] is JsonValue said ? said.GetValue<string>() + "; " + stepped : stepped;
+        // a slab 1/4 in or less up standing in it: its floor's one elevation isn't confirmed either (a ceiling or a sill
+        // measured from it could be off by the step)
+        if (lowSlabs is not null && slab is null)
+            slab = "a slab stands in it up to 1/4 in above its floor (walked as one floor, a change in level of 1/4 in or less), " +
+                   "so its floor's one elevation isn't confirmed";
         // a floor sloped 1:20 or less, sent so the route code never reads a route over it shorter than it is (it measures
         // in plan; the slope lengthens it by up to 0.125%)
         if (slope > 0)
@@ -1148,15 +1153,18 @@ public static class InteriorReader
                    "so its floor's one elevation isn't confirmed";
         }
         var spread = level.Max(x => x.Z) - level.Min(x => x.Z);
+        var reach = level.Max(x => x.Hi) - level.Min(x => x.Lo);   // the whole change, each top's own 1/16 in with it
         var nearest = level.MinBy(x => Math.Abs(x.Z - claimed))!;
-        if (spread > Sixteenth && spread <= RaisedStep + 1e-9 && Math.Abs(nearest.Z - claimed) <= Sixteenth)
+        if (spread > Sixteenth && reach <= RaisedStep + 1e-9 && Math.Abs(nearest.Z - claimed) <= Sixteenth)
         {
-            // level tops 1/4 in or less apart, one of them the floor's own: one floor, walked (RaisedStep, said)
-            stepped = string.Format(CultureInfo.InvariantCulture, "the slab tops under it are {0} apart (", ClearStamp.Inches(spread)) +
+            // level tops 1/4 in or less apart, one of them the floor's own: one floor, walked (RaisedStep, said). Its one
+            // elevation isn't confirmed (not refused): a ceiling or a sill measured from it could be off by the step (the
+            // cold reviewer of the quarter-inch PR: a 90.1 in ceiling over a 1/4 in slab is 89.85 in), so neither is
+            stepped = string.Format(CultureInfo.InvariantCulture, "the slab tops under it are {0} apart (", ClearStamp.Inches(reach)) +
                       string.Join(", ", level.Select(x => ClearStamp.Inches(x.Z - claimed) + " from its floor, " + x.By).Distinct()) + ")";
-            level = [nearest];
+            return stepped + ": walked as one floor (a change in level of 1/4 in or less), but its floor's one elevation isn't confirmed";
         }
-        else if (spread > Sixteenth)
+        if (spread > Sixteenth)
         {
             // a step inside the room (BCNYS 1003.5: an elevation change in the means of egress): never crossed by a route
             // unremarked, so the whole floor is left out of the routes (its room needs review) until steps are read

@@ -242,11 +242,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     # the work area of work on an existing building (EBCNYS), read from every room marked: a porch marked in it is in
     # it, its door too (review round 2: read without the outdoor rooms, a porch's door read as no door of it)
     work_area.annotate(parts, whole)
-    levels = [w for _, st in sorted(floor.stories.items()) for w in _level_readings(st)]
-    if levels:                                           # BCNYS 1003.5's flag says where (design_checker/egress.py)
-        out["building"].setdefault("more", {})[LEVEL_READINGS] = levels
     _withhold_ceilings(parts, floor, description)
     _not_measured_yet(parts)
+    _confirm_level_changes(parts, floor, out)
     out["parts"] = parts
     return out
 
@@ -563,14 +561,6 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                     part["not_measured"][m] = why                                     # story: with their readings
             if part.get("readings") == {}:
                 del part["readings"]
-    levels = _level_readings(story)
-    if levels and routes is not None:                    # a change in level of 1/4 in or less walked: every figure
-        said = LEVEL_READING.format(where="; ".join(levels))   # routed over the story stands on it (Gordium's reading)
-        for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
-            for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width",
-                      "corridor_dead_end_through_door"):
-                if m in part["measures"] or m in (part.get("readings") or {}):
-                    _say_confirm(part, m, said)
     k = _slope_factor(story)
     if k > 1:                                            # a floor sloped up to 1:20: never a figure shorter than it is
         _lengthen([sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:], k)
@@ -675,6 +665,39 @@ def _without_left_out(sp, story, r, named) -> None:
 LEVEL_READING = ("Gordium's reading, to confirm: a change in level of 1/4 in or less is walked as the same floor "
                  "(ICC A117.1 303.2 lets it be vertical; BCNYS 1003.5): {where}")
 LEVEL_READINGS = "level_change_readings"   # the building's `more`: each room's change in level walked, by name
+
+
+# a story's figures a change in level of 1/4 in or less walked never changes: the floor area (its outline's) and what
+# the architect states (ratings, smoke partitions), each read whatever is walked
+LEVEL_UNTOUCHED = ("space_floor_area", "space_holds_stairs", "space_is_exit", "space_enclosure_rating_hours",
+                   "space_enclosure_rating_most_hours", *CORRIDOR_STATED, "moe_door_fire_rating_hours",
+                   "moe_door_wall_rating_hours")
+
+
+def _confirm_level_changes(parts, floor, out) -> None:
+    """Where a story's routes walk a change in level of 1/4 in or less as one floor (a room's `level_change_reading`),
+    every figure measured on that story (the story's own, each space's, corridor's and door's on it; LEVEL_UNTOUCHED
+    aside) stands on that reading: said beside it, to confirm (a pass on it needs review until it is confirmed:
+    rule_format.parts). Worked last, so a figure added after the routes (the work area's exits reached, EBCNYS
+    804.5.1.1) is held too (the cold reviewer of the quarter-inch PR). The building's `more` lists where, for BCNYS
+    1003.5's flag; only stories whose routes are traced (elsewhere nothing is walked)."""
+    said, where = {}, []
+    for lv, st in sorted(floor.stories.items()):
+        levels = _level_readings(st)
+        if levels and not st.stops:
+            said[lv] = LEVEL_READING.format(where="; ".join(levels))
+            where += levels
+    if not said:
+        return
+    for kind in KINDS:
+        for part in parts.get(kind) or []:
+            words = said.get(part["id"] if kind == "story" else part.get("within"))
+            if words is None:
+                continue
+            for m in sorted({*part["measures"], *(part.get("readings") or {})}):
+                if m not in LEVEL_UNTOUCHED:
+                    _say_confirm(part, m, words)
+    out["building"].setdefault("more", {})[LEVEL_READINGS] = where
 
 
 def _level_readings(story) -> list:

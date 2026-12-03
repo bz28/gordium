@@ -14,7 +14,7 @@ from model_measurement.routes import LEVEL_READING, LEVEL_READINGS, measure
 sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
 from routes_layouts import room_on_corridor  # noqa: E402
 
-SAID = 'StructuralFoundation "4" Foundation Slab" stands 1/4" above its floor'
+SAID = 'StructuralFoundation "4" Foundation Slab" stands 0.25 in above its floor'
 
 
 def _story(got):
@@ -32,8 +32,16 @@ def test_a_room_with_a_quarter_inch_change_in_level_has_every_figure_of_its_stor
     for m in ("egress_travel_distance", "common_path_of_travel"):
         assert m in story["measures"]
         assert story["confirm"][m] == said, m
+    for m in story["measures"]:                                  # every figure of the story, the work area's too
+        assert story["confirm"][m] == said, m
     spaces = [p for p in got["parts"]["space"] if p["id"] == "r"]
     assert spaces and all(said in p["confirm"].get("space_common_path", "") for p in spaces)
+    assert all("space_floor_area" not in p.get("confirm", {}) for p in spaces)   # its outline's: never walked
+    corridors = [p for p in got["parts"]["corridor"] if p.get("within") == "L1" and p["measures"]]
+    assert corridors and all(set(p["confirm"]) >= set(p["measures"]) for p in corridors)
+    doors = [p for p in got["parts"]["means_of_egress_door"] if p.get("within") == "L1" and p["measures"]]
+    assert doors and all(said in p["confirm"][m] for p in doors for m in p["measures"]
+                         if m not in ("moe_door_fire_rating_hours", "moe_door_wall_rating_hours"))
     assert got["building"]["more"][LEVEL_READINGS] == [f"r: {SAID}"]
     assert "confirm" not in before or all(said not in w for w in before.get("confirm", {}).values())
     assert LEVEL_READINGS not in plain["building"].get("more", {})
