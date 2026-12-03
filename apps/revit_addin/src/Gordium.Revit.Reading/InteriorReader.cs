@@ -1116,7 +1116,11 @@ public static class InteriorReader
         // dining room), a gentle slope's too: the rest is floor on no slab, sent so (never walked)
         if (Uncovered(room, found.Select(x => x.Loops).ToList(), origin) is not { } pieces)
             return "the slab tops under it can't be cut to its outline exactly";
-        uncovered = pieces;
+        // a piece with no area (a seam cut to a line) is no floor on no slab: left out; a piece that crosses itself (the
+        // cut's corners meeting, Europa round 7's New Dining: 0.004 sq ft) is sent as its hull, which holds it (more
+        // floor never walked, the cautious side), never a shape the route reader refuses, leaving the room unread
+        uncovered = pieces.Where(q => q.Count >= 3 && PlanGeometry.Area(q) > 1e-12)
+                          .Select(q => PlanGeometry.IsSimple(q) ? q : RouteReader.Hull(q) ?? q).ToList();
         refused = false;
         var left = uncovered.Sum(PlanGeometry.Area);
         if (found.Count == 0)
