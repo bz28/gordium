@@ -699,7 +699,8 @@ internal sealed class SetupView : C.StackPanel
             }
         };
         box.Click += (_, _) => popup.IsOpen = box.IsChecked == true;
-        frame.KeyDown += (_, e) =>
+        // seen before the ticks (a tick takes Enter as a click and marks it handled)
+        frame.PreviewKeyDown += (_, e) =>
         {
             if (e.Key is System.Windows.Input.Key.Escape or System.Windows.Input.Key.Enter)
             {

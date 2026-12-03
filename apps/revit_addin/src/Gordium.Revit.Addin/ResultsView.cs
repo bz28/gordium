@@ -1153,7 +1153,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
+        (bool Rooms, bool Codes)? tab = _setup is null ? null : (_setup.ShowsRooms, _setup.ShowsCodes);
         _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
+        if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
+            _setupPad = 0;                                      // another tab: its page starts at the top, no gap
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
         _setupScroll.Content = _setup;
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot

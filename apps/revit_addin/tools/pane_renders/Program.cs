@@ -428,7 +428,9 @@ internal static class Program
                     {
                         p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
                         Settle(p.View);
-                        var combos = FindAll<ComboBox>(p.View).Count(c => c.IsVisible);
+                        // the occupancy groups' question is a box of ticks (Europa, 2026-12-02): a list control like a dropdown
+                        var combos = FindAll<ComboBox>(p.View).Count(c => c.IsVisible)
+                                     + FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
                         var yesNo = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(t => t.IsVisible && (t.Content as string) is "Yes" or "No");
                         Check(combos >= 2 && yesNo >= 2, $"16 questions: asked in the card ({combos} dropdowns, {yesNo} Yes/No buttons)");
                         var save = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && b.Content as string == ProjectQuestions.SaveWords(0));

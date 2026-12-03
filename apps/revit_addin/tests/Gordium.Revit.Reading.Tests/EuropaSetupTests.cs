@@ -247,6 +247,11 @@ public sealed class EuropaSetupTests
                     "the gap is under the tabs, where the banner was");
         Assert.Contains("_setupPad = KeepAnchor(_setup, _setupScroll, a, _setupPad);", redraw, StringComparison.Ordinal);
         Assert.Contains("_setupPad = 0;", Method(pane, "internal void ShowSetup("), StringComparison.Ordinal);
+        // another tab starts at its top, never under a gap kept for the Project tab (cold review round 1)
+        Assert.True(redraw.IndexOf("_setupPad = 0;", StringComparison.Ordinal) is var reset && reset >= 0
+                    && reset < redraw.IndexOf("_setup.Gap = _setupPad;", StringComparison.Ordinal), "the gap is dropped when the tab changes");
+        // Enter and Escape close the groups' list: seen before a tick takes Enter as a click (cold review round 1)
+        Assert.Contains("frame.PreviewKeyDown += (_, e) =>", Method(view, "internal static C.Grid GroupTicks("), StringComparison.Ordinal);
         Assert.Contains("PaneScroll.Keep(anchor.Top,", Method(pane, "internal static double KeepAnchor("), StringComparison.Ordinal);
     }
 
