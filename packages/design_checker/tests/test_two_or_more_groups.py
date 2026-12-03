@@ -286,3 +286,35 @@ def test_a_fail_under_every_group_names_each_group_beside_its_own_figure():
     assert row["outcome"] == "fail", row
     assert "as Groups A-2 and B: corridor width 20 in, needs ≥ 36 in; as Group I-2: corridor width 20 in, needs ≥ 96 in" \
         in row["reason"], row["reason"]
+
+
+SERVED = "Gordium's reading, to confirm: Office through Lobby"
+TRAVEL = "Gordium's reading, to confirm: Stair 1 taken to run on between the stories by their rooms stacked in plan"
+
+
+def _part_row(rule_id, groups, kind, part):
+    from design_checker import each_part
+    values = _values(occupancy_groups=groups, **STATED, assembly_fixed_seating=False, assembly_spaces=False)
+    got = each_part.check_parts([RULES[rule_id]], {kind: [copy.deepcopy(part)]}, values, BUILDING_KINDS)
+    return got["rows"][0], got["items"][0]
+
+
+def test_a_row_moved_by_two_or_more_groups_keeps_the_reading_its_figures_stand_on():
+    """Merge train 9 (skeptic B): a row moved by two or more groups was rebuilt from each group's own row, but without
+    the reading its figures stand on (`confirm`, `rests_on`), so a fail under every group resting on Gordium's reading
+    (a room served through another room) read as a certain "Does not comply", and a moved needs-review row lost it.
+    Each keeps it, said beside its line, as a building of one group says it."""
+    space = {"id": "s1", "name": "Office", "confirm": {"space_exit_count": SERVED, "space_common_path": SERVED},
+             "measures": {"space_is_exit": False, "space_exit_count": 1, "space_occupant_load": 80,
+                          "space_common_path": 120, "space_assembly_seating_possible": False}}
+    for groups in (["A-2"], ["E"]):                   # each group alone: a fail, its reading said
+        row, item = _part_row("general.bc_table_1006_2_1_a_e_m", groups, "space", space)
+        assert row["outcome"] == "fail" and SERVED in row["line"], (groups, row)
+    row, item = _part_row("general.bc_table_1006_2_1_a_e_m", ["A-2", "E"], "space", space)
+    assert row["outcome"] == "fail" and row["groups_fail"] == ["A-2", "E"], row
+    assert row["confirm"] == [SERVED] and SERVED in row["line"] and SERVED in item["reason"], row
+    story = {"id": "L1", "name": "Level 1", "measures": {"egress_travel_distance": 400},
+             "rests_on": {"egress_travel_distance": TRAVEL}}
+    row, item = _part_row("general.bc_table_1017_2_a_e_f1_m_r_s1", ["A-2", "R-2"], "story", story)
+    assert row["outcome"] == "needs_review" and row.get("groups_reached"), row
+    assert row["rests_on"] == [TRAVEL] and TRAVEL in row["line"] and TRAVEL in item["reason"], row

@@ -156,14 +156,33 @@ def _groups_reached(rule: dict, got: list[dict], given, values: dict, allowed: d
                 f"as {set_aside.groups_words(gs, 'and')}: {t}" for t, gs in texts.items())
             row.update(outcome="fail", values=first.get("values") or {}, unknown=first.get("unknown") or [],
                        reason=set_aside.FAILS_EVERY_GROUP.format(groups=set_aside._joined(groups), each=each),
-                       groups_fail=list(groups))
+                       groups_fail=list(groups), **_readings_of(a for _, a, _ in mine))
             continue
         row["outcome"] = "needs_review"
         row["reason"] = set_aside.reached_why(values, groups_here)
         row["groups_reached"] = groups_here
+        # the reading its figures stand on, as the reaching groups' own rows say it (merge train 9, skeptic B)
+        row.update(_readings_of(a for g, a, _ in mine if g in groups_here))
         waits = _applies_waits_on(rule, values, groups_here, allowed)
         if waits:
             row["groups_waits"] = waits
+
+
+READINGS = ("confirm", "architect_stated", "rests_on")   # what a row's figures stand on, said beside its line (line)
+
+
+def _readings_of(rows) -> dict:
+    """The readings and statements the given per-group rows' figures stand on (parts.rows: `confirm`,
+    `architect_stated`, `rests_on`), each said once, in order: a row moved by two or more groups keeps them, so a
+    fail under every group that stands on a reading still says so beside its line, never reads as certain on its own
+    (merge train 9, skeptic B: a room served through another room, Gordium's reading)."""
+    out = {}
+    for a in rows:
+        for key in READINGS:
+            for c in a.get(key) or []:
+                if c not in out.setdefault(key, []):
+                    out[key].append(c)
+    return {k: v for k, v in out.items() if v}
 
 
 def _applies_waits_on(rule: dict, values: dict, groups: list, allowed: dict) -> list[str]:
