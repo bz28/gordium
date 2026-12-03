@@ -951,6 +951,39 @@ def _served(story: Story) -> None:
         story.served_by[rid] = host.id
 
 
+class Kept:
+    """Points kept, found again by a grid of 1-in cells: `near(c, every)` is whether any is within SAME of c, by the
+    same math.dist test as reading every one (a point within SAME is within the 3 by 3 cells round c's own; Europa's
+    dining room has 8,594 obstruction corners, so reading every ring kept for each was 42 million tests). A point that
+    isn't finite is tested against every one (`every`, the list kept), as ever."""
+    CELL = 1.0
+
+    def __init__(self, points=()):
+        self.cells = {}
+        for q in points:
+            self.add(q)
+
+    def _cell(self, p):
+        return math.floor(p[0] / self.CELL), math.floor(p[1] / self.CELL)
+
+    def add(self, p) -> None:
+        if math.isfinite(p[0]) and math.isfinite(p[1]):
+            self.cells.setdefault(self._cell(p), []).append(p)
+        else:
+            self.cells.setdefault(None, []).append(p)
+
+    def near(self, c, every) -> bool:
+        if not (math.isfinite(c[0]) and math.isfinite(c[1])) or None in self.cells:
+            return not all(math.dist(c, q) > SAME for q in every)
+        ix, iy = self._cell(c)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for q in self.cells.get((ix + dx, iy + dy), ()):
+                    if not math.dist(c, q) > SAME:
+                        return True
+        return False
+
+
 def region(story: Story, room_ids, crossable: bool = False, joined=()) -> Zone:
     """The free floor of these rooms (joined by the passages between them), with its corners and rings. `joined`:
     extra passages to take (an end-only room's, for a start in it)."""
@@ -973,11 +1006,12 @@ def region(story: Story, room_ids, crossable: bool = False, joined=()) -> Zone:
     floor = whole.difference(unary_union(cut)) if cut else whole
     polys = [orient(p, 1.0) for p in getattr(floor, "geoms", [floor]) if p.geom_type == "Polygon" and p.area > 0]
     corners = [v for p in polys for v in _reflex(p)]
-    rings = []
+    rings, kept = [], Kept()
     for c in [j for d in doors for k in story.doors[d].face if k in ids for j in story.doors[d].jambs(k)] + corners \
             + [v for r in rooms for o in r.obstructions for v in o.exterior.coords[:-1]]:
-        if all(math.dist(c, q) > SAME for q in rings):
+        if not kept.near(c, rings):
             rings.append(tuple(c))
+            kept.add(tuple(c))
     for d in doors:                                  # decision 2: no route is defined through it
         if any(math.dist(story.doors[d].centre, c) < CLEARANCE - 1e-6 for c in rings):
             raise Stop("door_centre_in_ring", name=story.doors[d].name)

@@ -38,7 +38,7 @@ import shapely
 from shapely import prepare
 from shapely.geometry import LineString, Point
 
-from model_measurement.routes.floor import CLEARANCE, SAME, Story, Zone, region
+from model_measurement.routes.floor import CLEARANCE, SAME, Kept, Story, Zone, region
 from model_measurement.routes.stops import Stop
 
 FOOT = 12.0
@@ -188,6 +188,9 @@ class _Leg:
         self._facts = {}                 # each ring's facts for _arc_clear, worked once
         self._ring_ways = {}             # each point's ways onto the graph built once (ring_ways)
         self._lines = {}                 # clear(p, t) from sampled points to targets (clear_to)
+        self._near = None                # each ring's neighbours (neighbours), worked once
+        self._cover = None               # each ring's witnesses (witnesses), worked once
+        self._common = None              # the clear lines common to two rings (_common_lines), worked once
 
     def covers(self, p) -> bool:
         return self.cover.covers(Point(p))
@@ -249,7 +252,9 @@ class _Leg:
             alpha = math.acos(r / d)
             for ang in (base + alpha, base - alpha):
                 lines.append((k, ang, (c[0] + r * math.cos(ang), c[1] + r * math.sin(ang))))
-        for (k, ang, q), ok in zip(lines, self.clear_from(p, [q for _, _, q in lines])):
+        buried = self._witnesses()[1] if len(self.rings) > 1 else None
+        open_ = [x for x in lines if buried is None or not buried[x[0]]]    # a line ending on a buried ring: not clear
+        for (k, ang, q), ok in zip(open_, self.clear_from(p, [q for _, _, q in open_])):
             if ok:
                 out[k].append((ang % (2 * math.pi), q, math.dist(p, q)))
         return out
@@ -304,29 +309,11 @@ class _Leg:
                         n = node(q)
                         on[k].append((ang, n))
                         link(a, n, ("line", xy[a], q))
-        common = []                                  # the four lines common to each pair of rings, in order
-        for i in range(len(rings)):
-            ci = (float(rings[i][0]), float(rings[i][1]))
-            for j in range(i + 1, len(rings)):
-                cj = (float(rings[j][0]), float(rings[j][1]))
-                d = math.dist(ci, cj)
-                if d <= EPS:
-                    continue
-                phi = math.atan2(cj[1] - ci[1], cj[0] - ci[0])
-                pairs = [(phi + math.pi / 2, phi + math.pi / 2), (phi - math.pi / 2, phi - math.pi / 2)]
-                if d > 2 * r + EPS:
-                    beta = math.acos(2 * r / d)
-                    pairs += [(phi + beta, phi + beta + math.pi), (phi - beta, phi - beta + math.pi)]
-                for ai, aj in pairs:
-                    qi = (ci[0] + r * math.cos(ai), ci[1] + r * math.sin(ai))
-                    qj = (cj[0] + r * math.cos(aj), cj[1] + r * math.sin(aj))
-                    common.append((i, j, ai, aj, qi, qj))
-        for (i, j, ai, aj, qi, qj), ok in zip(common, self.clear_lines([(x[4], x[5]) for x in common])):
-            if ok:
-                ni, nj = node(qi), node(qj)
-                on[i].append((ai % (2 * math.pi), ni))
-                on[j].append((aj % (2 * math.pi), nj))
-                link(ni, nj, ("line", qi, qj))
+        for i, j, ai, aj, qi, qj in self._common_lines():   # the clear lines common to two rings, in order
+            ni, nj = node(qi), node(qj)
+            on[i].append((ai % (2 * math.pi), ni))
+            on[j].append((aj % (2 * math.pi), nj))
+            link(ni, nj, ("line", qi, qj))
         for k in range(len(rings)):
             c = (float(rings[k][0]), float(rings[k][1]))
             on[k].sort()
@@ -339,6 +326,58 @@ class _Leg:
                 if self._arc_clear(k, c, a0, sweep):
                     link(n0, n1, ("arc", c, r, a0, sweep))
         return xy, adj, on, ids
+
+    def _neighbours(self) -> list:
+        """`neighbours` of this leg's rings, worked once."""
+        if self._near is None:
+            self._near = ring_index(self.rings, self.r)[0]
+        return self._near
+
+    def _witnesses(self) -> tuple:
+        """`witnesses` of this leg's rings, (witness, buried), worked once."""
+        if self._cover is None:
+            self._cover = ring_index(self.rings, self.r)[1:]
+        return self._cover
+
+    def _common_lines(self) -> list:
+        """The lines common to two rings that `clear` holds (in the floor, out of every ring), each (i, j, angle on
+        ring i, angle on ring j, its end on i, its end on j), in the order _graph has always made them: the four lines
+        common to each pair of rings (two where they are 2r + EPS apart or nearer), pair by pair. They don't depend on
+        the points a graph is built for, so they are worked once per leg (a dining room's 1,416 rings: a million pairs,
+        3.4 million lines, 606 of them clear, 35 s on every graph built).
+
+        Each line is worked by the same float operations as ever and tested by `clear_lines`, as ever, unless it is
+        surely not clear: an end of it lies inside another ring (the one `witnesses` names for that stretch of its
+        circle) by more than r - EPS less a margin (`sure`: 1e-6 in, more far from the origin), by numpy's figure for
+        a copy of the end worked in arrays. The line's distance to that ring's centre is at most
+        its end's, so `clear` would refuse it too, and leaving it out changes nothing (test_routes_speed pins the
+        clear lines against the old loop over every pair)."""
+        if self._common is not None:
+            return self._common
+        r, rings = self.r, self.rings
+        n = len(rings)
+        wanted = _maybe_clear(rings, r, *self._witnesses(), near=self._neighbours())   # {(i, j): which may be clear}
+        common = []
+        for (i, j), maybe in sorted(wanted.items()):
+            ci = (float(rings[i][0]), float(rings[i][1]))
+            cj = (float(rings[j][0]), float(rings[j][1]))
+            d = math.dist(ci, cj)
+            if d <= EPS:
+                continue
+            phi = math.atan2(cj[1] - ci[1], cj[0] - ci[0])
+            pairs = [(phi + math.pi / 2, phi + math.pi / 2), (phi - math.pi / 2, phi - math.pi / 2)]
+            if d > 2 * r + EPS:
+                beta = math.acos(2 * r / d)
+                pairs += [(phi + beta, phi + beta + math.pi), (phi - beta, phi - beta + math.pi)]
+            for w, (ai, aj) in enumerate(pairs):
+                if not maybe[w]:
+                    continue
+                qi = (ci[0] + r * math.cos(ai), ci[1] + r * math.sin(ai))
+                qj = (cj[0] + r * math.cos(aj), cj[1] + r * math.sin(aj))
+                common.append((i, j, ai, aj, qi, qj))
+        assert all(0 <= x[0] < x[1] < n for x in common)
+        self._common = [x for x, ok in zip(common, self.clear_lines([(x[4], x[5]) for x in common])) if ok]
+        return self._common
 
     def paths(self, p, t) -> list[Path]:
         if math.dist(p, t) <= EPS:
@@ -490,9 +529,7 @@ class _Leg:
         if key not in facts:
             active, r = self.rings, self.r
             meets = []
-            for j in range(len(active)):
-                if j == k:
-                    continue
+            for j in self._neighbours()[k]:          # a ring farther than 2r + 1 in never meets it (neighbours)
                 d = math.dist(c, active[j])
                 if d >= 2 * r - EPS:
                     continue
@@ -534,6 +571,151 @@ def _dijkstra(adj, source) -> list:
                 dist[u] = d + w
                 heapq.heappush(heap, (d + w, u))
     return dist
+
+
+SURE = 1e-6                  # in: a ring this much nearer than r - EPS to a line worked in arrays surely blocks it
+ROUNDING = 1e-14             # a float's error, as a share of the largest coordinate: ~45 times a double's last bit
+
+
+def sure(centres, r) -> float:
+    """How much nearer than the test's own line a figure worked in arrays must be to settle it the same way as the
+    floats the old code works: SURE, plus the rounding of points as far out as these rings (a ring's points worked
+    two ways differ by a few of their last bits, ~1e-16 of their size: 6e-8 in at 6e8 in, where the reader allows
+    coordinates up to 1e9 in; the cold reviewer of #429 found a ring called buried there on a 1e-9 in margin)."""
+    centres = np.asarray(centres, dtype=float).reshape(-1, 2)
+    return SURE + ROUNDING * (float(np.abs(centres).max()) + r) if len(centres) else SURE
+NEIGHBOUR_SLACK = 1.0        # in: rings farther apart than 2r + this never meet, nor reach a point of each other's circle
+
+
+def neighbours(rings, r, only=None) -> list:
+    """For each ring, the other rings whose centres are within 2r + NEIGHBOUR_SLACK of its own, in index order: every
+    ring that can meet its circle (a centre closer than 2r) or come within r of a point on it. A ring left out is
+    farther than 2r + 1 in by numpy's figure, so by more than 2r + 1 in less a few of its last bits by any other
+    float working (under 1e-6 in at the reader's largest coordinates, 1e9 in):
+    every point of the circle is more than r + 1 in less that from it, far over r - EPS (the tests that read only these
+    give the answers reading every ring gives: test_routes_speed pins it against the old all-rings loops). `only`: the
+    rings whose neighbours are wanted (a set of indices; None, every ring); each other's list is left empty."""
+    centres = np.asarray(rings, dtype=float).reshape(-1, 2)
+    reach = 2 * r + NEIGHBOUR_SLACK
+    out = []
+    for k in range(len(centres)):
+        if only is not None and k not in only:
+            out.append([])
+            continue
+        d = np.hypot(centres[:, 0] - centres[k, 0], centres[:, 1] - centres[k, 1])
+        out.append([int(j) for j in np.flatnonzero(d <= reach) if j != k])
+    return out
+
+
+BINS = 64                    # the stretches of a ring's circle each given its deepest covering ring (witnesses)
+TOUCHING = 1e-3              # in: rings this near each other: their common lines are always tested (_maybe_clear)
+
+
+def witnesses(rings, r, near) -> tuple:
+    """(witness, buried). `witness`: for each ring k and each of BINS equal stretches of its circle (by angle from 0),
+    a neighbouring ring that covers that stretch (its ends and middle all closer than r to the other's centre, the
+    deepest such), or -1: a ring to try first where a point on that stretch is asked whether it is out of every other
+    ring. Only a candidate: whatever reads it measures the distance itself and falls back to every ring where it
+    doesn't settle.
+
+    `buried`: for each ring, whether every point of its circle is surely inside another ring by more than EPS: each
+    stretch's witness reaches both its ends by more than EPS + `sure` in, by numpy's figure. The
+    part of a circle inside another ring of the same radius is one arc of under half a turn (it holds the point
+    nearest the other's centre and never the farthest), so a stretch of 1/64 turn whose two ends are inside it lies
+    in it, every point no shallower than the shallower end. A buried ring's circle has no clear arc, and no line
+    ending on it is clear (its end is closer than r - EPS to that other ring's centre): Europa's dining room's chairs
+    bury most of their rings."""
+    centres = np.asarray(rings, dtype=float).reshape(-1, 2)
+    n = len(centres)
+    out = np.full((n, BINS), -1, dtype=int)
+    buried = np.zeros(n, dtype=bool)
+    deep = EPS + sure(centres, r)
+    angles = np.linspace(0.0, 2 * math.pi, 2 * BINS + 1)
+    cos, sin = np.cos(angles), np.sin(angles)
+    for k in range(n):
+        if not near[k]:
+            continue
+        others = centres[near[k]]
+        px, py = centres[k, 0] + r * cos, centres[k, 1] + r * sin
+        depth = r - np.hypot(px[:, None] - others[None, :, 0], py[:, None] - others[None, :, 1])   # (2B + 1, deg)
+        ends = np.minimum(depth[0:-1:2], depth[2::2])                                                # (B, deg)
+        least = np.minimum(ends, depth[1::2])
+        best = least.argmax(axis=1)
+        covered = least[np.arange(BINS), best] > 0
+        out[k] = np.where(covered, np.asarray(near[k])[best], -1)
+        buried[k] = bool((ends.max(axis=1) > deep).all())
+    return out, buried
+
+
+_INDEX_MOST = 16              # ring sets whose neighbours and witnesses are remembered
+_INDEX: dict = {}
+
+
+def ring_index(rings, r) -> tuple:
+    """(neighbours, witness, buried) of these rings, worked once per set of rings (by their centres, exactly, and r)
+    and remembered: a zone's rooms and legs read the same rings again and again (Europa's first floor, 41 times).
+    What is remembered is never changed by its readers."""
+    centres = np.asarray(rings, dtype=float).reshape(-1, 2)
+    key = (centres.tobytes(), float(r))
+    got = _INDEX.get(key)
+    if got is None:
+        if len(_INDEX) >= _INDEX_MOST:
+            _INDEX.clear()
+        near = neighbours(centres, r)
+        got = _INDEX[key] = (near, *witnesses(centres, r, near))
+    return got
+
+
+def _bin(angle) -> np.ndarray:
+    """The stretch (of BINS) each angle falls in."""
+    return (np.floor(np.mod(angle, 2 * math.pi) / (2 * math.pi / BINS)).astype(int)) % BINS
+
+
+def _maybe_clear(rings, r, cover, buried=None, near=None) -> dict:
+    """{(i, j): four flags}, for each pair of rings i < j, whether each of their common lines (in _graph's order: the
+    two outer ones, then the two inner ones) may be clear; a pair whose lines are all surely not clear is left out. A
+    line is surely not clear where an end of it lies within r - EPS - `sure` of another ring's centre (`cover`, the
+    witnesses: the ring covering that stretch of its circle), its ends worked in arrays (within `sure` of the floats
+    _common_lines works): the line's distance to that centre is at most its end's, so `clear` refuses it too.
+    Two rings nearer than 2r + EPS - 1e-9 in by numpy's figure are nearer than 2r + EPS by math's too: they have no
+    inner lines, so none is flagged. A buried ring (`witnesses`) has no clear line ending on it: its pairs are left
+    out. Two rings within TOUCHING of each other (`near`, each ring's neighbours) keep all four flags whatever is said
+    above: their lines may be no longer than EPS, which `clear` holds without asking any ring (never so between a
+    zone's rings, which are never nearer than SAME, decision 9; held here all the same)."""
+    centres = np.asarray(rings, dtype=float).reshape(-1, 2)
+    n = len(centres)
+    out = {}
+    line = r - EPS - sure(centres, r)
+    open_ = np.flatnonzero(~buried) if buried is not None else np.arange(n)
+    for i in open_:
+        i = int(i)
+        js = open_[open_ > i]
+        if not len(js):
+            continue
+        dx, dy = centres[js, 0] - centres[i, 0], centres[js, 1] - centres[i, 1]
+        d = np.hypot(dx, dy)
+        phi = np.arctan2(dy, dx)
+        inner = d > 2 * r + EPS - 1e-9
+        beta = np.where(inner, np.arccos(np.clip(2 * r / np.where(inner, d, 1.0), -1.0, 1.0)), np.nan)
+        ai = np.stack([phi + np.pi / 2, phi - np.pi / 2, phi + beta, phi - beta], axis=1)        # (m, 4)
+        aj = np.stack([phi + np.pi / 2, phi - np.pi / 2, phi + beta + np.pi, phi - beta + np.pi], axis=1)
+        blocked = np.zeros(ai.shape, dtype=bool)
+        for k, ang in ((np.full(ai.shape, i), ai), (np.broadcast_to(js[:, None], aj.shape), aj)):
+            known = ~np.isnan(ang)                 # an inner line of rings too near to have one: unworked
+            safe = np.where(known, ang, 0.0)
+            w = cover[k, _bin(safe)]                                               # the witness for each end
+            ex, ey = centres[k, 0] + r * np.cos(safe), centres[k, 1] + r * np.sin(safe)
+            far = np.hypot(ex - centres[np.maximum(w, 0), 0], ey - centres[np.maximum(w, 0), 1])
+            blocked |= known & (w >= 0) & (far < line)
+        maybe = ~blocked
+        maybe[:, 2:] &= inner[:, None]        # no inner lines: both figures subtract the same coordinates first
+        for t in np.flatnonzero(maybe.any(axis=1)):
+            out[(i, int(js[t]))] = tuple(bool(v) for v in maybe[t])
+    for i, others in enumerate(near or ()):
+        for j in others:
+            if j > i and math.hypot(centres[j, 0] - centres[i, 0], centres[j, 1] - centres[i, 1]) <= TOUCHING:
+                out[(i, j)] = (True, True, True, True)
+    return out
 
 
 def _seg_dist(centres, a, b):
@@ -752,7 +934,8 @@ class StoryRoutes:
         own floor and of each floor it is joined to for a start in it)."""
         out = []
         for zone, _ in self._starts(room):
-            out += [c for c in zone.rings if all(math.dist(c, q) > SAME for q in out)]
+            before = Kept(out)                           # each zone's rings tested against the zones' before it
+            out += [c for c in zone.rings if not before.near(c, out)]
         return out
 
     def _check_start(self, room, p, at) -> None:

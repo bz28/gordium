@@ -297,9 +297,10 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
            and existing_work.runs(law, building, values, scope)]
     undecided = scope is not None and scope["code"] is None
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
+    routes_memo = {}                    # the routes measured once per check for every law asking the same (_routes_once)
     settle = None                       # the Setup facts that can still settle a row (setup_facts.py), or None: all
     for law in run:
-        measured = None if waiting else _measured(law, interior, readings, ground, values)
+        measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured)
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
         block = {**{k: values[k] for k in code_scope.FACTS if k in values},
@@ -530,7 +531,28 @@ def _route_facts(interior, values) -> dict:
     return code_scope.building_measures({**given, **(block if isinstance(block, dict) else {})}, interior)
 
 
-def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None) -> dict:
+def _routes_once(memo: dict | None, interior, ground, stated_stories, facts) -> dict:
+    """measure_routes(interior, ground, stated_stories, facts), worked once per check for every law that asks it with
+    the same inputs (the Building Code and the Existing Building Code both read the routes: Europa measured them twice,
+    85 s each). The result is kept as measured and each law given its own deep copy (a law's occupant loads are written
+    into its parts); the key is a hash of all four inputs as JSON. Within one check every law passes the same
+    description and ground, and works the stories and facts by the same functions from the same values, so the key
+    tells apart any inputs that differ there (JSON alone would take a tuple for a list, test_routes_once). `memo` None:
+    measured afresh."""
+    if memo is None:
+        return measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
+    try:
+        key = hashlib.sha256(json.dumps([interior, ground, stated_stories, facts], sort_keys=True, default=repr,
+                                        allow_nan=True).encode("utf-8")).hexdigest()
+    except (TypeError, ValueError, RecursionError):     # inputs JSON can't hold (keys of mixed kinds): afresh
+        return measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
+    if key not in memo:
+        memo[key] = measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
+    return copy.deepcopy(memo[key])
+
+
+def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None,
+              routes_memo: dict | None = None) -> dict:
     """The parts a law's rules read, measured once per kind of reading: the house code's from the interior measuring
     (model_measurement.interior), the Building Code's from the routes (model_measurement.routes: story, space,
     corridor and every door) and, for its stairs and guards, the interior measuring's (_stairs_and_guards), in the
@@ -546,8 +568,8 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
         kind = f"{kind} and the interior's {ESCAPE}"          # its own readings key (section group 8a)
     if kind not in readings:
         if kind.startswith(ROUTES):
-            got = measure_routes(interior, ground=ground, stated_stories=_routes_stories(interior, values),
-                                 facts=_route_facts(interior, values))
+            got = _routes_once(routes_memo, interior, ground, _routes_stories(interior, values),
+                               _route_facts(interior, values))
             # 1004.5: each room's function's load, from the law's own Table 1004.5, or the one of a law it cites (the
             # Existing Building Code has none: its occupant loads are the Building Code's, cross-law citation)
             factors = next((f for f in [Path(law["folder"]) / OCCUPANT_LOAD_FACTORS]
