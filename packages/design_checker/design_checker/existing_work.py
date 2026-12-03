@@ -1492,6 +1492,8 @@ LEVEL_OFF_PLAN = ("Stated alteration {level}, but {n} room{s} drawn {s_are} not 
                   "isn't read: the rows that rest on it need review. Enclose, place or delete those Rooms")
 MARK_UNREAD_IN = (", reading as in the work area {rooms}, whose work area mark (Gordium: Work area) can't be read: it "
                   "may say Yes")
+MARK_UNREAD_OUT = (", reading as outside the work area {rooms}, whose work area mark (Gordium: Work area) can't be "
+                   "read: it may say No")
 OUTDOOR_LEFT_OUT = (", leaving out {rooms}, drawn as outdoors or that may be (a porch, balcony, deck or terrace: no "
                     "building area unless under the roof or floor above, 202)")
 
@@ -1525,6 +1527,11 @@ def _area(points) -> float:
     return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))) / 2
 
 
+def _room_area(r) -> float:
+    """A room's floor area as work_area_share counts it: its floor outline less its holes."""
+    return max(0.0, _area(r.get("floor") or []) - sum(_area(h) for h in r.get("holes") or [] if isinstance(h, list)))
+
+
 def work_area_share(interior) -> dict | None:
     """The rooms marked in the work area (rooms[].in_work_area true) as a share of every room's floor area, on the
     floors drawn: {share, floors, all_floors}, or None where no room is marked (nothing to measure) or no room has an
@@ -1535,9 +1542,7 @@ def work_area_share(interior) -> dict | None:
     rooms = [r for r in interior.get("rooms") or [] if isinstance(r, dict)]
     if not any(r.get(WORK_AREA) is True for r in rooms):
         return None
-    def area(r):
-        return max(0.0, _area(r.get("floor") or []) - sum(_area(h) for h in r.get("holes") or []
-                                                           if isinstance(h, list)))
+    area = _room_area
     total = sum(area(r) for r in rooms)
     if total <= 0:
         return None
@@ -1570,18 +1575,19 @@ def level_contradiction(building, interior, values=None) -> str | None:
     maybe = outdoor.maybe_outdoors(interior)
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
     # a room whose work area mark can't be read ("yes", "TRUE", 1) may be in the work area or not: the share is read
-    # with every such room in and with every one out (its greatest and its least), either contradicting the level
-    # taking it away, as the outdoor rooms are (review of fix/room-fields-normalised: only an exact Yes counted, so a
-    # stated Level 1 or Level 2 stood beside such a room and Chapter 8's or Level 3's flags read not applicable)
+    # with every such room in (its greatest) and with every one out, or, where no room is marked an exact Yes, with
+    # the smallest of them alone in (its least: the share only rises as rooms are added), either contradicting the
+    # level taking it away, as the outdoor rooms are (review of fix/room-fields-normalised: only an exact Yes counted,
+    # so a stated Level 1 or Level 2 stood beside such a room and Chapter 8's or Level 3's flags read not applicable)
     unsure = [r for r in rooms or [] if isinstance(r, dict) and r.get(WORK_AREA) is not True
               and _may_say_yes(r.get(WORK_AREA))]
 
-    def all_in(given):
-        return {**given, "rooms": [{**r, WORK_AREA: True} if any(r is u for u in unsure) else r
+    def read_in(given, these):
+        return {**given, "rooms": [{**r, WORK_AREA: True} if any(r is u for u in these) else r
                                    for r in given.get("rooms") or []]}
 
     def any_share(given):
-        return work_area_share(given) or (work_area_share(all_in(given)) if unsure else None)
+        return work_area_share(given) or (work_area_share(read_in(given, unsure)) if unsure else None)
     if len(maybe) > OUTDOOR_MOST:
         return LEVEL_UNREAD.format(level=LEVEL_WORDS[level], n=len(maybe)) if any_share(interior) else None
     # a room off the plan (on_plan false: not enclosed, redundant or unplaced) has no floor area read, so the share isn't
@@ -1597,9 +1603,13 @@ def level_contradiction(building, interior, values=None) -> str | None:
         for out in itertools.combinations(maybe, k):
             kept = interior if not out else {**interior, "rooms": [
                 r for r in rooms if not any(r is o for o in out)]}          # by the room itself: ids may be shared
-            readings.append((out, False, work_area_share(kept)))
-            if unsure:
-                readings.append((out, True, work_area_share(all_in(kept))))
+            here = [u for u in unsure if not any(u is o for o in out)]   # its unreadable marks, read in or out
+            readings.append((out, [], work_area_share(kept)))
+            if here:
+                readings.append((out, here, work_area_share(read_in(kept, here))))
+                if len(here) > 1 and not any(isinstance(r, dict) and r.get(WORK_AREA) is True for r in kept["rooms"]):
+                    least = min(here, key=_room_area)                # no exact Yes: the least share is one room's
+                    readings.append((out, [least], work_area_share(read_in(kept, [least]))))
     got = next(((o, i, g) for o, i, g in readings if g is not None
                 and (level == "level_1" or (level == "level_2") == (g["share"] > 0.5))), None)
     if got is None:
@@ -1609,10 +1619,13 @@ def level_contradiction(building, interior, values=None) -> str | None:
         return ", ".join(r["name"] if isinstance(r.get("name"), str) and r["name"].strip() else str(r.get("id"))
                          for r in rs)
     # the rooms this reading leaves out, named (review round 4: "the rooms drawn as outdoors" read as all of them), and
-    # those whose unreadable mark it reads as in the work area
+    # those whose unreadable mark it reads as in the work area, and as outside it
     left_out = OUTDOOR_LEFT_OUT.format(rooms=names(got[0])) if got[0] else ""
     if got[1]:
-        left_out += MARK_UNREAD_IN.format(rooms=names([u for u in unsure if not any(u is o for o in got[0])]))
+        left_out += MARK_UNREAD_IN.format(rooms=names(got[1]))
+    outside = [u for u in unsure if not any(u is o for o in got[0]) and not any(u is i for i in got[1])]
+    if outside:
+        left_out += MARK_UNREAD_OUT.format(rooms=names(outside))
     got = got[2]
     over = got["share"] > 0.5
     pct = _percent(got["share"])
