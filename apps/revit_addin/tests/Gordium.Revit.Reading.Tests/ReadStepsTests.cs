@@ -293,6 +293,7 @@ public sealed class ReadStepsTests
                      "ReadSteps.Time(\"inside.room.under\", () => Near(\"inside.under\", doc, room.Id,",
                      "ReadSteps.Time(\"inside.room.over\", () => Near(\"inside.over\", doc, room.Id,",
                      "near = Near(\"inside.stair_run.near\", doc, run.Id, new Outline(",
+                     "near = Near(\"inside.stair_run.near\", doc, e.Id, new Outline(",          // a stair sketched the old way: its run
                      "near = Near(\"inside.railing.near\", doc, r.Id, new Outline(",
                      "private static List<NearbyElement>? Near(string step, Document doc, ElementId skip,",
                      "ReadSteps.Time(step + \".collect\",",
@@ -317,7 +318,7 @@ public sealed class ReadStepsTests
         // the step never guessed from the band (a stair run's or railing's box, with none, was a room's under box)
         Assert.DoesNotContain("band is null ? \"inside.under\"", source);
         Assert.DoesNotContain("_per_room\", found.Count)", source);
-        Assert.Equal(4, Count(source, "Near(\"inside."));
+        Assert.Equal(5, Count(source, "Near(\"inside."));
     }
 
     [Fact]
