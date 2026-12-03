@@ -6,9 +6,11 @@ tables (the check's), placed here.
 """
 
 import math
+import re
 
 from design_checker import egress, grouping, present
 
+from . import building
 from . import plan as plan_mod
 from .draw import PT, Page, width, wrap
 from .tables import COLUMNS, _natural, code_rows, law_lines, schedule_rows
@@ -113,9 +115,11 @@ def _heading(page: Page, title: str, lines: list[tuple[str, str | None]]) -> flo
 
 # ---- tables -----------------------------------------------------------------------------------------------------------
 
-def _table_pages(columns, rows, make_page, size=7.0):
+def _table_pages(columns, rows, make_page, size=7.0, start=None):
     """Lay `rows` (each a list of cells: text, or (text, status) for a result) under a header, page after page;
-    `make_page()` gives a fresh page and the y its table starts at."""
+    `make_page()` gives a fresh page and the y its table starts at; `start` (page, y), the place on a page already
+    begun (a building's G-001 flows its tables one under another). A "__note__" row is a whole-width line of small
+    text (in its result's colour where it has one)."""
     lead = size + 2
     x_left = LEFT + 14
     total = sum(wd for _, wd in columns)
@@ -134,10 +138,27 @@ def _table_pages(columns, rows, make_page, size=7.0):
         return y + hh
 
     pages = []
-    page, y = make_page()
+    page, y = start if start is not None else make_page()
     y = header(page, y)
     bottom = page.h - EDGE - 14
     for row in rows:
+        if row and row[0] == "__note__":              # a whole-width line of small text, wrapped inside the table
+            lines = wrap(row[1], size - 0.5, sum(widths) - 8, bold=bool(row[3]) if len(row) > 3 else False)
+            status = row[2] if len(row) > 2 else None
+            for ln in lines:
+                if y + lead + 2 > bottom:
+                    page.line(x_left, y, x_left + sum(widths), y, stroke=INK, lw=0.6)
+                    pages.append(page)
+                    page, y = make_page()
+                    y = header(page, y)
+                page.line(x_left, y, x_left, y + lead + 1, stroke=INK, lw=0.6)
+                page.line(x_left + sum(widths), y, x_left + sum(widths), y + lead + 1, stroke=INK, lw=0.6)
+                page.text(x_left + 4, y + lead - 1, ln, size=size - 0.5, fill=LOOK[status][0],
+                          bold=bool(row[3]) if len(row) > 3 else False)
+                y += lead + 1
+            page.line(x_left, y + 1, x_left + sum(widths), y + 1, stroke=GRID, lw=0.3)
+            y += 2
+            continue
         if row and row[0] == "__banner__":            # a whole-width line in its result's colours (waiting…)
             text, status = row[1], row[2]
             lines = wrap(text, size + 3, sum(widths) - 16, bold=True)
@@ -153,13 +174,15 @@ def _table_pages(columns, rows, make_page, size=7.0):
             y += hh
             continue
         if row and row[0] == "__group__":
-            hh = lead + 6
+            glines = wrap(row[1], size + 0.5, sum(widths) - 6, bold=True)    # a long heading wraps, never runs out
+            hh = lead * len(glines) + 6
             if y + hh + lead * 2 > bottom:
                 pages.append(page)
                 page, y = make_page()
                 y = header(page, y)
             page.rect(x_left, y, sum(widths), hh, stroke=INK, fill="#f5f5f5", lw=0.4)
-            page.text(x_left + 3, y + lead + 1, row[1], size=size + 0.5, bold=True)
+            for i, ln in enumerate(glines):
+                page.text(x_left + 3, y + lead * (i + 1) + 1, ln, size=size + 0.5, bold=True)
             y += hh
             continue
         cells = []
@@ -418,9 +441,11 @@ def _legend_box(page, x, y, wd, title, items):
     return y + 6
 
 
-def _tag(page, x, y, text, status):
+def _tag(page, x, y, text, status, blank=None):
+    """A boxed tag; `blank`: the fill of a tag with no result's colour (a building plan's: white, so no wall or line
+    runs through its words)."""
     wd = width(text, 6, True) + 8
-    page.rect(x, y - 7.5, wd, 10, stroke=LOOK[status][0], fill=LOOK[status][1], lw=0.7)
+    page.rect(x, y - 7.5, wd, 10, stroke=LOOK[status][0], fill=LOOK[status][1] or blank, lw=0.7)
     page.text(x + 4, y, text, size=6, bold=True, fill=LOOK[status][0])
     return wd
 
@@ -536,6 +561,29 @@ def _grid(rooms, aspect: float, gap: float = 60.0) -> list:
     return out
 
 
+def _place(p, text, spots, boxes, x0, x1, status, y0=None, y1=None):
+    """A tag at the first of `spots` (each kept inside the plan, left to right and top to bottom) that covers no label,
+    tag or symbol already drawn, else further out from the first (up to 6 steps each way), else the first; drawn on
+    white, and the box it takes is recorded."""
+    tw = width(text, 6, True) + 8
+    (fx, fy) = spots[0]
+    tries = list(spots) + [(fx, fy + 12 * i * s) for i in range(1, 7) for s in (1, -1)]
+    tries = [(sx, sy) for sx, sy in tries if (y0 is None or sy - 7.5 >= y0) and (y1 is None or sy + 2.5 <= y1)]
+    first = (spots[0][0], min(max(spots[0][1], (y0 if y0 is not None else -1e9) + 7.5),
+                              (y1 if y1 is not None else 1e9) - 2.5))
+    for sx, sy in tries + [first]:
+        sx = _inside(sx, text, x0, x1)
+        if not any(sx < bx + bw and bx < sx + tw and sy - 7.5 < by + bh and by < sy + 2.5 for bx, by, bw, bh in boxes):
+            break
+    _tag(p, sx, sy, text, status, blank="#ffffff")
+    boxes.append((sx, sy - 7.5, tw, 10))
+
+
+def _inside(x, text, x0, x1):
+    """A tag's left edge kept inside the drawing area [x0, x1] (never over the legend column or the frame)."""
+    return max(x0, min(x, x1 - (width(text, 6, True) + 8)))
+
+
 def _draw_level(p, level, x0, y0, x1, y1):
     rooms = level["rooms"]
     if level["apart"]:              # each room from its own corner: laid out in rows, each to scale
@@ -553,6 +601,16 @@ def _draw_level(p, level, x0, y0, x1, y1):
         for a, b in s["nosings"]:
             xs += [a[0], b[0]]
             ys += [a[1], b[1]]
+    for u in level.get("unknown") or []:            # a building's floor: its enclosed areas with no Room too
+        for px, py in u["poly"].exterior.coords:
+            xs.append(px)
+            ys.append(py)
+    for e in (level.get("exits") or []) + (level.get("markers") or []):
+        if e.get("at"):
+            xs.append(e["at"][0])
+            ys.append(e["at"][1])
+    if not xs:
+        return
     minx, maxx, miny, maxy = min(xs), max(xs), min(ys), max(ys)
     span_x, span_y = max(maxx - minx, 1.0), max(maxy - miny, 1.0)       # inches
     room_w, room_h = (x1 - x0) / PT, (y1 - y0 - 20) / PT                 # paper inches
@@ -568,14 +626,46 @@ def _draw_level(p, level, x0, y0, x1, y1):
     def at(px, py):                     # the model's y runs up (north), the paper's down
         return left + (px - minx) * k, top + (maxy - py) * k
 
+    boxes = []                                      # what is drawn on the plan: a tag is placed clear of all of it
+    for u in level.get("unknown") or []:           # an enclosed area with no Room: grey, dashed, never a room
+        pts = [at(px, py) for px, py in u["poly"].exterior.coords[:-1]]
+        p.shape(pts, stroke=GRID, fill="#f2f2f2", lw=0.5, dash=(2, 2))
+        if (u.get("area") or 0) >= 40:
+            c = u["poly"].representative_point()
+            ux, uy = at(c.x, c.y)
+            p.text(ux, uy, "NO ROOM ?", size=5.5, anchor="middle", fill=LOOK[present.REVIEW][0])
+            boxes.append((ux - width("NO ROOM ?", 5.5) / 2, uy - 5.5, width("NO ROOM ?", 5.5), 7))
     for r, dx, dy in placed:
         pts = [at(px + dx, py + dy) for px, py in r["poly"].exterior.coords[:-1]]
-        p.shape(pts, stroke=INK, fill="#eef3fb" if r["sleeping"] else None, lw=1.6 if r["sleeping"] else 0.8)
+        p.shape(pts, stroke=INK, fill="#eef3fb" if r["sleeping"] else None, lw=1.6 if r["sleeping"] else 0.8,
+                dash=(4, 2) if r.get("dashed") else None)
         c = r["poly"].representative_point()
         cx, cy = at(c.x + dx, c.y + dy)
-        p.text(cx, cy - 4, r["name"].upper(), size=7, bold=True, anchor="middle")
-        if r["sleeping"]:
+        size, name, sub, small = 7, r["name"].upper(), r.get("sub"), False
+        if sub:                                     # a building's room: its name sized to its room (never under 4.5 pt)
+            rw = max(xx for xx, _ in pts) - min(xx for xx, _ in pts)
+            size = max(4.5, min(7.0, 7.0 * (rw - 4) / max(width(name, 7, True), 1)))
+            number = re.search(r"\((\w+)\)\s*$", r["name"])
+            if number and (width(name, size, True) > rw - 2 or width(sub, min(6, size), True) > rw - 2
+                           or (r["sleeping"] and width("SLEEPING ROOM", 5.5) > rw - 2)):
+                # too small for its name, its load or SLEEPING ROOM: its number, all of them keyed in a note
+                name, size = number.group(1), max(4.5, min(6.0, size))
+                level.setdefault("key", []).append((f"{name}: {r['name']}" + (", sleeping room" if r["sleeping"]
+                                                                               else "") + f", {sub}",
+                                                    r.get("sub_status")))
+                sub, small = None, True
+            # the label's whole box (name, SLEEPING ROOM, load), so no tag is placed over any of it
+            lines = ([(name, size, cy - 4)]
+                     + ([("SLEEPING ROOM", 5.5, cy + 5)] if r["sleeping"] and not small else [])
+                     + ([(sub, min(6, size), cy + (14 if r["sleeping"] else 5))] if sub else []))
+            wmax = max(width(s_, z, True) for s_, z, _ in lines)
+            boxes.append((cx - wmax / 2 - 1, cy - 4 - size - 1, wmax + 2, lines[-1][2] - (cy - 4 - size) + 3))
+        p.text(cx, cy - 4, name, size=size, bold=True, anchor="middle")
+        if r["sleeping"] and not small:
             p.text(cx, cy + 5, "SLEEPING ROOM", size=5.5, anchor="middle", fill=MUTED)
+        if sub:                                     # a building's room: its occupant load, or why it isn't known
+            p.text(cx, cy + (14 if r["sleeping"] else 5), sub, size=min(6, size), bold=True, anchor="middle",
+                   fill=LOOK[r.get("sub_status")][0])
         ty = cy + 16
         for t in r["tags"]:
             words = plan_mod.tag_words(t, short=True)
@@ -600,7 +690,33 @@ def _draw_level(p, level, x0, y0, x1, y1):
         p.shape(head, stroke=None, fill=INK)
         p.text(start[0], start[1] + 9, s["way"], size=6, bold=True, anchor="middle")
         words = f"{s['name']}: {result_words(s['status'])}"
-        _tag(p, (m0[0] + m1[0]) / 2 - (width(words, 6, True) + 8) / 2, (m0[1] + m1[1]) / 2 - 8, words, s["status"])
+        sx_ = (m0[0] + m1[0]) / 2 - (width(words, 6, True) + 8) / 2
+        _tag(p, sx_, (m0[1] + m1[1]) / 2 - 8, words, s["status"])
+        boxes += [(sx_, (m0[1] + m1[1]) / 2 - 15.5, width(words, 6, True) + 8, 10), (start[0] - 6, start[1] + 3, 12, 8)]
+    tags = []                                       # the symbols first (each one's box kept), then every tag
+    for e in level.get("exits") or []:             # an exit door at its place: a filled triangle, EXIT and its name
+        if not e.get("at"):
+            continue
+        ex, ey = at(*e["at"])
+        p.shape([(ex, ey - 6), (ex - 5, ey + 3), (ex + 5, ey + 3)], stroke=None, fill="#1e6b34")
+        boxes.append((ex - 5, ey - 6, 10, 9))
+        words_ = f"EXIT {e['name']}"             # its width is in the side list: a short tag over less of the plan
+        tw = width(words_, 6, True) + 8
+        tags.append((words_, [(ex - tw / 2, ey + 14), (ex - tw / 2, ey - 9), (ex + 8, ey + 3), (ex - 8 - tw, ey + 3)],
+                     None))
+    for mk in level.get("markers") or []:          # a route's figure where measured: at its point, with its length
+        mx, my = at(*mk["at"])
+        ring = [(mx + 4 * math.cos(a * math.pi / 4), my + 4 * math.sin(a * math.pi / 4)) for a in range(8)]
+        if mk["kind"] == "travel":
+            p.shape(ring, stroke=INK, fill=INK, lw=0.6)
+        else:
+            p.shape([(mx, my - 5), (mx + 5, my), (mx, my + 5), (mx - 5, my)], stroke=INK, fill="#ffffff", lw=0.8)
+        boxes.append((mx - 5, my - 5, 10, 10))
+        tw = width(mk["text"], 6, True) + 8
+        tags.append((mk["text"], [(mx + 8, my + 14), (mx - 8 - tw, my + 14), (mx + 8, my - 8), (mx - 8 - tw, my - 8)],
+                     mk.get("status")))
+    for text, spots, status in tags:
+        _place(p, text, spots, boxes, x0, x1, status, y0, y1)
     p.text(x0, y1 + 16, f"SCALE: {label}" + ("  (each room; positions not to scale)" if level["apart"] else ""),
            size=7, bold=True)
     # a north-less scale bar: 0, 4, 8 ft
@@ -609,6 +725,291 @@ def _draw_level(p, level, x0, y0, x1, y1):
         p.rect(bx + i * 48 * k, by, 48 * k, 3, stroke=INK, fill=INK if i == 0 else "#ffffff", lw=0.5)
     for i, t in enumerate(("0", "4'", "8'")):
         p.text(bx + i * 48 * k, by + 11, t, size=5.5, anchor="middle")
+
+
+# ---- a Building Code building's sheets (building.py's content) -------------------------------------------------------
+
+def _section_title(page, y, text):
+    page.text(LEFT + 14, y + 10, text, size=9, bold=True)
+    return y + 16
+
+
+class _Flow:
+    """Sections one under another, page after page: each a title and a table (G-001 of a building)."""
+
+    def __init__(self, make_page):
+        self.make_page = make_page
+        self.page, self.y = make_page()
+        self.pages = [self.page]
+
+    def _new(self):
+        page, y = self.make_page()
+        self.pages.append(page)
+        return page, y
+
+    def section(self, title, columns, rows, size=6.5, keep=60):
+        if self.y + keep > self.page.h - EDGE - 14:          # a title never sits alone at a page's foot
+            self.page, self.y = self._new()
+        y = _section_title(self.page, self.y + 4, title)
+        made = []
+
+        def more():
+            page, y0 = self._new()
+            made.append(page)
+            return page, y0
+        pages, self.y = _table_pages(columns, rows, more, size=size, start=(self.page, y))
+        self.page = pages[-1]
+        self.y += 6
+
+
+PROJECT_COLUMNS = [("Item", 1.0), ("As the check has it", 4.0), ("Item", 1.0), ("As the check has it", 4.0)]
+LOAD_COLUMNS = [("Room", 1.5), ("Area (as measured)", 0.7), ("Function (Table 1004.5)", 1.9),
+                ("Factor (sq ft per occupant)", 0.65), ("Occupant load (persons, rounded up)", 1.0), ("Note", 4.35)]
+EXIT_COLUMNS = [("Story", 0.9), ("Occupant load", 0.8), ("Exits (provided; required)", 1.6),
+                ("Exit access travel distance (measured; limit)", 1.7), ("Common path of travel (measured; limit)", 1.7),
+                ("Exit doors' clear width (measured; capacity)", 2.2)]
+SUMMARY_COLUMNS = [("Code section", 0.85), ("Requirement", 2.7), ("Where", 2.5), ("Result", 0.9),
+                   ("Why, in one line (a failing rule: required and proposed first; the whole reason is in the "
+                    "workbook)", 4.1), ("Workbook line", 0.75)]
+FOOT = "({n})"
+BUILDING_NOTE = ("How to read this sheet: every figure is one Gordium measured, one the architect stated (\"stated\"), "
+                 "or the check's own row; nothing is worked out on the sheet but rounding, never toward compliance "
+                 "(occupant loads up to whole persons, lengths to 1/8 in, a travel distance up). Where a figure isn't "
+                 "known it says \"not measured\" or NEEDS REVIEW, never a number. A limit is worked out from the "
+                 "rule's own formula with the measured values, for reading only: the result is the check's. Every "
+                 "rule's own row, with its whole reason, the measured values and the code's words, is in "
+                 "code_analysis.csv and permit_sheets.xlsx (Code analysis tab) at the line given.")
+
+
+def workbook_lines(got, loads):
+    """Each story's and room's workbook line where the whole reason for its load is: its first row reading the load
+    (story_occupant_load, space_occupant_load); none where no row reads it (never an unrelated row)."""
+    every = code_rows(got)
+    for e in loads:
+        e["line"] = next((r["Line"] for r in every if r["Part id"] == e["story"]["id"]
+                          and "story_occupant_load" in r["Measures (as checked)"]), None)
+        for row in e["rows"]:
+            row["line"] = next((r["Line"] for r in every if r["Part id"] == row["id"]
+                                and "space_occupant_load" in r["Measures (as checked)"]), None)
+    return loads
+
+
+def _project_rows(data):
+    cells = [[(label, None), (value, status) if status else value] for label, value, status in data]
+    rows = []
+    for i in range(0, len(cells), 2):
+        pair = cells[i] + (cells[i + 1] if i + 1 < len(cells) else ["", ""])
+        rows.append([c if isinstance(c, str) else (c[0], c[1]) if c[1] else c[0] for c in pair])
+    return rows
+
+
+def _load_rows(loads):
+    """Table B: a heading line per story with its total, then each room (the footnotes after the table)."""
+    rows, notes = [], []
+    for e in loads:
+        name = e["story"].get("name") or e["story"]["id"]
+        why = ("" if e["total"] is not None and "its rooms' loads" in e["total_words"] else
+               ": the check's own story figure" if e["total"] is not None else
+               ": the check doesn't work the story's load out" + (f" (why: workbook line {e['line']})" if e.get("line")
+                                                                  else ""))
+        rows.append(["__group__", f"{name} · story occupant load {e['total_words']}{why}"])
+        for r in e["rows"]:
+            mark = ""
+            if r["footnote"]:
+                if r["footnote"] not in notes:       # the same footnote once, its number on every room it is about
+                    notes.append(r["footnote"])
+                mark = " " + FOOT.format(n=notes.index(r["footnote"]) + 1)
+            load = (building.load_words(r) + mark, r["status"]) if r["status"] else building.load_words(r) + mark
+            note = r["note"] + (f" (why: workbook line {r['line']})" if r.get("cut") and r.get("line") else "")
+            rows.append([r["name"], r["area"], r["function"], r["factor"], load, note])
+    for i, n in enumerate(notes, 1):
+        rows.append(["__note__", f"{FOOT.format(n=i)} {n}", None])
+    if not loads:
+        rows.append(["__note__", "No story read from the drawing: occupant loads NEEDS REVIEW", present.REVIEW])
+    return rows
+
+
+def _exit_rows(ex):
+    rows = []
+    for r in ex:
+        cells = [r["story"], (r["load"], r["load_status"]) if r["load_status"] else r["load"]]
+        for col in ("exits", "travel", "common", "width"):
+            c = r[col]
+            text = "; ".join(x for x in (c["have"], c["limit"]) if x)
+            cells.append((text, c["status"], f"{c['result']}: {c['deciding'] or c['sections']}"))
+        rows.append(cells)
+    return rows
+
+
+def _summary_rows(got):
+    rows = []
+    for law_part in building.summary(got):
+        law = law_part["law"]
+        short = "BCNYS" if law["key"] == building.BC_KEY else "EBCNYS" if "existing" in law["key"] else law["title"]
+        for ch in law_part["chapters"]:
+            c = ch["counts"]
+            counts = [f"{c[s]} {present.WORDS[s][0] if c[s] == 1 else present.WORDS[s][1]}"
+                      for s in (present.FAILS, present.REVIEW) if c[s]]
+            if ch["person_count"]:
+                counts.append(f"of them {ch['person_count']} a person's check")
+            for s, w in ((present.MET, "met as stated"), (present.COMPLIES, "comply")):
+                if c[s]:
+                    counts.append(f"{c[s]} {w}")
+            label = ch["number"] if not ch["number"][0].isdigit() else f"Chapter {ch['number']}"
+            rows.append(["__group__", f"{short} {label}" + (f" · {ch['title']}" if ch["title"] else "")
+                         + " · " + " · ".join(counts)])
+            for x, r in ch["fails"]:
+                figures = ("" if not r["Required"] or r["Required"].startswith("per formula") else
+                           f"required {r['Required']}; proposed {r['Proposed'] or 'not measured'}. ")
+                rows.append([r["Code section"], r["Requirement"] or r["Item"], r["Item"], (r["Result"], r["status"]),
+                             figures + building.one_line(x), str(r["Line"])])
+            for v in ch["review"]:
+                where = v["parts"][0] + (f"; and {len(v['parts']) - 1} more" if len(v["parts"]) > 1 else "")
+                req = v["rules"][0] + (f"; and {len(v['rules']) - 1} more" if len(v["rules"]) > 1 else "")
+                res = result_words(present.REVIEW) if v["status"] == present.REVIEW else "WAITING"
+                rows.append([", ".join(v["sections"]), req, where + (f" ({v['count']} rows)" if v["count"] > 1 else ""),
+                             (res, v["status"]), v["why"], v["lines"]])
+            if ch["person"]:
+                rows.append(["__note__", f"A person checks these (Gordium doesn't decide them): "
+                                         f"{', '.join(ch['person'])} (workbook lines {_spans(ch['person_lines'])})",
+                             present.REVIEW])
+    return rows
+
+
+def _not_yet_rows(got):
+    rows = []
+    for r in code_rows(got):
+        missing = not_checked_yet(r)
+        if missing:
+            rows.append(["__note__", NOT_YET_BANNER.format(result=r["Result"], n=len(missing),
+                                                           sections=", ".join(missing))
+                         + f" (code_analysis.csv line {r['Line']})", r["status"]])
+        elif missing is None:
+            rows.append(["__note__", UNKNOWN_BANNER.format(result=r["Result"]), r["status"]])
+    return rows
+
+
+def building_code_analysis(got, project, headline_lines, schedule) -> list[Page]:
+    """G-001 (G-002, G-003 where it runs on) of a Building Code building: A project data, B occupant loads, C exits
+    per story, D the fails and needs-review items by chapter (one line a section; the whole reasons in the
+    workbook), and the sections Gordium doesn't check yet."""
+    made = []
+
+    def page():
+        p = Page(W_IN, H_IN)
+        y = _heading(p, "CODE ANALYSIS" + (" (CONTINUED)" if made else ""), headline_lines if not made else [])
+        made.append(p)
+        return p, y
+    loads = workbook_lines(got, building.occupant_loads(got))
+    flow = _Flow(page)
+    flow.section("A  PROJECT DATA", PROJECT_COLUMNS, _project_rows(building.project_data(got, project, schedule)))
+    flow.section("B  OCCUPANT LOAD BY ROOM (BCNYS 1004.5, TABLE 1004.5)", LOAD_COLUMNS, _load_rows(loads), size=6)
+    flow.section("C  EXITS BY STORY (BCNYS 1005, 1006, 1017)", EXIT_COLUMNS,
+                 _exit_rows(building.exits(got, loads)) or [["__note__", "No story read: NEEDS REVIEW",
+                                                              present.REVIEW]], size=6)
+    flow.section("D  DOES NOT COMPLY AND NEEDS REVIEW, BY CHAPTER", SUMMARY_COLUMNS,
+                 _summary_rows(got) + _not_yet_rows(got) + [["__note__", BUILDING_NOTE, None]], size=6, keep=80)
+    return flow.pages
+
+
+def _legend_fit(page, x, y, wd, title, items, bottom):
+    """A legend box that stops at `bottom`: (the y below it, the items that didn't fit), never past the frame. No
+    items: nothing, not even its heading."""
+    if not items:
+        return y, []
+    if y + 20 > bottom:
+        return y, items
+    page.text(x, y, title, size=7, bold=True)
+    y += 10
+    for n, (text, status) in enumerate(items):
+        lines = wrap(text, 6.5, wd, bold=status is not None)
+        if y + 8.5 * len(lines) > bottom:
+            room = int((bottom - y) // 8.5)
+            if room < 1 or (n and room < 3):           # the next column or sheet takes it whole where it can
+                return y + 6, items[n:]
+            for ln in lines[:room]:                     # a note longer than a column: as much as fits, the rest after
+                page.text(x, y, ln, size=6.5, bold=status is not None, fill=LOOK[status][0])
+                y += 8.5
+            lead = " ".join(text.split()[:5])          # the tail names the note it continues (its story, its list)
+            return y + 6, [(f"(continued from \"{lead}\") " + " ".join(lines[room:]), status)] + list(items[n + 1:])
+        for ln in lines:
+            page.text(x, y, ln, size=6.5, bold=status is not None, fill=LOOK[status][0])
+            y += 8.5
+        y += 2
+    return y + 6, []
+
+
+BUILDING_LEGEND = [
+    ("Room: its name and occupant load (OL, persons, rounded up; G-001 table B); OL ? where it isn't worked out; "
+     "OL n own ? where it is the room's own load only (others passing through not added)", None),
+    ("Solid outline: the room's floor as read; dashed: the room's own Revit outline, its floor not read", None),
+    ("Grey, dashed: an enclosed area with no Room (NEEDS REVIEW: a room the check can't read)", None),
+    ("Green triangle: an exit door the check read (Gordium: Exit), at its place in the plan (its clear width is "
+     "under EXITS AND ROUTES)", None),
+    ("Black dot: the most remote point measured, with its travel distance to an exit; diamond: the common path's "
+     "(each figure's result, and the rule deciding it, under EXITS AND ROUTES)", None),
+    ("Travel distance shown is to the most remote point measured; routes are drawn only where measured.", None),
+    ("Results: COMPLIES · DOES NOT COMPLY · NEEDS REVIEW (word always printed)", None)]
+
+
+def building_life_safety(got, headline_lines, loads, ex) -> list[Page]:
+    """LS-101… of a Building Code building: one sheet per story, its rooms with their loads, its exits, the routes'
+    figures where measured; the notes wrap inside the frame and carry onto a notes sheet when they run long."""
+    lv = plan_mod.building_levels(got, loads, ex)
+    side_w = 3.3 * PT
+    area_x0, area_x1 = LEFT + 14, W_IN * PT - EDGE - TB_W - side_w - 18
+    by_story = {r["story"]: r for r in ex}
+    pages, carry = [], []
+    levels = lv["levels"] or [None]
+    for n, level in enumerate(levels):
+        p = Page(W_IN, H_IN)
+        name = "LIFE-SAFETY PLAN" + (f": {level['name'].upper()}" if level else "")
+        y0 = _heading(p, name, headline_lines)
+        sx, bottom = area_x1 + 14, p.h - EDGE - 14
+        if level and (level["rooms"] or level["unknown"]):
+            _draw_level(p, level, area_x0, y0 + 10, area_x1, p.h - EDGE - 40)
+        else:
+            p.text((area_x0 + area_x1) / 2, (y0 + p.h) / 2, "No room drawn on this story: " + result_words(
+                present.REVIEW) if level else "No story read from the drawing: " + result_words(present.REVIEW),
+                size=12, bold=True, anchor="middle", fill=LOOK[present.REVIEW][0])
+        legend = [x for x in BUILDING_LEGEND if "sleeping" not in x[0].lower()]
+        if level and any(r["sleeping"] for r in level["rooms"]):
+            legend.insert(0, ("Heavy outline, tinted: sleeping room", None))
+        y, rest = _legend_fit(p, sx, y0, side_w, "LEGEND", legend, bottom)
+        items = []
+        if level:
+            row = by_story.get(level["name"]) or {}
+            items.append(level["routes"])
+            for col, label in (("exits", "Exits"), ("travel", "Travel distance"), ("common", "Common path")):
+                c = row.get(col)
+                if c:
+                    items.append((f"{label}: {'; '.join(x for x in (c['have'], c['limit']) if x)} "
+                                  f"({c['result']}: {c['deciding'] or c['sections']})", c["status"]))
+            for e in level["exits"]:
+                items.append((f"Exit {e['name']}: {e['full']}, {e['width']}"
+                              + ("" if e["at"] else " (no place in the plan given)"), None))
+            if not level["exits"]:
+                items.append(("No door on this story is read as an exit (Gordium: Exit)", present.REVIEW))
+        y, rest2 = _legend_fit(p, sx, y, side_w, "EXITS AND ROUTES", items, bottom)
+        rest2 = [(f"{level['name']}: {t}", s) for t, s in rest2]     # carried on: each line says its story
+        keyed = [(f"{level['name']}: rooms shown by number (too small for their name or load): "
+                  + "; ".join(k for k, _ in level["key"]),
+                  present.REVIEW if any(s for _, s in level["key"]) else None)] if level and level.get("key") else []
+        notes = keyed + rest + rest2 + ([(x["text"], x["status"]) for x in lv["notes"]] if n == len(levels) - 1
+                                        else [])
+        y, left = _legend_fit(p, sx, y, side_w, "NOTES", notes, bottom)
+        carry += left
+        pages.append(p)
+    while carry:                                   # notes that didn't fit: on a notes sheet, never past the frame
+        p = Page(W_IN, H_IN)
+        y0 = _heading(p, "LIFE-SAFETY PLAN: NOTES (CONTINUED)", [])
+        cols = [(LEFT + 14 + i * 3.6 * PT, 3.4 * PT) for i in range(3)]
+        for x, wd in cols:
+            _, carry = _legend_fit(p, x, y0, wd, "NOTES", carry, p.h - EDGE - 14)
+            if not carry:
+                break
+        pages.append(p)
+    return pages
 
 
 # ---- the set ----------------------------------------------------------------------------------------------------------
@@ -627,9 +1028,17 @@ def sheets(got: dict, project: dict) -> list[tuple[str, str, Page]]:
             words_ = (NOT_YET_LINE.format(n=len(missing), line=r["Line"]) if missing
                       else UNKNOWN_LINE.format(line=r["Line"]))
             lines.append((words_, present.REVIEW if r["status"] != present.NOT_CHECKED else None))
-    groups = [("G", "Code analysis: egress", code_analysis(got, lines)),
-              ("LS", "Life-safety plan", life_safety(got, lines)),
-              ("A", "Escape-window schedule", schedule(got, lines))]
+    if building.is_building(got) and not got["waiting"]:   # a Building Code building's set (building.py)
+        wanted = building.schedule_wanted(got)
+        loads = workbook_lines(got, building.occupant_loads(got))
+        groups = [("G", "Code analysis", building_code_analysis(got, project, lines, wanted)),
+                  ("LS", "Life-safety plan", building_life_safety(got, lines, loads, building.exits(got, loads)))]
+        if wanted[0]:
+            groups.append(("A", "Escape-window schedule", schedule(got, lines)))
+    else:
+        groups = [("G", "Code analysis: egress", code_analysis(got, lines)),
+                  ("LS", "Life-safety plan", life_safety(got, lines)),
+                  ("A", "Escape-window schedule", schedule(got, lines))]
     start = {"G": 1, "LS": 101, "A": 601}
     out = []
     for prefix, title, pages in groups:

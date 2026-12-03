@@ -290,15 +290,16 @@ def _setup(ws):
     ws.sheet_properties.pageSetUpPr.fitToPage = True
 
 
-def write(wb, data: dict, address: str, draft: str, index: int) -> list[str]:
-    """The summary tab, then each chapter's tab, from `index` on; gives the tabs' names."""
+def write(wb, data: dict, address: str, draft: str, index: int, notes: list[str] | None = None) -> list[str]:
+    """The summary tab, then each chapter's tab, from `index` on; gives the tabs' names. `notes`: lines the summary
+    carries under its header (why there is no zoning worksheet)."""
     names = []
     governs = data.get("which_code") or {}
     governs_line = (f"Which code governs: {governs.get('title')}: {governs.get('why')}" if governs.get("title") else "")
     ws = wb.create_sheet(SUMMARY, index)
     names.append(ws.title)
     _setup(ws)
-    r = _header(ws, "Building codes: summary of Gordium's check", address, "", [governs_line, draft])
+    r = _header(ws, "Building codes: summary of Gordium's check", address, "", [governs_line, draft, *(notes or [])])
     for s in data.get("sections") or []:
         _write(ws, r, 1, _clean(s.get("title")), bold=True)
         ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=len(WIDTHS))

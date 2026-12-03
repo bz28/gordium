@@ -12,6 +12,7 @@ from shapely.geometry import Polygon
 
 from design_checker import present
 
+from . import words
 from .words import worst
 
 TO_INCHES = {"in": 1.0, "ft": 12.0, "mm": 1 / 25.4, "m": 1000 / 25.4}
@@ -135,3 +136,147 @@ def tag_words(row: dict, short: bool = False) -> str:
                 else f"{row['Opening'].capitalize()}: {row['Result']}")
     return f"{row['Mark']}: {row['Result']}" if short else f"{row['Mark']} {row['Opening']}: {row['Result']}"
 
+
+
+# ---- a Building Code building's floors (rooms on levels, exits at their place, the routes' figures) ----------------
+
+def _ring(points, k):
+    """A ring of [x, y] points as a polygon in inches, or None (not a ring this can draw)."""
+    if not isinstance(points, list) or len(points) < 3 or not all(isinstance(p, (list, tuple)) and len(p) >= 2
+                                                                  for p in points):
+        return None
+    return _poly([p[:2] for p in points], k)
+
+
+def _named(got: dict) -> dict:
+    parts = (got["measured"] or {}).get("parts") or {}
+    return {p["id"]: p.get("name") or p["id"] for kind in ("space", "corridor", "means_of_egress_door", "story")
+            for p in parts.get(kind) or [] if isinstance(p, dict) and "id" in p}
+
+
+def _listed(names: list, most: int = 40) -> str:
+    """Names in a note, at most `most`, then how many more (each is on G-001's table B)."""
+    return ", ".join(names[:most]) + (f" and {len(names) - most} more (G-001 table B)" if len(names) > most else "")
+
+
+def building_levels(got: dict, loads: list[dict], exits_rows: list[dict]) -> dict:
+    """{"levels": [...], "notes": [...]}: one level per story the check read, lowest first, each with its rooms (the
+    floor outline read, else the room's own Revit outline, drawn dashed and said so), its enclosed areas with no Room,
+    its stairs, the doors the check measured as exits (at their place in the plan where the drawing gives one), and
+    the routes' figures where measured (the most remote point and its travel distance; the common path's). Nothing
+    unmeasured is drawn as if known: a story whose routes aren't measured says so, and draws no route."""
+    from . import building
+    interior = got["interior"] or {}
+    k = TO_INCHES.get(interior.get("units"), 1.0)
+    parts = (got["measured"] or {}).get("parts") or {}
+    named = _named(got)
+    rooms = {r.get("id"): r for r in interior.get("rooms") or [] if isinstance(r, dict)}
+    load_of = {row["id"]: row for e in loads for row in e["rows"]}
+    elev = {lv.get("id"): lv.get("elevation") for key in ("all_levels", "levels") for lv in interior.get(key) or []
+            if isinstance(lv, dict)}
+    plans = {d.get("id"): d for d in interior.get("doors") or [] if isinstance(d, dict)}
+    unknown = [u for u in interior.get("unknown_spaces") or [] if isinstance(u, dict)]
+    by_story = {row["story"]: row for row in exits_rows}
+    out, notes = [], []
+    not_drawn, dashed = [], []
+    for e in loads:
+        s = e["story"]
+        level = {"id": s["id"], "name": s.get("name") or s["id"], "elevation": (elev.get(s["id"]) or 0) * k,
+                 "rooms": [], "unknown": [], "stairs": [], "apart": False, "exits": [], "markers": [],
+                 "building": True}
+        for row in e["rows"]:
+            r = rooms.get(row["id"])
+            if r is None:                   # an enclosed-area group or a part the description doesn't hold
+                continue
+            poly = _ring(r.get("floor"), k)
+            outline = "floor"
+            if poly is None:
+                poly, outline = _ring(r.get("area_outline"), k), "revit"
+            if poly is None:
+                not_drawn.append(row["name"])
+                continue
+            if outline == "revit":
+                dashed.append(row["name"])
+            lw = building.load_words(row) if row["load"] is not None or row["at_least"] is not None else "?"
+            level["rooms"].append({"id": row["id"], "name": row["name"], "poly": poly, "sleeping": r.get("sleeping")
+                                   is True, "tags": [], "dashed": outline == "revit",
+                                   "sub": (f"OL {row['load']} own ?" if row.get("own") else f"OL {row['load']}")
+                                   if row["load"] is not None else
+                                   (f"OL at least {row['at_least']} ?" if row["at_least"] is not None else "OL ?"),
+                                   "sub_status": row["status"], "_lw": lw})
+        for u in unknown:
+            if u.get("level") == s["id"]:
+                poly = _ring(u.get("outline"), k)
+                if poly is not None:
+                    level["unknown"].append({"poly": poly, "area": u.get("area_sq_ft")})
+        for d in parts.get("means_of_egress_door") or []:
+            if not isinstance(d, dict) or d.get("within") != s["id"] or (d.get("measures") or {}).get(
+                    "moe_door_exit") is not True:
+                continue
+            plan_ = (plans.get(d["id"]) or {}).get("plan") or {}
+            at = plan_.get("centre")
+            w = (d.get("measures") or {}).get("moe_door_clear_width")
+            level["exits"].append({"id": d["id"], "name": building._door_name(d), "full": d.get("name") or d["id"],
+                                   "at": (float(at[0]) * k, float(at[1]) * k) if isinstance(at, list)
+                                   and len(at) >= 2 else None,
+                                   "width": words.length(w, "down") + " clear" if type(w) in (int, float) else
+                                   "clear width not measured"})
+        m, more = s.get("measures") or {}, s.get("more") or {}
+        ex = by_story.get(level["name"]) or {}
+        for key, label, col in (("egress_travel_distance", "Most remote point: travel", "travel"),
+                                ("common_path_of_travel", "Common path", "common")):
+            v, info = m.get(key), more.get(key) or {}
+            at = info.get("at") if isinstance(info, dict) else None
+            if type(v) in (int, float) and isinstance(at, list) and len(at) >= 2:
+                level["markers"].append({"kind": col, "at": (float(at[0]) * k, float(at[1]) * k),
+                                         # the measured figure alone, uncoloured: its result may turn on something
+                                         # else (Table 1006.2.1 fails a one-exit space with no sprinklers at any
+                                         # length), so the result and the rule deciding it are in the side list
+                                         "text": f"{label} {building.feet(v)} (measured)", "status": None})
+        count = m.get("story_exit_count")
+        ratio = more.get("exit_remoteness_ratio") if isinstance(more.get("exit_remoteness_ratio"), dict) else {}
+        if type(count) in (int, float):
+            which = [named.get(x, x) for x in ratio.get("exits") or []]
+            level["routes"] = (f"The routes read {int(count)} exit{'s' if count != 1 else ''} from this story"
+                               + (f": {', '.join(which)}" if which and len(which) == count else "") + " (measured)",
+                               None)
+        else:
+            why = (s.get("not_measured") or {}).get("story_exit_count") or ""
+            level["routes"] = ("Routes not measured on this story, so no route, travel distance or exit count is "
+                               f"drawn: {building.short(why, 150)}"
+                               + (f" (the whole reason: workbook line {e['line']})" if e.get("line") else ""),
+                               present.REVIEW)
+        out.append(level)
+    # stairs, as a house's: drawn on the level at their foot (UP) and head (DN) where the drawing gives them
+    read_stairs = parts.get("stair")
+    stair_rows = [x for law in got["laws"] for x in law["items"] if (x["item"].get("part") or {}).get("part") == "stair"]
+    if read_stairs is None:
+        notes.append({"text": "Stairs: not read from the drawing", "status": present.REVIEW})
+    for st in (interior.get("stairs") or []) if read_stairs is not None else []:
+        try:
+            nos = [[(float(a[0]) * k, float(a[1]) * k, float(a[2]) * k), (float(b[0]) * k, float(b[1]) * k,
+                                                                          float(b[2]) * k)] for a, b in st["nosings"]]
+            foot = float(st["bottom_elevation"]) * k
+        except (KeyError, TypeError, ValueError, IndexError):
+            notes.append({"text": f"Stair {st.get('name') or st.get('id')}: can't be drawn from the drawing",
+                          "status": present.REVIEW})
+            continue
+        status = worst(x["status"] for x in stair_rows if x["item"]["part"].get("id") == st.get("id"))
+        stair = {"id": st.get("id"), "name": st.get("name") or st.get("id"), "nosings": nos, "status": status}
+        top = nos[-1][0][2]
+        for lv in out:
+            if abs(lv["elevation"] - foot) < 0.5:
+                lv["stairs"].append({**stair, "way": "UP"})
+            elif abs(lv["elevation"] - top) < 0.5:
+                lv["stairs"].append({**stair, "way": "DN"})
+    if dashed:
+        notes.append({"text": "Drawn from the room's own Revit outline (dashed), its floor not read: "
+                              + _listed(dashed), "status": None})
+    if not_drawn:
+        notes.append({"text": "Not drawn (no outline in the drawing): " + _listed(not_drawn) + ": their loads are on "
+                              "G-001", "status": present.REVIEW})
+    placed = {(lv["name"], x["name"]) for lv in out for x in lv["exits"] if x["at"] is None}
+    if placed:
+        notes.append({"text": "Exit doors with no place in the plan (listed, not drawn): "
+                              + ", ".join(f"{n} ({lv})" for lv, n in sorted(placed)), "status": None})
+    return {"levels": out, "notes": notes}

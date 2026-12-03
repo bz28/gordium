@@ -8,6 +8,16 @@ Prints the three egress sheets an architect attaches to a permit application, fr
 | **LS-101 Life-safety plan** (one per floor) | The floor's rooms from their outlines, sleeping rooms marked, each escape opening tagged with its result, stairs with UP/DN, the exit door, and a schematic of the way out (labelled "not checked by Gordium") |
 | **A-601 Escape-window schedule** | Each sleeping room's escape openings: type, net clear width, height and area, sill height, grade floor, each against its limit with that rule's result, and the opening's result over all its rules |
 
+**A Building Code building** (where the check says the Building Code governs: a restaurant, an apartment building)
+gets its own set, as an examiner reads a commercial set
+([decision](../../docs/decisions/2026-12-02_building_code_permit_sheets.md), `building.py`):
+
+| Sheet | What it shows |
+|---|---|
+| **G-001 Code analysis** (to G-003) | A project data (codes and why, work, groups, construction type, sprinklers, stories, gross area); B occupant load by room (area, Table 1004.5 function, factor, load in whole persons rounded up, the higher of two readings with the lower in a footnote; each story's total never less than its rooms' or the check's); C exits by story (exits, travel distance, common path, exit door widths, each with the check's result, a limit only where the rule is that one comparison); D fails and needs review by chapter (each failing rule; one line per section with its count, parts, a one-line reason and its workbook lines; the sections a person checks, listed) |
+| **LS-101…** (one per story) | Each room with its occupant load (its floor outline, else its Revit outline dashed), the doors the check read as exits at their place, the most remote point and common path where the routes were measured, enclosed areas with no Room in grey, a legend; notes wrap inside the frame and carry on to a notes sheet |
+| **A-601** | Only where a Room is or may be a sleeping room, a stated group sleeps (R, I) or none is stated, or a story has dwelling units; otherwise G-001 says why |
+
 Files: one SVG per sheet, `permit_sheets.pdf` (every sheet, 11 x 17 in), `code_analysis.csv` (every rule's own row,
 with "Shown on G-001 as" naming its line on the sheet), `escape_window_schedule.csv` and `permit_sheets.xlsx`. Each sheet has a title block: project, address, date, the
 rulebook (file, sha256, "draft"), the rules and code fingerprints, the interior's fingerprint, a blank stamp box,
@@ -64,7 +74,8 @@ REVIEW", never none.
 | `source.py` | Runs the check under the fingerprint guard; gathers and proves every value (`checked`, `gather`) |
 | `tables.py` | The code-analysis and schedule rows, each with its rule id, part, values, citation and quote |
 | `words.py` | Result words, the most cautious of several, lengths and areas, a rule's limit in words |
-| `plan.py` | The life-safety plan's floors, rooms, stairs, tags and exits from the interior description |
+| `plan.py` | The life-safety plan's floors, rooms, stairs, tags and exits from the interior description (`building_levels`: a building's stories) |
+| `building.py` | A Building Code building's content: project data, occupant loads, exits by story, the summary by chapter, whether A-601 is printed |
 | `sheets.py` | The sheets laid out: title block, tables, plan |
 | `draw.py` | One drawing written as SVG and as PDF (Helvetica, measured with pdfminer's metrics) |
 | `build.py` | The files; the project file's checks |
@@ -78,7 +89,11 @@ skipped window and a bedroom with none marked; the check's own items are printed
 disagrees with its row, a row missing from the panel, counts that don't add up, another interior, changed rules,
 changed words); every row's values are the check's row's; the title block on every sheet; rounding; "not read" on
 the plan; the SVG and PDF carry the same words; and the goldens of the five made-up houses, the Orangetown house and
-a house with no rooms yet match a fresh build.
+a house with no rooms yet match a fresh build. `tests/test_building_sheets.py`: a building's set (its shape, every
+load the check's rounded up, totals never kinder, limits only from a plain comparison, every fail and review row on
+the summary, routes drawn only where measured, words inside the frame) on two Building Code goldens: the four-unit
+apartment (routes measured) and Europa at the walkthrough's round 6. Their `code_analysis.csv` (megabytes) and
+workbook are pinned by sha256 in `manifest.json`; only their PDF and sample sheets are committed.
 
 Not yet: the architect's recorded decision on a needs-review row (the check doesn't keep decisions yet), the firm's
 own title block, positions for windows and doors (the interior format has none), and Revit/Rhino layout sheets.
