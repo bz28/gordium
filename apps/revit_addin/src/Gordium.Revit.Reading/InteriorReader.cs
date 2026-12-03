@@ -207,7 +207,10 @@ public static class InteriorReader
                     notes.Add(new(r.Id, "floor", NotOnPlanWhy(marked[r.Id].Placement)));
                 }
                 else if (rec is null)
+                {
                     notes.Add(new(r.Id, "floor", "the Revit layer gave nothing for this room"));
+                    room["floor_not_read"] = "the Revit layer gave nothing for this room";
+                }
                 else
                     ReadRoom(model, records, rec, room, notes, r.Sleeping, plans, routeNotes);
                 RouteReader.RoomMarks(r, room, routeNotes);

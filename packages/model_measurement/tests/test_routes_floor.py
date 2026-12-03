@@ -83,7 +83,7 @@ def test_an_unknown_space_with_no_level_leaves_every_story_not_measured():
     (("rooms", 0, "holes"), "its holes (an empty list for none)"),
     (("rooms", 0, "obstructions"), "what stands on its floor"),
     (("rooms", 0, "floor_unconfirmed"), "where its floor has no slab under it"),
-    (("rooms", 0, "floor"), "no floor outline"),
+    (("rooms", 0, "floor"), "floor outline of the room r isn't read"),
     (("doors", 0, "plan"), "the door's plan"),
     (("doors", 0, "sides"), "the door's sides"),
     (("doors", 1, "exit_id"), "which exit the exit door leads into"),
@@ -319,14 +319,14 @@ def test_a_room_sent_without_its_floor_says_the_hosts_reason_never_a_guess():
     d = _without(room_on_corridor(), "rooms", 0, "floor")
     d["rooms"][0]["floor_not_read"] = "  " + slab.replace(": ", ":\n  ") + " "
     said = " ".join(story_stops(d))
-    assert f"the room r has no floor outline: {slab}" in said
+    assert f"the floor outline of the room r isn't read: {slab}" in said
     assert "curved" not in said
     for missing in (None, "", "   ", 7, ["words"]):
         d = _without(room_on_corridor(), "rooms", 0, "floor")
         if missing is not None:
             d["rooms"][0]["floor_not_read"] = missing
         said = " ".join(story_stops(d))
-        assert f"the room r has no floor outline: {NO_FLOOR_SAID}" in said, missing
+        assert f"the floor outline of the room r isn't read: {NO_FLOOR_SAID}" in said, missing
         assert "curved" not in said
 
 
