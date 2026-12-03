@@ -36,13 +36,13 @@
 <text x="766.4" y="275.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Routes not measured on this story, so no route, travel distance or exit count</text>
 <text x="766.4" y="284.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">is drawn: the story's routes aren't measured: the room Unexcavated (24)</text>
 <text x="766.4" y="292.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">isn't read: what stands on its floor (an empty list for nothing) isn't given (the</text>
-<text x="766.4" y="301.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">whole reason: workbook line 82)</text>
+<text x="766.4" y="301.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">whole reason: workbook line 244)</text>
 <text x="766.4" y="311.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Exits: not measured (NEEDS REVIEW: Exits per story by occupant load, one</text>
-<text x="766.4" y="320.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">where 1006.3.4 allows (BCNYS 1006.3.3) and 13 more)</text>
-<text x="766.4" y="330.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Travel distance: not measured (NEEDS REVIEW: Table 1017.2 in a building</text>
-<text x="766.4" y="339.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">of two or more groups (BCNYS) and 4 more)</text>
-<text x="766.4" y="349.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Common path: not measured (NEEDS REVIEW: Table 1006.2.1 in a building</text>
-<text x="766.4" y="358.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">of two or more groups (BCNYS))</text>
+<text x="766.4" y="320.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">where 1006.3.4 allows (BCNYS 1006.3.3) and 15 more)</text>
+<text x="766.4" y="330.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Travel distance: not measured (NEEDS REVIEW: Exit access travel distance,</text>
+<text x="766.4" y="339.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">A, E, F-1, M, R, S-1 (BCNYS Table 1017.2) and 6 more)</text>
+<text x="766.4" y="349.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Common path: not measured (NEEDS REVIEW: A space's one exit, A, E, M</text>
+<text x="766.4" y="358.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">(BCNYS Table 1006.2.1) and 3 more)</text>
 <text x="766.4" y="368.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">No door on this story is read as an exit (Gordium: Exit)</text>
 <polygon points="54,21.6 1202.4,21.6 1202.4,770.4 54,770.4" fill="none" stroke="#1a1a1a" stroke-width="1.2"/>
 <line x1="1008" y1="21.6" x2="1008" y2="770.4" stroke="#1a1a1a" stroke-width="1.2"/>

@@ -88,7 +88,7 @@
 <text x="506.5" y="277.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">rounded up)</text>
 <text x="598.18" y="269.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Note</text>
 <polygon points="68,282.6 994,282.6 994,296.6 68,296.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="291.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Basement Floor · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 82)</text>
+<text x="71" y="291.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Basement Floor · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 244)</text>
 <text x="71" y="304.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unexcavated (24)</text>
 <text x="208.52" y="304.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1,623.62 sq ft</text>
 <text x="272.7" y="304.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
@@ -96,7 +96,7 @@
 <polygon points="503.5,296.6 595.18,296.6 595.18,316.6 503.5,316.6" fill="#fff1d6"/>
 <text x="506.5" y="304.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
 <text x="598.18" y="304.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="312.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 72)</text>
+<text x="598.18" y="312.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 66)</text>
 <line x1="68" y1="316.6" x2="994" y2="316.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="296.6" x2="205.52" y2="316.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="296.6" x2="269.7" y2="316.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -112,7 +112,7 @@
 <polygon points="503.5,316.6 595.18,316.6 595.18,336.6 503.5,336.6" fill="#fff1d6"/>
 <text x="506.5" y="324.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
 <text x="598.18" y="324.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="332.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 73)</text>
+<text x="598.18" y="332.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 67)</text>
 <line x1="68" y1="336.6" x2="994" y2="336.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="316.6" x2="205.52" y2="336.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="316.6" x2="269.7" y2="336.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -144,7 +144,7 @@
 <polygon points="503.5,356.6 595.18,356.6 595.18,376.6 503.5,376.6" fill="#fff1d6"/>
 <text x="506.5" y="364.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
 <text x="598.18" y="364.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="372.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 75)</text>
+<text x="598.18" y="372.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 69)</text>
 <line x1="68" y1="376.6" x2="994" y2="376.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="356.6" x2="205.52" y2="376.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="356.6" x2="269.7" y2="376.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -170,7 +170,7 @@
 <line x1="68" y1="376.6" x2="68" y2="396.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="994" y1="376.6" x2="994" y2="396.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <polygon points="68,396.6 994,396.6 994,410.6 68,410.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="405.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">1st floor · story occupant load at least 153: NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 80)</text>
+<text x="71" y="405.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">1st floor · story occupant load at least 153: NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 242)</text>
 <text x="71" y="418.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Vegetables (12)</text>
 <text x="208.52" y="418.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">93.74 sq ft</text>
 <text x="272.7" y="418.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Accessory storage areas, mechanical equipment room (stated)</text>
@@ -221,7 +221,7 @@
 <text x="272.7" y="454.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
 <text x="446.9" y="454.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.5" y="454.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0</text>
-<text x="598.18" y="454.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">a toilet with no function stated holds no occupant load of its own (why: workbook line 56)</text>
+<text x="598.18" y="454.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">a toilet with no function stated holds no occupant load of its own (why: workbook line 50)</text>
 <line x1="68" y1="458.6" x2="994" y2="458.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="446.6" x2="205.52" y2="458.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="446.6" x2="269.7" y2="458.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -235,7 +235,7 @@
 <text x="272.7" y="466.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
 <text x="446.9" y="466.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.5" y="466.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0</text>
-<text x="598.18" y="466.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">a toilet with no function stated holds no occupant load of its own (why: workbook line 57)</text>
+<text x="598.18" y="466.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">a toilet with no function stated holds no occupant load of its own (why: workbook line 51)</text>
 <line x1="68" y1="470.6" x2="994" y2="470.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="458.6" x2="205.52" y2="470.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="458.6" x2="269.7" y2="470.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -264,7 +264,7 @@
 <text x="272.7" y="490.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
 <text x="446.9" y="490.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve"></text>
 <text x="506.5" y="490.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0</text>
-<text x="598.18" y="490.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">a closet with no function stated holds no occupant load of its own (why: workbook line 59)</text>
+<text x="598.18" y="490.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">a closet with no function stated holds no occupant load of its own (why: workbook line 53)</text>
 <line x1="68" y1="494.6" x2="994" y2="494.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="482.6" x2="205.52" y2="494.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="482.6" x2="269.7" y2="494.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -280,7 +280,7 @@
 <polygon points="503.5,494.6 595.18,494.6 595.18,514.6 503.5,514.6" fill="#fff1d6"/>
 <text x="506.5" y="502.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
 <text x="598.18" y="502.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="510.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 60)</text>
+<text x="598.18" y="510.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 54)</text>
 <line x1="68" y1="514.6" x2="994" y2="514.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="494.6" x2="205.52" y2="514.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="494.6" x2="269.7" y2="514.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -416,7 +416,7 @@
 <polygon points="503.5,610.6 595.18,610.6 595.18,630.6 503.5,630.6" fill="#fff1d6"/>
 <text x="506.5" y="618.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
 <text x="598.18" y="618.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">whether it is itself an exit isn't known, and it states no Table 1004.5 function, so its occupant load isn't worked out: the story's routes aren't</text>
-<text x="598.18" y="626.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 69)</text>
+<text x="598.18" y="626.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">measured (why: workbook line 63)</text>
 <line x1="68" y1="630.6" x2="994" y2="630.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="205.52" y1="610.6" x2="205.52" y2="630.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="269.7" y1="610.6" x2="269.7" y2="630.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -441,9 +441,9 @@
 <line x1="68" y1="630.6" x2="68" y2="642.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="994" y1="630.6" x2="994" y2="642.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <polygon points="68,642.6 994,642.6 994,656.6 68,656.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="651.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Kitchen Crawl Space · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 84)</text>
+<text x="71" y="651.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Kitchen Crawl Space · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 246)</text>
 <polygon points="68,656.6 994,656.6 994,670.6 68,670.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="665.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">banquet · story occupant load at least 40: NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 83)</text>
+<text x="71" y="665.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">banquet · story occupant load at least 40: NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 245)</text>
 <text x="71" y="678.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">future banquet (41)</text>
 <text x="208.52" y="678.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">595.07 sq ft</text>
 <text x="272.7" y="678.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Unconcentrated (tables and chairs) (stated)</text>
@@ -475,7 +475,7 @@
 <line x1="68" y1="682.6" x2="68" y2="694.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="994" y1="682.6" x2="994" y2="694.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <polygon points="68,694.6 994,694.6 994,708.6 68,708.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="703.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">2nd Floor · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 81)</text>
+<text x="71" y="703.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">2nd Floor · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 243)</text>
 <text x="71" y="716.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">8 enclosed areas with no Room on 2nd Floor</text>
 <text x="208.52" y="716.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
 <text x="272.7" y="716.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not stated</text>
@@ -492,7 +492,7 @@
 <line x1="68" y1="708.6" x2="68" y2="720.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="994" y1="708.6" x2="994" y2="720.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <polygon points="68,720.6 994,720.6 994,734.6 68,734.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="729.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">3rd Floor · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 85)</text>
+<text x="71" y="729.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">3rd Floor · story occupant load NEEDS REVIEW: the check doesn't work the story's load out (why: workbook line 247)</text>
 <text x="71" y="742.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">An enclosed area on 3rd Floor has no Room</text>
 <text x="71" y="750.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(1323.4 sq ft, around x 34.23, y -1.58)</text>
 <text x="208.52" y="742.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not measured</text>
