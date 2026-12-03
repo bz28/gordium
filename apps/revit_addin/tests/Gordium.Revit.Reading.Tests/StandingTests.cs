@@ -664,6 +664,30 @@ public sealed class StandingTests
             Assert.Null(Loft(floor, tall, tallBand));
         }
 
+        // round 4: a round column 30 in across, floor to 7 ft, its top one face with a bracket shelf 22 in wide reaching 16
+        // in past the circle (truly 22 by 20.8 in open): the ring of tips round its top, joined to the shelf, read it 24.4 in
+        // and refused it. A ring hugging the top's own arcs is never joined: walked round
+        {
+            floor = new FakeFloor();
+            const double ccx = 14, ccy = 5, cr = 1.25, halfw = 11.0 / 12, proj = 16.0 / 12;
+            var ya = Math.Sqrt(cr * cr - halfw * halfw);
+            var (ta, tb) = (Math.Atan2(ya, halfw), Math.PI - Math.Atan2(ya, halfw));
+            Xyz At(double a, double rr, double z) => floor.Fake.Place(ccx + rr * Math.Cos(a), ccy + rr * Math.Sin(a), z);
+            var sweep = ta + 2 * Math.PI - tb;
+            var step = Math.Min(2 * Math.Acos(1 - 1.0 / 192 / cr), 2 * Math.PI / 3);
+            var n = (int)Math.Clamp(Math.Ceiling(sweep / step), 2, 512);
+            var grow = 1 / Math.Cos(sweep / n / 2);
+            List<LoopCurve> capLoop = [new(At(tb, cr, 7), false, Enumerable.Range(1, n).Select(k => At(tb + sweep * (k - 0.5) / n, cr * grow, 7)).ToList()),
+                                       new(floor.Fake.Place(ccx + halfw, ccy + ya, 7), true), new(floor.Fake.Place(ccx + halfw, ccy + cr + proj, 7), true),
+                                       new(floor.Fake.Place(ccx - halfw, ccy + cr + proj, 7), true)];
+            var capped = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0), [capLoop], capLoop.Select(c => c.Start).ToList());
+            var ring = Ring(ccx, ccy, cr, cr, 128);
+            List<SurfaceRecord> column = [capped, Disc(floor, ccx, ccy, cr, 0, 0, false), Side(floor, ring, 0, 7)];
+            List<SurfaceRecord> columnBand = [Disc(floor, ccx, ccy, cr, InteriorReader.Sixteenth, 0.3, false), Disc(floor, ccx, ccy, cr, RouteReader.Headroom, 0.3, true),
+                                              Side(floor, ring, InteriorReader.Sixteenth, RouteReader.Headroom)];
+            Assert.Null(Loft(floor, column, columnBand));
+        }
+
         // its skeptic: a pedestal 10 by 4 ft whose edge has a shallow V notch (its sides 75 degrees from upright) with a
         // 1 in fillet at its tip (an arc bending into the material, one point along it), 12.01 in deep, under a deck that
         // overhangs that edge by 12 in: 24.01 in of open floor deep, all of it in survey coordinates (875,000 ft out,

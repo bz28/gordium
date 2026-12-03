@@ -1818,7 +1818,27 @@ public static class RouteReader
             // Revit's cut noise (twice its area over its perimeter 1e-6 ft or more: its round 2, a cabinet's overhanging
             // top refused by slivers 1e-7 ft thick along its body joined to the overhang)
             static double Thick(List<P2> q) => 2 * PlanGeometry.Area(q) / Math.Max(1e-12, q.Select((v, i) => Math.Sqrt(Math.Pow(q[(i + 1) % q.Count].X - v.X, 2) + Math.Pow(q[(i + 1) % q.Count].Y - v.Y, 2))).Sum());
-            var kept = whole.Concat(left.Where(p => !whole.Contains(p) && p.Count >= 3 && Thick(p) >= 1e-6
+            // but never the ring a round top leaves round itself, every edge of it hugging the top's own arcs (round 4: a
+            // round column's ring joined to its bracket shelf, 22 in wide, read it 24.4 in and refused it)
+            var ownArcs = Local(ArcLines(f));
+            bool OwnRing(List<P2> piece)
+            {
+                if (ownArcs.Count == 0)
+                    return false;
+                for (var i = 0; i < piece.Count; i++)
+                {
+                    var (a, b) = (piece[i], piece[(i + 1) % piece.Count]);
+                    var steps = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Pow(b.X - a.X, 2) + Math.Pow(b.Y - a.Y, 2)) * 12));
+                    for (var k = 0; k < steps; k++)
+                    {
+                        var v = new P2(a.X + (b.X - a.X) * k / steps, a.Y + (b.Y - a.Y) * k / steps);
+                        if (!ownArcs.Any(arc => Along(arc, v) is not null))
+                            return false;
+                    }
+                }
+                return true;
+            }
+            var kept = whole.Concat(left.Where(p => !whole.Contains(p) && p.Count >= 3 && Thick(p) >= 1e-6 && !OwnRing(p)
                                                     && whole.Any(w => p.Any(v => w.Any(u => Math.Abs(u.X - v.X) <= 1e-7 && Math.Abs(u.Y - v.Y) <= 1e-7)))))
                             .SelectMany(p => p).ToList();
             if (kept.Count == 0)
