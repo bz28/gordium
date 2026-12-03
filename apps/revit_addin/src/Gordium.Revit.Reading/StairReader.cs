@@ -10,7 +10,7 @@ namespace Gordium.Revit.Reading;
 /// <list type="bullet">
 /// <item><c>stairs</c> is sent only when the architect has ticked <c>Gordium: These are all the stairs</c> (Yes) and
 /// nothing could be a stair the reader doesn't walk (a stair neither made of components nor read as sketched the old way:
-/// <see cref="SketchedFlight"/>, a multistory stair, anything in
+/// <see cref="SketchedFlights"/>, a multistory stair, anything in
 /// Stairs, Railings or Generic Models that isn't a Stairs or a Railing, a closed workset, an unloaded link, a link
 /// holding stairs, a coordination model). Nothing found is never "none": with no stair found the list is left out.</item>
 /// <item>A flight found is never dropped: a value that can't be read exactly is left out, with its reason.</item>
@@ -258,7 +258,8 @@ public static class StairReader
                 continue;
             if (stair.Sketched)
             {
-                flights.Add(SketchedFlight(model, stair, notes, evidence, use));
+                foreach (var f in SketchedFlights(model, stair, notes, evidence, use))
+                    flights.Add(f);
                 continue;
             }
             for (var k = 0; k < stair.Runs.Count; k++)
@@ -276,169 +277,338 @@ public static class StairReader
     /// <summary>Every field of a flight, each left out with its reason when it isn't read.</summary>
     private static readonly string[] FlightFields = ["spiral", "bottom_elevation", "nosings", "sides", "handrails", "overhead"];
 
-    /// <summary>A stair sketched the old way (<see cref="StairRecord.Sketched"/>), read as one straight flight where its
-    /// own geometry shows exactly one (<see cref="SketchedRun"/>), by the same flight reading a component run gets;
-    /// anything else (a landing turning it, winders, a curve, a stair repeated up the building) is sent as a flight
-    /// with every field left out and its reason: its rules need review, never a guess. Either way it is a stair
-    /// Gordium knows (its footprint stands in its room, never walked through as floor).</summary>
-    private static JsonObject SketchedFlight(RevitModel model, StairRecord stair, List<InteriorNote> notes, JsonObject evidence, RailingUse use)
+    /// <summary>A sketched stair's run, read from its sketch (<see cref="SketchFlights"/>), in shared coordinates: its frame
+    /// (s up the run from <paramref name="Origin"/> along <paramref name="U"/>, a across it to the left looking up), its
+    /// treads (each nosing's s, its ends' a and its height), its last riser line (<paramref name="Back"/>), the heights of
+    /// its foot and its head, and whether each is one of the stair's own landings (shown by its own geometry) rather than
+    /// a floor round it.</summary>
+    internal sealed record SketchPlan(P2 Origin, P2 U, List<(double S, double Right, double Left, double Z)> Treads, double Back,
+                                      double BaseZ, double TopZ, bool FootOnLanding, bool HeadOnLanding);
+
+    /// <summary>A face of a sketched stair's own geometry in shared coordinates: its points, its loops' corners, and its
+    /// normal's height (turned).</summary>
+    private sealed record OwnFace(bool Planar, double Nz, List<Xyz> Pts, List<List<Xyz>> Loops, bool Straight);
+
+    /// <summary>A stair sketched the old way (<see cref="StairRecord.Sketched"/>): one flight per run of its sketch
+    /// (<see cref="SketchFlights"/>), each read by the same flight reading a component run gets. A stair whose sketch
+    /// doesn't read exactly (a curved or tapered run, winders, risers that don't agree with Revit's numbers or its own
+    /// geometry, a stair repeated up the building) is sent as one flight with every field left out and its reason: its
+    /// rules need review, never a guess. Either way it is a stair Gordium knows (its footprint stands in its room, never
+    /// walked through as floor).</summary>
+    private static IEnumerable<JsonObject> SketchedFlights(RevitModel model, StairRecord stair, List<InteriorNote> notes, JsonObject evidence, RailingUse use)
     {
         var raw = stair.Runs.Count == 1 ? stair.Runs[0] : null;
         var name = stair.Name ?? "Stair";
-        var id = raw?.UniqueId ?? stair.UniqueId;
-        string? why;
-        RunRecord? run = null;
         var ev = new JsonObject { ["sketched"] = true };
+        string? why;
+        List<(string Id, string Name, RunRecord Run, SketchPlan Plan)>? runs = null;
         if (raw is null)
             why = "a stair sketched the old way, but Revit's layer gave it no run to read";
         else if (stair.MultistoryTopLevel is { } top)
             why = $"a stair sketched the old way and repeated up to {top} (its Multistory Top Level): its copies on the levels between aren't read";
         else
-            run = SketchedRun(model, stair, raw, ev, out why);
-        if (run is null)
+            runs = SketchFlights(model, stair, raw, ev, out why);
+        if (runs is null)
         {
-            var flight = new JsonObject { ["id"] = id, ["name"] = name };
+            var id = raw?.UniqueId ?? stair.UniqueId;
             ev["revit_layer"] = new JsonArray((raw?.Diagnostics ?? []).Select(d => (JsonNode?)d).ToArray());
             evidence[id] = ev;
             foreach (var f in FlightFields)
                 notes.Add(new(id, f, why!));
-            return flight;
+            return [new JsonObject { ["id"] = id, ["name"] = name }];
         }
-        var read = new Flight(model, stair, run, name, notes, evidence, use).Read();
-        if (evidence[id] is JsonObject got)
-            foreach (var (k, v) in ev.ToList())
-            {
-                ev.Remove(k);
-                got[k] = v;
-            }
-        return read;
+        var flights = new List<JsonObject>();
+        foreach (var (id, words, run, plan) in runs)
+        {
+            flights.Add(new Flight(model, stair, run, words, notes, evidence, use, plan).Read());
+            if (evidence[id] is JsonObject got)
+                got["sketch"] = ev.DeepClone();
+        }
+        return flights;
     }
 
-    /// <summary>A sketched stair's one run as a component run's record, read from its own geometry: its tread tops (its
-    /// flat faces facing up, a riser board's top under its tread set aside, as <c>Flight.Treads</c> finds them) grouped
-    /// by height, one group per tread Revit counts (its actual risers less one). Its path runs from the middle of the
-    /// lowest tread top to the middle of the highest, and every tread top's middle lies on that line (1/16 in):
-    /// one straight flight. Then the flight reading checks the rest as for any run, nothing taken on trust: every tread
-    /// a rectangle square to that path, the counts, and every riser (base to top) and tread against Revit's actual
-    /// riser height and tread depth within 1/16 in (which is what shows it begins and ends with a riser). Null, with
-    /// why, when its geometry or numbers aren't read, or its treads don't lie along one straight line (a landing
-    /// turning it, winders, a curve).</summary>
-    internal static RunRecord? SketchedRun(RevitModel model, StairRecord stair, RunRecord raw, JsonObject ev, out string? why)
+    /// <summary>A sketched stair's runs as flights, from its sketch, each checked against Revit's own numbers and the
+    /// stair's own geometry, nothing taken on trust; null with why when any of it doesn't hold:
+    /// <list type="bullet">
+    /// <item>Revit's risers rise from its base to its top: actual risers times actual riser height is the height between
+    /// them within 1/16 in (Europa's "existing stair": 21 riser lines of 8.875 in where its levels are 11.8 ft apart).</item>
+    /// <item>Every line of its sketch is straight; its riser lines number Revit's actual risers, each square to the one run
+    /// line it crosses; its runs chain from its foot up, each run's head joined to the next run's foot by its landing's
+    /// center lines (a run line is drawn from its foot up: its geometry below shows it).</item>
+    /// <item>In each run its riser lines stand Revit's actual tread depth apart, every one across the run at the same
+    /// ends (a tapered run isn't read), so each tread is a rectangle square to the run: its nosing the riser line under
+    /// it less the type's Nosing Length, at the stair's base plus Revit's riser height for each riser up to it,
+    /// reaching the riser line's ends. The run's last riser line is its head: the stair's top, or its landing.</item>
+    /// <item>Its own geometry shows each: a flat top facing up at each tread's height covering the tread from its riser
+    /// line to the next tread's nosing; the tread's front reaching exactly to its nosing (1/16 in) across its width; and each landing a
+    /// flat top at its height across the run's width where the run before ends and the run after begins.</item>
+    /// </list></summary>
+    internal static List<(string Id, string Name, RunRecord Run, SketchPlan Plan)>? SketchFlights(RevitModel model, StairRecord stair, RunRecord raw,
+                                                                                                JsonObject ev, out string? why)
     {
         why = null;
-        const string Only = "a stair sketched the old way is read only as one straight flight";
+        var t = model.InternalToShared;
         if (raw.Faces is null || raw.GeometryFailed)
         {
             why = "a stair sketched the old way whose geometry couldn't be read exactly (a mesh, or Revit refused)";
             return null;
         }
-        if (raw.RisersNumber is not { } risers || risers < 2 || stair.BaseElevation is null || raw.TopElevation is null)
+        if (raw.RisersNumber is not { } n || n < 2 || stair.BaseElevation is not { } baseIn || raw.TopElevation is not { } rise
+            || stair.ActualRiserHeight is not { } r || r <= 0 || stair.ActualTreadDepth is not { } depth || depth <= 0)
         {
-            why = "a stair sketched the old way whose base and top levels or actual number of risers couldn't be read";
+            why = "a stair sketched the old way whose base and top levels, actual number of risers, riser height or tread depth couldn't be read";
             return null;
         }
-        if (raw.Faces.Any(f => !f.Planar))
+        if (stair.SketchLines is not { } lines || stair.NosingLength is not { } nosing || nosing < 0)
         {
-            why = "a stair sketched the old way with a curved face (a curved stair, a rounded nosing), which isn't read exactly";
+            why = "a stair sketched the old way whose sketch or nosing length couldn't be read";
             return null;
         }
-        var t = model.InternalToShared;
-        Xyz Turned(Xyz n) => n.X * t.BasisX + n.Y * t.BasisY + n.Z * t.BasisZ;
-        // its flat faces facing up and down, each with its height and plan (internal: turning keeps lines straight)
-        var up = new List<(double Z, List<P2> Loop)>();
-        var down = new List<(double Z, List<P2> Loop)>();
-        foreach (var f in raw.Faces)
+        ev["risers"] = n;
+        ev["riser_in"] = r * 12;
+        ev["tread_in"] = depth * 12;
+        ev["nosing_in"] = nosing * 12;
+        if (Math.Abs(n * r - rise) > Sixteenth)
         {
-            var n = Turned(f.Normal);
-            if (Math.Abs(n.Z) < 1 - 1e-6 || f.Loops.Count == 0 || f.Points.Count == 0)
-                continue;
-            var zs = f.Points.Select(p => t.Apply(p).Z).ToList();
-            if (zs.Max() - zs.Min() > Sixteenth)
-                continue;
-            var loop = f.Loops.Select(l => l.Select(c => new P2(c.Start.X, c.Start.Y)).ToList()).OrderByDescending(PlanGeometry.Area).First();
-            (n.Z > 0 ? up : down).Add((zs.Average(), loop));
+            why = $"Revit's {n} risers of {ClearStamp.Inches(r)} rise {ClearStamp.Inches(n * r)}, but its base and top levels are " +
+                  $"{ClearStamp.Inches(rise)} apart (more or fewer risers sketched than its levels call for)";
+            return null;
         }
-        var tops = up.Where(u => !down.Any(dn => Math.Abs(dn.Z - u.Z) <= Sixteenth && PlanGeometry.OverlapArea(u.Loop, dn.Loop) is { } o
-                                                  && o >= PlanGeometry.Area(u.Loop) * (1 - 1e-9))).OrderBy(u => u.Z).ToList();
-        var groups = new List<List<(double Z, List<P2> Loop)>>();
-        foreach (var top in tops)
+        if (lines.Any(l => !l.IsLine))
         {
-            if (groups.Count > 0 && top.Z - groups[^1][0].Z <= Sixteenth)
-                groups[^1].Add(top);
-            else
-                groups.Add([top]);
+            why = "a stair sketched the old way with a curved line in its sketch (a curved run or boundary), which isn't read";
+            return null;
         }
-        // each group's middle: the centroid of its faces' outlines together
-        var middles = new List<P2>();
-        foreach (var g in groups)
+        P2 Plan(Xyz p)
         {
-            double a = 0, x = 0, y = 0;
-            foreach (var (_, loop) in g)
+            var s = t.Apply(p);
+            return new P2(s.X, s.Y);
+        }
+        var runLines = lines.Where(l => l.Kind == SketchLine.Run).Select(l => (A: Plan(l.Start), B: Plan(l.End))).ToList();
+        var risers = lines.Where(l => l.Kind == SketchLine.Riser).Select(l => (A: Plan(l.Start), B: Plan(l.End))).ToList();
+        var landings = lines.Where(l => l.Kind == SketchLine.Landing).Select(l => (A: Plan(l.Start), B: Plan(l.End))).ToList();
+        ev["sketch_lines"] = $"{runLines.Count} runs, {risers.Count} risers, {landings.Count} landing center lines";
+        if (risers.Count != n)
+        {
+            why = $"its sketch has {risers.Count} riser lines, but Revit counts {n} risers";
+            return null;
+        }
+        if (runLines.Count == 0 || runLines.Any(l => Length(l.B - l.A) < Sixteenth))
+        {
+            why = "its sketch has no run line to tell which way it rises";
+            return null;
+        }
+        // each riser line square to the one run line it crosses
+        var byRun = runLines.Select(_ => new List<(double S, double A0, double A1)>()).ToList();
+        foreach (var (a, b) in risers)
+        {
+            var on = 0;
+            for (var j = 0; j < runLines.Count; j++)
             {
-                var c = Centroid(loop, out var area);
-                a += area;
-                x += c.X * area;
-                y += c.Y * area;
+                var (o, end) = runLines[j];
+                var len = Length(end - o);
+                var u = Scale(end - o, 1 / len);
+                var v = new P2(-u.Y, u.X);
+                double sa = Dot(a - o, u), sb = Dot(b - o, u), aa = Dot(a - o, v), ab = Dot(b - o, v);
+                if (Math.Abs(sa - sb) <= Sixteenth && sa >= -Sixteenth && sa <= len + Sixteenth && Math.Min(aa, ab) <= Sixteenth && Math.Max(aa, ab) >= -Sixteenth)
+                {
+                    on++;
+                    byRun[j].Add(((sa + sb) / 2, Math.Min(aa, ab), Math.Max(aa, ab)));
+                }
             }
-            if (a <= 1e-12)
+            if (on != 1)
             {
-                why = "a tread top of a stair sketched the old way has no area";
+                why = on == 0 ? "a riser line of its sketch crosses no run line square to it (winders, or a turning run)"
+                    : "a riser line of its sketch crosses more than one run line";
                 return null;
             }
-            middles.Add(new P2(x / a, y / a));
         }
-        ev["sketched_tread_tops"] = new JsonArray(groups.Select((g, i) => (JsonNode)new JsonObject
+        // the runs in order from the foot: each run's head joined to the next one's foot, directly or by landing center lines
+        int? Next(int j)
         {
-            ["z"] = t.Apply(new Xyz(middles[i].X, middles[i].Y, g[0].Z)).Z, ["faces"] = g.Count,
-            ["area_sf"] = g.Sum(x => PlanGeometry.Area(x.Loop)),
-        }).ToArray());
-        if (groups.Count < 2)
-        {
-            why = $"{Only}, and its geometry shows {groups.Count} tread tops: its direction isn't shown";
+            var at = runLines[j].B;
+            var used = new HashSet<int>();
+            for (var guard = 0; guard <= landings.Count; guard++)
+            {
+                var k = runLines.FindIndex(l => Length(l.A - at) <= Sixteenth);
+                if (k >= 0 && k != j)
+                    return k;
+                var step = landings.Select((l, i) => (l, i))
+                    .Where(x => !used.Contains(x.i) && (Length(x.l.A - at) <= Sixteenth || Length(x.l.B - at) <= Sixteenth)).ToList();
+                if (step.Count != 1)
+                    return null;
+                used.Add(step[0].i);
+                at = Length(step[0].l.A - at) <= Sixteenth ? step[0].l.B : step[0].l.A;
+            }
             return null;
         }
-        var d = middles[^1] - middles[0];
-        var len = Math.Sqrt(d.X * d.X + d.Y * d.Y);
-        if (len < 1e-9)
+        var next = Enumerable.Range(0, runLines.Count).Select(Next).ToList();
+        var firsts = Enumerable.Range(0, runLines.Count).Where(j => !next.Contains(j)).ToList();
+        var order = new List<int>();
+        if (firsts.Count == 1)
+            for (int? j = firsts[0]; j is { } k && !order.Contains(k); j = next[k])
+                order.Add(k);
+        if (order.Count != runLines.Count || next[order[^1]] is not null)
         {
-            why = $"{Only}: its lowest and highest tread tops stand one over the other (a spiral, or a stair turning back)";
+            why = "its sketch's runs don't chain from its foot to its head through its landings";
             return null;
         }
-        var off = middles.Max(m => Math.Abs((m.X - middles[0].X) * d.Y - (m.Y - middles[0].Y) * d.X) / len);
-        ev["sketched_off_line_in"] = off * 12;
-        if (off > Sixteenth)
+        var own = raw.Faces.Select(f => new OwnFace(f.Planar, (f.Normal.X * t.BasisX + f.Normal.Y * t.BasisY + f.Normal.Z * t.BasisZ).Z,
+                                                    f.Points.Select(t.Apply).ToList(),
+                                                    f.Loops.Select(l => l.Select(c => t.Apply(c.Start)).ToList()).ToList(),
+                                                    f.Loops.All(l => l.All(c => c.IsLine))))
+            .Where(x => x.Pts.Count > 0).ToList();
+        var flights = new List<(string, string, RunRecord, SketchPlan)>();
+        var below = 0;
+        var name = stair.Name ?? "Stair";
+        foreach (var (j, k) in order.Select((j, k) => (j, k)))
         {
-            why = $"{Only}: its tread tops don't lie along one straight line (a landing turning it, winders), " +
-                  $"one standing {ClearStamp.Inches(off)} off it";
-            return null;
+            var (o, end) = runLines[j];
+            var u = Scale(end - o, 1 / Length(end - o));
+            var v = new P2(-u.Y, u.X);
+            var at = byRun[j].OrderBy(x => x.S).ToList();
+            var m = at.Count;
+            if (m < 2)
+            {
+                why = $"run {k + 1} of its sketch has {m} riser line: no tread to read";
+                return null;
+            }
+            for (var i = 1; i < m; i++)
+            {
+                if (Math.Abs(at[i].S - at[i - 1].S - depth) > Sixteenth)
+                {
+                    why = $"in run {k + 1} of its sketch, risers {i} and {i + 1} stand {ClearStamp.Inches(at[i].S - at[i - 1].S)} apart, " +
+                          $"but Revit's actual tread depth is {ClearStamp.Inches(depth)}";
+                    return null;
+                }
+                if (Math.Abs(at[i].A0 - at[0].A0) > Sixteenth || Math.Abs(at[i].A1 - at[0].A1) > Sixteenth)
+                {
+                    why = $"run {k + 1} of its sketch narrows or widens along it (its riser lines' ends don't line up): a tapered run isn't read";
+                    return null;
+                }
+            }
+            double Height(int risersUp) => t.Apply(new Xyz(0, 0, baseIn + risersUp * r)).Z;
+            var treads = new List<(double S, double Right, double Left, double Z)>();
+            for (var i = 0; i < m - 1; i++)
+                treads.Add((at[i].S - nosing, at[i].A0, at[i].A1, Height(below + i + 1)));
+            double baseZ = Height(below), topZ = Height(below + m), back = at[^1].S;
+            P2 Local(Xyz p) => new(Dot(new P2(p.X, p.Y) - o, u), Dot(new P2(p.X, p.Y) - o, v));
+            // its own geometry shows each tread, its nosing, and each landing
+            for (var i = 0; i < m - 1; i++)
+            {
+                var (s, right, left, z) = treads[i];
+                if (!TopCovers(own, Local, z, at[i].S, at[i + 1].S - nosing, right, left))
+                {
+                    why = $"run {k + 1}: its own geometry has no flat top at tread {i + 1}'s height ({ClearStamp.Inches(z - baseZ)} over its foot) " +
+                          "covering the tread from its riser line to the next: its sketch and its geometry don't agree";
+                    return null;
+                }
+                var front = FrontOf(own, Local, z, r, s, at[i].S, right, left);
+                if (front is not { } reach || Math.Abs(reach - s) > Sixteenth)
+                {
+                    why = $"run {k + 1}: tread {i + 1}'s front is drawn " + (front is { } f ? $"{ClearStamp.Inches(at[i].S - f)}" : "nowhere") +
+                          $" past its riser line across its width, but its type's nosing length is {ClearStamp.Inches(nosing)}: its nosing isn't read exactly";
+                    return null;
+                }
+            }
+            var foot = k > 0;
+            var head = k < order.Count - 1;
+            if (foot && !TopCovers(own, Local, baseZ, treads[0].S - Strip, treads[0].S, treads[0].Right, treads[0].Left))
+            {
+                why = $"run {k + 1}: its own landing's top isn't drawn at its foot's height across its width in front of its first riser";
+                return null;
+            }
+            if (head && !TopCovers(own, Local, topZ, back, back + Strip, treads[^1].Right, treads[^1].Left))
+            {
+                why = $"run {k + 1}: its own landing's top isn't drawn at its head's height across its width past its last riser";
+                return null;
+            }
+            var id = order.Count == 1 ? raw.UniqueId : $"{raw.UniqueId}:run{k + 1}";
+            var words = order.Count == 1 ? name : $"{name} (run {k + 1} of {order.Count})";
+            var run = raw with
+            {
+                UniqueId = id, BaseElevation = below * r, TopElevation = (below + m) * r, RisersNumber = m, TreadsNumber = m - 1,
+                BeginsWithRiser = true, EndsWithRiser = true,
+            };
+            flights.Add((id, words, run, new SketchPlan(o, u, treads, back, baseZ, topZ, foot, head)));
+            below += m;
         }
-        if (groups.Count != risers - 1)
-            ev["sketched_tread_groups_vs_risers"] = $"{groups.Count} tread tops, {risers} risers";
-        return raw with
-        {
-            Style = "Straight",
-            Path = [new Xyz(middles[0].X, middles[0].Y, 0), new Xyz(middles[^1].X, middles[^1].Y, 0)],
-            TreadsNumber = risers - 1,
-            BeginsWithRiser = true,
-            EndsWithRiser = true,
-        };
+        return flights;
     }
 
-    /// <summary>A loop's centroid and area (shoelace).</summary>
-    private static P2 Centroid(List<P2> loop, out double area)
+    private static double Dot(P2 a, P2 b) => a.X * b.X + a.Y * b.Y;
+
+    private static double Length(P2 a) => Math.Sqrt(a.X * a.X + a.Y * a.Y);
+
+    private static P2 Scale(P2 a, double k) => new(a.X * k, a.Y * k);
+
+    /// <summary>Whether the stair's own flat tops facing up at <paramref name="z"/> (1/16 in) cover the part of the run's
+    /// plan from <paramref name="s0"/> to <paramref name="s1"/> along it and <paramref name="a0"/> to <paramref name="a1"/>
+    /// across it, 1/16 in in from each edge (each top's outline less its holes).</summary>
+    private static bool TopCovers(List<OwnFace> own, Func<Xyz, P2> local, double z, double s0, double s1, double a0, double a1)
     {
-        double a = 0, cx = 0, cy = 0;
-        for (var i = 0; i < loop.Count; i++)
+        s0 += Sixteenth;
+        s1 -= Sixteenth;
+        a0 += Sixteenth;
+        a1 -= Sixteenth;
+        if (s1 <= s0 || a1 <= a0)
+            return false;
+        var rect = new List<P2> { new(s0, a0), new(s1, a0), new(s1, a1), new(s0, a1) };
+        var area = PlanGeometry.Area(rect);
+        List<List<P2>>? rest = [rect];
+        foreach (var f in own)
         {
-            var p = loop[i];
-            var q = loop[(i + 1) % loop.Count];
-            var cross = p.X * q.Y - q.X * p.Y;
-            a += cross;
-            cx += (p.X + q.X) * cross;
-            cy += (p.Y + q.Y) * cross;
+            if (!f.Planar || f.Nz < 1 - 1e-6 || f.Loops.Count == 0 || f.Pts.Any(p => Math.Abs(p.Z - z) > Sixteenth))
+                continue;
+            var loops = f.Loops.Select(l => l.Select(local).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
+            if (PlanGeometry.Over(rect, loops) is not { } pieces)
+                return false;
+            foreach (var piece in pieces)
+                rest = rest is null ? null : PlanGeometry.Subtract(rest, piece);
         }
-        area = Math.Abs(a / 2);
-        return Math.Abs(a) < 1e-12 ? loop[0] : new P2(cx / (3 * a), cy / (3 * a));
+        return rest is not null && rest.Sum(PlanGeometry.Area) <= area * 1e-9;
+    }
+
+    /// <summary>How far toward the foot of the run the tread at <paramref name="z"/> reaches (its least s): the least s of
+    /// the stair's own geometry from half a riser under the tread's top up to it, within the tread's width (1/16 in in
+    /// from its ends, so a stringer beside it isn't counted) and from 6 in in front of its nosing back to its riser line.
+    /// A flat face with straight edges is clipped exactly (where its edges cross the band); any other face is judged by
+    /// its points. Null when nothing of it is there.</summary>
+    private static double? FrontOf(List<OwnFace> own, Func<Xyz, P2> local, double z, double riser, double nosingS, double riserS, double a0, double a1)
+    {
+        double z0 = z - riser / 2, z1 = z + Sixteenth, s0 = nosingS - 0.5, s1 = riserS + Sixteenth;
+        a0 += Sixteenth;
+        a1 -= Sixteenth;
+        double? least = null;
+        void Take(P2 q, double h)
+        {
+            if (h > z0 && h <= z1 && q.Y >= a0 && q.Y <= a1 && q.X >= s0 && q.X <= s1)
+                least = least is { } l ? Math.Min(l, q.X) : q.X;
+        }
+        foreach (var f in own)
+        {
+            if (!f.Planar || !f.Straight)
+            {
+                foreach (var p in f.Pts)
+                    Take(local(p), p.Z);
+                continue;
+            }
+            foreach (var loop in f.Loops)
+                for (var i = 0; i < loop.Count; i++)
+                {
+                    Xyz p = loop[i], q = loop[(i + 1) % loop.Count];
+                    P2 lp = local(p), lq = local(q);
+                    Take(lp, p.Z);
+                    // where the edge crosses the band's sides (across the run and in height): its least s there
+                    foreach (var (from, to, value) in new[] { (lp.Y, lq.Y, a0), (lp.Y, lq.Y, a1), (p.Z, q.Z, z0 + 1e-9), (p.Z, q.Z, z1), (lp.X, lq.X, s0) })
+                        if ((value - from) * (value - to) < 0)
+                        {
+                            var k = (value - from) / (to - from);
+                            Take(new P2(lp.X + k * (lq.X - lp.X), lp.Y + k * (lq.Y - lp.Y)), p.Z + k * (q.Z - p.Z));
+                        }
+                }
+        }
+        return least;
     }
 
     /// <summary>The railing a part belongs to (the railing's own id, or its top rail's or a handrail's), by id.</summary>
@@ -479,7 +649,7 @@ public static class StairReader
     // ---- one flight --------------------------------------------------------------------------------------------
 
     private sealed class Flight(RevitModel model, StairRecord stair, RunRecord run, string name, List<InteriorNote> notes,
-                                JsonObject evidence, RailingUse use)
+                                JsonObject evidence, RailingUse use, SketchPlan? plan = null)
     {
         private readonly Transform3 _t = model.InternalToShared;
         private readonly JsonObject _flight = new() { ["id"] = run.UniqueId, ["name"] = name };
@@ -662,6 +832,8 @@ public static class StairReader
                 OutAll("the run's geometry couldn't be read exactly (a mesh, or Revit refused)", all);
                 return _flight;
             }
+            if (plan is not null)
+                return Planned(plan, all);
             if (run.Path.Count < 2 || stair.BaseElevation is null || run.BaseElevation is null || run.TopElevation is null)
             {
                 OutAll("the run's path or its base and top elevations couldn't be read", all);
@@ -694,6 +866,30 @@ public static class StairReader
                 OutAll(bad, all);
                 return _flight;
             }
+            return Rest(baseZ, topZ, all);
+        }
+
+        /// <summary>A sketched stair's run, its frame and treads read from its sketch (<see cref="SketchFlights"/>), in
+        /// place of a component run's path and tread tops; the rest read as any run's.</summary>
+        private JsonObject Planned(SketchPlan p, string[] all)
+        {
+            _o = p.Origin;
+            _u = p.U;
+            _v = new P2(-_u.Y, _u.X);
+            _treads.AddRange(p.Treads);
+            _back = p.Back;
+            _ev["sketch_plan"] = new JsonObject
+            {
+                ["origin"] = new JsonArray(p.Origin.X, p.Origin.Y), ["along"] = new JsonArray(p.U.X, p.U.Y),
+                ["foot_on_its_landing"] = p.FootOnLanding, ["head_on_its_landing"] = p.HeadOnLanding,
+            };
+            return Rest(p.BaseZ, p.TopZ, all);
+        }
+
+        /// <summary>The flight read from its treads (<see cref="_treads"/>, <see cref="_back"/>) on: its foot and head,
+        /// nosings, sides, handrails and overhead.</summary>
+        private JsonObject Rest(double baseZ, double topZ, string[] all)
+        {
             _headZ = topZ;                                  // until the floor at the head is read: the line's top
             // a sketched stair's own geometry is its stringers too (one element): the reading below sets the run's own
             // faces aside, so each is judged here first (SketchedOwn)
@@ -735,7 +931,10 @@ public static class StairReader
             // own standing above it (a riser board proud of the floor would be the real top nosing, unread)
             double? bottom = null, headZ = null;
             var landing = Rect(first.S - Landing, first.S, first.Right, first.Left);
-            if (TopAt(foot, baseZ, out var footWhy, landing: landing) is { } fz)
+            // a sketched stair's run starting on its own landing: its foot is that landing's top, shown by its own geometry
+            // (SketchFlights), which the floors round it are never read for
+            string? footWhy = null;
+            if ((plan is { FootOnLanding: true } ? baseZ : TopAt(foot, baseZ, out footWhy, landing: landing)) is { } fz)
             {
                 _ev["foot"] = fz;
                 if (fz >= first.Z - Sixteenth)
@@ -751,7 +950,8 @@ public static class StairReader
                 _flight["bottom_elevation"] = b;
             _bottom = bottom;
 
-            if (TopAt(head, topZ, out var headWhy) is { } hz)
+            string? headWhy = null;
+            if ((plan is { HeadOnLanding: true } ? topZ : TopAt(head, topZ, out headWhy)) is { } hz)
             {
                 _ev["head"] = hz;
                 if (hz <= last.Z + Sixteenth)
@@ -1192,22 +1392,29 @@ public static class StairReader
 
         // ---- a sketched stair's own geometry beside its treads ------------------------------------------------
 
-        /// <summary>A sketched stair's own faces that aren't its treads and risers (its stringers, sketched with it as one
-        /// element), each as its extent in the flight's frame. Set aside as the run's own everywhere below (as a component
-        /// run's are, whose stringers are supports of their own), so judged here, exactly where they could matter: over
-        /// the treads' plan (from the first nosing to the riser line, between the tread ends, 1/16 in in from each) every
-        /// own face lies under the line of nosings (at the face's lowest point along the run: the line rises), so nothing
-        /// of the stair's own stands in its width or headroom, nor proud of a tread or of the floor at the head; and before
-        /// the first nosing or past the riser line, over the treads' width, it stands no higher than the first tread or
-        /// the run's top (nothing of it in front of the first riser above the floor's reach, or at the head). Beside the
-        /// treads (wholly outside their ends) a face may rise at most to a handrail's lowest (34 in) over the line of
-        /// nosings, as a support may (it can't narrow the width above it, and the sides read the walls beyond it; the
-        /// measuring code allows a side 1 1/2 in off the tread ends at most); higher, its side isn't read
-        /// (<see cref="_ownBesideHigh"/>). Null when so; else why, and nothing of the flight is read.</summary>
+        /// <summary>A sketched stair's own geometry is one element's: its treads and risers, its stringers, its landings
+        /// and its other runs (a component run's stringers are supports of their own). The reading below sets the run's
+        /// own faces aside, so each is judged here first, where it could matter to this flight:
+        /// <list type="bullet">
+        /// <item>over the flight's treads (from the first nosing to the riser line at the head, between the tread ends,
+        /// 1/16 in in from each), every face lies under the line of nosings (1/16 in): nothing of the stair's own stands in
+        /// its width or headroom, nor proud of a tread;</item>
+        /// <item>over the treads' width within a landing's depth (3 ft) in front of the first nosing, nothing stands higher
+        /// than the first tread; within the head strip past the riser line, nothing higher than the head;</item>
+        /// <item>beside the treads (within 6 in of their ends, along the flight), a face rises at most to a handrail's lowest
+        /// (34 in) over the nosings, as a support may (it can't narrow the width above it, and the sides read the walls
+        /// beyond it; the measuring code allows a side 1 1/2 in off the tread ends at most); higher, that side isn't read
+        /// (<see cref="_ownBesideHigh"/>).</item>
+        /// </list>
+        /// A flat face with straight edges is judged exactly (<see cref="OverLine"/>). A curved one (a rounded nosing) is
+        /// judged by its points only where it lies wholly within a tread's nosing (from the nosing back to its riser
+        /// line, across its width, from half a riser under the tread's top up to it), under the tread's own flat top; any
+        /// other curved face there refuses. Null when so; else why, and nothing of the flight is read.</summary>
         private string? SketchedOwn()
         {
-            double lo = _treads.Min(x => x.Right) + Sixteenth, hi = _treads.Max(x => x.Left) - Sixteenth;
+            double lo = _treads.Min(x => x.Right), hi = _treads.Max(x => x.Left);
             double first = _treads[0].S;
+            var riser = stair.ActualRiserHeight ?? 0;
             foreach (var f in run.Faces!)
             {
                 var pts = f.Points.Select(_t.Apply).ToList();
@@ -1216,33 +1423,50 @@ public static class StairReader
                 var local = pts.Select(p => Local(new P2(p.X, p.Y))).ToList();
                 double s0 = local.Min(p => p.X), s1 = local.Max(p => p.X), a0 = local.Min(p => p.Y), a1 = local.Max(p => p.Y);
                 double z1 = pts.Max(p => p.Z);
-                if (OverLine(f) is not { } over)
-                    return "the sketched stair's own geometry has a face that isn't flat with straight edges, which isn't read exactly";
-                if (a1 <= lo || a0 >= hi)
+                var exact = OverLine(f);
+                // a curved face wholly within one tread (from its nosing to the next, across its width, from half a riser
+                // under its top up to it): a rounded nosing, under the tread's top and so under the line of nosings
+                var nosing = exact is null && _treads.Select((x, i) => (x, i)).Any(x =>
+                    s0 >= x.x.S - Sixteenth && s1 <= (x.i + 1 < _treads.Count ? _treads[x.i + 1].S : _back) + Sixteenth
+                    && a0 >= x.x.Right - Sixteenth && a1 <= x.x.Left + Sixteenth && pts.All(q => q.Z > x.x.Z - riser / 2 && q.Z <= x.x.Z + Sixteenth));
+                if (nosing)
+                    continue;
+                if (a1 <= lo + Sixteenth || a0 >= hi - Sixteenth)
                 {
-                    // beside the treads: a stringer, judged as a support beside the flight (34 in over the nosings)
-                    if (over > HandrailLow + Sixteenth)
-                        _ownBesideHigh.Add(a0 >= hi ? "left" : "right");
+                    // beside the treads: within the side band along the flight, a stringer judged as a support beside it
+                    var near = a0 >= hi - Sixteenth ? a0 < hi + SideReach : a1 > lo - SideReach;
+                    if (!near || s1 <= first || s0 >= _back)
+                        continue;
+                    if (exact is not { } beside)
+                        return "a curved face of the sketched stair's own geometry stands beside its treads, which isn't read exactly";
+                    if (beside > HandrailLow + Sixteenth)
+                        _ownBesideHigh.Add(a0 >= hi - Sixteenth ? "left" : "right");
                     continue;
                 }
                 if (s1 <= first - Sixteenth)
                 {
-                    if (z1 > _treads[0].Z + Sixteenth)
+                    if (s1 > first - Landing && z1 > _treads[0].Z + Sixteenth)
                         return "the sketched stair's own geometry stands in front of its first riser higher than its first tread: what it is isn't read";
                     continue;
                 }
                 if (s0 >= _back + Sixteenth)
                 {
-                    if (z1 > _headZ + Sixteenth)
-                        return "the sketched stair's own geometry stands past its last riser higher than its top: what it is isn't read";
+                    if (s0 < _back + Strip && z1 > _headZ + Sixteenth)
+                        return "the sketched stair's own geometry stands past its last riser higher than its head: what it is isn't read";
                     continue;
                 }
+                if (exact is not { } over)
+                    return "a curved face of the sketched stair's own geometry stands over its treads (not a rounded nosing), which isn't read exactly";
                 if (over > Sixteenth)
                     return $"the sketched stair's own geometry rises {In(over)} over its line of nosings over its treads " +
                            "(a stringer or rail sketched with it standing in its width): its width and headroom aren't read";
             }
             return null;
         }
+
+        /// <summary>The sides on which a sketched stair's own geometry beside its treads rises higher than a handrail's
+        /// lowest over the nosings (<see cref="SketchedOwn"/>): that side isn't read.</summary>
+        private readonly HashSet<string> _ownBesideHigh = new(StringComparer.Ordinal);
 
         /// <summary>The most a flat, straight-edged face rises over the line of nosings (<see cref="Line"/>): at its
         /// corners and where its edges cross a nosing's place or the riser line. The line bends only there and the face
@@ -1269,9 +1493,6 @@ public static class StairReader
             return worst;
         }
 
-        /// <summary>The sides on which a sketched stair's own geometry beside its treads rises higher than a handrail's
-        /// lowest over the nosings (<see cref="SketchedOwn"/>): that side isn't read.</summary>
-        private readonly HashSet<string> _ownBesideHigh = new(StringComparer.Ordinal);
 
         // ---- the treads, from the run's own faces -------------------------------------------------------------
 
@@ -1402,7 +1623,10 @@ public static class StairReader
             for (var i = 0; i < own.Count; i++)
                 if (Math.Abs(own[i] - riser) > Sixteenth)
                     return $"the run's riser {i + 1} is drawn {In(own[i])}, but the stair's Actual Riser Height is {In(riser)}: they must agree within 1/16 in";
-            for (var i = 0; i < treads.Count; i++)
+            // a sketched run's last tread reaches from its nosing to the head's edge, which the type's nosing length leaves
+            // that much deeper than the rest where the floor's edge stands on the riser line: as drawn, read by the head's
+            // own checks (its treads between nosings are its sketch's riser lines, Revit's tread depth apart: SketchFlights)
+            for (var i = 0; i < treads.Count - (plan is null ? 0 : 1); i++)
                 if (Math.Abs(treads[i] - tread) > Sixteenth)
                     return $"tread {i + 1} is drawn {In(treads[i])} deep (nosing to nosing), but the stair's Actual Tread Depth is {In(tread)}: they must agree within 1/16 in";
             return null;
@@ -1539,10 +1763,19 @@ public static class StairReader
         /// <summary>The last riser rises to the floor at the head only if nothing of the run's own stands above that floor
         /// (1/16 in to spare): a floor lower than the run's last riser board leaves the board's top proud of it, a lip
         /// that would be the real top nosing, which isn't read. Null when the floor is at or above all of the run; else
-        /// why.</summary>
+        /// why. A sketched stair's own geometry is all its runs and stringers: only what of it stands over this flight's
+        /// treads and the head strip past them, between the tread ends (1/16 in in from each), is this run's (a stringer
+        /// beside the treads, a run above beside it, is judged by <see cref="SketchedOwn"/>).</summary>
         private string? RunAbove(double headZ)
         {
-            var top = run.Faces!.SelectMany(f => f.Points).Select(p => _t.Apply(p).Z).DefaultIfEmpty(double.NegativeInfinity).Max();
+            var faces = run.Faces!.AsEnumerable();
+            if (stair.Sketched)
+            {
+                double lo = _treads.Min(x => x.Right) + Sixteenth, hi = _treads.Max(x => x.Left) - Sixteenth;
+                faces = faces.Where(f => f.Points.Count > 0 && f.Points.Select(_t.Apply).Select(q => Local(new P2(q.X, q.Y))).ToList() is var l
+                                         && l.Max(q => q.Y) > lo && l.Min(q => q.Y) < hi && l.Max(q => q.X) > _treads[0].S && l.Min(q => q.X) < _back + Strip);
+            }
+            var top = faces.SelectMany(f => f.Points).Select(p => _t.Apply(p).Z).DefaultIfEmpty(double.NegativeInfinity).Max();
             _ev["run_highest"] = top;
             return top > headZ + Sixteenth
                 ? $"the run itself reaches {In(top - headZ)} above the floor at its head (its last riser board standing proud of the floor): its last riser isn't read exactly"
