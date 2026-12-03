@@ -75,6 +75,19 @@ public sealed class SketchStairTests
 
     private static int Index(FakeHouse h, string id) => h.Stairs.FindIndex(s => s.UniqueId == id);
 
+    /// <summary>House 2's faces with its top riser board moved <paramref name="by"/> up the run: a legacy stair's riser
+    /// face stands its nosing length behind its riser line (Europa's basement stair, Revit 2027.4); the house draws it on
+    /// the line (no nosing), which with a nosing length would stand on the last tread (review round 4).</summary>
+    private static List<SurfaceRecord> RiserBoardBack(FakeHouse h, JsonObject st, IEnumerable<SurfaceRecord> faces, double by)
+    {
+        double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+        var n = st["risers"]!.GetValue<int>();
+        var (x0, _) = FakeHouse.StairAt(st, (n - 1) * t, 0);
+        var kept = faces.Where(f => !(f.Points.All(p => p.X >= h.Fake.Place(x0, 0, 0).X - 1e-9) && f.Points.Max(p => p.Z) > b + (n - 1) * r + 1e-9)).ToList();
+        kept.AddRange(h.StairBox(st, (n - 1) * t + by, (n - 1) * t + by + 0.5 / 12, -w / 2, w / 2, b + (n - 1) * r, b + n * r - 3.0 / 12));
+        return kept;
+    }
+
     /// <summary>The same JSON, every number within a billionth.</summary>
     private static void Same(JsonNode? want, JsonNode? got, string where)
     {
@@ -143,7 +156,7 @@ public sealed class SketchStairTests
         // same nosings as the stair drawn with components
         var want = Flight(Read(FakeHouse.Draw(Two)), "run-s1")!["nosings"];
         var house = FakeHouse.Draw(Two);
-        var id = Sketch(house, "s1");
+        var id = Sketch(house, "s1", run => run with { Faces = RiserBoardBack(house, house.StairDrawing("s1"), run.Faces!, 1.0 / 12) });
         house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = 1.0 / 12 };
         var read = Read(house);
         Same(want, Flight(read, id)!["nosings"], "nosings");
@@ -215,7 +228,7 @@ public sealed class SketchStairTests
             faces.Add(Curved(house, st, s, s + t, -w / 2 - 0.5 / 12, -w / 2, z - 1.0 / 12, z));
             faces.Add(Curved(house, st, s, s + t, w / 2, w / 2 + 0.5 / 12, z - 1.0 / 12, z));
         }
-        faces.AddRange(house.StairBox(st, (n - 1) * t, (n - 1) * t + 0.5 / 12, -w / 2, w / 2, b + (n - 1) * r, b + n * r - 3.0 / 12));
+        faces.AddRange(house.StairBox(st, (n - 1) * t + 1.0 / 12, (n - 1) * t + 1.5 / 12, -w / 2, w / 2, b + (n - 1) * r, b + n * r - 3.0 / 12));
         var id = Sketch(house, "s1", run => run with { Faces = faces });
         house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = 1.0 / 12 };
         var read = Read(house);
