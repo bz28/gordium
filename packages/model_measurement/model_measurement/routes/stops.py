@@ -145,6 +145,10 @@ STOPS = {
     "plan_piece_many": "{name} holds fixtures drawn in plan alone that may be floor a person stands on (a rug, a "
                        "curbless shower) in {n} sets over one another, more than the {most} it is measured again with, "
                        "taken as floor: its travel figure isn't measured (draw them in 3D)",
+    "plan_piece_pocket": "part of the floor is reached only through a gap too narrow for the 12-in clearance, and a "
+                         "fixture drawn in plan alone on this story may be floor a person stands on (a rug): taken as "
+                         "floor it may open that part onto a longer route, so the travel figure isn't measured (draw it "
+                         "in 3D)",
     "plan_piece_unbounded": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands on "
                             "(a rug, a curbless shower), and this figure isn't worked with it taken as floor",
     "walk_shut": "a point within 12 in of a corner has no walk on the floor out to its rings' clear "

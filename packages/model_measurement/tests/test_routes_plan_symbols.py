@@ -304,12 +304,12 @@ def test_the_walk_inside_a_rug_keeps_its_clearance_round_what_stands_on_it():
     side = [{"outline": [[22, 10 / 12], [23.5, 10 / 12], [23.5, 16.5], [22, 16.5]], "kind": "casework", "fixed": True}]
     boxes = [{"outline": [[22, 0], [22.5, 0], [22.5, 9.75], [22, 9.75]], "kind": "casework", "fixed": True},
              {"outline": [[22, 10.25], [22.5, 10.25], [22.5, 16.5], [22, 16.5]], "kind": "casework", "fixed": True}]
-    for stands in (side, boxes):
-        assert _travel(_plain(30, 20, 10, rug, stands))["figure"] >= _travel(_plain(30, 20, 10, [], stands))["greatest_sample"]
+    for stands in (side, boxes):                         # (a pocket behind them: needs review)
+        assert _held(_plain(30, 20, 10, rug, stands), _plain(30, 20, 10, [], stands))
     fin = [{"outline": [[19.9, 9.9], [28, 9.9], [28, 10], [19.9, 10]], "kind": "casework", "fixed": True},
            {"outline": [[19.9, 10], [20, 10], [20, 20], [19.9, 20]], "kind": "casework", "fixed": True}]
     bay = _ring([(20, 8), (31, 8), (31, 20), (20, 20)])
-    assert _travel(_plain(31, 20, 3, bay, fin))["figure"] >= _travel(_plain(31, 20, 3, [], fin))["greatest_sample"]
+    assert _held(_plain(31, 20, 3, bay, fin), _plain(31, 20, 3, [], fin))
 
 
 def test_a_rug_drawn_over_a_wall_is_never_walked_through_it():
@@ -533,3 +533,18 @@ def test_more_sets_of_pieces_than_are_measured_again_need_review():
     got = measure(description([k], [door("x", (-0.25, 17), (0, 1), ("k", "outside"), exit_id="x")]))["parts"]["story"][0]
     assert "egress_travel_distance" not in got["measures"]
     assert "more than the 6" in str(got["not_measured"]["egress_travel_distance"])
+
+
+def test_a_pocket_a_rug_may_open_is_never_bounded_by_its_walk_out():
+    # round 4's skeptic: a partition with two 20-in gaps (a walk, no route); a rug closes its east end. With the rug
+    # solid the strip behind is a pocket, bounded by the walk out through a gap (66.97 ft); were it floor, the strip
+    # routes round the east end (77.56 ft): with such a piece on the story, a pocket needs review. Two touching rugs that
+    # open it only together, likewise (65.01 ft)
+    fixed = [_box(0, 100, 60, 104), _box(80, 100, 300, 104), _box(320, 100, 440, 104)]
+    outline = [(0, 0), (480, 0), (480, 160), (0, 160)]
+    rug = _plan('Furniture "Rug"', (430, 92), (480, 92), (480, 112), (430, 112))
+    assert _held(_one(outline, fixed + [rug], (-3, 30)), _one(outline, fixed, (-3, 30)))
+    ell = [(0, 0), (520, 0), (520, 100), (480, 100), (480, 160), (0, 160)]
+    a = _plan('Furniture "Rug A"', (430, 92), (460, 92), (460, 112), (430, 112))
+    b = _plan('Furniture "Rug B"', (460, 92), (480, 92), (480, 112), (460, 112))
+    assert _held(_one(ell, fixed + [a, b], (-3, 30)), _one(ell, fixed, (-3, 30)))

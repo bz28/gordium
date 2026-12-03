@@ -360,6 +360,9 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
     already found, a triangle that can't beat it dropped, and `focus`: the floor sampled only there (such a world's
     own call: elsewhere its floor is the solid world's, and more floor never lengthens a route)."""
     r = routes.r
+    whole = _story_of(routes)
+    plan_on = any(x is not None and getattr(x, "plan_pieces", None)
+                  for x in (whole.story if whole is not None else routes.story).rooms.values())
     if worlds:                                       # too many sets of pieces drawn in plan alone: before any work
         for room in [x for x in routes.story.rooms.values() if x is not None and getattr(x, "plan_pieces", None)]:
             n = len(_cover_sets(room))
@@ -453,6 +456,11 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
             near = max(near if near is not None else -math.inf, edge_best + NEAR)
 
         # the pockets: clear floor shut in by rings, each bounded through the clusters round it
+        if len(shut) > shut_before and (not worlds or plan_on):
+            # a pocket (a way out only through a gap too narrow for the clearance) is bounded by its walk out, which a
+            # piece drawn in plan alone taken as floor may open onto a longer route (its skeptic: a rug closing a
+            # partition's end, 10.6 ft short): with such a piece on the story, needs review
+            raise Stop("plan_piece_pocket")
         pockets = _pockets(floor, rings, r, [p for p, _ in shut[shut_before:]]) if len(shut) > shut_before else []
         # the clusters
         for group in _groups(rings, r):
