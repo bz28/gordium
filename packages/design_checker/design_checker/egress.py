@@ -51,7 +51,7 @@ from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM,
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
-from model_measurement.routes import outdoor, stair_rooms, work_area
+from model_measurement.routes import LEVEL_READINGS, confirm_level_changes, outdoor, stair_rooms, work_area
 from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
@@ -567,6 +567,8 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 for k in ("measures", "not_measured", "more"):
                     lv.setdefault(k, {}).update(most[k])
             work_area.corridor_story_figures(got["parts"])   # the story's load, once worked out (EBCNYS 804.8)
+            # a change in level of 1/4 in or less walked: the figures added here from the routes stand on it too
+            confirm_level_changes(got["parts"], got.get("building"))
             inside = [_stairs_and_guards(interior, _stated_stories(interior, values))] if stairs else []
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its
@@ -781,6 +783,10 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
 
 
 FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
+# BCNYS 1003.5's flag where the routes walked a change in level of 1/4 in or less as one floor (the routes' LEVEL_READINGS)
+ELEVATION_CHANGE = {"general.bc_1003_5_elevation_change"}
+FLAG_LEVEL_READING = (" Gordium's reading, to confirm: a change in level of 1/4 in or less is walked as the same floor, "
+                      "as ICC A117.1 303.2 lets it be vertical: {where}.")
 FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
 # a flag set aside on a where-provided feature the architect states the building has none of
 # (code_scope.WHERE_PROVIDED): what was stated, in the mark's words, and that it rests on the statement alone
@@ -869,6 +875,9 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         unsettled.pop(None, None)
         if unsettled:
             why += FLAG_UNMEASURED.format(why="; ".join(unsettled))
+    levels = ((measured_building or {}).get("more") or {}).get(LEVEL_READINGS)
+    if rule.get("id") in ELEVATION_CHANGE and status == present.REVIEW and levels:   # where Gordium walked a change in
+        why += FLAG_LEVEL_READING.format(where="; ".join(levels))                   # level of 1/4 in or less
     clashes = _feature_clashes(rule, values, allowed) if status == present.REVIEW else []
     # a plain clash: what the model surely shows; the tick beside ramps that can't be read is no contradiction
     shown = [c for c in clashes if not c.get("unread") and code_scope.UNREADABLE not in c["what"]]

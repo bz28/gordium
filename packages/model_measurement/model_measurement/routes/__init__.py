@@ -244,6 +244,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     work_area.annotate(parts, whole)
     _withhold_ceilings(parts, floor, description)
     _not_measured_yet(parts)
+    _confirm_level_changes(parts, floor, out)
     out["parts"] = parts
     return out
 
@@ -659,6 +660,74 @@ def _without_left_out(sp, story, r, named) -> None:
             if isinstance(r["travel"], float):
                 r["travel"] *= k
         out["lengthened_for_slope"] = SLOPE_WORDS.format(pct=f"{(k - 1) * 100:.3f}%", slope=f"1:{1 / math.sqrt(k * k - 1):.1f}")
+
+
+LEVEL_READING = ("Gordium's reading, to confirm: a change in level of 1/4 in or less is walked as the same floor "
+                 "(ICC A117.1 303.2 lets it be vertical; BCNYS 1003.5): {where}")
+LEVEL_READINGS = "level_change_readings"   # the building's `more`: each room's change in level walked, by name
+
+
+# a story's figures a change in level of 1/4 in or less walked never changes: the floor area (its outline's) and what
+# the architect states (ratings, smoke partitions), each read whatever is walked
+LEVEL_UNTOUCHED = ("space_floor_area", "space_holds_stairs", "space_is_exit", "space_enclosure_rating_hours",
+                   "space_enclosure_rating_most_hours", *CORRIDOR_STATED, "moe_door_fire_rating_hours",
+                   "moe_door_wall_rating_hours")
+
+
+def _confirm_level_changes(parts, floor, out) -> None:
+    """Where a story's routes walk a change in level of 1/4 in or less as one floor (a room's `level_change_reading`),
+    every figure measured on that story (the story's own, each space's, corridor's and door's on it; LEVEL_UNTOUCHED
+    aside) stands on that reading: said beside it, to confirm (a pass on it needs review until it is confirmed:
+    rule_format.parts). Worked last, so a figure added after the routes (the work area's exits reached, EBCNYS
+    804.5.1.1) is held too (the cold reviewer of the quarter-inch PR). The building's `more` lists where, for BCNYS
+    1003.5's flag; only stories whose routes are traced (elsewhere nothing is walked)."""
+    said, where = {}, []
+    for lv, st in sorted(floor.stories.items()):
+        levels = _level_readings(st)
+        if levels and not st.stops:
+            said[lv] = LEVEL_READING.format(where="; ".join(levels))
+            where += levels
+    if not said:
+        return
+    more = out["building"].setdefault("more", {})
+    more[LEVEL_READINGS], more[LEVEL_SAID] = where, said
+    confirm_level_changes(parts, out["building"])
+
+
+LEVEL_SAID = "level_change_said"          # the building's `more`: {story level: the reading's words}
+
+
+def confirm_level_changes(parts, building) -> None:
+    """The level-change reading (`building`'s more LEVEL_SAID: {level: words}) said, to confirm, on every figure of
+    every part on those stories (LEVEL_UNTOUCHED aside). measure() works it last; the checker works it again after it
+    adds the figures it works from the routes (design_checker/egress.py: the doors' occupant loads, from whose egress
+    passes through them, round 2 of the quarter-inch PR). Saying it twice adds nothing (_say_confirm)."""
+    said = ((building or {}).get("more") or {}).get(LEVEL_SAID) if isinstance(building, dict) else None
+    if not said:
+        return
+    for kind in KINDS:
+        for part in parts.get(kind) or []:
+            words = said.get(part["id"] if kind == "story" else part.get("within"))
+            if words is None:
+                continue
+            for m in sorted({*part["measures"], *(part.get("readings") or {})}):
+                if m not in LEVEL_UNTOUCHED:
+                    _say_confirm(part, m, words)
+
+
+def _level_readings(story) -> list:
+    """Each room of the story whose floor has a change in level of 1/4 in or less walked as one floor, in the reader's
+    words: ["Room (1): words"]."""
+    return [f"{r.name}: {r.level_reading}" for _, r in sorted(story.rooms.items())
+            if r is not None and r.level_reading]
+
+
+def _say_confirm(part, m, said) -> None:
+    """Say a reading figure `m` stands on, to confirm, beside any already said for it (rule_format.parts.rows: a pass on
+    it needs review until confirmed)."""
+    got = part.setdefault("confirm", {})
+    old = got.get(m)
+    got[m] = said if not old else old if said in old else f"{old}; {said}"
 
 
 def _say_rests(part, m, said) -> None:

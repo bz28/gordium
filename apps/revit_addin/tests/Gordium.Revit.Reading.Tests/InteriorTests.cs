@@ -311,6 +311,34 @@ public sealed class InteriorTests
         };
         Assert.Contains("different heights", Elevation(house));
 
+        // two slab tops 1/4 in apart, the floor's at its level: one floor, walked (ICC A117.1 303.2), Gordium's reading
+        // said with the room (RaisedStep); 0.26 in apart is a step, as before
+        foreach (var (apart, walked) in new[] { (0.25, true), (0.26, false) })
+        {
+            house = FakeHouse.Draw("1_ranch_compliant");
+            house.Rooms[i] = house.Rooms[i] with
+            {
+                Under = [new NearbyElement("a", "OST_Floors", "A", Faces: house.Prism([(-1, -1), (6, -1), (6, 30), (-1, 30)], -1, 0)),
+                         new NearbyElement("b", "OST_StructuralFoundation", "B", Faces: house.Prism([(6, -1), (30, -1), (30, 30), (6, 30)], -1, apart / 12))],
+            };
+            var read = InteriorReader.Read(house.Model());
+            if (walked)
+            {
+                // walked (its floor sent), but its one elevation isn't confirmed: a ceiling or a sill measured from it
+                // could be off by the step, so neither is (the quarter-inch PR's cold reviewer)
+                Assert.NotNull(Room(read, "bed1")!["floor"]);
+                Assert.Empty(Room(read, "bed1")!["floor_unconfirmed"]!.AsArray());     // walked: none of it on no slab
+                Assert.Null(Room(read, "bed1")!["floor_elevation"]);
+                Assert.Contains("walked as one floor", Note(read, "bed1", "floor_elevation"));
+                Assert.Contains("0.25 in apart", Room(read, "bed1")!["level_change_reading"]!.GetValue<string>());
+            }
+            else
+            {
+                Assert.Contains("different heights", Note(read, "bed1", "floor_elevation"));
+                Assert.Null(Room(read, "bed1")!["level_change_reading"]);
+            }
+        }
+
         house = FakeHouse.Draw("1_ranch_compliant");      // a slab under part of it only
         house.Rooms[i] = house.Rooms[i] with
         {

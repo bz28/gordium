@@ -775,6 +775,8 @@ public static class RouteReader
             if (e.UniqueId == rec.UniqueId || plan.Bounding.Contains(e.UniqueId) || InteriorReader.InBoundingWall(e, plan.Bounding)
                 || e.BuiltInCategory is "OST_Rooms" or "OST_RoomSeparationLines")
                 continue;                                    // the room, what bounds it, a window or door in its walls
+            if (plan.LowSlabs?.Contains(e.UniqueId) == true)
+                continue;                                    // a slab 1/4 in or less up: its floor (InteriorReader.RaisedStep)
             looked.Add(e.UniqueId);
             // an old Topography surface (a mesh: Revit can't cut it to the band) read from its triangles: at or under
             // the floor everywhere over the room, nothing of it stands there (the site's surface spans the lot, so its

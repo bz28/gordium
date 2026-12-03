@@ -63,6 +63,8 @@ class Room:
     slope: float = 0.0               # its floor's slope (rise over run, at most 1:20: a walking surface), 0 where level
     unconfirmed: object = None       # shapely (Multi)Polygon: the part of its floor no slab top was found under (an
                                      # opening, a floor not read), slivers under 1/16 in dropped; None: none
+    level_reading: str | None = None   # a change in level of 1/4 in or less in its floor, walked as one floor: Gordium's
+                                     # reading, in the reader's words (`level_change_reading`), said beside every figure
     plan_pieces: list = field(default_factory=list)   # [(name, Polygon)]: its obstructions drawn in plan alone, each
                                      # also in `obstructions` (walked round), but maybe floor a person stands on (a rug, a
                                      # curbless shower): the most remote point is bounded inside them too (remote.py)
@@ -668,6 +670,10 @@ def _room(item, reader, level) -> Room:
         obstructions, plan_pieces = [], []
         why_unwalked = item.get("floor_unconfirmed_why")
         why_unwalked = " ".join(why_unwalked.split()) if isinstance(why_unwalked, str) and why_unwalked.strip() else None
+        level_reading = item.get("level_change_reading")
+        if level_reading is not None and not (isinstance(level_reading, str) and level_reading.strip()):
+            raise InteriorStop("missing", what="where a change in level of 1/4 in or less is in its floor (words)")
+        level_reading = " ".join(level_reading.split()) if level_reading is not None else None
         slope = item.get("floor_slope", 0)
         if slope != 0:
             slope = number(slope, "its floor's slope")
@@ -716,7 +722,7 @@ def _room(item, reader, level) -> Room:
     return Room(item["id"], name, level, outline, holes, obstructions, crossable=not why, end_only_why=why, use=use,
                 function=fn.strip().lower() if isinstance(fn, str) else None,
                 lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed,
-                slope=float(slope), unconfirmed_why=why_unwalked, plan_pieces=plan_pieces)
+                slope=float(slope), unconfirmed_why=why_unwalked, plan_pieces=plan_pieces, level_reading=level_reading)
 
 
 def _words(text) -> str:
