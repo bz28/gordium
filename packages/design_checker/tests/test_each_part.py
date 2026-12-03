@@ -600,3 +600,20 @@ def test_a_fraction_reads_as_the_law_writes_it_in_the_checker_line_and_the_permi
     row = {"Table limit": "≥ 33.34", "Proposed": 33.3, "Units": "ft", "Requirement": "Front yard"}
     said = check._amount(row, {"id": "x", "check": "front_yard >= 100 / 3"}, {"front_yard": {"value": 33.3}})
     assert said == "Front yard 33.3 ft, needs ≥ 100/3 ft (0.034 ft short)", said
+
+
+def test_an_if_else_limit_reads_the_branch_the_checker_takes_on_every_path():
+    """Cold review round 3: the branch choosers were pinned nowhere (Maine's 1007.1.1: 1/3 where sprinklered, else
+    1/2): the part line and the permit sheets read "needs ≥ 1/3" when sprinklered."""
+    from permit_sheets import words
+    check = "exit_remoteness_ratio >= (1 / 3 if sprinklered_903_3_1_1 or sprinklered_903_3_1_2 else 1 / 2)"
+    rule = {"kind": "rule", "id": "x", "for_each": "story", "review_when": [], "check": check}
+    values = {"exit_remoteness_ratio": 0.3, "sprinklered_903_3_1_1": True, "sprinklered_903_3_1_2": False}
+    allowed = {"use": set(), "sprinklered_903_3_1_1": "boolean", "sprinklered_903_3_1_2": "boolean"}
+    said = each_part._first_failing(rule, values, allowed)
+    assert said is not None and said.endswith("0.3, needs ≥ 1/3"), said
+    assert words.required_and_proposed({"check": check, "for_each": "story"}, values, allowed) == ("1/3 min", "0.3")
+    from design_checker import check as checker
+    said = checker._first_failing({"id": "x", "check": "front_yard >= (100 / 3 if abuts_r1_district else 25) and front_yard <= 50"},
+                                  {"front_yard": {"value": 30.0, "unit": "ft"}, "abuts_r1_district": {"value": True}})
+    assert said == "Front yard 30 ft, needs ≥ 100/3 ft", said
