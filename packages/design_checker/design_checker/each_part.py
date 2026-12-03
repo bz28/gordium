@@ -182,7 +182,17 @@ def _readings_of(rows) -> dict:
             for c in a.get(key) or []:
                 if c not in out.setdefault(key, []):
                     out[key].append(c)
+        # a group's pass that stands on a reading is needs review with the reading in its reason, not in `confirm`
+        # (parts.rows): kept too (round 2, the cold review)
+        reason = a.get("reason") if a.get("outcome") == "needs_review" else None
+        if isinstance(reason, str) and reason.startswith(ON_A_READING):
+            c = reason[len(ON_A_READING):]
+            if c and c not in out.setdefault("confirm", []):
+                out["confirm"].append(c)
     return {k: v for k, v in out.items() if v}
+
+
+ON_A_READING = "complies only if this reading is confirmed: "     # parts.rows' words for a pass on a reading
 
 
 def _applies_waits_on(rule: dict, values: dict, groups: list, allowed: dict) -> list[str]:

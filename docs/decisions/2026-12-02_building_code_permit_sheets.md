@@ -19,7 +19,7 @@ Where the check says the Building Code governs (`which_code`), the set is laid o
 
 | Sheet | What it shows |
 |---|---|
-| **G-001 (to G-004)** | **A** project data: codes and why, work, occupancy groups, construction type, sprinklers, stories, gross area per story. **B** occupant load by room: area, Table 1004.5 function, factor, load. **C** exits by story: exits, travel distance, common path, exit door widths, each with the check's result. **D** fails and needs review by chapter: a line for each failing rule, one line per section needing review (count, parts, a one-line reason, workbook lines), and the sections a person checks, listed. |
+| **G-001 (to G-003)** | **A** project data: codes and why, work, occupancy groups, construction type, sprinklers, stories, gross area per story. **B** occupant load by room: area, Table 1004.5 function, factor, load. **C** exits by story: exits, travel distance, common path, exit door widths, each with the check's result. **D** fails and needs review by chapter: a line for each failing rule, one line per section needing review (count, parts, a one-line reason, workbook lines), and the sections a person checks, listed. |
 | **LS-101…** | One sheet per story: each room with its occupant load, the exits the check read at their place in the plan, the most remote point and common path where the routes were measured, and a legend. Notes wrap inside the frame and carry onto a notes sheet when they run long. |
 | **A-601** | Only where a Room is or may be a sleeping room, a stated group sleeps (R, I), the groups aren't stated, or a story has dwelling units. Otherwise G-001 says why it isn't in the set. The escape-opening rows stay in its summary. |
 

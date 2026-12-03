@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="17in" height="11in" viewBox="0 0 1224 792" font-family="Helvetica, Arial, sans-serif">
-<title>G-001 Code analysis (1 of 4) · Europa restaurant (Revit model as read at the walkthrough's round 6)</title>
+<title>G-001 Code analysis (1 of 3) · Europa restaurant (Revit model as read at the walkthrough's round 6)</title>
 <rect x="0" y="0" width="1224" height="792" fill="#ffffff"/>
 <text x="68" y="47.6" font-size="14" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">CODE ANALYSIS</text>
 <text x="68" y="63.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Egress result: NEEDS REVIEW</text>
@@ -544,7 +544,7 @@
 <polygon points="1016,458.1 1194.4,458.1 1194.4,555.3 1016,555.3" fill="none" stroke="#8c8c8c" stroke-width="0.5" stroke-dasharray="2 2"/>
 <text x="1105.2" y="508.7" font-size="5.5" text-anchor="middle" fill="#5a5a5a" xml:space="preserve">ARCHITECT'S STAMP AND SIGNATURE</text>
 <line x1="1008" y1="687.6" x2="1202.4" y2="687.6" stroke="#1a1a1a" stroke-width="1"/>
-<text x="1016" y="701.6" font-size="8.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">CODE ANALYSIS (1 OF 4)</text>
-<text x="1016" y="760.4" font-size="6" text-anchor="start" fill="#5a5a5a" xml:space="preserve">SHEET 1 OF 10</text>
+<text x="1016" y="701.6" font-size="8.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">CODE ANALYSIS (1 OF 3)</text>
+<text x="1016" y="760.4" font-size="6" text-anchor="start" fill="#5a5a5a" xml:space="preserve">SHEET 1 OF 9</text>
 <text x="1194.4" y="760.4" font-size="22" font-weight="bold" text-anchor="end" fill="#000000" xml:space="preserve">G-001</text>
 </svg>

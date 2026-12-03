@@ -53,9 +53,7 @@ def test_a_building_set_is_a_short_g001_a_plan_per_story_and_a601_only_with_slee
         g = got(name)
         assert building.is_building(g)
         numbers = [n for n, _, _ in pages(name)]
-        # at most 4 G sheets (merge train 9: with #423, a building of two or more groups lists its groups' rules among
-        # the needs-review sections, so Europa's notes run onto a fourth; nothing is cut to fit)
-        assert 1 <= sum(n.startswith("G-") for n in numbers) <= 4, numbers
+        assert 1 <= sum(n.startswith("G-") for n in numbers) <= 3, numbers
         assert sum(n.startswith("LS-") for n in numbers) == len(g["measured"]["parts"]["story"])
         assert any(n.startswith("A-") for n in numbers) is schedule, numbers
 
@@ -604,3 +602,55 @@ def test_an_apartments_load_says_it_is_the_increased_load_and_what_table_1004_5_
     assert "OL 99 at 1 per 7 sq ft ?" in ls and "OL 99 " not in ls.replace("OL 99 at", "")
     total = building.occupant_loads(got(FOUR))[0]
     assert "one occupant per 7 sq ft, 1004.5.1's increased load" in total["total_words"]
+
+
+# ---- merge train 9, round 2: #422 beside #423 (two or more groups) and #415's gross-factor readings ----------------
+
+def test_a_gross_rooms_increased_load_footnote_never_names_a_load_the_check_doesnt_give():
+    """Round 2 (skeptic A): with the increase ruled out the check grosses a gross-factor room up by the story's share
+    of corridors, stairs and walls (the four-unit's apartments: readings 3.45 and 4.5, so 5), so the footnote may not
+    say "the load is 4". A net-factor room's own area is its load: said as before."""
+    gross = building._two(690 / 200, 690 / 7, 690, 200, "gross")
+    assert gross["seven"] and gross["status"] == building.NR
+    assert "the load is" not in gross["footnote"] and "more than 4" in gross["footnote"], gross["footnote"]
+    net = building._two(451.07 / 15, 451.07 / 7, 451.07, 15, "net")
+    assert net["seven"] and net["footnote"].endswith("and the load is 31"), net["footnote"]
+
+
+def test_a_moved_rows_person_check_is_counted_as_one_and_a_fail_keeps_its_reading():
+    """Round 2 (cold review and skeptic B): #423's moved rows read "<part>: A person checks this ...", so G-001's
+    summary missed them as a person's check (the part's name first), and its one-line reason dropped what they are a
+    check of; a fail under every group resting on Gordium's reading lost the reading on G-001's line."""
+    element = "1st floor › Vegetables (12)"
+    why = ("A person checks this (Gordium doesn't decide it): the building has two or more groups as you stated them "
+           "(A-2, F-1 and S-2), and this rule reaches Group A-2 among them. Each portion of the building follows its "
+           "own group's requirements (BCNYS 508)")
+    item = {"reason": f"{element}: {why}", "element": element}
+    assert building._own_reason(item).startswith(building.PERSON)
+    assert "reaches Group A-2" in building.short(why, 120)
+    reading = "Gordium's reading, to confirm: Office through Lobby"
+    fail = {"reason": "Office: Does not comply under any of the groups you stated (A-2 and E): " + "x" * 120,
+            "element": "Office"}
+    line = building.one_line({"item": fail, "row": {"confirm": [reading]}})
+    assert line.endswith(f"({reading})"), line
+    # Europa: every needs-review item whose own reason is a person's check is counted as one
+    g = got(EUROPA)
+    by_id = {r["Item id"]: r for r in building.code_rows(g)}
+    want = sum(1 for law in g["laws"] for x in law["items"] if x["status"] == building.NR
+               and building._own_reason(x["item"]).startswith(building.PERSON)
+               and sheets.not_checked_yet(by_id[x["item"]["id"]]) == [])
+    counted = sum(ch["person_count"] for law in building.summary(g) for ch in law["chapters"])
+    assert counted == want and counted >= 237, (counted, want)       # #423's 237 moved rows among them
+
+
+def test_a_pass_on_a_reading_says_it_in_the_workbook():
+    """Round 2 (skeptic B): on a Building Code building a pass may stand on Gordium's reading (rests_on: a derived door
+    out, a plan-only stair); the workbook's "Why" was blank for every pass, so it read as a plain pass. Now it says
+    the reason with the reading, as the panel does."""
+    g = got(FOUR)
+    rows = {r["Item id"]: r for r in building.code_rows(g)}
+    noted = [x for law in g["laws"] for x in law["items"] if x["status"] == present.COMPLIES and x["row"]
+             and any(x["row"].get(k) for k in ("confirm", "architect_stated", "rests_on"))]
+    assert noted
+    for x in noted:
+        assert rows[x["item"]["id"]]["Why / what to change"], x["item"]["id"]

@@ -318,3 +318,11 @@ def test_a_row_moved_by_two_or_more_groups_keeps_the_reading_its_figures_stand_o
     row, item = _part_row("general.bc_table_1017_2_a_e_f1_m_r_s1", ["A-2", "R-2"], "story", story)
     assert row["outcome"] == "needs_review" and row.get("groups_reached"), row
     assert row["rests_on"] == [TRAVEL] and TRAVEL in row["line"] and TRAVEL in item["reason"], row
+    # a group's own row that passes on the reading (needs review, the reading in its reason): kept too (round 2)
+    small = copy.deepcopy(space)
+    small["measures"].update(space_occupant_load=20, space_common_path=50)
+    row, item = _part_row("general.bc_table_1006_2_1_a_e_m", ["A-2"], "space", small)
+    assert row["outcome"] == "needs_review" and SERVED in row["reason"], row
+    row, item = _part_row("general.bc_table_1006_2_1_a_e_m", ["A-2", "B"], "space", small)
+    assert row["outcome"] == "needs_review" and row["groups_reached"] == ["A-2"], row
+    assert row["confirm"] == [SERVED] and SERVED in row["line"], row

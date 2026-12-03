@@ -90,8 +90,8 @@ def short(text, room: int = 110) -> str:
         return first
     pieces = _top_split(first, ": ")
     head = pieces[0]
-    if len(pieces) > 1 and (len(head.split()) < 6 or head.endswith(LEAD_INS)):
-        head = ": ".join(pieces[:2])
+    if len(pieces) > 1 and (len(head.split()) < 6 or head.endswith(LEAD_INS) or head == PERSON):
+        head = ": ".join(pieces[:2])       # (a person's check says what of: merge train 9, round 2)
     return head or first
 
 
@@ -193,6 +193,13 @@ LOWER = ("{low} by Table 1004.5 from the room's own area; {high} with the story'
 INCREASED = ("{low} by Table 1004.5 ({area} / {factor}); {high} at one occupant per 7 sq ft, the increased load "
              "1004.5.1 allows, which the building doesn't rule out. The higher is shown: where the design takes no "
              "increase, mark Gordium: Occupant load increased: No, and the load is {low}")
+# a gross factor: with the increase ruled out the check grosses the room up by the story's share of corridors, stairs
+# and walls (occupant_load._give), so its load is then more than {low}: never named as {low} (merge train 9, round 2)
+INCREASED_GROSS = ("{low} by Table 1004.5 from the room's own area ({area} / {factor}); {high} at one occupant per 7 sq "
+                   "ft, the increased load 1004.5.1 allows, which the building doesn't rule out. The higher is shown: "
+                   "where the design takes no increase, mark Gordium: Occupant load increased: No, and the check works "
+                   "the load out again, the room grossed up by the story's share of corridors, stairs and walls (more "
+                   "than {low})")
 SEVEN = "at 1 per 7 sq ft"
 
 
@@ -208,8 +215,9 @@ def _two(lo_value, hi_value, area, factor, basis) -> dict:
     if lo == hi:
         return {"load": hi, "low": lo, "footnote": None, "seven": False, "status": None}
     seven = _increased(hi_value, area)
-    words = INCREASED.format(low=lo, high=hi, area=words_area(area), factor=f"{factor:g} {basis}" if factor else
-                             "its factor") if seven else LOWER.format(low=lo, high=hi)
+    said = INCREASED_GROSS if basis == "gross" else INCREASED
+    words = said.format(low=lo, high=hi, area=words_area(area), factor=f"{factor:g} {basis}" if factor else
+                        "its factor") if seven else LOWER.format(low=lo, high=hi)
     return {"load": hi, "low": lo, "footnote": words, "seven": seven, "status": NR}
 
 
@@ -480,11 +488,23 @@ def one_line(x: dict) -> str:
     if open_:
         names = list(dict.fromkeys(" ".join(str(m).split(" (")[0].split()) for m in open_))
         return "not known yet: " + ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
+    text = short(_own_reason(item) or "Gordium couldn't decide it", 120)
+    # the reading or statement the row's figures stand on (each_part.line says it beside the line): a fail under every
+    # group of a building of two or more groups (#423) says it after its long reason, which short() cuts, so said
+    # here, never a fail on a reading read as certain (merge train 9, round 2)
+    row = x.get("row") or {}
+    said = [str(c) for key in ("confirm", "architect_stated", "rests_on") for c in row.get(key) or []]
+    said = [s for s in dict.fromkeys(said) if s not in text]
+    return f"{text} ({'; '.join(said)})" if said else text
+
+
+def _own_reason(item: dict) -> str:
+    """The item's reason with the part's own name taken off ("1st floor › Office (3): <why>" -> "<why>")."""
     reason = " ".join(str(item.get("reason") or "").split())
     element = " ".join(str(item.get("element") or "").split())
     if element and reason.startswith(element + ": "):
         reason = reason[len(element) + 2:]
-    return short(reason or "Gordium couldn't decide it", 120)
+    return reason
 
 
 def _spans(lines: list[int]) -> str:
@@ -513,7 +533,7 @@ def summary(got: dict) -> list[dict]:
             ch["counts"][x["status"]] += 1
             if x["status"] == present.FAILS:
                 ch["fails"].append((x, r))
-            elif x["status"] == NR and str(x["item"].get("reason") or "").startswith(PERSON):
+            elif x["status"] == NR and _own_reason(x["item"]).startswith(PERSON):   # (a part's row too: #423)
                 ch["person"].setdefault(_section(x) or "(no section)", []).append(r["Line"])
             elif x["status"] in (NR, present.NOT_CHECKED):
                 key = (_section(x), x["status"])
