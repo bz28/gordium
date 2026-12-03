@@ -781,6 +781,10 @@ class _CommonPathSampler:
     def rings_for(self, room):
         return self._routes.rings_for(room)
 
+    def plan_world(self, rid, pieces):
+        """The common path isn't bounded with a piece drawn in plan alone taken as floor (remote.py)."""
+        raise Stop("plan_piece_common_path")
+
     def travel(self, point, exit_ids=None):
         cache = self._routes.__dict__.setdefault("_common_values", {})
         key = (round(point[0], 9), round(point[1], 9))
@@ -795,9 +799,16 @@ def story_figure(routes: StoryRoutes, rooms=None) -> Remote:
     plus its margin (the walk out is shared by both routes). One exit on the story: the travel figure itself."""
     if len(routes.exits) < 2:
         return farthest(_TravelOnly(routes, rooms) if rooms is not None else routes)
-    return farthest(_CommonPathSampler(routes, rooms))
+    if any(x is not None and getattr(x, "plan_pieces", None) for x in routes.story.rooms.values()):
+        raise Stop("plan_piece_common_path")         # a piece drawn in plan alone anywhere the routes may run (its
+    return farthest(_CommonPathSampler(routes, rooms))   # skeptic: a rug in an alcove the routes cross)
 
 
 class _TravelOnly(_CommonPathSampler):
     def travel(self, point, exit_ids=None):
         return self._routes.travel(point, exit_ids)
+
+    def plan_world(self, rid, pieces):
+        """That room with those pieces drawn in plan alone taken as floor (remote.py)."""
+        from model_measurement.routes.remote import _OneRoom, plan_routes
+        return _OneRoom(plan_routes(self._routes, rid, pieces), rid)

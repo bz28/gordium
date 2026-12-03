@@ -66,7 +66,7 @@ from model_measurement.routes import discharge_level, outdoor, stair_rooms, work
 from model_measurement.routes.doors import door_parts, enclosure_sides
 from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, USES, read, region, without_left_out
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
-from model_measurement.routes.remote import farthest
+from model_measurement.routes.remote import farthest, plan_routes
 from model_measurement.routes.serves import door_serves
 from model_measurement.routes.stops import Stop
 from rule_format.parts import UNREAD
@@ -1164,6 +1164,7 @@ def _room_access(story, routes, room, chain) -> dict:
         sub._engines = routes._engines                       # the zones' graphs, built once
         chain = sub._chain(frozenset(sub.exits))[0]
     got = {}
+    plan = any(x is not None and x.plan_pieces for x in story.rooms.values())
     for d in story.doors.values():
         if room.id not in d.face:
             continue
@@ -1175,6 +1176,8 @@ def _room_access(story, routes, room, chain) -> dict:
             onward = routes.tied_onward(room, d.id, frozenset(routes.exits), _xy(d.centre), frozenset())
             if onward is not None:
                 got[d.id] = onward.length
+        if d.id not in got and plan:                         # a door only a piece drawn in plan alone may shut (a rug:
+            raise Stop("plan_piece_unbounded")           # its skeptic): never left out of the greatest
     if zone is None:                                         # an end-only room: its passages into the floor beyond
         for n, (a, b, seg) in enumerate(story.passages):
             if room.id not in (a, b):
@@ -1195,6 +1198,12 @@ def _room_access(story, routes, room, chain) -> dict:
 
 def _in_room(story, routes, rid, doors) -> float:
     """The greatest route within a sleeping room to the nearest of its exit access doors (decision 3's bound)."""
+    return farthest(_within(story, routes, rid, doors)).figure
+
+
+def _within(story, routes, rid, doors):
+    """What farthest() reads for a sleeping room's own figure (_in_room); with a piece drawn in plan alone taken as
+    floor, the same over that world (`plan_world`, remote.py)."""
     centres = [story.doors[d].centre for d in doors if d in story.doors]
     if not centres:
         raise Stop("no_exit_access", name=story.rooms[rid].name)
@@ -1221,7 +1230,14 @@ def _in_room(story, routes, rid, doors) -> float:
                 raise Stop("no_route", x=round(p[0] / FOOT, 3), y=round(p[1] / FOOT, 3), exits="its exit access doors")
             return best
 
-    return farthest(_Within).figure
+        @staticmethod
+        def plan_world(room_id, pieces):
+            if room_id != rid or not isinstance(routes, StoryRoutes):
+                raise Stop("plan_piece_unbounded")
+            world = plan_routes(routes, room_id, pieces)
+            return _within(world.story, world, rid, doors)
+
+    return _Within
 
 
 EXITS_REACHED = "exits_reached"

@@ -61,6 +61,19 @@ STOPS = {
     "floor_unconfirmed": "no slab top was found under part of the floor of {rooms} (an opening in the floor, or a "
                          "floor not read), where a route may walk: no route is worked out over it",
     "floor_not_walked": "the floor of {name} isn't walked: {reason}",
+    # a fixture drawn in plan alone (floor._symbol)
+    "symbol_pattern_unread": "{name}, drawn in plan alone in {room}: a line's pattern couldn't be read, so which of its "
+                             "lines show what stands there isn't known",
+    "symbol_not_closed": "{name}, drawn in plan alone in {room}: its solid lines don't close into an outline, so what of "
+                         "the floor it stands on isn't known (draw it in 3D, or close its outline)",
+    "symbol_unseen_outside": "{name}, drawn in plan alone in {room}: a dashed, hidden or overhead line of it reaches "
+                             "past its outline, and what it shows (upper cabinets, a shelf) stands at a height that isn't "
+                             "known, so whether a person passes under it isn't known (draw it in 3D)",
+    "symbol_fill_outside": "{name}, drawn in plan alone in {room}: a filled region of it reaches outside its lines, and "
+                           "whether it is material or marks floor isn't known (draw it in 3D, or outline it)",
+    "symbol_face_may_be_floor": "{name}, drawn in plan alone in {room}: a part of its drawing 24 in or more across, "
+                                "with a line or a fill inside it, may be floor a person stands on (a U counter's inside, a "
+                                "ring counter's well), so what stands there isn't known (draw it in 3D)",
     "floor_slope_ramp": "the room {name} isn't read: its floor's slope is given as {value}, not 0 to 1/20 (steeper is a "
                         "ramp, BCNYS 1012.1, which isn't read as floor)",
     "rooms_overlap": "the rooms {a} and {b} overlap ({area} sq in): which floor is which is unclear",
@@ -126,6 +139,18 @@ STOPS = {
                     "opening too narrow for NFPA 7.6.1's 12-in clearance from both sides)",
     "nothing_to_sample": "the story has no clear floor to sample (every room's floor is under obstructions or "
                          "within 12 in of a corner): its travel figure isn't measured",
+    "plan_piece_common_path": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands "
+                              "on (a rug, a curbless shower): taken as floor, two ways out may part later, so the "
+                              "common path isn't bounded with it either way (needs review)",
+    "plan_piece_many": "{name} holds fixtures drawn in plan alone that may be floor a person stands on (a rug, a "
+                       "curbless shower) in {n} sets over one another, more than the {most} it is measured again with, "
+                       "taken as floor: its travel figure isn't measured (draw them in 3D)",
+    "plan_piece_pocket": "part of the floor is reached only through a gap too narrow for the 12-in clearance, and a "
+                         "fixture drawn in plan alone on this story may be floor a person stands on (a rug): taken as "
+                         "floor it may open that part onto a longer route, so the travel figure isn't measured (draw it "
+                         "in 3D)",
+    "plan_piece_unbounded": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands on "
+                            "(a rug, a curbless shower), and this figure isn't worked with it taken as floor",
     "walk_shut": "a point within 12 in of a corner has no walk on the floor out to its rings' clear "
                  "edge",
     # dead ends and corridor widths (dead_ends.py)
