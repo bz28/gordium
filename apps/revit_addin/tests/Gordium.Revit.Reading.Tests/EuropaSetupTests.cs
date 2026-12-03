@@ -1,0 +1,306 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Gordium.Worker;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>The four things a live Revit recording on Europa (a restaurant: Groups A-2, F-1 and S-2 on its permit set;
+/// 2026-12-02) showed in Setup and the pane: (1) the occupancy group took one group, so a mixed building couldn't be
+/// stated; now each group is ticked and the mark holds the list, never read as one group; (2) "Select 23" left the Setup
+/// form behind Properties' tab; (3) the form moved under the pointer after a dropdown choice; (4) the pane said "1,837
+/// results" while the check log said "822 to review", two counts of different things said as if of one. Each test fails
+/// when its change is taken out.</summary>
+public sealed class EuropaSetupTests
+{
+    private static readonly string Addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+
+    private static string Read(string file) =>
+        File.ReadAllText(Path.Combine(Addin, file)).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+    /// <summary>A method's text: its signature to its closing brace at four spaces (or a lambda body's "});").</summary>
+    private static string Method(string text, string signature)
+    {
+        var at = text.IndexOf(signature, StringComparison.Ordinal);
+        Assert.True(at >= 0, signature);
+        var body = text[at..];
+        var ends = new[] { body.IndexOf("\n    }\n", StringComparison.Ordinal), body.IndexOf("\n    });\n", StringComparison.Ordinal) }
+            .Where(i => i >= 0).ToList();
+        Assert.NotEmpty(ends);
+        return body[..ends.Min()];
+    }
+
+    private static readonly PlaceOptions Options = new(
+        ["R-1b", "CBD-60"],
+        [("multiple_family", "Multiple family dwelling"), ("restaurant", "Restaurant")],
+        new Dictionary<string, IReadOnlyList<UseChoice>>())
+    {
+        BuildingCodeUses = ["multiple_family", "restaurant"],
+    };
+
+    private static RevitModel Model(string? groups) => new()
+    {
+        Document = "europa.rvt",
+        ProjectMarks = groups is null ? [] : new Dictionary<Guid, MarkValue> { [Marks.OccupancyGroups.Guid] = new(true, Text: groups) },
+    };
+
+    private static SetupField Groups(string? held, SetupDraft? draft = null) =>
+        SetupScreen.Build(Model(held), [], Options, draft).Fields.Single(f => f.Mark == Marks.OccupancyGroups);
+
+    private static SetupDraft Ticked(string text)
+    {
+        var d = new SetupDraft();
+        d.Choose(Marks.OccupancyGroups, text);
+        return d;
+    }
+
+    // ---- 1: the occupancy groups, a list ----------------------------------------------------------------------------
+
+    /// <summary>The mark's text and the list round-trip: each group once, in the book's order, in any case; none is "",
+    /// never a default group; a word that isn't a group is never read (nothing sent).</summary>
+    [Fact]
+    public void The_groups_round_trip_as_a_list_in_the_book_s_order()
+    {
+        Assert.Equal(["A-2", "F-1", "S-2"], OccupancyGroupWords.Parse("s-2, A-2 ,F-1, a-2"));
+        Assert.Equal("A-2, F-1, S-2", OccupancyGroupWords.Join(["S-2", "a-2", "F-1", "A-2"]));
+        Assert.Equal("A-2, F-1, S-2", OccupancyGroupWords.Join(OccupancyGroupWords.Parse("A-2, F-1, S-2")!));
+        Assert.Equal(["R-2"], OccupancyGroupWords.Parse("R-2"));                     // a single-group mark still reads
+        Assert.Equal("R-2", OccupancyGroupWords.Join(OccupancyGroupWords.Parse("r-2,")!));
+        Assert.Equal("", OccupancyGroupWords.Join([]));                               // none ticked: not stated
+        Assert.Equal("", OccupancyGroupWords.Join(["office"]));                       // never written
+        Assert.Null(OccupancyGroupWords.Parse(""));
+        Assert.Null(OccupancyGroupWords.Parse("A-2, office"));
+        Assert.Equal("", OccupancyGroupWords.Normal(null));
+        Assert.Equal("", OccupancyGroupWords.Normal("  "));
+        Assert.Equal("A-2, S-2", OccupancyGroupWords.Normal("S-2, a-2"));
+        Assert.Equal("garage", OccupancyGroupWords.Normal(" garage "));               // unreadable: kept, never blank
+        Assert.Equal("A-2, F-1", OccupancyGroupWords.Tick("A-2", "F-1", ticked: true));
+        Assert.Equal("F-1", OccupancyGroupWords.Tick("A-2, F-1", "A-2", ticked: false));
+        Assert.Equal("", OccupancyGroupWords.Tick("A-2", "A-2", ticked: false));
+        Assert.Empty(OccupancyGroupWords.Set("A-2, office"));
+    }
+
+    /// <summary>The field ticks several; held as a list, it is set and never read as one of its groups (the dropdown
+    /// showed the first match before); one group held reads as that group, as before.</summary>
+    [Fact]
+    public void A_mixed_building_s_groups_are_one_set_field_never_one_group()
+    {
+        var mixed = Groups("A-2, F-1, S-2");
+        Assert.True(mixed.Many);
+        Assert.Equal(FieldKind.Choice, mixed.Kind);
+        Assert.Equal(OccupancyGroupWords.Words, mixed.Choices.Select(c => c.Value));  // each group a choice, never the list
+        Assert.True(mixed.IsSet);
+        Assert.Null(mixed.Problem);
+        Assert.Null(mixed.CurrentChoice);                                             // never read as A-2 alone
+        Assert.Equal("A-2, F-1, S-2", mixed.CurrentLabel);
+        Assert.False(SetupFacts.Reads(Marks.OccupancyGroups, "A-2, F-1, S-2", [new FieldChoice("A-2", "A-2")]));
+        Assert.True(SetupFacts.Reads(Marks.OccupancyGroups, "A-2, F-1, S-2", mixed.Choices));
+        var one = Groups("R-2");
+        Assert.Equal("R-2", one.CurrentChoice?.Value);
+        Assert.True(one.IsSet);
+        Assert.NotNull(Groups("A-2, restaurant").Problem);
+        Assert.False(Groups("A-2, restaurant").IsSet);
+    }
+
+    /// <summary>Ticking A-2, F-1 and S-2 writes the one text the checker reads as three groups; the request sends them
+    /// as a list of three (the checker's occupancy_group is then "mixed": the Python test pins that side).</summary>
+    [Fact]
+    public void Three_groups_ticked_are_written_and_sent_as_three()
+    {
+        var draft = Ticked("S-2, A-2, F-1");
+        var field = Groups(null, draft);
+        Assert.True(draft.Changes(field));
+        Assert.True(SetupSteps.Done(field, draft));
+        var (writes, problems) = draft.Writes([field]);
+        Assert.Empty(problems);
+        Assert.Equal("A-2, F-1, S-2", Assert.Single(writes).Value.Text);
+        var read = BuildingFacts.Read(Model(writes[0].Value.Text));
+        Assert.Empty(read.Missing);
+        Assert.Empty(read.NotRead);
+        Assert.Equal("[\"A-2\",\"F-1\",\"S-2\"]", read.Building!["occupancy_groups"]!.ToJsonString());
+        Assert.Equal(JsonValueKind.Array, JsonDocument.Parse(read.Building!["occupancy_groups"]!.ToJsonString()).RootElement.ValueKind);
+    }
+
+    /// <summary>Every group unticked is not stated: over groups held it clears the mark (Save writes ""), the step is
+    /// not set, and nothing is sent; with nothing held it changes nothing. Never a default group.</summary>
+    [Fact]
+    public void None_ticked_is_not_stated_never_a_default_group()
+    {
+        var cleared = Ticked("");
+        var held = Groups("R-2", cleared);
+        Assert.True(cleared.Changes(held));
+        Assert.False(SetupSteps.Done(held, cleared));
+        var (writes, problems) = cleared.Writes([held]);
+        Assert.Empty(problems);
+        Assert.Equal("", Assert.Single(writes).Value.Text);
+        Assert.Null(BuildingFacts.Read(Model("")).Building?["occupancy_groups"]);       // blank: nothing sent
+        var blank = Groups(null, cleared);
+        Assert.False(cleared.Changes(blank));
+        Assert.Empty(cleared.Writes([blank]).Writes);
+        Assert.False(SetupSteps.Done(blank, cleared));
+        Assert.Null(SetupScreen.Build(Model(null), [], Options, Ticked("")).Fields.Single(f => f.Mark == Marks.OccupancyGroups).Current);
+    }
+
+    /// <summary>The same groups in another order or case are no change (nothing written, "Save" not counted); a text
+    /// that isn't groups is refused, never written; what changed says nothing changed for the same list.</summary>
+    [Fact]
+    public void Order_and_case_are_normalised_and_a_word_that_isn_t_a_group_is_refused()
+    {
+        var same = Ticked("s-2, A-2");
+        var field = Groups("A-2, S-2", same);
+        Assert.False(same.Changes(field));
+        Assert.Empty(same.Writes([field]).Writes);
+        Assert.True(SetupSteps.Done(field, same));
+        var wrong = Ticked("A-2, office");
+        var (writes, problems) = wrong.Writes([Groups(null, wrong)]);
+        Assert.Empty(writes);
+        Assert.Single(problems);
+        Assert.Null(PaneWords.FactsChanged([Groups("S-2, A-2")], [Groups("A-2, S-2")]));
+    }
+
+    /// <summary>The control: one tick per group, passed on as the whole list once the list closes, and the same control
+    /// on the questions card (never a dropdown of one group for a list of them).</summary>
+    [Fact]
+    public void The_form_and_the_questions_card_tick_the_groups()
+    {
+        var view = Read("SetupView.cs");
+        Assert.Contains("case FieldKind.Choice when f.Many:", view, StringComparison.Ordinal);
+        Assert.True(view.IndexOf("case FieldKind.Choice when f.Many:", StringComparison.Ordinal) < view.IndexOf("case FieldKind.Choice:", StringComparison.Ordinal),
+                    "the groups' case comes before the dropdown's");
+        var ticks = Method(view, "internal static C.Grid GroupTicks(");
+        Assert.Contains("new C.CheckBox", ticks, StringComparison.Ordinal);
+        Assert.Contains("var now = OccupancyGroupWords.Join(ticked);", ticks, StringComparison.Ordinal);
+        Assert.Contains("choose(box, now);", ticks, StringComparison.Ordinal);
+        Assert.Contains("NoGroups", ticks, StringComparison.Ordinal);
+        var card = Read("ResultsList.cs");
+        var many = card.IndexOf("case FieldKind.Choice when f.Many:", StringComparison.Ordinal);
+        Assert.True(many >= 0 && many < card.IndexOf("case FieldKind.Choice:", StringComparison.Ordinal), "the questions card ticks the groups too");
+        Assert.Contains("SetupView.GroupTicks(name, f.Choices, shown,", card, StringComparison.Ordinal);
+    }
+
+    // ---- 2: Select N keeps the Setup form in view ---------------------------------------------------------------------
+
+    /// <summary>"Select 23": Properties is opened only when closed, and the Gordium pane is brought back to the front
+    /// after, so the form is never left behind Properties' tab; the line says where Properties is.</summary>
+    [Fact]
+    public void Select_keeps_the_setup_form_in_view()
+    {
+        var select = Method(Read("SetupFlow.cs"), "private static void Select(IReadOnlyList<string> uids)");
+        var shown = select.IndexOf("if (!properties.IsShown())", StringComparison.Ordinal);
+        var show = select.IndexOf("properties.Show();", StringComparison.Ordinal);
+        var back = select.IndexOf("ResultsPane.Reveal(ui);", StringComparison.Ordinal);
+        Assert.True(shown >= 0 && show > shown, "Properties is shown only when it isn't");
+        Assert.True(back > show, "the Gordium pane is brought back after Properties");
+        Assert.Contains("SetupSteps.SelectedWords(ids.Count, opened)", select, StringComparison.Ordinal);
+        Assert.StartsWith("Selected 23: set them together in Properties", SetupSteps.SelectedWords(23, opened: false), StringComparison.Ordinal);
+        Assert.StartsWith("Selected 23 and opened Properties", SetupSteps.SelectedWords(23, opened: true), StringComparison.Ordinal);
+        Assert.Contains("Setup stays open here", SetupSteps.SelectedWords(1, opened: false), StringComparison.Ordinal);
+    }
+
+    // ---- 3: a choice never moves the rows above it --------------------------------------------------------------------
+
+    /// <summary>A banner taken away above the control at the top of the view: a gap holds the rows where they were
+    /// (KeepAt alone could only scroll to 0, and every row moved up under the pointer); a gap from before is given back
+    /// first when the content above grows again; the rest as KeepAt.</summary>
+    [Theory]
+    [InlineData(98, 46, 0, 3000, 0, 0, 52)]          // a 52 px banner gone at the top: a 52 px gap, nothing moves
+    [InlineData(98, 46, 20, 3000, 0, 0, 32)]         // scrolled 20: 20 by scrolling, 32 by the gap
+    [InlineData(98, 46, 1159, 3000, 0, 1107, 0)]     // scrolled far enough: scrolled, no gap (KeepAt's answer)
+    [InlineData(98, 150, 0, 3000, 52, 0, 0)]         // the banner back: the gap given back, nothing scrolled
+    [InlineData(98, 160, 0, 3000, 52, 10, 0)]        // more than the gap came back: the gap, then scrolled
+    [InlineData(98, 120, 0, 3000, 52, 0, 30)]        // less came back: part of the gap given back
+    [InlineData(98, 98, 500, 3000, 10, 490, 0)]      // nothing moved: the gap given back by scrolling up as much
+    [InlineData(98, 98, 0, 3000, -5, 0, 0)]          // never a negative gap
+    public void A_choice_keeps_every_row_above_it_where_it_was(double wasTop, double nowTop, double offset, double scrollable, double pad,
+                                                                double expectedOffset, double expectedPad)
+    {
+        var (to, kept) = PaneScroll.Keep(wasTop, nowTop, offset, scrollable, pad);
+        Assert.Equal(expectedOffset, to, 6);
+        Assert.Equal(expectedPad, kept, 6);
+        // the control lands where it was: its top now, less the scroll moved, plus the gap added
+        Assert.Equal(wasTop, nowTop - (to - offset) + (kept - Math.Max(0, pad)), 6);
+    }
+
+    /// <summary>The dropdown's choice (and every other control's) names its control before the form is drawn again,
+    /// and the pane anchors on it first: a dropdown's list holds the keyboard and the pointer outside the form, so before
+    /// this the form found no control and the rows moved; the gap is kept across redraws and dropped when shown anew.</summary>
+    [Fact]
+    public void The_control_used_anchors_the_form_drawn_again()
+    {
+        var view = Read("SetupView.cs");
+        Assert.Contains("ChooseFrom(combo, f.Mark, value);", view, StringComparison.Ordinal);
+        Assert.Contains("t.Click += (_, _) => ChooseFrom(t, f.Mark, c.Value);", view, StringComparison.Ordinal);
+        Assert.Contains("ChooseFrom(text, f.Mark, text.Text);", view, StringComparison.Ordinal);
+        Assert.Contains("(box, value) => ChooseFrom(box, f.Mark, value)", view, StringComparison.Ordinal);
+        var choose = Method(view, "private void ChooseFrom(");
+        Assert.True(choose.IndexOf("Used = control;", StringComparison.Ordinal) < choose.IndexOf("_do.Choose(mark, value);", StringComparison.Ordinal),
+                    "the control is named before the choice draws the form again");
+        // every choice of a field goes through ChooseFrom (the address lookup's Use goes through ChooseAll)
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(view, @"_do\.Choose\("));
+        var pane = Read("ResultsView.cs");
+        var anchor = Method(pane, "internal static SetupAnchorAt? SetupAnchor(");
+        var used = anchor.IndexOf("form.Used is C.Control used", StringComparison.Ordinal);
+        Assert.True(used >= 0 && used < anchor.IndexOf("I.Keyboard.FocusedElement", StringComparison.Ordinal), "the control used comes first");
+        var redraw = Method(pane, "internal void RedrawSetup(");
+        Assert.Contains("_setup.Gap = _setupPad;", redraw, StringComparison.Ordinal);
+        Assert.True(view.IndexOf("Tabs();", StringComparison.Ordinal) < view.IndexOf("Children.Add(_gap);", StringComparison.Ordinal)
+                    && view.IndexOf("Children.Add(_gap);", StringComparison.Ordinal) < view.IndexOf("if (notice is { Length: > 0 })", StringComparison.Ordinal),
+                    "the gap is under the tabs, where the banner was");
+        Assert.Contains("_setupPad = KeepAnchor(_setup, _setupScroll, a, _setupPad);", redraw, StringComparison.Ordinal);
+        Assert.Contains("_setupPad = 0;", Method(pane, "internal void ShowSetup("), StringComparison.Ordinal);
+        Assert.Contains("PaneScroll.Keep(anchor.Top,", Method(pane, "internal static double KeepAnchor("), StringComparison.Ordinal);
+    }
+
+    // ---- 4: the pane and the log count alike ---------------------------------------------------------------------------
+
+    private static readonly WorkerAbout About = new("1.2", "gordium.site/1", new string('f', 64),
+                                                    new Dictionary<string, string> { ["new_york/ithaca_city"] = new('a', 64) });
+
+    private static CheckResult Answer(string summary)
+    {
+        var items = new JsonArray();
+        var ids = new JsonArray();
+        // three results to review on two parts (a door's two rules, a room's one), and one that complies
+        foreach (var (id, status) in new[] { ("d1", "needs_review"), ("d2", "needs_review"), ("r1", "needs_review"), ("r2", "complies") })
+        {
+            items.Add(new JsonObject { ["id"] = id, ["name"] = $"Row {id}", ["group"] = "building", ["status"] = status, ["reason"] = null });
+            ids.Add(id);
+        }
+        var view = new JsonObject
+        {
+            ["items"] = items, ["summary"] = summary, ["state"] = "needs_review",
+            ["groups"] = new JsonArray(new JsonObject { ["key"] = "all", ["title"] = "All", ["items"] = ids }),
+        };
+        return CheckResult.Parse(new WorkerAnswer(JsonDocument.Parse(new JsonObject { ["view"] = view, ["report_error"] = null }.ToJsonString()).RootElement, About));
+    }
+
+    /// <summary>The checker's "to review" counts parts, each once; the pane counts results: both said, each by what it
+    /// counts, in the same words in the pane and the log.</summary>
+    [Fact]
+    public void The_pane_and_the_log_say_the_same_counts_each_by_what_it_counts()
+    {
+        Assert.Equal(822, PaneWords.PartsToReview("Zoning: 3 to review · Egress: 1 does not comply · 819 to review · 9 comply"));
+        Assert.Null(PaneWords.PartsToReview("9 comply"));
+        Assert.Null(PaneWords.PartsToReview(null));
+        Assert.Equal("822 parts need review", PaneWords.Count("822 to review"));
+        Assert.Equal("1 part needs review", PaneWords.Count("1 to review"));
+        Assert.Equal("Egress: 4 parts need review", PaneWords.Count("Egress: 4 to review"));
+        Assert.Equal("1 does not comply", PaneWords.Count("1 does not comply"));
+
+        var result = Answer("2 to review · 1 complies");
+        var model = ResultRows.Build(result, null, [], null);
+        Assert.Equal("4 results: 3 need review · 1 complies; 2 parts need review", model.CountsSaid);
+        Assert.Equal(model.CountsSaid, PaneWords.SummaryLine(model));                 // the pane's line, all sets on
+        var log = (ResultText.Format(result, null, [], null) with { Counts = model.CountsSaid }).ToString();
+        Assert.Contains(model.CountsSaid, log, StringComparison.Ordinal);              // the log's: the same words
+        Assert.Contains(PaneWords.CountsMean, log, StringComparison.Ordinal);
+        Assert.StartsWith("Needs review: 2 to review · 1 complies\nCounted as the pane counts them: 4 results", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("Counted as", ResultText.Format(result, null, [], null).ToString(), StringComparison.Ordinal);   // none given: as before
+        // the add-in writes it to the check log and shows it under the headline, what each counts on hover
+        Assert.Contains("with { Counts = model.CountsSaid }", Read("CheckProject.cs"), StringComparison.Ordinal);
+        Assert.Contains("log[\"counts\"] = model.CountsSaid;", Read("CheckProject.cs"), StringComparison.Ordinal);
+        var pane = Read("ResultsView.cs");
+        Assert.Contains("Small(PaneWords.SummaryLine(model), bottom: 2);", pane, StringComparison.Ordinal);
+        Assert.Contains("counted.ToolTip = PaneWords.CountsMean;", pane, StringComparison.Ordinal);
+    }
+}
