@@ -6,8 +6,9 @@ namespace Gordium.Revit.Reading.Tests;
 /// <summary>A stair sketched the old way (Revit's legacy Stair by Sketch, the real permit models' 8 stairs; the live probe,
 /// Revit 2027.4, 2026-12-02): Revit's layer gives a plain element in Stairs, its treads, risers, stringers and landings
 /// one element's geometry, its numbers its own parameters, and its sketch's run, riser and landing center lines. Each
-/// run of its sketch is read as a flight: its nosings at its riser lines less the type's nosing length, at the base plus
-/// Revit's riser height per riser, checked against Revit's numbers and against its own geometry; then read as any
+/// run of its sketch is read as a flight: its nosings on its riser lines (the riser's face the type's nosing length
+/// behind), at the base plus Revit's riser height per riser, checked against Revit's numbers and against its own
+/// geometry; then read as any
 /// component run is. Anything that doesn't hold is sent as a flight with every field left out and its reason, never a
 /// guess; either way it is a stair Gordium knows, which no longer stops the others being read.</summary>
 public sealed class SketchStairTests
@@ -203,15 +204,19 @@ public sealed class SketchStairTests
         var st = house.StairDrawing("s1");
         double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
         var n = st["risers"]!.GetValue<int>();
-        var round = new List<SurfaceRecord>();
+        // each tread's flat block 1/2 in behind its riser line: only its rounded nosing reaches the line, and that curved
+        // face's points lie at the tread's ends alone (review round 1: without them the front reads 1/2 in behind)
+        var faces = new List<SurfaceRecord>();
         for (var k = 1; k < n; k++)
         {
             double s = (k - 1) * t, z = b + k * r;
-            round.Add(Curved(house, st, s, s + 0.5 / 12, -w / 2, w / 2, z - 1.0 / 12, z));
-            round.Add(Curved(house, st, s, s + t, -w / 2 - 0.5 / 12, -w / 2, z - 1.0 / 12, z));
-            round.Add(Curved(house, st, s, s + t, w / 2, w / 2 + 0.5 / 12, z - 1.0 / 12, z));
+            faces.AddRange(house.StairBox(st, s + 0.5 / 12, k * t, -w / 2, w / 2, z - 1.0 / 12, z));
+            faces.Add(Curved(house, st, s, s + 0.5 / 12, -w / 2, w / 2, z - 1.0 / 12, z));
+            faces.Add(Curved(house, st, s, s + t, -w / 2 - 0.5 / 12, -w / 2, z - 1.0 / 12, z));
+            faces.Add(Curved(house, st, s, s + t, w / 2, w / 2 + 0.5 / 12, z - 1.0 / 12, z));
         }
-        var id = Sketch(house, "s1", run => run with { Faces = [.. run.Faces!, .. round] });
+        faces.AddRange(house.StairBox(st, (n - 1) * t, (n - 1) * t + 0.5 / 12, -w / 2, w / 2, b + (n - 1) * r, b + n * r - 3.0 / 12));
+        var id = Sketch(house, "s1", run => run with { Faces = faces });
         house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = 1.0 / 12 };
         var read = Read(house);
         Same(want, Flight(read, id)!["nosings"], "nosings");
@@ -228,7 +233,7 @@ public sealed class SketchStairTests
 
     /// <summary>House 2's stair redrawn as two runs on one line with a 3 ft landing between, 8 risers each: the first
     /// run's treads, the landing at 8 risers up, the second run's treads, the floor at the head past its last riser.</summary>
-    private static (FakeHouse House, string Id) TwoRuns(double landingTop = 0)
+    private static (FakeHouse House, string Id) TwoRuns(double landingTop = 0, double nosing = 0)
     {
         var house = FakeHouse.Draw(Two);
         var st = house.StairDrawing("s1");
@@ -238,7 +243,7 @@ public sealed class SketchStairTests
         for (var k = 1; k < 8; k++)
             faces.AddRange(house.StairBox(st, (k - 1) * t, k * t, -w / 2, w / 2, b + k * r - 1.0 / 12, b + k * r));
         var land = 7 * t;
-        faces.AddRange(house.StairBox(st, land, land + L, -w / 2, w / 2, b + 8 * r - 1.0 / 12 + landingTop, b + 8 * r + landingTop));
+        faces.AddRange(house.StairBox(st, land + nosing, land + L, -w / 2, w / 2, b + 8 * r - 1.0 / 12 + landingTop, b + 8 * r + landingTop));
         for (var k = 1; k < 8; k++)
             faces.AddRange(house.StairBox(st, land + L + (k - 1) * t, land + L + k * t, -w / 2, w / 2, b + (8 + k) * r - 1.0 / 12, b + (8 + k) * r));
         var end = land + L + 7 * t;
@@ -267,6 +272,7 @@ public sealed class SketchStairTests
             }
             return lines;
         });
+        house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = nosing };
         return (house, id);
     }
 
@@ -320,7 +326,6 @@ public sealed class SketchStairTests
 
     public static TheoryData<string, string> Unread() => new()
     {
-        { "multistory", "repeated up to Level 3 (its Multistory Top Level)" },
         { "geometry", "whose geometry couldn't be read exactly" },
         { "risers", "actual number of risers, riser height or tread depth couldn't be read" },
         { "sketch", "whose sketch or nosing length couldn't be read" },
@@ -361,7 +366,6 @@ public sealed class SketchStairTests
         var i = Index(house, id);
         house.Stairs[i] = what switch
         {
-            "multistory" => house.Stairs[i] with { MultistoryTopLevel = "Level 3" },
             "sketch" => house.Stairs[i] with { SketchLines = null },
             "tread depth" => house.Stairs[i] with { ActualTreadDepth = house.Stairs[i].ActualTreadDepth + 1.0 / 12 },
             _ => house.Stairs[i],
@@ -418,6 +422,81 @@ public sealed class SketchStairTests
         Assert.NotNull(Flight(read, id)!["nosings"]);
         Assert.Null(Flight(read, id)!["sides"]);
         Assert.Contains("beside its treads on the right", Note(read, id, "sides"));
+    }
+
+    [Fact]
+    public void A_sketched_stair_repeated_up_the_building_stops_the_stairs_as_a_multistory_one_does()
+    {
+        // its copies on the levels between aren't read: the list isn't sent as every stair (review round 1)
+        var house = FakeHouse.Draw(Two);
+        var id = Sketch(house, "s1");
+        house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { MultistoryTopLevel = "Level 3" };
+        var read = Read(house);
+        Assert.Null(read.Interior["stairs"]);
+        Assert.Contains(read.StairsNotRead, w => w.Contains("repeated up to Level 3 (its Multistory Top Level)"));
+    }
+
+    [Fact]
+    public void A_runs_rows_name_the_stair_element_it_is_one_run_of()
+    {
+        // a row about run 2 of a sketched stair selects and labels the stair itself in Revit (review round 1, finding 4)
+        using var doc = System.Text.Json.JsonDocument.Parse("{\"part\": {\"id\": \"abc-123-0001:run2\"}}");
+        Assert.Equal(["abc-123-0001"], ResultText.Elements(doc.RootElement));
+        Assert.Equal("abc-123-0001", StairReader.ElementOf("abc-123-0001"));
+        Assert.Equal("abc:runway", StairReader.ElementOf("abc:runway"));
+    }
+
+    [Fact]
+    public void A_finish_floor_laid_on_its_own_landing_leaves_the_run_below_unread()
+    {
+        // a floor 1 in thick laid over the landing between the runs: run 1's last riser rises to it, 1 in taller than
+        // Revit's; never read as the landing's own top (review round 1, finding 1)
+        var (house, id) = TwoRuns();
+        var st = house.StairDrawing("s1");
+        double r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+        var i = Index(house, id);
+        var run = house.Stairs[i].Runs[0];
+        house.Stairs[i] = house.Stairs[i] with
+        {
+            Runs = [run with { Near = [.. run.Near!, FakeHouse.Boxed(new NearbyElement("finish", "OST_Floors", "Finish",
+                Faces: house.StairBox(st, 7 * t, 7 * t + 3, -w / 2, w / 2, 8 * r, 8 * r + 1.0 / 12)))] }],
+        };
+        var read = Read(house);
+        Assert.Null(Flight(read, id + ":run1")!["nosings"]);
+        Assert.Contains("different heights", Note(read, id + ":run1", "nosings"));
+        Assert.Null(Flight(read, id + ":run2")!["bottom_elevation"]);
+    }
+
+    [Fact]
+    public void Its_own_geometry_in_front_of_its_first_riser_is_judged_as_anything_there_is()
+    {
+        // a block of its own 4 in high on the floor 2 ft in front of its first riser (a step sketched with it): a riser
+        // the flight doesn't count, never read (review round 1, finding 5); 6 ft in front and 2 ft high: higher than
+        // the first tread over its width, not read either
+        foreach (var (s0, s1, top, words) in new[] { (-2.0, -1.5, 4.0 / 12, "stands on its landing in front of its first riser"),
+                                                     (-6.0, -5.5, 2.0, "stands in front of its first riser higher than its first tread") })
+        {
+            var house = FakeHouse.Draw(Two);
+            var st = house.StairDrawing("s1");
+            var w = D(st["width"]);
+            var id = Sketch(house, "s1", run => run with { Faces = [.. run.Faces!, .. house.StairBox(st, s0, s1, -w / 4, w / 4, 0, top)] });
+            var read = Read(house);
+            Assert.Null(Flight(read, id)!["nosings"]);
+            Assert.Contains(read.Notes, n => n.Part == id && n.Why.Contains(words));
+        }
+    }
+
+    [Fact]
+    public void A_landings_edge_on_its_risers_face_is_read_there()
+    {
+        // the two-run stair with a 1 in nosing length: its treads' fronts on their riser lines, the landing's edge on the
+        // last riser's face 1 in behind the line (no nosing of its own): run 1's head there, its last tread 1 in deeper
+        var (house, id) = TwoRuns(nosing: 1.0 / 12);
+        var read = Read(house);
+        var one = Flight(read, id + ":run1")!["nosings"]!.AsArray();
+        var t = D(house.StairDrawing("s1")["tread"]);
+        Assert.Equal(7 * t + 1.0 / 12, D(one[7]![0]![0]) - D(one[0]![0]![0]), 9);
+        Assert.Equal(t, D(one[1]![0]![0]) - D(one[0]![0]![0]), 9);
     }
 
     [Fact]

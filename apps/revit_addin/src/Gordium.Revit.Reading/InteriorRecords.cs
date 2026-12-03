@@ -327,8 +327,9 @@ public sealed record StairRecord
     /// (<see cref="StairReader.LegacySketch"/>): its own geometry, its base and top from its levels and offsets
     /// (<c>STAIRS_BASE_LEVEL_PARAM</c>, <c>STAIRS_BASE_OFFSET</c>, <c>STAIRS_TOP_LEVEL_PARAM</c>, <c>STAIRS_TOP_OFFSET</c>),
     /// its riser count, riser height and tread depth Revit's own (<c>STAIRS_ACTUAL_NUM_RISERS</c>,
-    /// <c>STAIRS_ACTUAL_RISER_HEIGHT</c>, <c>STAIRS_ACTUAL_TREAD_DEPTH</c>). Its path, its tread count and whether it is
-    /// one straight flight are the reader's to read from its geometry, never assumed.</summary>
+    /// <c>STAIRS_ACTUAL_RISER_HEIGHT</c>, <c>STAIRS_ACTUAL_TREAD_DEPTH</c>). Its runs, treads and landings are the
+    /// reader's to read from its sketch (<see cref="SketchLines"/>), each checked against those numbers and its own
+    /// geometry, never assumed (<see cref="StairReader.SketchFlights"/>).</summary>
     public bool Sketched { get; init; }
 
     /// <summary>A sketched stair's Multistory Top Level (<c>STAIRS_MULTISTORY_TOP_LEVEL_PARAM</c>) by name, or null:
