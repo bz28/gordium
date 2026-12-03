@@ -142,6 +142,9 @@ STOPS = {
     "plan_piece_common_path": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands "
                               "on (a rug, a curbless shower): taken as floor, two ways out may part later, so the "
                               "common path isn't bounded with it either way (needs review)",
+    "plan_piece_many": "{name} holds fixtures drawn in plan alone that may be floor a person stands on (a rug, a "
+                       "curbless shower) in {n} sets over one another, more than the {most} it is measured again with, "
+                       "taken as floor: its travel figure isn't measured (draw them in 3D)",
     "plan_piece_unbounded": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands on "
                             "(a rug, a curbless shower), and this figure isn't worked with it taken as floor",
     "walk_shut": "a point within 12 in of a corner has no walk on the floor out to its rings' clear "

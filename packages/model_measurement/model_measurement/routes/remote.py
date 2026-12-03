@@ -56,6 +56,8 @@ FINE = 3.0            # in: the longest side they are cut to
 SPACING = 3.0         # in: the most between E's samples along an arc
 NEAR = FINE + SPACING / 2     # in: a clear point of a triangle a ring reaches, to E and along it
 SIDES = 64            # the polygons that cover a cluster's rings for its walk-out samples
+PLAN_WORLDS_MOST = 6  # sets of pieces drawn in plan alone a room is measured again with, taken as floor: more needs
+                      # review (each is a measure of its own: a check stays within seconds)
 SHUT = "too_narrow"   # a point with a route only with no clearance: in a pocket shut in by rings
 
 
@@ -358,6 +360,11 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
     already found, a triangle that can't beat it dropped, and `focus`: the floor sampled only there (such a world's
     own call: elsewhere its floor is the solid world's, and more floor never lengthens a route)."""
     r = routes.r
+    if worlds:                                       # too many sets of pieces drawn in plan alone: before any work
+        for room in [x for x in routes.story.rooms.values() if x is not None and getattr(x, "plan_pieces", None)]:
+            n = len(_cover_sets(room))
+            if n > PLAN_WORLDS_MOST:
+                raise Stop("plan_piece_many", name=room.name, n=n, most=PLAN_WORLDS_MOST)
     cache = {}
     found = {"best": -math.inf, "at": None}
 
@@ -489,10 +496,24 @@ def _plan_worlds(routes, exit_ids, figure) -> list:
         for names, pieces in _cover_sets(room):
             world = _world(routes, room.id, pieces)
             best = max([figure] + [f for _, f in out])
-            near = unary_union(pieces).buffer(3 * routes.r) if routes.r > 0 else unary_union(pieces).buffer(SPACING)
-            got = farthest(world, exit_ids, at_least=best, worlds=False, focus=near)
-            out.append((f"the {names} drawn in plan alone, taken as floor", got.figure))
+            out.append((f"the {names} drawn in plan alone, taken as floor", _world_figure(world, room.id, pieces,
+                                                                                         exit_ids, best, routes.r)))
     return out
+
+
+def _world_figure(world, rid, pieces, exit_ids, best, r) -> float:
+    """farthest() over that world near those pieces (worlds=False), remembered on the world's routes: a figure worked
+    with a lower `at_least` (pruned less) serves any call with a higher one."""
+    base = _story_of(world)
+    memo = base.__dict__.setdefault("_world_figures", {}) if base is not None else {}
+    key = (type(world).__name__, rid, None if exit_ids is None else tuple(sorted(exit_ids)))
+    for at, figure in memo.get(key, []):
+        if at <= best:
+            return figure
+    near = unary_union(pieces).buffer(3 * r) if r > 0 else unary_union(pieces).buffer(SPACING)
+    figure = farthest(world, exit_ids, at_least=best, worlds=False, focus=near).figure
+    memo.setdefault(key, []).append((best, figure))
+    return figure
 
 
 def _cover_sets(room) -> list:

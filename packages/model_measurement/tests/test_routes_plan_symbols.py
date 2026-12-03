@@ -482,3 +482,54 @@ def test_every_corner_under_a_piece_is_a_ring_while_it_is_solid():
     rings = region(story, ["k"]).rings
     for corner in [(16, 4), (17, 4), (17, 5), (16, 5)]:
         assert any(math.dist(c, (corner[0] * FT, corner[1] * FT)) < 1e-6 for c in rings), corner
+
+
+def test_a_rug_in_a_room_the_routes_cross_leaves_every_common_path_needing_review():
+    # round 3's skeptic: a rug in an alcove the routes to both exits cross, in front of its door, read as solid let the
+    # routes part at once (2.21 ft); were it floor, they part beyond the door (30.43 ft). Any room's piece stops it
+    def desc():
+        k = room("k", [(0, 0), (40, 0), (40, 40), (0, 40), (0, 20.25), (15.25, 20.25), (15.25, 9.75), (0, 9.75)],
+                 use="other", lockable=False)
+        b = room("b", rect(0, 10.25, 14.75, 19.75), use="other", lockable=False, pass_through=True, not_occupied=True)
+        b["obstructions"] = [_piece("Rug", [(9, 18), (14.5, 18), (14.5, 19.75), (9, 19.75)])]
+        return description([k, b], [door("a1", (-0.25, 18), (0, 1), ("b", "outside"), exit_id="e1"),
+                                    door("a2", (-0.25, 12), (0, 1), ("b", "outside"), exit_id="e2"),
+                                    door("n1", (2.5, 40.25), (1, 0), ("k", "outside"), exit_id="e1"),
+                                    door("s2", (2.5, -0.25), (1, 0), ("k", "outside"), exit_id="e2"),
+                                    door("d", (11.75, 20), (1, 0), ("b", "k"))])
+    got = measure(desc())["parts"]
+    for name in ("common_path_of_travel", "common_path_of_travel_occupied"):
+        assert name not in got["story"][0]["measures"], name
+    assert all("space_common_path" not in p["measures"] for p in got["space"])
+
+
+def test_a_door_only_a_rug_shuts_is_never_left_out_of_the_room_door_figure():
+    # round 3's skeptic: room r's second door opens onto a rug in the room beyond; read as solid it reached no exit and
+    # was left out (30.93 ft); were the rug floor, 110 ft through it
+    r = room("r", rect(0, 0, 20, 15), use="other")
+    c = room("c", rect(-20, 15.5, 40, 23.5))
+    q = room("q", rect(20.5, 0, 130, 15), use="other", pass_through=True)
+    q["obstructions"] = [_piece("Rug", [(20.5, 4), (24, 4), (24, 11), (20.5, 11)])]
+    d = description([r, c, q], [door("d", (10, 15.25), (1, 0), ("r", "c")), door("d2", (20.25, 7.5), (0, 1), ("r", "q")),
+                                door("w", (-20.25, 19.5), (0, 1), ("c", "outside"), exit_id="A"),
+                                door("e", (130.25, 7.5), (0, 1), ("q", "outside"), exit_id="B")])
+    assert measure(d)["parts"]["story"][0]["measures"].get("egress_travel_from_room_door", math.inf) >= 110.0 - 1e-6
+
+
+def test_whole_foot_furniture_on_a_rug_is_measured():
+    # round 3's skeptic: a sofa's corner ring cut at both 0 and 2 pi read as a full arc inside a chair's ring: the
+    # travel figure stopped (inside_ring) where it measures 35.79 ft
+    k = room("k", rect(0, 0, 30, 20), use="other", lockable=False)
+    k["obstructions"] = [_piece("Rug", [(3, 3), (15, 3), (15, 12), (3, 12)]), _piece("Sofa", [(4, 2), (13, 2), (13, 5), (4, 5)]),
+                         _piece("Chair", [(2, 6), (5, 6), (5, 9), (2, 9)])]
+    got = measure(description([k], [door("x", (-0.25, 17), (0, 1), ("k", "outside"), exit_id="x")]))["parts"]["story"][0]
+    assert got["measures"]["egress_travel_distance"] >= 35.7
+
+
+def test_more_sets_of_pieces_than_are_measured_again_need_review():
+    # each set of pieces over a face is a measure of its own: past 6 in a room, needs review, never minutes
+    k = room("k", rect(0, 0, 30, 20), use="other", lockable=False)
+    k["obstructions"] = [_piece(f"Chair {i}", [(2 + 3 * i, 2), (4 + 3 * i, 2), (4 + 3 * i, 4), (2 + 3 * i, 4)]) for i in range(7)]
+    got = measure(description([k], [door("x", (-0.25, 17), (0, 1), ("k", "outside"), exit_id="x")]))["parts"]["story"][0]
+    assert "egress_travel_distance" not in got["measures"]
+    assert "more than the 6" in str(got["not_measured"]["egress_travel_distance"])
