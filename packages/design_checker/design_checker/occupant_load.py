@@ -656,10 +656,13 @@ def _corridor_loads(story: dict, mine: list, building: dict | None) -> None:
 
 
 def _tenth(x: float, direction: str, grouping: bool = False) -> str:
-    """An occupant load (or the area it is worked from) said to a tenth in words, rounded the cautious way: a load, or
-    the upper of two readings, up (more occupants is the stricter side), the lower of two readings down, so a load of
-    49.04 never reads "49.0" beside a limit of 49 (merge train 9's cold review: the one formatter's rule, figures.py,
-    for the loads train 8 says in words)."""
+    """An occupant load (or the area it is worked from) said in words, never kinder: a load, or the upper of two
+    readings, up to a tenth (more occupants is the stricter side), so a load of 49.04 never reads "49.0" beside a
+    limit of 49 (merge train 9's cold review: the one formatter's rule, figures.py, for the loads train 8 says in
+    words). The lower of two readings ("down") is written exactly (figures.exact: 49.04, never "49.0"): rounded down
+    it could read as meeting a limit it exceeds, and rounded up it would claim more than the reading is (skeptic A)."""
+    if direction == "down":
+        return figures.exact(float(x), grouping)
     return f"{figures.rounded(x, 0.1, direction):{',' if grouping else ''}.1f}"
 
 
