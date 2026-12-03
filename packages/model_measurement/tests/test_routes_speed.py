@@ -642,6 +642,91 @@ def test_the_farthest_point_is_the_same_among_many_rings():
     assert fast == slow
 
 
+def old_groups(rings, r) -> list:
+    top = list(range(len(rings)))
+
+    def find(i):
+        while top[i] != i:
+            i = top[i]
+        return i
+
+    for i in range(len(rings)):
+        for j in range(i + 1, len(rings)):
+            if math.dist(rings[i], rings[j]) < 2 * r - EPS:
+                top[find(i)] = find(j)
+    out = {}
+    for i in range(len(rings)):
+        out.setdefault(find(i), []).append(i)
+    return list(out.values())
+
+
+def test_the_ring_clusters_are_the_old_ones():
+    """Rings joined in clusters asking only each ring's neighbours: the same clusters, in the same order, as every
+    pair asked; rings set at 2r - EPS apart and a hair either side of it among them."""
+    rng = random.Random(53)
+    r = 12.0
+    for n in (0, 1, 2, 5, 40, 300):
+        for spread in (30.0, 120.0, 600.0):
+            rings = [(rng.uniform(0, spread), rng.uniform(0, spread)) for _ in range(n)]
+            if n >= 2:
+                x, y = rings[0]
+                for k, off in enumerate((2 * r - EPS, 2 * r - EPS - 1e-9, 2 * r - EPS + 1e-9, 2 * r + 0.5)):
+                    if k + 1 < n:
+                        rings[k + 1] = (x + off, y)
+            assert remote._groups(rings, r) == old_groups(rings, r), (n, spread)
+
+
+def test_a_buried_ring_is_inside_others_all_round():
+    """A ring is buried only where every point of its circle is inside another ring by more than EPS: one ring
+    alone, two that overlap (each has a clear arc), and one in the middle of six round it (all of its circle
+    covered) are told apart; and no buried ring of the chairs' rooms has a clear arc by the old test."""
+    from model_measurement.routes import paths
+    r = 12.0
+    w, buried = paths.witnesses([(0.0, 0.0)], r, [[]])
+    assert not buried[0]
+    two = [(0.0, 0.0), (10.0, 0.0)]
+    assert not paths.witnesses(two, r, paths.neighbours(two, r))[1].any()
+    flower = [(0.0, 0.0)] + [(9 * math.cos(k * math.pi / 3), 9 * math.sin(k * math.pi / 3)) for k in range(6)]
+    got = paths.witnesses(flower, r, paths.neighbours(flower, r))[1]
+    assert got[0] and not got[1:].any()
+    seen = 0
+    for layout in (chairs, lambda: chairs(4, 3, gap=1.2, sides=12)):
+        got = routes(layout())
+        for room_ in got.story.rooms.values():
+            floor, rings, _, _, walls, _ = remote._room_shapes(got, room_, got.r)
+            _, buried = paths.ring_index(rings, got.r)[1:]
+            arcs = old_clear_arcs(floor, rings, got.r, walls)
+            assert not any(buried[k] for k, _, _ in arcs)
+            seen += int(buried.sum())
+    assert seen > 50
+
+
+def test_points_kept_apart_are_the_old_ones():
+    """The grid of 1-in cells finds a point within SAME as reading every point kept: the same points kept, in the same
+    order, with points a hair either side of SAME apart, on and across the cells' edges, and one not finite."""
+    from model_measurement.routes.floor import SAME, Kept
+    rng = random.Random(61)
+    for trial in range(40):
+        pts = []
+        for _ in range(300):
+            x, y = rng.choice([0.0, 1.0, -1.0, 2.5]) + rng.uniform(-0.2, 0.2), rng.uniform(-3, 3)
+            pts.append((x, y))
+            if rng.random() < 0.3:
+                a = rng.uniform(0, 2 * math.pi)
+                d = rng.choice([SAME, SAME - 1e-12, SAME + 1e-12, SAME / 2, 0.0])
+                pts.append((x + d * math.cos(a), y + d * math.sin(a)))
+        if trial == 7:
+            pts.append((math.nan, 0.0))
+        old, new, kept = [], [], Kept()
+        for c in pts:
+            if all(math.dist(c, q) > SAME for q in old):
+                old.append(c)
+            if not kept.near(c, new):
+                new.append(c)
+                kept.add(c)
+        assert new == old or (trial == 7 and str(new) == str(old))
+
+
 def _old_common(self):
     """Every pair's common lines the old test holds, in the old order (no witnesses)."""
     r, rings, out = self.r, self.rings, []
