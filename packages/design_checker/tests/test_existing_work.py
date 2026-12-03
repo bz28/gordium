@@ -352,6 +352,25 @@ def test_the_stated_level_is_checked_against_the_work_area_drawn():
     own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
     [item] = existing_work.level_items({}, {"alteration_level": "level_3"}, interior, own)
     assert item["status"] == present.REVIEW and item["causes"][0]["field"] == "building.alteration_level"
+    # review of fix/room-fields-normalised: a work area mark Gordium can't read ("yes", 1) may say Yes, so the share is
+    # read with it in and out, either contradicting the level taking it away (before, only an exact Yes counted: a
+    # stated Level 1 stood beside such a room, and a Level 2 the room would carry over 50 percent)
+    for mark in ("yes", 1, "TRUE", 0):
+        alone = {**interior, "rooms": [{"level": "L1", "floor": _sq(0, 0, 10, 10), "name": "Hall", "in_work_area": mark},
+                                       {"level": "L1", "floor": _sq(10, 0, 20, 10), "in_work_area": False}]}
+        why = existing_work.level_contradiction({"alteration_level": "level_1"}, alone)
+        assert why and "Level 1 alteration has none of" in why and "Hall, whose work area mark" in why, (mark, why)
+        assert existing_work.level_checked({"alteration_level": "level_1", "x": 1}, alone) == {"x": 1}
+        carried = {**interior, "rooms": [{"level": "L1", "floor": _sq(0, 0, 10, 4), "in_work_area": True},      # 40%
+                                         {"level": "L1", "floor": _sq(0, 4, 10, 7), "name": "Hall", "in_work_area": mark},
+                                         {"level": "L1", "floor": _sq(0, 7, 10, 10), "in_work_area": False}]}
+        why = existing_work.level_contradiction({"alteration_level": "level_2"}, carried)
+        assert why and "over 50 percent" in why and "70 percent" in why, (mark, why)
+        why = existing_work.level_contradiction({"alteration_level": "level_3"}, carried)     # 40 percent with it out
+        assert why and "40 percent" in why, (mark, why)
+    for none in (False, None, "", "  "):                      # No, left out or blank: no mark, read as before
+        plain = {**interior, "rooms": [{"level": "L1", "floor": _sq(0, 0, 10, 10), "in_work_area": none}]}
+        assert existing_work.level_contradiction({"alteration_level": "level_1"}, plain) is None, none
 
 
 def test_a_stated_method_rules_chapters_7_and_8_out_only_where_it_can_stand():
