@@ -887,7 +887,8 @@ def _first_failing(rule: dict, values: dict, allowed: dict, if_it_applies: bool 
         name, need = left.id, _value(ast.unparse(right), values, rule, allowed)
         if need is None:
             continue
-        got, limit = figures.failing(values.get(name), need, SIGNS[op])   # never "7 in, needs ≤ 7 in" for 7.004 in
+        got, limit = figures.failing(values.get(name), need, SIGNS[op],   # never "7 in, needs ≤ 7 in" for 7.004 in
+                                     figures.law_written(right, _chooser(values, rule, allowed)))
         return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
     return None
 
@@ -912,7 +913,7 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
         # review round 1, a door's missing outside drop said as "None in" when its inside landing failed it)
         if not (isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or)) or outcome(node) != "fail":
             continue
-        best = None                                   # (measure, sign, limit)
+        best = None                                   # (measure, sign, limit, the limit's node)
         for alt in node.values:
             parts_of = [(c, outcome(c)) for c in _all_of(alt)]
             if any(o not in ("pass", "fail") for _, o in parts_of):
@@ -940,14 +941,15 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
                 return None
             upper = op in (ast.LtE, ast.Lt)
             if best is None:
-                best = (left.id, op, need)
+                best = (left.id, op, need, right)
             elif best[0] != left.id or (best[1] in (ast.LtE, ast.Lt)) != upper:
                 return None
             elif (need > best[2]) if upper else (need < best[2]):
-                best = (left.id, op, need)
+                best = (left.id, op, need, right)
         if best is not None:
-            name, op, need = best
-            got, limit = figures.failing(values.get(name), need, SIGNS[op])
+            name, op, need, right = best
+            got, limit = figures.failing(values.get(name), need, SIGNS[op],
+                                         figures.law_written(right, _chooser(values, rule, allowed)))
             return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
     return None
 
@@ -958,6 +960,19 @@ def _all_of(node) -> list:
     if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
         return [n for v in node.values for n in _all_of(v)]
     return [node]
+
+
+def _chooser(values: dict, rule: dict, allowed: dict):
+    """The checker's own verdict on an if/else limit's test, for figures.law_written (True, False or None)."""
+    from rule_format.rulebook import _kinds
+
+    def choose(test):
+        try:
+            got = formula.evaluate(ast.unparse(test), values, _kinds(allowed, parts.measure_kinds(rule["for_each"])))
+        except (formula.EvaluationError, formula.MissingMeasure, ArithmeticError):
+            return None
+        return got if type(got) is bool else None
+    return choose
 
 
 def _value(text: str, values: dict, rule: dict, allowed: dict):

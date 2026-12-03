@@ -556,3 +556,74 @@ def test_a_whole_number_shortfall_reads_whole():
     row = {"Table limit": "≥ 25", "Proposed": 15, "Units": "ft", "Requirement": "Front yard"}
     said = check._amount(row, {"id": "x", "check": "front_yard >= 25"}, {"front_yard": {"value": 15}})
     assert said == "Front yard 15 ft, needs ≥ 25 ft (10 ft short)", said
+
+
+def test_a_fraction_limit_reads_as_the_law_writes_it_on_a_fail_line():
+    """The coordinator, 2026-12-02: 1/3 in a rule's formula is the law's own number: "needs ≥ 1/3", never "≥ 0.34"."""
+    rule = {"kind": "rule", "id": "x", "for_each": "story", "review_when": [], "check": "exit_remoteness_ratio >= 1 / 3"}
+    said = each_part._first_failing(rule, {"exit_remoteness_ratio": 0.3}, {"use": set()})
+    assert said is not None and said.endswith("needs ≥ 1/3"), said
+
+
+def test_the_remoteness_rule_reads_one_third_as_the_law_writes_it():
+    """Cold review: the real path for 1/3 is 1007.1.1's remoteness rules, an "or" read by _choice_failing."""
+    from design_checker import egress
+    rules = {r.get("id"): r for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")["laws"]
+             for r in law["rules"]}
+    rule = rules["general.bc_1007_1_1_remoteness"]
+    values = {"exit_remoteness_ratio": 0.3, "sprinklered_903_3_1_1": True, "sprinklered_903_3_1_2": False,
+              "occupancy_group": "B"}
+    allowed = {"use": set(), "occupancy_group": {"B"}, "sprinklered_903_3_1_1": "boolean",
+               "sprinklered_903_3_1_2": "boolean"}
+    said = each_part._choice_failing(rule, values, allowed)
+    assert said is not None and said.endswith("0.3, needs ≥ 1/3"), said
+
+
+def test_a_shortfall_beside_a_fraction_limit_is_worked_out_from_its_number():
+    """Cold review: "Front yard 30 ft, needs ≥ 100/3 ft" crashed working out how far (float("100/3"))."""
+    from design_checker import check
+    row = {"Table limit": "≥ 33.34", "Proposed": 30.0, "Units": "ft", "Requirement": "Front yard"}
+    said = check._amount(row, {"id": "x", "check": "front_yard >= 100 / 3"}, {"front_yard": {"value": 30.0}})
+    assert said == "Front yard 30 ft, needs ≥ 100/3 ft (3.34 ft short)", said
+
+
+def test_a_fraction_reads_as_the_law_writes_it_in_the_checker_line_and_the_permit_sheets():
+    """Cold review round 2: the checker's first-failing line and the permit sheets were unpinned; the shortfall beside
+    a fraction is never overstated by a whole step (0.034 short for 0.0333, never 0.04)."""
+    from design_checker import check
+    from permit_sheets import words
+    said = check._first_failing({"id": "x", "check": "front_yard >= 100 / 3 and front_yard <= 50"},
+                                {"front_yard": {"value": 30.0, "unit": "ft"}})
+    assert said == "Front yard 30 ft, needs ≥ 100/3 ft", said
+    assert words.required_and_proposed({"check": "exit_remoteness_ratio >= 1 / 3", "for_each": "story"},
+                                       {"exit_remoteness_ratio": 0.3}) == ("1/3 min", "0.3")
+    row = {"Table limit": "≥ 33.34", "Proposed": 33.3, "Units": "ft", "Requirement": "Front yard"}
+    said = check._amount(row, {"id": "x", "check": "front_yard >= 100 / 3"}, {"front_yard": {"value": 33.3}})
+    assert said == "Front yard 33.3 ft, needs ≥ 100/3 ft (0.034 ft short)", said
+
+
+def test_an_if_else_limit_reads_the_branch_the_checker_takes():
+    """Cold review rounds 3 and 4: the branch choosers (Maine's 1007.1.1: 1/3 where sprinklered, else 1/2) on each
+    part's line, the permit sheets, the checker's first-failing line and its shortfall line (check._amount). The
+    choice line (_choice_failing) gives up on a limit that moves with the design before it reads one."""
+    from permit_sheets import words
+    check = "exit_remoteness_ratio >= (1 / 3 if sprinklered_903_3_1_1 or sprinklered_903_3_1_2 else 1 / 2)"
+    rule = {"kind": "rule", "id": "x", "for_each": "story", "review_when": [], "check": check}
+    values = {"exit_remoteness_ratio": 0.3, "sprinklered_903_3_1_1": True, "sprinklered_903_3_1_2": False}
+    allowed = {"use": set(), "sprinklered_903_3_1_1": "boolean", "sprinklered_903_3_1_2": "boolean"}
+    said = each_part._first_failing(rule, values, allowed)
+    assert said is not None and said.endswith("0.3, needs ≥ 1/3"), said
+    assert words.required_and_proposed({"check": check, "for_each": "story"}, values, allowed) == ("1/3 min", "0.3")
+    from design_checker import check as checker
+    said = checker._first_failing({"id": "x", "check": "front_yard >= (100 / 3 if abuts_r1_district else 25) and front_yard <= 50"},
+                                  {"front_yard": {"value": 30.0, "unit": "ft"}, "abuts_r1_district": {"value": True}})
+    assert said == "Front yard 30 ft, needs ≥ 100/3 ft", said
+
+
+def test_the_shortfall_line_reads_an_if_else_fraction_as_the_law_writes_it():
+    """Cold review round 4: check._amount's chooser (through _real_need) was unpinned."""
+    from design_checker import check as checker
+    row = {"Table limit": "≥ 33.34", "Proposed": 30.0, "Units": "ft", "Requirement": "Front yard"}
+    said = checker._amount(row, {"id": "x", "check": "front_yard >= (100 / 3 if abuts_r1_district else 25)"},
+                           {"front_yard": {"value": 30.0}, "abuts_r1_district": {"value": True}})
+    assert said == "Front yard 30 ft, needs ≥ 100/3 ft (3.34 ft short)", said

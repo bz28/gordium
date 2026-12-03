@@ -215,3 +215,40 @@ def test_a_strict_limit_failed_a_hair_past_reads_as_the_limit():
     ("0.000000001 over"); a worked-out 34.6645 read "34.66, needs > 34.66", kinder than the table's "> 34.6645"."""
     assert figures.failing(70.00000000001, 70, "<") == ("70", "70")
     assert figures.failing(34.6645003, 34.6645000001, ">") == ("34.6645", "34.6645")
+
+
+def test_a_fraction_the_law_writes_is_printed_as_the_law_writes_it():
+    """The coordinator, 2026-12-02: exit_remoteness_ratio ≥ 1/3 read "needs ≥ 0.34" (a limit with no measure in it is the
+    law's own number). A limit worked out from a measure, or a short decimal, is not a fraction to print."""
+    import ast
+    third = ast.parse("1 / 3", mode="eval").body
+    assert figures.law_written(third) == "1/3"
+    assert figures.law_written(ast.parse("0.25 * lot_depth", mode="eval").body) is None
+    assert figures.law_written(ast.parse("7.75", mode="eval").body) is None
+    assert figures.law_written(ast.parse("3 / 8", mode="eval").body) is None       # 0.375: the decimal says it
+    assert figures.failing(0.3, 1 / 3, "≥", "1/3") == ("0.3", "1/3")
+    assert figures.failing(0.333, 1 / 3, "≥", "1/3") == ("0.333", "1/3")
+    v, l = figures.failing(0.3333323, 1 / 3, "≥", "1/3")
+    assert l == "1/3" and float(v) < 1 / 3, (v, l)
+
+
+def test_only_a_plain_fraction_is_written_as_the_law_writes_it_and_nothing_is_evaluated():
+    """Cold review: law_written ran eval on the formula; it now reads the tree, and only a whole number over a whole
+    number (1/3, -1/3) is a fraction to print; anything else falls back to the decimal."""
+    import ast
+    tree = lambda t: ast.parse(t, mode="eval").body
+    assert figures.law_written(tree("-(1 / 3)")) == "-1/3"
+    for text in ("0.1 + 0.2", "0.7 * 3", "(1 + 1) / 3", "1 / 3 * 2", "0.5 * 2 / 3", "'0.3333333'", "().__class__",
+                 "1 / 0", "2 / 1", "1 / 4", "x / 3"):
+        assert figures.law_written(tree(text)) is None, text
+
+
+def test_a_strict_fraction_failed_by_equality_and_an_if_else_limit_read_as_the_law_writes_them():
+    """Cold review round 2: the strict-equal branch and an `a if test else b` limit (Maine's 1007.1.1: 1/3 where
+    sprinklered, else 1/2) were unpinned / read "0.34"."""
+    import ast
+    assert figures.failing(1 / 3, 1 / 3, ">", "1/3") == ("1/3", "1/3")
+    maine = ast.parse("1 / 3 if sprinklered else 1 / 2", mode="eval").body
+    assert figures.law_written(maine, lambda test: True) == "1/3"
+    assert figures.law_written(maine, lambda test: False) is None          # 1/2 is 0.5: the decimal says it
+    assert figures.law_written(maine) is None and figures.law_written(maine, lambda test: None) is None

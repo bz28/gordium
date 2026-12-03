@@ -356,7 +356,9 @@ public static class ResultRows
     }
 
     // one of the figures a reason states, split into its measure, its figure and what it needs (the same words)
-    private static readonly Regex FigureSplit = new(@"^(?<what>[a-z][a-z /'-]*?) (?<got>-?[0-9].*?), needs (?<need>[≥≤<>] .+)$",
+    // (a measure named with its words in brackets too, as Needs takes it: "exit remoteness (the exits' distance apart
+    // over the diagonal) 0.3, needs ≥ 1/3", so its detail shows the figures the list shows)
+    private static readonly Regex FigureSplit = new(@"^(?<what>[a-z][a-z /'-]*?(?: \([^()]*\))?) (?<got>-?[0-9].*?), needs (?<need>[≥≤<>] .+)$",
                                               RegexOptions.CultureInvariant);
 
     /// <summary>The worker's links to the law (<c>detail.cited</c>: citation and link), each link once; a link
@@ -374,10 +376,12 @@ public static class ResultRows
         return links;
     }
 
-    // "net clear height 20 in, needs ≥ 24 in": the measure, the figure measured and the figure needed, as
+    // "net clear height 20 in, needs ≥ 24 in" (or a limit the law writes as a fraction, "needs ≥ 1/3", and a measure
+    // named with its words in brackets, "exit remoteness (the exits' distance apart over the diagonal) 0.3"): the measure,
+    // the figure measured and the figure needed, as
     // each_part._first_failing writes them (the worker's numbers, copied, never computed)
     private static readonly Regex Needs = new(
-        @"(?<=^|; |: )[a-z][a-z /'-]*? -?[0-9][0-9.,]*(?: (?:sq ft|[a-z%]+))?, needs [≥≤<>] -?[0-9][0-9.,]*(?: (?:sq ft|[a-z%]+))?(?=$|; |\. |, | \()",
+        @"(?<=^|; |: )[a-z][a-z /'-]*?(?: \([^()]*\))? -?[0-9][0-9.,]*(?: (?:sq ft|[a-z%]+))?, needs [≥≤<>] -?[0-9][0-9.,]*(?:/[0-9]+)?(?: (?:sq ft|[a-z%]+))?(?=$|; |\. |, | \()",
         RegexOptions.CultureInvariant);
 
     /// <summary>The figures a reason states ("net clear height 20 in, needs ≥ 24 in"), each as it says it, or null
