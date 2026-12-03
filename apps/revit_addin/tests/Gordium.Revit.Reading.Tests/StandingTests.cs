@@ -80,6 +80,7 @@ public sealed class StandingTests
             read = InteriorReader.Read(floor.Model());
             Assert.Null(Room(read, "A")["floor"]);
             Assert.Contains("people may stand on", FakeFloor.Note(read, "A", "floor"));
+            Assert.Equal(FakeFloor.Note(read, "A", "floor"), Room(read, "A")["floor_not_read"]!.GetValue<string>());
         }
     }
 
