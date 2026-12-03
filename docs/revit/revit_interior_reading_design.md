@@ -381,18 +381,21 @@ table above needed settling:
   the foot through the landing center lines; in each run the riser lines stand Revit's tread depth apart at the same
   ends (a tapered run isn't read). A legacy riser line is the tread's nosing (the riser's face the nosing length
   behind it: Europa's basement stair), each at the base plus Revit's riser height per riser. Its own geometry must
-  show each: the tread's front on the line at both its ends, exactly (a rounded nosing by its curved face's points,
-  which Revit gives at the tread's ends), a flat top at its height from the riser's face to the next nosing, each
+  show each: the tread's front on the line at both its ends, exactly, and nothing across it ahead of the line (a
+  rounded nosing by its curved face's points, which Revit gives at the tread's ends; a face wholly within 1 1/2 in of
+  a tread end is a stringer, never its front), a flat top at its height from the riser's face to the next nosing, each
   landing a flat top at its height at the run's head and the next run's foot (its edge read on the line, or on the
   riser's face where that edge is flat). Then each flight is read as any run (foot and head floors, sides, handrails,
   overhead), a run starting on its own landing taking that landing as its floor, and the stair's own stringers and
   other runs judged where they could matter: nothing of it over the treads above the line of nosings (a rounded nosing
-  and its returns let be), nothing in front of the first nosing as far as the headroom past the bottom riser can reach
-  higher than the first tread (and nothing of it standing on the floor or landing there), nothing beside the treads
-  within 6 in more than 34 in over the nosings (else that side isn't read). Anything that doesn't hold (winders, a
-  curved or tapered run, numbers or geometry that disagree) sends the stair as one flight with every field left out
-  and its reason. Either way it is a stair Gordium knows: it no longer stops the other stairs being read, and its
-  footprint stands in its room as a stair's (a fixed obstruction, never floor), so a room holding one is read.
+  and its returns let be), nothing of it standing on a tread (a block, a step) but a stringer wholly within 1 1/2 in
+  of one end, whose inner face is then that side's tread end (the width at the treads read to it: Linwood's 3/4 in
+  carriages), nothing in front of the first nosing as far as the headroom past the bottom riser can reach higher than
+  the first tread (and nothing of it standing on the floor or landing there), nothing beside the treads within 6 in
+  more than 34 in over the nosings (else that side isn't read). Anything that doesn't hold (winders, a curved or
+  tapered run, numbers or geometry that disagree) sends the stair as one flight with every field left out and its
+  reason. Either way it is a stair Gordium knows: it no longer stops the other stairs being read, and its footprint
+  stands in its room as a stair's (a fixed obstruction, never floor), so a room holding one is read.
 - *Foot and head*: the floor or landing top is looked for in a 1 in strip in front of the first nosing and past the
   last riser, across the stair's width: one flat top within a foot covering the whole strip, else not found.
 - *The cross-check*: the run's own risers (its base to its top through its treads: equal by construction) against
