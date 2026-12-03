@@ -622,6 +622,14 @@ public sealed class SketchStairTests
         var nosings = Flight(Read(house), id)!["nosings"]!.AsArray();
         var (_, yLeft) = FakeHouse.StairAt(st, 0, w / 2 - 0.75 / 12);
         Assert.All(nosings, ns => Assert.Equal(yLeft, D(ns![1]![1]), 9));
+        // 4: the same stringer standing 3 in in front of each nosing, 4 1/2 in over the tread below (under the line, in the
+        // next tread's front window): a stringer, never read as that tread's front (verify pass of round 4)
+        house = FakeHouse.Draw(Two);
+        stringer = [];
+        for (var k = 1; k < n - 1; k++)
+            stringer.AddRange(house.StairBox(st, k * t - 0.25, k * t, w / 2 - 0.75 / 12, w / 2, b + k * r, b + k * r + 4.5 / 12));
+        id = Sketch(house, "s1", run => run with { Faces = [.. run.Faces!, .. stringer] });
+        Assert.NotNull(Flight(Read(house), id)!["nosings"]);
         // 6: a front recessed 1 in at one end, behind its riser's face (no nosing length): nowhere near its line
         house = FakeHouse.Draw(Two);
         id = Sketch(house, "s1", run => run with

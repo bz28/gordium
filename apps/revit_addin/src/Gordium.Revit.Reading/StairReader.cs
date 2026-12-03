@@ -1655,7 +1655,8 @@ public static class StairReader
                 {
                     Xyz p = pts[i], q = pts[(i + 1) % pts.Count];
                     double sp = S(new P2(p.X, p.Y)), sq = S(new P2(q.X, q.Y));
-                    worst = Math.Max(worst, p.Z - Step(sp));
+                    // a corner on a step is over the lower tread too, just ahead of it (verify pass of round 4)
+                    worst = Math.Max(worst, p.Z - Step(sp - 1e-9));
                     foreach (var cut in cuts)
                         if ((cut - sp) * (cut - sq) < 0)
                             worst = Math.Max(worst, p.Z + (cut - sp) / (sq - sp) * (q.Z - p.Z) - Step(cut - 1e-9));
