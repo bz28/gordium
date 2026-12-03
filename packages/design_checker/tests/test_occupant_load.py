@@ -1429,5 +1429,25 @@ def test_a_story_whose_gross_share_isnt_known_says_its_lower_reading():
     desc["story_outlines"] = []
     (story,) = _applied(desc)["story"]
     assert story["not_measured"]["story_occupant_load"] == occupant_load.GROSS_NOT_MEASURED + \
-        occupant_load.LOWER_ONLY.format(whose="its rooms' own areas alone give", low=40.0 + 2.0 + 100 / 150)
+        occupant_load.LOWER_ONLY.format(whose="its rooms' own areas alone give", low="42.6")   # 42.67, down
     assert "story_occupant_load" not in story["measures"]
+
+
+def test_a_load_said_in_words_is_rounded_the_cautious_way():
+    """Merge train 9's cold review: the loads train 8 says in a reason were written to the nearest tenth, so a room's
+    own load of 49.04 read "49.0" on a needs-review row of Table 1006.2.1's 49-occupant line. A load, or the upper of
+    two readings, rounds up; the lower of two readings down; never to the nearest."""
+    p = {"not_measured": {}}
+    occupant_load._own_only(p, 735.6, {"factor": 15, "area": "net"}, 49.04, 49.04, "x", "why")
+    said = p["not_measured"]["space_occupant_load"]
+    assert said.startswith("its own occupant load is 49.1 (735.6 sq ft / 15 net"), said
+    p = {"not_measured": {}}
+    occupant_load._own_only(p, 735.61, {"factor": 15, "area": "net"}, 49.04, 104.06, "x", "why")
+    assert "49.0 from its own area, up to 104.1 grossed up" in p["not_measured"]["space_occupant_load"]
+    assert "(735.7 sq ft" in p["not_measured"]["space_occupant_load"]
+    part = {"not_measured": {}, "measures": {}}
+    occupant_load._give(part, "space_occupant_load", 23.06, 49.01, "x")
+    assert part["not_measured"]["space_occupant_load"].startswith("given as two readings (23.0 from the room's own "
+                                                                  "area; 49.1 grossed up"), part["not_measured"]
+    assert occupant_load._tenth(40.0, "up") == "40.0" and occupant_load._tenth(39.99999999, "up") == "40.0"
+    assert occupant_load._tenth(500.04, "down") == "500.0" and occupant_load._tenth(1234.51, "up", True) == "1,234.6"
