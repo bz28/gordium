@@ -451,14 +451,16 @@ public sealed class CheckProjectCommand : IExternalCommand
     private static Ran Answer(Document doc, ProjectPrepared prepared, CheckResult result, Dictionary<string, object?> log)
     {
         log["answer"] = result.Raw.GetRawText();
-        var words = ResultText.Format(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside,
-                                      uid => Label(doc, uid), street: prepared.Street);
-        var full = ResultText.Format(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside,
-                                     uid => Label(doc, uid), maxOtherRows: int.MaxValue, street: prepared.Street).ToString();
         var model = ResultRows.Build(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside, prepared.Street);
+        // the log says the counts as the pane does, with what each counts (Europa's recording, 2026-12-02)
+        var words = ResultText.Format(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside,
+                                      uid => Label(doc, uid), street: prepared.Street) with { Counts = model.CountsSaid };
+        var full = (ResultText.Format(result, PhaseName(doc, prepared.PhaseChecked), prepared.OptionsChecked, prepared.Inside,
+                                      uid => Label(doc, uid), maxOtherRows: int.MaxValue, street: prepared.Street) with { Counts = model.CountsSaid }).ToString();
         log["street"] = prepared.Street;
         log["state"] = result.State.ToString();
         log["summary"] = result.Summary;
+        log["counts"] = model.CountsSaid;           // the pane's counts beside the checker's line ("822 to review": parts)
         log["shown"] = words.ToString();
         log["notes"] = prepared.Inside?.Notes.Select(n => $"{n.Part} {n.Field}: {n.Why}").ToList();
         log["route_notes"] = prepared.Inside?.RouteNotes.Select(n => $"{n.Part} {n.Field}: {n.Why}").ToList();   // the escape routes, apart

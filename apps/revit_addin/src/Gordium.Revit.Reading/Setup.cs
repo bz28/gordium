@@ -64,6 +64,11 @@ public sealed record SetupField(MarkDefinition Mark, string Label, FieldKind Kin
     /// <summary>For a length field: the feet the mark holds, exactly (null when blank).</summary>
     public double? HeldFeet { get; init; }
 
+    /// <summary>A choice of several at once (the occupancy groups: a mixed building has more than one): the mark holds
+    /// them as one text, comma separated (<see cref="OccupancyGroupWords.Join"/>), and the form ticks each; never read
+    /// as one of its choices unless it holds exactly that one.</summary>
+    public bool Many { get; init; }
+
     /// <summary>The label of what it holds now (a use's name, not its word), or null.</summary>
     public string? CurrentLabel => Current is null ? null : CurrentChoice?.Label ?? Current;
 
@@ -403,11 +408,8 @@ public static class SetupFacts
                 {
                     var text = Marks.Text(v);
                     var choices = Choices(m, options, zone);
-                    // a building of more than one group, typed on Project Information ("R-2, B"): its groups as typed
-                    // are one choice (the dropdown lists one group each)
-                    if (m == Marks.OccupancyGroups && text is not null && OccupancyGroupWords.Parse(text) is not null
-                        && !Reads(m, text, choices!))
-                        choices = [new FieldChoice(text.Trim(), text.Trim()), .. choices!];
+                    // the occupancy groups are ticked, each group a choice (a mixed building, Europa's A-2, F-1 and S-2:
+                    // 2026-12-02); the groups held are read as a list, never as one choice (Reads)
                     var kind = choices is { Count: > 0 } ? FieldKind.Choice : FieldKind.Text;
                     string? problem = null;
                     // set exactly when the check reads it (Reads: the zone and use exactly, as the checker matches them;
@@ -418,8 +420,12 @@ public static class SetupFacts
                                   ? $"“{text}” is typed in another case. Choose it from the list."
                                   : m == Marks.Zone ? $"Gordium has no rules for “{text}”. Choose a district."
                                   : m == Marks.Use ? $"“{text}” isn't one of the City's uses Gordium knows. Choose one."
+                                  : Many(m) ? $"“{text}” isn't a list of the Building Code's groups. Tick the groups."
                                   : $"“{text}” isn't one of Gordium's words. Choose one.";
-                    fields.Add(new(m, label, kind, group, required, choices ?? [], text, Plain.TryGetValue(m.Guid, out var plain) ? plain : law, problem));
+                    fields.Add(new(m, label, kind, group, required, choices ?? [], text, Plain.TryGetValue(m.Guid, out var plain) ? plain : law, problem)
+                    {
+                        Many = Many(m) && kind == FieldKind.Choice,
+                    });
                     break;
                 }
                 case MarkValueKind.Length or MarkValueKind.Area:
@@ -458,8 +464,15 @@ public static class SetupFacts
     /// <summary>Whether the check reads <paramref name="text"/> as one of <paramref name="choices"/>: the one matcher the
     /// form's "set" and its problems use, the same as the check's own reading of each mark.</summary>
     public static bool Reads(MarkDefinition m, string text, IReadOnlyList<FieldChoice> choices) =>
-        choices.Any(c => string.Equals(c.Value, text.Trim(),
-                                       ReadExactly.Contains(m) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
+        Many(m)
+            // groups: read as the list they are (ProjectCheck sends every group), each one of the choices; against one
+            // choice, only a text of exactly that group (a list is never read as its first group)
+            ? OccupancyGroupWords.Parse(text) is { } groups && groups.All(g => choices.Any(c => c.Value == g))
+            : choices.Any(c => string.Equals(c.Value, text.Trim(),
+                                             ReadExactly.Contains(m) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups.</summary>
+    public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups;
 
     /// <summary>The form's own help for a mark whose tooltip is written in Gordium's words (the use: its tooltip names the
     /// stored words and the room uses too). The tooltip in Revit stays as it is.</summary>
@@ -617,6 +630,13 @@ public sealed class SetupDraft
     public bool Changes(SetupField f)
     {
         ArgumentNullException.ThrowIfNull(f);
+        // the groups: what is ticked against what the mark holds, as lists (order and case aside); every group unticked
+        // over groups held is a change (Save clears the mark: not stated, never a default group)
+        // over a text that isn't groups ("A-2 F-1"), none ticked changes nothing: the architect's text is never erased by
+        // a tick and an untick (review round 1); ticking groups writes over it
+        if (f.Many)
+            return Chosen(f.Mark) is { } ticked && OccupancyGroupWords.Normal(ticked) != OccupancyGroupWords.Normal(f.Current)
+                   && !(OccupancyGroupWords.Normal(ticked).Length == 0 && f.Problem is not null);
         return Chosen(f.Mark) is { } raw && raw.Trim() is { Length: > 0 } chosen && !(f.Problem is null && Holds(f, chosen));
     }
 
@@ -635,6 +655,11 @@ public sealed class SetupDraft
             var chosen = Chosen(f.Mark)!.Trim();
             MarkValue? value = f.Kind switch
             {
+                // the groups ticked, as one text in the book's order ("A-2, F-1, S-2"); none ticked clears the mark (not
+                // stated: its rules need review); a text that isn't groups is refused, never written
+                FieldKind.Choice when f.Many => chosen.Length == 0 ? new MarkValue(true, Text: "")
+                    : OccupancyGroupWords.Parse(chosen) is { } groups && groups.All(g => f.Choices.Any(c => c.Value == g))
+                        ? new MarkValue(true, Text: OccupancyGroupWords.Join(groups)) : null,
                 FieldKind.YesNo when chosen is "Yes" or "No" => new MarkValue(true, chosen == "Yes" ? 1 : 0),
                 FieldKind.Number when int.TryParse(chosen, NumberStyles.None, CultureInfo.InvariantCulture, out var n)
                                       && n >= SetupFacts.Least(f.Mark) => new MarkValue(true, n),

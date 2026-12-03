@@ -455,7 +455,12 @@ internal static class SetupRun
         ResultsPane.Say(said);
     }
 
-    /// <summary>Selects the elements in Revit (no zoom) and brings Properties up, so the architect sets them together.</summary>
+    /// <summary>Selects the elements in Revit (no zoom) so the architect sets them together in Properties, and keeps
+    /// the Setup form in view (Europa's recording, 2026-12-02: "Select 23" brought Properties to the front of the dock
+    /// the form shares with it, and the architect had to click back to Gordium's tab). Properties is opened only when
+    /// it is closed (one already open shows the selection by itself); then the Gordium pane is brought to the front
+    /// again: where Properties docks apart from it, both show; where they share one dock, Revit shows one tab at a time
+    /// (its API can't show two), so the form stays and the line says Properties is the tab beside it.</summary>
     private static void Select(IReadOnlyList<string> uids) => ResultsPane.Post("Select them", ui =>
     {
         if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
@@ -465,12 +470,19 @@ internal static class SetupRun
         }
         var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
         uidoc.Selection.SetElementIds(ids);
+        var opened = false;
         try
         {
-            ui.GetDockablePane(DockablePanes.BuiltInDockablePanes.PropertiesPalette).Show();
+            var properties = ui.GetDockablePane(DockablePanes.BuiltInDockablePanes.PropertiesPalette);
+            if (!properties.IsShown())
+            {
+                properties.Show();
+                opened = true;
+            }
         }
         catch (Autodesk.Revit.Exceptions.ApplicationException) { }       // Properties can't be shown: the selection stands
-        ResultsPane.Say($"Selected {ids.Count}: set them together in Properties (a type's mark: Edit Type).");
+        ResultsPane.Reveal(ui);                                            // the Setup form back in front, never left behind Properties
+        ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
     });
 
     /// <summary>The street edge picked on the plan: Revit's pick (its words and confirmation, on Revit's thread), in a

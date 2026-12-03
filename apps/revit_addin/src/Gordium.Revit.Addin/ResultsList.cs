@@ -432,7 +432,7 @@ public sealed class EntryView : C.Border
         {
             var chosen = item.Host.Answers.Chosen(f.Mark);
             box.Children.Add(AnswerControl(item, f, chosen ?? f.CurrentChoice?.Value ?? f.Current));
-            if (f.Problem is not null && chosen is null)
+            if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))
                 box.Children.Add(Ink(Typed(new C.TextBlock { Text = f.Problem, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0) }, Caption), PanelTokens.StatusReview));
         }
         else
@@ -447,6 +447,13 @@ public sealed class EntryView : C.Border
         var name = item.Entry.Question.Card.Headline;
         switch (f.Kind)
         {
+            case FieldKind.Choice when f.Many:
+                // the occupancy groups, ticked as in the Setup form (a list of groups, never one chosen for them all)
+                return SetupView.GroupTicks(name, f.Choices, shown, (_, value) =>
+                {
+                    host.Answers.Choose(f.Mark, value);
+                    host.Answered();
+                });
             case FieldKind.Choice:
             {
                 var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), MaxDropDownHeight = 280, IsEditable = false };

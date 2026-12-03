@@ -175,7 +175,8 @@ public sealed class PaneTests
     {
         Assert.Equal("1 result", PaneWords.Results(1));
         Assert.Equal("77 results", PaneWords.Results(77));
-        Assert.Equal("8 need review", PaneWords.Count("8 to review"));
+        // the worker's "to review" counts parts, said so (Europa's recording, 2026-12-02: never read as results)
+        Assert.Equal("8 parts need review", PaneWords.Count("8 to review"));
         Assert.Equal("1 does not comply", PaneWords.Count("1 does not comply"));
         Assert.Contains("PaneWords.Count(chip.Words)", Read("ResultsView.cs"), StringComparison.Ordinal);
         Assert.Contains("PaneWords.Results(h.Rows)", Read("ResultsList.cs"), StringComparison.Ordinal);

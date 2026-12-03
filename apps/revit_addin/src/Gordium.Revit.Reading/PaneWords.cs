@@ -54,13 +54,122 @@ public static class PaneWords
         };
     }
 
-    /// <summary>A count chip's words in the pane's vocabulary: the worker's "8 to review" is "8 need review" (the same
-    /// count, the same status; one word for it everywhere).</summary>
+    /// <summary>A count chip's words in the pane's vocabulary: the worker's "8 to review" counts parts of the building
+    /// (each part with any result to review, once), never results, so it is "8 parts need review" (Europa's recording,
+    /// 2026-12-02: "822 to review" beside "1,837 results" read as two answers to one question; <see cref="CountsMean"/>).</summary>
     public static string Count(string words)
     {
         ArgumentNullException.ThrowIfNull(words);
-        return words.Replace(" to review", " need review", StringComparison.Ordinal);
+        return ToReviewWords.Replace(words, m => Parts(int.Parse(m.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture)));
     }
+
+    private static readonly System.Text.RegularExpressions.Regex ToReviewWords =
+        new(@"\b([0-9]+) to review\b", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>"1 part needs review", "822 parts need review": the checker's "to review" in the pane's words.</summary>
+    public static string Parts(int n) => n == 1 ? "1 part needs review" : $"{n} parts need review";
+
+    /// <summary>One law's parts in the checker's summary line: those to review ("819 to review", grouping.summary: each
+    /// part once, however many of its results) and those Gordium can't read yet ("13 parts not read yet"). Law is the
+    /// law's short name ("Egress"), or null for a line of one law.</summary>
+    public sealed record LawParts(string? Law, int Review, int NotRead);
+
+    private static readonly System.Text.RegularExpressions.Regex LawStart =
+        new(@"^([A-Z][^:]*): (.*)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex ReviewChunk =
+        new(@"^([0-9]+) to review$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex NotReadChunk =
+        new(@"^([0-9]+) parts? not read yet$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>The parts the checker's summary line counts, law by law, each law named as the line names it: "Zoning: 1
+    /// does not comply · 9 need review · Egress: 819 to review · 13 parts not read yet" gives Egress 819 to review, 13
+    /// not read (zoning's line counts results, "need review", never parts: it is in the results' count, not here). Only
+    /// a law with parts to review or not read; none for a line that counts no parts (or null).</summary>
+    public static IReadOnlyList<LawParts> PartsByLaw(string? summary)
+    {
+        if (summary is null)
+            return [];
+        var laws = new List<LawParts>();
+        string? law = null;
+        int review = 0, notRead = 0;
+        void Close()
+        {
+            if (review > 0 || notRead > 0)
+                laws.Add(new LawParts(law, review, notRead));
+            review = notRead = 0;
+        }
+        foreach (var raw in summary.Split(" · "))
+        {
+            var chunk = raw.Trim();
+            // a law's first count after its name ("Egress: 819 to review"); a chunk of a law's own words that holds a
+            // colon ("sections not checked yet: can't tell which") starts lower case or with a digit, never a law
+            if (LawStart.Match(chunk) is { Success: true } m)
+            {
+                Close();
+                law = m.Groups[1].Value;
+                chunk = m.Groups[2].Value;
+            }
+            else if (chunk.Length > 0 && char.IsUpper(chunk[0]) && !chunk.Contains(':', StringComparison.Ordinal))
+            {
+                Close();                                  // "Zoning complies": a law with no counts
+                law = null;
+                continue;
+            }
+            if (ReviewChunk.Match(chunk) is { Success: true } r)
+                review += int.Parse(r.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture);
+            else if (NotReadChunk.Match(chunk) is { Success: true } n)
+                notRead += int.Parse(n.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture);
+        }
+        Close();
+        return laws;
+    }
+
+    /// <summary>One law's parts in words: "Egress: 819 parts need review, 13 not read yet" (no law named for a line
+    /// of one law).</summary>
+    public static string PartsWords(LawParts p)
+    {
+        ArgumentNullException.ThrowIfNull(p);
+        var said = new List<string>();
+        if (p.Review > 0)
+            said.Add(Parts(p.Review));
+        if (p.NotRead > 0)
+            said.Add(p.Review > 0 ? $"{p.NotRead} not read yet" : p.NotRead == 1 ? "1 part not read yet" : $"{p.NotRead} parts not read yet");
+        return (p.Law is { } law ? law + ": " : "") + string.Join(", ", said);
+    }
+
+    /// <summary>The check's counts in one line, the same words in the pane (its summary line, every check set on) and
+    /// in the check log (check_project_result.txt and the Gordium log), so the two never seem to disagree (Europa's
+    /// recording, 2026-12-02: the pane said 1,837 results, the log 822 to review): every result once, by verdict, as
+    /// the pane's summary line counts them; then each law's parts, the checker's own count, under the law's name ("1,837
+    /// results: 1 fails · 1,500 need review · 336 comply; Egress: 819 parts need review, 13 not read yet"). Zoning's
+    /// line counts results, not parts, so it adds no parts figure (review round 1: a total of parts dropped it
+    /// silently). <see cref="CountsMean"/> says what each counts.</summary>
+    public static string CountsSaid(IReadOnlyCollection<Verdict> verdicts, string? workerSummary)
+    {
+        ArgumentNullException.ThrowIfNull(verdicts);
+        var words = verdicts.Count == 0 ? ResultViews.Summary(verdicts) : $"{Results(verdicts.Count)}: {ResultViews.Summary(verdicts)}";
+        var parts = PartsByLaw(workerSummary);
+        return parts.Count == 0 ? words : $"{words}; {string.Join("; ", parts.Select(PartsWords))}";
+    }
+
+    /// <summary>The pane's summary line under the headline: the counts as the log says them (<see cref="CountsSaid"/>)
+    /// while every check set is on (the whole check, as the log counts it); with sets turned off, the sets' own counts
+    /// (the log's whole-check counts would say more than is listed).</summary>
+    public static string SummaryLine(ResultModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.Views is not { } v ? model.CountsSaid
+            : v.Sets is { IsAll: false } || model.CountsSaid.Length == 0 ? v.Summary : model.CountsSaid;
+    }
+
+    /// <summary>What the log says before the counts: the whole check, every check set, which the pane's line shows only
+    /// while every set is on (with sets off it shows the sets' own counts; review round 1).</summary>
+    public const string WholeCheck = "Whole check, every check set: ";
+
+    /// <summary>What the counts count, said beside them wherever both are.</summary>
+    public const string CountsMean = "A result is one rule checked on one part of the building (a room, a door, the lot). " +
+                                     "A part that needs review is one part, or one rule about no single part, with results for you to review, " +
+                                     "counted once however many it has (the checker's “to review”); the parts Gordium can't read yet are counted apart.";
 
     // ---- the first-run welcome (change 1) and the header (change 2) -------------------------------------------
 
@@ -309,6 +418,9 @@ public static class PaneWords
 
     private static bool Same(SetupField a, SetupField b) =>
         a.Current == b.Current
+        // the groups as lists ("B, R-2" is "R-2, B"), never one held group taken for another
+        || a.Many && b.Many && a.Problem is null && b.Problem is null
+           && OccupancyGroupWords.Normal(a.Current) == OccupancyGroupWords.Normal(b.Current)
         || a.Kind == b.Kind && a.Problem is null && b.Problem is null
            && (a.Kind == FieldKind.Feet ? a.HeldFeet is { } x && b.HeldFeet is { } y && x == y
                : a.CurrentChoice is { } c && b.CurrentChoice is { } d && c.Value == d.Value);
