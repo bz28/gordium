@@ -41,7 +41,7 @@ public sealed class EuropaSetupTests
     private static RevitModel Model(string? groups) => new()
     {
         Document = "europa.rvt",
-        ProjectMarks = groups is null ? [] : new Dictionary<Guid, MarkValue> { [Marks.OccupancyGroups.Guid] = new(true, Text: groups) },
+        ProjectMarks = groups is null ? new Dictionary<Guid, MarkValue>() : new Dictionary<Guid, MarkValue> { [Marks.OccupancyGroups.Guid] = new(true, Text: groups) },
     };
 
     private static SetupField Groups(string? held, SetupDraft? draft = null) =>
@@ -118,7 +118,6 @@ public sealed class EuropaSetupTests
         Assert.Empty(read.Missing);
         Assert.Empty(read.NotRead);
         Assert.Equal("[\"A-2\",\"F-1\",\"S-2\"]", read.Building!["occupancy_groups"]!.ToJsonString());
-        Assert.Equal(JsonValueKind.Array, JsonDocument.Parse(read.Building!["occupancy_groups"]!.ToJsonString()).RootElement.ValueKind);
     }
 
     /// <summary>Every group unticked is not stated: over groups held it clears the mark (Save writes ""), the step is

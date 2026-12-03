@@ -134,7 +134,7 @@ public static class SetupSteps
         if (f.Mark == Marks.StreetEdge)
             return "Click the lot edge along the street in a plan.";
         if (f.Mark == Marks.OccupancyGroups)
-            return "Tick each group in it, as Chapter 3 classifies them.";
+            return "Tick every group the building has (Chapter 3).";
         if (f.Mark == Marks.SprinklerSystem)
             return "The system the whole building is equipped with.";
         if (f.Mark == Marks.ProjectWork)

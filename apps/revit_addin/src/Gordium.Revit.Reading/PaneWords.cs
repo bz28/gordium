@@ -104,8 +104,8 @@ public static class PaneWords
 
     /// <summary>What the counts count, said beside them wherever both are.</summary>
     public const string CountsMean = "A result is one rule checked on one part of the building (a room, a door, the lot). " +
-                                     "A part that needs review is one part with any result that needs review, counted once however many it has " +
-                                     "(the checker's “to review”).";
+                                     "A part that needs review is one part, or one rule about no single part, with results for you to review, " +
+                                     "counted once however many it has (the checker's “to review”); the parts Gordium can't read yet are counted apart.";
 
     // ---- the first-run welcome (change 1) and the header (change 2) -------------------------------------------
 
