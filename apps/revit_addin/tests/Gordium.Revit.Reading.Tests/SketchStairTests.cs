@@ -265,7 +265,7 @@ public sealed class SketchStairTests
         });
         read = Read(house);
         Assert.Null(Flight(read, id)!["nosings"]);
-        Assert.Contains("tread 3's front is drawn 1 in behind its riser line", Note(read, id, "nosings"));
+        Assert.Contains("tread 3's front is drawn nowhere near its riser line", Note(read, id, "nosings"));   // behind its riser's face
     }
 
     // ---- two runs and a landing ---------------------------------------------------------------------------
@@ -510,10 +510,11 @@ public sealed class SketchStairTests
     public void Its_own_geometry_in_front_of_its_first_riser_is_judged_as_anything_there_is()
     {
         // a block of its own 4 in high on the floor 2 ft in front of its first riser (a step sketched with it): a riser
-        // the flight doesn't count, never read (review round 1, finding 5); 6 ft in front and 2 ft high: higher than
-        // the first tread over its width, not read either
+        // the flight doesn't count, never read (review round 1, finding 5); 3 ft in front and 2 ft high, within the
+        // farthest the headroom past the bottom riser can reach (here 3 ft 1 in: review round 2): higher than the first
+        // tread over its width, not read either
         foreach (var (s0, s1, top, words) in new[] { (-2.0, -1.5, 4.0 / 12, "stands on its landing in front of its first riser"),
-                                                     (-6.0, -5.5, 2.0, "stands in front of its first riser higher than its first tread") })
+                                                     (-3.05, -3.02, 2.0, "stands in front of its first riser higher than its first tread") })
         {
             var house = FakeHouse.Draw(Two);
             var st = house.StairDrawing("s1");
@@ -523,6 +524,12 @@ public sealed class SketchStairTests
             Assert.Null(Flight(read, id)!["nosings"]);
             Assert.Contains(read.Notes, n => n.Part == id && n.Why.Contains(words));
         }
+        // 6 ft in front, beyond any headroom it has: none of the flight's (the room's obstruction, with the stair)
+        var far = FakeHouse.Draw(Two);
+        var fst = far.StairDrawing("s1");
+        var fw = D(fst["width"]);
+        var fid = Sketch(far, "s1", run => run with { Faces = [.. run.Faces!, .. far.StairBox(fst, -6.0, -5.5, -fw / 4, fw / 4, 0, 2.0)] });
+        Assert.NotNull(Flight(Read(far), fid)!["nosings"]);
     }
 
     [Fact]
