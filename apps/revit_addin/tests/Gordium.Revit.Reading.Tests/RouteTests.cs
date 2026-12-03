@@ -1024,7 +1024,7 @@ public sealed class RouteTests
         // union's own hole can say so: an exact face's holes are judged before, and the ring has none read exactly)
         read = Stool(() => [Ring(2.0, 1.4, 1.0, true), Ring(2.0, 1.4, 0.9, false)]);
         Assert.Contains("has a hole a person may stand in", FakeFloor.Note(read, "A", "obstructions"));
-        // the same ring under a round table top (exact, a square 4 ft across over the whole ring): the hole is under the top,
+        // the same ring under a square table top (exact, 4 ft across, over the whole ring): the hole is under the top,
         // floor nobody reaches but under the table: the ring's hull is kept, the hole filled, and the table read
         SurfaceRecord Top(double z)
         {
