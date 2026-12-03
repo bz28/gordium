@@ -115,8 +115,11 @@ def test_area_outline_is_read_only_for_the_floor_area():
     # check's space_floor_area, never worked out on the sheet)
     assert readers == {"model_measurement/model_measurement/routes/__init__.py",
                        "permit_sheets/permit_sheets/plan.py"}, readers
+    # (and the permit sheets' G-001, which prints it in its occupant-load table: the check's measure, shown, never a
+    # rule's input; permit_sheets/building.py occupant_loads)
     assert area_readers == {"model_measurement/model_measurement/routes/__init__.py",
-                            "design_checker/design_checker/occupant_load.py"}, area_readers
+                            "design_checker/design_checker/occupant_load.py",
+                            "permit_sheets/permit_sheets/building.py"}, area_readers
 
 
 def test_the_day_care_net_area_needs_every_room_read_by_its_floor():

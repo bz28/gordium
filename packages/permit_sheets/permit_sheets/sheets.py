@@ -174,13 +174,15 @@ def _table_pages(columns, rows, make_page, size=7.0, start=None):
             y += hh
             continue
         if row and row[0] == "__group__":
-            hh = lead + 6
+            glines = wrap(row[1], size + 0.5, sum(widths) - 6, bold=True)    # a long heading wraps, never runs out
+            hh = lead * len(glines) + 6
             if y + hh + lead * 2 > bottom:
                 pages.append(page)
                 page, y = make_page()
                 y = header(page, y)
             page.rect(x_left, y, sum(widths), hh, stroke=INK, fill="#f5f5f5", lw=0.4)
-            page.text(x_left + 3, y + lead + 1, row[1], size=size + 0.5, bold=True)
+            for i, ln in enumerate(glines):
+                page.text(x_left + 3, y + lead * (i + 1) + 1, ln, size=size + 0.5, bold=True)
             y += hh
             continue
         cells = []
@@ -761,14 +763,14 @@ class _Flow:
 
 
 PROJECT_COLUMNS = [("Item", 1.0), ("As the check has it", 4.0), ("Item", 1.0), ("As the check has it", 4.0)]
-LOAD_COLUMNS = [("Room", 1.7), ("Area (as measured)", 0.8), ("Function (Table 1004.5)", 2.4),
-                ("Factor (sq ft per occupant)", 0.75), ("Occupant load (persons, rounded up)", 1.05), ("Note", 3.4)]
+LOAD_COLUMNS = [("Room", 1.5), ("Area (as measured)", 0.7), ("Function (Table 1004.5)", 1.9),
+                ("Factor (sq ft per occupant)", 0.65), ("Occupant load (persons, rounded up)", 1.0), ("Note", 4.35)]
 EXIT_COLUMNS = [("Story", 0.9), ("Occupant load", 0.8), ("Exits (provided; required)", 1.6),
                 ("Exit access travel distance (measured; limit)", 1.7), ("Common path of travel (measured; limit)", 1.7),
                 ("Exit doors' clear width (measured; capacity)", 2.2)]
-SUMMARY_COLUMNS = [("Code section", 0.85), ("Requirement", 2.4), ("Where", 2.1), ("Required; proposed", 1.3),
-                   ("Result", 0.9), ("Why, in one line (the whole reason is in the workbook)", 3.3),
-                   ("Workbook line", 0.75)]
+SUMMARY_COLUMNS = [("Code section", 0.85), ("Requirement", 2.7), ("Where", 2.5), ("Result", 0.9),
+                   ("Why, in one line (a failing rule: required and proposed first; the whole reason is in the "
+                    "workbook)", 4.1), ("Workbook line", 0.75)]
 FOOT = "({n})"
 BUILDING_NOTE = ("How to read this sheet: every figure is one Gordium measured, one the architect stated (\"stated\"), "
                  "or the check's own row; nothing is worked out on the sheet but rounding, never toward compliance "
@@ -777,6 +779,19 @@ BUILDING_NOTE = ("How to read this sheet: every figure is one Gordium measured, 
                  "rule's own formula with the measured values, for reading only: the result is the check's. Every "
                  "rule's own row, with its whole reason, the measured values and the code's words, is in "
                  "code_analysis.csv and permit_sheets.xlsx (Code analysis tab) at the line given.")
+
+
+def workbook_lines(got, loads):
+    """Each story's and room's workbook line where the whole reason for its load is: its first row reading the load
+    (story_occupant_load, space_occupant_load); none where no row reads it (never an unrelated row)."""
+    every = code_rows(got)
+    for e in loads:
+        e["line"] = next((r["Line"] for r in every if r["Part id"] == e["story"]["id"]
+                          and "story_occupant_load" in r["Measures (as checked)"]), None)
+        for row in e["rows"]:
+            row["line"] = next((r["Line"] for r in every if r["Part id"] == row["id"]
+                                and "space_occupant_load" in r["Measures (as checked)"]), None)
+    return loads
 
 
 def _project_rows(data):
@@ -795,7 +810,8 @@ def _load_rows(loads):
         name = e["story"].get("name") or e["story"]["id"]
         why = ("" if e["total"] is not None and "its rooms' loads" in e["total_words"] else
                ": the check's own story figure" if e["total"] is not None else
-               ": the check doesn't work the story's load out: " + building.short(e.get("why") or "", 110))
+               ": the check doesn't work the story's load out" + (f" (why: workbook line {e['line']})" if e.get("line")
+                                                                  else ""))
         rows.append(["__group__", f"{name} · story occupant load {e['total_words']}{why}"])
         for r in e["rows"]:
             mark = ""
@@ -804,7 +820,8 @@ def _load_rows(loads):
                     notes.append(r["footnote"])
                 mark = " " + FOOT.format(n=notes.index(r["footnote"]) + 1)
             load = (building.load_words(r) + mark, r["status"]) if r["status"] else building.load_words(r) + mark
-            rows.append([r["name"], r["area"], r["function"], r["factor"], load, r["note"]])
+            note = r["note"] + (f" (why: workbook line {r['line']})" if r.get("cut") and r.get("line") else "")
+            rows.append([r["name"], r["area"], r["function"], r["factor"], load, note])
     for i, n in enumerate(notes, 1):
         rows.append(["__note__", f"{FOOT.format(n=i)} {n}", None])
     if not loads:
@@ -842,17 +859,16 @@ def _summary_rows(got):
             rows.append(["__group__", f"{short} {label}" + (f" · {ch['title']}" if ch["title"] else "")
                          + " · " + " · ".join(counts)])
             for x, r in ch["fails"]:
-                rows.append([r["Code section"], r["Requirement"] or r["Item"], r["Item"],
-                             "; ".join(v for v in (r["Required"], r["Proposed"]) if v)
-                             if not r["Required"].startswith("per formula") else "",
-                             (r["Result"], r["status"]), building.one_line(x), str(r["Line"])])
+                figures = ("" if not r["Required"] or r["Required"].startswith("per formula") else
+                           f"required {r['Required']}; proposed {r['Proposed'] or 'not measured'}. ")
+                rows.append([r["Code section"], r["Requirement"] or r["Item"], r["Item"], (r["Result"], r["status"]),
+                             figures + building.one_line(x), str(r["Line"])])
             for v in ch["review"]:
-                where = "; ".join(building.short(n, 40) for n in v["parts"][:2]) + (
-                    f"; and {len(v['parts']) - 2} more" if len(v["parts"]) > 2 else "")
+                where = v["parts"][0] + (f"; and {len(v['parts']) - 1} more" if len(v["parts"]) > 1 else "")
                 req = v["rules"][0] + (f"; and {len(v['rules']) - 1} more" if len(v["rules"]) > 1 else "")
                 res = result_words(present.REVIEW) if v["status"] == present.REVIEW else "WAITING"
                 rows.append([", ".join(v["sections"]), req, where + (f" ({v['count']} rows)" if v["count"] > 1 else ""),
-                             "", (res, v["status"]), v["why"], v["lines"]])
+                             (res, v["status"]), v["why"], v["lines"]])
             if ch["person"]:
                 rows.append(["__note__", f"A person checks these (Gordium doesn't decide them): "
                                          f"{', '.join(ch['person'])} (workbook lines {_spans(ch['person_lines'])})",
@@ -884,7 +900,7 @@ def building_code_analysis(got, project, headline_lines, schedule) -> list[Page]
         y = _heading(p, "CODE ANALYSIS" + (" (CONTINUED)" if made else ""), headline_lines if not made else [])
         made.append(p)
         return p, y
-    loads = building.occupant_loads(got)
+    loads = workbook_lines(got, building.occupant_loads(got))
     flow = _Flow(page)
     flow.section("A  PROJECT DATA", PROJECT_COLUMNS, _project_rows(building.project_data(got, project, schedule)))
     flow.section("B  OCCUPANT LOAD BY ROOM (BCNYS 1004.5, TABLE 1004.5)", LOAD_COLUMNS, _load_rows(loads), size=6)
@@ -915,7 +931,7 @@ def _legend_fit(page, x, y, wd, title, items, bottom):
                 page.text(x, y, ln, size=6.5, bold=status is not None, fill=LOOK[status][0])
                 y += 8.5
             lead = " ".join(text.split()[:5])          # the tail names the note it continues (its story, its list)
-            return y + 6, [(f"(continued from \"{lead}…\") " + " ".join(lines[room:]), status)] + list(items[n + 1:])
+            return y + 6, [(f"(continued from \"{lead}\") " + " ".join(lines[room:]), status)] + list(items[n + 1:])
         for ln in lines:
             page.text(x, y, ln, size=6.5, bold=status is not None, fill=LOOK[status][0])
             y += 8.5
@@ -1014,7 +1030,7 @@ def sheets(got: dict, project: dict) -> list[tuple[str, str, Page]]:
             lines.append((words_, present.REVIEW if r["status"] != present.NOT_CHECKED else None))
     if building.is_building(got) and not got["waiting"]:   # a Building Code building's set (building.py)
         wanted = building.schedule_wanted(got)
-        loads = building.occupant_loads(got)
+        loads = workbook_lines(got, building.occupant_loads(got))
         groups = [("G", "Code analysis", building_code_analysis(got, project, lines, wanted)),
                   ("LS", "Life-safety plan", building_life_safety(got, lines, loads, building.exits(got, loads)))]
         if wanted[0]:

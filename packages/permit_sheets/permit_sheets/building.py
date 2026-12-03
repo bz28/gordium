@@ -57,14 +57,46 @@ def feet(ft: float) -> str:
     return words.length(float(ft) * 12, "up")
 
 
+def _top_split(text: str, sep: str) -> list[str]:
+    """`text` split at `sep` where it stands outside brackets and quotes only (a reason's asides stay whole)."""
+    out, depth, quote, start, i = [], 0, False, 0, 0
+    while i < len(text):
+        ch = text[i]
+        if ch == '"':
+            quote = not quote
+        elif ch in "([" and not quote:
+            depth += 1
+        elif ch in ")]" and not quote:
+            depth = max(0, depth - 1)
+        elif not depth and not quote and text.startswith(sep, i):
+            out.append(text[start:i])
+            start = i + len(sep)
+            i = start
+            continue
+        i += 1
+    return out + [text[start:]]
+
+
 def short(text, room: int = 110) -> str:
-    """The first clause of the check's reason, cut at a word to about one printed line (the whole reason is in the
-    workbook)."""
+    """The check's reason in about one printed line, never cut mid-sentence: whole where it fits, else its first
+    clause (up to a "; " outside brackets), else that clause's first statement (up to a ": " outside brackets) with
+    what it leads into where it only leads in ("the story's routes aren't measured: <why>"), else that whole clause,
+    wrapped. Never an ellipsis, a cut word or an open bracket: the rest is in the workbook, at the line given."""
     t = " ".join(str(text or "").split())
-    for stop in ("; ", ": the story's routes"):
-        if stop in t[:room]:
-            t = t.split(stop)[0]
-    return t if len(t) <= room else t[:room].rsplit(" ", 1)[0] + "…"
+    if len(t) <= room:
+        return t
+    first = _top_split(t, "; ")[0]
+    if len(first) <= room:
+        return first
+    pieces = _top_split(first, ": ")
+    head = pieces[0]
+    if len(pieces) > 1 and (len(head.split()) < 6 or head.endswith(LEAD_INS)):
+        head = ": ".join(pieces[:2])
+    return head or first
+
+
+# a statement that only says something isn't known, its cause after the colon: kept with that cause
+LEAD_INS = ("aren't measured", "isn't measured", "isn't read", "aren't read", "isn't known", "isn't worked out")
 
 
 # ---- A: project data --------------------------------------------------------------------------------------------------
@@ -158,7 +190,7 @@ CLASH = "it is itself an exit, yet states a function: which it is isn't known, s
 LOWER = "{low} from the room's own area alone; {high} with the story's share of corridors, stairs and walls added " \
         "(a gross factor), or at one occupant per 7 sq ft where 1004.5.1's increase isn't ruled out: the higher is " \
         "shown. Confirm which applies"
-LOWER_ONLY = "at least {low} from its own area; its grossed-up reading needs the story's gross area (not measured)"
+LOWER_ONLY = "at least {low} from its own area; its grossed-up reading needs the story's gross area, not measured"
 OWN_ONLY = "its own load only: anyone whose way out passes through it would add (1004.2), and the story's routes "            "aren't measured"
 
 
@@ -169,6 +201,14 @@ def room_load(p: dict, function=None) -> dict:
     None where the check gives none (NEEDS REVIEW, with its first clause). `low` is what the load can't be less than
     (the lower reading), for a story's "at least". `function`: the room's stated Table 1004.5 function, if any."""
     m, nm, more = p.get("measures") or {}, p.get("not_measured") or {}, p.get("more") or {}
+    r = _room_load(p, function, m, nm, more)
+    whole = _plain(nm.get("space_occupant_load") or "")
+    r["cut"] = bool(r["note"]) and r["note"] not in (whole, OWN_ONLY, CLASH, NOT_MEASURED) and not r["note"].startswith(
+        "at least")                                   # a note shorter than the check's reason: the sheet points on
+    return r
+
+
+def _room_load(p, function, m, nm, more) -> dict:
     v = m.get("space_occupant_load")
     if type(v) in (int, float) and type(v) is not bool:
         return {"load": persons(v), "low": persons(v), "at_least": None, "footnote": None, "note": "",
@@ -194,9 +234,9 @@ def room_load(p: dict, function=None) -> dict:
         return {"load": None, "low": None, "at_least": None, "footnote": None, "note": CLASH, "status": NR}
     if VESTIBULE.match(why) or any(pat.match(why) for pat in NONE_IF_NO_FUNCTION):
         return {"load": 0, "low": 0, "at_least": None, "footnote": None,
-                "note": short(_plain(why).split(", so a rule")[0], 160), "status": None}
+                "note": short(_plain(why).split(", so a rule")[0], 100), "status": None}
     return {"load": None, "low": None, "at_least": None, "footnote": None,
-            "note": short(_plain(why) or NOT_MEASURED, 160), "status": NR}
+            "note": short(_plain(why) or NOT_MEASURED, 100), "status": NR}
 
 
 def _plain(why: str) -> str:

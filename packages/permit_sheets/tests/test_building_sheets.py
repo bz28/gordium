@@ -536,3 +536,51 @@ def test_a_split_note_names_the_note_it_continues():
                                                            for i in range(400))
     _, rest = sheets._legend_fit(p, 900, 600, 200, "NOTES", [("first", None), (long_, None)], 700)
     assert rest[0][0].startswith('(continued from "1st floor: rooms shown by')
+
+
+# ---- the coordinator's check (2026-12-02): no sheet cuts a reason short ----------------------------------------------
+
+@pytest.mark.parametrize("name", [FOUR, EUROPA])
+def test_no_words_on_any_sheet_are_cut_short(name):
+    """A permit sheet never truncates a reason: no line on any sheet ends in an ellipsis (a reason too long for its
+    line is said to its first whole clause, the rest in the workbook at the line given)."""
+    for number, _, page in pages(name):
+        for s in page.texts():
+            assert "…" not in s and not s.rstrip().endswith("..."), (number, s)
+
+
+def test_a_long_reason_is_said_to_a_whole_clause_never_cut():
+    long_ = ("the story's routes aren't measured: the room Commercial Kitchen (7) isn't read: what stands on its "
+             "floor isn't given; the room Stair Hall (10) has no floor outline")
+    # a statement that only leads in ("... aren't measured") keeps the cause it leads into
+    assert building.short(long_, 60) == "the story's routes aren't measured: the room Commercial Kitchen (7) isn't read"
+    # never cut inside brackets
+    assert building.short("A space's one exit (Gordium's reading, to confirm: the stairs discharge; mark each) and "
+                          "more words here to pass the room", 40) == ("A space's one exit (Gordium's reading, to "
+                                                                       "confirm: the stairs discharge; mark each) and "
+                                                                       "more words here to pass the room")
+    assert building.short("a short reason", 60) == "a short reason"
+    assert building.short("one clause that is long; and another", 25) == "one clause that is long"
+
+
+def test_a_storys_header_points_at_its_workbook_line_for_the_whole_reason():
+    g001 = " ".join(texts(p) for n, _, p in pages(EUROPA) if n.startswith("G-"))
+    assert "the check doesn't work the story's load out (why: workbook line" in g001
+
+
+@pytest.mark.parametrize("name", [FOUR, EUROPA])
+def test_every_reason_said_short_keeps_its_brackets_whole(name):
+    """Every reason of the check, said in one line: never an open bracket or an ellipsis (wording skeptic: "(Gordium's
+    reading, to confirm" and "(work area, Chapters 6 to 12" were cut inside their brackets)."""
+    g = got(name)
+    reasons = [x["item"].get("reason") or "" for law in g["laws"] for x in law["items"]]
+    reasons += [v for p in g["measured"]["parts"].get("space") or [] for v in p["not_measured"].values()]
+    for r in reasons:
+        s = building.short(r, 100)
+        assert s.count("(") == s.count(")") and s.count("[") == s.count("]") and "…" not in s, s
+
+
+def test_a_plans_unmeasured_routes_point_at_the_workbook_line():
+    words_ = " ".join(texts(p) for n, _, p in pages(EUROPA) if n.startswith("LS-"))
+    assert "(the whole reason: workbook line" in words_
+    assert "drawn: the story's routes aren't measured (the" not in words_     # never the lead-in alone

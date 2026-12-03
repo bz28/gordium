@@ -243,7 +243,9 @@ def building_levels(got: dict, loads: list[dict], exits_rows: list[dict]) -> dic
         else:
             why = (s.get("not_measured") or {}).get("story_exit_count") or ""
             level["routes"] = ("Routes not measured on this story, so no route, travel distance or exit count is "
-                               f"drawn: {building.short(why, 150)}", present.REVIEW)
+                               f"drawn: {building.short(why, 150)}"
+                               + (f" (the whole reason: workbook line {e['line']})" if e.get("line") else ""),
+                               present.REVIEW)
         out.append(level)
     # stairs, as a house's: drawn on the level at their foot (UP) and head (DN) where the drawing gives them
     read_stairs = parts.get("stair")
