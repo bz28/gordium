@@ -356,7 +356,7 @@ class _Leg:
             return self._common
         r, rings = self.r, self.rings
         n = len(rings)
-        wanted = _maybe_clear(rings, r, *self._witnesses())    # {(i, j): which of the four may be clear}
+        wanted = _maybe_clear(rings, r, *self._witnesses(), near=self._neighbours())   # {(i, j): which may be clear}
         common = []
         for (i, j), maybe in sorted(wanted.items()):
             ci = (float(rings[i][0]), float(rings[i][1]))
@@ -598,6 +598,7 @@ def neighbours(rings, r, only=None) -> list:
 
 BINS = 64                    # the stretches of a ring's circle each given its deepest covering ring (witnesses)
 BURIED = 1e-9                # in: how much deeper than EPS a circle's stretch ends must be in a ring to be buried
+TOUCHING = 1e-3              # in: rings this near each other: their common lines are always tested (_maybe_clear)
 
 
 def witnesses(rings, r, near) -> tuple:
@@ -659,7 +660,7 @@ def _bin(angle) -> np.ndarray:
     return (np.floor(np.mod(angle, 2 * math.pi) / (2 * math.pi / BINS)).astype(int)) % BINS
 
 
-def _maybe_clear(rings, r, cover, buried=None) -> dict:
+def _maybe_clear(rings, r, cover, buried=None, near=None) -> dict:
     """{(i, j): four flags}, for each pair of rings i < j, whether each of their common lines (in _graph's order: the
     two outer ones, then the two inner ones) may be clear; a pair whose lines are all surely not clear is left out. A
     line is surely not clear where an end of it lies within r - EPS - SURE of another ring's centre (`cover`, the
@@ -667,7 +668,9 @@ def _maybe_clear(rings, r, cover, buried=None) -> dict:
     floats _common_lines works): the line's distance to that centre is at most its end's, so `clear` refuses it too.
     Two rings nearer than 2r + EPS - 1e-9 in by numpy's figure are nearer than 2r + EPS by math's too: they have no
     inner lines, so none is flagged. A buried ring (`witnesses`) has no clear line ending on it: its pairs are left
-    out."""
+    out. Two rings within TOUCHING of each other (`near`, each ring's neighbours) keep all four flags whatever is said
+    above: their lines may be no longer than EPS, which `clear` holds without asking any ring (never so between a
+    zone's rings, which are never nearer than SAME, decision 9; held here all the same)."""
     centres = np.asarray(rings, dtype=float).reshape(-1, 2)
     n = len(centres)
     out = {}
@@ -697,6 +700,10 @@ def _maybe_clear(rings, r, cover, buried=None) -> dict:
         maybe[:, 2:] &= inner[:, None]        # no inner lines: nearer than 2r + EPS by more than ~1e-12 in either figure
         for t in np.flatnonzero(maybe.any(axis=1)):
             out[(i, int(js[t]))] = tuple(bool(v) for v in maybe[t])
+    for i, others in enumerate(near or ()):
+        for j in others:
+            if j > i and math.hypot(centres[j, 0] - centres[i, 0], centres[j, 1] - centres[i, 1]) <= TOUCHING:
+                out[(i, j)] = (True, True, True, True)
     return out
 
 

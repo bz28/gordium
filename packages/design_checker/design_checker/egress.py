@@ -539,8 +539,11 @@ def _routes_once(memo: dict | None, interior, ground, stated_stories, facts) -> 
     share one (test_routes_once). `memo` None: measured afresh."""
     if memo is None:
         return measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
-    key = hashlib.sha256(json.dumps([interior, ground, stated_stories, facts], sort_keys=True, default=repr,
-                                    allow_nan=True).encode("utf-8")).hexdigest()
+    try:
+        key = hashlib.sha256(json.dumps([interior, ground, stated_stories, facts], sort_keys=True, default=repr,
+                                        allow_nan=True).encode("utf-8")).hexdigest()
+    except (TypeError, ValueError, RecursionError):     # inputs JSON can't hold (keys of mixed kinds): afresh
+        return measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
     if key not in memo:
         memo[key] = measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
     return copy.deepcopy(memo[key])

@@ -611,6 +611,32 @@ def test_a_line_is_left_out_only_where_a_ring_surely_blocks_it():
     assert checked == 48
 
 
+def test_rings_nearly_on_each_other_keep_their_short_lines():
+    """Two rings a hair over EPS apart, both deep inside a third (so buried, and their lines' ends inside it): their
+    outer lines are no longer than about EPS, which the old test holds without asking any ring; the same lines are
+    kept (`clear` keeps a line of EPS or less, whatever rings stand round it)."""
+    from model_measurement.routes import paths
+    r = 12.0
+    floor = Polygon([(-200, -200), (400, -200), (400, 300), (-200, 300)])
+    short = 0
+    for base in ((0.0, 0.0), (123.4567, 89.01)):
+        x = EPS
+        for _ in range(40):                       # a hair over EPS apart, where a line of theirs may round to EPS
+            x = math.nextafter(x, 1.0)
+            for ang in (0.0, 0.3, 1.1):
+                c0, c1 = base, (base[0] + x * math.cos(ang), base[1] + x * math.sin(ang))
+                rings = [c0, c1] + [(base[0] + dx, base[1] + dy) for dx, dy in ((3, 0), (-3, 0), (0, 3), (0, -3))]
+                leg = paths._Leg(floor, rings, [], r)
+                want = _old_common(leg)
+                assert leg._common_lines() == want, (base, x, ang)
+                short += any(i == 0 and j == 1 for i, j, *_ in want)
+    for gap in (EPS * 1.5, 2 * EPS, 1e-4):
+        rings = [(0.0, 0.0), (gap, 0.0), (3.0, 0.0), (-3.0, 0.0), (0.0, 3.0), (0.0, -3.0)]
+        leg = paths._Leg(floor, rings, [], r)
+        assert leg._common_lines() == _old_common(leg), gap
+    assert short > 0                              # the old test kept some such short line among buried rings
+
+
 def test_the_clear_arcs_are_the_old_ones_among_many_rings():
     """Each ring's circle clear of the others, read only against its neighbours and each arc's middle asked of its
     stretch's covering ring first: the same arcs, in the same order, as reading every ring."""

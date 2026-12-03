@@ -81,3 +81,13 @@ def test_a_check_with_two_laws_reading_the_routes_measures_them_once(monkeypatch
     egress._measured({"scope": egress.code_scope.BUILDING, "folder": str(ny / "new_york_state_building"),
                       "rules": []}, interior, {}, {"flat": 0.0}, {}, memo)     # another ground: measured again
     assert len(calls) == 2
+
+
+def test_inputs_json_cant_key_are_measured_afresh(monkeypatch):
+    """A description with keys of mixed kinds (which sorting can't order): measured afresh each time, never shared,
+    never a crash the old call wouldn't have had."""
+    calls = _counting(monkeypatch)
+    memo, odd = {}, {"rooms": [], 1: "one", "units": "ft"}
+    egress._routes_once(memo, odd, None, None, {})
+    egress._routes_once(memo, odd, None, None, {})
+    assert len(calls) == 2 and memo == {}
