@@ -583,12 +583,14 @@ public sealed class StandingTests
         // its round 2: a bite reaching the edge through a mouth 0.155 in wide (12.00025 in round, its centre 12 in in): the
         // open pieces at its mouth, each too small alone and hugging its arcs, were dropped, and the bite read 0.008 in
         // shallow. A piece sharing a corner with open floor kept is that floor's: refused
-        foreach (var turn in new[] { 0.0, 0.19 })
+        // (round 3: a mouth 0.219 in wide, its piece there just large enough to stand alone, was set aside as a tip; any
+        // piece joined to open floor is that floor's)
+        foreach (var (turn, rbIn) in new[] { (0.0, 12.00025), (0.19, 12.00025), (0.0, 12.0005), (0.19, 12.001) })
         {
             floor = new FakeFloor();
-            List<SurfaceRecord> narrow = [.. floor.Prism(Box(6, 3, 10, 7), 7.5, 8), Bitten(floor, 0, false, turn, 12.00025 / 12, 1)];
-            List<SurfaceRecord> narrowBand = [Bitten(floor, InteriorReader.Sixteenth, false, turn, 12.00025 / 12, 1),
-                                              Bitten(floor, RouteReader.Headroom, true, turn, 12.00025 / 12, 1)];
+            List<SurfaceRecord> narrow = [.. floor.Prism(Box(6, 3, 10, 7), 7.5, 8), Bitten(floor, 0, false, turn, rbIn / 12, 1)];
+            List<SurfaceRecord> narrowBand = [Bitten(floor, InteriorReader.Sixteenth, false, turn, rbIn / 12, 1),
+                                              Bitten(floor, RouteReader.Headroom, true, turn, rbIn / 12, 1)];
             Assert.Contains("a loft or a mezzanine", Loft(floor, narrow, narrowBand));
         }
 
@@ -648,6 +650,18 @@ public sealed class StandingTests
             List<SurfaceRecord> islanded = [.. floor.Prism(Box(10, 4.75 - hw, 14.5, 4.75 + hw), 7.5, 8), Islanded(floor, 0, false, ri)];
             List<SurfaceRecord> islandedBand = [Islanded(floor, InteriorReader.Sixteenth, false, ri), Islanded(floor, RouteReader.Headroom, true, ri)];
             Assert.Contains("a loft or a mezzanine", Loft(floor, islanded, islandedBand));
+        }
+
+        // its round 2: a tall cabinet (its body 4 by 2 ft, floor to 6 ft) whose top overhangs one side by 12 in, Revit's
+        // cut moving its band's corners in by 1e-7 ft: the slivers that leaves along its body, joined to the overhang, read
+        // it 3 ft deep and refused it. Only open floor thicker than that noise joins: walked round (12 in over open floor)
+        {
+            floor = new FakeFloor();
+            const double j = 1e-7;
+            List<SurfaceRecord> tall = [.. floor.Prism(Box(12, 1, 16, 3), 0, 6), .. floor.Prism(Box(12, 1, 16, 4), 6, 6.1)];
+            List<SurfaceRecord> tallBand = [.. floor.Prism([(12 + j, 1 + j), (16 - j, 1 + j), (16 - j, 3 - j), (12 + j, 3 - j)], InteriorReader.Sixteenth, 6),
+                                            .. floor.Prism(Box(12, 1, 16, 4), 6, 6.1)];
+            Assert.Null(Loft(floor, tall, tallBand));
         }
 
         // its skeptic: a pedestal 10 by 4 ft whose edge has a shallow V notch (its sides 75 degrees from upright) with a

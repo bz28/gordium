@@ -1810,12 +1810,15 @@ public static class RouteReader
                 }
                 left = next;
             }
-            // a piece under Standable's size is noise only alone: one sharing a corner with a piece kept is part of that
+            // a piece too small alone, or hugging an arc, is noise only alone: one sharing a corner with a piece kept is part of that
             // open floor (its skeptic: with no allowance, the fragments of a bite near its narrow mouth, dropped, read
             // it 0.008 in short)
             var whole = left.Where(p => Standable(p) && !Tip(p, outline)).ToList();
-            // (never set aside as a tip then: a tip joined to open floor is that floor's edge, its round 2)
-            var kept = whole.Concat(left.Where(p => !Standable(p) && p.Count >= 3
+            // (never set aside as a tip then: a tip joined to open floor is that floor's edge, its round 2), thicker than
+            // Revit's cut noise (twice its area over its perimeter 1e-6 ft or more: its round 2, a cabinet's overhanging
+            // top refused by slivers 1e-7 ft thick along its body joined to the overhang)
+            static double Thick(List<P2> q) => 2 * PlanGeometry.Area(q) / Math.Max(1e-12, q.Select((v, i) => Math.Sqrt(Math.Pow(q[(i + 1) % q.Count].X - v.X, 2) + Math.Pow(q[(i + 1) % q.Count].Y - v.Y, 2))).Sum());
+            var kept = whole.Concat(left.Where(p => !whole.Contains(p) && p.Count >= 3 && Thick(p) >= 1e-6
                                                     && whole.Any(w => p.Any(v => w.Any(u => Math.Abs(u.X - v.X) <= 1e-7 && Math.Abs(u.Y - v.Y) <= 1e-7)))))
                             .SelectMany(p => p).ToList();
             if (kept.Count == 0)
