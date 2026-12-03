@@ -40,7 +40,7 @@ from model_measurement import fire_rating
 from model_measurement.interior.doors import DRAWN, clear_height, clear_width, stated_clear
 from model_measurement.interior.read import name_of, tidy
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.routes.floor import EXIT_KINDS, OUTSIDE, SAME, _reader
+from model_measurement.routes.floor import EXIT_KINDS, OUTSIDE, SAME, USES, _reader
 from model_measurement.routes.stops import Stop
 
 KIND = "means_of_egress_door"
@@ -396,6 +396,9 @@ def _sides(part, item, rooms, read, unknown) -> None:
             corridor = True
         elif use is None:
             open_corridor = open_corridor or Stop("door_side_no_use", name=name, room=name_of(rooms[side])).reason
+        elif not (isinstance(use, str) and use in USES):   # "Corridor", "corridor ", 5: never read as no corridor
+            open_corridor = open_corridor or Stop("door_side_use_not_read", name=name, room=name_of(rooms[side]),
+                                                  got=use).reason
         room = read.get(side)
         if room is None:
             open_small = open_small or Stop("door_side_room_not_read", name=name, room=name_of(rooms[side])).reason

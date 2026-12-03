@@ -403,6 +403,8 @@ STOPS = {
     "door_sides_not_read": "the door {name}'s sides (the two rooms, or a room and outside, it joins) aren't read",
     "door_side_no_use": "a side of the door {name} is the room {room}, which has no use given: whether it is a "
                         "corridor isn't known",
+    "door_side_use_not_read": "a side of the door {name} is the room {room}, whose use {got!r} is none of the "
+                              "listed uses as written: whether it is a corridor isn't known",
     "egress_side_unclear": "which way egress travel goes through the door {name} isn't worked out: travel may cross it "
                            "both ways (two rooms that both lead out through it, a room others' routes cross, an exit "
                            "stair that may discharge through it, an outdoor area whose way out is back inside)",
