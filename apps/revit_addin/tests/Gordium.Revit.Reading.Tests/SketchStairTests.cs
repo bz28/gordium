@@ -255,7 +255,8 @@ public sealed class SketchStairTests
         var read = Read(house);
         Assert.Null(Flight(read, id)!["nosings"]);
         Assert.Contains("tread 1's front is drawn 0.5 in behind its riser line", Note(read, id, "nosings"));
-        // tread 3 recessed 1 in at its left end only
+        // tread 3 recessed 1 in at its left end only, a nosing length of 1 in (its tops still cover from the riser's face,
+        // so only the front's two ends tell: review round 3)
         house = FakeHouse.Draw(Two);
         id = Sketch(house, "s1", run => run with
         {
@@ -263,9 +264,43 @@ public sealed class SketchStairTests
                      .. house.StairBox(st, 2 * t, 3 * t, -w / 2, 0, b + 3 * r - 1.0 / 12, b + 3 * r),
                      .. house.StairBox(st, 2 * t + 1.0 / 12, 3 * t, 0, w / 2, b + 3 * r - 1.0 / 12, b + 3 * r)],
         });
+        house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = 1.0 / 12 };
         read = Read(house);
         Assert.Null(Flight(read, id)!["nosings"]);
-        Assert.Contains("tread 3's front is drawn nowhere near its riser line", Note(read, id, "nosings"));   // behind its riser's face
+        Assert.Contains("tread 3's front is drawn 1 in behind its riser line", Note(read, id, "nosings"));
+        // a lip of its own in the middle of tread 3, 1 in ahead of its line and under the line of nosings: not read
+        house = FakeHouse.Draw(Two);
+        id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!, .. house.StairBox(st, 2 * t - 1.0 / 12, 2 * t, -0.5, 0.5, b + 3 * r - 1.0 / 12, b + 3 * r - 0.75 / 12)],
+        });
+        read = Read(house);
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Contains("tread 3's front is drawn 1 in in front of its riser line", Note(read, id, "nosings"));
+    }
+
+    [Fact]
+    public void Its_own_geometry_standing_on_a_tread_is_never_read_but_a_stringer_housing_the_treads_is_let_be()
+    {
+        // a block of its own 2 in high on the middle of tread 5, under the line of nosings: a step the flight doesn't
+        // count (a component run's extra tread top refuses so too: review round 3)
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+        var id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!, .. house.StairBox(st, 4 * t + 0.4, 4 * t + 0.7, -0.5, 0.5, b + 5 * r, b + 5 * r + 2.0 / 12)],
+        });
+        var read = Read(house);
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Contains("stands on its treads", Note(read, id, "nosings"));
+        // the same 3 in high within 3/4 in of its left tread ends (a stringer housing the treads, under the line): let be
+        house = FakeHouse.Draw(Two);
+        id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!, .. house.StairBox(st, 4 * t + 0.5, 4 * t + 0.8, w / 2 - 0.75 / 12, w / 2, b + 5 * r, b + 5 * r + 3.0 / 12)],
+        });
+        Assert.NotNull(Flight(Read(house), id)!["nosings"]);
     }
 
     // ---- two runs and a landing ---------------------------------------------------------------------------

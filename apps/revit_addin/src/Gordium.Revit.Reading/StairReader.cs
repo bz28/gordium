@@ -348,7 +348,8 @@ public static class StairReader
     /// run, its edge where it is drawn), or its own landing, whose edge is read from its geometry (on the line, or on
     /// the riser's face).</item>
     /// <item>Its own geometry shows each: a flat top facing up at each tread's height covering the tread from its riser's
-    /// face to the next nosing; the tread's front on its riser line (1/16 in) across its width (a rounded nosing by its
+    /// face to the next nosing; the tread's front on its riser line (1/16 in) at both its ends, nothing across it ahead of
+    /// the line (a rounded nosing by its
     /// points); and each landing a flat top at its height across the run's width where the run before ends and the run
     /// after begins.</item>
     /// </list></summary>
@@ -512,8 +513,10 @@ public static class StairReader
                 var (s, right, left, z) = treads[i];
                 // its front on its riser line, exactly (a rounded nosing's tip among its curved face's points at the tread's
                 // ends: FrontOf); anywhere else, ahead or behind, its nosing isn't where the sketch says
-                var (atRight, atLeft) = FrontOf(own, Local, z, r, s, s + nosing, right, left);
-                var front = new[] { atRight.S, atLeft.S }.OrderByDescending(x => x is null ? double.MaxValue : Math.Abs(x.Value - s)).First();
+                // (at both ends, and nothing across it ahead of the line: review rounds 2 and 3)
+                var (atRight, atLeft, across) = FrontOf(own, Local, z, r, s, s + nosing, right, left);
+                var front = new[] { atRight.S, atLeft.S, across is { } c && c < s ? c : s }
+                    .OrderByDescending(x => x is null ? double.MaxValue : Math.Abs(x.Value - s)).First();
                 if (front is not { } reach || Math.Abs(reach - s) > Sixteenth)
                 {
                     // the trial's record of the faces at its front, in the run's frame from its riser line (inches)
@@ -553,11 +556,13 @@ public static class StairReader
                 // riser's face), as drawn
                 // (both ends alike; on the riser's face only from a flat face: a rounded edge's tip lies between its points,
                 // forward of them, review round 2)
-                var (edgeRight, edgeLeft) = FrontOf(own, Local, topZ, r, at[^1].S, at[^1].S + nosing, treads[^1].Right, treads[^1].Left);
+                var (edgeRight, edgeLeft, edgeAcross) = FrontOf(own, Local, topZ, r, at[^1].S, at[^1].S + nosing, treads[^1].Right, treads[^1].Left);
                 bool On(double? e, double line) => e is { } x && Math.Abs(x - line) <= Sixteenth;
-                if (On(edgeRight.S, at[^1].S) && On(edgeLeft.S, at[^1].S))
+                bool NotAhead(double line) => edgeAcross is not { } c || c >= line - Sixteenth;
+                if (On(edgeRight.S, at[^1].S) && On(edgeLeft.S, at[^1].S) && NotAhead(at[^1].S))
                     back = at[^1].S;
-                else if (nosing > Sixteenth && On(edgeRight.S, at[^1].S + nosing) && On(edgeLeft.S, at[^1].S + nosing) && !edgeRight.Curved && !edgeLeft.Curved)
+                else if (nosing > Sixteenth && On(edgeRight.S, at[^1].S + nosing) && On(edgeLeft.S, at[^1].S + nosing) && !edgeRight.Curved && !edgeLeft.Curved
+                         && NotAhead(at[^1].S + nosing))
                     back = at[^1].S + nosing;
                 else
                 {
@@ -634,27 +639,32 @@ public static class StairReader
     }
 
     /// <summary>How far toward the foot of the run the tread at <paramref name="z"/> reaches at each of its ends (each
-    /// end's least s), and whether that least is a curved face's: the least s of the stair's own geometry from half a riser
+    /// end's least s, and whether that least is a curved face's), and across it between them (review round 3: a lip in
+    /// the middle ahead of the line): the least s of the stair's own geometry from half a riser
     /// under the tread's top up to it, from 6 in in front of its nosing back to its riser's face, within an inch of the
     /// end, inside the tread (1/16 in in from the end, so a stringer beside it isn't counted; a curved face's points, at
     /// its ends, up to the nosing length past it: a rounded nosing run across the tread gives its points at the tread's
     /// ends only, its returns past them, Linwood's, Revit 2027.4). Both ends are read (review round 2: the foremost point
-    /// alone let a front recessed elsewhere by); between them a flat front is one face, Revit drawing a legacy tread across
-    /// its width alike. A flat face with straight edges is clipped exactly (where its edges cross the band); any other face
+    /// alone let a front recessed at one end by), and the least across it (nothing there may reach ahead of the line;
+    /// recessed between the ends, a rounded nosing's middle unseen, the ends hold the nosing). A flat face with straight edges is clipped exactly (where its edges cross the band); any other face
     /// is judged by its points. Each null when nothing of it is there.</summary>
-    private static ((double? S, bool Curved) Right, (double? S, bool Curved) Left) FrontOf(List<OwnFace> own, Func<Xyz, P2> local, double z,
-                                                                                          double riser, double nosingS, double riserS, double a0, double a1)
+    private static ((double? S, bool Curved) Right, (double? S, bool Curved) Left, double? Across) FrontOf(List<OwnFace> own, Func<Xyz, P2> local,
+                                                                                          double z, double riser, double nosingS, double riserS, double a0, double a1)
     {
         double z0 = z - riser / 2, z1 = z + Sixteenth, s0 = nosingS - 0.5, s1 = riserS + Sixteenth;
         var past = riserS - nosingS + Sixteenth;
         // each end's band across the run: flat faces inside it, curved points up to the nosing length past it
-        var bands = new[] { (Flat: (a0 + Sixteenth, a0 + Inch), Round: (a0 - past, a0 + Inch)), (Flat: (a1 - Inch, a1 - Sixteenth), Round: (a1 - Inch, a1 + past)) };
-        var least = new (double? S, bool Curved)[2];
+        var bands = new[]
+        {
+            (Flat: (a0 + Sixteenth, a0 + Inch), Round: (a0 - past, a0 + Inch)), (Flat: (a1 - Inch, a1 - Sixteenth), Round: (a1 - Inch, a1 + past)),
+            (Flat: (a0 + Sixteenth, a1 - Sixteenth), Round: (a0 + Sixteenth, a1 - Sixteenth)),       // and across it, between
+        };
+        var least = new (double? S, bool Curved)[3];
         void Take(P2 q, double h, bool round = false)
         {
             if (h <= z0 || h > z1 || q.X < s0 || q.X > s1)
                 return;
-            for (var k = 0; k < 2; k++)
+            for (var k = 0; k < 3; k++)
             {
                 var (lo, hi) = round ? bands[k].Round : bands[k].Flat;
                 if (q.Y < lo || q.Y > hi)
@@ -689,7 +699,7 @@ public static class StairReader
                         }
                 }
         }
-        return (least[0], least[1]);
+        return (least[0], least[1], least[2].S);
     }
 
     /// <summary>The railing a part belongs to (the railing's own id, or its top rail's or a handrail's), by id.</summary>
@@ -1497,10 +1507,12 @@ public static class StairReader
         /// <list type="bullet">
         /// <item>over the flight's treads (from the first nosing to the riser line at the head, between the tread ends,
         /// 1/16 in in from each), every face lies under the line of nosings (1/16 in): nothing of the stair's own stands in
-        /// its width or headroom, nor proud of a tread;</item>
-        /// <item>over the treads' width anywhere in front of the first nosing, nothing stands higher than the first tread
-        /// (what of it stands on the floor there is judged with that floor: <see cref="FootProblem"/>); within the head
-        /// strip past the riser line, nothing higher than the head;</item>
+        /// its width or headroom; and none stands on a tread (<see cref="OverWalked"/>) but within a stringer's 1 1/2 in of
+        /// the tread ends (a stringer housing the treads);</item>
+        /// <item>over the treads' width in front of the first nosing as far as the headroom past the bottom riser can reach
+        /// (<see cref="InFront"/>), nothing stands higher than the first tread (what of it stands on the floor there is
+        /// judged with that floor: <see cref="FootProblem"/>); within the head strip past the riser line, nothing higher
+        /// than the head;</item>
         /// <item>beside the treads (within 6 in of their ends, along the flight), a face rises at most to a handrail's lowest
         /// (34 in) over the nosings, as a support may (it can't narrow the width above it, and the sides read the walls
         /// beyond it; the measuring code allows a side 1 1/2 in off the tread ends at most); higher, that side isn't read
@@ -1515,7 +1527,6 @@ public static class StairReader
         {
             double lo = _treads.Min(x => x.Right), hi = _treads.Max(x => x.Left);
             double first = _treads[0].S;
-            var riser = stair.ActualRiserHeight ?? 0;
             foreach (var f in run.Faces!)
             {
                 var pts = f.Points.Select(_t.Apply).ToList();
@@ -1566,17 +1577,60 @@ public static class StairReader
                 if (over > Sixteenth)
                     return $"the sketched stair's own geometry rises {In(over)} over its line of nosings over its treads " +
                            "(a stringer or rail sketched with it standing in its width): its width and headroom aren't read";
+                // and nothing of it stands on a tread (a block or step sketched with it, a component run's extra tread top:
+                // review round 3), but at the treads' ends, a stringer's 1 1/2 in at most, housing the treads under the line
+                if (OverWalked(f) > Sixteenth && a0 > lo + StringerIn + Sixteenth && a1 < hi - StringerIn - Sixteenth)
+                    return "the sketched stair's own geometry stands on its treads (a block or step sketched with it): its treads aren't read";
             }
             return null;
+        }
+
+        /// <summary>How far in from the tread ends a stringer housing the treads may stand (ft): 1 1/2 in, a 2x stringer's
+        /// actual thickness, the measuring code's own allowance for a side off the tread ends (model_measurement STRINGER).</summary>
+        private const double StringerIn = 1.5 / 12;
+
+        /// <summary>The most a flat, straight-edged face rises over the walking surface under it (<see cref="Walked"/>
+        /// without its 1/16 in): at its corners and just before each nosing's place and the riser line where its edges cross
+        /// them (the surface steps up there; between, it is flat and the face's height linear): exact.</summary>
+        private double OverWalked(SurfaceRecord f)
+        {
+            var cuts = _treads.Select(x => x.S).Append(_back).ToList();
+            double Step(double s)
+            {
+                if (s >= _back)
+                    return _headZ;
+                var at = _treads[0].Z;
+                foreach (var x in _treads)
+                    if (x.S <= s)
+                        at = x.Z;
+                return at;
+            }
+            var worst = double.NegativeInfinity;
+            foreach (var loop in f.Loops)
+            {
+                var pts = loop.Select(c => _t.Apply(c.Start)).ToList();
+                for (var i = 0; i < pts.Count; i++)
+                {
+                    Xyz p = pts[i], q = pts[(i + 1) % pts.Count];
+                    double sp = S(new P2(p.X, p.Y)), sq = S(new P2(q.X, q.Y));
+                    worst = Math.Max(worst, p.Z - Step(sp));
+                    foreach (var cut in cuts)
+                        if ((cut - sp) * (cut - sq) < 0)
+                            worst = Math.Max(worst, p.Z + (cut - sp) / (sq - sp) * (q.Z - p.Z) - Step(cut - 1e-9));
+                }
+            }
+            return worst;
         }
 
         /// <summary>How far in front of the first nosing the stair's own geometry is judged (<see cref="SketchedOwn"/>): the
         /// farthest the headroom past the bottom riser can reach (<see cref="PastBottom"/>: the deepest tread, or where the
         /// line of nosings carried down at its first slope meets a floor at the foot, read within a foot under the run's
-        /// base), a landing's depth at least; with the line not rising, everywhere.</summary>
+        /// base), a landing's depth at least; with the line not rising, or one tread, everywhere.</summary>
         private double InFront()
         {
-            if (FirstSlope() is not { } slope)
+            // a flight of one tread takes its first slope to the head, not yet read (it may lower it): everywhere (review
+            // round 3)
+            if (_treads.Count < 2 || FirstSlope() is not { } slope)
                 return double.PositiveInfinity;
             var ss = _treads.Select(x => x.S).Append(_back).ToList();
             var deepest = ss.Zip(ss.Skip(1), (a, b) => b - a).Max();
