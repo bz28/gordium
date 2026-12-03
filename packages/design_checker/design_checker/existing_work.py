@@ -822,18 +822,27 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
     sources = [d for d in (values, building) if isinstance(d, dict)]
     signs = [w for k, w in WORK_SIGNS.items() if any(d.get(k) not in (None, False, "") for d in sources)]
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
-    if isinstance(rooms, list) and any(isinstance(r, dict) and r.get("in_work_area") is True for r in rooms):
-        signs.append("a room is marked in the work area (Gordium: Work area)")
-    if isinstance(rooms, list) and any(isinstance(r, dict) and r.get(ADDITION) is True for r in rooms):
-        signs.append("a room is marked in an addition (Gordium: Addition)")
+    # a room's mark that is Yes, or that can't be read ("yes", "True", 1: it may say Yes), as the building's signs above
+    # (review of fix/room-fields-normalised: only an exact True counted, so a mark Gordium can't read kept every pass)
+    for key, what in (("in_work_area", "in the work area (Gordium: Work area)"),
+                      (ADDITION, "in an addition (Gordium: Addition)")):
+        marks = [r.get(key) for r in rooms if isinstance(r, dict)] if isinstance(rooms, list) else []
+        if any(m is True for m in marks):
+            signs.append(f"a room is marked {what}")
+        elif any(m not in (None, False, "") for m in marks):
+            signs.append(f"a room's mark of whether it is {what} can't be read (it may say Yes)")
     # a room's group before a change of occupancy, as the building's groups before are (merge train 6's review: only
     # the building's counted, so a room marked with its old group beside Project work New kept every pass)
     if isinstance(rooms, list) and any(isinstance(r, dict) and r.get("previous_occupancy_group") not in (None, "")
                                        for r in rooms):
         signs.append("a room is marked with its group before a change of occupancy (Gordium: Previous occupancy group)")
     openings = interior.get("openings") if isinstance(interior, dict) else None
-    if isinstance(openings, list) and any(isinstance(o, dict) and o.get(REPLACEMENT) is True for o in openings):
+    marks = [o.get(REPLACEMENT) for o in openings if isinstance(o, dict)] if isinstance(openings, list) else []
+    if any(m is True for m in marks):
         signs.append("a window is marked a replacement (Gordium: Replacement window)")
+    elif any(m not in (None, False, "") for m in marks):
+        signs.append("a window's mark of whether it is a replacement (Gordium: Replacement window) can't be read (it "
+                     "may say Yes)")
     return NEW_BUT.format(what="; ".join(signs)) if signs else None
 
 
