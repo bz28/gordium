@@ -649,7 +649,10 @@ public sealed class StandingTests
             var ri = Math.Sqrt(Math.Pow(4 - 2 - 0.001 / 12, 2) + hw * hw);
             List<SurfaceRecord> islanded = [.. floor.Prism(Box(10, 4.75 - hw, 14.5, 4.75 + hw), 7.5, 8), Islanded(floor, 0, false, ri)];
             List<SurfaceRecord> islandedBand = [Islanded(floor, InteriorReader.Sixteenth, false, ri), Islanded(floor, RouteReader.Headroom, true, ri)];
-            Assert.Contains("a loft or a mezzanine", Loft(floor, islanded, islandedBand));
+            // (the reader refuses a face with a hole 24 in across before it asks: the loft check asked directly, as the
+            // notch's below, so its own reading of the island is pinned)
+            var e = new NearbyElement("islanded", "OST_GenericModel", "Ring", Faces: islanded) { Banded = islandedBand };
+            Assert.Contains("a loft or a mezzanine", RouteReader.StandingProblem(floor.Model(), e, 0, [new(0, 0), new(20, 0), new(20, 9.5), new(0, 9.5)], new P2(0, 0)));
         }
 
         // its round 2: a tall cabinet (its body 4 by 2 ft, floor to 6 ft) whose top overhangs one side by 12 in, Revit's
