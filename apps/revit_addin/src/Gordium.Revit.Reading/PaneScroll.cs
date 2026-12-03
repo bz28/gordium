@@ -33,6 +33,22 @@ public static class PaneScroll
     public static double KeepAt(double wasTop, double nowTop, double offset, double scrollable) =>
         Math.Clamp(offset + (nowTop - wasTop), 0, Math.Max(0, scrollable));
 
+    /// <summary>The offset and the gap at the form's top that put a control back where it was on screen, even when more
+    /// went away above it than the view was scrolled (Europa's recording, 2026-12-02: at the top of the Setup form, a
+    /// banner gone after a dropdown choice moved every row up under the pointer, and <see cref="KeepAt"/> can't scroll
+    /// above the content's top). A gap (<paramref name="pad"/>, kept from the redraw before) holds the rows where they
+    /// were; a gap held from before is given back first when the content above grows again. Never negative.</summary>
+    /// <returns>The offset to scroll to and the gap to keep above the form.</returns>
+    public static (double Offset, double Pad) Keep(double wasTop, double nowTop, double offset, double scrollable, double pad)
+    {
+        pad = Math.Max(0, pad);
+        var want = offset + (nowTop - wasTop);       // the offset that puts it back, if the content let it
+        if (want < 0)
+            return (0, pad - want);                  // more went away above than was scrolled: a gap holds the rows
+        var give = Math.Min(pad, want);              // the gap from before given back first, the rows staying put
+        return (Math.Clamp(want - give, 0, Math.Max(0, scrollable - give)), pad - give);
+    }
+
     /// <summary>Whether a control <paramref name="height"/> tall, its top <paramref name="top"/> from the view's top, shows
     /// at all in a view <paramref name="viewport"/> tall: any part of it, at either edge alike.</summary>
     public static bool OnScreen(double top, double height, double viewport) => top + Math.Max(0, height) > 0 && top < viewport;

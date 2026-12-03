@@ -54,13 +54,58 @@ public static class PaneWords
         };
     }
 
-    /// <summary>A count chip's words in the pane's vocabulary: the worker's "8 to review" is "8 need review" (the same
-    /// count, the same status; one word for it everywhere).</summary>
+    /// <summary>A count chip's words in the pane's vocabulary: the worker's "8 to review" counts parts of the building
+    /// (each part with any result to review, once), never results, so it is "8 parts need review" (Europa's recording,
+    /// 2026-12-02: "822 to review" beside "1,837 results" read as two answers to one question; <see cref="CountsMean"/>).</summary>
     public static string Count(string words)
     {
         ArgumentNullException.ThrowIfNull(words);
-        return words.Replace(" to review", " need review", StringComparison.Ordinal);
+        return PartsWords.Replace(words, m => Parts(int.Parse(m.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture)));
     }
+
+    private static readonly System.Text.RegularExpressions.Regex PartsWords =
+        new(@"\b([0-9]+) to review\b", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>"1 part needs review", "822 parts need review": the checker's "to review" in the pane's words.</summary>
+    public static string Parts(int n) => n == 1 ? "1 part needs review" : $"{n} parts need review";
+
+    /// <summary>The parts to review the checker's summary line counts ("Zoning: 3 to review · Egress: 819 to review":
+    /// 822), or null when it counts none.</summary>
+    public static int? PartsToReview(string? summary)
+    {
+        if (summary is null)
+            return null;
+        var found = PartsWords.Matches(summary);
+        return found.Count == 0 ? null
+            : found.Sum(m => int.Parse(m.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>The check's counts in one line, the same words in the pane (the summary line's hover) and in the check
+    /// log (check_project_result.txt and the Gordium log), so the two never seem to disagree (Europa's recording,
+    /// 2026-12-02: the pane said 1,837 results, the log 822 to review): every result once, by verdict, as the pane's
+    /// summary line counts them; then the parts to review, the checker's own count ("1,837 results: 1 fails · 1,500 need
+    /// review · 336 comply; 822 parts need review"). <see cref="CountsMean"/> says what each counts.</summary>
+    public static string CountsSaid(IReadOnlyCollection<Verdict> verdicts, string? workerSummary)
+    {
+        ArgumentNullException.ThrowIfNull(verdicts);
+        var words = verdicts.Count == 0 ? ResultViews.Summary(verdicts) : $"{Results(verdicts.Count)}: {ResultViews.Summary(verdicts)}";
+        return PartsToReview(workerSummary) is { } n ? $"{words}; {Parts(n)}" : words;
+    }
+
+    /// <summary>The pane's summary line under the headline: the counts as the log says them (<see cref="CountsSaid"/>)
+    /// while every check set is on (the whole check, as the log counts it); with sets turned off, the sets' own counts
+    /// (the log's whole-check counts would say more than is listed).</summary>
+    public static string SummaryLine(ResultModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.Views is not { } v ? model.CountsSaid
+            : v.Sets is { IsAll: false } || model.CountsSaid.Length == 0 ? v.Summary : model.CountsSaid;
+    }
+
+    /// <summary>What the counts count, said beside them wherever both are.</summary>
+    public const string CountsMean = "A result is one rule checked on one part of the building (a room, a door, the lot). " +
+                                     "A part that needs review is one part with any result that needs review, counted once however many it has " +
+                                     "(the checker's “to review”).";
 
     // ---- the first-run welcome (change 1) and the header (change 2) -------------------------------------------
 
@@ -309,6 +354,9 @@ public static class PaneWords
 
     private static bool Same(SetupField a, SetupField b) =>
         a.Current == b.Current
+        // the groups as lists ("B, R-2" is "R-2, B"), never one held group taken for another
+        || a.Many && b.Many && a.Problem is null && b.Problem is null
+           && OccupancyGroupWords.Normal(a.Current) == OccupancyGroupWords.Normal(b.Current)
         || a.Kind == b.Kind && a.Problem is null && b.Problem is null
            && (a.Kind == FieldKind.Feet ? a.HeldFeet is { } x && b.HeldFeet is { } y && x == y
                : a.CurrentChoice is { } c && b.CurrentChoice is { } d && c.Value == d.Value);

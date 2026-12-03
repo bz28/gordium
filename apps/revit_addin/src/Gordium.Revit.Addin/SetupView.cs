@@ -71,6 +71,7 @@ internal sealed class SetupView : C.StackPanel
         _open = open;
         Margin = new W.Thickness(12, 4, 12, 16);
         Tabs();
+        Children.Add(_gap);
         if (notice is { Length: > 0 })
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(notice, Body, wrap: true), bottom: 4, top: 6));
@@ -129,8 +130,32 @@ internal sealed class SetupView : C.StackPanel
         Children.Add(grid);
     }
 
+    private readonly C.Border _gap = new() { Height = 0 };
+
+    /// <summary>A gap under the tabs, where a banner that went away was: the pane keeps the control just used, and the
+    /// rows above it, where they were on screen when more went away above them than the view was scrolled
+    /// (PaneScroll.Keep; Europa's recording, 2026-12-02). 0 unless the pane sets it.</summary>
+    internal double Gap
+    {
+        get => _gap.Height;
+        set => _gap.Height = Math.Max(0, value);
+    }
+
     /// <summary>The steps as drawn (the tests and the renders read them).</summary>
     internal IReadOnlyList<SetupTask> Shown => _screen.Steps;
+
+    /// <summary>The control whose choice is drawing the form again (a dropdown, a Yes / No, a box's Enter, the groups'
+    /// ticks), set just before the choice is passed on: the pane keeps it, and every row above it, where it was on
+    /// screen (ResultsView.SetupAnchor). A dropdown's choice leaves the keyboard and the pointer in its list, outside the
+    /// form, so the form can't find it by them (Europa's recording, 2026-12-02: a second click landed on another row).</summary>
+    internal W.FrameworkElement? Used { get; private set; }
+
+    /// <summary>The choice passed on, with the control it came from kept first (<see cref="Used"/>).</summary>
+    private void ChooseFrom(W.FrameworkElement control, MarkDefinition mark, string value)
+    {
+        Used = control;
+        _do.Choose(mark, value);
+    }
 
     // ---- the head: what is left, as a task (never a warning) -------------------------------------------------------
 
@@ -498,7 +523,7 @@ internal sealed class SetupView : C.StackPanel
         words.Margin = new W.Thickness(0, 0, 8, 0);
         row.Children.Add(words);
         var accept = Button($"Accept {g.Group}", primary: false, "Chooses it here; it is written only when you click Save");
-        accept.Click += (_, _) => _do.Choose(Marks.OccupancyGroups, g.Group);
+        accept.Click += (_, _) => ChooseFrom(accept, Marks.OccupancyGroups, g.Group);
         row.Children.Add(accept);
         var why = CauseCardsView.Link("Why?", () => { });
         why.ToolTip = Tip(g.Basis);
@@ -513,6 +538,9 @@ internal sealed class SetupView : C.StackPanel
     {
         switch (f.Kind)
         {
+            case FieldKind.Choice when f.Many:
+                // the occupancy groups: one tick each, a mixed building ticking several (Europa: A-2, F-1 and S-2)
+                return GroupTicks(SetupSteps.Title(f.Mark, f.Label), f.Choices, shown, (box, value) => ChooseFrom(box, f.Mark, value));
             case FieldKind.Choice:
             {
                 var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), MaxDropDownHeight = 280, IsEditable = false };
@@ -525,11 +553,11 @@ internal sealed class SetupView : C.StackPanel
                 combo.SelectionChanged += (_, _) =>
                 {
                     if (combo.SelectedItem is C.ComboBoxItem { Tag: string value })
-                        _do.Choose(f.Mark, value);
+                        ChooseFrom(combo, f.Mark, value);
                 };
                 // nothing chosen: says so in the box (never a value shown that isn't the mark's or the architect's)
                 var hint = Muted(f.Mark == Marks.Zone ? "Choose the district" : f.Mark == Marks.Use ? "Choose the use"
-                                 : f.Mark == Marks.OccupancyGroups ? "Choose the group" : f.Mark == Marks.SprinklerSystem ? "Choose the system" : "Choose one");
+                                 : f.Mark == Marks.SprinklerSystem ? "Choose the system" : "Choose one");
                 hint.IsHitTestVisible = false;
                 hint.Margin = new W.Thickness(8, 9, 24, 0);
                 hint.Visibility = at < 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
@@ -575,11 +603,116 @@ internal sealed class SetupView : C.StackPanel
                 text.KeyDown += (_, e) =>
                 {
                     if (e.Key == System.Windows.Input.Key.Enter && text.Text.Trim().Length > 0)
-                        _do.Choose(f.Mark, text.Text);
+                        ChooseFrom(text, f.Mark, text.Text);
                 };
                 return text;
             }
         }
+    }
+
+    /// <summary>The groups' box's tag, and each group's tick's (the renders find them).</summary>
+    internal const string GroupsTag = "setup.groups";
+    internal const string GroupTag = "setup.group";
+
+    /// <summary>What the groups' box says with none ticked: not stated (never a default group).</summary>
+    internal const string NoGroups = "Tick the groups";
+
+    /// <summary>The occupancy groups as ticks (a mixed building has several: Europa, a restaurant, is A-2, F-1 and S-2;
+    /// 2026-12-02): a box the width of a dropdown saying the groups ticked ("A-2, F-1, S-2") that opens a list of every
+    /// group, a tick each. The ticks are passed on once the list closes (<paramref name="choose"/>: the mark's whole
+    /// text, the groups in the book's order, OccupancyGroupWords.Join; "" for none ticked, not stated), only when they
+    /// changed; so ticking three groups draws the form again once, and nothing moves while ticking. The same control in
+    /// the Setup form and on the results' questions card (the same field, the same values).</summary>
+    internal static C.Grid GroupTicks(string name, IReadOnlyList<FieldChoice> choices, string? shown, Action<C.Control, string> choose)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        ArgumentNullException.ThrowIfNull(choose);
+        var ticked = new HashSet<string>(OccupancyGroupWords.Set(shown), StringComparer.Ordinal);
+        var start = OccupancyGroupWords.Join(ticked);
+        var said = new C.TextBlock { TextTrimming = W.TextTrimming.CharacterEllipsis, VerticalAlignment = W.VerticalAlignment.Center };
+        var arrow = new C.TextBlock { Text = "▾", Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center };
+        C.DockPanel.SetDock(arrow, C.Dock.Right);
+        var inside = new C.DockPanel { LastChildFill = true };
+        inside.Children.Add(arrow);
+        inside.Children.Add(said);
+        var box = new C.Primitives.ToggleButton
+        {
+            Content = inside, HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Padding = new W.Thickness(8, 3, 6, 3),
+            Margin = new W.Thickness(0, 4, 0, 0), Tag = GroupsTag,
+        };
+        W.Automation.AutomationProperties.SetName(box, name);         // the same name in the form drawn again
+        void Say()
+        {
+            var words = OccupancyGroupWords.Join(ticked);
+            said.Text = words.Length == 0 ? NoGroups : words;
+            said.FontStyle = words.Length == 0 ? W.FontStyles.Italic : W.FontStyles.Normal;
+            said.Opacity = words.Length == 0 ? 0.7 : 1;
+            box.ToolTip = words.Length == 0 ? "None ticked: not stated, so the rules that turn on the group need review" : words;
+        }
+        Say();
+        var list = new C.Primitives.UniformGrid { Columns = 4, Margin = new W.Thickness(8, 6, 8, 6) };
+        foreach (var c in choices)
+        {
+            var tick = new C.CheckBox
+            {
+                Content = c.Label, IsChecked = ticked.Contains(c.Value), Tag = GroupTag, Margin = new W.Thickness(0, 3, 6, 3),
+                VerticalContentAlignment = W.VerticalAlignment.Center,
+            };
+            W.Automation.AutomationProperties.SetName(tick, $"{name}: {c.Label}");
+            var value = c.Value;
+            tick.Click += (_, _) =>
+            {
+                if (tick.IsChecked == true)
+                    ticked.Add(value);
+                else
+                    ticked.Remove(value);
+                Say();
+            };
+            list.Children.Add(tick);
+        }
+        var frame = new C.Border { Child = list, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4) };
+        frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        var popup = new C.Primitives.Popup
+        {
+            Child = frame, PlacementTarget = box, Placement = C.Primitives.PlacementMode.Bottom, StaysOpen = false,
+            AllowsTransparency = false,
+        };
+        // a click on the box while the list is open closes it (the click outside the list), never opens it again
+        popup.Opened += (_, _) =>
+        {
+            frame.MinWidth = box.ActualWidth;
+            box.IsHitTestVisible = false;
+            // the keyboard into the list (Space ticks, Tab moves, Escape or Enter closes it)
+            if ((list.Children.OfType<C.CheckBox>().FirstOrDefault(t => t.IsChecked == true) ?? list.Children.OfType<C.CheckBox>().FirstOrDefault()) is { } first)
+                first.Focus();
+        };
+        popup.Closed += (_, _) =>
+        {
+            box.IsChecked = false;
+            box.IsHitTestVisible = true;
+            var now = OccupancyGroupWords.Join(ticked);
+            if (now != start)
+            {
+                start = now;
+                choose(box, now);
+            }
+        };
+        box.Click += (_, _) => popup.IsOpen = box.IsChecked == true;
+        frame.KeyDown += (_, e) =>
+        {
+            if (e.Key is System.Windows.Input.Key.Escape or System.Windows.Input.Key.Enter)
+            {
+                popup.IsOpen = false;
+                e.Handled = true;
+            }
+        };
+        var grid = new C.Grid();
+        grid.Children.Add(box);
+        grid.Children.Add(popup);
+        // the form drawn again under an open list (the place's options arriving): the list closes, its ticks passed on
+        grid.Unloaded += (_, _) => popup.IsOpen = false;
+        return grid;
     }
 
     /// <summary>A two-way switch: one button per choice, the one shown pressed; neither pressed is not stated.</summary>
@@ -598,7 +731,7 @@ internal sealed class SetupView : C.StackPanel
                 Margin = new W.Thickness(i == 0 ? 0 : 2, 0, 0, 0),
             };
             W.Automation.AutomationProperties.SetName(t, $"{SetupSteps.Title(f.Mark, f.Label)}: {c.Label}");
-            t.Click += (_, _) => _do.Choose(f.Mark, c.Value);
+            t.Click += (_, _) => ChooseFrom(t, f.Mark, c.Value);
             C.Grid.SetColumn(t, i);
             grid.Children.Add(t);
         }
