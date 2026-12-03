@@ -1193,8 +1193,6 @@ def _room_access(story, routes, room, chain) -> dict:
             engine.prepare([story.doors[d].centre for d in beyond.doors])
             if any(math.isfinite(engine.dist(p, story.doors[d].centre) + chain.get(d, math.inf)) for d in beyond.doors):
                 got[f"passage #{n + 1}"] = None
-            elif plan:
-                raise Stop("plan_piece_unbounded")
     return got
 
 

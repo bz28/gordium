@@ -264,7 +264,7 @@ def _travel(desc):
 
 def test_a_rug_in_the_far_corner_never_hides_the_most_remote_point():
     # a 12 by 9 ft rug in the far corner of a 24 by 16 ft room: read 25.70 ft before, the route from the corner it
-    # covers (were it floor) 28.00 ft; now the figure bounds it (28.24), named for the rug
+    # covers (were it floor) 28.00 ft; now the figure bounds it (28.09), named for the rug
     floor = _travel(_plain(24, 16, 14, []))
     assert floor["at"] == [24.0, 0.0] and floor["greatest_sample"] > 28.0
     rug = _travel(_plain(24, 16, 14, _ring([(12, 0), (24, 0), (24, 9), (12, 9)])))
@@ -548,3 +548,26 @@ def test_a_pocket_a_rug_may_open_is_never_bounded_by_its_walk_out():
     a = _plan('Furniture "Rug A"', (430, 92), (460, 92), (460, 112), (430, 112))
     b = _plan('Furniture "Rug B"', (460, 92), (480, 92), (480, 112), (460, 112))
     assert _held(_one(ell, fixed + [a, b], (-3, 30)), _one(ell, fixed, (-3, 30)))
+
+
+def test_a_pocket_in_the_next_room_a_rug_may_open_needs_review():
+    # round 4's skeptic: the rug is in room b, the pocket it may open in room a beyond a passage (49.20 ft read, 68.10
+    # ft were it floor): any pocket with such a piece on the story needs review
+    def desc(with_rug):
+        b = room("b", rect(0, 0, 8, 8), use="other", lockable=False, pass_through=True)
+        a = room("a", rect(8, 0, 40, 8), use="other", lockable=False, pass_through=True)
+        a["obstructions"] = [_solid(rect(8, 5.75, 8.5, 6.25)), _solid(rect(8.5 + 10 / 12, 5.75, 39.2, 6.25))]
+        b["obstructions"] = [_piece("Rug", rect(6.5, 6.0, 8, 8))] if with_rug else []
+        return description([b, a], [door("x", (40.25, 2.5), (0, 1), ("a", "outside"), exit_id="x")],
+                           passages=[(("a", "b"), [(8, 0), (8, 8)])])
+    assert _held(desc(True), desc(False))
+
+
+def test_a_piece_never_hides_floor_on_no_slab():
+    # an opening in the floor under a 2D rug: the rug may be floor, so the opening isn't hidden by it: left out
+    k = room("k", rect(0, 0, 24, 16), use="other", lockable=False, unconfirmed=[rect(20, 0, 24, 4)],
+             floor_unconfirmed_why="an opening")
+    k["obstructions"] = [_piece("Rug", rect(19, 0, 24, 5))]
+    d = description([k], [door("x", (-0.25, 14), (0, 1), ("k", "outside"), exit_id="x")])
+    assert "isn't walked" in next(iter(read(d).stories.values())).left_out["k"]
+    assert "egress_travel_distance" not in measure(d)["parts"]["story"][0]["measures"]

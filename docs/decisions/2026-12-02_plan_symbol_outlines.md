@@ -45,7 +45,7 @@ A plumbing fixture under 12 in both ways (a floor drain, a cleanout) is still wa
 
 Two skeptic rounds on one question (can a farthest() figure still come out below the true one with plan-only pieces present?) broke a first, hand-built bound (a walk inside the piece) eight ways: gaps a route can't pass, fin ends turned with no clearance, a piece drawn over a wall, corners under a rug, a chair under a table, posts far from an overlap. Measuring each world with the engine itself answers all of them; each is pinned.
 
-The cost errs long only: a real 2D table in the far corner raises the figure to the route from where it stands, and the figure says where it came from ("the ... drawn in plan alone, taken as floor"); each world is measured again (a room with three such sets of pieces took about three times as long). The rug now reads 28.14 ft, as with no rug drawn (the route from its far corner: 28.00 ft).
+The cost errs long only: a real 2D table in the far corner raises the figure to the route from where it stands, and the figure says where it came from ("the ... drawn in plan alone, taken as floor"); each world is measured again (a room with three such sets of pieces took about three times as long). The rug now reads 28.09 ft (the route from its far corner: 28.00 ft).
 
 ## How we know
 
