@@ -1425,7 +1425,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 9414 >>
+<< /Length 9439 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: LEVEL 1) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1478,8 +1478,8 @@ BT /F2 7 Tf 0 0 0 rg 766.4 702.4 Td (LEGEND) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 692.4 Td (Room: its name and occupant load \(OL, persons, rounded up; G-001 table B\); OL) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 683.9 Td (? where it isn't worked out; OL n own ? where it is the room's own load only) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 675.4 Td (\(others passing through not added\); OL n at 1 per 7 sq ft ? where it is 1004.5.1's) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 666.9 Td (increased load, which the building doesn't rule out \(G-001's footnote gives the) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 658.4 Td (reading by Table 1004.5\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 666.9 Td (increased load, which the building doesn't rule out \(table B's footnote, on the code) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 658.4 Td (analysis, gives the reading by Table 1004.5\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 647.9 Td (Solid outline: the room's floor as read; dashed: the room's own Revit outline, its) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 639.4 Td (floor not read) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 628.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
@@ -1570,7 +1570,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
 endobj
 13 0 obj
-<< /Length 9550 >>
+<< /Length 9575 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: LEVEL 2) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1623,8 +1623,8 @@ BT /F2 7 Tf 0 0 0 rg 766.4 702.4 Td (LEGEND) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 692.4 Td (Room: its name and occupant load \(OL, persons, rounded up; G-001 table B\); OL) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 683.9 Td (? where it isn't worked out; OL n own ? where it is the room's own load only) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 675.4 Td (\(others passing through not added\); OL n at 1 per 7 sq ft ? where it is 1004.5.1's) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 666.9 Td (increased load, which the building doesn't rule out \(G-001's footnote gives the) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 658.4 Td (reading by Table 1004.5\)) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 666.9 Td (increased load, which the building doesn't rule out \(table B's footnote, on the code) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 658.4 Td (analysis, gives the reading by Table 1004.5\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 647.9 Td (Solid outline: the room's floor as read; dashed: the room's own Revit outline, its) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 639.4 Td (floor not read) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 628.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
@@ -1828,14 +1828,14 @@ xref
 0000068975 00000 n 
 0000074274 00000 n 
 0000074412 00000 n 
-0000083878 00000 n 
-0000084017 00000 n 
-0000093619 00000 n 
-0000093758 00000 n 
-0000099361 00000 n 
-0000099500 00000 n 
+0000083903 00000 n 
+0000084042 00000 n 
+0000093669 00000 n 
+0000093808 00000 n 
+0000099411 00000 n 
+0000099550 00000 n 
 trailer
 << /Size 18 /Root 1 0 R /Info 17 0 R >>
 startxref
-99649
+99699
 %%EOF

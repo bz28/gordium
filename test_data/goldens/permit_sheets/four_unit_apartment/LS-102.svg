@@ -38,8 +38,8 @@
 <text x="766.4" y="99.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Room: its name and occupant load (OL, persons, rounded up; G-001 table B); OL</text>
 <text x="766.4" y="108.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">? where it isn't worked out; OL n own ? where it is the room's own load only</text>
 <text x="766.4" y="116.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(others passing through not added); OL n at 1 per 7 sq ft ? where it is 1004.5.1's</text>
-<text x="766.4" y="125.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">increased load, which the building doesn't rule out (G-001's footnote gives the</text>
-<text x="766.4" y="133.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">reading by Table 1004.5)</text>
+<text x="766.4" y="125.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">increased load, which the building doesn't rule out (table B's footnote, on the code</text>
+<text x="766.4" y="133.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">analysis, gives the reading by Table 1004.5)</text>
 <text x="766.4" y="144.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Solid outline: the room's floor as read; dashed: the room's own Revit outline, its</text>
 <text x="766.4" y="152.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">floor not read</text>
 <text x="766.4" y="163.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Grey, dashed: an enclosed area with no Room (NEEDS REVIEW: a room the</text>

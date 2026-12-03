@@ -326,8 +326,22 @@ def test_a_row_moved_by_two_or_more_groups_keeps_the_reading_its_figures_stand_o
     row, item = _part_row("general.bc_table_1006_2_1_a_e_m", ["A-2", "B"], "space", small)
     assert row["outcome"] == "needs_review" and row["groups_reached"] == ["A-2"], row
     assert row["confirm"] == [SERVED] and SERVED in row["line"], row
-    # a pass's readings, joined in its reason, are each kept once beside a fail's own list (round 3, skeptic B)
+    # a pass's reading is kept whole: real readings hold "; " in their own words (round 4, skeptic B)
     from design_checker import each_part
-    got = each_part._readings_of([{"outcome": "needs_review", "reason": each_part.ON_A_READING + "X; Y"},
-                                  {"outcome": "fail", "confirm": ["Y", "X"]}])
-    assert got == {"confirm": ["X", "Y"]}, got
+    from model_measurement.routes.floor import READING
+    whole = READING.format(rooms="Closet through Office")
+    assert "; " in whole
+    got = each_part._readings_of([{"outcome": "needs_review", "reason": each_part.ON_A_READING + whole},
+                                  {"outcome": "fail", "confirm": [whole]}])
+    assert got == {"confirm": [whole]}, got
+    other = READING.format(rooms="Store through Hall")
+    got = each_part._readings_of([{"outcome": "needs_review", "reason": each_part.ON_A_READING + f"{whole}; {other}"},
+                                  {"outcome": "fail", "confirm": [other, whole]}])
+    assert got == {"confirm": [other, whole]}, got       # the fail's own list, the pass's joined text not again
+    # a reading whose own words hold "; " outside brackets stays whole, beside a fail or alone (round 4, skeptic A)
+    from model_measurement.routes.discharge_level import LOBBY_SHARED
+    lobby = "Gordium's reading, to confirm: Stair A discharges" + LOBBY_SHARED.format(names="Lobby (3)")
+    assert "; " in lobby
+    for rows in ([{"outcome": "fail", "confirm": [lobby]}, {"outcome": "needs_review", "reason": each_part.ON_A_READING + lobby}],
+                 [{"outcome": "needs_review", "reason": each_part.ON_A_READING + lobby}]):
+        assert each_part._readings_of(rows) == {"confirm": [lobby]}, rows

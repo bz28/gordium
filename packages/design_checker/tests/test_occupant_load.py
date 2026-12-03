@@ -1452,4 +1452,8 @@ def test_a_load_said_in_words_is_rounded_the_cautious_way():
                                                                   "area; 49.1 grossed up"), part["not_measured"]
     assert occupant_load._tenth(40.0, "up") == "40.0" and occupant_load._tenth(39.99999999, "up") == "40.0"
     assert occupant_load._tenth(343.0000028 / 7, "up") == "49.0"      # equal to 49 to the checker (round 3)
+    # beside the greatest story load's whole persons (ceil with no such margin: 50), never "49.0" (round 4)
+    for v in (343.0000028 / 7, 49.00000005):
+        assert occupant_load._story_most({"measures": {"story_occupant_load": v}})[1].startswith("49.1 "), v
+    assert occupant_load._story_most({"measures": {"story_occupant_load": 49.0}})[1].startswith("49.0 ")
     assert occupant_load._tenth(500.04, "down") == "500.04" and occupant_load._tenth(1234.51, "up", True) == "1,234.6"

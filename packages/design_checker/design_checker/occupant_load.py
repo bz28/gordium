@@ -664,7 +664,8 @@ def _tenth(x: float, direction: str, grouping: bool = False) -> str:
     if direction == "down":
         return figures.exact(float(x), grouping)
     # snapped first (within the checker's equality of a tenth, that tenth: 49.0000004 reads 49.0, round 3)
-    return f"{figures.rounded(figures._snapped(float(x), 0.1), 0.1, direction):{',' if grouping else ''}.1f}"
+    x = figures._snapped(float(x), 0.1)
+    return f"{figures.rounded(x, 0.1, direction):{',' if grouping else ''}.1f}"
 
 
 def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None, no_share: str, why: str) -> None:
@@ -797,17 +798,24 @@ def greatest_story_load(parts: dict, levels: dict | None, building: dict | None)
     return out
 
 
+def _beside_persons(v: float) -> str:
+    """A story's load said beside the greatest story load's whole persons (math.ceil(most - 1e-9)), up to a tenth
+    with the same margin, so the words never read a tenth below the count (49.0000004 and 49.00000005 are 50
+    persons: "49.1"; round 4)."""
+    return f"{math.ceil(v * 10 - 1e-8) / 10:,.1f}"
+
+
 def _story_most(story: dict) -> tuple:
     """(the most occupants the story can hold, how that is known) or (None, None): its load, its upper reading, or its
     proven floor-area ceiling."""
     ok = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and 0 <= v < float("inf")
     v = (story.get("measures") or {}).get("story_occupant_load")
     if ok(v) and "story_occupant_load" not in (story.get("not_measured") or {}):
-        return v, f"{_tenth(v, 'up', True)} from its rooms' functions"
+        return v, f"{_beside_persons(v)} from its rooms' functions"
     readings = (story.get("readings") or {}).get("story_occupant_load")
     if isinstance(readings, list) and readings and all(isinstance(r, dict) and ok(r.get("value")) for r in readings):
         top = max(r["value"] for r in readings)
-        return top, f"at most {_tenth(top, 'up', True)} from its rooms' functions and areas (the larger of its readings)"
+        return top, f"at most {_beside_persons(top)} from its rooms' functions and areas (the larger of its readings)"
     bound = ((story.get("bounds") or {}).get("story_occupant_load") or {}).get(BOUND)
     if ok(bound) and not isinstance(bound, bool):
         return bound, f"at most {bound:,} by its floor area (one occupant per 5 sq ft, Table 1004.5's densest)"
