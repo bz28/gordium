@@ -1,6 +1,6 @@
 # A room's use read from its Function, held until confirmed (2026-12-02)
 
-**Purpose:** why Gordium reads a room's use from its Gordium: Function where Gordium: Use isn't marked, and why nothing passes on that reading until the architect confirms it.\
+**Purpose:** why Gordium reads a room's use from its Gordium: Function where Gordium: Use isn't marked, and why nothing passes on that reading until Gordium: Use is marked (one click in Revit takes the reading).\
 **For:** architects marking a model for egress (the demo's Europa); engineers changing how a room's use reaches the escape routes, the story's areas or the pane.\
 **Kept current by:** whoever changes `model_measurement/routes/room_use.py`, the readers of a room's use in `model_measurement/routes/`, or the Gordium: Use card's confirm (`apps/revit_addin`: `UseReadings.cs`).
 

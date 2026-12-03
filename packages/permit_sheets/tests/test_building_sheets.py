@@ -53,7 +53,9 @@ def test_a_building_set_is_a_short_g001_a_plan_per_story_and_a601_only_with_slee
         g = got(name)
         assert building.is_building(g)
         numbers = [n for n, _, _ in pages(name)]
-        assert 1 <= sum(n.startswith("G-") for n in numbers) <= 3, numbers
+        # at most 4 G sheets (merge train 9: with #423, a building of two or more groups lists its groups' rules among
+        # the needs-review sections, so Europa's notes run onto a fourth; nothing is cut to fit)
+        assert 1 <= sum(n.startswith("G-") for n in numbers) <= 4, numbers
         assert sum(n.startswith("LS-") for n in numbers) == len(g["measured"]["parts"]["story"])
         assert any(n.startswith("A-") for n in numbers) is schedule, numbers
 
