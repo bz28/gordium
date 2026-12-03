@@ -277,9 +277,13 @@ def cases() -> dict:
 
 # a real permit model's check requests, as the Revit add-in sent them: Europa's zoning once answered one way on Linux
 # and another on Windows (PR #404: GEOS's floating-point union failed on Windows only). The goldens run on both in
-# CI, so an answer that splits by computer again fails there.
+# CI, so an answer that splits by computer again fails there. Round 3 is the Europa walkthrough's third check (its 14
+# rooms marked Gordium: Function, 6 marked Gordium: Use: test_data/permit_models/365_connecticut/WALKTHROUGH.md on
+# docs/europa-walkthrough), as the add-in sent it from the trial copy walk_europa_marked.rvt (the trial log's
+# check_project line, 2026-12-02 09:32): the rooms whose use Gordium reads from their function
+# (model_measurement/routes/room_use.py)
 REVIT_REQUESTS = [REPO / "test_data/permit_models/365_connecticut" / f"revit_request_{p}.json"
-                  for p in ("as_received", "after_setup")]
+                  for p in ("as_received", "after_setup", "round_3")]
 
 
 def _revit_answer(path: Path) -> dict:

@@ -57,6 +57,7 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
     panel = {}                   # what the results panel needs beyond the words (panel_data): words and data only
     for n, rule in enumerate(rules, 1):
         got = parts.rows(rule, given, values, allowed)
+        _groups_reached(rule, got, given, values, allowed)
         for row in got:
             if not row.get("within") and row["id"] is not None:   # a window checked on its own: its room named too
                 row["home"] = home.get((row["part"], row["id"]))
@@ -83,6 +84,17 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
                 worked = NOT_WORKED          # Gordium's gap: its card names every measure it doesn't read yet
             row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])), worked)
             panel[id(row)] = _panel(rule, row, open_[id(row)], given, values, allowed, more, why_not, worked)
+            if row.get("groups_reached"):            # two or more groups: only what can take it out of review
+                before = row["reason"]
+                _only_whats_open(row, panel[id(row)], values, rule)
+                if row["reason"] != before:
+                    row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])), worked)
+                    kept = [m for m in row.get("groups_waits") or []
+                            if any(c.get("measure") == m for c in panel[id(row)].get("causes") or [])]
+                    open_[id(row)] = {"gordium": None, "measures": [_words(rule, m) for m in kept], "gaps": [],
+                                      "inputs": [], "notes": [row["reason"]], "decide": not kept}
+            elif row.get("groups_fail"):             # its figures are each group's, said in its reason: none worked
+                panel[id(row)] = {k: v for k, v in panel[id(row)].items() if k in ("sources", "causes")}
         out += got
         key = _key(rule, n)          # two rules with one id (never validated so): one answer from both, never kinder
         results[key] = parts.rule_result(got + [{"outcome": results[key]}] if key in results else got)
@@ -97,6 +109,177 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
             items[-1].update({k: v for k, v in got.items() if k != "sources"})
             items[-1]["detail"]["sources"] = got.get("sources") or []
     return {"rows": out, "results": results, "items": items, "set_aside": set_aside}
+
+
+def _groups_reached(rule: dict, got: list[dict], given, values: dict, allowed: dict) -> None:
+    """In a building of two or more groups, a row not applicable only for want of its rule's group: needs review, a
+    person's check naming the groups it reaches (set_aside.py), never "not applicable". Each stated group is tried
+    as the building's one group (the same parts, so the same rows in the same order): a row not applicable as the
+    building is ("mixed") that isn't for some stated group is reached by that group. A row set aside whatever the
+    group (no parts of its kind, a part's own measure) stays as it is. Never a pass: a row moved is needs review."""
+    from design_checker import set_aside
+    groups = set_aside.stated_groups(values)
+    when = rule.get("applies_when")
+    if not groups or not isinstance(when, str) or not any(r["outcome"] == "not_applicable" for r in got):
+        return
+    try:
+        if set_aside.GROUP not in formula.names(when):
+            return
+    except formula.FormulaError:
+        return
+    reached, alts, lined_up = {}, {}, True
+    for g in groups:
+        here = {**values, set_aside.GROUP: g}
+        alt = parts.rows(rule, given, here, allowed)
+        same = len(alt) == len(got) and all((a["part"], a["id"], a.get("within")) == (r["part"], r["id"], r.get("within"))
+                                            for a, r in zip(alt, got))
+        lined_up = lined_up and same
+        for n, row in enumerate(got):
+            if row["outcome"] == "not_applicable" and (not same or alt[n]["outcome"] != "not_applicable"):
+                reached.setdefault(n, []).append(g)       # (rows that don't line up: every one reached, never kinder)
+            if same:
+                alts.setdefault(n, []).append((g, alt[n], here))
+    for n, groups_here in reached.items():
+        row = got[n]
+        mine = alts.get(n) or []
+        # a fail under every stated group, the rows lined up: certain (each portion follows its own group's
+        # requirements, 508; a means of egress serving several occupancies the more stringent of all, 1004.4). Never
+        # a pass: requirements can add up across groups, so a pass under each stays a person's check
+        if lined_up and len(mine) == len(groups) and all(a["outcome"] == "fail" for _, a, _ in mine):
+            g0, first, _ = mine[0]
+            # each group's own line, as a building of that group alone says it; groups whose lines are the same said
+            # together, once ("as Groups A-2 and B: …"), and all alike said once with no group named
+            texts = {}
+            for g, a, v in mine:
+                texts.setdefault(_line(a, rule, v, allowed).removeprefix(label(a) + ": "), []).append(g)
+            each = next(iter(texts)) if len(texts) == 1 else "; ".join(
+                f"as {set_aside.groups_words(gs, 'and')}: {t}" for t, gs in texts.items())
+            row.update(outcome="fail", values=first.get("values") or {}, unknown=first.get("unknown") or [],
+                       reason=set_aside.FAILS_EVERY_GROUP.format(groups=set_aside._joined(groups), each=each),
+                       groups_fail=list(groups), **_readings_of(a for _, a, _ in mine))
+            continue
+        row["outcome"] = "needs_review"
+        row["reason"] = set_aside.reached_why(values, groups_here)
+        row["groups_reached"] = groups_here
+        # the reading its figures stand on, as the reaching groups' own rows say it (merge train 9, skeptic B)
+        row.update(_readings_of(a for g, a, _ in mine if g in groups_here))
+        waits = _applies_waits_on(rule, values, groups_here, allowed)
+        if waits:
+            row["groups_waits"] = waits
+
+
+READINGS = ("confirm", "architect_stated", "rests_on")   # what a row's figures stand on, said beside its line (line)
+
+
+def _readings_of(rows) -> dict:
+    """The readings and statements the given per-group rows' figures stand on (parts.rows: `confirm`,
+    `architect_stated`, `rests_on`), each said once, in order: a row moved by two or more groups keeps them, so a
+    fail under every group that stands on a reading still says so beside its line, never reads as certain on its own
+    (merge train 9, skeptic B: a room served through another room, Gordium's reading)."""
+    out = {}
+    rows = list(rows)
+    for a in rows:
+        for key in READINGS:
+            for c in a.get(key) or []:
+                if c not in out.setdefault(key, []):
+                    out[key].append(c)
+    # a group's pass that stands on a reading is needs review with the reading in its reason, not in `confirm`
+    # (parts.rows): kept too (round 2, the cold review), whole: a reading's own words may hold "; " (floor.READING,
+    # discharge_level.LOBBY_SHARED), so never split (round 4); only left out where the readings it joins are each said
+    # already (a fail's own list, the same readings)
+    for a in rows:
+        reason = a.get("reason") if a.get("outcome") == "needs_review" else None
+        if isinstance(reason, str) and reason.startswith(ON_A_READING):
+            c = reason[len(ON_A_READING):]
+            said = out.setdefault("confirm", [])
+            if c and c not in said and not all(p in said for p in _outside_brackets(c, "; ")):
+                said.append(c)
+    return {k: v for k, v in out.items() if v}
+
+
+ON_A_READING = "complies only if this reading is confirmed: "     # parts.rows' words for a pass on a reading
+
+
+def _outside_brackets(text: str, sep: str) -> list[str]:
+    """`text` split at `sep` where it stands outside round and square brackets only."""
+    out, depth, start, i = [], 0, 0, 0
+    while i < len(text):
+        if text[i] in "([":
+            depth += 1
+        elif text[i] in ")]":
+            depth = max(0, depth - 1)
+        elif not depth and text.startswith(sep, i):
+            out.append(text[start:i])
+            start = i = i + len(sep)
+            continue
+        i += 1
+    return out + [text[start:]]
+
+
+def _applies_waits_on(rule: dict, values: dict, groups: list, allowed: dict) -> list[str]:
+    """The building facts not stated that a rule's applies_when waits on for one of the groups reaching it (Table
+    1006.3.4(1)'s R-2 dwelling units row, Group R-2 beside A-2: whether the R-2 units are sleeping units): stating
+    one may set the rule aside there, so its card stays on the moved row (_only_whats_open; review round 2)."""
+    from design_checker import set_aside
+    from rule_format.formula import EvaluationError, MissingMeasure
+    from rule_format.rulebook import _kinds
+    when = rule.get("applies_when")
+    own = set(parts.measure_kinds(rule.get("for_each")))
+    kinds = _kinds(allowed or {}, parts.measure_kinds(rule.get("for_each")))
+    out = []
+    for g in groups:
+        here = {**parts.building_values(values), set_aside.GROUP: g}
+        try:
+            formula.evaluate(when, here, kinds)
+            continue
+        except MissingMeasure:
+            pass
+        except (EvaluationError, formula.FormulaError, ArithmeticError):
+            continue
+        out += [n for n in sorted(formula.names(when)) if n not in own and here.get(n) is None and n not in out]
+    return out
+
+
+# the cards a row moved to review by two or more groups drops where no answer to them can take it out of review (a
+# stated group the rule isn't for: only the groups can); their words stay in its reason, after this
+ALSO_NEEDS = ". Once that is decided, it also needs: {what}"
+DROPPED_KINDS = ("mark", "fix_model", "measure_by_hand")
+
+
+def _only_whats_open(row: dict, panel: dict, values: dict, rule: dict) -> None:
+    """A row moved to review by two or more groups (_groups_reached) that some stated group isn't reached by: only the
+    groups, or a fact the rule's applies_when waits on for a group reaching it (`groups_waits`: stated, it may set the
+    rule aside there), can take it out of review. So its other cards for facts, the model or a figure by hand are
+    dropped (panel_data.worked_out's rule: a card asks only what can change its row), their words kept in its reason,
+    and its person's check card (the reason's) kept, its words the new reason. A row every stated group reaches keeps
+    its cards: their answers may show it fails under each (a fail, _groups_reached)."""
+    from design_checker import set_aside
+    if not row.get("groups_reached") or set(row["groups_reached"]) == set(set_aside.stated_groups(values) or []):
+        return
+    causes = panel.get("causes") or []
+    waits = list(row.get("groups_waits") or [])
+    dropped = [c for c in causes if c.get("kind") in DROPPED_KINDS and c.get("measure") not in waits]
+    # each fact the rule's applies_when waits on for a reaching group: its card, as that group alone would ask it (the
+    # building's row, worked out on two or more groups, sets the rule aside whatever it is, so never asks it)
+    asked = [{"kind": "mark", "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
+              "elements": [], "measure": m, "field": f"facts.{m}"}
+             for m in waits if not any(c.get("measure") == m for c in causes)]
+    causes = causes + asked
+    if not dropped:
+        panel["causes"] = causes
+        return
+    old = row["reason"]
+    row["reason"] = old + ALSO_NEEDS.format(what="; ".join(dict.fromkeys(str(c.get("words") or "") for c in dropped)))
+    kept = []
+    for c in causes:
+        if c in dropped:
+            continue
+        if c.get("words") == old:
+            c = {**c, "key": f"reason:{row['reason']}", "words": row["reason"],
+                 "elements": list(dict.fromkeys([*(c.get("elements") or []),
+                                                 *(e for d in dropped for e in d.get("elements") or [])]))}
+        kept.append(c)
+    panel["causes"] = kept
 
 
 def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
