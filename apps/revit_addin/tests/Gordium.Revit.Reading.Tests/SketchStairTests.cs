@@ -221,12 +221,51 @@ public sealed class SketchStairTests
         var read = Read(house);
         Same(want, Flight(read, id)!["nosings"], "nosings");
         Assert.NotNull(Flight(read, id)!["sides"]);
+        // a curved face under the treads spanning two of them (a carriage's rounded edge, no point over the tread above
+        // it): under the walking surface, let be (Linwood's rounded landing edges, Revit 2027.4)
+        house = FakeHouse.Draw(Two);
+        id = Sketch(house, "s1", run => run with { Faces = [.. run.Faces!, Curved(house, st, t + 0.1, 3 * t - 0.1, -0.5, 0.5, b + r - 0.5, b + r)] });
+        Same(want, Flight(Read(house), id)!["nosings"], "nosings under a carriage");
         // a curved face over the treads anywhere else (3 in over tread 3's top): not read exactly, nothing read
         house = FakeHouse.Draw(Two);
         id = Sketch(house, "s1", run => run with { Faces = [.. run.Faces!, Curved(house, st, 2 * t + 0.2, 2 * t + 0.4, -0.5, 0.5, b + 3 * r + 0.25, b + 3 * r + 0.3)] });
         read = Read(house);
         Assert.Null(Flight(read, id)!["nosings"]);
         Assert.Contains("a curved face of the sketched stair's own geometry stands over its treads", Note(read, id, "nosings"));
+    }
+
+    [Fact]
+    public void A_front_off_its_riser_line_at_either_end_is_never_read()
+    {
+        // review round 2: a rounded nosing whose points lie 1/2 in behind the line (its tip unseen), and a tread whose
+        // front is on the line at its right end but 1 in back at its left: neither read on the line
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+        var n = st["risers"]!.GetValue<int>();
+        var faces = new List<SurfaceRecord>();
+        for (var k = 1; k < n; k++)
+        {
+            double s = (k - 1) * t, z = b + k * r;
+            faces.AddRange(house.StairBox(st, s + 1.0 / 12, k * t, -w / 2, w / 2, z - 1.0 / 12, z));
+            faces.Add(Curved(house, st, s + 0.5 / 12, s + 1.0 / 12, -w / 2, w / 2, z - 1.0 / 12, z));
+        }
+        var id = Sketch(house, "s1", run => run with { Faces = faces });
+        house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = 1.0 / 12 };
+        var read = Read(house);
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Contains("tread 1's front is drawn 0.5 in behind its riser line", Note(read, id, "nosings"));
+        // tread 3 recessed 1 in at its left end only
+        house = FakeHouse.Draw(Two);
+        id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!.Where(f => !f.Points.All(p => p.Z >= b + 3 * r - 1.0 / 12 - 1e-9 && p.Z <= b + 3 * r + 1e-9)),     // all but tread 3
+                     .. house.StairBox(st, 2 * t, 3 * t, -w / 2, 0, b + 3 * r - 1.0 / 12, b + 3 * r),
+                     .. house.StairBox(st, 2 * t + 1.0 / 12, 3 * t, 0, w / 2, b + 3 * r - 1.0 / 12, b + 3 * r)],
+        });
+        read = Read(house);
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Contains("tread 3's front is drawn 1 in behind its riser line", Note(read, id, "nosings"));
     }
 
     // ---- two runs and a landing ---------------------------------------------------------------------------
@@ -484,6 +523,24 @@ public sealed class SketchStairTests
             Assert.Null(Flight(read, id)!["nosings"]);
             Assert.Contains(read.Notes, n => n.Part == id && n.Why.Contains(words));
         }
+    }
+
+    [Fact]
+    public void A_rounded_landing_edge_off_its_riser_line_is_never_read()
+    {
+        // review round 2: the landing's edge a curved face whose points lie on the riser's face, 1 in behind the line (its
+        // tip forward of them, unseen): its edge isn't read there, run 1 not read
+        var (house, id) = TwoRuns(nosing: 1.0 / 12);
+        var st = house.StairDrawing("s1");
+        double r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+        var i = Index(house, id);
+        var run = house.Stairs[i].Runs[0];
+        house.Stairs[i] = house.Stairs[i] with
+        {
+            Runs = [run with { Faces = [.. run.Faces!, Curved(house, st, 7 * t + 1.0 / 12, 7 * t + 1.5 / 12, -w / 2, w / 2, 8 * r - 1.0 / 12, 8 * r)] }],
+        };
+        var read = Read(house);
+        Assert.Contains("its own landing's edge isn't drawn on its last riser line or the riser's face", Note(read, id, "nosings"));
     }
 
     [Fact]
