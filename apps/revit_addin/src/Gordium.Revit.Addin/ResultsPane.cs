@@ -105,7 +105,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// found again and outlined (rolled back), the list shown (PlaceRoomsView: nothing is written until Place), then a
     /// Room placed in each area ticked, named as listed, in one transaction (one Ctrl+Z), and the project checked
     /// again so the next check reads the new Rooms; Cancel, or nothing ticked, writes nothing and checks nothing.</summary>
-    private static void PlaceRoomsForMe(IReadOnlyList<AreaToPlace> areas) => Post("Place Rooms for me", ui =>
+    private static void PlaceRoomsForMe(PlaceRoomsOffer offer) => Post("Place Rooms for me", ui =>
     {
         if (_checked is not { IsValidObject: true } doc)
         {
@@ -116,7 +116,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         RevitPlaceRooms.Found found;
         try
         {
-            found = RevitPlaceRooms.Propose(doc, areas, log);
+            found = RevitPlaceRooms.Propose(doc, offer, log);
         }
         catch (ReadRefusedException x)
         {
@@ -125,21 +125,23 @@ internal sealed class ResultsPane : IDockablePaneProvider
         }
         Trial.Log("place_rooms_found", new Dictionary<string, object?>
         {
-            ["document"] = doc.Title, ["phase"] = found.Phase, ["asked"] = areas.Count, ["found"] = found.Rows.Count,
-            ["not_found"] = found.NotFound, ["log"] = log,
+            ["document"] = doc.Title, ["phase"] = found.Phase, ["every_level"] = offer.EveryLevel, ["asked"] = offer.Areas.Count,
+            ["found"] = found.Rows.Count, ["not_found"] = found.NotFound, ["refused"] = found.Refused,
+            ["no_plan"] = found.NoPlan.Select(n => $"{n.Level}: {n.Areas}").ToList(), ["log"] = log,
             ["rows"] = found.Rows.Select(r => new Dictionary<string, object?>
             {
                 ["level"] = r.LevelName, ["area_sq_ft"] = Math.Round(r.AreaSqFt, 1), ["name"] = r.Name, ["note"] = r.Note,
                 ["group"] = r.Label?.Group, ["note_area_sq_ft"] = r.Label?.AreaSqFt, ["occupants"] = r.Label?.Occupants,
-                ["others"] = r.Others, ["ticked"] = r.Ticked, ["unticked"] = r.Why.ToString(),
+                ["others"] = r.Others, ["notes_inside"] = r.NotesInside, ["ticked"] = r.Ticked, ["unticked"] = r.Why.ToString(),
+                ["over"] = r.Over,
             }).ToList(),
         });
         if (found.Rows.Count == 0)
         {
-            Say(PlaceRooms.NoneFound);
+            Say(PlaceRooms.NoneFound(found.NoPlan, found.Refused));
             return;
         }
-        if (PlaceRoomsView.Ask(found.Rows, found.Phase, found.NotFound) is not { } chosen)
+        if (PlaceRoomsView.Ask(found.Rows, found.Phase, found.NoPlan, found.NotFound) is not { } chosen)
             return;                                                // Cancel: nothing written
         if (chosen.Count == 0)
         {
@@ -368,7 +370,8 @@ internal sealed class ResultsPane : IDockablePaneProvider
         try
         {
             var doc = e.GetDocument();
-            if (!ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted))
+            if (!ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted,
+                                            rolledBack: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionRolledBack))
                 return;
             // a change made while a slice of the read runs is the read's own (GOD-6: never the architect's, who can't
             // edit then); counted, it would begin the read again for ever

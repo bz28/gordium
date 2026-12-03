@@ -149,9 +149,9 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// Gordium: Use card's "Confirm the readings" shows and writes; empty when it sends none.</summary>
     public IReadOnlyList<UseReading> UseReadings { get; init; } = [];
 
-    /// <summary>The enclosed areas with no Room the answer sends (PlaceRooms.Read): what the enclosed-areas card's
-    /// "Place Rooms for me" finds again in Revit; empty when it sends none.</summary>
-    public IReadOnlyList<AreaToPlace> EnclosedAreas { get; init; } = [];
+    /// <summary>Where the cards' "Place Rooms for me" places, as the answer sends it (PlaceRooms.Read): the cards it is
+    /// on and the enclosed areas it finds again in Revit (or every one); none when it sends none.</summary>
+    public PlaceRoomsOffer RoomsToPlace { get; init; } = PlaceRoomsOffer.None;
 
     /// <summary>The same answer as "What to fix" and "By code" (<see cref="ResultViews.Build"/>; UI polish PR 3), or
     /// null for a model made without one (the pane then shows the plain list).</summary>
@@ -219,7 +219,7 @@ public static class ResultRows
         {
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
             SetupFacts = SetupSettles.Read(result.Raw), UseReadings = Reading.UseReadings.Read(result.Raw),
-            EnclosedAreas = PlaceRooms.Read(result.Raw),
+            RoomsToPlace = PlaceRooms.Read(result.Raw),
         };
     }
 
@@ -248,7 +248,7 @@ public static class ResultRows
     /// checker: docs/decisions/2026-11-29_check_sets.md): never a change that makes the result stale.</summary>
     public static readonly IReadOnlySet<string> OwnTransactions = new HashSet<string>(StringComparer.Ordinal)
     {
-        MarksTransaction, StreetTransaction, AreasTransaction, SwingsTransaction, CheckSetsTransaction,
+        MarksTransaction, StreetTransaction, AreasTransaction, SwingsTransaction, CheckSetsTransaction, PlaceRooms.LookTransaction,
     };
 
     /// <summary>The names of those transactions (the add-in names its transactions with these).</summary>
@@ -263,9 +263,14 @@ public static class ResultRows
     /// <c>TransactionCommitted</c>); an undo or redo (<c>TransactionUndone</c>, <c>TransactionRedone</c>) is stale
     /// whatever its names, which are the undone or redone transactions' own (undoing the check's street edge takes a
     /// fact away). A committed change is stale unless every transaction in it is the check's own (or it has none).</summary>
-    public static bool ChangesTheCheck(IReadOnlyCollection<string> transactions, bool committed)
+    public static bool ChangesTheCheck(IReadOnlyCollection<string> transactions, bool committed, bool rolledBack = false)
     {
         ArgumentNullException.ThrowIfNull(transactions);
+        // a transaction of the check's own rolled back (Revit reports TransactionRolledBack: "Place Rooms for me"'s
+        // look at the areas, the first live run, 2026-12-02, greyed the results it was opened from) left the model as it
+        // was; any other rolled back is said stale as before
+        if (rolledBack && transactions.Count > 0 && transactions.All(OwnTransactions.Contains))
+            return false;
         return !committed || transactions.Count == 0 || transactions.Any(t => !OwnTransactions.Contains(t));
     }
 

@@ -80,13 +80,16 @@ def part_id(level) -> str:
     return f"{level} (enclosed areas)"
 
 
-def to_place(description) -> list:
-    """The enclosed areas with no Room, as the pane's "Place Rooms for me" finds them again in Revit (the card's one
-    action, docs/decisions/2026-12-02_place_rooms_for_me.md): [{id, level, level_name, area_sq_ft}], each area the
-    description sends once, in its order, with an id that is text; `level` and `level_name` only where its level is
-    text (a level id the host gave), `area_sq_ft` only where the host gave a figure. Words only: the host finds each
-    area again by its id and places nothing the architect doesn't tick; the checker never reads this list."""
-    spaces = description.get("unknown_spaces") if isinstance(description, dict) else None
+def to_place(description) -> dict | None:
+    """What the pane's "Place Rooms for me" places in (the cards' one action, docs/decisions/
+    2026-12-02_place_rooms_for_me.md), or None: `{"areas": [{id, level, level_name, area_sq_ft}]}`, each enclosed area
+    with no Room the description sends, once, in its order, with an id that is text (`level` and `level_name` only where
+    its level is text, `area_sq_ft` only where the host gave a figure); or, where the host read no room at all
+    (`rooms_not_read`) and so sent no area, `{"every_level": true}`: every enclosed area of the model, found in Revit.
+    Words only: the host finds each area again in Revit and places nothing the architect doesn't tick; no rule reads it."""
+    if not isinstance(description, dict):
+        return None
+    spaces = description.get("unknown_spaces")
     out, seen = [], set()
     for s in spaces if isinstance(spaces, list) else []:
         if not isinstance(s, dict) or not isinstance(s.get("id"), str) or not s["id"].strip() or s["id"] in seen:
@@ -99,4 +102,7 @@ def to_place(description) -> list:
         if _figure(s.get("area_sq_ft")) is not None:
             one["area_sq_ft"] = s["area_sq_ft"]
         out.append(one)
-    return out
+    if out:
+        return {"areas": out}
+    unread = description.get("rooms_not_read")
+    return {"every_level": True} if isinstance(unread, list) and unread else None

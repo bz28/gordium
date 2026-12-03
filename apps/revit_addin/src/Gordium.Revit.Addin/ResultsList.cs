@@ -49,12 +49,12 @@ internal interface IListHost
     /// <summary>Shows the readings, each ticked, and writes the ticked ones into Gordium: Use, then checks again.</summary>
     void ConfirmUseReadings();
 
-    /// <summary>The enclosed areas with no Room the answer sends (PlaceRooms), for the enclosed-areas card's "Place
-    /// Rooms for me"; empty when it sends none.</summary>
-    IReadOnlyList<AreaToPlace> EnclosedAreas { get; }
+    /// <summary>Where the cards' "Place Rooms for me" places, as the answer sends it (PlaceRooms); none when it sends
+    /// none.</summary>
+    PlaceRoomsOffer RoomsToPlace { get; }
 
-    /// <summary>Finds the areas again in Revit, shows each with the Room proposed in it, and places the ticked ones
-    /// (one transaction), then checks again.</summary>
+    /// <summary>Finds the areas in Revit, shows each with the Room proposed in it, and places the ticked ones (one
+    /// transaction), then checks again.</summary>
     void PlaceRoomsForMe();
 }
 
@@ -376,9 +376,9 @@ public sealed class EntryView : C.Border
             C.DockPanel.SetDock(confirm, C.Dock.Right);
             line.Children.Add(confirm);
         }
-        // the enclosed-areas card: a Room placed in each area the architect ticks, named from the note inside it, the
-        // list shown first (PlaceRooms), never written without the architect's click
-        if (PlaceRooms.Offered(e.Card.Key, item.Host.EnclosedAreas))
+        // the enclosed-areas card, and each "no room is read" card: a Room placed in each area the architect ticks, named
+        // from the room label inside it, the list shown first (PlaceRooms), never written without the architect's click
+        if (PlaceRooms.Offered(e.Card.Key, item.Host.RoomsToPlace))
         {
             var place = new C.Button
             {

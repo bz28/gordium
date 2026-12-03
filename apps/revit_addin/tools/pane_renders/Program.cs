@@ -950,22 +950,30 @@ internal static class Program
 
     private static void PlaceRoomsList()
     {
-        AreaToPlace[] card = [new("l1", "L1", "Level 1", null), new("roof", "R", "Brewery Roof", null)];
-        RoomProposal Row(string id, string level, string name, double sf, string? note, bool stair = false) =>
-            PlaceRooms.Propose(id, level, name, sf, note is null ? [] : [new PlanNote(note, 0, 0)], 0, 0, stair, false);
-        var rows = PlaceRooms.Ordered(
+        // each area a square of its size round its own point, its label at its centre; the roof's area has no floor
+        var at = 0.0;
+        FoundArea Area(string id, string level, string name, double z, double sf, string? note, bool stair = false, bool floor = true,
+                       string? inRoom = null)
+        {
+            var x = at += 100;                                   // apart, so no area lies in another
+            var h = Math.Sqrt(sf) / 2;
+            IReadOnlyList<IReadOnlyList<P2>> loops = [[new P2(x - h, -h), new P2(x + h, -h), new P2(x + h, h), new P2(x - h, h)]];
+            return new FoundArea(id, level, name, z, sf, x, 0, loops, note is null ? [] : [new PlanNote(note, x, 0)], stair, floor,
+                                 inRoom, false);
+        }
+        var rows = PlaceRooms.Proposals(
         [
-            Row("a", "L1", "Level 1", 1712.4, "BREWERY (F-2)\r1,734 SF\r9 OCCUPANTS"),
-            Row("b", "L1", "Level 1", 1103.9, "FUTURE MERCANTILE SPACE (M)\r1,116 SF\r37 OCCUPANTS"),
-            Row("c", "L1", "Level 1", 581.0, "DELIVERIES (U)\r587.5 SF\r3 OCCUPANTS"),
-            Row("d", "L1", "Level 1", 136.2, "UTILITY ROOM - 138 SF - 1 OCCUPANT"),
-            Row("e", "L1", "Level 1", 64.0, "TASTING AND VENDING"),
-            Row("f", "L1", "Level 1", 96.5, null, stair: true),
-            Row("g", "L1", "Level 1", 8.3, null),
-            Row("h", "L1", "Level 1", 3.2, null),
-            Row("i", "R", "Brewery Roof", 1151.8, null),
-        ], card);
-        var page = PlaceRoomsView.Build(rows, "New Construction", 1);
+            Area("a", "L1", "Level 1", 0, 1712.4, "BREWERY (F-2)\r1,734 SF\r9 OCCUPANTS"),
+            Area("b", "L1", "Level 1", 0, 1103.9, "FUTURE MERCANTILE SPACE (M)\r1,116 SF\r37 OCCUPANTS"),
+            Area("c", "L1", "Level 1", 0, 581.0, "DELIVERIES (U)\r587.5 SF\r3 OCCUPANTS"),
+            Area("d", "L1", "Level 1", 0, 136.2, "UTILITY ROOM - 138 SF - 1 OCCUPANT"),
+            Area("e", "L1", "Level 1", 0, 64.0, "TASTING AND VENDING"),
+            Area("f", "L1", "Level 1", 0, 96.5, null, stair: true),
+            Area("g", "L1", "Level 1", 0, 8.3, null),
+            Area("h", "L1", "Level 1", 0, 3.2, null),
+            Area("i", "R", "Brewery Roof", 18, 1151.8, null, floor: false),
+        ]);
+        var page = PlaceRoomsView.Build(rows, "New Construction", [("2nd Floor", 8), ("Patio Level", 17)], 1);
         var frame = new Border { Child = page.Root, Width = 640, Background = Brushes.White };
         var window = new Window
         {
@@ -975,10 +983,10 @@ internal static class Program
         window.Show();
         Render(frame, Path.Combine(_out, "60_place_rooms_list.png"));
         var ticked = page.Ticks.Count(t => t.IsChecked == true);
-        Check(ticked == 5, $"place rooms: the 5 rooms start ticked, the sliver, the stair and the roof don't ({ticked})");
+        Check(ticked == 5, $"place rooms: the 5 rooms start ticked, the slivers, the stair and the roof don't ({ticked})");
         Check(Equals(page.Place.Content, "Place 5 Rooms"), $"place rooms: the button says what it places ({page.Place.Content})");
-        Check(page.Names["a"].Text == "BREWERY" && page.Names["e"].Text == "TASTING AND VENDING" && page.Names["g"].Text == "",
-              "place rooms: each name box holds the name read, blank where no note names it");
+        Check(page.Names["a"].Text == "BREWERY" && page.Names["e"].Text == "" && page.Names["g"].Text == "",
+              "place rooms: each name box holds the name a room label gives, blank where none does (a plain note names nothing)");
         page.Ticks.First(t => Equals(t.Tag, "a")).IsChecked = false;
         page.Names["b"].Text = "MERCANTILE";
         var chosen = PlaceRoomsView.Chosen(rows, page);

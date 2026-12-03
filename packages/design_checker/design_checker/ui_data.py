@@ -772,6 +772,10 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
             view["check_sets"] = check_sets.catalog(sets_data)
     except Exception:
         pass
+    try:
+        place_rooms_cards(view)
+    except Exception:                # words only: never the answer's
+        view.pop("place_rooms", None)
     by_law = {law["key"]: law.get("rules") or [] for law in laws}
     try:
         view["contents"] = contents_mod.listing(
@@ -779,6 +783,37 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
             rules_for=lambda key: list(rules_by_id.values()) if key == "zoning" else by_law.get(key) or [])
     except Exception:
         view["contents"] = []
+
+
+def _unread_prefix() -> str:
+    """The start of every "no room is read from this model (...)" reason (the routes' and the house measuring's own
+    `unread_model` words, up to the reason), as an ask's key starts with it."""
+    from model_measurement.interior.stops import STOPS as HOUSE
+    from model_measurement.routes.stops import STOPS as ROUTES
+    starts = {ROUTES["unread_model"].split("{")[0], HOUSE["unread_model"].split("{")[0]}
+    if len(starts) != 1:                 # two wordings: two card families, never one guessed (a test pins one)
+        raise ValueError(f"the no-room reasons start differently: {sorted(starts)}")
+    return "reason:" + starts.pop()
+
+
+def place_rooms_cards(view: dict) -> None:
+    """The cards the pane's "Place Rooms for me" is on (`view.place_rooms.cards`, docs/revit/checker_ui_data.md): the
+    enclosed-areas card where areas are sent (panel_data.ENCLOSED_KEY), each "no room is read" card where every level
+    is (the host read no room). No such card: the offer is taken away (a button needs a card). Words only."""
+    offer = view.get("place_rooms")
+    if not isinstance(offer, dict):
+        view.pop("place_rooms", None)
+        return
+    keys = {a.get("key") for i in view.get("items") or [] for a in i.get("asks") or [] if isinstance(a, dict)}
+    if offer.get("every_level") is True:
+        prefix = _unread_prefix()
+        cards = sorted(k for k in keys if isinstance(k, str) and k.startswith(prefix))
+    else:
+        cards = [panel_data.ENCLOSED_KEY] if panel_data.ENCLOSED_KEY in keys else []
+    if cards:
+        offer["cards"] = cards
+    else:
+        view.pop("place_rooms", None)
 
 
 def place_documents(folder) -> dict:

@@ -349,9 +349,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # pane's one confirm (Revit: Gordium: Use written as shown); only where the routes measured them
             "room_use_readings": room_use.listed(outdoor.indoors(interior)[0]) if any(
                 k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else [],
-            # the enclosed areas with no Room, for the enclosed-areas card's "Place Rooms for me" (Revit finds each again
-            # by its id and places a Room only where the architect ticks; words only, never read by a rule)
-            "enclosed_areas": enclosed.to_place(interior)}
+            # where "Place Rooms for me" places (the enclosed areas with no Room, or every one where no room is read):
+            # Revit finds each again and places a Room only where the architect ticks; words only, never read by a rule
+            "place_rooms": enclosed.to_place(interior)}
 
 
 def which_code(got: dict) -> dict | None:
@@ -1167,8 +1167,8 @@ def add_to_view(view: dict, got: dict, place_name: str) -> None:
     view["groups"] = present.grouped(view["items"])
     if got.get("room_use_readings"):              # the uses read from rooms' functions, each as the pane confirms it
         view["room_use_readings"] = got["room_use_readings"]
-    if got.get("enclosed_areas"):                 # the enclosed areas with no Room, for the card's "Place Rooms for me"
-        view["enclosed_areas"] = got["enclosed_areas"]
+    if got.get("place_rooms"):                    # where the cards' "Place Rooms for me" places (ui_data names the cards)
+        view["place_rooms"] = copy.deepcopy(got["place_rooms"])
     view["sections"] = [{"key": "zoning", "title": f"Zoning ({place_name})", "state": present.state(zoning),
                          "summary": present._summary(zoning)}] + [
         {k: s[k] for k in ("key", "title", "state", "summary")} for s in got["sections"]]

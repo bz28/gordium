@@ -8,7 +8,7 @@ namespace Gordium.Revit.Addin;
 /// "Place Rooms for me"'s list (<see cref="PlaceRooms"/>), shown before anything is written, as the Gordium: Use
 /// card's "Confirm the readings" list is (ResultsView.ConfirmUseReadings: the same window, owner and buttons): each
 /// enclosed area found again, by level, the largest first, with a tick, the name proposed (editable; blank keeps
-/// Revit's own), Revit's area for it, the note it is named from and what that note reads (to check, never written),
+/// Revit's own), Revit's area for it, the room label it is named from and what it reads (to check, never written),
 /// and why a row starts unticked. Plain WPF, no Revit: the pane renders tool draws it too.
 /// </summary>
 internal static class PlaceRoomsView
@@ -22,7 +22,7 @@ internal static class PlaceRoomsView
     internal const string RowTag = "place_rooms.row";
 
     /// <summary>Builds the page: what it says, the rows by level, then Place and Cancel.</summary>
-    internal static Page Build(IReadOnlyList<RoomProposal> rows, string? phase, int notFound)
+    internal static Page Build(IReadOnlyList<RoomProposal> rows, string? phase, IReadOnlyList<(string Level, int Areas)> noPlan, int notFound)
     {
         var list = new C.StackPanel();
         var ticks = new List<C.CheckBox>();
@@ -72,6 +72,8 @@ internal static class PlaceRoomsView
         var page = new C.StackPanel { Margin = new W.Thickness(14) };
         page.Children.Add(Wrapped(PlaceRooms.Intro(rows.Count, phase)));
         page.Children.Add(Wrapped(PlaceRooms.ReadingsMeans));
+        if (noPlan.Count > 0)
+            page.Children.Add(Wrapped(PlaceRooms.NoPlanWords(noPlan)));
         if (notFound > 0)
             page.Children.Add(Wrapped(PlaceRooms.NotFoundWords(notFound)));
         page.Children.Add(new C.ScrollViewer { Content = list, MaxHeight = 460, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto });
@@ -81,9 +83,10 @@ internal static class PlaceRoomsView
 
     /// <summary>Shows the list (owned by Revit's main window, centred on it) and gives what the architect chose: the
     /// Rooms to place (the rows ticked, named as the list last showed them), or null when cancelled.</summary>
-    internal static IReadOnlyList<RoomChosen>? Ask(IReadOnlyList<RoomProposal> rows, string? phase, int notFound)
+    internal static IReadOnlyList<RoomChosen>? Ask(IReadOnlyList<RoomProposal> rows, string? phase,
+                                                   IReadOnlyList<(string Level, int Areas)> noPlan, int notFound)
     {
-        var page = Build(rows, phase, notFound);
+        var page = Build(rows, phase, noPlan, notFound);
         var dialog = new W.Window
         {
             Title = PlaceRooms.Title, Content = page.Root, Width = 640, SizeToContent = W.SizeToContent.Height,
