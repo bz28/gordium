@@ -535,8 +535,10 @@ def _routes_once(memo: dict | None, interior, ground, stated_stories, facts) -> 
     """measure_routes(interior, ground, stated_stories, facts), worked once per check for every law that asks it with
     the same inputs (the Building Code and the Existing Building Code both read the routes: Europa measured them twice,
     85 s each). The result is kept as measured and each law given its own deep copy (a law's occupant loads are written
-    into its parts); the key is a hash of all four inputs as JSON, so two laws whose inputs differ in anything never
-    share one (test_routes_once). `memo` None: measured afresh."""
+    into its parts); the key is a hash of all four inputs as JSON. Within one check every law passes the same
+    description and ground, and works the stories and facts by the same functions from the same values, so the key
+    tells apart any inputs that differ there (JSON alone would take a tuple for a list, test_routes_once). `memo` None:
+    measured afresh."""
     if memo is None:
         return measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
     try:

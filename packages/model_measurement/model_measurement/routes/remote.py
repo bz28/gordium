@@ -257,7 +257,7 @@ def _clear_arcs(floor, rings, r, walls):
     middle is first asked of the ring `witnesses` names for its stretch of the circle: inside that one, it is in a
     ring, as the loop over every ring would find. A ring whose centre is more than r + 1 in from the floor (a zone's
     ring beyond this room) has no point of its circle within EPS of the floor (its points are r from its centre, to
-    ~1e-12 in, as shapely's distance is): none of its arcs is on the floor, so it is passed over."""
+    a few of their last bits, as shapely's distance is): none of its arcs is on the floor, so it is passed over."""
     cover = floor.buffer(EPS)
     shapely.prepare(cover)
     out = []

@@ -637,6 +637,34 @@ def test_rings_nearly_on_each_other_keep_their_short_lines():
     assert short > 0                              # the old test kept some such short line among buried rings
 
 
+def test_far_from_the_origin_the_sure_margins_hold():
+    """Rings as far out as the reader allows (6e8 in: a float's last bit there is ~1e-7 in, over the first margin
+    tried, 1e-9 in): a ring nearly on another, inside three more, is told buried or not as the old tests tell it, its
+    tangents and its lines the old ones (the cold reviewer of #429's case), and a chairs' leg moved out there too."""
+    from model_measurement.routes import paths
+    rings = [(604216089.5673959, 558714932.0585597), (604216089.5673957, 558714932.0585585),
+             (604216084.3987635, 558714935.1057289), (604216095.5669634, 558714931.9865195),
+             (604216090.6801556, 558714937.9544706)]
+    p = (604216110.7772226, 558714896.084357)
+    x, y = rings[0]
+    floor = Polygon([(x - 200, y - 200), (x + 200, y - 200), (x + 200, y + 200), (x - 200, y + 200)])
+    leg = paths._Leg(floor, rings, [], 12.0)
+    ks = list(range(len(rings)))
+    assert leg.tangents_to(p, ks) == {k: old_tangents(leg, p, k, (float(leg.rings[k][0]), float(leg.rings[k][1])))
+                                      for k in ks}
+    assert leg.tangents_to(p, [0])[0]                       # main keeps a tangent line to ring 0 here
+    assert leg._common_lines() == _old_common(leg)
+    for shift in (1e7, 6e8):
+        near = routes(chairs(3, 2, gap=2.2, size=0.5, sides=6))
+        zone = near.story.zones[0]
+        moved = Polygon([(a + shift, b + shift) for a, b in zone.floor.exterior.coords],
+                        [[(a + shift, b + shift) for a, b in h.coords] for h in zone.floor.interiors])
+        far = paths._Leg(moved, [(a + shift, b + shift) for a, b in zone.rings], [], 12.0)
+        x0, y0, x1, y1 = moved.bounds
+        points = [((x0 + x1) / 2, y1 - 1.0), (x0 + 13.0, y0 + 13.0)]
+        assert far._graph(points) == old_graph(far, points), shift
+
+
 def test_the_clear_arcs_are_the_old_ones_among_many_rings():
     """Each ring's circle clear of the others, read only against its neighbours and each arc's middle asked of its
     stretch's covering ring first: the same arcs, in the same order, as reading every ring."""

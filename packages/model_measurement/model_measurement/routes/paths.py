@@ -348,8 +348,8 @@ class _Leg:
 
         Each line is worked by the same float operations as ever and tested by `clear_lines`, as ever, unless it is
         surely not clear: an end of it lies inside another ring (the one `witnesses` names for that stretch of its
-        circle) by more than r - EPS less a margin of SURE = 1e-6 in, by numpy's figure for a copy of the end worked
-        in arrays (within ~1e-12 in of the floats worked here). The line's distance to that ring's centre is at most
+        circle) by more than r - EPS less a margin (`sure`: 1e-6 in, more far from the origin), by numpy's figure for
+        a copy of the end worked in arrays. The line's distance to that ring's centre is at most
         its end's, so `clear` would refuse it too, and leaving it out changes nothing (test_routes_speed pins the
         clear lines against the old loop over every pair)."""
         if self._common is not None:
@@ -574,13 +574,24 @@ def _dijkstra(adj, source) -> list:
 
 
 SURE = 1e-6                  # in: a ring this much nearer than r - EPS to a line worked in arrays surely blocks it
+ROUNDING = 1e-14             # a float's error, as a share of the largest coordinate: ~45 times a double's last bit
+
+
+def sure(centres, r) -> float:
+    """How much nearer than the test's own line a figure worked in arrays must be to settle it the same way as the
+    floats the old code works: SURE, plus the rounding of points as far out as these rings (a ring's points worked
+    two ways differ by a few of their last bits, ~1e-16 of their size: 6e-8 in at 6e8 in, where the reader allows
+    coordinates up to 1e9 in; the cold reviewer of #429 found a ring called buried there on a 1e-9 in margin)."""
+    centres = np.asarray(centres, dtype=float).reshape(-1, 2)
+    return SURE + ROUNDING * (float(np.abs(centres).max()) + r) if len(centres) else SURE
 NEIGHBOUR_SLACK = 1.0        # in: rings farther apart than 2r + this never meet, nor reach a point of each other's circle
 
 
 def neighbours(rings, r, only=None) -> list:
     """For each ring, the other rings whose centres are within 2r + NEIGHBOUR_SLACK of its own, in index order: every
     ring that can meet its circle (a centre closer than 2r) or come within r of a point on it. A ring left out is
-    farther than 2r + 1 in by numpy's figure, so by more than 2r + 1 in less ~1e-12 in by any other float working:
+    farther than 2r + 1 in by numpy's figure, so by more than 2r + 1 in less a few of its last bits by any other
+    float working (under 1e-6 in at the reader's largest coordinates, 1e9 in):
     every point of the circle is more than r + 1 in less that from it, far over r - EPS (the tests that read only these
     give the answers reading every ring gives: test_routes_speed pins it against the old all-rings loops). `only`: the
     rings whose neighbours are wanted (a set of indices; None, every ring); each other's list is left empty."""
@@ -597,7 +608,6 @@ def neighbours(rings, r, only=None) -> list:
 
 
 BINS = 64                    # the stretches of a ring's circle each given its deepest covering ring (witnesses)
-BURIED = 1e-9                # in: how much deeper than EPS a circle's stretch ends must be in a ring to be buried
 TOUCHING = 1e-3              # in: rings this near each other: their common lines are always tested (_maybe_clear)
 
 
@@ -609,7 +619,7 @@ def witnesses(rings, r, near) -> tuple:
     doesn't settle.
 
     `buried`: for each ring, whether every point of its circle is surely inside another ring by more than EPS: each
-    stretch's witness reaches both its ends by more than EPS + BURIED in, by numpy's figure (within ~1e-12 in). The
+    stretch's witness reaches both its ends by more than EPS + `sure` in, by numpy's figure. The
     part of a circle inside another ring of the same radius is one arc of under half a turn (it holds the point
     nearest the other's centre and never the farthest), so a stretch of 1/64 turn whose two ends are inside it lies
     in it, every point no shallower than the shallower end. A buried ring's circle has no clear arc, and no line
@@ -619,6 +629,7 @@ def witnesses(rings, r, near) -> tuple:
     n = len(centres)
     out = np.full((n, BINS), -1, dtype=int)
     buried = np.zeros(n, dtype=bool)
+    deep = EPS + sure(centres, r)
     angles = np.linspace(0.0, 2 * math.pi, 2 * BINS + 1)
     cos, sin = np.cos(angles), np.sin(angles)
     for k in range(n):
@@ -632,7 +643,7 @@ def witnesses(rings, r, near) -> tuple:
         best = least.argmax(axis=1)
         covered = least[np.arange(BINS), best] > 0
         out[k] = np.where(covered, np.asarray(near[k])[best], -1)
-        buried[k] = bool((ends.max(axis=1) > EPS + BURIED).all())
+        buried[k] = bool((ends.max(axis=1) > deep).all())
     return out, buried
 
 
@@ -663,9 +674,9 @@ def _bin(angle) -> np.ndarray:
 def _maybe_clear(rings, r, cover, buried=None, near=None) -> dict:
     """{(i, j): four flags}, for each pair of rings i < j, whether each of their common lines (in _graph's order: the
     two outer ones, then the two inner ones) may be clear; a pair whose lines are all surely not clear is left out. A
-    line is surely not clear where an end of it lies within r - EPS - SURE of another ring's centre (`cover`, the
-    witnesses: the ring covering that stretch of its circle), its ends worked in arrays (within ~1e-12 in of the
-    floats _common_lines works): the line's distance to that centre is at most its end's, so `clear` refuses it too.
+    line is surely not clear where an end of it lies within r - EPS - `sure` of another ring's centre (`cover`, the
+    witnesses: the ring covering that stretch of its circle), its ends worked in arrays (within `sure` of the floats
+    _common_lines works): the line's distance to that centre is at most its end's, so `clear` refuses it too.
     Two rings nearer than 2r + EPS - 1e-9 in by numpy's figure are nearer than 2r + EPS by math's too: they have no
     inner lines, so none is flagged. A buried ring (`witnesses`) has no clear line ending on it: its pairs are left
     out. Two rings within TOUCHING of each other (`near`, each ring's neighbours) keep all four flags whatever is said
@@ -674,7 +685,7 @@ def _maybe_clear(rings, r, cover, buried=None, near=None) -> dict:
     centres = np.asarray(rings, dtype=float).reshape(-1, 2)
     n = len(centres)
     out = {}
-    line = r - EPS - SURE
+    line = r - EPS - sure(centres, r)
     open_ = np.flatnonzero(~buried) if buried is not None else np.arange(n)
     for i in open_:
         i = int(i)
@@ -697,7 +708,7 @@ def _maybe_clear(rings, r, cover, buried=None, near=None) -> dict:
             far = np.hypot(ex - centres[np.maximum(w, 0), 0], ey - centres[np.maximum(w, 0), 1])
             blocked |= known & (w >= 0) & (far < line)
         maybe = ~blocked
-        maybe[:, 2:] &= inner[:, None]        # no inner lines: nearer than 2r + EPS by more than ~1e-12 in either figure
+        maybe[:, 2:] &= inner[:, None]        # no inner lines: both figures subtract the same coordinates first
         for t in np.flatnonzero(maybe.any(axis=1)):
             out[(i, int(js[t]))] = tuple(bool(v) for v in maybe[t])
     for i, others in enumerate(near or ()):
