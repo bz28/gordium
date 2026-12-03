@@ -469,7 +469,7 @@ def test_a_house_pass_met_as_stated_is_guarded_as_the_pass_it_is():
     assert _status(out, HEADROOM) == [present.MET] and results[HEADROOM] == present.MET
 
 
-@pytest.mark.parametrize("mark", ["yes", "True", 1, "Yes "])
+@pytest.mark.parametrize("mark", ["yes", "True", 1, 0, "Yes "])
 @pytest.mark.parametrize("where, key", [("rooms", "in_work_area"), ("rooms", "in_addition"),
                                         ("openings", "replacement")])
 def test_a_room_or_window_mark_that_cant_be_read_may_say_existing_work(where, key, mark):
@@ -482,5 +482,56 @@ def test_a_room_or_window_mark_that_cant_be_read_may_say_existing_work(where, ke
     why = existing_work.new_but_existing(new, new, {}, {where: [item]})
     assert why and "can't be read (it may say Yes)" in why, why
     assert existing_work.new_but_existing(new, new, {}, {where: [{**item, key: True}]})
-    for none in (False, None, ""):
+    for none in (False, None, "", "  "):                  # whitespace is no mark, as _unread_marks reads it
         assert existing_work.new_but_existing(new, new, {}, {where: [{**item, key: none}]}) is None, none
+
+
+def test_unreadable_work_area_marks_are_read_at_their_least_and_most_and_named_either_way():
+    """Review of fix/room-fields-normalised, round 3: (1) with no room marked an exact Yes, "every unreadable room out"
+    gives no share and "every one in" may be over half, yet some of them in may be half or less, contradicting Level
+    3: the least share, the smallest such room alone in, is read too. (2) A reading that takes such rooms as outside
+    the work area names them."""
+    def rooms(*marks_areas):
+        x, out = 0, []
+        for i, (mark, width) in enumerate(marks_areas):
+            out.append({"id": f"r{i}", "name": f"Room {i}", "level": "L1", "floor": _sq(x, 0, x + width, 10),
+                        "in_work_area": mark})
+            x += width
+        return {"rooms": out, "levels": [{"id": "L1", "name": "Level 1"}]}
+    for a, b in (("yes", "no"), (1, 0)):
+        mixed = rooms((a, 40), (b, 40), (False, 20))         # all in 80 percent; Room 0 or 1 alone in, 40 percent
+        why = existing_work.level_contradiction({"alteration_level": "level_3"}, mixed)
+        assert why and "40 percent" in why and "reading as in the work area Room" in why, (a, b, why)
+        assert "reading as outside the work area Room" in why, why
+    # a Yes room with an unreadable one, Level 3: the reading with it out names it as read outside the work area
+    named = rooms((True, 40), ("yes", 40), (False, 20))
+    why = existing_work.level_contradiction({"alteration_level": "level_3"}, named)
+    assert why and "40 percent" in why and "reading as outside the work area Room 1, whose work area mark" in why, why
+
+
+@pytest.mark.parametrize("path", ["outdoor", "off_plan"])
+def test_a_share_only_an_unreadable_mark_gives_counts_on_the_outdoor_and_off_plan_paths(path):
+    """Review round 3 of fix/room-fields-normalised (3): the more-than-8-outdoor-rooms and off-plan paths read the
+    share with the unreadable marks in too, so a level beside such a room alone isn't read there either."""
+    rooms = {"rooms": [{"id": "r0", "name": "Room 0", "level": "L1", "floor": _sq(0, 0, 40, 10), "in_work_area": "yes"},
+                       {"id": "r1", "name": "Room 1", "level": "L1", "floor": _sq(40, 0, 100, 10),
+                        "in_work_area": False}], "levels": [{"id": "L1", "name": "Level 1"}]}
+    if path == "outdoor":
+        _check_many(rooms)
+    else:
+        _check_off(rooms)
+
+
+def _check_many(many):
+    # more rooms that may be outdoors than are read each way, the only mark one that can't be read: the level isn't read
+    many["rooms"] += [{"id": f"p{i}", "name": "Porch", "level": "L1", "floor": _sq(0, 20 + i, 1, 21 + i)}
+                      for i in range(existing_work.OUTDOOR_MOST + 1)]
+    assert "rooms drawn may be outdoors" in (existing_work.level_contradiction({"alteration_level": "level_2"}, many)
+                                             or "")
+
+
+def _check_off(off):
+    # a room off the plan, the only mark one that can't be read: Level 2 isn't read on a share that leaves it out
+    off["rooms"].append({"id": "x", "name": "Unplaced", "level": "L1", "on_plan": False})
+    got = existing_work.level_contradiction({"alteration_level": "level_2"}, off) or ""
+    assert got.startswith(existing_work.LEVEL_OFF_PLAN.split("{")[0]) and "not on the plan" in got, got
