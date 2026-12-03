@@ -556,10 +556,9 @@ public sealed class StandingTests
         // add-in sends the bite's arcs by points on them (the outline holding the material: the bite read up to 1/16 in
         // shallower), so with no allowance it was walked round; read on the material's side (the polygon round its arcs),
         // whatever the turn of its points: refused
-        SurfaceRecord Bitten(FakeFloor f, double z, bool up, double turn)
+        SurfaceRecord Bitten(FakeFloor f, double z, bool up, double turn, double rb = 14.01 / 12, double depth = 10.0 / 12)
         {
             Xyz P(double x, double y) => f.Fake.Place(x, y, z);
-            var (rb, depth) = (14.01 / 12, 10.0 / 12);
             var m = Math.Sqrt(rb * rb - depth * depth);
             var (t1, t2) = (Math.Atan2(depth, m), Math.PI - Math.Atan2(depth, m));
             var step = Math.Min(2 * Math.Acos(1 - 1.0 / 192 / rb), 2 * Math.PI / 3);
@@ -580,6 +579,17 @@ public sealed class StandingTests
             List<SurfaceRecord> bitten = [.. floor.Prism(Box(6, 3, 10, 7), 7.5, 8), Bitten(floor, 0, false, turn)];
             List<SurfaceRecord> bittenBand = [Bitten(floor, InteriorReader.Sixteenth, false, turn), Bitten(floor, RouteReader.Headroom, true, turn)];
             Assert.Contains("a loft or a mezzanine", Loft(floor, bitten, bittenBand));
+        }
+        // its round 2: a bite reaching the edge through a mouth 0.155 in wide (12.00025 in round, its centre 12 in in): the
+        // open pieces at its mouth, each too small alone and hugging its arcs, were dropped, and the bite read 0.008 in
+        // shallow. A piece sharing a corner with open floor kept is that floor's: refused
+        foreach (var turn in new[] { 0.0, 0.19 })
+        {
+            floor = new FakeFloor();
+            List<SurfaceRecord> narrow = [.. floor.Prism(Box(6, 3, 10, 7), 7.5, 8), Bitten(floor, 0, false, turn, 12.00025 / 12, 1)];
+            List<SurfaceRecord> narrowBand = [Bitten(floor, InteriorReader.Sixteenth, false, turn, 12.00025 / 12, 1),
+                                              Bitten(floor, RouteReader.Headroom, true, turn, 12.00025 / 12, 1)];
+            Assert.Contains("a loft or a mezzanine", Loft(floor, narrow, narrowBand));
         }
 
         // its skeptic: a curved base wall 12 in thick (radii 7 and 8 ft, a quarter turn), floor to 7.5 ft, carrying a deck
@@ -642,15 +652,15 @@ public sealed class StandingTests
 
         // its skeptic: a pedestal 10 by 4 ft whose edge has a shallow V notch (its sides 75 degrees from upright) with a
         // 1 in fillet at its tip (an arc bending into the material, one point along it), 12.01 in deep, under a deck that
-        // overhangs that edge by 12 in: 24.01 in of open floor deep. In survey coordinates (875,000 ft out) the fillet's
-        // centre, worked from absolute coordinates, was lost by up to 0.5 in and the notch read short: walked round.
-        // Worked from the arc's start: refused, wherever it is placed
-        foreach (var (dx, dy) in new[] { (0.0, 0.0), (0.137, -0.291), (1.9, 2.3), (-3.3, 0.71) })
+        // overhangs that edge by 12 in: 24.01 in of open floor deep, all of it in survey coordinates (875,000 ft out,
+        // shared: the reader's own). The fillet's centre worked from absolute coordinates was lost by up to 0.5 in, and at
+        // (874996.45, -12381.999) the notch read 23.993 in, walked round; worked from the arc's start: refused
+        foreach (var (ox, oy) in new[] { (874996.4524193425, -12381.99856068564), (875003.1886192448, -12347.788255060857) })
         {
-            floor = new FakeFloor(Transform3.TurnThenMove(0, new Xyz(875003.1886192448 + dx, -12347.788255060857 + dy, 0)));
+            floor = new FakeFloor();
             SurfaceRecord Notched(double z, bool up)
             {
-                Xyz P(double x, double y) => floor.Fake.Place(x, y, z);
+                Xyz P(double x, double y) => floor.Fake.Place(ox + x, oy + y, z);
                 const double rf = 1.0 / 12;
                 var bottom = 5 - 12.01 / 12;
                 var (ccx, ccy) = (10.0, bottom + rf);
@@ -662,9 +672,10 @@ public sealed class StandingTests
                                         new(P(tr.X, tr.Y), false, [P(b0.X, b0.Y)]), new(P(tl.X, tl.Y), true), new(P(xl, 5), true), new(P(5, 5), true)];
                 return new SurfaceRecord(true, floor.Fake.Place(0, 0, up ? 1 : -1) - floor.Fake.Place(0, 0, 0), [loop], loop.Select(c => c.Start).ToList());
             }
-            List<SurfaceRecord> notched = [.. floor.Prism(Box(5, 1, 15, 6), 7.5, 8), Notched(0, false)];
+            List<SurfaceRecord> notched = [.. floor.Prism(Box(ox + 5, oy + 1, ox + 15, oy + 6), 7.5, 8), Notched(0, false)];
             List<SurfaceRecord> notchedBand = [Notched(InteriorReader.Sixteenth, false), Notched(RouteReader.Headroom, true)];
-            Assert.Contains("a loft or a mezzanine", Loft(floor, notched, notchedBand));
+            var e = new NearbyElement("notched", "OST_GenericModel", "Notched", Faces: notched) { Banded = notchedBand };
+            Assert.Contains("a loft or a mezzanine", RouteReader.StandingProblem(floor.Model(), e, 0, [new(0, 0), new(20, 0), new(20, 9.5), new(0, 9.5)], new P2(ox, oy)));
         }
     }
 }

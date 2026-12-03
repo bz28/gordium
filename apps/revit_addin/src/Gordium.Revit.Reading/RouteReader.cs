@@ -1814,7 +1814,8 @@ public static class RouteReader
             // open floor (its skeptic: with no allowance, the fragments of a bite near its narrow mouth, dropped, read
             // it 0.008 in short)
             var whole = left.Where(p => Standable(p) && !Tip(p, outline)).ToList();
-            var kept = whole.Concat(left.Where(p => !Standable(p) && p.Count >= 3 && !Tip(p, outline)
+            // (never set aside as a tip then: a tip joined to open floor is that floor's edge, its round 2)
+            var kept = whole.Concat(left.Where(p => !Standable(p) && p.Count >= 3
                                                     && whole.Any(w => p.Any(v => w.Any(u => Math.Abs(u.X - v.X) <= 1e-7 && Math.Abs(u.Y - v.Y) <= 1e-7)))))
                             .SelectMany(p => p).ToList();
             if (kept.Count == 0)
