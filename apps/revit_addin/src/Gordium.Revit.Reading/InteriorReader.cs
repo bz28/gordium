@@ -787,7 +787,7 @@ public static class InteriorReader
             Out("floor", $"it has {loops.Count} boundary loops (a column or a chase inside it): a floor with a hole isn't read yet " +
                          "for a sleeping room, whose floor area would count the hole");
         else if (loops.Any(l => l.Any(s => !s.IsLine)))
-            Out("floor", "its boundary has a curved segment: read only as straight segments, never as a chord");
+            Out("floor", "its boundary has a curved segment, which isn't read yet (never as its chord, which would cut its floor short)");
         else
         {
             foreach (var s in loops.SelectMany(l => l).Where(s => s.Element is not null))

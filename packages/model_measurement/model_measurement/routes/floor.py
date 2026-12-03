@@ -634,7 +634,7 @@ def _levels(description, reader, stops):
     return levels
 
 
-NO_FLOOR_SAID = "it isn't sent, and why isn't said"
+NO_FLOOR_SAID = "the model gives none, and doesn't say why"
 
 
 FLAG_QUESTIONS = {"lockable": "it can be locked", "pass_through": "an exit route may pass through it",
