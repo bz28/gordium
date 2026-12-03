@@ -883,9 +883,12 @@ public static class RouteReader
                         // an arc edge: its hull. A loop besides its outline is a hole (or a piece) whose size and place
                         // its arcs' starts never tell (a circle of one arc is one point; a 350 degree arc's starts are 2 in
                         // apart; a turned desk's starts' box misjudges both: review round 4 and its skeptics), and the hull
-                        // would fill it: until the add-in sends points along arcs (a to-do), such a face refuses, small
-                        // round cutouts too
-                        if (f.Loops.Count > 1)
+                        // would fill it. With the face's triangles sent (every flat face not read exactly: a curve that
+                        // isn't an arc, an ellipse or a spline an imported family draws, Europa's bar stool's ring), its
+                        // hull is checked against them below like any hull: where it covers floor the face doesn't stand
+                        // on (the hole), the face is read by its triangles' union, each hole judged 24 in across or not by
+                        // its longest edge, and one a person may stand in refuses. Without triangles, it refuses as before
+                        if (f.Loops.Count > 1 && f.Triangles is not { Count: > 0 })
                             arcHole = true;
                         outlines = Hull(HullPoints(model, f)) is { } arc ? new() { arc } : new();
                         Covers(model, f, outlines, hulls, cover);
