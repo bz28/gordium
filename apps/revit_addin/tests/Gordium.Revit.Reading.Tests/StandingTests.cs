@@ -114,6 +114,18 @@ public sealed class StandingTests
                                        .. floor.Prism([(12, 1), (16, 1), (16, 4), (12, 4)], 2.5 + 21.0 / 12, 2.5 + 22.0 / 12)];
         With(new NearbyElement("cab", "OST_GenericModel", "Cabinet", Faces: cabinet) { Banded = cabinet }, floor);
         Assert.NotNull(Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]);
+        // its skeptic: a raked stage, its top sloping from 1 to 3 ft, under a canopy 4.9 ft up: 23 in over its high end,
+        // 47 in over its low end, where a person stands upright: refused (clear measured from the top's lowest point)
+        floor = new FakeFloor();
+        Xyz Q(double x, double y, double z) => floor.Fake.Place(x, y, z);
+        var rake = new SurfaceRecord(true, Q(-0.5, 0, 1) - Q(0, 0, 0),
+                                     [[new(Q(12, 1, 1), true), new(Q(16, 1, 3), true), new(Q(16, 5, 3), true), new(Q(12, 5, 1), true)]],
+                                     [Q(12, 1, 1), Q(16, 1, 3), Q(16, 5, 3), Q(12, 5, 1)]);
+        List<SurfaceRecord> raked = [rake, .. floor.Prism([(13.9, 2.9), (14.1, 2.9), (14.1, 3.1), (13.9, 3.1)], 3, 4.9),
+                                     .. floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], 4.9, 4.95),
+                                     .. floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], InteriorReader.Sixteenth, 1).Where(f => InteriorReader.Turned(floor.Model(), f.Normal).Z < 0.5)];
+        With(new NearbyElement("rake", "OST_GenericModel", "Raked stage", Faces: raked) { Banded = raked }, floor);
+        Assert.Contains("a platform or steps a person may stand on", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
         // a shelf over only half of it: the other half (4 by 2 ft) is still a platform
         floor = new FakeFloor();
         List<SurfaceRecord> half = [.. floor.Prism([(12, 1), (16, 1), (16, 5), (12, 5)], InteriorReader.Sixteenth, 2.5),
@@ -595,6 +607,64 @@ public sealed class StandingTests
             List<SurfaceRecord> curved = [.. floor.Prism(Box(2 + 7.2, 6 - hw, 2 + xc + 2 + 0.001 / 12, 6 + hw), 7.5, 8), Curved(floor, 0, false)];
             List<SurfaceRecord> curvedBand = [Curved(floor, InteriorReader.Sixteenth, false), Curved(floor, RouteReader.Headroom, true)];
             Assert.Contains("a loft or a mezzanine", Loft(floor, curved, curvedBand));
+        }
+
+        // its skeptic, again: a ring pedestal (4.7 ft out, a 4 ft hole) with a round island in its hole, one face, under a
+        // deck 30 in wide from the centre out, the floor between the island and the hole's edge truly 24.001 in. The
+        // island, held by two loops, was read as a hole, its arcs bending, its footprint 0.12 in out: walked round. A
+        // loop held by an odd number of loops is a hole: refused
+        SurfaceRecord Islanded(FakeFloor f, double z, bool up, double ri)
+        {
+            const double cx = 10, cy = 4.75;
+            Xyz At(double a, double rr) => f.Fake.Place(cx + rr * Math.Cos(a), cy + rr * Math.Sin(a), z);
+            LoopCurve Arc(double a0, double a1, double rr, bool bulging)
+            {
+                var step = Math.Min(2 * Math.Acos(1 - 1.0 / 192 / rr), 2 * Math.PI / 3);
+                var n = (int)Math.Clamp(Math.Ceiling(Math.Abs(a1 - a0) / step), 2, 512);
+                var grow = 1 / Math.Cos(Math.Abs(a1 - a0) / n / 2);
+                return new(At(a0, rr), false, bulging ? Enumerable.Range(1, n).Select(k => At(a0 + (a1 - a0) * (k - 0.5) / n, rr * grow)).ToList()
+                                                      : Enumerable.Range(1, n - 1).Select(k => At(a0 + (a1 - a0) * k / n, rr)).ToList());
+            }
+            List<LoopCurve> outer = [Arc(0, Math.PI, 4.7, true), Arc(Math.PI, 2 * Math.PI, 4.7, true)];
+            List<LoopCurve> hole = [Arc(0, -Math.PI, 4, false), Arc(-Math.PI, -2 * Math.PI, 4, false)];
+            List<LoopCurve> island = [Arc(0.3, 0.3 + Math.PI, ri, true), Arc(0.3 + Math.PI, 0.3 + 2 * Math.PI, ri, true)];
+            return new SurfaceRecord(true, f.Fake.Place(0, 0, up ? 1 : -1) - f.Fake.Place(0, 0, 0), [outer, hole, island],
+                                     [.. outer.Select(c => c.Start), .. hole.Select(c => c.Start), .. island.Select(c => c.Start)]);
+        }
+        {
+            floor = new FakeFloor();
+            const double hw = 1.25;
+            var ri = Math.Sqrt(Math.Pow(4 - 2 - 0.001 / 12, 2) + hw * hw);
+            List<SurfaceRecord> islanded = [.. floor.Prism(Box(10, 4.75 - hw, 14.5, 4.75 + hw), 7.5, 8), Islanded(floor, 0, false, ri)];
+            List<SurfaceRecord> islandedBand = [Islanded(floor, InteriorReader.Sixteenth, false, ri), Islanded(floor, RouteReader.Headroom, true, ri)];
+            Assert.Contains("a loft or a mezzanine", Loft(floor, islanded, islandedBand));
+        }
+
+        // its skeptic: a pedestal 10 by 4 ft whose edge has a shallow V notch (its sides 75 degrees from upright) with a
+        // 1 in fillet at its tip (an arc bending into the material, one point along it), 12.01 in deep, under a deck that
+        // overhangs that edge by 12 in: 24.01 in of open floor deep. In survey coordinates (875,000 ft out) the fillet's
+        // centre, worked from absolute coordinates, was lost by up to 0.5 in and the notch read short: walked round.
+        // Worked from the arc's start: refused, wherever it is placed
+        foreach (var (dx, dy) in new[] { (0.0, 0.0), (0.137, -0.291), (1.9, 2.3), (-3.3, 0.71) })
+        {
+            floor = new FakeFloor(Transform3.TurnThenMove(0, new Xyz(875003.1886192448 + dx, -12347.788255060857 + dy, 0)));
+            SurfaceRecord Notched(double z, bool up)
+            {
+                Xyz P(double x, double y) => floor.Fake.Place(x, y, z);
+                const double rf = 1.0 / 12;
+                var bottom = 5 - 12.01 / 12;
+                var (ccx, ccy) = (10.0, bottom + rf);
+                (double X, double Y) T(double deg) => (ccx + rf * Math.Cos(deg * Math.PI / 180), ccy + rf * Math.Sin(deg * Math.PI / 180));
+                var (tr, tl, b0) = (T(-75), T(-105), T(-90));
+                var tan75 = Math.Tan(75 * Math.PI / 180);
+                var (xr, xl) = (tr.X + (5 - tr.Y) * tan75, tl.X - (5 - tl.Y) * tan75);
+                List<LoopCurve> loop = [new(P(5, 1), true), new(P(15, 1), true), new(P(15, 5), true), new(P(xr, 5), true),
+                                        new(P(tr.X, tr.Y), false, [P(b0.X, b0.Y)]), new(P(tl.X, tl.Y), true), new(P(xl, 5), true), new(P(5, 5), true)];
+                return new SurfaceRecord(true, floor.Fake.Place(0, 0, up ? 1 : -1) - floor.Fake.Place(0, 0, 0), [loop], loop.Select(c => c.Start).ToList());
+            }
+            List<SurfaceRecord> notched = [.. floor.Prism(Box(5, 1, 15, 6), 7.5, 8), Notched(0, false)];
+            List<SurfaceRecord> notchedBand = [Notched(InteriorReader.Sixteenth, false), Notched(RouteReader.Headroom, true)];
+            Assert.Contains("a loft or a mezzanine", Loft(floor, notched, notchedBand));
         }
     }
 }

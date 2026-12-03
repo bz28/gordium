@@ -1621,7 +1621,7 @@ public static class RouteReader
         // that polygon touches it (its corners' midpoints) and a bending one by the polygon round it (where the tangents
         // at its points meet). Which, exactly (its skeptic: a probe in the arc's cap missed a thin curved base, read
         // bending, its footprint 0.12 in out): an outer loop holds its material inside, a hole outside; the loop's turn
-        // (its area's sign) says which hand that is, and the arc bulges where its middle point lies on the other hand
+        // (its area's sign) says which hand that is (a hole when an odd number of loops hold it), and the arc bulges where its middle point lies on the other hand
         // of its chord
         P2 Plan(Xyz q) { var t = model.InternalToShared.Apply(q); return new P2(t.X, t.Y); }
         List<(int Loop, int Curve, List<P2> Points)> MaterialArcs(SurfaceRecord f)
@@ -1632,7 +1632,9 @@ public static class RouteReader
             {
                 var l = f.Loops[k];
                 var poly = polys[k];
-                var hole = polys.Where((o, j) => j != k && Within(poly, o) && !Within(o, poly)).Any();
+                // a hole when an odd number of loops hold it (an island in a hole is an outline again, as Regions counts:
+                // its skeptic, an island read as a hole, its footprint 0.12 in out)
+                var hole = polys.Where((o, j) => j != k && Within(poly, o) && !Within(o, poly)).Count() % 2 == 1;
                 var turn = poly.Select((p, j) => p.X * poly[(j + 1) % poly.Count].Y - poly[(j + 1) % poly.Count].X * p.Y).Sum();
                 var materialLeft = hole ? turn < 0 : turn > 0;
                 for (var i = 0; i < l.Count; i++)
@@ -1655,16 +1657,18 @@ public static class RouteReader
                     }
                     // bending into the material: its points are on the arc; its centre from three of them
                     var on = a.Prepend(from).Append(to).ToList();
-                    var (ax, ay, bx, by, cx, cy) = (from.X, from.Y, bow.X, bow.Y, to.X, to.Y);
-                    var d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+                    // worked from its start (its skeptic: in survey coordinates, 875,000 ft out, the centre was lost by up
+                    // to 0.5 in on a 1 in fillet)
+                    var (bx, by, cx, cy) = (bow.X - from.X, bow.Y - from.Y, to.X - from.X, to.Y - from.Y);
+                    var d = 2 * (bx * cy - cx * by);
                     if (Math.Abs(d) < 1e-12)
                     {
                         out_.Add((k, i, a));                 // no bow to read: its points as sent
                         continue;
                     }
-                    var ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d;
-                    var uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d;
-                    var r2 = (ax - ux) * (ax - ux) + (ay - uy) * (ay - uy);
+                    var ux = from.X + (cy * (bx * bx + by * by) - by * (cx * cx + cy * cy)) / d;
+                    var uy = from.Y + (bx * (cx * cx + cy * cy) - cx * (bx * bx + by * by)) / d;
+                    var r2 = (from.X - ux) * (from.X - ux) + (from.Y - uy) * (from.Y - uy);
                     out_.Add((k, i, on.Zip(on.Skip(1), (p, q) =>
                     {
                         var (mx, my) = ((p.X + q.X) / 2 - ux, (p.Y + q.Y) / 2 - uy);
@@ -1706,14 +1710,14 @@ public static class RouteReader
             if (region is null)
                 return $"a top of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
             // less what of it is over that top: every flat face of straight edges higher than it, but under 24 in above
-            // it all of it (a shelf in a cabinet; the train 8 to-do, round 4's skeptic T2: a stage under a canopy on a
+            // its lowest point all of it (a shelf in a cabinet; a raked stage's low end too, its skeptic; the train 8 to-do, round 4's skeptic T2: a stage under a canopy on a
             // post was covered however much clearance was between them; the coordinator, 2026-12-02: with 24 in or more
             // clear a person stands or sits upright on it, a platform), by its own region
             var left = region;
             foreach (var (g, gp) in faces)
             {
                 if (ReferenceEquals(g, f) || !Straight(g) || Math.Abs(InteriorReader.Turned(model, g.Normal).Z) <= 1e-9
-                    || gp.Min(p => p.Z) <= top + InteriorReader.Sixteenth || gp.Max(p => p.Z) >= top + Stand - 1e-9)
+                    || gp.Min(p => p.Z) <= top + InteriorReader.Sixteenth || gp.Max(p => p.Z) >= pts.Min(p => p.Z) + Stand - 1e-9)
                     continue;
                 var loops = Local(PlanLoops(model, g));
                 var next = new List<List<P2>>();
@@ -1806,7 +1810,13 @@ public static class RouteReader
                 }
                 left = next;
             }
-            var kept = left.Where(p => Standable(p) && !Tip(p, outline)).SelectMany(p => p).ToList();
+            // a piece under Standable's size is noise only alone: one sharing a corner with a piece kept is part of that
+            // open floor (its skeptic: with no allowance, the fragments of a bite near its narrow mouth, dropped, read
+            // it 0.008 in short)
+            var whole = left.Where(p => Standable(p) && !Tip(p, outline)).ToList();
+            var kept = whole.Concat(left.Where(p => !Standable(p) && p.Count >= 3 && !Tip(p, outline)
+                                                    && whole.Any(w => p.Any(v => w.Any(u => Math.Abs(u.X - v.X) <= 1e-7 && Math.Abs(u.Y - v.Y) <= 1e-7)))))
+                            .SelectMany(p => p).ToList();
             if (kept.Count == 0)
                 continue;
             decks.AddRange(kept);
