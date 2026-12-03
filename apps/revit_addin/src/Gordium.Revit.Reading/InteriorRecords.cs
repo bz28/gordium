@@ -319,8 +319,31 @@ public sealed record StairRecord
     /// <summary>Its type's name and Mark, for the words.</summary>
     public string? Name { get; init; }
 
-    /// <summary><c>Stairs.IsByComponent</c>: false for a stair sketched the old way (then no stair is read).</summary>
+    /// <summary><c>Stairs.IsByComponent</c>: false for a stair sketched the old way.</summary>
     public bool IsByComponent { get; init; }
+
+    /// <summary>A stair sketched the old way (Revit's legacy Stair by Sketch: an element in Stairs that isn't a
+    /// <c>Stairs</c>, <c>Stairs.IsByComponent</c> false). Its one run is the element itself
+    /// (<see cref="StairReader.LegacySketch"/>): its own geometry, its base and top from its levels and offsets
+    /// (<c>STAIRS_BASE_LEVEL_PARAM</c>, <c>STAIRS_BASE_OFFSET</c>, <c>STAIRS_TOP_LEVEL_PARAM</c>, <c>STAIRS_TOP_OFFSET</c>),
+    /// its riser count, riser height and tread depth Revit's own (<c>STAIRS_ACTUAL_NUM_RISERS</c>,
+    /// <c>STAIRS_ACTUAL_RISER_HEIGHT</c>, <c>STAIRS_ACTUAL_TREAD_DEPTH</c>). Its runs, treads and landings are the
+    /// reader's to read from its sketch (<see cref="SketchLines"/>), each checked against those numbers and its own
+    /// geometry, never assumed (<see cref="StairReader.SketchFlights"/>).</summary>
+    public bool Sketched { get; init; }
+
+    /// <summary>A sketched stair's Multistory Top Level (<c>STAIRS_MULTISTORY_TOP_LEVEL_PARAM</c>) by name, or null:
+    /// repeated up to that level, its copies aren't read.</summary>
+    public string? MultistoryTopLevel { get; init; }
+
+    /// <summary>A sketched stair's sketch: the model lines that depend on it (<c>Element.GetDependentElements</c>) in
+    /// the stair sketch's categories (its run, riser, boundary and landing center lines), internal. Null when they
+    /// couldn't be listed.</summary>
+    public IReadOnlyList<SketchLine>? SketchLines { get; init; }
+
+    /// <summary>A sketched stair's type's Nosing Length (<c>STAIRS_ATTR_NOSING_LENGTH</c>): how far each tread projects
+    /// past the riser under it, or null.</summary>
+    public double? NosingLength { get; init; }
 
     /// <summary><c>Stairs.MultistoryStairsId</c>'s id, or null: one of a multistory stair (then no stair is read).</summary>
     public string? MultistoryStairsId { get; init; }
@@ -354,6 +377,22 @@ public sealed record StairRecord
 
     /// <inheritdoc cref="Landings"/>
     public IReadOnlyList<string> Railings { get; init; } = [];
+}
+
+/// <summary>One line of a sketched stair's sketch: a <c>ModelLine</c> depending on the stair, by its category.</summary>
+/// <param name="Kind"><see cref="SketchLine.Run"/> (<c>OST_StairsSketchRunLines</c>: a run, drawn from its foot up),
+/// <see cref="SketchLine.Riser"/> (<c>OST_StairsSketchRiserLines</c>), <see cref="SketchLine.Boundary"/>
+/// (<c>OST_StairsSketchBoundaryLines</c>) or <see cref="SketchLine.Landing"/>
+/// (<c>OST_StairsSketchLandingCenterLines</c>: a landing's center line, from one run's head to the next run's foot).</param>
+/// <param name="Start">Its curve's first end, internal.</param>
+/// <param name="End">Its curve's other end, internal.</param>
+/// <param name="IsLine">Its curve is a <c>Line</c> (an arc isn't read).</param>
+public sealed record SketchLine(string Kind, Xyz Start, Xyz End, bool IsLine = true)
+{
+    public const string Run = "run";
+    public const string Riser = "riser";
+    public const string Boundary = "boundary";
+    public const string Landing = "landing";
 }
 
 /// <summary>One run of a component stair (<c>StairsRun</c>): what its flight is read from, and what is around it.</summary>

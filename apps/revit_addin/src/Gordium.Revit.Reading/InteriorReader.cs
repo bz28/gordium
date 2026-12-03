@@ -915,7 +915,7 @@ public static class InteriorReader
     internal static string RaisedWords(RevitModel model, RoomRecord rec, NearbyElement e, List<P2> plan)
     {
         if (e.BuiltInCategory is "OST_Stairs" or "OST_StairsRuns" or "OST_StairsLandings" or "OST_StairsSupports" or "OST_Ramps")
-            return $"{Named(e)}, a stair or ramp Gordium doesn't read as one (a sketch stair, or one not in the design checked)";
+            return $"{Named(e)}, a stair or ramp Gordium doesn't read as one (a stair neither made of components nor read as sketched, or one not in the design checked)";
         var over = rec.Over?.FirstOrDefault(x => x.UniqueId == e.UniqueId && x.Faces is { Count: > 0 });
         if (over is null || rec.LevelElevation is not { } level || rec.BaseOffset is not { } offset || rec.Boundary is not { Count: > 0 } b || b[0].Count == 0)
             return $"{Named(e)} (how high isn't read): is it a step or a platform?";
