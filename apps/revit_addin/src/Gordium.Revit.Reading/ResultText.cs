@@ -20,7 +20,7 @@ public sealed record ResultWords(string Headline, string Checked, string Main, s
 
     /// <summary>All of it, as one text (the log's copy).</summary>
     public override string ToString() => Headline
-        + (Counts.Length > 0 ? $"\nCounted as the pane counts them: {Counts}. {PaneWords.CountsMean}" : "")
+        + (Counts.Length > 0 ? $"\n{PaneWords.WholeCheck}{Counts}. {PaneWords.CountsMean}" : "")
         + $"\n{Checked}\n\n{Main}" + (Inside.Length > 0 ? $"\n\n{Inside}" : "");
 }
 

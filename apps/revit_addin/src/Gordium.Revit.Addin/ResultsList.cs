@@ -432,7 +432,7 @@ public sealed class EntryView : C.Border
         {
             var chosen = item.Host.Answers.Chosen(f.Mark);
             box.Children.Add(AnswerControl(item, f, chosen ?? f.CurrentChoice?.Value ?? f.Current));
-            if (f.Problem is not null && chosen is null)
+            if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))
                 box.Children.Add(Ink(Typed(new C.TextBlock { Text = f.Problem, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0) }, Caption), PanelTokens.StatusReview));
         }
         else

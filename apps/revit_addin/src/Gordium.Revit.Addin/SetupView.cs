@@ -507,7 +507,7 @@ internal sealed class SetupView : C.StackPanel
         box.Children.Add(Control(f, shown, chosen));
         if (f.Mark == Marks.OccupancyGroups && !SetupSteps.Done(f, _draft) && GroupSuggestion.For(_draft.Chosen(Marks.Use) ?? UseHeld()) is { } g)
             box.Children.Add(Suggested(g));
-        if (f.Problem is not null && chosen is null)
+        if (f.Problem is not null && (chosen is null || !_draft.Changes(f)))      // shown until a choice writes over it
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
         box.Children.Add(HelpLine(SetupSteps.Help(f, shown), f.Law));
     }
@@ -909,7 +909,7 @@ internal sealed class SetupView : C.StackPanel
             box.Children.Add(words);
             box.Children.Add(Control(f, shown, chosen));
         }
-        if (f.Problem is not null && chosen is null)
+        if (f.Problem is not null && (chosen is null || !_draft.Changes(f)))
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 2), PanelTokens.StatusReview));
         return box;
     }

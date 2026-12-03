@@ -157,6 +157,27 @@ public sealed class EuropaSetupTests
         Assert.Null(PaneWords.FactsChanged([Groups("S-2, A-2")], [Groups("A-2, S-2")]));
     }
 
+    /// <summary>Review round 1: over a mark holding text that isn't groups ("A-2 F-1", no comma), a tick and an untick
+    /// (none ticked) change nothing: Save never erases the architect's text, the step stays open and its warning stays
+    /// shown (in the form, the More facts fold and the questions card); ticking groups writes over it.</summary>
+    [Fact]
+    public void None_ticked_over_unreadable_text_keeps_the_text_and_its_warning()
+    {
+        var untouched = Ticked("");
+        var held = Groups("A-2 F-1", untouched);
+        Assert.NotNull(held.Problem);
+        Assert.False(untouched.Changes(held));
+        Assert.Empty(untouched.Writes([held]).Writes);
+        Assert.False(SetupSteps.Done(held, untouched));
+        var ticked = Ticked("A-2, F-1");
+        Assert.True(ticked.Changes(Groups("A-2 F-1", ticked)));
+        Assert.Equal("A-2, F-1", Assert.Single(ticked.Writes([Groups("A-2 F-1", ticked)]).Writes).Value.Text);
+        // the warning is shown until a choice writes over it
+        var view = Read("SetupView.cs");
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"if \(f\.Problem is not null && \(chosen is null \|\| !_draft\.Changes\(f\)\)\)").Count);
+        Assert.Contains("if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))", Read("ResultsList.cs"), StringComparison.Ordinal);
+    }
+
     /// <summary>The control: one tick per group, passed on as the whole list once the list closes, and the same control
     /// on the questions card (never a dropdown of one group for a list of them).</summary>
     [Fact]
@@ -220,6 +241,30 @@ public sealed class EuropaSetupTests
         Assert.Equal(wasTop, nowTop - (to - offset) + (kept - Math.Max(0, pad)), 6);
     }
 
+    /// <summary>Review round 1: the gap is given back once no click is pending (the pointer leaves the form, or the wheel
+    /// turns), the view scrolled up by as much so nothing moves, never above the top; before, at the top of a form
+    /// that fits, a blank band stayed for the whole session.</summary>
+    [Theory]
+    [InlineData(500, 52, 448)]
+    [InlineData(20, 52, 0)]
+    [InlineData(0, 52, 0)]
+    [InlineData(300, 0, 300)]
+    [InlineData(300, -5, 300)]
+    public void The_gap_is_given_back_once_no_click_is_pending(double offset, double pad, double expected)
+    {
+        Assert.Equal(expected, PaneScroll.Release(offset, pad), 6);
+        var pane = Read("ResultsView.cs");
+        var show = Method(pane, "internal void ShowSetup(");
+        Assert.Contains("setupScroll.MouseLeave += (_, _) => ReleaseGap();", show, StringComparison.Ordinal);
+        Assert.True(show.IndexOf("setupScroll.PreviewMouseWheel += (_, _) => ReleaseGap();", StringComparison.Ordinal) is var release && release >= 0
+                    && release < show.IndexOf("setupScroll.PreviewMouseWheel += (_, e) => Wheel(setupScroll, e);", StringComparison.Ordinal),
+                    "the gap is given back before the wheel scrolls");
+        var gap = Method(pane, "internal void ReleaseGap()");
+        Assert.Contains("PaneScroll.Release(_setupScroll.VerticalOffset, _setupPad)", gap, StringComparison.Ordinal);
+        Assert.Contains("_setup.Gap = 0;", gap, StringComparison.Ordinal);
+        Assert.Contains("_setupPad = 0;", gap, StringComparison.Ordinal);
+    }
+
     /// <summary>The dropdown's choice (and every other control's) names its control before the form is drawn again,
     /// and the pane anchors on it first: a dropdown's list holds the keyboard and the pointer outside the form, so before
     /// this the form found no control and the rows moved; the gap is kept across redraws and dropped when shown anew.</summary>
@@ -278,14 +323,33 @@ public sealed class EuropaSetupTests
         return CheckResult.Parse(new WorkerAnswer(JsonDocument.Parse(new JsonObject { ["view"] = view, ["report_error"] = null }.ToJsonString()).RootElement, About));
     }
 
+    /// <summary>Review round 1: the parts figure is each law's, under its name, read from the checker's line as it
+    /// really is (present.summary: "Zoning: …" counts results, "N need review", never parts; a building-code law's
+    /// grouping.summary counts parts, "N to review", and the parts not read yet): zoning's reviews are never dropped
+    /// from a total of parts, because no total is made; they are in the results' count.</summary>
+    [Theory]
+    [InlineData("Zoning: 3 need review · Egress: 819 to review · 13 parts not read yet", "Egress: 819 parts need review, 13 not read yet")]
+    [InlineData("Zoning: 1 does not comply · 13 comply · 1 to answer · 1 not checked in this release · 2 use details to answer · Egress: 8 to review · 8 parts not read yet · 86 sections not checked yet",
+                "Egress: 8 parts need review, 8 not read yet")]
+    [InlineData("Zoning: nothing checked · Egress: 88 to review · 7 comply · 1 part not read yet", "Egress: 88 parts need review, 1 not read yet")]
+    [InlineData("8 to review · 8 parts not read yet · 86 sections not checked yet", "8 parts need review, 8 not read yet")]
+    [InlineData("Zoning complies · Egress: 1 to review · sections not checked yet: can't tell which", "Egress: 1 part needs review")]
+    [InlineData("Zoning: 2 need review · Egress: 4 do not comply · 12 comply · 2 parts not read yet", "Egress: 2 parts not read yet")]
+    [InlineData("Zoning: 3 need review · Egress waiting: no rooms drawn yet", "")]
+    [InlineData("1 does not comply · 9 need review · 10 comply", "")]
+    public void Each_law_s_parts_are_said_under_its_name_never_summed_across_laws(string summary, string parts)
+    {
+        Assert.Equal(parts, string.Join("; ", PaneWords.PartsByLaw(summary).Select(PaneWords.PartsWords)));
+        var said = PaneWords.CountsSaid([Verdict.NeedsReview, Verdict.Complies], summary);
+        Assert.Equal(parts.Length == 0 ? "2 results: 1 needs review · 1 complies" : $"2 results: 1 needs review · 1 complies; {parts}", said);
+        Assert.Empty(PaneWords.PartsByLaw(null));
+    }
+
     /// <summary>The checker's "to review" counts parts, each once; the pane counts results: both said, each by what it
     /// counts, in the same words in the pane and the log.</summary>
     [Fact]
     public void The_pane_and_the_log_say_the_same_counts_each_by_what_it_counts()
     {
-        Assert.Equal(822, PaneWords.PartsToReview("Zoning: 3 to review · Egress: 1 does not comply · 819 to review · 9 comply"));
-        Assert.Null(PaneWords.PartsToReview("9 comply"));
-        Assert.Null(PaneWords.PartsToReview(null));
         Assert.Equal("822 parts need review", PaneWords.Count("822 to review"));
         Assert.Equal("1 part needs review", PaneWords.Count("1 to review"));
         Assert.Equal("Egress: 4 parts need review", PaneWords.Count("Egress: 4 to review"));
@@ -298,8 +362,10 @@ public sealed class EuropaSetupTests
         var log = (ResultText.Format(result, null, [], null) with { Counts = model.CountsSaid }).ToString();
         Assert.Contains(model.CountsSaid, log, StringComparison.Ordinal);              // the log's: the same words
         Assert.Contains(PaneWords.CountsMean, log, StringComparison.Ordinal);
-        Assert.StartsWith("Needs review: 2 to review · 1 complies\nCounted as the pane counts them: 4 results", log, StringComparison.Ordinal);
-        Assert.DoesNotContain("Counted as", ResultText.Format(result, null, [], null).ToString(), StringComparison.Ordinal);   // none given: as before
+        // the log's line is the whole check's, said so: true whether or not the pane has check sets turned off (round 1)
+        Assert.StartsWith("Needs review: 2 to review · 1 complies\nWhole check, every check set: 4 results", log, StringComparison.Ordinal);
+        Assert.DoesNotContain(PaneWords.WholeCheck, ResultText.Format(result, null, [], null).ToString(), StringComparison.Ordinal);   // none given: as before
+        Assert.DoesNotContain("as the pane counts", log, StringComparison.Ordinal);
         // the add-in writes it to the check log and shows it under the headline, what each counts on hover
         Assert.Contains("with { Counts = model.CountsSaid }", Read("CheckProject.cs"), StringComparison.Ordinal);
         Assert.Contains("log[\"counts\"] = model.CountsSaid;", Read("CheckProject.cs"), StringComparison.Ordinal);

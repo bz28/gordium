@@ -1114,6 +1114,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled,
         };
         var setupScroll = _setupScroll;
+        // the gap a choice kept (PaneScroll.Keep) given back once no click is pending: the pointer gone from the form, or
+        // the wheel turned (review round 1: at the top of a form that fits, it was never given back)
+        setupScroll.MouseLeave += (_, _) => ReleaseGap();
+        setupScroll.PreviewMouseWheel += (_, _) => ReleaseGap();
         setupScroll.PreviewMouseWheel += (_, e) => Wheel(setupScroll, e);
         // the form scrolls; its one action (SetupView.Footer) is pinned at the pane's foot (the intuitive pane, change 3)
         var page = new C.DockPanel();
@@ -1164,6 +1168,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setupScroll.ScrollToVerticalOffset(offset);
         if (anchor is { } a)
             _setupPad = KeepAnchor(_setup, _setupScroll, a, _setupPad);
+    }
+
+    /// <summary>The gap under the Setup form's tabs taken away, the view scrolled up by as much so the rows stay where
+    /// they are (PaneScroll.Release); at the form's top they move up once, with the pointer away from them.</summary>
+    internal void ReleaseGap()
+    {
+        if (_setup is null || _setupScroll is null || _setupPad <= 0)
+            return;
+        var to = PaneScroll.Release(_setupScroll.VerticalOffset, _setupPad);
+        _setupPad = 0;
+        _setup.Gap = 0;
+        _setupScroll.UpdateLayout();
+        _setupScroll.ScrollToVerticalOffset(to);
     }
 
     /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether

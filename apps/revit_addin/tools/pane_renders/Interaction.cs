@@ -228,6 +228,12 @@ internal static class Interaction
         if (below.Name is { } next)
             Program.Check(At(next) is { } y && Math.Abs(y - below.Top) < 1,
                           $"setup dropdown at the top: the next step (“{next}”) is still where the pointer goes ({below.Top:0} → {At(next):0})");
+        // the pointer leaves the form: the gap is given back (review round 1: it stayed for the whole session)
+        var gap = now.Gap;
+        scroll.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseLeaveEvent });
+        Program.Settle(view);
+        Program.Check(gap > 0 && ((SetupView)scroll.Content).Gap == 0,
+                      $"setup dropdown at the top: the gap under the tabs ({gap:0} px) is given back once the pointer leaves the form ({((SetupView)scroll.Content).Gap:0} px)");
         window.Close();
     }
 

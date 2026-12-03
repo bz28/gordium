@@ -632,8 +632,11 @@ public sealed class SetupDraft
         ArgumentNullException.ThrowIfNull(f);
         // the groups: what is ticked against what the mark holds, as lists (order and case aside); every group unticked
         // over groups held is a change (Save clears the mark: not stated, never a default group)
+        // over a text that isn't groups ("A-2 F-1"), none ticked changes nothing: the architect's text is never erased by
+        // a tick and an untick (review round 1); ticking groups writes over it
         if (f.Many)
-            return Chosen(f.Mark) is { } ticked && OccupancyGroupWords.Normal(ticked) != OccupancyGroupWords.Normal(f.Current);
+            return Chosen(f.Mark) is { } ticked && OccupancyGroupWords.Normal(ticked) != OccupancyGroupWords.Normal(f.Current)
+                   && !(OccupancyGroupWords.Normal(ticked).Length == 0 && f.Problem is not null);
         return Chosen(f.Mark) is { } raw && raw.Trim() is { Length: > 0 } chosen && !(f.Problem is null && Holds(f, chosen));
     }
 

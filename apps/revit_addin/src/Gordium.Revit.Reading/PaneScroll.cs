@@ -49,6 +49,10 @@ public static class PaneScroll
         return (Math.Clamp(want - give, 0, Math.Max(0, scrollable - give)), pad - give);
     }
 
+    /// <summary>The offset once a gap <paramref name="pad"/> tall is taken from above the content (<see cref="Keep"/>'s,
+    /// given back when no click is pending): up by as much, so nothing moves, never above the content's top.</summary>
+    public static double Release(double offset, double pad) => Math.Max(0, offset - Math.Max(0, pad));
+
     /// <summary>Whether a control <paramref name="height"/> tall, its top <paramref name="top"/> from the view's top, shows
     /// at all in a view <paramref name="viewport"/> tall: any part of it, at either edge alike.</summary>
     public static bool OnScreen(double top, double height, double viewport) => top + Math.Max(0, height) > 0 && top < viewport;
