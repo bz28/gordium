@@ -307,7 +307,7 @@ public sealed class SketchStairTests
 
     /// <summary>House 2's stair redrawn as two runs on one line with a 3 ft landing between, 8 risers each: the first
     /// run's treads, the landing at 8 risers up, the second run's treads, the floor at the head past its last riser.</summary>
-    private static (FakeHouse House, string Id) TwoRuns(double landingTop = 0, double nosing = 0)
+    private static (FakeHouse House, string Id) TwoRuns(double landingTop = 0, double nosing = 0, int risers2 = 8)
     {
         var house = FakeHouse.Draw(Two);
         var st = house.StairDrawing("s1");
@@ -318,9 +318,9 @@ public sealed class SketchStairTests
             faces.AddRange(house.StairBox(st, (k - 1) * t, k * t, -w / 2, w / 2, b + k * r - 1.0 / 12, b + k * r));
         var land = 7 * t;
         faces.AddRange(house.StairBox(st, land + nosing, land + L, -w / 2, w / 2, b + 8 * r - 1.0 / 12 + landingTop, b + 8 * r + landingTop));
-        for (var k = 1; k < 8; k++)
+        for (var k = 1; k < risers2; k++)
             faces.AddRange(house.StairBox(st, land + L + (k - 1) * t, land + L + k * t, -w / 2, w / 2, b + (8 + k) * r - 1.0 / 12, b + (8 + k) * r));
-        var end = land + L + 7 * t;
+        var end = land + L + (risers2 - 1) * t;
         Xyz At(double s, double a)
         {
             var (x, y) = FakeHouse.StairAt(st, s, a);
@@ -328,9 +328,9 @@ public sealed class SketchStairTests
         }
         var id = Sketch(house, "s1", run => run with
         {
-            Faces = faces,
+            Faces = faces, RisersNumber = 8 + risers2, TopElevation = (8 + risers2) * r,
             Near = [.. run.Near!.Where(e => e.UniqueId == "foot-s1"),
-                    FakeHouse.Boxed(new NearbyElement("top-floor", "OST_Floors", "Floor at the head", Faces: house.StairBox(st, end, end + 3, -w / 2 - 1, w / 2 + 1, b + 16 * r - 1, b + 16 * r)))],
+                    FakeHouse.Boxed(new NearbyElement("top-floor", "OST_Floors", "Floor at the head", Faces: house.StairBox(st, end, end + 3, -w / 2 - 1, w / 2 + 1, b + (8 + risers2) * r - 1, b + (8 + risers2) * r)))],
         }, sketch: _ =>
         {
             var lines = new List<SketchLine>
@@ -340,10 +340,9 @@ public sealed class SketchStairTests
                 new(SketchLine.Run, At(land + L, 0), At(end, 0)),
             };
             for (var k = 0; k < 8; k++)
-            {
                 lines.Add(new(SketchLine.Riser, At(k * t, -w / 2), At(k * t, w / 2)));
+            for (var k = 0; k < risers2; k++)
                 lines.Add(new(SketchLine.Riser, At(land + L + k * t, -w / 2), At(land + L + k * t, w / 2)));
-            }
             return lines;
         });
         house.Stairs[Index(house, id)] = house.Stairs[Index(house, id)] with { NosingLength = nosing };
@@ -596,6 +595,77 @@ public sealed class SketchStairTests
         var t = D(house.StairDrawing("s1")["tread"]);
         Assert.Equal(7 * t + 1.0 / 12, D(one[7]![0]![0]) - D(one[0]![0]![0]), 9);
         Assert.Equal(t, D(one[1]![0]![0]) - D(one[0]![0]![0]), 9);
+    }
+
+    [Fact]
+    public void Review_round_4_pins()
+    {
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+        // 1: a block of its own across the whole of tread 5, 2 in high, under the line: a step, never let be as a stringer
+        var id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!, .. house.StairBox(st, 4 * t + 0.4, 4 * t + 0.7, -w / 2, w / 2, b + 5 * r, b + 5 * r + 2.0 / 12)],
+        });
+        var read = Read(house);
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Contains("stands on its treads", Note(read, id, "nosings"));
+        // 3: a stringer of its own housing the treads 3/4 in inside their left ends, over every tread under the line: each
+        // nosing's left end is the stringer's inner face (the width at the treads read to it)
+        house = FakeHouse.Draw(Two);
+        var n = st["risers"]!.GetValue<int>();
+        var stringer = new List<SurfaceRecord>();
+        for (var k = 1; k < n; k++)
+            stringer.AddRange(house.StairBox(st, (k - 1) * t + 0.5, k * t, w / 2 - 0.75 / 12, w / 2, b + k * r, b + k * r + 3.0 / 12));
+        id = Sketch(house, "s1", run => run with { Faces = [.. run.Faces!, .. stringer] });
+        var nosings = Flight(Read(house), id)!["nosings"]!.AsArray();
+        var (_, yLeft) = FakeHouse.StairAt(st, 0, w / 2 - 0.75 / 12);
+        Assert.All(nosings, ns => Assert.Equal(yLeft, D(ns![1]![1]), 9));
+        // 6: a front recessed 1 in at one end, behind its riser's face (no nosing length): nowhere near its line
+        house = FakeHouse.Draw(Two);
+        id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!.Where(f => !f.Points.All(p => p.Z >= b + 3 * r - 1.0 / 12 - 1e-9 && p.Z <= b + 3 * r + 1e-9)),
+                     .. house.StairBox(st, 2 * t, 3 * t, -w / 2, 0, b + 3 * r - 1.0 / 12, b + 3 * r),
+                     .. house.StairBox(st, 2 * t + 1.0 / 12, 3 * t, 0, w / 2, b + 3 * r - 1.0 / 12, b + 3 * r)],
+        });
+        Assert.Contains("tread 3's front is drawn nowhere near its riser line", Note(Read(house), id, "nosings"));
+    }
+
+    [Fact]
+    public void A_landing_edge_ahead_of_its_line_across_its_width_is_never_read()
+    {
+        // review round 4: a lip at the landing's height in the middle of its edge, 1 in ahead of the last riser line
+        var (house, id) = TwoRuns();
+        var st = house.StairDrawing("s1");
+        double r = D(st["riser"]), t = D(st["tread"]);
+        var i = Index(house, id);
+        var run = house.Stairs[i].Runs[0];
+        house.Stairs[i] = house.Stairs[i] with
+        {
+            Runs = [run with { Faces = [.. run.Faces!, .. house.StairBox(st, 7 * t - 1.0 / 12, 7 * t, -0.5, 0.5, 8 * r - 1.0 / 12, 8 * r - 0.5 / 12)] }],
+        };
+        Assert.Contains("its own landing's edge isn't drawn on its last riser line", Note(Read(house), id, "nosings"));
+    }
+
+    [Fact]
+    public void A_flight_of_one_tread_judges_its_own_geometry_in_front_however_far()
+    {
+        // review rounds 3 and 4: run 2 of two (2 risers, one tread) takes its first slope to the head, not yet read; its own
+        // geometry 4 1/2 ft in front, over its width and higher than its first tread, is judged (a landing's depth and more)
+        var (house, id) = TwoRuns(risers2: 2);
+        var st = house.StairDrawing("s1");
+        double r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+        var i = Index(house, id);
+        var run = house.Stairs[i].Runs[0];
+        var at2 = 7 * t + 3.0;                                              // run 2's first nosing
+        house.Stairs[i] = house.Stairs[i] with
+        {
+            Runs = [run with { Faces = [.. run.Faces!, .. house.StairBox(st, at2 - 4.6, at2 - 4.4, -w / 4, w / 4, 9 * r + 0.1, 9 * r + 0.2)] }],
+        };
+        var read = Read(house);
+        Assert.Contains("stands in front of its first riser higher than its first tread", Note(read, id + ":run2", "nosings"));
     }
 
     [Fact]

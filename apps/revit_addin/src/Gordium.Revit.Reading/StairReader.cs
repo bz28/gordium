@@ -277,6 +277,12 @@ public static class StairReader
 
     // ---- a stair sketched the old way ----------------------------------------------------------------------------
 
+    /// <summary>How far in from the tread ends a stringer of a sketched stair's own housing the treads may stand (ft): 1 1/2
+    /// in, a 2x stringer's actual thickness. What of the stair's own stands over a tread within it is that stringer
+    /// (<c>Flight.SketchedOwn</c>), its inner face the tread's end there: never wider than drawn; and never its front
+    /// (<see cref="FrontOf"/>).</summary>
+    private const double StringerIn = 1.5 / 12;
+
     /// <summary>Every field of a flight, each left out with its reason when it isn't read.</summary>
     private static readonly string[] FlightFields = ["spiral", "bottom_elevation", "nosings", "sides", "handrails", "overhead"];
 
@@ -646,8 +652,10 @@ public static class StairReader
     /// its ends, up to the nosing length past it: a rounded nosing run across the tread gives its points at the tread's
     /// ends only, its returns past them, Linwood's, Revit 2027.4). Both ends are read (review round 2: the foremost point
     /// alone let a front recessed at one end by), and the least across it (nothing there may reach ahead of the line;
-    /// recessed between the ends, a rounded nosing's middle unseen, the ends hold the nosing). A flat face with straight edges is clipped exactly (where its edges cross the band); any other face
-    /// is judged by its points. Each null when nothing of it is there.</summary>
+    /// recessed between the ends, a rounded nosing's middle unseen, the ends hold the nosing). A face wholly within a
+    /// stringer's reach of one end (<see cref="StringerIn"/>) is set aside: a stringer, never the tread's front. A flat face with straight edges is clipped exactly (where its edges cross the band); any other face
+    /// is judged by its points; a corner where two of the band's limits meet inside a face isn't looked at (a face so
+    /// placed and ahead of the line stands on the tread below: Flight.SketchedOwn). Each null when nothing of it is there.</summary>
     private static ((double? S, bool Curved) Right, (double? S, bool Curved) Left, double? Across) FrontOf(List<OwnFace> own, Func<Xyz, P2> local,
                                                                                           double z, double riser, double nosingS, double riserS, double a0, double a1)
     {
@@ -678,6 +686,11 @@ public static class StairReader
         var cuts = bands.SelectMany(b => new[] { b.Flat.Item1, b.Flat.Item2 }).ToList();
         foreach (var f in own)
         {
+            // a face wholly within a stringer's reach of one end (a stringer housing the treads, Linwood's carriages: its
+            // sloped top would read as a front ahead of the line, review round 4), or past it: no tread's front
+            var across = f.Pts.Select(p => local(p).Y).ToList();
+            if (across.Max() <= a0 + StringerIn + Sixteenth || across.Min() >= a1 - StringerIn - Sixteenth)
+                continue;
             if (!f.Planar || !f.Straight)
             {
                 foreach (var p in f.Pts)
@@ -988,6 +1001,20 @@ public static class StairReader
             {
                 OutAll(own, all);
                 return _flight;
+            }
+            // a stringer of its own housing the treads: each tread's end on that side its inner face (review round 4)
+            if (_housedRight is not null || _housedLeft is not null)
+            {
+                _ev["housed_by_its_stringers"] = new JsonArray(_housedRight is { } hr ? $"right {In(hr - _treads.Min(x => x.Right))}" : "right none",
+                                                               _housedLeft is { } hl ? $"left {In(_treads.Max(x => x.Left) - hl)}" : "left none");
+                for (var i = 0; i < _treads.Count; i++)
+                    _treads[i] = _treads[i] with { Right = Math.Max(_treads[i].Right, _housedRight ?? double.NegativeInfinity),
+                                                   Left = Math.Min(_treads[i].Left, _housedLeft ?? double.PositiveInfinity) };
+                if (_treads.Any(x => x.Right >= x.Left))
+                {
+                    OutAll("the sketched stair's own stringers leave its treads no width", all);
+                    return _flight;
+                }
             }
             _ev["run_base"] = baseZ;
             _ev["run_top"] = topZ;
@@ -1578,30 +1605,45 @@ public static class StairReader
                     return $"the sketched stair's own geometry rises {In(over)} over its line of nosings over its treads " +
                            "(a stringer or rail sketched with it standing in its width): its width and headroom aren't read";
                 // and nothing of it stands on a tread (a block or step sketched with it, a component run's extra tread top:
-                // review round 3), but at the treads' ends, a stringer's 1 1/2 in at most, housing the treads under the line
-                if (OverWalked(f) > Sixteenth && a0 > lo + StringerIn + Sixteenth && a1 < hi - StringerIn - Sixteenth)
-                    return "the sketched stair's own geometry stands on its treads (a block or step sketched with it): its treads aren't read";
+                // review round 3), but wholly within a stringer's 1 1/2 in of one of the treads' ends (a stringer housing the
+                // treads under the line: Linwood's 3/4 in carriages, Revit 2027.4), whose inner face is then that side's tread
+                // end (the width at the treads is read to it: review round 4)
+                if (OverWalked(f) > Sixteenth)
+                {
+                    if (a1 <= lo + StringerIn + Sixteenth)
+                        _housedRight = Math.Max(_housedRight ?? lo, a1);
+                    else if (a0 >= hi - StringerIn - Sixteenth)
+                        _housedLeft = Math.Min(_housedLeft ?? hi, a0);
+                    else
+                        return "the sketched stair's own geometry stands on its treads (a block or step sketched with it): its treads aren't read";
+                }
             }
             return null;
         }
 
-        /// <summary>How far in from the tread ends a stringer housing the treads may stand (ft): 1 1/2 in, a 2x stringer's
-        /// actual thickness, the measuring code's own allowance for a side off the tread ends (model_measurement STRINGER).</summary>
-        private const double StringerIn = 1.5 / 12;
+        /// <summary>The inner face of a stringer of the stair's own housing the treads on the right and on the left (its
+        /// greatest and least a over a tread, <see cref="SketchedOwn"/>), or null: each tread's end on that side is pulled
+        /// in to it before anything else is read (the width at the treads is to the stringer, not the sketch's ends).</summary>
+        private double? _housedRight;
 
-        /// <summary>The most a flat, straight-edged face rises over the walking surface under it (<see cref="Walked"/>
-        /// without its 1/16 in): at its corners and just before each nosing's place and the riser line where its edges cross
-        /// them (the surface steps up there; between, it is flat and the face's height linear): exact.</summary>
+        /// <inheritdoc cref="_housedRight"/>
+        private double? _housedLeft;
+
+        /// <summary>The most a flat, straight-edged face rises over the walking surface under it (<see cref="Walked"/>: a
+        /// step 1/16 in ahead of each nosing and of the riser line): at its corners and just before each step where its edges
+        /// cross it (between, the surface is flat and the face's height linear): exact.</summary>
         private double OverWalked(SurfaceRecord f)
         {
-            var cuts = _treads.Select(x => x.S).Append(_back).ToList();
+            // the surface steps up 1/16 in ahead of each nosing and of the riser line (the reader's tolerance, as Walked and
+            // FrontOf have it: review round 4)
+            var cuts = _treads.Select(x => x.S - Sixteenth).Append(_back - Sixteenth).ToList();
             double Step(double s)
             {
-                if (s >= _back)
+                if (s >= _back - Sixteenth)
                     return _headZ;
                 var at = _treads[0].Z;
                 foreach (var x in _treads)
-                    if (x.S <= s)
+                    if (x.S - Sixteenth <= s)
                         at = x.Z;
                 return at;
             }
