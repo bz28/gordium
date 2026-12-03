@@ -1020,9 +1020,21 @@ public sealed class RouteTests
         Assert.True(Covered(read, 12.8, 5));                                       // the ring itself
         Assert.True(Covered(read, 12, 5));                                         // its small hole, filled
         Assert.False(Covered(read, 13.2, 5));                                      // the floor beside it
-        // a ring 4 ft across, its hole 33.6 in: floor a person may stand in, shut in by the ring: refused
+        // a ring 4 ft across, its hole 33.6 in: floor a person may stand in, shut in by the ring: refused (only the
+        // union's own hole can say so: an exact face's holes are judged before, and the ring has none read exactly)
         read = Stool(() => [Ring(2.0, 1.4, 1.0, true), Ring(2.0, 1.4, 0.9, false)]);
         Assert.Contains("has a hole a person may stand in", FakeFloor.Note(read, "A", "obstructions"));
+        // the same ring under a round table top (exact, a square 4 ft across over the whole ring): the hole is under the top,
+        // floor nobody reaches but under the table: the ring's hull is kept, the hole filled, and the table read
+        SurfaceRecord Top(double z)
+        {
+            List<(double X, double Y)> sq = [(10, 3), (14, 3), (14, 7), (10, 7)];
+            return new SurfaceRecord(true, At(0, 0, 1) - At(0, 0, 0), [sq.Select(q => new LoopCurve(At(q.X, q.Y, z), true)).ToList()],
+                                     sq.Select(q => At(q.X, q.Y, z)).ToList());
+        }
+        read = Stool(() => [Ring(2.0, 1.4, 1.0, true), Ring(2.0, 1.4, 0.9, false), Top(2.5)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 12, 5));
         // with no triangles sent (a record read before them), the hole isn't read: refused as before
         read = Stool(() => [Ring(1.0, 0.6, 1.0, true, triangles: false), Ring(1.0, 0.6, 0.9, false, triangles: false)]);
         Assert.Contains("whose size isn't read", FakeFloor.Note(read, "A", "obstructions"));

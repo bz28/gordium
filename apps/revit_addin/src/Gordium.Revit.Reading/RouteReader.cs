@@ -883,11 +883,18 @@ public static class RouteReader
                         // an arc edge: its hull. A loop besides its outline is a hole (or a piece) whose size and place
                         // its arcs' starts never tell (a circle of one arc is one point; a 350 degree arc's starts are 2 in
                         // apart; a turned desk's starts' box misjudges both: review round 4 and its skeptics), and the hull
-                        // would fill it. With the face's triangles sent (every flat face not read exactly: a curve that
-                        // isn't an arc, an ellipse or a spline an imported family draws, Europa's bar stool's ring), its
-                        // hull is checked against them below like any hull: where it covers floor the face doesn't stand
-                        // on (the hole), the face is read by its triangles' union, each hole judged 24 in across or not by
-                        // its longest edge, and one a person may stand in refuses. Without triangles, it refuses as before
+                        // would fill it. With the face's triangles sent (every flat face not read exactly comes with them:
+                        // an ellipse or a spline an imported family draws, an arc whose side couldn't be told; Europa's bar
+                        // stool's ring), its hull is checked against all the element stands over (Hidden, below). Where the
+                        // hull covers floor nothing of the element stands over (the hole, on this room's floor), the face is
+                        // read by its triangles' union (a stair's or a railing's refuses instead), each hole judged 24 in
+                        // across or not by its longest edge, and one a person may stand in refuses; where another of its
+                        // faces stands over the hole (a seat over a footrest), or the hole is off the room's floor, the
+                        // hull is kept and the hole filled, which only lengthens routes. Without triangles (a record read
+                        // before they were sent), it refuses as before. Such a face's outer curves have no points along
+                        // them, so its outline is Revit's chords: inside a curve bulging out by Revit's triangle tolerance,
+                        // as for any face read by its hull (HiddenClear's note); a route still keeps 12 in from each chord's
+                        // corners, so it can only pass that close where the chords are over 2 ft long
                         if (f.Loops.Count > 1 && f.Triangles is not { Count: > 0 })
                             arcHole = true;
                         outlines = Hull(HullPoints(model, f)) is { } arc ? new() { arc } : new();
@@ -947,8 +954,8 @@ public static class RouteReader
                 if (IsHullRead(f))
                     hullRead.Add((k, f));
             }
-            // a hole with a curved edge: where it is isn't read either (a circle of half arcs has no outline of its own),
-            // so it refuses whether or not the element is seen to meet the room
+            // a hole with a curved edge in a face sent with no triangles: where it is isn't read either (a circle of half
+            // arcs has no outline of its own), so it refuses whether or not the element is seen to meet the room
             if (arcHole)
             {
                 why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read (only its arcs' starts are), which may be floor it shuts in";
