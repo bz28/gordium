@@ -823,3 +823,18 @@ def test_a_blank_function_is_no_mark():
         got = code_scope.building_measures(stated, interior)
         assert {k: got.get(k) for k in ROOM_FACTS} == stated
         assert "special_rooms_or_uses" not in code_scope.features_shown(interior)
+
+
+@pytest.mark.parametrize("stated", [{"townhouse_units": False}, {"townhouse_units": True, "stories_above_grade_plane": 4}])
+def test_a_rooms_mark_gordium_cant_read_never_unsettles_the_building_code(stated):
+    """Review of fix/room-fields-normalised: the unreadable-mark check ran before the answers that settle the Building
+    Code (attached units that aren't townhouse units, a townhouse of 4 stories), so one mistyped Function on such a
+    building made it "can't tell which code" with a care reason that doesn't apply. It is read last now: it only ever
+    keeps a building out of the Residential Code, never out of the Building Code."""
+    row = {**DRAWN, "use": "one_family_attached", "attached_units_in_building": 4}
+    odd = {"rooms": [{"function": "Kitchenette", "name": "K"}], "doors": []}
+    assert code_scope.decide(row, stated)["code"] == code_scope.BUILDING
+    got = code_scope.decide(row, stated, interior=odd)
+    assert got["code"] == code_scope.BUILDING and "Kitchenette" not in got["why"], got["why"]
+    # where the Residential Code would be the answer, the unreadable mark still keeps the building out of it
+    assert code_scope.decide({**DRAWN, **HOUSE}, None, interior=odd)["code"] is None

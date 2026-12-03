@@ -448,3 +448,20 @@ def test_a_house_pass_met_as_stated_is_guarded_as_the_pass_it_is():
     assert rows[0]["outcome"] == "needs_review"
     out, rows, results = run({"existing_building_work": False})
     assert _status(out, HEADROOM) == [present.MET] and results[HEADROOM] == present.MET
+
+
+@pytest.mark.parametrize("mark", ["yes", "True", 1, "Yes "])
+@pytest.mark.parametrize("where, key", [("rooms", "in_work_area"), ("rooms", "in_addition"),
+                                        ("openings", "replacement")])
+def test_a_room_or_window_mark_that_cant_be_read_may_say_existing_work(where, key, mark):
+    """Review of fix/room-fields-normalised: beside Project work New, a room's work area or addition mark, or a
+    window's replacement mark, counted only when exactly Yes, so one Gordium can't read ("yes", 1) read as no sign and
+    the project as new (its passes kept). Now it may say Yes, as the building's own signs already read: the project
+    isn't read as new. No, blank or left out stays no sign."""
+    new = {"existing_building_work": False}
+    item = {"id": "X1", key: mark}
+    why = existing_work.new_but_existing(new, new, {}, {where: [item]})
+    assert why and "can't be read (it may say Yes)" in why, why
+    assert existing_work.new_but_existing(new, new, {}, {where: [{**item, key: True}]})
+    for none in (False, None, ""):
+        assert existing_work.new_but_existing(new, new, {}, {where: [{**item, key: none}]}) is None, none

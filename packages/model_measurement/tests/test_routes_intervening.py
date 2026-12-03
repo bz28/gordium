@@ -327,8 +327,9 @@ def test_a_crossed_rooms_function_in_any_case_or_spacing_counts_as_its_listed_wo
 
 @pytest.mark.parametrize("function", ["Kitchenette", "commercial kitchen", "bedroom", " Kitchen ", 5, ["residential"]])
 def test_a_crossed_room_stating_a_function_none_of_the_lists_leaves_items_5_and_6_unmeasured(function):
-    """A crossed room stating a function that is none of Table 1004.5's words as written (a word typed outside the
-    list, blank text, not text at all) may be a kitchen or a bedroom: items 5 and 6 need review, never 0."""
+    """A crossed room stating a function that is none of Table 1004.5's words even trimmed and in lower case (a word
+    typed outside the list, not text at all) may be a kitchen or a bedroom: items 5 and 6 need review, never 0. Blank
+    text is no mark (test_a_crossed_rooms_blank_function_is_no_mark)."""
     for use in ("corridor", "other"):
         desc = _through(use=use, function=function)
         desc["rooms"][0]["sleeping"] = True
