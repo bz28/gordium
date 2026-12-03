@@ -242,6 +242,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     # the work area of work on an existing building (EBCNYS), read from every room marked: a porch marked in it is in
     # it, its door too (review round 2: read without the outdoor rooms, a porch's door read as no door of it)
     work_area.annotate(parts, whole)
+    levels = [w for _, st in sorted(floor.stories.items()) for w in _level_readings(st)]
+    if levels:                                           # BCNYS 1003.5's flag says where (design_checker/egress.py)
+        out["building"].setdefault("more", {})[LEVEL_READINGS] = levels
     _withhold_ceilings(parts, floor, description)
     _not_measured_yet(parts)
     out["parts"] = parts
@@ -560,6 +563,14 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                     part["not_measured"][m] = why                                     # story: with their readings
             if part.get("readings") == {}:
                 del part["readings"]
+    levels = _level_readings(story)
+    if levels and routes is not None:                    # a change in level of 1/4 in or less walked: every figure
+        said = LEVEL_READING.format(where="; ".join(levels))   # routed over the story stands on it (Gordium's reading)
+        for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
+            for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width",
+                      "corridor_dead_end_through_door"):
+                if m in part["measures"] or m in (part.get("readings") or {}):
+                    _say_confirm(part, m, said)
     k = _slope_factor(story)
     if k > 1:                                            # a floor sloped up to 1:20: never a figure shorter than it is
         _lengthen([sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:], k)
@@ -659,6 +670,26 @@ def _without_left_out(sp, story, r, named) -> None:
             if isinstance(r["travel"], float):
                 r["travel"] *= k
         out["lengthened_for_slope"] = SLOPE_WORDS.format(pct=f"{(k - 1) * 100:.3f}%", slope=f"1:{1 / math.sqrt(k * k - 1):.1f}")
+
+
+LEVEL_READING = ("Gordium's reading, to confirm: a change in level of 1/4 in or less is walked as the same floor "
+                 "(ICC A117.1 303.2 lets it be vertical; BCNYS 1003.5): {where}")
+LEVEL_READINGS = "level_change_readings"   # the building's `more`: each room's change in level walked, by name
+
+
+def _level_readings(story) -> list:
+    """Each room of the story whose floor has a change in level of 1/4 in or less walked as one floor, in the reader's
+    words: ["Room (1): words"]."""
+    return [f"{r.name}: {r.level_reading}" for _, r in sorted(story.rooms.items())
+            if r is not None and r.level_reading]
+
+
+def _say_confirm(part, m, said) -> None:
+    """Say a reading figure `m` stands on, to confirm, beside any already said for it (rule_format.parts.rows: a pass on
+    it needs review until confirmed)."""
+    got = part.setdefault("confirm", {})
+    old = got.get(m)
+    got[m] = said if not old else old if said in old else f"{old}; {said}"
 
 
 def _say_rests(part, m, said) -> None:
