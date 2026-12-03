@@ -602,9 +602,10 @@ def test_a_fraction_reads_as_the_law_writes_it_in_the_checker_line_and_the_permi
     assert said == "Front yard 33.3 ft, needs ≥ 100/3 ft (0.034 ft short)", said
 
 
-def test_an_if_else_limit_reads_the_branch_the_checker_takes_on_every_path():
-    """Cold review round 3: the branch choosers were pinned nowhere (Maine's 1007.1.1: 1/3 where sprinklered, else
-    1/2): the part line and the permit sheets read "needs ≥ 1/3" when sprinklered."""
+def test_an_if_else_limit_reads_the_branch_the_checker_takes():
+    """Cold review rounds 3 and 4: the branch choosers (Maine's 1007.1.1: 1/3 where sprinklered, else 1/2) on each
+    part's line, the permit sheets, the checker's first-failing line and its shortfall line (check._amount). The
+    choice line (_choice_failing) gives up on a limit that moves with the design before it reads one."""
     from permit_sheets import words
     check = "exit_remoteness_ratio >= (1 / 3 if sprinklered_903_3_1_1 or sprinklered_903_3_1_2 else 1 / 2)"
     rule = {"kind": "rule", "id": "x", "for_each": "story", "review_when": [], "check": check}
@@ -617,3 +618,12 @@ def test_an_if_else_limit_reads_the_branch_the_checker_takes_on_every_path():
     said = checker._first_failing({"id": "x", "check": "front_yard >= (100 / 3 if abuts_r1_district else 25) and front_yard <= 50"},
                                   {"front_yard": {"value": 30.0, "unit": "ft"}, "abuts_r1_district": {"value": True}})
     assert said == "Front yard 30 ft, needs ≥ 100/3 ft", said
+
+
+def test_the_shortfall_line_reads_an_if_else_fraction_as_the_law_writes_it():
+    """Cold review round 4: check._amount's chooser (through _real_need) was unpinned."""
+    from design_checker import check as checker
+    row = {"Table limit": "≥ 33.34", "Proposed": 30.0, "Units": "ft", "Requirement": "Front yard"}
+    said = checker._amount(row, {"id": "x", "check": "front_yard >= (100 / 3 if abuts_r1_district else 25)"},
+                           {"front_yard": {"value": 30.0}, "abuts_r1_district": {"value": True}})
+    assert said == "Front yard 30 ft, needs ≥ 100/3 ft (3.34 ft short)", said
