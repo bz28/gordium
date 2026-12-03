@@ -346,11 +346,14 @@ def _ref(part: dict, kind: str) -> dict:
 def _confirm(part, mine, shown) -> list[str]:
     """The words a part gives (`confirm`: {measure: words}) for the measures this row reads that it has a value for:
     each stands on a reading to confirm (Gordium's reading), shown with the row, never hidden. Words that aren't
-    text are said as given."""
+    text are said as given. A measure given as named readings (`readings`, no value) stands on them too: a pass under
+    every reading is never a plain pass on it (the quarter-inch PR's round 2: a dead end's two readings passing
+    dropped the level change's confirm)."""
     given = part.get("confirm")
     if not isinstance(given, dict):
         return []
-    return [str(given[m]) for m in sorted(shown) if m in mine and m in given]
+    readings = part.get("readings") if isinstance(part.get("readings"), dict) else {}
+    return [str(given[m]) for m in sorted(shown) if (m in mine or m in readings) and m in given]
 
 
 def _architect_stated(part, mine, shown) -> list[str]:

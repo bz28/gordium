@@ -164,6 +164,24 @@ def test_a_reading_to_confirm_is_said_only_for_the_measures_a_rule_reads_and_has
     assert (row["outcome"], row["reason"]) == ("pass", None) and "confirm" not in row
 
 
+def test_a_reading_to_confirm_holds_a_pass_under_every_named_reading(maine):
+    """A measure given as named readings (a dead end's length, question 7) on a part whose figures stand on a reading to
+    confirm (a change in level of 1/4 in or less walked): a pass under both readings is never a plain pass (the
+    quarter-inch PR's round 2)."""
+    rules, allowed = maine
+    rule = rules["general.nfpa_16_2_5_2_dead_end"]
+    given = dead_end(18.0, 5.0)
+    given["corridor"][0]["confirm"] = {"corridor_dead_end_length": WORDS}
+    row = row_of(rule, given, NEW_DAY_CARE, allowed)
+    assert row["outcome"] == "needs_review"
+    assert row["reason"] == "complies only if this reading is confirmed: " + WORDS
+    # both failing: a fail, the reading said beside it
+    given = dead_end(30.0, 25.0)
+    given["corridor"][0]["confirm"] = {"corridor_dead_end_length": WORDS}
+    row = row_of(rule, given, NEW_DAY_CARE, allowed)
+    assert row["outcome"] == "fail" and row["confirm"] == [WORDS]
+
+
 def test_a_rule_that_doesnt_apply_says_no_reading(maine):
     rules, allowed = maine
     rule = rules["general.nfpa_16_2_5_3_1_common_path_sprinklered"]

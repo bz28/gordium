@@ -51,7 +51,7 @@ from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM,
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
-from model_measurement.routes import LEVEL_READINGS, outdoor, stair_rooms, work_area
+from model_measurement.routes import LEVEL_READINGS, confirm_level_changes, outdoor, stair_rooms, work_area
 from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
@@ -567,6 +567,8 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 for k in ("measures", "not_measured", "more"):
                     lv.setdefault(k, {}).update(most[k])
             work_area.corridor_story_figures(got["parts"])   # the story's load, once worked out (EBCNYS 804.8)
+            # a change in level of 1/4 in or less walked: the figures added here from the routes stand on it too
+            confirm_level_changes(got["parts"], got.get("building"))
             inside = [_stairs_and_guards(interior, _stated_stories(interior, values))] if stairs else []
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its
