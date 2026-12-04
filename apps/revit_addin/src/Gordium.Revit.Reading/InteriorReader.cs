@@ -50,6 +50,14 @@ public sealed record InteriorReadResult(JsonObject Interior, IReadOnlyList<strin
 
     /// <summary>Each Revit stair or railing marked <c>Gordium: Not a stair</c> Yes (the mark doesn't count).</summary>
     public IReadOnlyList<string> NotAStairConflicts { get; init; } = [];
+
+    /// <summary>The generic models that stop the stairs being sent, by family and type (<see cref="NotAStairList.Of"/>):
+    /// the pane's "None of these is a stair" card. Empty when the stairs were sent or none does.</summary>
+    public IReadOnlyList<StairLookalike> StairLookalikes { get; init; } = [];
+
+    /// <summary>What else would still stop the stairs being sent with every one of <see cref="StairLookalikes"/> marked
+    /// (<see cref="NotAStairList.AlsoStopping"/>); empty when nothing would, or when the list is empty.</summary>
+    public IReadOnlyList<string> StairsAlsoStopped { get; init; } = [];
 }
 
 /// <summary>
@@ -122,7 +130,13 @@ public static class InteriorReader
     /// (0, 0) where none of it is over the room; null where its triangles weren't read. A triangle standing upright, or
     /// one that can't be cut to the outline, counts by its lowest and highest corners over the outline's box (the
     /// cautious side both ways).</summary>
-    internal static (double Low, double High)? GroundSpan(RevitModel model, NearbyElement e, List<P2> plan, double floor)
+    internal static (double Low, double High)? GroundSpan(RevitModel model, NearbyElement e, List<P2> plan, double floor) =>
+        GroundOver(model, e, plan, floor) is { } g ? (g.Over ? (g.Low, g.High) : (0, 0)) : null;
+
+    /// <summary><see cref="GroundSpan"/>, telling none of the surface over the outline (<c>Over</c> false) apart from
+    /// some of it there at the floor (a stair's foot, StairReader: ground nowhere over the strip is no ground there,
+    /// ground at the floor is). Null where its triangles weren't read.</summary>
+    internal static (bool Over, double Low, double High)? GroundOver(RevitModel model, NearbyElement e, List<P2> plan, double floor)
     {
         if (model.Interior?.Grounds?.FirstOrDefault(g => g.UniqueId == e.UniqueId) is not { Triangles: { Count: > 0 } triangles })
             return null;
@@ -169,7 +183,7 @@ public static class InteriorReader
             foreach (var p in pieces.SelectMany(x => x))         // a plane's least and most over a piece: at its corners
                 Take(Z(p));
         }
-        return double.IsInfinity(low) ? (0, 0) : (low, high);
+        return double.IsInfinity(low) ? (false, 0, 0) : (true, low, high);
     }
 
     public static InteriorReadResult Read(RevitModel model)
@@ -270,6 +284,9 @@ public static class InteriorReader
         }
         if (stairEvidence.Count > 0)
             evidence["stairs"] = stairEvidence;
+        // the generic models stopping the stairs being sent, for the pane's "None of these is a stair" card: only while
+        // the stairs aren't sent (sent, none of them stops anything)
+        IReadOnlyList<StairLookalike> lookalikes = interior["stairs"] is null ? NotAStairList.Of(model) : [];
 
         // step 5: the doors (each one's exit mark, operation and maker's confirmed clear opening), and the guards, only
         // on the architect's tick and with every railing on a stair read as a handrail beside a wall; nothing found is
@@ -332,6 +349,7 @@ public static class InteriorReader
             StairsNotRead = stairsNotRead, DoorsNotRead = doorsNotRead, GuardsNotRead = guardsNotRead, Ticks = ticks,
             UnknownSpaces = unknown.Count > 0 ? UnknownAreaWords(model) : [], LevelConflicts = LevelConflicts(model),
             NotAStair = StairReader.NotAStairLines(model), NotAStairConflicts = StairReader.NotAStairConflicts(model),
+            StairLookalikes = lookalikes, StairsAlsoStopped = lookalikes.Count == 0 ? [] : NotAStairList.AlsoStopping(model),
         };
     }
 

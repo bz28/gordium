@@ -302,7 +302,29 @@ public sealed record NearbyElement(string UniqueId, string BuiltInCategory, stri
 public sealed record StairCandidate(string UniqueId, string BuiltInCategory, string? Name, string Kind,
                                     string? PhaseDemolished = null, string? DesignOption = null, RevitBox? Box = null,
                                     IReadOnlyList<NestHost>? NestedIn = null,
-                                    IReadOnlyDictionary<Guid, MarkValue>? InstanceMarks = null, bool GradeMarker = false);
+                                    IReadOnlyDictionary<Guid, MarkValue>? InstanceMarks = null, bool GradeMarker = false)
+{
+    /// <summary>Its family's name (<c>FamilySymbol.Family.Name</c>), for the "Not a stair" list (NotAStairList); null
+    /// when it isn't a family instance.</summary>
+    public string? Family { get; init; }
+
+    /// <summary>The name of the level it is placed on (<c>Element.LevelId</c>, else its schedule level), or null.</summary>
+    public string? Level { get; init; }
+
+    /// <summary>For a generic model (not one inside its window or door): each flat face of it facing straight up, its
+    /// height and box in plan (internal), from its own geometry, so a shape stepping up like treads is told
+    /// (NotAStairList.ShapeLooksLike). Null when its geometry couldn't be read (a mesh, Revit refused) or wasn't
+    /// looked at (another category, a record read before).</summary>
+    public IReadOnlyList<FlatTop>? Tops { get; init; }
+
+    /// <summary>Whether its geometry was looked at for <see cref="Tops"/> (a generic model): looked at and
+    /// <see cref="Tops"/> null, it couldn't be read.</summary>
+    public bool ShapeLooked { get; init; }
+}
+
+/// <summary>A flat face facing straight up (its normal within about 1 degree of up), internal feet: its height and its
+/// box in plan.</summary>
+public sealed record FlatTop(double Z, double MinX, double MinY, double MaxX, double MaxY);
 
 /// <summary>A family instance another is nested in (<c>FamilyInstance.SuperComponent</c>).</summary>
 /// <param name="UniqueId"><c>Element.UniqueId</c>.</param>

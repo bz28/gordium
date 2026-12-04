@@ -145,6 +145,13 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
+    /// <summary>The generic models that stopped the stairs being sent, by family and type (<see cref="NotAStairList"/>):
+    /// the "None of these is a stair" card; empty when the stairs were sent or none did.</summary>
+    public IReadOnlyList<StairLookalike> StairLookalikes { get; init; } = [];
+
+    /// <summary>What would still stop the stairs with every one of <see cref="StairLookalikes"/> marked, said on the card.</summary>
+    public IReadOnlyList<string> StairsAlsoStopped { get; init; } = [];
+
     /// <summary>The same answer as "What to fix" and "By code" (<see cref="ResultViews.Build"/>; UI polish PR 3), or
     /// null for a model made without one (the pane then shows the plain list).</summary>
     public ResultViewsModel? Views { get; init; }
@@ -211,6 +218,7 @@ public static class ResultRows
         {
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
             SetupFacts = SetupSettles.Read(result.Raw),
+            StairLookalikes = inside?.StairLookalikes ?? [], StairsAlsoStopped = inside?.StairsAlsoStopped ?? [],
         };
     }
 

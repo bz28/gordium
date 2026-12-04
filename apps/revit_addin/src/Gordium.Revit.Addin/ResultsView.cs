@@ -62,6 +62,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
     /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
     internal Action<string> SaveSets { get; init; } = _ => { };
+    /// <summary>Writes Gordium: Not a stair Yes on the generic models confirmed (NotAStairList.Writes) on Revit's thread,
+    /// then checks again; nothing by default.</summary>
+    internal Action<IReadOnlyList<MarkWrite>> MarkNotAStair { get; init; } = _ => { };
     // UI polish changes 22, 23: the answers chosen in the questions card, not saved yet (each new check starts afresh)
     private SetupDraft _answers = new();
     private readonly C.TextBlock _sub = Small("");
@@ -576,6 +579,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             words.Children.Add(SetUpButton());
             summary.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, words, bottom: 6));
         }
+        if (model.StairLookalikes is { Count: > 0 } lookalikes)
+            summary.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
+                                        LookalikesCard(lookalikes, model.StairsAlsoStopped), bottom: 6));
         // What changed at the top (change 40), after the stale notice when there is one (review round 1: the notice
         // that the results may not hold is always read first)
         if (model.Views is not null && _change is { } top && !parts.Contains(PanelPart.Stale))
@@ -1058,6 +1064,99 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         foreach (var m in missing)
             _missing.Children.Add(new C.TextBlock { Text = "• " + m, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 0, 0, 6) });
         _missing.Children.Add(SetUpButton());
+    }
+
+    // ---- the generic models that stop the stairs being sent (NotAStairList) ------------------------------------
+
+    /// <summary>The card's words: why the stairs weren't sent, each kind of generic model and how many, what else would
+    /// still stop them, and "None of these is a stair…".</summary>
+    private C.StackPanel LookalikesCard(IReadOnlyList<StairLookalike> list, IReadOnlyList<string> also)
+    {
+        var words = new C.StackPanel();
+        words.Children.Add(Typed(new C.TextBlock
+        {
+            Text = NotAStairList.Title(list.Sum(g => g.Ids.Count)), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap,
+        }, Body));
+        words.Children.Add(Small(NotAStairList.Kinds(list), top: 2));
+        foreach (var a in also)
+            words.Children.Add(Small("• Also stopping them: " + a, top: 2));
+        var open = new C.Button
+        {
+            Content = NotAStairList.ButtonWords, Padding = new W.Thickness(10, 3, 10, 3), Margin = new W.Thickness(0, 4, 0, 4),
+            HorizontalAlignment = W.HorizontalAlignment.Left,
+            ToolTip = "See each kind of generic model, and mark the ones you tick Gordium: Not a stair",
+        };
+        open.Click += (_, _) => ConfirmNotAStair();
+        words.Children.Add(open);
+        return words;
+    }
+
+    /// <summary>The list (each kind of generic model: its family and type, how many, on which levels), each ticked unless
+    /// its name or shape looks like a stair, then "Mark N not a stair": Gordium: Not a stair Yes written on every element
+    /// of the kinds ticked (one transaction) and the project checked again. Cancel writes nothing.</summary>
+    private void ConfirmNotAStair()
+    {
+        var shown = _content?.Model?.StairLookalikes ?? [];
+        if (shown.Count == 0 || _content?.Model?.Stale is not null)
+        {
+            Say(shown.Count == 0 ? "" : "The model changed since this check: check again first.");
+            return;
+        }
+        var list = new C.StackPanel();
+        var boxes = new List<C.CheckBox>();
+        for (var i = 0; i < shown.Count; i++)
+        {
+            var g = shown[i];
+            var row = new C.StackPanel();
+            row.Children.Add(new C.TextBlock { Text = NotAStairList.Name(g), TextWrapping = W.TextWrapping.Wrap });
+            row.Children.Add(new C.TextBlock { Text = NotAStairList.Where(g), TextWrapping = W.TextWrapping.Wrap });
+            if (g.LooksLike is { } why)
+                row.Children.Add(new C.TextBlock { Text = NotAStairList.Unticked + why, TextWrapping = W.TextWrapping.Wrap, FontStyle = W.FontStyles.Italic });
+            var b = new C.CheckBox { Content = row, IsChecked = g.LooksLike is null, Tag = i, Margin = new W.Thickness(0, 3, 0, 3) };
+            boxes.Add(b);
+            list.Children.Add(b);
+        }
+        var ticked = () => boxes.Where(x => x.IsChecked == true).Select(x => x.Tag is int k ? k : -1).Where(k => k >= 0).ToList();
+        int Ticked() => ticked().Sum(k => shown[k].Ids.Count);
+        var ok = new C.Button { Content = NotAStairList.ConfirmWords(Ticked()), IsDefault = true, Padding = new W.Thickness(12, 3, 12, 3) };
+        var cancel = new C.Button { Content = "Cancel", IsCancel = true, Padding = new W.Thickness(12, 3, 12, 3), Margin = new W.Thickness(8, 0, 0, 0) };
+        foreach (var b in boxes)
+            b.Click += (_, _) => ok.Content = NotAStairList.ConfirmWords(Ticked());
+        var buttons = new C.StackPanel { Orientation = C.Orientation.Horizontal, HorizontalAlignment = W.HorizontalAlignment.Right,
+                                         Margin = new W.Thickness(0, 10, 0, 0) };
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        var page = new C.StackPanel { Margin = new W.Thickness(14) };
+        page.Children.Add(new C.TextBlock { Text = NotAStairList.Intro, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 0, 0, 8) });
+        if (_content?.Model?.StairsAlsoStopped is { Count: > 0 } also)
+            page.Children.Add(new C.TextBlock
+            {
+                Text = "Still stopping the stairs afterwards: " + string.Join("; ", also), TextWrapping = W.TextWrapping.Wrap,
+                Margin = new W.Thickness(0, 0, 0, 8),
+            });
+        page.Children.Add(new C.ScrollViewer { Content = list, MaxHeight = 420, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto });
+        page.Children.Add(buttons);
+        var dialog = new W.Window
+        {
+            Title = "Gordium: generic models that could be stairs", Content = page, Width = 560, SizeToContent = W.SizeToContent.Height,
+            WindowStartupLocation = W.WindowStartupLocation.CenterOwner, ResizeMode = W.ResizeMode.NoResize, ShowInTaskbar = false,
+        };
+        // owned by Revit's main window, as the room-use confirm is: kept above Revit and centred on it
+        var main = System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle;
+        if (main != IntPtr.Zero)
+            _ = new W.Interop.WindowInteropHelper(dialog) { Owner = main };
+        else
+            dialog.WindowStartupLocation = W.WindowStartupLocation.CenterScreen;
+        ok.Click += (_, _) => dialog.DialogResult = true;
+        if (dialog.ShowDialog() != true)
+            return;
+        var writes = NotAStairList.Writes(shown, ticked());
+        if (writes.Count == 0)
+        {
+            Say(NotAStairList.NothingTicked);
+            return;
+        }
+        MarkNotAStair(writes);
     }
 
     /// <summary>"Set up the facts": the Setup form for the project shown.</summary>

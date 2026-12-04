@@ -35,8 +35,36 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
-        SaveSets = SaveSets,
+        SaveSets = SaveSets, MarkNotAStair = MarkNotAStair,
     };
+
+    /// <summary>"None of these is a stair" (NotAStairList): Gordium: Not a stair Yes written on each generic model
+    /// ticked, in one transaction (one Ctrl+Z), then the project checked again so the stairs are read as if the
+    /// architect had marked them by hand; nothing is checked when a write is refused.</summary>
+    private static void MarkNotAStair(IReadOnlyList<MarkWrite> writes) => Post("Mark generic models Not a stair", ui =>
+    {
+        if (_checked is not { IsValidObject: true } doc)
+        {
+            Say("The project checked is closed: open it and click Check project.");
+            return;
+        }
+        var (applied, refused, status) = RevitMarks.Write(doc, NotAStairList.Transaction, writes);
+        Trial.Log("not_a_stair_marked", new Dictionary<string, object?>
+        {
+            ["document"] = doc.Title, ["transaction"] = NotAStairList.Transaction, ["status"] = status,
+            ["applied"] = applied, ["refused"] = refused,
+        });
+        if (refused.Count > 0 || status is not ("Committed" or "Nothing"))
+        {
+            Say(NotAStairList.NotWritten(refused, applied.Count, status));
+            return;
+        }
+        if (applied.Count == 0)
+            return;
+        Say(NotAStairList.Written(applied.Count));
+        if (CheckRun.Start(ui, doc) is { } refusedCheck)
+            Say(refusedCheck);
+    });
 
     /// <summary>The check sets chosen in the pane, kept on Project Information (<see cref="CheckSetsMark"/>), so the
     /// team sees the same view; nothing is checked again (the checker ran every rule). A write Revit refuses is said,

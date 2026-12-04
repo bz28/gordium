@@ -129,7 +129,11 @@ public static class StairReader
 
     /// <summary>Everything in the model that could be a stair the reader doesn't walk: listed first in the marking
     /// list (design note, section 2).</summary>
-    public static List<string> Blockers(RevitModel model)
+    public static List<string> Blockers(RevitModel model) => Blockers(model, null);
+
+    /// <summary><see cref="Blockers(RevitModel)"/>, the candidates <paramref name="aside"/> picks left out (the "Not a
+    /// stair" list's own: what else would still stop the stairs, NotAStairList.AlsoStopping).</summary>
+    internal static List<string> Blockers(RevitModel model, Func<StairCandidate, bool>? aside)
     {
         if (model.Interior is not { } records)
             return [];
@@ -153,7 +157,8 @@ public static class StairReader
         // one line per category and kind (a real model has hundreds alike: Pacific Continental's 272 grilles), each
         // element still listed by id in the Revit layer's log
         foreach (var g in records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
-                                                             && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker)
+                                                             && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker
+                                                             && aside?.Invoke(c) != true)
                      .GroupBy(c => (c.BuiltInCategory, c.Kind)))
         {
             var cat = g.Key.BuiltInCategory.Replace("OST_", "");
@@ -190,6 +195,10 @@ public static class StairReader
 
     /// <summary>The kinds the architect's <c>Gordium: Not a stair</c> can never clear: a stair Revit itself knows as one.</summary>
     private static readonly HashSet<string> StairKinds = new(StringComparer.Ordinal) { "a multistory stair", "a stair not made of components" };
+
+    /// <summary>A candidate Revit itself knows as a stair (a multistory stair, a stair not made of components): the mark
+    /// never clears it.</summary>
+    internal static bool IsRevitStairKind(StairCandidate c) => StairKinds.Contains(c.Kind);
 
     private static bool MarkedNotAStair(IReadOnlyDictionary<Guid, MarkValue>? marks) =>
         marks is not null && Marks.YesNo(marks.TryGetValue(Marks.NotAStair.Guid, out var v) ? v : null) is true;
@@ -837,6 +846,8 @@ public static class StairReader
         private double A(P2 p) => (p.X - _o.X) * _v.X + (p.Y - _o.Y) * _v.Y;
 
         private P2 Local(P2 p) => new(S(p), A(p));                  // the frame's own plan: (s, a)
+
+        private P2 Shared(P2 local) => new(_o.X + local.X * _u.X + local.Y * _v.X, _o.Y + local.X * _u.Y + local.Y * _v.Y);
 
         private JsonArray XY(double s, double a) =>
             new(_o.X + s * _u.X + a * _v.X, _o.Y + s * _u.Y + a * _v.Y);
@@ -1896,6 +1907,32 @@ public static class StairReader
             {
                 if (!InDesign(e) || Own(e) || InteriorReader.NotBuilding.Contains(e.BuiltInCategory) || OwnStairNothingOfItsOwn(e))
                     continue;
+                // an old Topography surface (a mesh: Revit gives it no faces) read from its triangles over the strip, as a
+                // room's floor reads it (InteriorReader.GroundOver, the ground PR #416): none of it over the strip, all of
+                // it a foot or more under the floor (beyond the band any top is looked for in), or all of it the headroom
+                // or more over it (a basement stair's foot under the lawn), and it is no top there; under the floor within
+                // a foot, it is a top that only a slab over it sets aside (as a Toposolid's), else refused; at the floor
+                // or rising above it (ground at the stair), refused. Triangles not read: refused as before
+                if (e.BuiltInCategory == "OST_Topography" && InteriorReader.GroundOver(model, e, strip.Select(Shared).ToList(), claimed) is { } g)
+                {
+                    if (!g.Over || g.High <= -InteriorReader.SlabBand || g.Low >= RouteReader.Headroom)
+                    {
+                        if (g.Over)
+                            (_ev["ground_set_aside"] ??= new JsonArray()).AsArray().Add(
+                                $"{Named(e)} {In(g.Low)} to {In(g.High)} from the floor there ({(g.High <= -InteriorReader.SlabBand ? "a foot or more under it" : "the headroom or more over it")})");
+                        continue;
+                    }
+                    if (g.High < -Sixteenth)
+                    {
+                        found.Add((claimed + g.High, claimed + g.Low, claimed + g.High, [strip], Named(e), e.UniqueId,
+                                   $"the ground ({Named(e)}, read from its triangles) is {In(-g.High)} under the floor there, with no slab read over it"));
+                        continue;
+                    }
+                    why = g.High > Sixteenth
+                        ? $"{Named(e)} (the ground) rises {In(g.High)} above the floor there: ground at a stair isn't read as its floor"
+                        : $"{Named(e)} (the ground) meets the floor there: ground read only from its triangles isn't read as a stair's floor";
+                    return null;
+                }
                 if (e.GeometryFailed || e.Faces is null)
                 {
                     if (e.Box is { } box && Hull(box) is var hb && hb.Z1 >= claimed - InteriorReader.SlabBand && hb.Z0 <= claimed + InteriorReader.SlabBand
@@ -1936,6 +1973,12 @@ public static class StairReader
                     if (nz <= 1e-9)
                         continue;
                     var over = PlanGeometry.Over(strip, loops);       // every region of the face, less its holes
+                    // a face that can't be cut (a round column's top, its arcs sent by their starts alone) whose points
+                    // in plan, 1/16 in to spare for a chord inside an arc, reach nowhere over the strip: not there
+                    if (over is null && pts.Select(p => Local(new P2(p.X, p.Y))).ToList() is var flat
+                        && PlanGeometry.OverlapArea(strip, Rect(flat.Min(p => p.X) - Sixteenth, flat.Max(p => p.X) + Sixteenth,
+                                                                flat.Min(p => p.Y) - Sixteenth, flat.Max(p => p.Y) + Sixteenth)) is <= 0)
+                        continue;
                     if (over is null)
                     {
                         found.Add((0, pts.Min(p => p.Z), pts.Max(p => p.Z), loops, Named(e), e.UniqueId, $"a top face of {Named(e)} there isn't a simple outline"));

@@ -708,7 +708,7 @@ internal static class RevitInterior
             foreach (var e in Models(doc, BuiltInCategory.OST_StairsRailing).Where(e => e is not Railing))
                 candidates.Add(Candidate(e));
             foreach (var e in Models(doc, BuiltInCategory.OST_GenericModel))
-                candidates.Add(Candidate(e));
+                candidates.Add(WithShape(Candidate(e), e));
             foreach (var m in new FilteredElementCollector(doc).OfClass(typeof(MultistoryStairs)).ToList())
                 candidates.Add(new StairCandidate(m.UniqueId, m.Category?.BuiltInCategory.ToString() ?? "OST_MultistoryStairs", m.Name,
                                                   "a multistory stair", Id(m.DemolishedPhaseId), Id(m.DesignOption?.Id)));
@@ -763,7 +763,52 @@ internal static class RevitInterior
         Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id), BoxOf(e), NestedIn(e), RevitMarks.Values(e),
         // Gordium's own spot and finished grade markers (RevitRead.Mark): points it placed, never a stair (the
         // twelve-unit test building, 2026-11-29: its four spot grades stopped every stair being read)
-        GradeMarker: e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark });
+        GradeMarker: e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark })
+    {
+        Family = (e as FamilyInstance)?.Symbol?.Family?.Name,
+        Level = LevelName(e),
+    };
+
+    /// <summary>The name of the level an element is placed on: its <c>LevelId</c>, else its schedule level (a family
+    /// hosted on a face or a work plane); null when neither names one.</summary>
+    private static string? LevelName(Element e)
+    {
+        try
+        {
+            if (e.Document.GetElement(e.LevelId) is Level l)
+                return l.Name;
+            var p = e.get_Parameter(BuiltInParameter.INSTANCE_SCHEDULE_ONLY_LEVEL_PARAM) ?? e.get_Parameter(BuiltInParameter.FAMILY_LEVEL_PARAM);
+            return p?.AsElementId() is { } id && e.Document.GetElement(id) is Level s ? s.Name : null;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A generic model's flat tops facing straight up (<see cref="StairCandidate.Tops"/>), from its own faces
+    /// as the inside read reads them (<see cref="Faces"/>): what tells a shape stepping up like treads in the "Not a
+    /// stair" list. Not looked at for one inside its window or door, or for Gordium's own grade markers (they never
+    /// stop the stairs being read). Geometry that couldn't be read: <see cref="StairCandidate.Tops"/> null.</summary>
+    private static StairCandidate WithShape(StairCandidate c, Element e)
+    {
+        if (c.GradeMarker || StairReader.InsideWindowOrDoor(c))
+            return c;
+        var (faces, failed) = Faces(e, Fine);
+        if (faces is null || failed)
+            return c with { ShapeLooked = true };
+        var tops = new List<FlatTop>();
+        foreach (var f in faces.Where(f => f.Planar && f.Points.Count > 0))
+        {
+            var n = f.Normal;
+            var len = Math.Sqrt(n.X * n.X + n.Y * n.Y + n.Z * n.Z);
+            if (len <= 0 || n.Z / len < NotAStairList.FlatUp)
+                continue;
+            tops.Add(new FlatTop(f.Points.Average(p => p.Z), f.Points.Min(p => p.X), f.Points.Min(p => p.Y),
+                                 f.Points.Max(p => p.X), f.Points.Max(p => p.Y)));
+        }
+        return c with { ShapeLooked = true, Tops = tops };
+    }
 
     /// <summary>The family instances <paramref name="e"/> is nested in, innermost first (<c>FamilyInstance.SuperComponent</c>
     /// to the top), each with its category and box; empty when it isn't nested.</summary>
