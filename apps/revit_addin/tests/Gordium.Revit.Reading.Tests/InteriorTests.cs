@@ -136,16 +136,26 @@ public sealed class InteriorTests
     }
 
     [Fact]
-    public void An_unplaced_room_a_closed_workset_or_an_unloaded_link_leaves_rooms_out()
+    public void A_closed_workset_or_an_unloaded_link_leaves_rooms_out_and_an_unplaced_room_never_does()
     {
+        // an unplaced Room (nowhere on the plan) no longer stops every room (the live eval, Europa's 19); one marked or
+        // named a sleeping room is still sent, with no floor and no level (review round 1 of the unplaced Rooms PR)
         var house = FakeHouse.Draw("1_ranch_compliant");
         var i = house.MarkedIndex("living");
+        var id = house.Marked[i].UniqueId;
         house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.Unplaced };
-        Assert.Null(InteriorReader.Read(house.Model()).Interior["rooms"]);
+        var read = InteriorReader.Read(house.Model());
+        Assert.DoesNotContain(id, read.Interior["rooms"]!.AsArray().Select(r => r!["id"]!.GetValue<string>()));
+        house.Marked[i] = house.Marked[i] with { Name = "Bedroom 9" };
+        read = InteriorReader.Read(house.Model());
+        var sent = read.Interior["rooms"]!.AsArray().Single(r => r!["id"]!.GetValue<string>() == id)!;
+        Assert.Null(sent["floor"]);
+        Assert.False(sent["on_plan"]!.GetValue<bool>());
+        Assert.Contains(read.Notes, n => n.Part == id && n.Field == "floor" && n.Why.StartsWith("the Room isn't placed", StringComparison.Ordinal));
 
         house = FakeHouse.Draw("1_ranch_compliant");
         house.Worksets.Add(new WorksetRecord("w9", "Upper floor", false));
-        var read = InteriorReader.Read(house.Model());
+        read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["rooms"]);
         Assert.Contains("Workset \"Upper floor\" is closed: a room could be in it (open it)", read.RoomsNotRead);
         Assert.NotNull(read.Interior["openings"]);

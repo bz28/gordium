@@ -45,11 +45,29 @@ public static class MarkReading
         KindOf(e) != MarkedKind.Room || model.Phases.Count == 0 || e.PhaseCreated is not { } phase
         || !model.Phases.Contains(phase) || phase == model.Phases[^1];
 
-    /// <summary>The rooms in the design checked that aren't rooms on the plan: unplaced, not enclosed, redundant, or
-    /// a placement the Revit layer didn't give. While any exists no room can be read (design note, section 2: a
-    /// bedroom may be one of them), so they are listed first, never as rows to mark.</summary>
+    /// <summary>The rooms in the design checked that are on the plan but can't be read there: not enclosed, redundant,
+    /// or a placement the Revit layer didn't give. Each is sent with no floor (<see cref="InteriorReader"/>), so every
+    /// rule about it needs review, while the other rooms are read (the live eval, 2026-12-01: Europa's 19 such Rooms
+    /// stopped every room being read). Listed first, never as rows to mark. An unplaced Room is none of them
+    /// (<see cref="UnplacedRooms"/>).</summary>
     public static IReadOnlyList<MarkedElement> RoomBlockers(RevitModel model) =>
-        InDesign(model).Where(e => KindOf(e) == MarkedKind.Room && e.Placement != RoomPlacement.Placed).ToList();
+        InDesign(model).Where(e => KindOf(e) == MarkedKind.Room && e.Placement is not RoomPlacement.Placed
+                                   and not RoomPlacement.Unplaced).ToList();
+
+    /// <summary>The Rooms in the design checked with no place on the plan (no Location: a Room kept in a schedule, never
+    /// placed, or one whose placement was undone). Nowhere on the plan, it is no room of the design read: an area meant
+    /// for it with walls round it and no Room is sent as an enclosed area with no Room (its sleeping-room rules need
+    /// review), so leaving it out never hides a bedroom drawn. Counted in the marking list, never stopping a room.</summary>
+    public static IReadOnlyList<MarkedElement> UnplacedRooms(RevitModel model) =>
+        InDesign(model).Where(e => KindOf(e) == MarkedKind.Room && e.Placement is RoomPlacement.Unplaced).ToList();
+
+    /// <summary>The <see cref="UnplacedRooms"/> that are or may be sleeping rooms: marked Gordium: Sleeping room Yes, or
+    /// not marked and named so ("Bedroom 3", "Sleeping loft"). Each is still sent, with no floor and no level, so every
+    /// sleeping-room rule needs review (an open loft or a bedroom with a gap in its walls has no enclosed area to stand
+    /// for it: review round 1 of the unplaced Rooms PR).</summary>
+    public static IReadOnlyList<MarkedElement> UnplacedMaybeSleeping(RevitModel model) =>
+        UnplacedRooms(model).Where(e => Marks.YesNo(Get(e, Marks.SleepingRoom)) is { } yes ? yes
+                                        : e.Name is { } n && MarkingList.SleepingName.IsMatch(n)).ToList();
 
     public static MarkedKind? KindOf(MarkedElement e) => e.BuiltInCategory switch
     {
@@ -71,12 +89,13 @@ public static class MarkReading
     private static MarkValue? Get(MarkedElement e, MarkDefinition m) =>
         (m.Binding == MarkBinding.Instance ? e.Instance : e.Type).TryGetValue(m.Guid, out var v) ? v : null;
 
-    /// <summary>The rooms in the design checked, each with its mark; <b>null (rooms not read)</b> while any
-    /// <see cref="RoomBlockers"/> exists: a bedroom may be the room not on the plan, so the description leaves
-    /// <c>rooms</c> out until each is placed or deleted (design note, section 2), never a list without it.</summary>
+    /// <summary>The rooms in the design checked, each with its mark: every Room on the plan, a
+    /// <see cref="RoomBlockers"/> one too (sent with no floor, so its rules need review), never an unplaced one
+    /// (<see cref="UnplacedRooms"/>) but one that is or may be a sleeping room (<see cref="UnplacedMaybeSleeping"/>). Never null since the live eval (2026-12-01): one Room not on the plan no longer
+    /// stops every room being read.</summary>
     public static IReadOnlyList<RoomMarks>? Rooms(RevitModel model) =>
-        RoomBlockers(model).Count > 0 ? null
-        : InDesign(model).Where(e => KindOf(e) == MarkedKind.Room)
+        InDesign(model).Where(e => KindOf(e) == MarkedKind.Room && e.Placement is not RoomPlacement.Unplaced)
+            .Concat(UnplacedMaybeSleeping(model))
             .Select(e => new RoomMarks(e.UniqueId, e.Name, Marks.YesNo(Get(e, Marks.SleepingRoom)),
                                        RoomUses.Table.Of(Marks.Text(Get(e, Marks.Use))), Marks.Text(Get(e, Marks.Use)),
                                        Marks.YesNo(Get(e, Marks.CanBeLocked)), Marks.YesNo(Get(e, Marks.PassThrough)),
@@ -203,7 +222,7 @@ public static class MarkingList
     /// <summary>Room names offered as a suggestion that the room is a sleeping room (Ben, 2026-11-19, decision 3).
     /// Only a suggestion of Yes, and only on a room whose mark is unset: a suggested No is never offered (it is the
     /// direction that could hide a bedroom), and a suggestion is never read as the mark.</summary>
-    private static readonly Regex SleepingName = new(@"\b(bed\s*room|sleeping)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    internal static readonly Regex SleepingName = new(@"\b(bed\s*room|sleeping)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <param name="model">The model read.</param>
     /// <param name="setup">The mark-setup steps planned.</param>
@@ -226,7 +245,10 @@ public static class MarkingList
         var problems = (setup ?? []).Where(s => s.Action == MarkSetupAction.Conflict)
             .Select(s => $"{s.Mark.Name}: {s.Words}").ToList();
         var blockers = MarkReading.RoomBlockers(model).Select(Blocker).OrderBy(b => b, StringComparer.OrdinalIgnoreCase).ToList();
-        var placement = blockers.Count;
+        // an unplaced Room marked or named a sleeping room is sent, and holds every sleeping-room rule at review: listed
+        // first too, so the headline never says all is marked beside it (review round 2 of the unplaced Rooms PR)
+        blockers.AddRange(MarkReading.UnplacedMaybeSleeping(model).Select(Blocker).OrderBy(b => b, StringComparer.OrdinalIgnoreCase));
+        var placement = MarkReading.RoomBlockers(model).Count;
         // with the model's inside read (step 3): enclosed areas that couldn't be read, each closed workset and each link
         // that could hold a room stop every room being read too, so they are listed first (design note, section 2); an
         // enclosed area with no Room doesn't (it is sent as a space whose use isn't known: UnknownAreas below)
@@ -241,7 +263,8 @@ public static class MarkingList
         var summary = Summary(rows, placement, others.Count, unknownAreas.Count,
                               roomsSent: read?.Interior["rooms"] is not null,
                               placeless: unknownAreas.Count(a => a.PointInside is null),
-                              otherPhases: InteriorReader.RoomsInOtherPhases(model));
+                              otherPhases: InteriorReader.RoomsInOtherPhases(model),
+                              unplaced: MarkReading.UnplacedRooms(model).Count);
         // the floors outside the house (SiteSlabs): what each is decides lot coverage and the yards
         if (slabs.Count > 0)
         {
@@ -347,7 +370,8 @@ public static class MarkingList
         (string.Join(" ", new[] { e.Name, e.Number }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } label
             ? $"Room \"{label}\"" : "A room with no name or number") + ": " + (e.Placement switch
     {
-        RoomPlacement.Unplaced => "not placed: place it in a closed area or delete it",
+        RoomPlacement.Unplaced => "not placed, but marked or named a sleeping room, so every sleeping-room rule needs review: " +
+                                  "place it in its area, mark it Sleeping room No if no one sleeps there, or delete it",
         RoomPlacement.NotEnclosed => "not enclosed: close its walls or room separation lines, or delete it",
         RoomPlacement.Redundant => "redundant (another room is in the same area): delete one",
         _ => "its placement couldn't be read",
@@ -586,13 +610,19 @@ public static class MarkingList
     }
 
     private static List<string> Summary(List<MarkingRow> rows, int placement, int others, int unknown, bool roomsSent,
-                                        int placeless = 0, string? otherPhases = null)
+                                        int placeless = 0, string? otherPhases = null, int unplaced = 0)
     {
         var lines = new List<string>();
         var blockers = placement + others;
         if (placement > 0)
-            lines.Add((placement == 1 ? "1 Room is" : $"{placement} Rooms are") + " unplaced, not enclosed or redundant, " +
-                      "so no room is read for egress until each is placed or deleted.");
+            lines.Add((placement == 1 ? "1 Room is" : $"{placement} Rooms are") + " on the plan but not read there (listed " +
+                      "above, each with its fix): " + (placement == 1 ? "it is" : "each is") + " read with no floor, so " +
+                      "every rule about " + (placement == 1 ? "it and its story's" : "them and their stories'") + " escape routes need review " +
+                      "until fixed" + (others == 0 && roomsSent ? "; the other rooms are read." : "."));
+        if (unplaced > 0)
+            lines.Add((unplaced == 1 ? "1 Room is" : $"{unplaced} Rooms are") + " not placed (in a schedule only, nowhere on " +
+                      "the plan): not read, but one marked or named a sleeping room is still sent, so every sleeping-room " +
+                      "rule needs review; place a Room in its area if it is a room of this design.");
         if (others > 0)
             lines.Add((others == 1 ? "1 thing" : $"{others} things") + " listed above (a closed workset, a link, enclosed " +
                       "areas that couldn't be read) could hide a room, " +
@@ -618,7 +648,7 @@ public static class MarkingList
                 ? $"{m.Name}: all {cells.Count} {plural} marked."
                 : $"{m.Name}: {unset} of {cells.Count} {plural} not marked, so {consequence} until each says Yes or No.");
         }
-        if (blockers == 0 && !rows.Any(r => r.Kind == MarkedKind.Room))
+        if (blockers == 0 && unplaced == 0 && !rows.Any(r => r.Kind == MarkedKind.Room))
             // Rooms only in an earlier phase: said so, never "none drawn" (the live eval, Europa; review round 2)
             lines.Add(otherPhases is { } phases
                 ? phases + ": egress needs review until the Rooms are in the phase checked."

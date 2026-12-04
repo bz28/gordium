@@ -730,7 +730,8 @@ def unread_parts(description, floor, parts, whole=None) -> None:
         kinds = ("corridor",) if use == "corridor" else ("space",) if isinstance(use, str) and use in USES else \
             ("space", "corridor")
         lv = r.get("level")
-        said = Stop("no_level", what="room", name=name_of(r)).reason if lv is None else \
+        said = Stop("room_not_on_plan", name=name_of(r)).reason if r.get("on_plan") is False else \
+            Stop("no_level", what="room", name=name_of(r)).reason if lv is None else \
             Stop("level_unknown", what="room", name=name_of(r), level=lv).reason \
             if not isinstance(lv, str) or lv not in floor.stories else "; ".join(floor.stops) or "it isn't read"
         why = Stop("unread_room", name=name_of(r), reason=said).reason

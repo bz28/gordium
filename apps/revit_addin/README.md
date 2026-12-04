@@ -201,8 +201,12 @@ not in the list, or a window's word on a door, is not stated, never a near guess
 - **Reading them** (`MarkReading`): by GUID only (a firm's own "Gordium: Sleeping room" is never read as
   Gordium's), and only the rooms, windows and doors in the design checked (the outside reader's phase and option
   rule, `SiteReader.InDesignChecked`; a room belongs to one phase, so only the last phase's rooms are read).
-  While any Room is unplaced, not enclosed or redundant, `MarkReading.Rooms` gives null: rooms not read (the
-  description leaves `rooms` out), never the placed rooms without it (design note, section 2).
+  A Room on the plan that can't be read there (not enclosed, redundant, its placement not given: `RoomBlockers`) is
+  sent with no floor, so every rule about it needs review while the other rooms are read; an unplaced Room (no
+  Location: a schedule's, nowhere on the plan: `UnplacedRooms`) is left out, since an area meant for it with walls
+  round it is sent as an enclosed area with no Room. Until 2026-12-02 either stopped every room being read (the live
+  eval: Europa's 19 such Rooms left every space rule unread). An unplaced Room marked or named a sleeping room is still
+  sent, with no floor and no level.
   **A mark never set is not stated** (null), never No: Revit's `Parameter.HasValue` false reads as null whatever
   `AsInteger()` says; a blank length is null, never 0. A door's operation must be a door's word ("Casement" on a
   door is not stated, for the opening as for the door): one rule (`Operations.ForOpening(word, isDoor)`) for the
@@ -211,8 +215,8 @@ not in the list, or a window's word on a door, is not stated, never a near guess
   to a word Gordium doesn't read) first; a line per mark saying what an unset one leaves not read ("1 of 2 rooms not
   marked, so no room is read for egress"). A room named "Bedroom…" or "Sleeping…" with its mark unset shows
   "suggested: Yes" (Ben's decision 3); a suggestion is never read as the mark, and No is never suggested. A
-  Room that is unplaced, not enclosed or redundant (or whose placement couldn't be read) is listed first, as what
-  stops every room being read (design note, section 2), never as a row to mark. The headline
+  Room that is not enclosed or redundant (or whose placement couldn't be read) is listed first, as read with no floor,
+  never as a row to mark; the unplaced Rooms are counted in one line. The headline
   (`MarkingListResult.Headline`) says every room, window and door is marked only when rooms are drawn and nothing
   is unset or in the way.
 
@@ -241,10 +245,11 @@ coordinates), by the [design note](../../docs/revit/revit_interior_reading_desig
 records (`InteriorRecords.cs`) are filled by the Revit layer (`Gordium.Revit.Addin/RevitInterior.cs`), which decides
 nothing. What it sends, and what it leaves out:
 
-- **`rooms`**, only when every room counts: no Room unplaced, not enclosed or redundant; **no enclosed area without a
-  Room** on any level (Revit's own plan circuits, `PlanTopology.Circuits` and `PlanCircuit.IsRoomLocated`, for the
-  last phase); no closed workset; no linked model not loaded, holding Rooms or holding links of its own. Each is
-  listed first in the marking list. The way to clear an enclosed area that isn't a room (a chase, a closet) is to
+- **`rooms`**, only when every room counts: no closed workset; no linked model not loaded, holding Rooms or holding
+  links of its own; the enclosed areas read (Revit's own plan circuits, `PlanTopology.Circuits` and
+  `PlanCircuit.IsRoomLocated`, for the last phase). Each is listed first in the marking list. An enclosed area without
+  a Room is sent as an unknown space; a Room not enclosed or redundant is sent with no floor; an unplaced one is left
+  out unless marked or named a sleeping room (then sent with no floor and no level). The way to clear an enclosed area that isn't a room (a chase, a closet) is to
   place a Room in it, marked Sleeping room No. With no Room at all, `rooms` is left out, never `[]`.
 - Each room's **`floor`**: its boundary at the finished faces (`SpatialElementBoundaryLocation.Finish`), sent only as
   one loop of straight segments, with nothing standing inside it that doesn't bound it (a wall set not to bound rooms,

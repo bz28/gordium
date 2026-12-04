@@ -179,6 +179,7 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `flag_missing` | {what} doesn't say whether {question} (yes or no) |
 | `flag_not_yes_no` | {what} gives whether {question} as {got}, not as a yes/no value |
 | `unknown_spaces_entry` | enclosed space #{n} with no room drawn in it can't be read (it has no id): the rooms aren't read |
+| `room_off_plan` | the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), so whether it is a sleeping room, and its floor and openings, aren't known |
 | `unknown_space` | an enclosed space with no room drawn in it: its use isn't known, so it may be a sleeping room (draw a room in it and say whether it is a sleeping room) |
 | `unread_story` | no indoor room is drawn on {name}, so whether {what} is on it isn't known (draw its rooms, or mark its level Gordium: No rooms on this level) |
 | `unread_model` | no room is read from this model ({reason}), so whether it has {what} isn't known |

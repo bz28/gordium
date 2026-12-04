@@ -49,6 +49,8 @@ STOPS = {
     "room_not_read": "the room {name} isn't read: {reason}",
     "room_no_floor": "the room {name} has no floor outline (a curved wall is never read as its chord, which would "
                      "shorten routes): {reason}",
+    "room_not_on_plan": "the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), "
+                        "so its floor isn't known",
     "pass_through_refused": "the room {name} is marked as a room an exit route may pass through, but {why}: a route never crosses it, "
                             "so the mark is refused and the room isn't read",
     "not_occupied_refused": "the room {name} is marked not occupied, but it is {why}, whose use is "

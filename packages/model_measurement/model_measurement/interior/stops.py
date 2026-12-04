@@ -20,6 +20,8 @@ STOPS = {
     # an enclosed space the host found with no room drawn in it (`unknown_spaces`): its use isn't known
     "unknown_spaces_entry": "enclosed space #{n} with no room drawn in it can't be read (it has no id): the rooms "
                             "aren't read",
+    "room_off_plan": "the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), so "
+                     "whether it is a sleeping room, and its floor and openings, aren't known",
     "unknown_space": "an enclosed space with no room drawn in it: its use isn't known, so it may be a sleeping room "
                      "(draw a room in it and say whether it is a sleeping room)",
     # a story listed with nothing on it read (no room drawn, indoors or out, and no enclosed space with no room): a
