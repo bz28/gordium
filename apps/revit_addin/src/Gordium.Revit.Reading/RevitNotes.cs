@@ -84,9 +84,9 @@ public static class RevitNotes
     public static Note? Sleeping(MarkedElement room)
     {
         ArgumentNullException.ThrowIfNull(room);
-        if (!NameSaysNothing(room.Name) || Fields(room).Any(f => f.Text is { } x && Negation.IsMatch(x)))
+        if (!NameSaysNothing(room.Name))
             return null;
-        foreach (var (where, text) in Fields(room))
+        foreach (var (where, text) in ReadableFields(room))
             if (!string.IsNullOrWhiteSpace(text) && !Negation.IsMatch(text) && SleepingRooms.NameSays(text) is { } word)
                 return new(word, where, text!);
         return null;
@@ -98,8 +98,14 @@ public static class RevitNotes
         SleepingRooms.Read(name) is { Says: null, PartOf: null } && MarkingList.UseFromName(name) is null
         && !MarkingList.NamedNoFunction(name) && MarkingList.FunctionFromName(name, null, ["R-2"], "multiple_family") is null;
 
-    /// <summary>A field's text where it may be read at all: written, and with no negation in it.</summary>
-    public static bool Readable(string? text) => !string.IsNullOrWhiteSpace(text) && !Negation.IsMatch(text);
+    /// <summary>A room's Occupancy and Department that may be read, in that order: none at all when either holds a
+    /// negation (review round 2: the one rule for the Sleeping, Function and Use suggestions), else each written one.</summary>
+    public static IReadOnlyList<(string Where, string? Text)> ReadableFields(MarkedElement room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        var all = Fields(room).ToList();
+        return all.Any(f => f.Text is { } x && Negation.IsMatch(x)) ? [] : [.. all.Where(f => !string.IsNullOrWhiteSpace(f.Text))];
+    }
 
     /// <summary>A room's Occupancy and Department, in that order, with where each is in words.</summary>
     public static IEnumerable<(string Where, string? Text)> Fields(MarkedElement room)

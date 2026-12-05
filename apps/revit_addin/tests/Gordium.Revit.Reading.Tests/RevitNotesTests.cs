@@ -234,4 +234,23 @@ public sealed class RevitNotesTests
         Assert.Equal(["c"], use.Keys);
         Assert.Equal("its Revit Occupancy is \"Corridor\"", use["c"].Basis);
     }
+
+    /// <summary>A negation in either room field reads neither, for the Use and Function suggestions as for Sleeping
+    /// (review round 2).</summary>
+    [Fact]
+    public void A_negation_in_either_room_field_reads_neither()
+    {
+        MarkedElement[] marked = [Room("r", "105", occupancy: "Not a corridor", department: "Corridor"),
+                                  Room("m", "106", occupancy: "Mechanical", department: "Not storage")];
+        var lines = SetupChecklist.Build(new RevitModel { Document = "b.rvt", Marked = marked, ProjectMarks = new Dictionary<Guid, MarkValue>() },
+                                         [], "building", routes: true, buildingCode: true);
+        Assert.Empty(Suggested(lines, "room_use"));
+        Assert.Empty(Suggested(lines, "room_function"));
+        // the same room with no negation is suggested both (the test reads something)
+        MarkedElement[] plain = [Room("m", "106", occupancy: "Mechanical"), Room("r", "105", department: "Corridor")];
+        var read = SetupChecklist.Build(new RevitModel { Document = "b.rvt", Marked = plain, ProjectMarks = new Dictionary<Guid, MarkValue>() },
+                                        [], "building", routes: true, buildingCode: true);
+        Assert.Equal(["m"], Suggested(read, "room_function").Keys);
+        Assert.Equal(["r"], Suggested(read, "room_use").Keys);
+    }
 }

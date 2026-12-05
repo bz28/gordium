@@ -846,8 +846,8 @@ public static class SetupChecklist
     {
         if (!RevitNotes.NameSaysNothing(r.Name))
             return null;
-        foreach (var (where, text) in RevitNotes.Fields(r))
-            if (RevitNotes.Readable(text) && MarkingList.UseFromWholeText(text) is { } word)
+        foreach (var (where, text) in RevitNotes.ReadableFields(r))
+            if (MarkingList.UseFromWholeText(text) is { } word)
                 return (word, $"{where} is \"{text!.Trim()}\"");
         return null;
     }
@@ -1128,7 +1128,7 @@ public static class SetupChecklist
             var use = RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use)));
             // its name first; where the name says nothing of its own, its Revit Occupancy or Department (RevitNotes)
             var field = MarkingList.FunctionFromName(r.Name, use, groups, projectUse) is null && RevitNotes.NameSaysNothing(r.Name)
-                ? RevitNotes.Fields(r).Where(f => RevitNotes.Readable(f.Text))
+                ? RevitNotes.ReadableFields(r)
                             .Select(f => (f.Where, f.Text, Function: MarkingList.FunctionFromName(f.Text, use, groups, projectUse)))
                             .FirstOrDefault(f => f.Function is not null)
                 : default;
