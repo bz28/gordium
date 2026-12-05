@@ -68,7 +68,7 @@ public static class MarkReading
     /// for it: review round 1 of the unplaced Rooms PR).</summary>
     public static IReadOnlyList<MarkedElement> UnplacedMaybeSleeping(RevitModel model) =>
         UnplacedRooms(model).Where(e => Marks.YesNo(Get(e, Marks.SleepingRoom)) is { } yes ? yes
-                                        : e.Name is { } n && MarkingList.SleepingName.IsMatch(n)).ToList();
+                                        : SleepingRooms.MayBe(e)).ToList();
 
     public static MarkedKind? KindOf(MarkedElement e) => e.BuiltInCategory switch
     {
@@ -224,7 +224,6 @@ public static class MarkingList
     /// <summary>Room names offered as a suggestion that the room is a sleeping room (Ben, 2026-11-19, decision 3).
     /// Only a suggestion of Yes, and only on a room whose mark is unset: a suggested No is never offered (it is the
     /// direction that could hide a bedroom), and a suggestion is never read as the mark.</summary>
-    internal static readonly Regex SleepingName = new(@"\b(bed\s*room|sleeping)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <param name="model">The model read.</param>
     /// <param name="setup">The mark-setup steps planned.</param>
@@ -484,8 +483,11 @@ public static class MarkingList
         return string.IsNullOrWhiteSpace(e.Number) ? what : $"{what} ({e.Number})";
     }
 
+    // the one word list (SleepingRooms), as the Setup checklist and the Sleeping rooms tab read it: a name, else (where the
+    // name says nothing of its own) the room's Revit Occupancy or Department
     private static string? SuggestSleeping(MarkedElement e) =>
-        e.Name is { } n && SleepingName.IsMatch(n) ? $"suggested: Yes (named \"{n.Trim()}\"); set it yourself to accept" : null;
+        e.Name is { } n && SleepingRooms.NameSays(n) is not null ? $"suggested: Yes (named \"{n.Trim()}\"); set it yourself to accept"
+        : RevitNotes.Sleeping(e) is { } note ? $"suggested: Yes ({note.Basis}); set it yourself to accept" : null;
 
     private const string NotCrossed = "not set: an escape route never passes through this room";
 
@@ -548,6 +550,9 @@ public static class MarkingList
     private static readonly Regex NoFunctionName =
         new(@"\b(corridor|hall\s*way|hall|circulation|passage|closet|janitor|custodial|toilet|restroom|rest\s*room|wc|lavatory|bath\s*room|bath|stair(s|way|well)?)\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>Whether a room's name is one no function is ever suggested for (a corridor, a closet, a toilet, a stair).</summary>
+    internal static bool NamedNoFunction(string? name) => name is { } n && NoFunctionName.IsMatch(n);
 
     /// <summary>The Table 1004.5 function a room's name suggests, as the description's word, or null. <paramref name="use"/>:
     /// the room's use as marked (the description's word): an accessory storage room is Table 1004.5's accessory storage

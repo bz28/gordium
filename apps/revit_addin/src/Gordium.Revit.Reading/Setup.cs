@@ -840,6 +840,18 @@ public static class SetupChecklist
         ? $"{(int)Math.Floor(f + 1e-9)}'-{Math.Round((f - Math.Floor(f + 1e-9)) * 12, 1).ToString("0.#", CultureInfo.InvariantCulture)}\""
         : "?";
 
+    /// <summary>The room use (escape routes) a room's Revit Occupancy or Department suggests, where its name says nothing
+    /// of its own (RevitNotes.NameSaysNothing), with the basis; null for none.</summary>
+    private static (string Word, string Basis)? UseFromFields(MarkedElement r)
+    {
+        if (!RevitNotes.NameSaysNothing(r.Name))
+            return null;
+        foreach (var (where, text) in RevitNotes.Fields(r))
+            if (RevitNotes.Readable(text) && MarkingList.UseFromName(text) is { } word)
+                return (word, $"{where} is \"{text!.Trim()}\"");
+        return null;
+    }
+
     /// <summary>A checklist line's count where some elements need no mark (MootMarks): "Escape opening: 2 of 3 doors and
     /// windows marked Yes or No; 8 more aren't asked (between two rooms: never an escape opening)"; null where none is
     /// left out (the line's usual words).</summary>
@@ -880,6 +892,11 @@ public static class SetupChecklist
                 sleepSuggestions.Add(new(r.UniqueId, false, Marks.SleepingRoom, new MarkValue(true, 1), "Yes", RoomName(r),
                                          $"named \"{n.Trim()}\""));
             }
+            else if (RevitNotes.Sleeping(r) is { } said)          // its Revit Occupancy or Department ("Bedroom")
+            {
+                sleepingSuggested.Add(r.UniqueId);
+                sleepSuggestions.Add(new(r.UniqueId, false, Marks.SleepingRoom, new MarkValue(true, 1), "Yes", RoomName(r), said.Basis));
+            }
         bool SleepingRoom(string? id) => id is not null && roomById.TryGetValue(id, out var r)
                                          && (Yes(r, Marks.SleepingRoom) == true || sleepingSuggested.Contains(r.UniqueId));
         bool NotSleeping(string? id) => id is not null && roomById.TryGetValue(id, out var r) && Yes(r, Marks.SleepingRoom) == false;
@@ -909,15 +926,26 @@ public static class SetupChecklist
             // never a window the architect marked No (it isn't their escape opening), nor a fixed one
             var operable = group.Where(w => Yes(w, Marks.EscapeOpening) != false
                                             && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)).ToList();
-            var chosen = already ?? operable.OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
+            // the architect's own note first ("EGRESS" in its Comments or type name: RevitNotes), else the largest
+            var noted = operable.Where(w => RevitNotes.EscapeOpening(w) is not null)
+                                .OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
+                                .ThenBy(w => w.UniqueId, StringComparer.Ordinal).FirstOrDefault();
+            var chosen = already ?? noted ?? operable.OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
                                             .ThenBy(w => w.UniqueId, StringComparer.Ordinal).FirstOrDefault();
             foreach (var w in group.Where(w => Yes(w, Marks.EscapeOpening) is null))
             {
-                if (ReferenceEquals(w, chosen))
+                if (ReferenceEquals(w, chosen) && ReferenceEquals(w, noted))
+                    escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(w),
+                        $"{RevitNotes.EscapeOpening(w)!.Basis}, in {RoomName(room)}, a sleeping room: your note, taken as its escape " +
+                        $"opening{(OperationOf(w) is null ? " (its operation not set)" : "")}; the law measures its clear opening, " +
+                        $"which the check reads once set{only}"));
+                else if (ReferenceEquals(w, chosen))
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(w),
                         $"the largest operable window of {RoomName(room)}, a sleeping room, by its frame ({Feet(w.TypeWidth)} x " +
                         $"{Feet(w.TypeHeight)}){(OperationOf(w) is null ? ", its operation not set" : "")}: the law measures its " +
                         $"clear opening, which the check reads once set{only}. If another window is the intended one, pick it instead"));
+                else if (RevitNotes.EscapeOpening(w) is not null)
+                    continue;                                    // noted as an escape opening: never a suggested No
                 else if (chosen is not null)
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(w),
                         $"{RoomName(room)}'s escape opening is {(already is not null ? "marked" : "suggested")} as {OpeningName(chosen)}; " +
@@ -932,11 +960,17 @@ public static class SetupChecklist
             side.TryGetValue(o.UniqueId, out var s);
             var touching = new[] { s?.FromRoom, s?.ToRoom }.Where(id => id is not null && roomById.ContainsKey(id)).ToList();
             // No only when every room it opens to is marked not a sleeping room (a room unmarked could be one)
-            if (touching.Count > 0 && touching.All(NotSleeping))
+            if (touching.Count > 0 && touching.All(NotSleeping) && RevitNotes.EscapeOpening(o) is null)
                 escapeSuggestions.Add(new(o.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(o),
                     $"it opens only to {string.Join(" and ", touching.Select(id => RoomName(roomById[id!])))}, marked not a sleeping room"));
         }
 
+        // a window or door the architect noted as an escape opening anywhere else (a basement's, a room not marked):
+        // suggested Yes on their own note, never a No
+        foreach (var o in unsetOpenings.Where(o => escapeSuggestions.All(x => x.Element != o.UniqueId)))
+            if (RevitNotes.EscapeOpening(o) is { } note)
+                escapeSuggestions.Add(new(o.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(o),
+                    $"{note.Basis}: your note"));
         escapeSuggestions.RemoveAll(x => escapeMoot.Contains(x.Element));
 
         // ---- exit doors: a door to the outside on the entry level (the lowest level with one)
@@ -947,6 +981,12 @@ public static class SetupChecklist
                            .OrderBy(s => s.LevelElevation).FirstOrDefault();
         foreach (var d in doors.Where(d => Yes(d, Marks.ExitDoor) is null && !exitMoot.Contains(d.UniqueId)))
         {
+            if (RevitNotes.ExitDoor(d) is { } note)               // the architect's own "EGRESS" on the door
+            {
+                exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 1), "Yes", OpeningName(d),
+                    $"{note.Basis}: your note. Each dwelling unit needs one exit door (R311.1)"));
+                continue;
+            }
             if (!side.TryGetValue(d.UniqueId, out var s))
                 continue;
             if (outside.Contains(d) && entry is not null && s.LevelId == entry.LevelId)
@@ -1019,9 +1059,11 @@ public static class SetupChecklist
         if (routes)
         {
             var useSuggestions = rooms.Where(r => Marks.Text(MarkReading.Value(r, Marks.Use)) is null)
-                .Select(r => (Room: r, Word: MarkingList.UseFromName(r.Name))).Where(x => x.Word is not null)
+                .Select(r => MarkingList.UseFromName(r.Name) is { } named ? (Room: r, Word: named, Basis: $"named \"{r.Name!.Trim()}\"")
+                             : UseFromFields(r) is { } read ? (Room: r, Word: read.Word, Basis: read.Basis) : (Room: r, Word: (string?)null, Basis: ""))
+                .Where(x => x.Word is not null)
                 .Select(x => new Suggestion(x.Room.UniqueId, false, Marks.Use, new MarkValue(true, Text: x.Word), x.Word!, RoomName(x.Room),
-                                            $"named \"{x.Room.Name!.Trim()}\"")).ToList();
+                                            x.Basis)).ToList();
             int Given(MarkDefinition m, IEnumerable<MarkedElement> of, Func<MarkValue?, bool> ok) => of.Count(e => ok(MarkReading.Value(e, m)));
             List<string> NotGiven(MarkDefinition m, IEnumerable<MarkedElement> of, Func<MarkValue?, bool> ok) =>
                 of.Where(e => !ok(MarkReading.Value(e, m))).Select(e => e.UniqueId).ToList();
@@ -1078,12 +1120,18 @@ public static class SetupChecklist
         foreach (var r in rooms.Where(r => Marks.Text(MarkReading.Value(r, Marks.RoomFunction)) is null && !enclosed.Contains(r.UniqueId)))
         {
             var use = RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use)));
-            if (MarkingList.FunctionFromName(r.Name, use, groups, projectUse) is not { } function)
+            // its name first; where the name says nothing of its own, its Revit Occupancy or Department (RevitNotes)
+            var field = MarkingList.FunctionFromName(r.Name, use, groups, projectUse) is null && RevitNotes.NameSaysNothing(r.Name)
+                ? RevitNotes.Fields(r).Where(f => RevitNotes.Readable(f.Text))
+                            .Select(f => (f.Where, f.Text, Function: MarkingList.FunctionFromName(f.Text, use, groups, projectUse)))
+                            .FirstOrDefault(f => f.Function is not null)
+                : default;
+            if ((MarkingList.FunctionFromName(r.Name, use, groups, projectUse) ?? field.Function) is not { } function)
                 continue;
             var word = RoomFunctions.Table.WordFor(function);
             var basis = use == "accessory_storage" && function == "accessory_storage_mechanical"
                 ? $"its {Marks.Use.Name} is Accessory storage"
-                : $"named \"{r.Name!.Trim()}\"" + (function == "residential"
+                : (field.Function is not null ? $"{field.Where} is \"{field.Text!.Trim()}\"" : $"named \"{r.Name!.Trim()}\"") + (function == "residential"
                     ? $"; a building of dwelling units ({projectUse!.Replace('_', ' ')}, Group {string.Join(", ", groups!)}), so a room inside a " +
                       "dwelling unit (a shared lounge or dining room is Assembly unconcentrated instead)" : "");
             suggestions.Add(new(r.UniqueId, false, Marks.RoomFunction, new MarkValue(true, Text: word), word, RoomName(r), basis));

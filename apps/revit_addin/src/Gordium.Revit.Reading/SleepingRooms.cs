@@ -35,8 +35,9 @@ public static class SleepingRooms
     /// bed, sleeping, nursery, bunk room, dorm.</summary>
     private static readonly HashSet<string> SleepingWords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "bedroom", "bedrooms", "bed", "beds", "br", "mbr", "bdrm", "bdr", "bedrm", "sleeping", "sleep", "nursery",
-        "bunk", "bunkroom", "dorm", "dormitory",
+        "bedroom", "bedrooms", "bed", "beds", "br", "brs", "mbr", "bdrm", "bdrms", "bdr", "bedrm", "bedrms", "sleeping",
+        "sleep", "nursery", "nurseries", "bunk", "bunkroom", "bunks", "dorm", "dorms", "dormitory", "guestroom",
+        "bedchamber",
     };
 
     /// <summary>Words that make a room named with a sleeping word only a part of a bedroom ("Bedroom closet", "BR 2
@@ -70,6 +71,19 @@ public static class SleepingRooms
     /// checklist's suggestions both use.</summary>
     public static string? NameSays(string? name) => Read(name) is { Says: { } says, PartOf: null } ? says : null;
 
+    /// <summary>The old, wider test a Room unplaced is held to (MarkingList.UnplacedMaybeSleeping: one that may be a
+    /// sleeping room is sent off the plan, so its rows need review): any sleeping word in its name, even beside a part
+    /// word ("Bedroom closet"), or "bedroom" or "sleeping" run into other letters ("Sleepingloft"), or its Occupancy or
+    /// Department saying so. Wider than <see cref="NameSays"/> on purpose: there it only ever asks for more review.</summary>
+    public static bool MayBe(MarkedElement room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        return Read(room.Name).Says is not null || room.Name is { } n && MaybeWords.IsMatch(n)
+               || RevitNotes.Fields(room).Any(f => f.Text is { } t && (Read(t).Says is not null || MaybeWords.IsMatch(t)));
+    }
+
+    private static readonly Regex MaybeWords = new(@"\b(bed\s*room|sleeping)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     /// <summary>Whether a furniture family or type named so is a bed (any word of either is a bed word: "M_Bed-Box",
     /// "Bunk Bed", "Crib"; never "Bedside Table", whose word is "Bedside").</summary>
     public static bool IsBed(string? family, string? type) => Words(family).Concat(Words(type)).Any(BedWords.Contains);
@@ -100,6 +114,7 @@ public static class SleepingRooms
                 false => (false, "Marked not a sleeping room"),
                 null when NameSays(r.Name) is { } word => (true, $"Ticked because its name says {word}"),
                 null when beds.TryGetValue(r.UniqueId, out var b) => (true, $"Ticked because a bed is drawn in it ({BedLabel(b)})"),
+                null when RevitNotes.Sleeping(r) is { } note => (true, $"Ticked because {note.Basis}"),
                 null when said is { Says: { } s, PartOf: { } part } => (false, $"Not ticked: its name says {s}, but also {part}"),
                 null => (false, "Not ticked: nothing in its name or furniture says sleeping"),
             };
