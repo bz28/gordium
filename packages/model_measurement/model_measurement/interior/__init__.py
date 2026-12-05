@@ -87,6 +87,7 @@ def _given(description: dict, kind: str, problems: list, scope=None, aside=None)
     if not isinstance(got, list):
         problems.append(Stop("not_a_list", key=key).reason)
         return None
+    set_aside = []
     for n, item in enumerate(got, 1):
         if not isinstance(item, dict):
             problems.append(Stop("not_a_mapping", what=key[:-1], n=n).reason)
@@ -95,6 +96,7 @@ def _given(description: dict, kind: str, problems: list, scope=None, aside=None)
             continue                       # a Room the host says isn't on the plan: whether it sleeps may be unsaid
         if flag:
             if scope is not None and item.get(flag) is None and (why := moot.why_moot(kind, item, scope)):
+                set_aside.append(id(item))
                 if aside is not None:
                     aside[id(item)] = why
                 continue
@@ -103,6 +105,12 @@ def _given(description: dict, kind: str, problems: list, scope=None, aside=None)
             except Stop as s:
                 problems.append(s.reason)
                 return None
+    if got and len(set_aside) == len(got):
+        # every one set aside: the one to the outside may be drawn some other way (a curtain wall's door), so the
+        # list is unread, never "none" (a fail of R318.2's or R319.1's none row)
+        problems.append(Stop("all_set_aside", what=words, question=question,
+                             one="door" if key == "doors" else "window or door").reason)
+        return None
     return got
 
 

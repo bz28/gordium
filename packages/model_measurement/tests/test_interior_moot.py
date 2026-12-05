@@ -190,3 +190,18 @@ def test_two_readings_of_a_door_that_disagree_keep_it_asked():
     agree = house(via="between_rooms")
     agree["doors"][-1]["sides"] = ["c", "b"]
     assert measure(agree)["parts"]["egress_door"] is not None
+
+
+def test_every_door_set_aside_leaves_the_doors_unread_never_none():
+    # only interior doors drawn (the front door a curtain wall's, say): never "no egress door" (R318.2's none row,
+    # a fail), but unread, saying why
+    d = house()
+    d["doors"] = [x for x in d["doors"] if x["id"] == "cd"]
+    d["openings"] = [x for x in d["openings"] if x["id"] == "cd"]
+    got = measure(d)
+    assert got["parts"]["egress_door"] is None and got["parts"]["emergency_escape_opening"] is None
+    assert any(p.startswith("the doors weren't read: every one drawn is between two rooms") for p in got["problems"])
+    assert any(p.startswith("the openings weren't read: every one drawn is between two rooms") for p in got["problems"])
+    # one door marked No beside it: the list is read, and holds no egress door (the architect's own No)
+    d["doors"].append({"id": "x", "name": "Back door", **DOOR, "exit": False})
+    assert measure(d)["parts"]["egress_door"] == []
