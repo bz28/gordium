@@ -52,7 +52,8 @@ public sealed class MootMarksTests
         Assert.Equal(2, escape.Total);
         Assert.Equal(2, exit.Total);
         Assert.DoesNotContain(exit.Suggestions, s => s.Element == "closet");
-        Assert.Equal("Exit door: 0 of 2 doors marked; 1 more isn't asked (" + MootMarks.ExitWhy + ").", SetupSteps.LineCount(exit));
+        Assert.Equal("Exit door: 0 of 2 marked; 1 not asked.", SetupSteps.LineCount(exit));
+        Assert.EndsWith("1 isn't asked: " + MootMarks.ExitWhy + ".", exit.WhyAsked);
     }
 
     /// <summary>A mark the architect set is always counted and read, even on a door whose mark would be moot.</summary>
