@@ -210,7 +210,15 @@ public static class SetupSteps
     public static IReadOnlyList<SetupField> MoreFields(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Fields.Where(f => !f.Required && f.Problem is null && f.Mark != Marks.Address).ToList();
+        return screen.Fields.Where(f => !f.Required && f.Problem is null && f.Mark != Marks.Address && !f.OffTopic).ToList();
+    }
+
+    /// <summary>The optional facts that settle only results of topics turned off (<see cref="SetupField.OffTopic"/>):
+    /// folded apart, under "N more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md).</summary>
+    public static IReadOnlyList<SetupField> OffTopicFields(SetupScreen screen)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        return screen.Fields.Where(f => f.OffTopic && !f.Required && f.Problem is null && f.Mark != Marks.Address).ToList();
     }
 
     /// <summary>The facts inside the building the check doesn't need first (operation, clear opening, the escape
