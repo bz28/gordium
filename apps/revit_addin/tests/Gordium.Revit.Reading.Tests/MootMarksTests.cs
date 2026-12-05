@@ -52,8 +52,8 @@ public sealed class MootMarksTests
         Assert.Equal(2, escape.Total);
         Assert.Equal(2, exit.Total);
         Assert.DoesNotContain(exit.Suggestions, s => s.Element == "closet");
-        Assert.Equal("Exit door: 0 of 2 marked; 1 not asked.", SetupSteps.LineCount(exit));
-        Assert.EndsWith("1 isn't asked: " + MootMarks.ExitWhy + ".", exit.WhyAsked);
+        Assert.Equal("0 of 2 doors marked; 1 not asked.", SetupSteps.LineCount(exit));
+        Assert.EndsWith("1 door isn't asked: " + MootMarks.ExitWhy + ".", exit.WhyAsked);
     }
 
     /// <summary>A mark the architect set is always counted and read, even on a door whose mark would be moot.</summary>
@@ -64,7 +64,7 @@ public sealed class MootMarksTests
         var lines = Lines(marked, [Sides("closet", "bed", "clo")]);
         var exit = lines.Single(l => l.Key == "exit_door");
         Assert.Equal((1, 1), (exit.Set, exit.Total));
-        Assert.Null(exit.CountWords);                                   // nothing left out: the line's usual words
+        Assert.Equal(0, exit.NotAsked);                                   // nothing left out: the line's usual words
         Assert.Equal((1, 1), (lines.Single(l => l.Key == "escape_opening").Set, lines.Single(l => l.Key == "escape_opening").Total));
     }
 
@@ -142,7 +142,7 @@ public sealed class MootMarksTests
         var exit = lines.Single(l => l.Key == "exit_door");
         Assert.Equal((0, 2), (exit.Set, exit.Total));
         Assert.False(exit.Done);
-        Assert.Null(exit.CountWords);
+        Assert.Equal(0, exit.NotAsked);
         Assert.Equal(2, lines.Single(l => l.Key == "escape_opening").Total);
     }
 }

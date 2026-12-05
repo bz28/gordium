@@ -118,7 +118,11 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     public bool? DoneWhen { get; init; }
 
     /// <summary>"Escape opening: 0 of 119 set" (or the line's own words).</summary>
-    public string Count => CountWords ?? (Total == 0 ? $"{Title}: no {Noun} drawn" : $"{Title}: {Set} of {Total} {Noun} set");
+    public string Count => CountWords ?? (Total == 0 && NotAsked == 0 ? $"{Title}: no {Noun} drawn"
+        : $"{Title}: {Set} of {Total} {Noun} set" + (NotAsked > 0 ? $"; {NotAsked} not asked" : ""));
+
+    /// <summary>How many of the kind need no mark (the escape and exit lines: MootMarks), said beside the count.</summary>
+    public int NotAsked { get; init; }
 
     /// <summary>The line's own count words, or null.</summary>
     public string? CountWords { get; init; }
@@ -852,15 +856,9 @@ public static class SetupChecklist
         return null;
     }
 
-    /// <summary>A checklist line's count where some elements need no mark (MootMarks), short enough for one line on
-    /// its step (the pane renders' check): "Escape opening: 2 of 3 marked; 8 not asked"; null where none is left out
-    /// (the line's usual words). Why they aren't asked is under the line's Why? (<see cref="WhyNotAsked"/>).</summary>
-    internal static string? NotAsked(string title, int set, int total, int notAsked) =>
-        notAsked == 0 ? null : $"{title}: {set} of {total} marked; {notAsked} not asked";
-
     /// <summary>The line's Why?, with why some aren't asked where any isn't.</summary>
-    internal static string WhyNotAsked(string why, int notAsked, string reason) =>
-        notAsked == 0 ? why : $"{why} {notAsked} {(notAsked == 1 ? "isn't" : "aren't")} asked: {reason}.";
+    internal static string WhyNotAsked(string why, int notAsked, string reason, Func<int, string> noun) =>
+        notAsked == 0 ? why : $"{why} {notAsked} {noun(notAsked)} {(notAsked == 1 ? "isn't" : "aren't")} asked: {reason}.";
 
     /// <summary>The checklist: needed lines first (a blank one leaves a whole kind unread), then the others; each with
     /// its counts, the unset elements, why Gordium asks, and its suggestions.</summary>
@@ -1047,18 +1045,16 @@ public static class SetupChecklist
                 openings.Count - escapeMoot.Count - unsetOpenings.Count, openings.Count - escapeMoot.Count,
                 unsetOpenings.Select(o => o.UniqueId).ToList(), false, true,
                 WhyNotAsked("Which opening is a room's emergency escape and rescue opening is the design's intent; Revit doesn't record it.",
-                            escapeMoot.Count, MootMarks.EscapeWhy),
+                            escapeMoot.Count, MootMarks.EscapeWhy, n => n == 1 ? "window or door" : "windows and doors"),
                 Blank(Marks.EscapeOpening), escapeSuggestions, [])
-            { CountWords = NotAsked("Escape opening", openings.Count - escapeMoot.Count - unsetOpenings.Count, openings.Count - escapeMoot.Count,
-                                    escapeMoot.Count) },
+            { NotAsked = escapeMoot.Count },
             new("exit_door", Marks.ExitDoor, "Exit door", "doors",
                 doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count - exitMoot.Count,
                 doors.Where(d => Yes(d, Marks.ExitDoor) is null && !exitMoot.Contains(d.UniqueId)).Select(d => d.UniqueId).ToList(), false, true,
                 WhyNotAsked($"Which door is the {noun}'s required exit is the design's intent; Revit doesn't record it.",
-                            exitMoot.Count, MootMarks.ExitWhy),
+                            exitMoot.Count, MootMarks.ExitWhy, n => n == 1 ? "door" : "doors"),
                 Blank(Marks.ExitDoor), exitSuggestions, [])
-            { CountWords = NotAsked("Exit door", doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count - exitMoot.Count,
-                                    exitMoot.Count) },
+            { NotAsked = exitMoot.Count },
             new("operation", Marks.Operation, "Operation", "window and door types", opSet, types.Count, opUnset, true, false,
                 "Revit's families don't say how a window or door opens in a way Gordium can read, and the law measures each kind's opening its own way.",
                 Blank(Marks.Operation), opSuggestions, []),
