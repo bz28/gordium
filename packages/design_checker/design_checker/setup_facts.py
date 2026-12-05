@@ -115,6 +115,21 @@ def settling(law: dict, measured: dict | None, values: dict, allowed: dict, stat
     """The facts among candidates(stated) that can settle a row of `law` (the module's words). `values`: the law's
     values as the check reads them (egress._law_values); `stated`: the building facts as stated (the check's values
     under the description's building block); `decide`: (values, block) -> the governing code, or None."""
+    return set(settling_where(law, measured, values, allowed, stated, interior, decide))
+
+
+# where a fact can move more than one rule's row: the governing code, the occupant loads, the routes' own measuring
+# (rows of any topic may move); a fact settling there is asked whatever topics are on
+ANY = "*"
+
+
+def settling_where(law: dict, measured: dict | None, values: dict, allowed: dict, stated: dict, interior,
+                   decide=None) -> dict:
+    """settling's facts, each with where it can settle a row: {fact: {rule id, ...}}, or ANY among them where it moves
+    the governing code, an occupant load or the routes' own measuring (every rule may then move). The same facts as
+    settling, found the same way; only, where settling stops at the first row a fact settles, this goes on through
+    every rule, so the Revit pane can ask a fact under the topics (check sets) of the rows it settles
+    (docs/decisions/2026-12-04_check_first_topics.md). Words only, as settling: a fact is never read as answered."""
     from rule_format.rulebook import _kinds
     kinds = _kinds(allowed)
     formulas = _formulas(law.get("rules"))
@@ -124,40 +139,55 @@ def settling(law: dict, measured: dict | None, values: dict, allowed: dict, stat
     # show, though it can't be read, settles nothing either way: neither is asked (review round 1)
     shown = set(code_scope.lot_shows(values)) | set(values.get(code_scope.FEATURE_UNREAD) or {})   # sure or may
     blank = [f for f in candidates(stated) if f not in shown]
-    out = set()
+    out = {}
     for fact in blank:
         if fact in MEASURED_FROM:
-            out.add(fact)
+            out[fact] = {ANY}
             continue
         # two worlds for the other blank facts: left blank, and every blank yes/no answered no (a fact that settles a
-        # row only beside another's answer: assembly spaces beside fixed seating, 1030's flags)
+        # row only beside another's answer: assembly spaces beside fixed seating, 1030's flags); where it settles is
+        # gathered from both
         others_no = {f: False for f in blank if f != fact and code_scope.FACTS[f] == "yes_no"}
+        found = set()
         for world in (stated, {**stated, **others_no}):
-            if _settles(fact, world, world is stated, law, measured, values, allowed, interior, decide, base_code,
-                        formulas, parts, kinds):
-                out.add(fact)
+            found |= _settles(fact, world, world is stated, law, measured, values, allowed, interior, decide, base_code,
+                              formulas, parts, kinds)
+            if ANY in found:
                 break
-    return out | _together(formulas, blank, values, allowed, parts, stated, interior)
+        if found:
+            out[fact] = found
+    for fact, rules in _together(formulas, blank, values, allowed, parts, stated, interior).items():
+        out.setdefault(fact, set()).update(rules)
+    return out
 
 
-def _together(formulas, blank, values, allowed, parts, stated=None, interior=None) -> set:
+def _rule_id(rule) -> str:
+    """A rule's id, or ANY for a rule with none (never placed under one topic: asked whatever is on)."""
+    return rule.get("id") if isinstance(rule.get("id"), str) and rule.get("id") else ANY
+
+
+def _together(formulas, blank, values, allowed, parts, stated=None, interior=None) -> dict:
     """The blank facts that sit together in a formula of a rule whose row is in review: two or more facts a row may
     need answered together (905.3's Group R-2 townhouses, every unit with its own means of egress; the Existing
     Building Code's work area method beside an alteration level or a change of occupancy), where some answers to them
     together settle it (every combination tried, up to 64), each asked, never one hidden because no single answer
-    settles it."""
+    settles it. {fact: {the ids of the rules it settles together}}."""
     import itertools
     from rule_format.rulebook import _outcome
     fact_of = {m: f for m, (f, _) in code_scope.DERIVED.items()}
     mine = set(blank)
-    out, seen = set(), set()
+    out, seen = {}, set()
+
+    def add(facts, rule):
+        for f in facts:
+            out.setdefault(f, set()).add(_rule_id(rule))
     for rule, _, used in formulas:
         if id(rule) in seen:
             continue
         seen.add(id(rule))
         names = set().union(*(u for r, _, u in formulas if r is rule))
         facts = {fact_of.get(n, n) for n in names} & mine
-        if len(facts) < 2 or facts <= out:
+        if len(facts) < 2:
             continue
         kind = rule.get("for_each")
         whole = {k: v for k, v in rule.items() if k not in ("for_each", "within", "when_none")}
@@ -174,57 +204,58 @@ def _together(formulas, blank, values, allowed, parts, stated=None, interior=Non
         order = sorted(facts)
         combos = list(itertools.product(*[answers(code_scope.FACTS[f]) for f in order]))
         if len(combos) > 64:
-            out |= facts                                 # too many to try: asked, never hidden
+            add(facts, rule)                             # too many to try: asked, never hidden
             continue
         base = {k: v for k, v in values.items() if k not in code_scope.DERIVED}
         for combo in combos:
             alt = {**base, **code_scope.building_measures({**(stated or {}), **dict(zip(order, combo))}, interior)}
             if any(_outcome(whole, {**alt, **own}, allowed or {}, extra) != "needs_review" for own in here):
-                out |= facts
+                add(facts, rule)
                 break
     return out
 
 
 def _settles(fact, world, as_stated, law, measured, values, allowed, interior, decide, base_code, formulas, parts,
-             kinds) -> bool:
-    """Whether some answer to `fact` settles a row in `world` (the stated facts, or them with other blank facts
-    answered): the code choice or the occupant loads move (only where the world is what is stated; the greatest story
-    load in either world, for its own facts), or a rule's row in review is settled (_moves)."""
+             kinds) -> set:
+    """Where some answer to `fact` settles a row in `world` (the stated facts, or them with other blank facts
+    answered): ANY where the code choice or the occupant loads move (only where the world is what is stated; the
+    greatest story load in either world, for its own facts), else the ids of the rules whose row in review some answer
+    settles (_moves); empty where none does."""
     stated_measures = code_scope.building_measures(world, interior)
     here = dict(values)
     if not as_stated:                                    # the law's values with the world's answers worked in
         here = {k: v for k, v in values.items() if k not in code_scope.DERIVED}
         here.update(stated_measures)
+    found = set()
     for answer in answers(code_scope.FACTS[fact]):
         alt_facts = {**world, fact: answer}
         alt = code_scope.building_measures(alt_facts, interior)
         changed = {k for k in set(stated_measures) | set(alt) if stated_measures.get(k) != alt.get(k)}
         if as_stated and decide and decide(alt_facts) != base_code:
-            return True
+            return {ANY}
         if as_stated and fact in LOAD_FACTS and _loads_move(measured, interior, world, alt_facts):
-            return True
+            return {ANY}
         if not as_stated and fact in GREATEST_FACTS and _loads_move(measured, interior, world, alt_facts,
                                                                      greatest_only=True):
-            return True
+            return {ANY}
         if not changed:
             continue
         alt_values = {k: v for k, v in here.items() if k not in changed}
         alt_values.update({k: alt[k] for k in changed if k in alt})
-        if _moves(formulas, changed, here, alt_values, parts, kinds, allowed):
-            return True
-    return False
+        found |= _moves(formulas, changed, here, alt_values, parts, kinds, allowed)
+    return found
 
 
-def _moves(formulas, changed, values, alt_values, parts, kinds, allowed=None) -> bool:
-    """Whether a row of a rule reading any of `changed` can be settled by alt_values where values leave it in
+def _moves(formulas, changed, values, alt_values, parts, kinds, allowed=None) -> set:
+    """The ids of the rules reading any of `changed` a row of which alt_values settle where values leave it in
     review: the rule's answer for the building, or for any part of its rule's kind (its own measures beside the
     building's), needs review with the fact unknown and is another answer with it stated (doesn't apply, complies,
     doesn't comply: rule_format.rulebook._outcome, as the check works it out). A part whose measure the rule reads is
     given as readings (decided over every combination of them) is taken as settled wherever a formula of the rule
-    comes out otherwise: never left out for want of the combinations."""
+    comes out otherwise: never left out for want of the combinations. Empty where none is."""
     from rule_format.parts import measure_kinds
     from rule_format.rulebook import _kinds, _outcome
-    seen = set()
+    seen, out = set(), set()
     for rule, _, used in formulas:
         if id(rule) in seen or not used & changed:
             continue
@@ -244,12 +275,14 @@ def _moves(formulas, changed, values, alt_values, parts, kinds, allowed=None) ->
             if names & set(part.get("readings") or {}):
                 if any(_value(t, {**values, **own}, here_kinds) != _value(t, {**alt_values, **own}, here_kinds)
                        for t in texts):
-                    return True
+                    out.add(_rule_id(rule))
+                    break
                 continue
             if _outcome(whole, {**values, **own}, allowed or {}, extra) == "needs_review" and \
                     _outcome(whole, {**alt_values, **own}, allowed or {}, extra) != "needs_review":
-                return True
-    return False
+                out.add(_rule_id(rule))
+                break
+    return out
 
 
 def _loads_move(measured, interior, stated, alt_facts, greatest_only=False) -> bool:

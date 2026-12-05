@@ -182,7 +182,8 @@ def test_facts_together_on_a_rule_over_parts_are_tried_with_the_parts_kinds():
     parts = {"corridor": [{"id": "c", "measures": {"corridor_width": 40}}]}
     got = setup_facts._together(setup_facts._formulas([rule]), ["assembly_spaces", "building_has_atrium"], {}, allowed,
                                 parts, {}, {"rooms": []})
-    assert got == {"assembly_spaces", "building_has_atrium"}
+    assert set(got) == {"assembly_spaces", "building_has_atrium"}
+    assert got == {"assembly_spaces": {"t"}, "building_has_atrium": {"t"}}      # each with the rule it settles
 
 
 def test_a_fact_a_flag_s_met_when_reads_is_asked():
@@ -239,3 +240,24 @@ def test_the_greatest_story_loads_facts_all_blank_are_each_asked(monkeypatch):
                                allowed, stated, {"rooms": []}, None)
     assert set(setup_facts.GREATEST_FACTS) <= got, set(setup_facts.GREATEST_FACTS) - got   # fixed seating too
     assert set(occupant_load.GREATEST_FACTS) | {"assembly_fixed_seating"} <= set(setup_facts.GREATEST_FACTS)
+
+
+def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core):
+    """The answer's `setup_fact_sets` (the Revit pane asks a fact under the topics turned on and folds the rest:
+    docs/decisions/2026-12-04_check_first_topics.md): the same facts as `setup_facts`, each with its check sets or
+    "all"; and the property, checked by whole checks run again (never the module's own reading): stating a fact with
+    named topics, each way it takes, moves only results in those topics (or in none), so a question is never folded
+    away from a result it settles."""
+    sets = core["setup_fact_sets"]
+    assert set(sets) == set(core["setup_facts"])
+    known = {s["key"] for s in core["view"]["check_sets"]["sets"]} | {"all"}
+    assert all(v and set(v) <= known for v in sets.values()), sets
+    # facts the routes or the occupant loads read move rows of any topic: asked whatever is on
+    assert sets["corridors_within_dwelling_units"] == ["all"]
+    assert sets["areas_of_refuge"] == ["accessible_exits"]
+    base = {i["id"]: (i["status"], i.get("check_set")) for i in core["view"]["items"]}
+    for fact in sorted(f for f, v in sets.items() if "all" not in v):
+        for v in setup_facts.answers(code_scope.FACTS[fact]):
+            now = {i["id"]: i["status"] for i in _ask({**CORE, fact: v})["view"]["items"]}
+            moved = {k: base[k][1] for k in base if now.get(k) != base[k][0]}
+            assert all(s is None or s in sets[fact] for s in moved.values()), (fact, v, sets[fact], moved)
