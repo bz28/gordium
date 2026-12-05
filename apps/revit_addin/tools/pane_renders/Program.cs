@@ -986,6 +986,14 @@ internal static class Program
             Check(FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(b => b.IsVisible && Equals(b.Tag, "preset:design_development") && b.IsChecked == true),
                   $"13g {tag}: Design development pressed");
             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFirst.Foot), $"13g {tag}: the safety line");
+            // every reason wraps inside the pane, and every rule count is whole on screen (the first renders cut both)
+            var paneRight = p.View.ActualWidth;
+            Check(card.Applying.All(t => FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == t.Reason
+                                                                             && x.TranslatePoint(new Point(x.ActualWidth, 0), p.View).X <= paneRight + 0.5)),
+                  $"13g {tag}: each topic's reason wraps inside the pane");
+            Check(card.Applying.All(t => FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == t.RulesWords
+                                                                             && x.TranslatePoint(new Point(x.ActualWidth, 0), p.View).X <= paneRight + 0.5)),
+                  $"13g {tag}: each topic's rule count is on screen whole");
             if (card.NotApplyingWords is { } words)
                 Check(FindAll<Expander>(p.View).Any(x => x.IsVisible && x.IsExpanded == false && Equals(x.Tag, "not_applying")),
                       $"13g {tag}: {words}, folded");

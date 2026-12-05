@@ -81,22 +81,19 @@ internal static class TopicsCardView
         return chips;
     }
 
-    /// <summary>One topic that applies: its tick, its name and rule count, its reason under them.</summary>
-    private static C.CheckBox Topic(TopicsCard card, TopicLine t, TopicsCardHandlers on)
+    /// <summary>One topic that applies: its tick, its name and rule count, its reason under them. The words sit beside
+    /// the tick in a grid of their own (the pane renders, PR 1: inside the tick's content they were measured unbounded,
+    /// so the reasons ran past the pane's edge and the rule counts were cut); a click on them ticks too.</summary>
+    private static C.Grid Topic(TopicsCard card, TopicLine t, TopicsCardHandlers on)
     {
-        var words = new C.DockPanel();
-        var rules = EntryView.Muted(t.RulesWords);
-        rules.Margin = new W.Thickness(8, 1, 0, 0);
-        C.DockPanel.SetDock(rules, C.Dock.Right);
-        words.Children.Add(rules);
-        var name = new C.StackPanel();
-        name.Children.Add(EntryView.Typed(new C.TextBlock { Text = t.Set.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
-        name.Children.Add(EntryView.Muted(t.Reason, top: 1));
-        words.Children.Add(name);
+        var line = new C.Grid { Margin = new W.Thickness(0, 8, 0, 0) };
+        line.ColumnDefinitions.Add(new C.ColumnDefinition { Width = W.GridLength.Auto });
+        line.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
+        line.ColumnDefinitions.Add(new C.ColumnDefinition { Width = W.GridLength.Auto });
         var box = new C.CheckBox
         {
-            Content = words, IsChecked = t.On, Margin = new W.Thickness(0, 8, 0, 0), VerticalContentAlignment = W.VerticalAlignment.Top,
-            HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Tag = "set:" + t.Set.Key, ToolTip = t.Set.Covers,
+            IsChecked = t.On, VerticalAlignment = W.VerticalAlignment.Top, Margin = new W.Thickness(0, 2, 6, 0),
+            Tag = "set:" + t.Set.Key, ToolTip = t.Set.Covers,
         };
         W.Automation.AutomationProperties.SetName(box, $"{t.Set.Name}, {t.RulesWords}. {t.Reason}");
         box.Click += (_, e) =>
@@ -104,7 +101,24 @@ internal static class TopicsCardView
             e.Handled = true;
             on.Draft(card.Choice.Toggle(t.Set.Key, box.IsChecked == true, card.Catalog));
         };
-        return box;
+        line.Children.Add(box);
+        var name = new C.StackPanel { Cursor = I.Cursors.Hand, Background = W.Media.Brushes.Transparent, ToolTip = t.Set.Covers };
+        name.Children.Add(EntryView.Typed(new C.TextBlock { Text = t.Set.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        name.Children.Add(EntryView.Muted(t.Reason, top: 1));
+        name.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            on.Draft(card.Choice.Toggle(t.Set.Key, box.IsChecked != true, card.Catalog));
+        };
+        C.Grid.SetColumn(name, 1);
+        line.Children.Add(name);
+        var rules = EntryView.Muted(t.RulesWords);
+        rules.TextWrapping = W.TextWrapping.NoWrap;
+        rules.Margin = new W.Thickness(8, 1, 0, 0);
+        rules.VerticalAlignment = W.VerticalAlignment.Top;
+        C.Grid.SetColumn(rules, 2);
+        line.Children.Add(rules);
+        return line;
     }
 
     /// <summary>The topics that don't apply, folded: each with why, so nothing leaves the list unsaid.</summary>
