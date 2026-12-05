@@ -259,7 +259,7 @@ public sealed class TopicOrderTests
         var windows = TopicView.Of(m)!.Topics.Single(t => t.Set?.Key == "escape_windows");
         var more = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string> { windows.Key }, null, null, false)
                                  .OfType<TopicMoreEntry>().Single();
-        Assert.Equal("+ 2 more comply, met (as you stated) or don't apply", more.Words);
+        Assert.Equal("+ 2 more comply or met (as you stated)", more.Words);
         Assert.Equal("Complies or met as stated", windows.Badge(false));
     }
 
@@ -274,6 +274,30 @@ public sealed class TopicOrderTests
         Assert.Equal("Met as stated", v.Topics.Single(t => t.Set?.Key == "escape_windows").Badge(false));
         Assert.Equal("Doesn't apply", v.Topics.Single(t => t.Set?.Key == "travel_distance").Badge(false));
         Assert.Equal("1 all clear · 2 met as stated or don't apply · 2 with no results", v.Strip(false));
+        // review round 3: stale, the strip says stale for them all, never what they were
+        var stale = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "met_as_stated", reason: "You stated: Yes.")),
+                                                                         In("travel_distance", UxAnswers.Item("t1", "not_applicable", reason: "No mezzanine")))),
+                                                   CheckSetChoice.All))!.Strip(true);
+        Assert.Contains(PaneWords.StaleTopic, stale, StringComparison.Ordinal);
+        Assert.DoesNotContain("met as stated", stale, StringComparison.Ordinal);
+        Assert.DoesNotContain("apply", stale, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_topics_fold_names_only_what_is_in_it_and_nothing_once_stale()
+    {
+        // review round 3: "comply" only where something complies; stale, no verdict at all
+        var json = Wrap(In("escape_windows", UxAnswers.Item("e1", "complies")), In("escape_windows", UxAnswers.Item("e2", "complies")),
+                        In("travel_distance", UxAnswers.Item("t1", "met_as_stated", reason: "You stated: Yes.")));
+        var m = ResultViews.Build(UxAnswers.Parse(json), CheckSetChoice.All);
+        var v = TopicView.Of(m)!;
+        string More(string set, bool stale) => ResultViewList.Layout(m, [], ResultsViewKind.Topics,
+                                                   new HashSet<string> { v.Topics.Single(t => t.Set?.Key == set).Key }, null, null, stale)
+                                               .OfType<TopicMoreEntry>().Single().Words;
+        Assert.Equal("+ 2 more comply", More("escape_windows", false));
+        Assert.Equal("+ 1 more met (as you stated)", More("travel_distance", false));
+        Assert.DoesNotContain("compl", More("escape_windows", true), StringComparison.Ordinal);
+        Assert.Equal(PaneWords.StaleMore(2), More("escape_windows", true));
     }
 
     [Fact]

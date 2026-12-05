@@ -102,12 +102,33 @@ public sealed record TopicsStripEntry(TopicView View, bool Stale = false) : List
 public sealed record TopicEntry(TopicBox Box, string Key, bool Open, PanelStatus Status, string Badge) : ListEntry;
 
 /// <summary>"+ 12 more comply" under an open topic: its settled results, folded.</summary>
-public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAsStated = false) : ListEntry
+public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAsStated = false, bool Stale = false,
+                                    bool Complies = true, bool NotApplicable = true) : ListEntry
 {
-    /// <summary>"+ 12 more comply or don't apply"; met as stated named among them (never read as Gordium's complies).</summary>
-    public string Words => Open ? "Fewer"
-        : MetAsStated ? (Count == 1 ? "+ 1 more complies, met (as you stated) or doesn't apply" : $"+ {Count} more comply, met (as you stated) or don't apply")
-        : Count == 1 ? "+ 1 more complies or doesn't apply" : $"+ {Count} more comply or don't apply";
+    /// <summary>"+ 12 more comply or don't apply", naming only the verdicts present (review round 3: never "comply" where
+    /// nothing does); met as stated named (never read as Gordium's complies); stale, no verdict at all.</summary>
+    public string Words
+    {
+        get
+        {
+            if (Open)
+                return "Fewer";
+            if (Stale)
+                return PaneWords.StaleMore(Count);
+            var one = Count == 1;
+            var said = new List<string>();
+            if (Complies)
+                said.Add(one ? "complies" : "comply");
+            if (MetAsStated)
+                said.Add("met (as you stated)");
+            if (NotApplicable)
+                said.Add(one ? "doesn't apply" : "don't apply");
+            if (said.Count == 0)
+                said.Add(one ? "result" : "results");
+            var words = said.Count == 1 ? said[0] : string.Join(", ", said.Take(said.Count - 1)) + " or " + said[^1];
+            return $"+ {Count} more {words}";
+        }
+    }
 }
 
 /// <summary>"Next topic" at the foot of an open topic: opens the next topic on, never closing anything unfinished.</summary>
@@ -275,7 +296,10 @@ public static class ResultViewList
                 if (box.SettledRows.Count > 0)
                 {
                     var mk = TopicMoreKey(box);
-                    entries.Add(new TopicMoreEntry(mk, box.SettledRows.Count, open.Contains(mk), box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated)));
+                    entries.Add(new TopicMoreEntry(mk, box.SettledRows.Count, open.Contains(mk),
+                                                   box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated), stale,
+                                                   box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.Complies),
+                                                   box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.NotApplicable)));
                     if (open.Contains(mk))
                         Rows(box.SettledRows);
                 }

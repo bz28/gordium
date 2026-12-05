@@ -91,12 +91,16 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             parts.Add(review == 1 ? "1 topic needs review" : $"{review} topics need review");
         if (fails > 0)
             parts.Add(fails == 1 ? "1 has a fail" : $"{fails} have a fail");
-        if (stale && clear > 0)
+        // stale: every settled topic said once as stale, never what it was (review round 3)
+        if (stale && clear + settledOtherwise > 0)
             parts.Add(PaneWords.StaleTopic);
-        else if (clear > 0)
-            parts.Add(clear == 1 ? "1 all clear" : $"{clear} all clear");
-        if (settledOtherwise > 0)
-            parts.Add(settledOtherwise == 1 ? "1 met as stated or doesn't apply" : $"{settledOtherwise} met as stated or don't apply");
+        else
+        {
+            if (clear > 0)
+                parts.Add(clear == 1 ? "1 all clear" : $"{clear} all clear");
+            if (settledOtherwise > 0)
+                parts.Add(settledOtherwise == 1 ? "1 met as stated or doesn't apply" : $"{settledOtherwise} met as stated or don't apply");
+        }
         if (empty > 0)
             parts.Add(empty == 1 ? "1 with no results" : $"{empty} with no results");
         return parts.Count == 0 ? "No topic is turned on." : string.Join(" · ", parts);
