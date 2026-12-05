@@ -381,6 +381,21 @@ internal static class Program
                             p.Sets(sd);
                             p.Toggle(ResultViewList.OffFailsKey);
                         });
+                        // the project's first check (no choice kept on Project Information): "What should Gordium check
+                        // first?" before any result (CheckFirst; docs/decisions/2026-12-04_check_first_topics.md), the
+                        // topics that apply ticked by design development, those that don't folded with why; then Show results
+                        FirstCardSteps(make, theme, dark, "apartment", title, when, rows, Labels(apartment));
+                        var failingFirst = ResultRows.Build(failing, "New Construction", [], null);
+                        Step(make(theme, []), "13j_first_card_fail_unticked_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, failingFirst, Labels(failing), chooseFirst: true);
+                            Settle(p.View);
+                            Check(p.ShowsFirstCard, "13j: the card is shown");
+                            var card = CheckFirst.Of(failingFirst.Views!, CheckFirst.FirstChoice(failingFirst.Views!.Sets!.Catalog))!;
+                            if (card.OffFailsWords is { } offFails)
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == offFails),
+                                      "13j: a fail in a topic left unticked is said on the card, and that it is listed all the same");
+                        });
                     }
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
                     {
@@ -576,6 +591,8 @@ internal static class Program
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "twelve-unit: both views have entries");
                     Step(make(theme, []), "30_what_to_fix_twelve_unit", 900, dark, p => p.Show(title, when, rows, Labels(twelve), view: ResultsViewKind.WhatToFix));
+                    if (views.Sets is not null)
+                        FirstCardSteps(make, theme, dark, "twelve_unit", title, when, rows, Labels(twelve));
                     Step(make(theme, []), "31_by_code_twelve_unit", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(twelve));
@@ -942,6 +959,64 @@ internal static class Program
         if (list.ItemContainerGenerator.ContainerFromIndex(at) is FrameworkElement box)
             sv.ScrollToVerticalOffset(sv.VerticalOffset + box.TranslatePoint(new Point(0, 0), sv).Y - 8);
         Settle(view);
+    }
+
+    /// <summary>"What should Gordium check first?" on a building's first check: the card (the results wait under it),
+    /// its fold of the topics that don't apply opened, a tick changed (the card drawn again, the results still waiting),
+    /// and Show results (the card gone, the results listed for the choice, the choice kept for the team).</summary>
+    private static void FirstCardSteps(Func<PanelTheme, List<string>, Pane> make, PanelTheme theme, bool dark, string tag, string title,
+                                       DateTime when, ResultModel rows, IReadOnlyDictionary<string, string> labels)
+    {
+        var views = rows.Views!;
+        var card = CheckFirst.Of(views, CheckFirst.FirstChoice(views.Sets!.Catalog))!;
+        Step(make(theme, []), $"13g_first_card_{tag}", 900, dark, p =>
+        {
+            p.Show(title, when, rows, labels, chooseFirst: true);
+            Settle(p.View);
+            Check(p.ShowsFirstCard, $"13g {tag}: the first check opens on the card");
+            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFirst.Title), $"13g {tag}: the card's title");
+            Check(!FindAll<ListBox>(p.View).Any(l => l.IsVisible), $"13g {tag}: no result is listed under the card");
+            var boxes = FindAll<CheckBox>(p.View).Where(b => b.IsVisible && b.Tag is string s && s.StartsWith("set:", StringComparison.Ordinal)).ToList();
+            Check(boxes.Count == card.Applying.Count, $"13g {tag}: one tick per topic that applies ({boxes.Count} of {card.Applying.Count})");
+            Check(boxes.Count(b => b.IsChecked == true) == card.OnCount, $"13g {tag}: design development's topics ticked ({card.OnCount})");
+            Check(FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(b => b.IsVisible && Equals(b.Tag, "preset:design_development") && b.IsChecked == true),
+                  $"13g {tag}: Design development pressed");
+            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFirst.Foot), $"13g {tag}: the safety line");
+            if (card.NotApplyingWords is { } words)
+                Check(FindAll<Expander>(p.View).Any(x => x.IsVisible && x.IsExpanded == false && Equals(x.Tag, "not_applying")),
+                      $"13g {tag}: {words}, folded");
+            // review round 1: a result opened from elsewhere (the selection strip) never replaces the card
+            p.OpenResult(views.Fix.SelectMany(g => g.Rows).First().Id);
+            p.OpenRow(views.Fix.SelectMany(g => g.Rows).First().Id);
+            Settle(p.View);
+            Check(p.ShowsFirstCard, $"13g {tag}: a result opened while the card is up leaves the card as it is");
+        });
+        if (card.NotApplying.Count > 0)
+            Step(make(theme, []), $"13h_first_card_not_applying_open_{tag}", 900, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                Settle(p.View);
+                FindAll<Expander>(p.View).Single(x => Equals(x.Tag, "not_applying")).IsExpanded = true;
+                Settle(p.View);
+                Check(card.NotApplying.All(t => FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == t.Reason)),
+                      $"13h {tag}: each topic that doesn't apply says why");
+            });
+        var asked = new List<string>();
+        Step(make(theme, asked), $"13i_first_card_shown_{tag}", 900, dark, p =>
+        {
+            p.Show(title, when, rows, labels, chooseFirst: true);
+            Settle(p.View);
+            var show = FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show"));
+            show.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Settle(p.View);
+            Check(!p.ShowsFirstCard, $"13i {tag}: Show results takes the card away");
+            Check(p.ShownSets is { } s && s.Choice.PresetShown(s.Catalog) == "design_development", $"13i {tag}: the results listed for design development");
+            Check(asked.Contains("sets preset=design_development"), $"13i {tag}: the choice kept on Project Information");
+            var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
+            Check(menu.SelectedItem is ComboBoxItem { Content: string picked } && picked == "Design development", $"13i {tag}: the code menu says the phase");
+            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(ResultViews.AllComply, StringComparison.Ordinal)),
+                  $"13i {tag}: never complies with topics off");
+        });
     }
 
     internal static void Check(bool ok, string what)
