@@ -146,6 +146,11 @@ public sealed record ResultViewsModel(string Summary, string Headline, IReadOnly
     /// <summary>What to fix's groups of every result, whatever the check sets (a result's detail asks what its own asks
     /// are, wherever it is listed: <see cref="ResultViews.CardsOf"/>), or null when it is <see cref="Fix"/>.</summary>
     internal IReadOnlyList<FixGroup>? WholeFix { get; init; }
+
+    /// <summary>The questions about the project for topics that are off (none of their results listed, none always
+    /// asked: <see cref="ProjectQuestions.ByTopic"/>), folded under the questions card's "N more for topics that are
+    /// off", never dropped; null when there are none (every topic on, or every question asked).</summary>
+    public FixGroup? OffAnswers { get; init; }
 }
 
 /// <summary>One check set as the picker lists it: its set, whether it is on, and its results (each counted once).</summary>
@@ -301,7 +306,9 @@ public static class ResultViews
     /// <remarks>Both views of a check's answer for a check-set choice (<see cref="CheckSetChoice"/>): "What to fix" lists
     /// the results in the sets turned on, and every result of no set; By code stays the whole code, every row in its
     /// place. The safety rules (docs/decisions/2026-11-29_check_sets.md): nothing here changes a verdict or what the
-    /// checker ran; the questions about the project are asked from every result, whatever is on; a result that fails
+    /// checker ran; the questions about the project are asked for the topics on and always for the required and core
+    /// facts, the rest folded under "N more for topics that are off", never dropped
+    /// (docs/decisions/2026-12-04_check_first_topics.md); a result that fails
     /// in a set turned off is never hidden (counted in the headline as a fail, and listed under one line with Show:
     /// <see cref="CheckSetsShown.OffFails"/>); the headline and the summary line always say how many are off.</remarks>
     public static ResultViewsModel Build(CheckResult result, CheckSetChoice? choice = null)
@@ -321,15 +328,28 @@ public static class ResultViews
         var offFails = off.Where(r => r.Row.Verdict == Verdict.DoesNotComply).ToList();
         var fix = FixGroups(shown);
         var wholeFix = off.Count > 0 ? FixGroups(rows) : null;
-        if (wholeFix is not null)
-        {
-            // the questions about the project are asked from every result (safety rule 5: a fact is never filtered)
-            var asked = wholeFix.Where(g => g.Kind == FixKind.Answer).ToList();
-            fix = [.. fix.Where(g => g.Kind != FixKind.Answer).Concat(asked).OrderBy(g => g.Kind)];
-        }
         // what the headline is said of: the results shown and every fail, wherever it is (a fail is never filtered)
         var said = shown.Concat(offFails).ToList();
         var saidIds = said.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal);
+        FixGroup? offAnswers = null;
+        if (wholeFix is not null)
+        {
+            // the questions about the project (docs/decisions/2026-12-04_check_first_topics.md): those of the topics on
+            // (any of their results listed) and those always asked (the required and core facts, check-sets safety
+            // rule 5) are the card's; those of topics off only are folded under it, never dropped (left blank, their
+            // results stay in review)
+            var asked = new List<FixGroup>();
+            foreach (var g in wholeFix.Where(g => g.Kind == FixKind.Answer))
+            {
+                var (onCards, offCards) = ProjectQuestions.ByTopic(g.Cards, r => saidIds.Contains(r.Id));
+                // every question off: the group stays, named for what it holds, so its fold is still reached
+                asked.Add(onCards.Count > 0 ? AnswerGroup(onCards, rows)
+                          : AnswerGroup(onCards, rows) with { Title = ProjectQuestions.OnlyOffTitle, Sub = ProjectQuestions.OffBlank });
+                if (offCards.Count > 0)
+                    offAnswers = AnswerGroup(offCards, rows);
+            }
+            fix = [.. fix.Where(g => g.Kind != FixKind.Answer).Concat(asked).OrderBy(g => g.Kind)];
+        }
         // the results in review that wait on a question of the questions card (never more than there are)
         var answers = fix.Where(g => g.Kind == FixKind.Answer).ToList();
         // a follow-up held back until its parent is answered still waits on the questions (on its parent): its rows
@@ -380,10 +400,20 @@ public static class ResultViews
             Sets = sets,
             Source = result,
             WholeFix = wholeFix,
+            OffAnswers = offAnswers,
             // the rows the check sets list and every fail, wherever it is (a fail is never filtered), each once
             Chapters = ChapterView.Build(result.Raw, said, rows),
         };
-        return model with { Headline = WithSets(model.Headline, sets, fix.Any(g => g.Kind == FixKind.Answer)) };
+        return model with { Headline = WithSets(model.Headline, sets, fix.Any(g => g.Kind == FixKind.Answer && g.Cards.Count > 0)) };
+    }
+
+    /// <summary>A questions group of some of the questions (<see cref="ProjectQuestions.ByTopic"/>): its cards, their
+    /// results in the answer's order, and its words as the card counts them (a follow-up held back isn't one yet).</summary>
+    private static FixGroup AnswerGroup(IReadOnlyList<FixCard> cards, List<(CheckItem Item, ResultRow Row)> rows)
+    {
+        var all = rows.Select(r => r.Row).Where(r => cards.Any(c => c.Rows.Contains(r))).ToList();
+        var (title, sub) = GroupWords(FixKind.Answer, ProjectQuestions.Arrange(cards, _ => null), all.Count);
+        return new FixGroup(FixKind.Answer, title, sub, cards, all);
     }
 
     /// <summary>The same answer's views for another check-set choice (the picker's chips and toggles), or the model as
@@ -437,7 +467,7 @@ public static class ResultViews
         ArgumentNullException.ThrowIfNull(model);
         return WithSets(Headline(model.HeadlineRows, model.OnQuestions,
                                  model.Fix.Where(g => g.Kind == FixKind.Answer).Sum(g => ProjectQuestions.Of(g, fields, draft).Count), model.FromYou),
-                        model.Sets, model.Fix.Any(g => g.Kind == FixKind.Answer));
+                        model.Sets, model.Fix.Any(g => g.Kind == FixKind.Answer && g.Cards.Count > 0));
     }
 
     /// <summary>The headline as a view other than What to fix says it: the questions it points to are in What to fix

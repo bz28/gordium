@@ -119,6 +119,14 @@ internal sealed class MoreQuestionsItem(IListHost host, MoreQuestionsEntry entry
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>"3 more for topics that are off" under the questions (docs/decisions/2026-12-04_check_first_topics.md).</summary>
+internal sealed class OffQuestionsItem(IListHost host, OffQuestionsEntry entry) : ListItem(host)
+{
+    internal OffQuestionsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
 /// <summary>The questions card's foot: the scope note, Save and check again, Open Project Information.</summary>
 internal sealed class AnswerFootItem(IListHost host, AnswerFootEntry entry) : ListItem(host)
 {
@@ -209,7 +217,7 @@ internal sealed class EntryStyles : C.StyleSelector
         {
             RowItem => "list.row",
             CheckSetsItem or OffFailsItem or SetToggleItem => "list.opener",       // the check sets: reached by the keyboard too
-            FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
+            FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
@@ -251,6 +259,7 @@ public sealed class EntryView : C.Border
             CodeNodeItem n => CodeNodeView(n),
             QuestionItem q => QuestionView(q),
             MoreQuestionsItem m => MoreQuestionsView(m),
+            OffQuestionsItem o => OffQuestionsView(o),
             AnswerFootItem f => AnswerFootView(f),
             CheckSetsItem s => CheckSetsView(s),
             SetToggleItem s => SetToggleView(s),
@@ -606,6 +615,29 @@ public sealed class EntryView : C.Border
 
     /// <summary>The off fails' line's tag (the renders find it by it).</summary>
     internal const string OffFailsTag = "pane.off_fails";
+
+    /// <summary>The fold of the questions for topics that are off: "› 3 more for topics that are off" with Show (Hide),
+    /// and what leaving them blank does.</summary>
+    private static W.UIElement OffQuestionsView(OffQuestionsItem item)
+    {
+        var e = item.Entry;
+        var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 2), Tag = OffQuestionsTag };
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.NotApplicable, 12, new W.Thickness(28, 0, 0, 0));
+        line.Children[1].Visibility = W.Visibility.Collapsed;              // a fold, not a status: no glyph
+        var show = Typed(new C.TextBlock { Text = e.Open ? "Hide" : "Show", Margin = new W.Thickness(8, 0, 0, 0) }, Caption);
+        Ink(show, PanelTokens.Accent);
+        C.DockPanel.SetDock(show, C.Dock.Right);
+        line.Children.Add(show);
+        line.Children.Add(Typed(new C.TextBlock { Text = e.Words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        box.Children.Add(line);
+        var blank = Muted(ProjectQuestions.OffBlank, top: 2);
+        blank.Margin = new W.Thickness(56, 2, 0, 0);
+        box.Children.Add(blank);
+        return box;
+    }
+
+    /// <summary>The off questions' fold's tag (the renders find it by it).</summary>
+    internal const string OffQuestionsTag = "pane.off_questions";
 
     private static W.UIElement MoreQuestionsView(MoreQuestionsItem item)
     {
