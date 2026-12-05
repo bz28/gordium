@@ -999,8 +999,8 @@ internal static class Program
                       $"13g {tag}: {words}, folded");
             // review round 4: a click on a ticked topic's words unticks it, as a click on its box does
             var tickedTopic = card.Applying.First(t => t.On);
-            var words = FindAll<StackPanel>(p.View).First(sp => sp.IsVisible && sp.Children.OfType<TextBlock>().Any(x => TextOf(x) == tickedTopic.Reason));
-            words.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            var topicWords = FindAll<StackPanel>(p.View).First(sp => sp.IsVisible && sp.Children.OfType<TextBlock>().Any(x => TextOf(x) == tickedTopic.Reason));
+            topicWords.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
                              { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
             Settle(p.View);
             Check(FindAll<CheckBox>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "set:" + tickedTopic.Set.Key)).IsChecked == false
