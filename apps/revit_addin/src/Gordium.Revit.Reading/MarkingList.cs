@@ -513,6 +513,13 @@ public static class MarkingList
     internal static string? UseFromName(string? name) =>
         name is { } n && UseNames.FirstOrDefault(u => u.Name.IsMatch(n)) is { Name: not null } hit ? RoomUses.Table.WordFor(hit.Use) : null;
 
+    /// <summary>The room use word a text suggests only as its whole (a use word alone, with at most a number or a letter
+    /// after it: "Corridor", "Lobby 2"), never a word inside it: a room's Occupancy or Department is often a building's
+    /// or a zone's ("Residence Hall", "Dining Hall"), never read as a corridor (review round 1 of the labelling PR).</summary>
+    internal static string? UseFromWholeText(string? text) =>
+        text is { } t && UseNames.FirstOrDefault(u => Whole(u.Name.ToString().Replace(@"\b", "")).IsMatch(t)) is { Name: not null } hit
+            ? RoomUses.Table.WordFor(hit.Use) : null;
+
     /// <summary>Room names a Table 1004.5 function is suggested from (BCNYS occupant loads), the first that matches, each
     /// with the function and when it may be offered. Only a suggestion, only on a room whose function is unset, written
     /// only when the architect accepts it (SetupWrites.Accept). Never one for a corridor, an exit enclosure, a closet or

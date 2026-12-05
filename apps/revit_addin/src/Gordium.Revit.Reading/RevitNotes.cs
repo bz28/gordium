@@ -22,7 +22,11 @@ public static class RevitNotes
     private static readonly Regex Escape = new(@"(?<![A-Za-z])(e\.?\s?e\.?\s?r\.?\s?o\.?|escape)(?![A-Za-z])", Options);
 
     /// <summary>A negation anywhere in the text: then nothing in it is read.</summary>
-    private static readonly Regex Negation = new(@"(?<![A-Za-z])(not|non|no|n/?a|never|without|w/o|except|remove[ds]?|delete[ds]?)(?![A-Za-z])", Options);
+    private static readonly Regex Negation = new(
+        // whole words, and contractions however typed ("isn't", "doesnt", "can't", "cannot": review round 1)
+        @"(?<![A-Za-z])(not|non|no|none|n/?a|never|without|w/o|except|remove[ds]?|delete[ds]?|cannot|fail(s|ed|ing)?|" +
+        @"n\.?i\.?c|tbd|under(sized)?|isnt|doesnt|dont|cant|wont|arent|aint|didnt|wasnt|shouldnt|wouldnt)(?![A-Za-z])|" +
+        @"[A-Za-z]n['\u2019]t(?![A-Za-z])", Options);
 
     /// <summary>One note read: what it says (as written), and where (in words: "its Comments").</summary>
     public sealed record Note(string Word, string Where, string Text)
@@ -38,9 +42,13 @@ public static class RevitNotes
 
     private static Note? First(MarkedElement e, Regex word, Regex? not = null)
     {
+        // a negation in any of its texts (its own "NOT EGRESS" over a type named "EGRESS") reads nothing at all: the
+        // element's own word overrides its type's (review round 1)
+        if (Texts(e).Any(t => t.Text is { } x && Negation.IsMatch(x)))
+            return null;
         foreach (var (where, text) in Texts(e))
         {
-            if (string.IsNullOrWhiteSpace(text) || Negation.IsMatch(text) || not?.IsMatch(text) == true)
+            if (string.IsNullOrWhiteSpace(text) || not?.IsMatch(text) == true)
                 continue;
             if (word.Match(text) is { Success: true } m)
                 return new(m.Value, where, text);
@@ -76,7 +84,7 @@ public static class RevitNotes
     public static Note? Sleeping(MarkedElement room)
     {
         ArgumentNullException.ThrowIfNull(room);
-        if (!NameSaysNothing(room.Name))
+        if (!NameSaysNothing(room.Name) || Fields(room).Any(f => f.Text is { } x && Negation.IsMatch(x)))
             return null;
         foreach (var (where, text) in Fields(room))
             if (!string.IsNullOrWhiteSpace(text) && !Negation.IsMatch(text) && SleepingRooms.NameSays(text) is { } word)

@@ -847,7 +847,7 @@ public static class SetupChecklist
         if (!RevitNotes.NameSaysNothing(r.Name))
             return null;
         foreach (var (where, text) in RevitNotes.Fields(r))
-            if (RevitNotes.Readable(text) && MarkingList.UseFromName(text) is { } word)
+            if (RevitNotes.Readable(text) && MarkingList.UseFromWholeText(text) is { } word)
                 return (word, $"{where} is \"{text!.Trim()}\"");
         return null;
     }

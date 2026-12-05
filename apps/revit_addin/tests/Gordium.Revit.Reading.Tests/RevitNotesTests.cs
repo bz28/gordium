@@ -63,6 +63,13 @@ public sealed class RevitNotesTests
     [InlineData("w/o egress")]
     [InlineData("Egress removed")]
     [InlineData("ERO")]
+    [InlineData("Isn't the egress window")]                         // contractions, however typed (review round 1)
+    [InlineData("Doesnt meet egress")]
+    [InlineData("can’t be used for egress")]
+    [InlineData("Cannot serve as EERO")]
+    [InlineData("Egress: none")]
+    [InlineData("Fails egress")]
+    [InlineData("EGRESS - TBD")]
     public void A_note_that_isnt_plainly_one_is_never_read(string? comments) =>
         Assert.Null(RevitNotes.EscapeOpening(Window("w", comments)));
 
@@ -203,5 +210,28 @@ public sealed class RevitNotesTests
         Assert.Equal(9, Asked(after));
         Assert.Equal(3, Prefilled(before));            // w4 and the door No as openings (a room not sleeping), the door the exit
         Assert.Equal(9, Prefilled(after));             // every one: 3 rooms from Occupancy, w1-w3 on their notes too
+    }
+
+    /// <summary>The element's own negation overrides its type's word: "NOT EGRESS" on the door, its type named "EGRESS
+    /// 36x80", reads nothing (review round 1).</summary>
+    [Fact]
+    public void An_elements_own_negation_overrides_its_types_word()
+    {
+        Assert.Null(RevitNotes.ExitDoor(Door("d", "NOT EGRESS", type: "EGRESS 36x80")));
+        Assert.Null(RevitNotes.EscapeOpening(Window("w", "not egress", typeComments: "EGRESS")));
+        Assert.NotNull(RevitNotes.ExitDoor(Door("d", null, type: "EGRESS 36x80")));
+        Assert.Null(RevitNotes.Sleeping(Room("r", "Room 101", occupancy: "Bedroom", department: "Not sleeping")));
+    }
+
+    /// <summary>A room's use is read from its Occupancy or Department only as the whole field: "Residence Hall" or
+    /// "Dining Hall" (a building's or zone's name) is never a corridor; "Corridor" alone is (review round 1).</summary>
+    [Fact]
+    public void A_use_is_read_from_a_field_only_as_the_whole_field()
+    {
+        MarkedElement[] marked = [Room("r", "101", department: "Residence Hall"), Room("s", "102", occupancy: "Dining Hall"),
+                                  Room("c", "103", occupancy: "Corridor"), Room("p", "104", department: "Copy center")];
+        var use = Suggested(Lines(marked, [], routes: true), "room_use");
+        Assert.Equal(["c"], use.Keys);
+        Assert.Equal("its Revit Occupancy is \"Corridor\"", use["c"].Basis);
     }
 }
