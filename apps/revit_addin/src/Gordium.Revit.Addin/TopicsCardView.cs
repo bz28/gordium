@@ -7,7 +7,7 @@ namespace Gordium.Revit.Addin;
 
 /// <summary>What the card asks the pane to do: draw it again for another choice (a tick, a phase), or keep a choice and
 /// list the results for it.</summary>
-internal sealed record TopicsCardHandlers(Action<CheckSetChoice> Draft, Action<CheckSetChoice> Confirm);
+internal sealed record TopicsCardHandlers(Action<CheckSetChoice> Draft, Action<CheckSetChoice> Confirm, Action? Cancel = null);
 
 /// <summary>
 /// "What should Gordium check first?" as the pane draws it (docs/decisions/2026-12-04_check_first_topics.md; the design's
@@ -35,7 +35,9 @@ internal static class TopicsCardView
         box.Children.Add(EntryView.Muted(CheckFirst.Intro, top: 4));
         box.Children.Add(Phases(card, on));
         foreach (var t in card.Applying)
-            box.Children.Add(Topic(card, t, on));
+            box.Children.Add(Draggable(card, t, Topic(card, t, on), on));
+        if (card.Applying.Count > 1)
+            box.Children.Add(EntryView.Muted(CheckFirst.OrderWords, top: 8));
         if (card.OffFailsWords is { } offFails)
         {
             var line = new C.DockPanel { Margin = new W.Thickness(0, 10, 0, 0) };
@@ -125,6 +127,68 @@ internal static class TopicsCardView
         return line;
     }
 
+    /// <summary>The data a dragged topic carries.</summary>
+    private const string DragFormat = "Gordium.TopicKey";
+
+    /// <summary>One topic's line with its handle (⋮⋮) to drag it by (PR 3): dropped on another line, it goes before it
+    /// (the upper half) or after it (the lower half), a line drawn where it will land; Alt+Up and Alt+Down on its tick
+    /// move it too. The order is display and question order only.</summary>
+    private static C.Border Draggable(TopicsCard card, TopicLine t, C.Grid row, TopicsCardHandlers on)
+    {
+        var tick = row.Children.OfType<C.CheckBox>().First();
+        var line = new C.DockPanel { AllowDrop = true, Tag = "line:" + t.Set.Key };
+        line.SetResourceReference(C.Panel.BackgroundProperty, PanelTokens.BgSurface);       // the whole line takes a drop
+        // where a drop lands, drawn as a line above or below this topic (review round 1 of PR 3)
+        var frame = new C.Border { Child = line, BorderThickness = new W.Thickness(0, 2, 0, 2) };
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.BgSurface);
+        var handle = EntryView.Ink(EntryView.Typed(new C.TextBlock
+        {
+            Text = "⋮⋮", Margin = new W.Thickness(0, 9, 6, 0), Cursor = I.Cursors.SizeNS, VerticalAlignment = W.VerticalAlignment.Top,
+            ToolTip = "Drag to change the order (or Alt+Up and Alt+Down on the topic)",
+        }, Body), PanelTokens.TextMuted);
+        handle.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            W.DragDrop.DoDragDrop(handle, new W.DataObject(DragFormat, t.Set.Key), W.DragDropEffects.Move);
+        };
+        C.DockPanel.SetDock(handle, C.Dock.Left);
+        line.Children.Add(handle);
+        line.Children.Add(row);
+        bool After(W.DragEventArgs e) => e.GetPosition(line).Y > line.ActualHeight / 2;
+        void Mark(bool? after)
+        {
+            frame.Tag = after is null ? null : after.Value ? "drop.after" : "drop.before";
+            frame.BorderThickness = after is null ? new W.Thickness(0, 2, 0, 2) : after.Value ? new W.Thickness(0, 0, 0, 2) : new W.Thickness(0, 2, 0, 0);
+            frame.SetResourceReference(C.Border.BorderBrushProperty, after is null ? PanelTokens.BgSurface : PanelTokens.Accent);
+        }
+        line.DragOver += (_, e) =>
+        {
+            if (!e.Data.GetDataPresent(DragFormat))
+                return;
+            e.Effects = W.DragDropEffects.Move;
+            e.Handled = true;
+            Mark(After(e));
+        };
+        line.DragLeave += (_, _) => Mark(null);
+        line.Drop += (_, e) =>
+        {
+            Mark(null);
+            if (e.Data.GetData(DragFormat) is not string dragged)
+                return;
+            e.Handled = true;
+            on.Draft(CheckFirst.Dropped(card, dragged, t.Set.Key, After(e)));
+        };
+        tick.PreviewKeyDown += (_, e) =>
+        {
+            if (I.Keyboard.Modifiers != I.ModifierKeys.Alt || (e.SystemKey is not (I.Key.Up or I.Key.Down) && e.Key is not (I.Key.Up or I.Key.Down)))
+                return;
+            e.Handled = true;
+            var up = (e.Key == I.Key.System ? e.SystemKey : e.Key) == I.Key.Up;
+            on.Draft(CheckFirst.Nudged(card, t.Set.Key, up ? -1 : 1));
+        };
+        return frame;
+    }
+
     /// <summary>The topics that don't apply, folded: each with why, so nothing leaves the list unsaid.</summary>
     private static C.Expander NotApplying(TopicsCard card)
     {
@@ -160,6 +224,15 @@ internal static class TopicsCardView
         all.VerticalAlignment = W.VerticalAlignment.Center;
         all.Margin = new W.Thickness(0, 0, 0, 4);
         buttons.Children.Add(all);
+        if (on.Cancel is { } cancel)
+        {
+            // choosing again (Reorder or change topics): back to the results as they were, nothing saved
+            var back = CauseCardsView.Link("Cancel", cancel);
+            back.Tag = "cancel";
+            back.VerticalAlignment = W.VerticalAlignment.Center;
+            back.Margin = new W.Thickness(12, 0, 0, 4);
+            buttons.Children.Add(back);
+        }
         foot.Children.Add(buttons);
         if (card.OnCount == 0)
             foot.Children.Add(EntryView.Muted(CheckFirst.NoneTicked, top: 2));
