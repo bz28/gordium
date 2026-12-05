@@ -30,11 +30,14 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// shown: what "Answer N questions about the project" asks with (UI polish changes 22, 23); null when not read.</param>
 /// <param name="Sets">The check sets chosen, as Project Information keeps them (Gordium: Check sets), read with the
 /// check; null when not read (every set on).</param>
+/// <param name="ChooseFirst">Whether Project Information keeps no check-set choice yet (CheckFirst.Asks: its words blank or
+/// missing), so the pane opens on "What should Gordium check first?" before the results (CheckFirst).</param>
 internal sealed record PanelContent(string Project, DateTime When, ResultModel? Model, IReadOnlyList<string> Missing,
                                     int MarksAdded, IReadOnlyDictionary<string, string> Labels, string Files,
                                     string ClearWords, IReadOnlyDictionary<string, long>? Ids = null,
                                     IReadOnlyList<string>? NotStated = null, string? Key = null,
-                                    IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null);
+                                    IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null,
+                                    bool ChooseFirst = false);
 
 /// <summary>
 /// The results panel itself (a WPF view in Revit's dockable pane, beside Properties), matching the agreed mockup
@@ -473,6 +476,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Say(_checkAgainState.Status(ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null)));
         _summary = null;
         _missing.Children.Clear();
+        // the project's first check (no check-set choice kept yet): "What should Gordium check first?" before any result
+        // is listed (CheckFirst); the check itself ran every rule, and the results wait under the card
+        if (FirstCard(content) is { } first)
+        {
+            _placed = [];
+            _missing.Children.Add(first);
+            _bodyHost.Child = _missingScroll;
+            _missingScroll.ScrollToTop();
+            Relayout();
+            return;
+        }
         if (content.Model is not { } model)
         {
             _placed = [];
@@ -513,6 +527,59 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_detailId is { } open)                               // a detail open: shown again from this answer if its
             OpenDetail(open, keepOffset: true);                  // row is still listed (stale: saying so), else the list
     }
+
+    // ---- "What should Gordium check first?" (CheckFirst; docs/decisions/2026-12-04_check_first_topics.md) -------------
+
+    // the projects whose card was answered here (a write Project Information refused never asks again this session),
+    // and each project's ticks on the card not confirmed yet (a check again keeps them)
+    private readonly HashSet<string> _firstAnswered = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CheckSetChoice> _firstDraft = new(StringComparer.Ordinal);
+
+    /// <summary>The card for <paramref name="content"/>, or null when it isn't asked: the project keeps a choice, the
+    /// card was answered here, or the answer sends no check sets (an older worker: nothing to choose).</summary>
+    private W.UIElement? FirstCard(PanelContent content)
+    {
+        var key = content.Key ?? content.Project;
+        if (!content.ChooseFirst || _firstAnswered.Contains(key) || content.Model?.Views is not { Sets: { } sets } views)
+            return null;
+        if (!_firstDraft.TryGetValue(key, out var choice))
+            _firstDraft[key] = choice = CheckFirst.FirstChoice(sets.Catalog, content.Sets);
+        return CheckFirst.Of(views, choice) is { } card
+            ? TopicsCardView.Build(card, new TopicsCardHandlers(c => DraftFirst(key, c), ConfirmFirst))
+            : null;
+    }
+
+    /// <summary>A tick or a phase on the card: the card drawn again from the same answer (nothing saved yet).</summary>
+    private void DraftFirst(string key, CheckSetChoice choice)
+    {
+        _firstDraft[key] = choice;
+        if (_content is not { } content || (content.Key ?? content.Project) != key || FirstCard(content) is not { } card)
+            return;
+        var keyboard = TopicsCardView.FocusedKey(_missing);
+        _missing.Children.Clear();
+        _missing.Children.Add(card);
+        TopicsCardView.Focus(card, keyboard);
+    }
+
+    /// <summary>Show results (or Show every topic): the choice kept on Project Information for the team, as the code menu
+    /// keeps it, and the results listed for it, opened at what fails and the first group of work.</summary>
+    private void ConfirmFirst(CheckSetChoice choice)
+    {
+        if (_content is not { } content)
+            return;
+        var key = content.Key ?? content.Project;
+        _firstAnswered.Add(key);
+        _firstDraft.Remove(key);
+        _chosen[key] = choice;
+        _openFiltered = true;
+        Show(content with { Sets = choice, ChooseFirst = false });
+        SaveSets(choice.Words());
+    }
+
+    /// <summary>Whether the pane shows the card now: the selection strip is put away under it and no result opens over
+    /// it (PaneExtras, OpenResult); the renders read it too.</summary>
+    internal bool ShowsFirstCard => ReferenceEquals(_bodyHost.Child, _missingScroll) && _missing.Children.OfType<W.FrameworkElement>()
+                                        .Any(e => Equals(e.Tag, TopicsCardView.Tag));
 
     /// <summary>A check of <paramref name="content"/>'s project that isn't the one shown (a stale redraw or a cancelled
     /// check's restore is the same check): what changed since the project's check before (CheckChanges: not compared
@@ -2088,7 +2155,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public void ShowRoom(CauseCard card, CauseRoom room) => _card(new CardRequest(card, CardAction.Show, [room.Id], room.Name));
 
-    public void OpenRow(string id) => OpenDetail(id);
+    public void OpenRow(string id)
+    {
+        if (!ShowsFirstCard)                                     // no result opens over the first-check card
+            OpenDetail(id);
+    }
 
     /// <summary>Every write of the pane's content (its one setter): a check's (stale once the model changed), the
     /// Setup form's (no rows, nothing to set), or null when its rows are taken down (UI changes 13 to 15: PaneExtras).</summary>
@@ -2101,6 +2172,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// or the fold that hides it in the list.</summary>
     internal void OpenResult(string id)
     {
+        // no result opens over "What should Gordium check first?": the choice is made first (review round 1)
+        if (ShowsFirstCard)
+            return;
         if (!_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id))
         {
             _filter = ListFilter.All;
