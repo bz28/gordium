@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- How many distinct questions the Revit pane asks of a check's answer, with a phase's topics on and with every topic
+       on (docs/decisions/2026-12-04_check_first_topics.md: the measure of "questions only for ticked topics"). It reads
+       the answers with the add-in's own Revit-free code (Gordium.Revit.Reading), so what it counts is what the pane asks.
+       Driven by ../evals/question_counts.py, which makes the answers first. GordiumSrc points it at another checkout's
+       src/ (the count on main, for a before-and-after). Not part of the add-in, never loaded by Revit. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks></TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <GordiumSrc Condition="'$(GordiumSrc)' == ''">$(MSBuildThisFileDirectory)../../src</GordiumSrc>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(GordiumSrc)/Gordium.Worker/Gordium.Worker.csproj" />
+    <ProjectReference Include="$(GordiumSrc)/Gordium.Revit.Reading/Gordium.Revit.Reading.csproj" />
+  </ItemGroup>
+</Project>

@@ -89,6 +89,9 @@ internal sealed class Pane
     /// <summary>A group, card or node opened (or folded) by its key.</summary>
     public void Toggle(string key) => _view.ToggleOpen(key);
 
+    /// <summary>Whether a group or a fold of the list is open.</summary>
+    public bool IsOpen(string key) => _view.IsOpenKey(key);
+
     public void Failed(CheckFailure failure) => _view.Failed(failure);
 
     /// <summary>The checker's progress line (its stage).</summary>
