@@ -87,7 +87,7 @@ public static class RevitNotes
         if (!NameSaysNothing(room.Name))
             return null;
         foreach (var (where, text) in ReadableFields(room))
-            if (!string.IsNullOrWhiteSpace(text) && !Negation.IsMatch(text) && SleepingRooms.NameSays(text) is { } word)
+            if (SleepingRooms.NameSays(text) is { } word)
                 return new(word, where, text!);
         return null;
     }
