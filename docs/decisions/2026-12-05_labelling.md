@@ -48,6 +48,22 @@ The checker decides this itself, from what the add-in sends (`model_measurement/
 | R318.2 egress door, R318.3.1, BF103.2 (house), per door | a door is a part only when marked Yes | set aside reads as No; with no door marked Yes, R318.2 fails (its `when_none`), never passes. |
 | BCNYS 1015.8 window openings | reads the escape mark itself (`window_marked_escape`) | untouched: a blank mark there is still unmeasured, as before. |
 
+## Reading what architects already write (the next PR)
+
+Read from Revit, offered as suggestions on the Setup checklist and the Sleeping rooms tab, each saying what it is based on, written only by the architect's Accept (or the tab's Save of what it shows ticked) (`RevitNotes.cs`):
+
+| Revit field | Suggests | Read only where |
+|---|---|---|
+| A room's name ("Bedroom 1", "BR 2", "Nursery", "Bdrms", "Guestroom") | Sleeping room Yes | one word list now (`SleepingRooms`), the Setup checklist, the tab and the marking list alike; a part-of-a-bedroom word ("Bedroom 2 closet") stops it |
+| A room's **Occupancy**, then its **Department** | Sleeping room Yes; the room's Function (Table 1004.5); its Use (escape routes) | the room's name says nothing of its own (no sleeping word, no part word, no use or function: a unit-wide Occupancy "Bedroom" on a room named "Kitchen" is never read) |
+| A window's **Comments**, its type's Comments, type name or family name: "EGRESS", "EERO", "escape" | Escape opening Yes (in a sleeping room, chosen over the largest window) | a whole word, any case; not misspelt ("EGRES"), not run into other letters ("EGRESSWIN"), no negation anywhere in that text ("NOT EGRESS", "Non-egress", "N/A") |
+| A door's: "EGRESS" | Exit door Yes ("egress door" is R318.2's own term) | as above, and the same text doesn't also call it an escape opening |
+| A door's: "EERO", "escape" | Escape opening Yes | as above |
+
+Never read as a suggested No: a note never turns a mark kinder, and a window the architect noted is never suggested No. With none of these fields written (every model recorded so far), the suggestions are exactly what they were. The marking list's test for a Room left unplaced that may be a sleeping room (it is then held off the plan, its rows in review) reads the same list, widened on purpose: any sleeping word in the name or the Occupancy or Department, even beside a part word.
+
+Not yet: the Revit Ramps category (a reader of its own, with a "these are all the ramps" tick: 17 rows in the audit), and suggesting the building's occupancy group from the rooms' Occupancy (a project question, the check-first topics stack's area).
+
 ## Rejected
 
 - **Assume every interior door is "not an exit".** Said in chat first; wrong as a blanket rule (design doc, "Correction to what I said in chat"): a door assumed not an exit skips its own exit-door rules if it really were one. Hence the rule above only for doors between two Rooms neither of which may be outdoors, each proven per rule.
