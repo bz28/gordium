@@ -94,6 +94,28 @@ public sealed record NotCheckedEntry(string Words) : ListEntry;
 /// <summary>The Gordium logo at the foot of the chapters.</summary>
 public sealed record LogoEntry : ListEntry;
 
+/// <summary>The topics view's first line: the topics on at a glance, and "Reorder or change topics".</summary>
+public sealed record TopicsStripEntry(TopicView View, bool Stale = false) : ListEntry;
+
+/// <summary>One topic's heading in the topics view (docs/decisions/2026-12-04_check_first_topics.md, PR 3): its number and
+/// name, and its badge, kept until what it says is fixed.</summary>
+public sealed record TopicEntry(TopicBox Box, string Key, bool Open, PanelStatus Status, string Badge) : ListEntry;
+
+/// <summary>"+ 12 more comply" under an open topic: its settled results, folded.</summary>
+public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAsStated = false) : ListEntry
+{
+    /// <summary>"+ 12 more comply or don't apply"; met as stated named among them (never read as Gordium's complies).</summary>
+    public string Words => Open ? "Fewer"
+        : MetAsStated ? (Count == 1 ? "+ 1 more complies, met (as you stated) or doesn't apply" : $"+ {Count} more comply, met (as you stated) or don't apply")
+        : Count == 1 ? "+ 1 more complies or doesn't apply" : $"+ {Count} more comply or don't apply";
+}
+
+/// <summary>"Next topic" at the foot of an open topic: opens the next topic on, never closing anything unfinished.</summary>
+public sealed record TopicNextEntry(TopicBox From, TopicBox? Next) : ListEntry;
+
+/// <summary>"Still open: 1 fail, 3 questions" at the foot of the topics: moving on never clears them.</summary>
+public sealed record StillOpenEntry(string Words) : ListEntry;
+
 public static class ResultViewList
 {
     /// <summary>How many rows an open clause lists before "Show all".</summary>
@@ -124,11 +146,33 @@ public static class ResultViewList
     {
         ResultsViewKind.WhatToFix => "What to fix",
         ResultsViewKind.Chapters => "Chapters",
+        ResultsViewKind.Topics => "Topics",
         _ => "By code",
     };
 
-    /// <summary>The views in the switch's order: the chapters (the default), What to fix, By code.</summary>
-    public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Chapters, ResultsViewKind.WhatToFix, ResultsViewKind.ByCode];
+    /// <summary>The views in the switch's order: the chapters (the default), the topics in the architect's order (only
+    /// with check sets; the view a project's first check opens on once its topics are chosen), What to fix, By code.</summary>
+    public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Chapters, ResultsViewKind.Topics, ResultsViewKind.WhatToFix, ResultsViewKind.ByCode];
+
+    /// <summary>The view a project is shown in: Topics only where the answer sends check sets (else the chapters, which
+    /// its switch then shows selected).</summary>
+    public static ResultsViewKind Shown(ResultsViewKind view, bool hasSets) =>
+        view == ResultsViewKind.Topics && !hasSets ? ResultsViewKind.Chapters : view;
+
+    /// <summary>What Enter or Space does on a topics view's action line (PR 3, review round 1: the keyboard does what a
+    /// click does): Next topic opens the next (<c>From</c>, <c>Next</c>); the strip chooses the topics again (both null);
+    /// null for any other line or key, or the last topic's foot (nothing next).</summary>
+    public static (string? From, string? Next)? TopicAction(ListEntry e, string key) =>
+        key is not ("Enter" or "Return" or "Space") ? null
+        : e switch
+        {
+            TopicNextEntry { Next: { } next } n => (n.From.Key, next.Key),
+            TopicsStripEntry => (null, null),
+            _ => null,
+        };
+
+    /// <summary>The key of a topic's "+ N more comply".</summary>
+    public static string TopicMoreKey(TopicBox box) => "topicmore:" + (box.Set?.Key ?? "");
 
     public static string GroupKey(FixGroup g) => "fix:" + g.Kind;
 
@@ -188,6 +232,9 @@ public static class ResultViewList
             yield return NodeKey("", i);
         foreach (var c in model.Chapters.SelectMany(b => b.Chapters).Where(c => c.Fails > 0))
             yield return c.Key;
+        // the topics: the first topic on with something to do (a fail, a question, a result in review)
+        if (TopicView.Of(model) is { } topics && topics.On.FirstOrDefault(t => t.Fails > 0 || t.Review > 0) is { } first)
+            yield return first.Key;
     }
 
     private static string NodeKey(string parent, int index) => parent + "/" + index;
@@ -213,7 +260,33 @@ public static class ResultViewList
                 if (byId.TryGetValue(r.Id, out var p))
                     entries.Add(new ListRowEntry(p));
         }
-        if (view == ResultsViewKind.Chapters)
+        if (view == ResultsViewKind.Topics && TopicView.Of(model, fields, draft) is { } topics)
+        {
+            // the topics in the architect's order (PR 3): a heading each with its badge; open, its results worst first,
+            // "+ N more comply" folded, and Next topic; the topics off after them; what is still open at the foot
+            entries.Add(new TopicsStripEntry(topics, stale));
+            foreach (var box in topics.Topics)
+            {
+                var boxOpen = open.Contains(box.Key);
+                entries.Add(new TopicEntry(box, box.Key, boxOpen, box.Status(stale), box.Badge(stale)));
+                if (!boxOpen)
+                    continue;
+                Rows(box.Rows);
+                if (box.SettledRows.Count > 0)
+                {
+                    var mk = TopicMoreKey(box);
+                    entries.Add(new TopicMoreEntry(mk, box.SettledRows.Count, open.Contains(mk), box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated)));
+                    if (open.Contains(mk))
+                        Rows(box.SettledRows);
+                }
+                if (box.On && box.Set is not null)
+                    entries.Add(new TopicNextEntry(box, topics.Next(box.Key)));
+            }
+            if (topics.StillOpen is { } still)
+                entries.Add(new StillOpenEntry(still));
+            return entries;
+        }
+        if (view is ResultsViewKind.Chapters or ResultsViewKind.Topics)
         {
             // each code: its heading, its chapters' boxes (open: the clauses, an open clause's detail and rows, the
             // chapter's gaps), the chapters not checked; the logo at the foot
@@ -389,6 +462,8 @@ public static class ResultViewList
             ClauseMoreEntry m => (m.Key, m.Open, true),
             CheckSetsEntry s => (s.Key, s.Open, true),
             OffFailsEntry f => (f.Key, f.Open, true),
+            TopicEntry t => (t.Key, t.Open, true),
+            TopicMoreEntry m => (m.Key, m.Open, true),
             _ => ((string?)null, false, false),
         };
         if (k is null || !canOpen)
@@ -495,6 +570,11 @@ public static class ResultViewList
         NotCheckedEntry n => n.Words,
         ClauseEntry c => $"{c.Clause.Title}, {ClauseWords(c.Clause, c.Status)}" + (c.Open ? ", open" : ", folded"),
         ClauseMoreEntry m => m.Open ? "Show fewer results" : $"Show {m.Hidden} more {(m.Hidden == 1 ? "result" : "results")}",
+        TopicsStripEntry s => s.View.Strip(s.Stale),
+        TopicEntry t => $"{t.Box.Title}, {t.Badge}" + (t.Open ? ", open" : ", folded"),
+        TopicMoreEntry m => m.Words,
+        TopicNextEntry n => n.Next is { } next ? $"Next topic: {next.Title}" : "The last topic",
+        StillOpenEntry s => $"{s.Words}. {TopicView.StillOpenWords}",
         _ => null,
     };
 
@@ -560,7 +640,20 @@ public static class ResultViewList
                                                IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (view == ResultsViewKind.Chapters)
+        if (view == ResultsViewKind.Topics && TopicView.Of(model, fields, draft) is { } topics)
+        {
+            // its topic, and "+ N more comply" for a settled one; a result the topics don't list (one in review in a
+            // topic turned off) has none here, so it opens in By code (review round 1 of PR 3)
+            foreach (var box in topics.Topics)
+            {
+                if (box.Rows.Any(r => r.Id == rowId))
+                    return [box.Key];
+                if (box.SettledRows.Any(r => r.Id == rowId))
+                    return [box.Key, TopicMoreKey(box)];
+            }
+            return [];
+        }
+        if (view is ResultsViewKind.Chapters or ResultsViewKind.Topics)
         {
             // its chapter and clause, and the clause's "Show all" when it is past the first few
             foreach (var chapter in model.Chapters.SelectMany(b => b.Chapters))
