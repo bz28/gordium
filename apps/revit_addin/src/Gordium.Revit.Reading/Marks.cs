@@ -47,12 +47,12 @@ public static class Marks
     public static readonly MarkDefinition EscapeOpening = new(
         "Gordium: Escape opening", new("04893afb-a562-4d71-b5c9-28c4e9541060"), MarkValueKind.YesNo, MarkBinding.Instance,
         [Windows, Doors], "openings[].escape",
-        "Yes for the window or door that is its room's emergency escape and rescue opening. Every window and door needs Yes or No: one left blank and no opening is read for egress.");
+        "Yes for the window or door that is its room's emergency escape and rescue opening. Every window and door needs Yes or No, except one between two rooms, or one of a room marked not a sleeping room in a house ticked as having no basements, habitable attics or sleeping lofts (never one the law asks for): one other left blank and no opening is read for egress.");
 
     public static readonly MarkDefinition ExitDoor = new(
         "Gordium: Exit door", new("ba0a9f39-5bce-4e05-98f9-15b639b9eb2a"), MarkValueKind.YesNo, MarkBinding.Instance,
         [Doors], "doors[].exit",
-        "Yes for the dwelling's required exit door. Every door needs Yes or No: one left blank and no door is read for egress.");
+        "Yes for the dwelling's required exit door. Every door needs Yes or No, except one between two rooms (never the exit door): one other left blank and no door is read for egress.");
 
     public static readonly MarkDefinition Operation = new(
         "Gordium: Operation", new("7b1e6d97-1774-458d-8f46-90002a1881c0"), MarkValueKind.Text, MarkBinding.Type,

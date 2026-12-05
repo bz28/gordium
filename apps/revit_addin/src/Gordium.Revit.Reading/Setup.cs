@@ -840,6 +840,12 @@ public static class SetupChecklist
         ? $"{(int)Math.Floor(f + 1e-9)}'-{Math.Round((f - Math.Floor(f + 1e-9)) * 12, 1).ToString("0.#", CultureInfo.InvariantCulture)}\""
         : "?";
 
+    /// <summary>A checklist line's count where some elements need no mark (MootMarks): "Escape opening: 2 of 3 doors and
+    /// windows marked Yes or No; 8 more aren't asked (between two rooms: never an escape opening)"; null where none is
+    /// left out (the line's usual words).</summary>
+    internal static string? NotAsked(string title, int set, int total, string words, int notAsked, string why) =>
+        notAsked == 0 ? null : $"{title}: {set} of {total} {words}; {notAsked} more {(notAsked == 1 ? "isn't" : "aren't")} asked ({why})";
+
     /// <summary>The checklist: needed lines first (a blank one leaves a whole kind unread), then the others; each with
     /// its counts, the unset elements, why Gordium asks, and its suggestions.</summary>
     /// <param name="model">The model's marks (RevitMarks.Model).</param>
@@ -882,9 +888,17 @@ public static class SetupChecklist
         string? OperationOf(MarkedElement e) =>
             Marks.Text(MarkReading.Value(e, Marks.Operation)) ?? OperationFromName(e.Family, e.Name, MarkReading.KindOf(e) == MarkedKind.Door);
 
+        // ---- which blank escape and exit marks the law makes moot: never asked (MootMarks; the checker decides again)
+        var noOtherSpaces = MootMarks.NoOtherSpaces(model);
+        OpeningSides? SideOf(MarkedElement e) => side.TryGetValue(e.UniqueId, out var s) ? s : null;
+        var escapeMoot = openings.Where(o => Yes(o, Marks.EscapeOpening) is null && MootMarks.Escape(SideOf(o), roomById, noOtherSpaces))
+                                 .Select(o => o.UniqueId).ToHashSet(StringComparer.Ordinal);
+        var exitMoot = doors.Where(d => Yes(d, Marks.ExitDoor) is null && MootMarks.Exit(SideOf(d), roomById))
+                            .Select(d => d.UniqueId).ToHashSet(StringComparer.Ordinal);
+
         // ---- escape openings
         var escapeSuggestions = new List<Suggestion>();
-        var unsetOpenings = openings.Where(o => Yes(o, Marks.EscapeOpening) is null).ToList();
+        var unsetOpenings = openings.Where(o => Yes(o, Marks.EscapeOpening) is null && !escapeMoot.Contains(o.UniqueId)).ToList();
         string? RoomOf(MarkedElement o) => side.TryGetValue(o.UniqueId, out var s)
             ? (s.FromRoom is { } f && roomById.ContainsKey(f) ? f : s.ToRoom is { } t && roomById.ContainsKey(t) ? t : null) : null;
         foreach (var group in windows.GroupBy(RoomOf).Where(g => g.Key is not null && SleepingRoom(g.Key)))
@@ -923,13 +937,15 @@ public static class SetupChecklist
                     $"it opens only to {string.Join(" and ", touching.Select(id => RoomName(roomById[id!])))}, marked not a sleeping room"));
         }
 
+        escapeSuggestions.RemoveAll(x => escapeMoot.Contains(x.Element));
+
         // ---- exit doors: a door to the outside on the entry level (the lowest level with one)
         var exitSuggestions = new List<Suggestion>();
         bool HasRoom(string? id) => id is not null && roomById.ContainsKey(id);
         var outside = doors.Where(d => side.TryGetValue(d.UniqueId, out var s) && HasRoom(s.FromRoom) != HasRoom(s.ToRoom)).ToList();
         var entry = outside.Select(d => side[d.UniqueId]).Where(s => s.LevelElevation is not null)
                            .OrderBy(s => s.LevelElevation).FirstOrDefault();
-        foreach (var d in doors.Where(d => Yes(d, Marks.ExitDoor) is null))
+        foreach (var d in doors.Where(d => Yes(d, Marks.ExitDoor) is null && !exitMoot.Contains(d.UniqueId)))
         {
             if (!side.TryGetValue(d.UniqueId, out var s))
                 continue;
@@ -978,14 +994,19 @@ public static class SetupChecklist
                 "Revit doesn't record what a room is used for, and the law's test is the use (a room used or meant for sleeping), not its name.",
                 Blank(Marks.SleepingRoom), sleepSuggestions, []),
             new("escape_opening", Marks.EscapeOpening, "Escape opening", "windows and doors",
-                openings.Count - unsetOpenings.Count, openings.Count, unsetOpenings.Select(o => o.UniqueId).ToList(), false, true,
+                openings.Count - escapeMoot.Count - unsetOpenings.Count, openings.Count - escapeMoot.Count,
+                unsetOpenings.Select(o => o.UniqueId).ToList(), false, true,
                 "Which opening is a room's emergency escape and rescue opening is the design's intent; Revit doesn't record it.",
-                Blank(Marks.EscapeOpening), escapeSuggestions, []),
+                Blank(Marks.EscapeOpening), escapeSuggestions, [])
+            { CountWords = NotAsked("Escape opening", openings.Count - escapeMoot.Count - unsetOpenings.Count, openings.Count - escapeMoot.Count,
+                                    "doors and windows marked Yes or No", escapeMoot.Count, MootMarks.EscapeWhy) },
             new("exit_door", Marks.ExitDoor, "Exit door", "doors",
-                doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count,
-                doors.Where(d => Yes(d, Marks.ExitDoor) is null).Select(d => d.UniqueId).ToList(), false, true,
+                doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count - exitMoot.Count,
+                doors.Where(d => Yes(d, Marks.ExitDoor) is null && !exitMoot.Contains(d.UniqueId)).Select(d => d.UniqueId).ToList(), false, true,
                 $"Which door is the {noun}'s required exit is the design's intent; Revit doesn't record it.",
-                Blank(Marks.ExitDoor), exitSuggestions, []),
+                Blank(Marks.ExitDoor), exitSuggestions, [])
+            { CountWords = NotAsked("Exit door", doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count - exitMoot.Count,
+                                    "doors marked", exitMoot.Count, MootMarks.ExitWhy) },
             new("operation", Marks.Operation, "Operation", "window and door types", opSet, types.Count, opUnset, true, false,
                 "Revit's families don't say how a window or door opens in a way Gordium can read, and the law measures each kind's opening its own way.",
                 Blank(Marks.Operation), opSuggestions, []),

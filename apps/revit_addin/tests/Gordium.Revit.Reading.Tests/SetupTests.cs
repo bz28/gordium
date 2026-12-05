@@ -206,8 +206,10 @@ public sealed class SetupTests
     {
         var s = Screen(Model());
         Assert.Equal("Sleeping room: 1 of 4 rooms set", Line(s, "sleeping_room").Count);
-        Assert.Equal("Escape opening: 0 of 8 windows and doors set", Line(s, "escape_opening").Count);
-        Assert.Equal(3, Line(s, "exit_door").Unset.Count);
+        // bed1door is between two rooms: its escape and exit marks are moot, never asked (MootMarksTests)
+        Assert.Equal("Escape opening: 0 of 7 doors and windows marked Yes or No; 1 more isn't asked (" + MootMarks.EscapeWhy + ")",
+                     Line(s, "escape_opening").Count);
+        Assert.Equal(2, Line(s, "exit_door").Unset.Count);
         var op = Line(s, "operation");
         Assert.True(op.PerType);
         Assert.Equal(6, op.Total);                                     // per type: 4 window types, 2 door types
@@ -247,14 +249,14 @@ public sealed class SetupTests
     }
 
     /// <summary>A door to the outside on the entry level (the lowest with one) is suggested as the exit door; a door
-    /// between two rooms No; a door to the outside on another level, none.</summary>
+    /// between two rooms isn't asked at all (MootMarks); a door to the outside on another level, none.</summary>
     [Fact]
     public void An_outside_door_on_the_entry_level_is_suggested_as_the_exit_door()
     {
         var exit = Line(Screen(Model()), "exit_door").Suggestions.ToDictionary(x => x.Element);
         Assert.Equal("Yes", exit["front"].Words);
         Assert.Contains("taken as the entry level", exit["front"].Basis);
-        Assert.Equal("No", exit["bed1door"].Words);
+        Assert.False(exit.ContainsKey("bed1door"));
         Assert.False(exit.ContainsKey("upper"));
     }
 
