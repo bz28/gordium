@@ -264,6 +264,19 @@ public sealed class TopicOrderTests
     }
 
     [Fact]
+    public void Met_as_stated_or_doesnt_apply_alone_is_never_all_clear_nor_complies()
+    {
+        // review round 2: escape windows only met as stated, travel distance only doesn't apply, stairs complies
+        var json = Wrap(In("escape_windows", UxAnswers.Item("e1", "met_as_stated", reason: "You stated: Yes.")),
+                        In("travel_distance", UxAnswers.Item("t1", "not_applicable", reason: "No mezzanine")),
+                        In("stairs_ramps_and_doors", UxAnswers.Item("s1", "complies")));
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(json), CheckSetChoice.All))!;
+        Assert.Equal("Met as stated", v.Topics.Single(t => t.Set?.Key == "escape_windows").Badge(false));
+        Assert.Equal("Doesn't apply", v.Topics.Single(t => t.Set?.Key == "travel_distance").Badge(false));
+        Assert.Equal("1 all clear · 2 met as stated or don't apply · 2 with no results", v.Strip(false));
+    }
+
+    [Fact]
     public void The_keyboard_reaches_every_line_of_the_topics_and_acts_on_them()
     {
         var m = ResultViews.Build(Answer(), CheckSetChoice.All.Pick("design_development"));

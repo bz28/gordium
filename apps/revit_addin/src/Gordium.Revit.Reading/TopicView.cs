@@ -9,7 +9,7 @@ namespace Gordium.Revit.Reading;
 // comply"); the results of no topic after them; then each topic turned off, saying whether anything fails there (a fail
 // is always listed, check-sets safety rule 3); and what is still open. Topics are never gates: any topic opens, in any
 // order, finished or not; "Next topic" only opens the next one. Display only: the order never changes what is checked or
-// any result. Revit-free and tested (TopicViewTests).
+// any result. Revit-free and tested (TopicOrderTests).
 
 /// <summary>One topic as the view lists it.</summary>
 /// <param name="Set">Its check set, or null for the results of no topic ("Other results", always listed).</param>
@@ -31,7 +31,7 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
 
     /// <summary>The badge, kept until what it says is fixed: "1 fail", "3 to answer", "12 need review", "All comply"
     /// (only when every result complies or doesn't apply, at least one complying), "Met as stated" beside them, "Doesn't
-    /// apply", "No results"; a topic turned off says only whether anything fails there ("Nothing fails", "1 fails").
+    /// apply", "No results"; a topic turned off says only whether anything fails there ("Nothing fails", "1 fail").
     /// Stale: what was checked before an edit is never said to comply.</summary>
     public string Badge(bool stale)
     {
@@ -50,6 +50,9 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
             return "No results";
         if (SettledRows.All(r => r.Verdict == Verdict.NotApplicable))
             return "Doesn't apply";
+        // "complies" only where something complies (review round 2: met as stated alone is the architect's word)
+        if (!SettledRows.Any(r => r.Verdict == Verdict.Complies))
+            return "Met as stated";
         return SettledRows.Any(r => r.Verdict == Verdict.MetAsStated) ? "Complies or met as stated" : "All comply";
     }
 
@@ -79,7 +82,10 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
         var on = On;
         int fails = on.Count(t => t.Fails > 0), review = on.Count(t => t.Fails == 0 && (t.Review > 0 || t.ToAnswer > 0)),
             empty = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.Rows.Count + t.SettledRows.Count == 0),
-            clear = on.Count - fails - review - empty;
+            // clear: nothing left, and something Gordium checked complies (met as stated or doesn't apply alone is said
+            // apart: review round 2)
+            clear = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.SettledRows.Any(r => r.Verdict == Verdict.Complies)),
+            settledOtherwise = on.Count - fails - review - empty - clear;
         var parts = new List<string>();
         if (review > 0)
             parts.Add(review == 1 ? "1 topic needs review" : $"{review} topics need review");
@@ -89,6 +95,8 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             parts.Add(PaneWords.StaleTopic);
         else if (clear > 0)
             parts.Add(clear == 1 ? "1 all clear" : $"{clear} all clear");
+        if (settledOtherwise > 0)
+            parts.Add(settledOtherwise == 1 ? "1 met as stated or doesn't apply" : $"{settledOtherwise} met as stated or don't apply");
         if (empty > 0)
             parts.Add(empty == 1 ? "1 with no results" : $"{empty} with no results");
         return parts.Count == 0 ? "No topic is turned on." : string.Join(" · ", parts);
