@@ -181,7 +181,8 @@ public static class CheckFirst
         if (reasons.Count == 1)
             return Trimmed(reasons[0]);
         // one sentence: the commonest reason, then how many others, then its full stop (review round 1)
-        return Trimmed(Trimmed(reasons[0]).TrimEnd('.') + $" (and {reasons.Count - 1} other {(reasons.Count == 2 ? "reason" : "reasons")})");
+        // (only the reason is shortened: the count of the others is always said, review round 2)
+        return Trimmed(reasons[0]).TrimEnd('.') + $" (and {reasons.Count - 1} other {(reasons.Count == 2 ? "reason" : "reasons")}).";
     }
 
     /// <summary>A topic with no result at all: none of its rules ran, with the code Gordium checks the building under

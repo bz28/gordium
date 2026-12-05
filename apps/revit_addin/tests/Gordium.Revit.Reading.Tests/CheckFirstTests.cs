@@ -116,6 +116,25 @@ public sealed class CheckFirstTests
     }
 
     [Fact]
+    public void A_long_reason_is_shortened_and_the_other_reasons_are_still_counted()
+    {
+        // review round 2: a reason of 140 characters or more lost "(and 1 other reason)" to a second shortening
+        var rows = new[] { new string('x', 200), "Other" }.Select((reason, i) => UxAnswers.Parse(new JsonObject
+        {
+            ["view"] = new JsonObject
+            {
+                ["items"] = new JsonArray(In("zoning", UxAnswers.Item("n" + i, "not_applicable", reason: reason))),
+                ["summary"] = "s", ["state"] = "needs_review", ["groups"] = new JsonArray(UxAnswers.Group("complies", ["n" + i])),
+            },
+            ["report_error"] = null,
+        }).Items[0]).ToList();
+        rows.Add(rows[0]);                                   // the long one is the commonest
+        var said = CheckFirst.AsideWhy(rows);
+        Assert.EndsWith("… (and 1 other reason).", said, StringComparison.Ordinal);
+        Assert.StartsWith(new string('x', 160), said, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void More_than_three_sections_are_said_as_and_N_more()
     {
         var live = Enumerable.Range(0, 5).Select(i => UxAnswers.Parse(new JsonObject
