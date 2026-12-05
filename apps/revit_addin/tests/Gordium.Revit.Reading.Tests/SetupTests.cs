@@ -208,7 +208,10 @@ public sealed class SetupTests
         Assert.Equal("Sleeping room: 1 of 4 rooms set", Line(s, "sleeping_room").Count);
         // bed1door is between two rooms: its escape and exit marks are moot, never asked (MootMarksTests)
         Assert.Equal("Escape opening: 0 of 7 windows and doors set; 1 not asked", Line(s, "escape_opening").Count);
-        Assert.Equal("0 of 7 doors and windows marked; 1 not asked.", SetupSteps.LineCount(Line(s, "escape_opening")));
+        // "openings", short enough for one line on its step at 73 windows and doors (pane renders, 02 childcare)
+        Assert.Equal("0 of 7 openings marked; 1 not asked.", SetupSteps.LineCount(Line(s, "escape_opening")));
+        Assert.True(SetupSteps.LineCount(Line(s, "escape_opening") with { Set = 0, Total = 73, NotAsked = 46 }).Length
+                    <= "0 of 119 doors and windows marked Yes or No.".Length);
         Assert.EndsWith("1 window or door isn't asked: " + MootMarks.EscapeWhy + ".", Line(s, "escape_opening").WhyAsked);
         Assert.Equal(2, Line(s, "exit_door").Unset.Count);
         var op = Line(s, "operation");
