@@ -72,6 +72,10 @@ public static class CheckFirst
     /// <summary>The card's main button.</summary>
     public const string ShowWords = "Show results";
 
+    /// <summary>The card's line on ordering (PR 3).</summary>
+    public const string OrderWords = "Drag a topic by its dots, or Alt+Up and Alt+Down, to change the order its results " +
+                                     "and questions come in. The order never changes what is checked.";
+
     /// <summary>Said under Show results while no topic is ticked.</summary>
     public const string NoneTicked = "Tick a topic to see first, or show every topic.";
 
@@ -98,6 +102,29 @@ public static class CheckFirst
         return from.Pick(catalog.Preset(FirstPreset) is not null ? FirstPreset : CheckSetCatalog.All);
     }
 
+    /// <summary>A topic dragged onto another on the card (PR 3): the choice with <paramref name="set"/> just before
+    /// <paramref name="target"/> (after it, <paramref name="after"/>) in the order; what is on is unchanged. A set
+    /// dropped on itself, or one the catalog doesn't have, changes nothing.</summary>
+    public static CheckSetChoice Dropped(TopicsCard card, string set, string target, bool after)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        if (set == target || card.Catalog.Set(set) is null || card.Catalog.Set(target) is null)
+            return card.Choice;
+        var order = card.Choice.Ordered(card.Catalog).Where(k => k != set).ToList();
+        return card.Choice.Move(set, order.IndexOf(target) + (after ? 1 : 0), card.Catalog);
+    }
+
+    /// <summary>A topic moved one place up (<paramref name="by"/> -1) or down (+1) among the topics the card lists that
+    /// apply (the keyboard's Alt+Up and Alt+Down: a drag's equal); at the top or the bottom, nothing changes.</summary>
+    public static CheckSetChoice Nudged(TopicsCard card, string set, int by)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        var listed = card.Applying.Select(t => t.Set.Key).ToList();
+        var at = listed.IndexOf(set);
+        var to = at + Math.Sign(by);
+        return at < 0 || to < 0 || to >= listed.Count ? card.Choice : Dropped(card, set, listed[to], after: by > 0);
+    }
+
     /// <summary>The card for <paramref name="model"/>'s answer and the choice the ticks show, or null when the answer
     /// sends no check sets (an older worker: nothing to choose) or wasn't kept.</summary>
     public static TopicsCard? Of(ResultViewsModel model, CheckSetChoice choice)
@@ -121,7 +148,8 @@ public static class CheckFirst
         var on = choice.On(catalog).ToHashSet(StringComparer.Ordinal);
         var applying = new List<TopicLine>();
         var not = new List<TopicLine>();
-        foreach (var set in catalog.Sets)
+        // in the architect's order (PR 3: dragged on the card; a phase picked is its own order)
+        foreach (var set in choice.Ordered(catalog).Select(k => catalog.Set(k)!))
         {
             var mine = result.Items.Where(i => CheckSetCatalog.SetOf(i.Raw) == set.Key).ToList();
             var live = mine.Where(i => i.Status != Verdict.NotApplicable).ToList();

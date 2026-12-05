@@ -189,6 +189,19 @@ public static class ProjectQuestions
         return [.. Of(both, fields, draft).Where(q => mine.Contains(q.Card.Key))];
     }
 
+    /// <summary>The questions in the architect's order of the topics (PR 3: <paramref name="order"/>, set keys first
+    /// first): the always-asked facts first, then each question by the earliest topic of its results (a result of no
+    /// topic after every topic), ties as they were (the most results first). Order only: no question added or left out.</summary>
+    public static IReadOnlyList<FixCard> InTopicOrder(IReadOnlyList<FixCard> cards, IReadOnlyList<string> order, Func<ResultRow, string?> setOf)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(setOf);
+        int Rank(FixCard c) => AlwaysAsked(c.Field) ? -1
+            : c.Rows.Select(r => setOf(r) is { } s && order.ToList().IndexOf(s) is var i and >= 0 ? i : order.Count).DefaultIfEmpty(order.Count).Min();
+        return [.. cards.Select((c, i) => (c, i)).OrderBy(x => Rank(x.c)).ThenBy(x => x.i).Select(x => x.c)];
+    }
+
     /// <summary>"3 more for topics that are off" (the fold under the questions).</summary>
     public static string OffWords(int n) => n == 1 ? "1 more for a topic that is off" : $"{n} more for topics that are off";
 

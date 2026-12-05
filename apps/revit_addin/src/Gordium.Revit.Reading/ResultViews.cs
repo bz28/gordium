@@ -13,7 +13,7 @@ namespace Gordium.Revit.Reading;
 
 /// <summary>The results views: What to fix and By code (change 17), and the chapters (Ben's GOD-5 and GOD-6,
 /// 2026-12-01), the pane's default since (added last, so a view remembered by name keeps its meaning).</summary>
-public enum ResultsViewKind { WhatToFix, ByCode, Chapters }
+public enum ResultsViewKind { WhatToFix, ByCode, Chapters, Topics }
 
 /// <summary>What the architect can do about a group of results, in the order the groups are shown (change 21): what
 /// fails first; then what needs review, by the kind of work: what needs something from the architect (in Revit, by
@@ -332,6 +332,14 @@ public static class ResultViews
         var said = shown.Concat(offFails).ToList();
         var saidIds = said.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal);
         FixGroup? offAnswers = null;
+        var setOf = rows.ToDictionary(r => r.Row.Id, r => CheckSetCatalog.SetOf(r.Item.Raw), StringComparer.Ordinal);
+        var asOrdered = wholeFix is null && catalog is not null && choice.Order.Count > 0;
+        if (asOrdered)
+        {
+            // every topic on, reordered: the questions in the architect's order too (nothing folded)
+            fix = [.. fix.Select(g => g.Kind != FixKind.Answer ? g
+                       : AnswerGroup(ProjectQuestions.InTopicOrder(g.Cards, choice.Ordered(catalog!), r => setOf.GetValueOrDefault(r.Id)), rows))];
+        }
         if (wholeFix is not null)
         {
             // the questions about the project (docs/decisions/2026-12-04_check_first_topics.md): those of the topics on
@@ -342,6 +350,13 @@ public static class ResultViews
             foreach (var g in wholeFix.Where(g => g.Kind == FixKind.Answer))
             {
                 var (onCards, offCards) = ProjectQuestions.ByTopic(g.Cards, r => saidIds.Contains(r.Id));
+                // in the architect's order of the topics (PR 3), where they reordered them: the questions of the first
+                // topic first (the always-asked facts before them), else as they are (the most results first)
+                if (catalog is not null && choice.Order.Count > 0)
+                {
+                    onCards = ProjectQuestions.InTopicOrder(onCards, choice.Ordered(catalog), r => setOf.GetValueOrDefault(r.Id));
+                    offCards = ProjectQuestions.InTopicOrder(offCards, choice.Ordered(catalog), r => setOf.GetValueOrDefault(r.Id));
+                }
                 // every question off: the group stays, named for what it holds, so its fold is still reached
                 asked.Add(onCards.Count > 0 ? AnswerGroup(onCards, rows)
                           : AnswerGroup(onCards, rows) with { Title = ProjectQuestions.OnlyOffTitle, Sub = ProjectQuestions.OffBlank });
