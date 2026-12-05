@@ -104,6 +104,11 @@ internal static class RevitMarks
             TypeWidth = size.Width,
             TypeHeight = size.Height,
             TypeShared = type is null ? new Dictionary<Guid, MarkValue>() : Shared(type),
+            // what the architect already writes, read for suggestions only (RevitNotes)
+            Comments = e.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)?.AsString(),
+            TypeComments = e is Room ? null : type?.get_Parameter(BuiltInParameter.ALL_MODEL_TYPE_COMMENTS)?.AsString(),
+            Occupancy = e is Room ? e.get_Parameter(BuiltInParameter.ROOM_OCCUPANCY)?.AsString() : null,
+            Department = e is Room ? e.get_Parameter(BuiltInParameter.ROOM_DEPARTMENT)?.AsString() : null,
         };
     }
 
