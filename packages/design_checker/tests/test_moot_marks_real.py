@@ -89,3 +89,26 @@ def test_the_house_exit_doors_with_moot_marks_set_aside_are_those_answered_no(na
             d["exit"] = False
     got, want = measure(desc)["parts"]["egress_door"], measure(answered)["parts"]["egress_door"]
     assert got == want and [p["id"] for p in got] == [asked[0]["id"]]
+
+
+def test_the_house_checks_answer_with_a_door_set_aside_is_the_answer_with_it_answered_no():
+    # the check's own answer, not only the parts: a blank interior door set aside adds no row (no "marked as an escape
+    # opening but isn't checked" to check by hand), exactly as the architect's No (review round 1)
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    import test_egress as t
+    from design_checker.check import check_site
+
+    def answer(marks):
+        house = t.ranch()
+        door = next(d for d in house["doors"] if d["id"] == "d2")
+        door.pop("exit", None)
+        door.update(between_rooms=["bed1", "living"], **marks.get("exit", {}))
+        house["openings"].append({"id": "d2", "name": "Door 2", "operation": "side_hinged_door",
+                                  "between_rooms": ["bed1", "living"], **marks.get("escape", {})})
+        items = t.law_items(check_site(t.SITE, dict(t.FACTS), interior=house))
+        return sorted((i.get("rule") or i.get("id"), i.get("status"), i.get("why")) for i in items)
+
+    blank = answer({})
+    assert blank == answer({"exit": {"exit": False}, "escape": {"escape": False}})
+    assert not [r for r in blank if "is marked as an escape opening" in str(r[2])]

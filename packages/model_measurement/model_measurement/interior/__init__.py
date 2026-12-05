@@ -450,14 +450,18 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
     together = {s["id"]: enclosed.part_id(lv) for lv, here in enclosed.by_level(spaces or [], description).items()
                 if len(here) >= enclosed.TOGETHER for s in here}
     # a blank escape or exit mark the law makes moot is set aside, never asked (moot.py; the labelling decision)
-    scope, aside = moot.Scope(description, whole, claims), {}
+    # each set aside in `set_aside` ({kind, id, name, why}), never in `not_checked` (which the check shows as an
+    # element marked an escape opening yet not checked, to check by hand: review round 1); one record per kind, so
+    # an opening set aside never takes a door that is the same object with it (round 1)
+    scope, aside, aside_doors = moot.Scope(description, whole, claims), {}, {}
+    out["set_aside"] = []
     openings = _given(description, "emergency_escape_opening", problems, scope, aside)
     if openings is not None:
         parts["emergency_escape_opening"] = []
         for o in openings:
             if id(o) in aside:
-                out["not_checked"].append({"kind": "emergency_escape_opening", "id": o.get("id"),
-                                           "name": name_of(o), "why": aside[id(o)]})
+                out["set_aside"].append({"kind": "emergency_escape_opening", "id": o.get("id"),
+                                         "name": name_of(o), "why": aside[id(o)]})
                 continue
             if not o["escape"]:
                 continue
@@ -496,11 +500,12 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
                 flights[st.get("id")] = (flight, st) if flight is not None else \
                     next(iter(measured[2].values()), "it couldn't be placed")
 
-    doors = _given(description, "egress_door", problems, scope, aside)
+    doors = _given(description, "egress_door", problems, scope, aside_doors)
     if doors is not None:
-        out["not_checked"] += [{"kind": "egress_door", "id": d.get("id"), "name": name_of(d), "why": aside[id(d)]}
-                               for d in doors if id(d) in aside]
-        parts["egress_door"] = [_door(d, measure_door(d, reader)) for d in doors if id(d) not in aside and d["exit"]]
+        out["set_aside"] += [{"kind": "egress_door", "id": d.get("id"), "name": name_of(d), "why": aside_doors[id(d)]}
+                             for d in doors if id(d) in aside_doors]
+        parts["egress_door"] = [_door(d, measure_door(d, reader)) for d in doors
+                                if id(d) not in aside_doors and d["exit"]]
 
     guards = _given(description, "guard", problems)
     if guards is not None:

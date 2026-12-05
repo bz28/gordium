@@ -37,7 +37,7 @@ The checker decides this itself, from what the add-in sends (`model_measurement/
 2. **Set aside only where the law makes the question moot,** with the quote. Where the model can't tell (a side with no Room, an unknown space, a Room drawn twice, a Room that may be outdoors, a Room whose sleeping mark isn't set, a missing tick), the mark is asked.
 3. **Never kinder than the architect's No.** A mark set aside gives exactly the parts an answer No gives (pinned on the three real recordings: `packages/design_checker/tests/test_moot_marks_real.py`). A No can only leave an element out of its own rows; it never adds a pass to another element's. R318.2's "one egress door per dwelling unit" reads only doors marked Yes, and fails when none is.
 4. **Everything read from Revit is a suggestion until the architect clicks** (the PRs after this one): nothing becomes a fact without their Accept, and a missing, blank, odd or misspelt value is never read as a kinder fact.
-5. **Hiding a question is never skipping a check.** Every rule still runs; a set-aside element is listed under "not checked" with its reason.
+5. **Hiding a question is never skipping a check.** Every rule still runs; a set-aside element is listed in the measuring's `set_aside` with its reason (never as a needs-review "marked but not checked" row: an architect's No gives none either).
 
 ## Why each rule touched can't turn a review into a pass
 
