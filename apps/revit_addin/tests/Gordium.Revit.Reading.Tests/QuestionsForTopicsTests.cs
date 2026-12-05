@@ -154,6 +154,7 @@ public sealed class QuestionsForTopicsTests
         Assert.Equal(6, opened.OfType<QuestionEntry>().Count());
         Assert.Equal("3 more for topics that are off, folded. " + ProjectQuestions.OffBlank, ResultViewList.Spoken(line));
         Assert.Equal(ResultViewList.OffQuestionsKey, ResultViewList.KeyToggles(line, "Enter"));
+        Assert.True(ResultList.Stops(line));                   // the keyboard reaches the fold (review of PR 3, round 1)
         // a result's own questions opened from its detail: the fold too, when its question is off
         Assert.Contains(ResultViewList.OffQuestionsKey, ResultViewList.AnswerKeys(m, "t1", fields));
         Assert.DoesNotContain(ResultViewList.OffQuestionsKey, ResultViewList.AnswerKeys(m, "s1", fields));
