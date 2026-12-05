@@ -840,11 +840,15 @@ public static class SetupChecklist
         ? $"{(int)Math.Floor(f + 1e-9)}'-{Math.Round((f - Math.Floor(f + 1e-9)) * 12, 1).ToString("0.#", CultureInfo.InvariantCulture)}\""
         : "?";
 
-    /// <summary>A checklist line's count where some elements need no mark (MootMarks): "Escape opening: 2 of 3 doors and
-    /// windows marked Yes or No; 8 more aren't asked (between two rooms: never an escape opening)"; null where none is
-    /// left out (the line's usual words).</summary>
-    internal static string? NotAsked(string title, int set, int total, string words, int notAsked, string why) =>
-        notAsked == 0 ? null : $"{title}: {set} of {total} {words}; {notAsked} more {(notAsked == 1 ? "isn't" : "aren't")} asked ({why})";
+    /// <summary>A checklist line's count where some elements need no mark (MootMarks), short enough for one line on
+    /// its step (the pane renders' check): "Escape opening: 2 of 3 marked; 8 not asked"; null where none is left out
+    /// (the line's usual words). Why they aren't asked is under the line's Why? (<see cref="WhyNotAsked"/>).</summary>
+    internal static string? NotAsked(string title, int set, int total, int notAsked) =>
+        notAsked == 0 ? null : $"{title}: {set} of {total} marked; {notAsked} not asked";
+
+    /// <summary>The line's Why?, with why some aren't asked where any isn't.</summary>
+    internal static string WhyNotAsked(string why, int notAsked, string reason) =>
+        notAsked == 0 ? why : $"{why} {notAsked} {(notAsked == 1 ? "isn't" : "aren't")} asked: {reason}.";
 
     /// <summary>The checklist: needed lines first (a blank one leaves a whole kind unread), then the others; each with
     /// its counts, the unset elements, why Gordium asks, and its suggestions.</summary>
@@ -1002,17 +1006,19 @@ public static class SetupChecklist
             new("escape_opening", Marks.EscapeOpening, "Escape opening", "windows and doors",
                 openings.Count - escapeMoot.Count - unsetOpenings.Count, openings.Count - escapeMoot.Count,
                 unsetOpenings.Select(o => o.UniqueId).ToList(), false, true,
-                "Which opening is a room's emergency escape and rescue opening is the design's intent; Revit doesn't record it.",
+                WhyNotAsked("Which opening is a room's emergency escape and rescue opening is the design's intent; Revit doesn't record it.",
+                            escapeMoot.Count, MootMarks.EscapeWhy),
                 Blank(Marks.EscapeOpening), escapeSuggestions, [])
             { CountWords = NotAsked("Escape opening", openings.Count - escapeMoot.Count - unsetOpenings.Count, openings.Count - escapeMoot.Count,
-                                    "doors and windows marked Yes or No", escapeMoot.Count, MootMarks.EscapeWhy) },
+                                    escapeMoot.Count) },
             new("exit_door", Marks.ExitDoor, "Exit door", "doors",
                 doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count - exitMoot.Count,
                 doors.Where(d => Yes(d, Marks.ExitDoor) is null && !exitMoot.Contains(d.UniqueId)).Select(d => d.UniqueId).ToList(), false, true,
-                $"Which door is the {noun}'s required exit is the design's intent; Revit doesn't record it.",
+                WhyNotAsked($"Which door is the {noun}'s required exit is the design's intent; Revit doesn't record it.",
+                            exitMoot.Count, MootMarks.ExitWhy),
                 Blank(Marks.ExitDoor), exitSuggestions, [])
             { CountWords = NotAsked("Exit door", doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count - exitMoot.Count,
-                                    "doors marked", exitMoot.Count, MootMarks.ExitWhy) },
+                                    exitMoot.Count) },
             new("operation", Marks.Operation, "Operation", "window and door types", opSet, types.Count, opUnset, true, false,
                 "Revit's families don't say how a window or door opens in a way Gordium can read, and the law measures each kind's opening its own way.",
                 Blank(Marks.Operation), opSuggestions, []),
