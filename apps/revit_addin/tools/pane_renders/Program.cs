@@ -997,6 +997,15 @@ internal static class Program
             if (card.NotApplyingWords is { } words)
                 Check(FindAll<Expander>(p.View).Any(x => x.IsVisible && x.IsExpanded == false && Equals(x.Tag, "not_applying")),
                       $"13g {tag}: {words}, folded");
+            // review round 4: a click on a ticked topic's words unticks it, as a click on its box does
+            var tickedTopic = card.Applying.First(t => t.On);
+            var words = FindAll<StackPanel>(p.View).First(sp => sp.IsVisible && sp.Children.OfType<TextBlock>().Any(x => TextOf(x) == tickedTopic.Reason));
+            words.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+                             { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+            Settle(p.View);
+            Check(FindAll<CheckBox>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "set:" + tickedTopic.Set.Key)).IsChecked == false
+                  && FindAll<CheckBox>(p.View).Count(b => b.IsVisible && b.Tag is string tg && tg.StartsWith("set:", StringComparison.Ordinal) && b.IsChecked == true) == card.OnCount - 1,
+                  $"13g {tag}: a click on a topic's words unticks it");
             // review round 1: a result opened from elsewhere (the selection strip) never replaces the card
             p.OpenResult(views.Fix.SelectMany(g => g.Rows).First().Id);
             p.OpenRow(views.Fix.SelectMany(g => g.Rows).First().Id);

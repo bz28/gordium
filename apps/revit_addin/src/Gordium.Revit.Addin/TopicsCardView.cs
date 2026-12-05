@@ -96,10 +96,13 @@ internal static class TopicsCardView
             Tag = "set:" + t.Set.Key, ToolTip = t.Set.Covers,
         };
         W.Automation.AutomationProperties.SetName(box, $"{t.Set.Name}, {t.RulesWords}. {t.Reason}");
+        // one way to tick, whichever is clicked: the box flips, then the choice follows it (review round 4: the words'
+        // own handler worked out the new state apart from the box's)
+        void Ticked() => on.Draft(card.Choice.Toggle(t.Set.Key, box.IsChecked == true, card.Catalog));
         box.Click += (_, e) =>
         {
             e.Handled = true;
-            on.Draft(card.Choice.Toggle(t.Set.Key, box.IsChecked == true, card.Catalog));
+            Ticked();
         };
         line.Children.Add(box);
         var name = new C.StackPanel { Cursor = I.Cursors.Hand, Background = W.Media.Brushes.Transparent, ToolTip = t.Set.Covers };
@@ -108,7 +111,8 @@ internal static class TopicsCardView
         name.MouseLeftButtonDown += (_, e) =>
         {
             e.Handled = true;
-            on.Draft(card.Choice.Toggle(t.Set.Key, box.IsChecked != true, card.Catalog));
+            box.IsChecked = box.IsChecked != true;
+            Ticked();
         };
         C.Grid.SetColumn(name, 1);
         line.Children.Add(name);
