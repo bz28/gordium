@@ -355,14 +355,15 @@ public static class SetupFacts
     }
 
     /// <summary>Whether a field is folded under the topics that are off: a building fact named in
-    /// <paramref name="offTopic"/>, neither required nor always asked, holding nothing and not chosen in the draft (a
-    /// stated fact is never folded away).</summary>
-    private static bool OffTopic(SetupField f, IReadOnlySet<string> offTopic, SetupDraft? draft)
+    /// <paramref name="offTopic"/>, neither required nor always asked, and holding nothing saved (a stated fact is never
+    /// folded away). A fact chosen in the fold but not saved stays in it, shown with its choice, until the next check
+    /// (review round 2: it jumped to the closed More facts as it was clicked).</summary>
+    private static bool OffTopic(SetupField f, IReadOnlySet<string> offTopic)
     {
         const string building = "building.";
         return !f.Required && !AlwaysAsked.Contains(f.Mark) && !SetupSteps.AskedOfEveryProject.Contains(f.Mark)
                && f.Mark.Feeds.StartsWith(building, StringComparison.Ordinal) && offTopic.Contains(f.Mark.Feeds[building.Length..])
-               && f.Current is null && f.Problem is null && draft?.Chosen(f.Mark) is null;
+               && f.Current is null && f.Problem is null;
     }
 
     /// <summary>Every project fact as a field; <paramref name="buildingCode"/>: the Building Code governs, so the
@@ -467,7 +468,7 @@ public static class SetupFacts
         }
         // a building fact that settles only results of topics turned off: folded in the form, never dropped
         if (offTopic is { Count: > 0 })
-            fields = [.. fields.Select(f => OffTopic(f, offTopic, draft) ? f with { OffTopic = true } : f)];
+            fields = [.. fields.Select(f => OffTopic(f, offTopic) ? f with { OffTopic = true } : f)];
         return fields.OrderBy(f => Order(f.Group)).ToList();      // stable: Marks.All's order within each heading
     }
 

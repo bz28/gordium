@@ -152,7 +152,7 @@ public sealed class QuestionsForTopicsTests
         var opened = ResultViewList.Layout(m, [], ResultsViewKind.WhatToFix, new HashSet<string> { key, ResultViewList.OffQuestionsKey },
                                            null, null, false, fields);
         Assert.Equal(6, opened.OfType<QuestionEntry>().Count());
-        Assert.Equal("3 more for topics that are off. " + ProjectQuestions.OffBlank + ", folded", ResultViewList.Spoken(line));
+        Assert.Equal("3 more for topics that are off, folded. " + ProjectQuestions.OffBlank, ResultViewList.Spoken(line));
         Assert.Equal(ResultViewList.OffQuestionsKey, ResultViewList.KeyToggles(line, "Enter"));
         // a result's own questions opened from its detail: the fold too, when its question is off
         Assert.Contains(ResultViewList.OffQuestionsKey, ResultViewList.AnswerKeys(m, "t1", fields));
@@ -177,6 +177,25 @@ public sealed class QuestionsForTopicsTests
         var yes = new SetupDraft();
         yes.Choose(Marks.Mezzanines, "Yes");
         Assert.Single(ProjectQuestions.Folded(asked, m.OffAnswers!, fields, yes));
+    }
+
+    [Fact]
+    public void A_folded_follow_up_held_on_an_asked_question_leads_to_that_question()
+    {
+        // review round 2: f2's only question, folded, waits on mezzanines (asked): Answer opens the card at mezzanines
+        var r = Parse(In("stairs_ramps_and_doors", UxAnswers.Item("f1", "needs_review"), ("building.mezzanines", null)),
+                      In("interior_finishes", UxAnswers.Item("f2", "needs_review"), ("building.r2_sleeping_units", "building.mezzanines")));
+        var m = ResultViews.Build(r, CheckSetChoice.All.Pick("design_development"));
+        var fields = SetupScreen.Build(new RevitModel { Document = "x.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null).Fields;
+        Assert.Equal([ResultViewList.GroupKey(m.Fix.Single(g => g.Kind == FixKind.Answer))], ResultViewList.AnswerKeys(m, "f2", fields));
+        // once mezzanines is Yes, the follow-up shows in the fold: the fold opens too
+        var yes = new SetupDraft();
+        yes.Choose(Marks.Mezzanines, "Yes");
+        Assert.Contains(ResultViewList.OffQuestionsKey, ResultViewList.AnswerKeys(m, "f2", fields, yes));
+        // without the fields, a fold that would show no question isn't drawn ("0 more")
+        var noFields = ResultViewList.Layout(m, [], ResultsViewKind.WhatToFix,
+                                             new HashSet<string> { ResultViewList.GroupKey(m.Fix.Single(g => g.Kind == FixKind.Answer)) }, null, null, false);
+        Assert.DoesNotContain(noFields, e => e is OffQuestionsEntry);
     }
 
     [Fact]
@@ -244,11 +263,14 @@ public sealed class QuestionsForTopicsTests
             Document = "x.rvt", ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Mezzanines.Guid] = new(true, 0) },
         }, [], null, settles: settles, offTopic: off);
         Assert.False(stated.Fields.Single(f => f.Mark == Marks.Mezzanines).OffTopic);
+        // chosen in the fold but not saved: it stays in the fold, with its choice, until the next check (review round 2:
+        // a click made it jump to the closed More facts)
         var draft = new SetupDraft();
         draft.Choose(Marks.SpecialInteriorFinishes, "No");
         var chosen = SetupScreen.Build(new RevitModel { Document = "x.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null,
                                        draft, settles: settles, offTopic: off);
-        Assert.False(chosen.Fields.Single(f => f.Mark == Marks.SpecialInteriorFinishes).OffTopic);
+        Assert.Contains(SetupSteps.OffTopicFields(chosen), f => f.Mark == Marks.SpecialInteriorFinishes);
+        Assert.DoesNotContain(SetupSteps.MoreFields(chosen), f => f.Mark == Marks.SpecialInteriorFinishes);
         // a core fact chosen but not saved: what settles may change, so nothing is folded until the next check
         var core = new SetupDraft();
         core.Choose(Marks.SprinklerSystem, "NFPA 13R");
