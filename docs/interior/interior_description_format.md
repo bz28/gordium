@@ -59,7 +59,7 @@ Every window and door of the building, each once (only those marked `escape: tru
 | Key | Meaning |
 |---|---|
 | `room` | the id of the room it opens from |
-| `escape` | true if the architect marks it as the room's emergency escape and rescue opening. Left out, the whole list is unread (every escape-opening rule needs review), except where the law makes the mark moot (`model_measurement/interior/moot.py`): an opening between two rooms (`between_rooms`), neither of which is or may be outdoors, opens to no yard or public way, so it is no escape opening; an opening of a room stated `sleeping: false`, in a house whose `has_none` rules out basements, habitable attics and sleeping lofts, is none R319.1 asks for. Such an opening is listed as not checked, with why |
+| `escape` | true if the architect marks it as the room's emergency escape and rescue opening. Left out, the whole list is unread (every escape-opening rule needs review), except where the law makes the mark moot (`model_measurement/interior/moot.py`): an opening between two rooms (`between_rooms`), neither of which is or may be outdoors, opens to no yard or public way, so it is no escape opening; an opening of a room stated `sleeping: false`, in a house whose `has_none` rules out basements, habitable attics and sleeping lofts, is none R319.1 asks for. Such an opening is listed in the measuring's `set_aside`, with why (never `not_checked`, which the check shows as one marked yet unchecked) |
 | `between_rooms` | the two rooms an opening joins (`[a, b]`, two room ids; in Revit its From Room and To Room), only where it joins two different rooms: sent so a blank `escape` (and a door's blank `exit`) is set aside as above. A door's `sides` (the Building Code's), where given too, must name the same two rooms, else the mark is asked |
 | `operation` | `casement`, `side_hinged_door` (hinged); `double_hung`, `single_hung`, `horizontal_slider`, `sliding_door` (sliding); `fixed`; or `awning`, `hopper`, `pivot`, `tilt_turn`, `other` (these need `stated_clear`) |
 | `frame` | the frame's clear inside opening in the opening's own elevation: `{left, right, bottom, top}` (u, u, z, z) |
@@ -90,7 +90,7 @@ One entry per **flight** (a run of treads between landings; R318 calls it a flig
 
 | Key | Meaning |
 |---|---|
-| `exit` | true for the door the architect marks as the dwelling's required exit door. Left out, the whole list is unread, except for a door between two rooms (`between_rooms`, or `sides` naming two rooms), neither of which is or may be outdoors: the required egress door opens to the outside, so its blank mark is set aside (listed as not checked, with why) |
+| `exit` | true for the door the architect marks as the dwelling's required exit door. Left out, the whole list is unread, except for a door between two rooms (`between_rooms`, or `sides` naming two rooms), neither of which is or may be outdoors: the required egress door opens to the outside, so its blank mark is set aside (listed in `set_aside`, with why) |
 | `between_rooms` | as an opening's (above) |
 | `operation` | `side_hinged`, `sliding`, `folding`, `pocket`, `other` |
 | `hinge_side` | `left` or `right`, in the door's own elevation |
@@ -404,6 +404,7 @@ parts:
   guard: [...]            # not a part kind in rule_format/parts.yaml yet
 problems: [...]           # why a kind wasn't read (a has_none claim not taken among them)
 not_checked: [...]        # escape openings in rooms that aren't sleeping rooms
+set_aside: [...]          # blank escape or exit marks the law makes moot, {kind, id, name, why} (interior/moot.py)
 has_none: {kind: {source, reading, words, parts, openings, stairs}}   # every claim taken
 ```
 

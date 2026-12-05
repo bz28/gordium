@@ -60,7 +60,7 @@ def test_one_blank_closet_door_no_longer_leaves_every_door_and_opening_unread():
     got = measure(house())
     assert got["parts"]["egress_door"] and [p["id"] for p in got["parts"]["egress_door"]] == ["d"]
     assert [p["id"] for p in got["parts"]["emergency_escape_opening"]] == ["w"]
-    aside = {(n["kind"], n["id"]): n["why"] for n in got["not_checked"]}
+    aside = {(n["kind"], n["id"]): n["why"] for n in got["set_aside"]}
     assert "between two rooms (Bedroom and Closet)" in aside[("emergency_escape_opening", "cd")]
     assert "required egress door opens to the outside" in aside[("egress_door", "cd")]
     assert not [p for p in got["problems"] if "Closet door" in p]
@@ -111,7 +111,7 @@ def test_a_room_drawn_twice_or_off_the_plan_keeps_its_doors_asked():
 def test_a_mark_set_is_read_as_set_never_set_aside():
     got = measure(house(door_marks={"exit": True}, opening_marks={"escape": False}))
     assert sorted(p["id"] for p in got["parts"]["egress_door"]) == ["cd", "d"]
-    assert not any(n["id"] == "cd" for n in got["not_checked"] if n["kind"] == "egress_door")
+    assert not any(n["id"] == "cd" for n in got["set_aside"] if n["kind"] == "egress_door")
 
 
 @pytest.mark.parametrize("value", ["yes", 1, "no"])
@@ -141,7 +141,7 @@ def test_a_window_of_a_room_not_sleeping_is_asked_while_the_house_may_have_a_bas
 def test_a_window_of_a_room_not_sleeping_is_set_aside_once_the_house_has_none_of_them():
     got = measure(window_house(NO_OTHER_SPACES))
     assert [p["id"] for p in got["parts"]["emergency_escape_opening"]] == ["w"]
-    assert any(n["id"] == "kw" and "marked not a sleeping room" in n["why"] for n in got["not_checked"])
+    assert any(n["id"] == "kw" and "marked not a sleeping room" in n["why"] for n in got["set_aside"])
 
 
 def test_a_window_of_a_room_whose_sleeping_mark_isnt_stated_is_asked():
@@ -205,3 +205,29 @@ def test_every_door_set_aside_leaves_the_doors_unread_never_none():
     # one door marked No beside it: the list is read, and holds no egress door (the architect's own No)
     d["doors"].append({"id": "x", "name": "Back door", **DOOR, "exit": False})
     assert measure(d)["parts"]["egress_door"] == []
+
+
+def test_a_set_aside_is_listed_apart_never_as_an_opening_marked_but_not_checked():
+    # not_checked is what the check shows as "marked as an escape opening but isn't checked: check it by hand": a
+    # blank mark set aside is never one (review round 1)
+    got = measure(house())
+    assert not [n for n in got["not_checked"] if n["id"] == "cd"]
+    assert {(n["kind"], n["id"]) for n in got["set_aside"]} == {("emergency_escape_opening", "cd"), ("egress_door", "cd")}
+
+
+@pytest.mark.parametrize("name", ["Deck", "Back Deck", "Front Porch", "Balcony", "Roof Terrace"])
+def test_an_outdoor_name_counts_whatever_function_is_stated(name):
+    # outdoors() reads the name only where no function is stated: a deck given Residential is still maybe outside
+    d = house(closet_name=name)
+    d["rooms"][-1]["function"] = "residential"
+    assert measure(d)["parts"]["egress_door"] is None
+
+
+def test_an_opening_set_aside_never_takes_a_door_that_is_the_same_object():
+    # a host (or a YAML alias) giving one mapping as both the opening and the door: the door's own exit Yes is read
+    d = window_house(NO_OTHER_SPACES)
+    both = {"id": "kd", "name": "Kitchen door", "room": "k", **DOOR, "exit": True}
+    d["openings"].append(both)
+    d["doors"] = [both]
+    got = measure(d)
+    assert [p["id"] for p in got["parts"]["egress_door"]] == ["kd"]

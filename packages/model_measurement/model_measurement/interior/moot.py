@@ -31,7 +31,7 @@ and MAY_BE_OUTSIDE's wider words: a patio, a lanai, a yard drawn as a room), a r
 stated, or claims missing. A mark the architect set is always read as set: only a blank one is ever set aside.
 
 Why this can't turn a review into a pass: an escape opening set aside is one no answer could make an escape opening
-of a sleeping room (rule 2's openings are set aside by the measuring whatever their mark: `not_checked`), so the
+of a sleeping room (rule 2's openings are left out by the measuring whatever their mark), so the
 sleeping rooms' own counts and rows are as they would be with the mark answered; an exit door set aside is one the
 law says isn't the required egress door, and R318.2's "one egress door" row reads only doors marked Yes (none
 marked: it fails)."""
@@ -40,9 +40,10 @@ import re
 
 from model_measurement.interior import has_none as none_of
 
-# words a room drawn outdoors may be named, beyond routes/outdoor.py's (a porch, balcony, deck or terrace): read
-# anywhere in its name or function, in any case; such a room may be outside, so a door into it is asked
-MAY_BE_OUTSIDE = re.compile(r"patio|lanai|veranda|loggia|breezeway|carport|stoop|court|yard|garden|roof|exterior|"
+# words a room drawn outdoors may be named: routes/outdoor.py's roots (a porch, balcony, deck or terrace) and more, read
+# anywhere in its name or function, in any case, whatever function is stated (outdoors() reads the name only where no
+# function is: a "Back Deck" given Residential is still maybe outside, review round 1); a door into it is asked
+MAY_BE_OUTSIDE = re.compile(r"porch|balcon|deck|terrac|patio|lanai|veranda|loggia|breezeway|carport|stoop|court|yard|garden|roof|exterior|"
                             r"outdoor|outside|gallery|pergola|gazebo|screen", re.IGNORECASE)
 # the claims a room marked not sleeping needs beside it before its openings' marks are moot (R319.1's other spaces)
 NONE_OF = ("basement", "habitable_attic", "sleeping_loft")
