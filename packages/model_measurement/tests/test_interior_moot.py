@@ -200,8 +200,11 @@ def test_every_door_set_aside_leaves_the_doors_unread_never_none():
     d["openings"] = [x for x in d["openings"] if x["id"] == "cd"]
     got = measure(d)
     assert got["parts"]["egress_door"] is None and got["parts"]["emergency_escape_opening"] is None
-    assert any(p.startswith("the doors weren't read: every one drawn is between two rooms") for p in got["problems"])
-    assert any(p.startswith("the openings weren't read: every one drawn is between two rooms") for p in got["problems"])
+    doors = [p for p in got["problems"] if p.startswith("the doors weren't read: every one drawn is between two rooms")]
+    opens = [p for p in got["problems"] if p.startswith("the openings weren't read: every one drawn is between two rooms")]
+    assert doors and opens
+    # a door's exit mark is set aside between two rooms only: its words never name a room not used for sleeping
+    assert "not used for sleeping" not in doors[0] and "not used for sleeping" in opens[0]
     # one door marked No beside it: the list is read, and holds no egress door (the architect's own No)
     d["doors"].append({"id": "x", "name": "Back door", **DOOR, "exit": False})
     assert measure(d)["parts"]["egress_door"] == []

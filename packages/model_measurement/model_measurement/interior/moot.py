@@ -34,7 +34,9 @@ Why this can't turn a review into a pass: an escape opening set aside is one no 
 of a sleeping room (rule 2's openings are left out by the measuring whatever their mark), so the
 sleeping rooms' own counts and rows are as they would be with the mark answered; an exit door set aside is one the
 law says isn't the required egress door, and R318.2's "one egress door" row reads only doors marked Yes (none
-marked: it fails)."""
+marked: it fails). One exception, towards review: where every element of a kind is set aside, the kind is unread
+(the all_set_aside stop: needs review, never "none" and never R318.2's or R319.1's fail), since the one to the outside
+may be drawn some other way."""
 
 import re
 

@@ -1872,6 +1872,11 @@ STOP_CASES = {
     "not_a_list": _set(("doors",), "front"),
     "not_a_mapping": _set(("doors",), [1]),
     "flag_missing": _set(("doors", 0, "exit"), _DELETE),
+    # the only door between two rooms, its exit mark blank: set aside (interior/moot.py), so the doors are unread
+    "all_set_aside": lambda: {**base(), "rooms": base()["rooms"] + [
+        {"id": "c", "name": "Closet", "sleeping": False, "floor": [[0, 0], [60, 0], [60, 60], [0, 60]],
+         "floor_elevation": 0, "ceiling_height": 96}],
+        "doors": [{**base()["doors"][0], "exit": None, "between_rooms": ["b", "c"]}]},
     "flag_not_yes_no": _set(("doors", 0, "exit"), "yes"),
     "unknown_spaces_entry": _set(("unknown_spaces",), [{"name": "no id"}]),
     "unknown_space": _set(("unknown_spaces",), [{"id": "a1", "name": "Area on L1"}]),
