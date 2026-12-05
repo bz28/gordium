@@ -1,0 +1,91 @@
+"""On the add-in's real recordings, a blank escape-opening or exit-door mark set aside where the law makes it moot
+(model_measurement/interior/moot.py) gives exactly the parts an architect's No gives: never a part fewer than No would
+leave, never a part more. So no row can come out kinder than with the mark answered No (the labelling decision,
+2026-12-05). Expected values: the same measuring run with every mark answered by hand, not the code under test."""
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from design_checker import egress
+from model_measurement.interior import has_none, measure, moot
+
+REPO = Path(__file__).resolve().parents[3]
+SITES = REPO / "test_data/test_sites/new_york/ithaca_city"
+REQUESTS = {
+    "four_unit": SITES / "four_unit_apartment/revit_check_site_request.json",
+    "twelve_unit": SITES / "twelve_unit_apartment/revit_check_site_request.json",
+    "288_linwood": REPO / "test_data/permit_models/288_linwood_ave/revit_request_after_setup.json",
+}
+
+
+def interior(name):
+    return json.loads(REQUESTS[name].read_text(encoding="utf-8"))["interior"]
+
+
+def split(desc, items, kind):
+    """(the moot items, the others) among the blank ones, as the measuring decides."""
+    scope = moot.Scope(desc, desc, has_none.read(desc)[0])
+    blank = [i for i in items if isinstance(i, dict) and i.get(kind[1]) is None]
+    gone = [i for i in blank if moot.why_moot(kind[0], i, scope)]
+    return gone, [i for i in blank if i not in gone]
+
+
+ESCAPE = ("emergency_escape_opening", "escape")
+EXIT = ("egress_door", "exit")
+
+
+@pytest.mark.parametrize("name", sorted(REQUESTS))
+def test_the_building_codes_escape_openings_with_moot_marks_set_aside_are_those_answered_no(name):
+    desc = interior(name)
+    gone, asked = split(desc, desc["openings"], ESCAPE)
+    assert gone, "the recording has a door between two rooms"
+    for o in asked:                                    # the architect answers what is still asked (No)
+        o["escape"] = False
+    answered = copy.deepcopy(desc)
+    for o in answered["openings"]:
+        if o.get("escape") is None:
+            o["escape"] = False                        # and, on main, every moot one too
+    got, want = egress._escape_openings(desc), egress._escape_openings(answered)
+    # the escape openings and sleeping rooms; the 1015.8 windows read the mark apart (windows.py, untouched here): a
+    # blank mark there is left unmeasured, as on main, never read as No
+    for kind in egress.BUILDING_ESCAPE_KINDS:
+        assert got["parts"][kind] == want["parts"][kind], kind
+    assert got["parts"]["emergency_escape_opening"] is not None
+
+
+@pytest.mark.parametrize("name", sorted(REQUESTS))
+def test_an_answer_yes_on_a_moot_opening_reaches_no_sleeping_room(name):
+    # answered Yes instead (against the law), the openings set aside would be parts of their own, but never within a
+    # sleeping room: every sleeping room's own measures are the same
+    desc = interior(name)
+    gone, asked = split(desc, desc["openings"], ESCAPE)
+    for o in asked:
+        o["escape"] = False
+    yes = copy.deepcopy(desc)
+    for o in yes["openings"]:
+        if o.get("escape") is None:
+            o["escape"] = True
+    got, other = egress._escape_openings(desc)["parts"], egress._escape_openings(yes)["parts"]
+    assert got["sleeping_room"] == other["sleeping_room"]
+    rooms = {p["id"] for p in got["sleeping_room"] or []}
+    extra = [p for p in other["emergency_escape_opening"] or [] if p not in (got["emergency_escape_opening"] or [])]
+    assert not [p for p in extra if p.get("within") in rooms]
+
+
+@pytest.mark.parametrize("name", sorted(REQUESTS))
+def test_the_house_exit_doors_with_moot_marks_set_aside_are_those_answered_no(name):
+    desc = interior(name)
+    gone, asked = split(desc, desc["doors"], EXIT)
+    assert gone
+    for d in asked:
+        d["exit"] = False
+    asked[0]["exit"] = True                            # one door to the outside marked the exit
+    answered = copy.deepcopy(desc)
+    for d in answered["doors"]:
+        if d.get("exit") is None:
+            d["exit"] = False
+    got, want = measure(desc)["parts"]["egress_door"], measure(answered)["parts"]["egress_door"]
+    assert got == want and [p["id"] for p in got] == [asked[0]["id"]]
