@@ -130,4 +130,18 @@ public sealed class MootMarksTests
         var python = doc.RootElement.EnumerateArray().Select(e => e.GetString()!).ToList();
         Assert.All(python, w => Assert.True(MootMarks.OutdoorWords.Any(c => w.Contains(c, StringComparison.OrdinalIgnoreCase)), w));
     }
+
+    /// <summary>Every door between two rooms (no door to the outside drawn): the checker leaves the doors unread, so the
+    /// checklist asks each as before, never a line done with nothing marked (review round 2).</summary>
+    [Fact]
+    public void Every_door_moot_is_asked_as_before()
+    {
+        MarkedElement[] marked = [Bedroom, Closet, Hall, Opening("a", Marks.Doors), Opening("b", Marks.Doors)];
+        var lines = Lines(marked, [Sides("a", "bed", "clo"), Sides("b", "bed", "hall")]);
+        var exit = lines.Single(l => l.Key == "exit_door");
+        Assert.Equal((0, 2), (exit.Set, exit.Total));
+        Assert.False(exit.Done);
+        Assert.Null(exit.CountWords);
+        Assert.Equal(2, lines.Single(l => l.Key == "escape_opening").Total);
+    }
 }

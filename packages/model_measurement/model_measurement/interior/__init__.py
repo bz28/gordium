@@ -108,7 +108,10 @@ def _given(description: dict, kind: str, problems: list, scope=None, aside=None)
     if got and len(set_aside) == len(got):
         # every one set aside: the one to the outside may be drawn some other way (a curtain wall's door), so the
         # list is unread, never "none" (a fail of R318.2's or R319.1's none row)
+        # a door's exit mark is set aside between two rooms only (moot.why_moot): its words say so (review round 2)
         problems.append(Stop("all_set_aside", what=words, question=question,
+                             where="between two rooms" if key == "doors"
+                             else "between two rooms or in a room not used for sleeping",
                              one="door" if key == "doors" else "window or door").reason)
         return None
     return got

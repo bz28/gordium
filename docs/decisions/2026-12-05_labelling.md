@@ -35,7 +35,7 @@ The checker decides this itself, from what the add-in sends (`model_measurement/
 
 1. **A mark the architect set is always read as set.** Only a blank mark is ever set aside; an unreadable one (text, a number) is still a problem.
 2. **Set aside only where the law makes the question moot,** with the quote. Where the model can't tell (a side with no Room, an unknown space, a Room drawn twice, a Room that may be outdoors, a Room whose sleeping mark isn't set, a missing tick), the mark is asked.
-3. **Never kinder than the architect's No.** A mark set aside gives exactly the parts an answer No gives (pinned on the three real recordings: `packages/design_checker/tests/test_moot_marks_real.py`). A No can only leave an element out of its own rows; it never adds a pass to another element's. R318.2's "one egress door per dwelling unit" reads only doors marked Yes, and fails when none is.
+3. **Never kinder than the architect's No.** A mark set aside gives exactly the parts an answer No gives, except where every element of its kind is set aside: then the kind is unread (needs review, the `all_set_aside` stop), never "none", since the one to the outside may be drawn some other way (a curtain wall's door) (pinned on the three real recordings: `packages/design_checker/tests/test_moot_marks_real.py`). A No can only leave an element out of its own rows; it never adds a pass to another element's. R318.2's "one egress door per dwelling unit" reads only doors marked Yes, and fails when none is.
 4. **Everything read from Revit is a suggestion until the architect clicks** (the PRs after this one): nothing becomes a fact without their Accept, and a missing, blank, odd or misspelt value is never read as a kinder fact.
 5. **Hiding a question is never skipping a check.** Every rule still runs; a set-aside element is listed in the measuring's `set_aside` with its reason (never as a needs-review "marked but not checked" row: an architect's No gives none either).
 
@@ -45,7 +45,7 @@ The checker decides this itself, from what the add-in sends (`model_measurement/
 |---|---|---|
 | R319.x escape-opening rules (house), BCNYS 1031.3 to 1031.5 (building), per opening | an opening is a part only when marked Yes and in a sleeping room | a set-aside opening is the part a No gives: none. Its sleeping room's own rows count only openings within it; an opening between two rooms is within none. |
 | R319.1 "every sleeping room has one" (`when_none: fail`), BCNYS 1031.2 per sleeping room | counts each sleeping room's openings | the counts read the openings within each sleeping room (`escape_openings.link`, by `within`); an opening set aside is within none, even marked Yes against the law: pinned on the three recordings. |
-| R318.2 egress door, R318.3.1, BF103.2 (house), per door | a door is a part only when marked Yes | set aside reads as No; with no door marked Yes, R318.2 fails (its `when_none`), never passes. |
+| R318.2 egress door, R318.3.1, BF103.2 (house), per door | a door is a part only when marked Yes | set aside reads as No; with no door marked Yes, R318.2 fails (its `when_none`), never passes; every door set aside: unread, needs review. |
 | BCNYS 1015.8 window openings | reads the escape mark itself (`window_marked_escape`) | untouched: a blank mark there is still unmeasured, as before. |
 
 ## Rejected

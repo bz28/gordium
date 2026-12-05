@@ -112,3 +112,20 @@ def test_the_house_checks_answer_with_a_door_set_aside_is_the_answer_with_it_ans
     blank = answer({})
     assert blank == answer({"exit": {"exit": False}, "escape": {"escape": False}})
     assert not [r for r in blank if "is marked as an escape opening" in str(r[2])]
+
+
+def test_every_door_set_aside_leaves_r318_2_in_review_never_a_fail():
+    # review round 2: every door between two rooms, each blank: the doors are unread, so R318.2 needs review (an
+    # architect's No to each would fail it: the one exception, towards review)
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    import test_egress as t
+    from design_checker.check import check_site
+    house = t.ranch()
+    for d in house["doors"]:
+        d.pop("exit", None)
+        d["between_rooms"] = ["bed1", "living"]
+    items = t.law_items(check_site(t.SITE, dict(t.FACTS), interior=house))
+    r318 = [i for i in items if i.get("rule") == "general.r318_2_egress_door_per_dwelling_unit"]
+    assert r318 and all(i["status"] == "needs_review" for i in r318)
+    assert any("every one drawn is between two rooms" in repr(i) for i in items)

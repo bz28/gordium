@@ -895,6 +895,12 @@ public static class SetupChecklist
                                  .Select(o => o.UniqueId).ToHashSet(StringComparer.Ordinal);
         var exitMoot = doors.Where(d => Yes(d, Marks.ExitDoor) is null && MootMarks.Exit(SideOf(d), roomById))
                             .Select(d => d.UniqueId).ToHashSet(StringComparer.Ordinal);
+        // every one moot: the checker leaves the kind unread (no door to the outside drawn may be one drawn some other
+        // way), so each is asked as before, never a line done with nothing marked (review round 2)
+        if (escapeMoot.Count > 0 && escapeMoot.Count == openings.Count)
+            escapeMoot.Clear();
+        if (exitMoot.Count > 0 && exitMoot.Count == doors.Count)
+            exitMoot.Clear();
 
         // ---- escape openings
         var escapeSuggestions = new List<Suggestion>();
