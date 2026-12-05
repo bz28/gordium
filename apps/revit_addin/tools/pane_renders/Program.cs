@@ -385,16 +385,20 @@ internal static class Program
                         // first?" before any result (CheckFirst; docs/decisions/2026-12-04_check_first_topics.md), the
                         // topics that apply ticked by design development, those that don't folded with why; then Show results
                         FirstCardSteps(make, theme, dark, "apartment", title, when, rows, Labels(apartment));
-                        var failingFirst = ResultRows.Build(failing, "New Construction", [], null);
+                        // one result made to fail in a topic the card leaves unticked (outside design development: review
+                        // round 2, 13e's fail sits in a design development topic)
+                        var unticked = LoadFailing(Path.Combine(answers, "four_unit_apartment_check_answer.json"),
+                                                   s => s is not null && !views.Sets!.Catalog.Preset(CheckFirst.FirstPreset)!.Sets.Contains(s));
+                        var failingFirst = ResultRows.Build(unticked, "New Construction", [], null);
                         Step(make(theme, []), "13j_first_card_fail_unticked_apartment", 900, dark, p =>
                         {
-                            p.Show(title, when, failingFirst, Labels(failing), chooseFirst: true);
+                            p.Show(title, when, failingFirst, Labels(unticked), chooseFirst: true);
                             Settle(p.View);
                             Check(p.ShowsFirstCard, "13j: the card is shown");
                             var card = CheckFirst.Of(failingFirst.Views!, CheckFirst.FirstChoice(failingFirst.Views!.Sets!.Catalog))!;
-                            if (card.OffFailsWords is { } offFails)
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == offFails),
-                                      "13j: a fail in a topic left unticked is said on the card, and that it is listed all the same");
+                            Check(card.OffFailsWords is not null, "13j: the made fail is in a topic the card leaves unticked");
+                            Check(card.OffFailsWords is { } offFails && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == offFails),
+                                  "13j: a fail in a topic left unticked is said on the card, and that it is listed all the same");
                         });
                     }
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
