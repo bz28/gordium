@@ -257,7 +257,7 @@ public sealed class QuestionsForTopicsTests
         Assert.Contains(SetupSteps.MoreFields(screen), f => f.Mark == Marks.ExteriorExitStairways);
         // the core facts are never folded, whatever their topics
         Assert.All(SetupFacts.AlwaysAsked, m => Assert.False(screen.Fields.Single(f => f.Mark == m).OffTopic));
-        // stated, or chosen in the draft: never folded
+        // stated: never folded
         var stated = SetupScreen.Build(new RevitModel
         {
             Document = "x.rvt", ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Mezzanines.Guid] = new(true, 0) },
