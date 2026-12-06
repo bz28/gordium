@@ -70,7 +70,7 @@ internal static class SetupRun
     private static readonly Dictionary<string, (WhichCode? Code, string Basis)> Decided = new(StringComparer.Ordinal);
 
     private static string DecidingBasis(RevitModel model) =>
-        string.Join("|", GoverningCode.DecidingFacts.Select(m => Marks.Text(SetupFacts.Value(model, m)) ?? Marks.Count(SetupFacts.Value(model, m))?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        string.Join("|", GoverningCode.StaleFacts.Select(m => Marks.Text(SetupFacts.Value(model, m)) ?? Marks.Count(SetupFacts.Value(model, m))?.ToString(System.Globalization.CultureInfo.InvariantCulture)
                                                                  ?? (Marks.YesNo(SetupFacts.Value(model, m)) is { } y ? y ? "Yes" : "No" : "")));
 
     private static WhichCode? CheckedUnder(Document doc, out bool changedSince)
@@ -78,7 +78,7 @@ internal static class SetupRun
         changedSince = false;
         if (!Decided.TryGetValue(Key(doc), out var d) || _model is null)
             return null;
-        changedSince = d.Basis != DecidingBasis(_model) || GoverningCode.DecidingFacts.Any(m => Draft.Chosen(m) is not null);
+        changedSince = d.Basis != DecidingBasis(_model) || GoverningCode.StaleFacts.Any(m => Draft.Chosen(m) is not null);
         return d.Code;
     }
 
