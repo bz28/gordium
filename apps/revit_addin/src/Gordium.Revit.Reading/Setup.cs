@@ -195,7 +195,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     public IReadOnlyList<FactSuggestion> Suggestions { get; init; } = [];
 
     /// <summary>The form's headline: "5 facts decide which laws apply".</summary>
-    public string Headline => SetupSteps.Headline(Steps);
+    public string Headline => Edition.Earlier is not null ? "5 facts decide which laws apply" : SetupSteps.Headline(Steps);   // never "everything set" while the edition blocks it
 
     /// <summary>Made from the model's marks, the openings' sides, the place's options (null while the worker hasn't
     /// answered: the zone and use are then typed), what the architect has chosen but not saved, the kept street edge in words (null when not known), and
@@ -772,10 +772,15 @@ public static class SetupGate
     public static SetupStep Decide(IReadOnlyCollection<string> needed, IReadOnlyCollection<string>? anywayFor) =>
         needed.Count == 0 ? SetupStep.Send : ShowSetup(needed, anywayFor) ? SetupStep.Show : SetupStep.SendAnyway;
 
+    /// <summary>Whether nothing may be checked at all, whatever was checked anyway before: the project is said to be under
+    /// an earlier edition than Gordium has (review round 1 of the five facts: "anyway" once sent it against the 2025 books).</summary>
+    public static bool NeverSent(IReadOnlyCollection<string> needed) =>
+        (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey);
+
     /// <summary>Whether Check project shows the form: something needed is missing, unless the architect already chose
     /// "Check now anyway" for exactly what is missing (or more) in this session: a fact newly missing shows it again.</summary>
     public static bool ShowSetup(IReadOnlyCollection<string> needed, IReadOnlyCollection<string>? anywayFor) =>
-        needed.Count > 0 && !(anywayFor is not null && needed.All(anywayFor.Contains));
+        needed.Count > 0 && (NeverSent(needed) || !(anywayFor is not null && needed.All(anywayFor.Contains)));
 
     /// <summary>After a write or an edit (a Save, an accept, a value set in Properties, an undo): the check runs by
     /// itself only when the form was waiting for something needed and now nothing needed is missing; never on an edit

@@ -65,7 +65,8 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
     /// <summary>The facts R101.2 and 101.2 decide the code by, in the law's order (RCNYS R101.2: the dwelling's kind and
     /// units, not more than three stories above grade plane, a separate means of egress; and the exception).</summary>
     public static IReadOnlyList<MarkDefinition> DecidingFacts { get; } =
-        [Marks.Use, Marks.StoriesAboveGradePlane, Marks.DwellingUnits, Marks.SeparateMeansOfEgress, Marks.FollowsBuildingCode];
+        [Marks.Use, Marks.StoriesAboveGradePlane, Marks.OccupancyGroups, Marks.DwellingUnits, Marks.SeparateMeansOfEgress,
+         Marks.TownhouseUnits, Marks.CareFacility, Marks.BedAndBreakfast, Marks.FollowsBuildingCode];
 
     /// <summary>The editions Gordium has rulebooks for at this place: each code it checks, by its edition (from the
     /// worker's list, which reads each rulebook source's own edition), newest first. Empty when the worker sends none.</summary>

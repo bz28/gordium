@@ -489,6 +489,12 @@ internal static class SetupRun
                 var screen = Read(doc);
                 _shown = null;
                 ResultsPane.Say(said);
+                // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
+                if (SetupGate.NeverSent(screen.Needed))
+                {
+                    ShowKept(ui, doc, screen, null);
+                    return;
+                }
                 if (!screen.Ready)
                     Anyway[Key(doc)] = [.. screen.Needed];
                 // after Save, the codes in force at the address (GOD-6: "After you click save, it should show all the

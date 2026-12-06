@@ -205,10 +205,13 @@ public static class PaneWords
             return save + (save.Length > 0 ? "Then checks." : "Checks with the facts on Project Information.") +
                    " Marks, rooms and other facts come later, only for the topics you pick.";
         // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so first
-        var blockers = SetupSteps.Blockers(open).Select(b => b.Words).ToList();
-        var names = And([.. open.Select(s => s.Title.ToLowerInvariant())]);
-        return save + string.Join(" ", blockers.Append($"Answer {names} to start the check" +
-               (SetupSteps.ZoningOnly(screen) ? ", or check zoning only now: every other law's rules then wait as needs review, never a pass." : ".")));
+        var blocking = SetupSteps.Blockers(open);
+        var rest = open.Where(s => blocking.All(b => b.Step != s)).Select(s => s.Title.ToLowerInvariant()).ToList();
+        var words = blocking.Select(b => b.Words).ToList();
+        if (rest.Count > 0)
+            words.Add($"Answer {And(rest)} to start the check" +
+                      (SetupSteps.ZoningOnly(screen) ? ", or check zoning only now: the results show Zoning alone (a fail anywhere still shows), and the rules a blank fact decides need review, never a pass." : "."));
+        return save + string.Join(" ", words);
     }
 
     /// <summary>A requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its

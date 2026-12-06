@@ -507,6 +507,10 @@ internal sealed class SetupView : C.StackPanel
         box.Children.Add(Control(f, shown, chosen));
         foreach (var g in _screen.Suggestions.Where(x => x.Mark == f.Mark))
             box.Children.Add(Suggested(g));
+        // the stories: how Gordium counts them from the levels, each level said against R202 (a suggestion only when every
+        // level is told and the ground is known: Ben's tweak), folded under the field
+        if (f.Mark == Marks.StoriesAboveGradePlane && _screen.Stories is { Lines.Count: > 0 } stories && stories.Suggested is null)
+            box.Children.Add(StoriesWorking(stories));
         if (f.Problem is not null && chosen is null)
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
         box.Children.Add(HelpLine(SetupSteps.Help(f, shown), f.Law));
@@ -530,6 +534,27 @@ internal sealed class SetupView : C.StackPanel
         row.Children.Add(why);
         return row;
     }
+
+    /// <summary>The stories' working, folded: each level counted, not counted or not told, and why; what is asked.</summary>
+    private W.UIElement StoriesWorking(StoryCount stories)
+    {
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 0) };
+        foreach (var l in stories.Lines)
+            inside.Children.Add(Muted("• " + l.Words, top: 1, wrap: true));
+        if (stories.Ask is { } ask)
+            inside.Children.Add(Muted(ask, top: 4, wrap: true));
+        var fold = new C.Expander
+        {
+            Header = Words("How Gordium counts them", Caption, semibold: true), Content = inside, IsExpanded = _open.Contains(StoriesKey),
+            Margin = new W.Thickness(0, 4, 0, 0), ToolTip = Tip(StoryCount.Law), Tag = StoriesTag,
+        };
+        fold.Expanded += (_, _) => _open.Add(StoriesKey);
+        fold.Collapsed += (_, _) => _open.Remove(StoriesKey);
+        return fold;
+    }
+
+    internal const string StoriesKey = "stories";
+    internal const string StoriesTag = "setup.stories";
 
     /// <summary>The suggestions' and Accept all's tags (the renders find them by them).</summary>
     internal const string SuggestionTag = "setup.suggestion";
@@ -957,7 +982,7 @@ internal sealed class SetupView : C.StackPanel
         if (SetupSteps.ZoningOnly(_screen))
         {
             var zoning = CauseCardsView.Link(PaneWords.CheckZoningOnly, () => _do.ZoningOnly());
-            zoning.ToolTip = "Checks with what is set now and shows Zoning only: every other law's rules need review, never a pass";
+            zoning.ToolTip = "Checks with what is set now and shows Zoning alone, every other topic off (a fail anywhere still shows); the rules a blank fact decides need review, never a pass";
             zoning.VerticalAlignment = W.VerticalAlignment.Center;
             zoning.Margin = new W.Thickness(0, 0, 12, 2);
             zoning.Tag = ZoningOnlyTag;

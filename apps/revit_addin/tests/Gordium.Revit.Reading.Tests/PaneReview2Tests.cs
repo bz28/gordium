@@ -105,7 +105,7 @@ public sealed class PaneReview2Tests
         var waiting = new SetupScreen("house", [zone, stories], [], [], [Marks.Zone.Name]);
         var footer = PaneWords.SetupFooter(waiting, draft);
         Assert.DoesNotContain(PaneWords.BlankFact, footer, StringComparison.Ordinal);
-        Assert.Equal("Saves 1 fact to Project Information (one undo). " + PaneWords.NoZone + " Answer zoning district to start the check.", footer);
+        Assert.Equal("Saves 1 fact to Project Information (one undo). " + PaneWords.NoZone, footer);
         Assert.Equal("Save 1 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(waiting, draft)));
         Assert.Contains("private int Changes() => PaneWords.Unsaved(_screen, _draft);",
                         File.ReadAllText(Path.Combine(Src, "Gordium.Revit.Addin", "SetupView.cs")), StringComparison.Ordinal);

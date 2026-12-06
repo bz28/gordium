@@ -75,13 +75,13 @@ public sealed class PaneReviewTests
         var zone = new SetupField(Marks.Zone, "Zone", FieldKind.Choice, SetupFacts.NeededGroup, true, [new("R-1b", "R-1b")], null, "law", null);
         var use = new SetupField(Marks.Use, "Use", FieldKind.Choice, SetupFacts.NeededGroup, true, [new("one_family_detached", "One-family")], null, "law", null);
         var waiting = new SetupScreen("house", [zone, use], [], [], [Marks.Zone.Name, Marks.Use.Name]);
-        Assert.Equal(PaneWords.NoZone + " Answer zoning district and use to start the check.",
+        Assert.Equal(PaneWords.NoZone + " Answer use to start the check.",
                      PaneWords.SetupFooter(waiting with { Steps = SetupSteps.Of(waiting, new SetupDraft()) }, new SetupDraft()));
         var chosen = new SetupDraft();
         chosen.Choose(Marks.Zone, "R-1b");
         var w2 = waiting with { Steps = SetupSteps.Of(waiting, chosen) };
-        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer use to start the check, or check zoning only now: every other " +
-                     "law's rules then wait as needs review, never a pass.", PaneWords.SetupFooter(w2, chosen));
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer use to start the check, or check zoning only now: the results " +
+                     "show Zoning alone (a fail anywhere still shows), and the rules a blank fact decides need review, never a pass.", PaneWords.SetupFooter(w2, chosen));
         Assert.Contains("PaneWords.FactsFooter(_screen, _draft)", Read("SetupView.cs"), StringComparison.Ordinal);
     }
 
