@@ -229,6 +229,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
     internal static void AfterInput(Action act) =>
         View().Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, act);
 
+    /// <summary>A check ended with nothing sent (a fact still missing: the Setup form shown next): a phase picked while
+    /// it read applies to no later check (review round 4).</summary>
+    internal static void NothingSent() => View().NothingSent();
+
     /// <summary>A check cancelled: the panel back to what it showed before it (<see cref="ResultsView.Restore"/>).</summary>
     internal static void Cancelled(PanelHad had, string? why)
     {

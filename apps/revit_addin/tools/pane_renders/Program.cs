@@ -301,8 +301,9 @@ internal static class Program
                                 var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
                                 Check(!start.IsEnabled, "02j: Start waits for the five facts");
                             });
-                            // the check started on Save (decision 3): the topics card holds the pane while it runs, the
-                            // phase asked once (decision 2), each topic "checking" with a reason from the facts
+                            // a check started from the form on its Project tab (Check project from the ribbon; Save opens the
+                            // Codes tab first: render 07d): the topics card holds the form's place while it runs (decision 3),
+                            // the phase asked once (decision 2), each topic "checking" with a reason from the facts
                             var started = SetupScreen.Build(am, asides, real, five, setsAsked: true);
                             if (started.Preview is not null)
                                 Step(make(theme, []), "02l_checking_topics_apartment", 900, dark, p =>
@@ -432,8 +433,29 @@ internal static class Program
                                     Settle(p.View);
                                     Check(Card(), "02p: the checked project's own form, shown while it runs, has its topics card");
                                 });
-                            // review round 3 of PR 3: the Codes tab open when the check starts stays in view while it runs (GOD-6),
-                            // on a form whose check has a topics card, and when the form is shown anew during the check
+                            // review round 4 of PR 3: a check that ends with nothing sent (a fact still missing) shows no
+                            // results, so a phase picked while it read applies to no later check: the project's next results
+                            // open on what Project Information keeps then
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02q_pick_then_nothing_sent", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-q");
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-q");
+                                    Settle(p.View);
+                                    FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design")
+                                        .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.NothingSent();
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-q");
+                                    Settle(p.View);
+                                    p.Show("Four-unit apartment", DateTime.Now, ResultRows.Build(apartment, "New Construction", [], null), new Dictionary<string, string>(),
+                                           key: "doc-q", sets: CheckSetChoice.Read("preset=design_development"));
+                                    Settle(p.View);
+                                    Check(p.Phase == "design_development" && p.View_ != ResultsViewKind.Topics,
+                                          $"02q: a check that sent nothing leaves no pick for the next one (its results open on what Project Information keeps: {p.Phase})");
+                                });
+                            // review rounds 3 and 4 of PR 3: the Codes tab open when the check starts stays in view while it runs
+                            // (GOD-6), with the topics card over it (decision 3), and so when the form is shown anew during it
                             if (started.Preview is not null)
                                 Step(make(theme, []), "07c_codes_kept_while_checking_apartment", 900, dark, p =>
                                 {
@@ -442,10 +464,38 @@ internal static class Program
                                     p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-c");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-c");
                                     Settle(p.View);
-                                    Check(Codes() && !Card(), "07c: the Codes tab stays in view when the check starts, never the topics card over it");
+                                    Check(Codes() && Card(), "07c: the Codes tab stays in view when the check starts, the topics card over it");
                                     p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-c");
                                     Settle(p.View);
-                                    Check(Codes() && !Card(), "07c: and when the form is shown anew while it runs");
+                                    Check(Codes() && Card(), "07c: and both when the form is shown anew while it runs");
+                                });
+                            // review round 4 of PR 3: the check started on Save, in the state Save leaves (SetupFlow.SaveAndCheck:
+                            // the Codes tab opened, GOD-6, then the check begun for this document; Save's own write shows the form
+                            // again with the same tabs): the topics card (decision 3) over the codes, both in view, a pick kept so
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "07d_check_started_on_save_apartment", 900, dark, p =>
+                                {
+                                    bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    bool Codes() => FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
+                                    double Top(FrameworkElement e) => e.TranslatePoint(new Point(0, 0), p.View).Y;
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-s");                       // the Project tab, before Save
+                                    p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-s"); // Save: the Codes tab
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-s");               // and the check begun
+                                    Settle(p.View);
+                                    Check(Card() && Codes(), "07d: after Save, the topics card and the codes in force, both in view");
+                                    p.Progress(CheckStage.Checking, DateTime.Now);
+                                    p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-s"); // Save's write read again
+                                    Settle(p.View);
+                                    Check(Card() && Codes(), "07d: and both when Save's own write shows the form again");
+                                    var card = FindAll<FrameworkElement>(p.View).FirstOrDefault(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    var code = FindAll<StackPanel>(p.View).FirstOrDefault(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
+                                    Check(card is not null && code is not null && Top(card) < Top(code), "07d: the card first, the codes under it");
+                                    FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design")
+                                        .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    Check(Card() && Codes() && FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                              .Any(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design" && t.IsChecked == true),
+                                          "07d: a phase picked there is pressed, the codes still under it");
                                 });
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
@@ -1366,6 +1416,20 @@ internal static class Program
                 Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, "cancel")), $"13q {tag}: with Cancel");
             });
         }
+        // review round 3: a first check gone stale shows no card (its counts would read as current); checked again, it does
+        Step(make(theme, []), $"13h2_first_card_held_while_stale_{tag}", 900, dark, p =>
+        {
+            p.Show(title, when, rows, labels, chooseFirst: true);
+            Settle(p.View);
+            Check(p.ShowsFirstCard, $"13h2 {tag}: the card, before the model changes");
+            p.Stale();
+            Settle(p.View);
+            Check(!p.ShowsFirstCard, $"13h2 {tag}: stale, no card");
+            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == card.IntroWords) == false, $"13h2 {tag}: stale, no card's words");
+            p.Show(title, when.AddMinutes(5), rows, labels, chooseFirst: true);
+            Settle(p.View);
+            Check(p.ShowsFirstCard, $"13h2 {tag}: checked again, the card");
+        });
         var asked = new List<string>();
         Step(make(theme, asked), $"13i_first_card_shown_{tag}", 900, dark, p =>
         {

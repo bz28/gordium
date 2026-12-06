@@ -177,6 +177,7 @@ public sealed class CheckFirstTests
         Assert.Empty(open.NotApplying);
         var waits = open.Applying.Single(t => t.Set.Key == "existing_building");
         Assert.Equal(CheckFirst.Gates.Single().Words, waits.Reason);
+        Assert.Equal(CheckFirst.WaitsOnProjectWork, CheckFirst.OpenGate(With("needs_review"), "existing_building")!.Badge);
         Assert.Equal(0, waits.Rules);
         // its words never say "not answered" to an architect who typed a word Gordium can't read (the checker asks the
         // same field then: existing_work.py SAID, review round 1 of the eval fixes)
@@ -193,6 +194,65 @@ public sealed class CheckFirstTests
             Assert.Equal(["existing_building"], card.NotApplying.Select(t => t.Set.Key));
             Assert.DoesNotContain(card.Applying, t => t.Set.Key == "existing_building");
         }
+    }
+
+    /// <summary>Review round 2: when a law's rules were refused (its certificate missing or stale, or its rules failing
+    /// their checks) the answer holds only the law's own line, of no rule and no topic; every topic of that law then had
+    /// no result and was folded as "doesn't apply". While such a line is open no topic is ruled out; the law's line for
+    /// the sections it has no rules for (".not_checked_yet") is no such line.</summary>
+    [Fact]
+    public void No_topic_is_ruled_out_while_a_law_didnt_run()
+    {
+        CheckResult With(params JsonObject[] extra)
+        {
+            var items = new JsonArray(In("zoning", UxAnswers.Item("z1", "needs_review")));
+            foreach (var e in extra)
+                items.Add(e);
+            var catalog = new JsonObject
+            {
+                ["sets"] = new JsonArray(Set("zoning", "Zoning"), Set("stairs_ramps_and_doors", "Stairs, ramps and doors")),
+                ["presets"] = new JsonArray(Preset("design_development", "Design development", "zoning")),
+            };
+            // one group of them all (a group key is given once: the worker's answer never repeats one)
+            var groups = new JsonNode[] { UxAnswers.Group("review", [.. items.Select(i => (string)i!["id"]!)]) };
+            return UxAnswers.Parse(new JsonObject
+            {
+                ["view"] = new JsonObject
+                {
+                    ["items"] = items, ["summary"] = "s", ["state"] = "needs_review",
+                    ["groups"] = new JsonArray(groups), ["check_sets"] = catalog,
+                },
+                ["report_error"] = null,
+            });
+        }
+        JsonObject Law(string id, string status)
+        {
+            var i = UxAnswers.Item(id, status);
+            i["law"] = "Egress (NY State Building Code 2025)";
+            i["law_key"] = "new_york/new_york_state_building";
+            return i;
+        }
+        foreach (var (id, status) in new[] { ("egress.rules", "needs_review"), ("egress.waiting", "not_checked") })
+        {
+            var card = CheckFirst.Of(With(Law(id, status)), CheckSetChoice.All)!;
+            Assert.Empty(card.NotApplying);
+            var stairs = card.Applying.Single(t => t.Set.Key == "stairs_ramps_and_doors");
+            Assert.StartsWith("Not ruled out yet: the rules of Egress (NY State Building Code 2025) didn't run", stairs.Reason, StringComparison.Ordinal);
+            Assert.Equal(CheckFirst.LawDidntRun, CheckFirst.OpenGate(With(Law(id, status)), "stairs_ramps_and_doors")!.Badge);
+            // review round 3: zoning's rules are the place's own, never a state law's: no law line holds it
+            Assert.Null(CheckFirst.OpenGate(With(Law(id, status)), "zoning"));
+            // and the card's first line says some topics aren't ruled out yet, never "Gordium has already checked every rule"
+            Assert.Equal(CheckFirst.IntroOpen, card.IntroWords);
+        }
+        Assert.Equal(CheckFirst.Intro, CheckFirst.Of(With(), CheckSetChoice.All)!.IntroWords);
+        // review round 4: every topic holding live results (another law's) while a law's line is open: still not every
+        // rule ran
+        var stairsLive = In("stairs_ramps_and_doors", UxAnswers.Item("s1", "needs_review"));
+        Assert.Equal(CheckFirst.IntroOpen, CheckFirst.Of(With(stairsLive, Law("egress.rules", "needs_review")), CheckSetChoice.All)!.IntroWords);
+        Assert.Equal(CheckFirst.Intro, CheckFirst.Of(With(In("stairs_ramps_and_doors", UxAnswers.Item("s1", "needs_review"))), CheckSetChoice.All)!.IntroWords);
+        // the law's not-checked-yet line, or no law line at all: none of stairs' rules ran, folded with why
+        foreach (var extra in new JsonObject[][] { [Law("egress.not_checked_yet", "needs_review")], [] })
+            Assert.Equal(["stairs_ramps_and_doors"], CheckFirst.Of(With(extra), CheckSetChoice.All)!.NotApplying.Select(t => t.Set.Key));
     }
 
     /// <summary>A topic's reason counts results, the count beside it rules (eval of 2026-12-06: "36 rules … 139 need
