@@ -340,15 +340,21 @@ public sealed class RevitNotesTests
         Assert.Null(RevitNotes.Contrary(Door("d")));
     }
 
-    /// <summary>In a sleeping room, a window noted "NOT EGRESS" is never the suggested escape opening, even when it is the
-    /// largest operable window: the next largest is.</summary>
-    [Fact]
-    public void A_window_noted_not_egress_is_never_the_largest_window_suggested()
+    /// <summary>In a sleeping room, a window whose own note says something else of it ("NOT EGRESS", "Egress?", or a type
+    /// name off the read list such as "Andersen 400 Egress Casement") is never the suggested escape opening, even when it
+    /// is the largest operable window: the next largest is. Nor is it suggested No: doubt is read as nothing, so the
+    /// architect decides it (review of the labelling eval's fixes, 2026-12-06).</summary>
+    [Theory]
+    [InlineData("NOT EGRESS", "36 x 60")]
+    [InlineData("Egress?", "36 x 60")]
+    [InlineData(null, "Andersen 400 Egress Casement")]
+    public void A_window_noted_not_egress_is_never_the_largest_window_suggested(string? comments, string type)
     {
-        MarkedElement[] marked = [Room("bed", "Bedroom 1", sleeping: true), Window("big", "NOT EGRESS", w: 4, h: 6), Window("small", w: 3, h: 5)];
+        MarkedElement[] marked = [Room("bed", "Bedroom 1", sleeping: true), Window("big", comments, type: type, w: 4, h: 6),
+                                  Window("small", w: 3, h: 5)];
         var escape = Suggested(Lines(marked, [Side("big", "bed", null), Side("small", "bed", null)]), "escape_opening");
         Assert.Equal("Yes", escape["small"].Words);
-        Assert.False(escape.TryGetValue("big", out var s) && s.Words == "Yes");
+        Assert.False(escape.ContainsKey("big"), escape.TryGetValue("big", out var s) ? s.Words : "");
     }
 
     /// <summary>A room left with Revit's default name ("Room", "Room (5)", "Space") says nothing of its own, so its

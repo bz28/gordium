@@ -958,12 +958,14 @@ public static class SetupChecklist
                         $"the largest operable window of {RoomName(room)}, a sleeping room, by its frame ({Feet(w.TypeWidth)} x " +
                         $"{Feet(w.TypeHeight)}){(OperationOf(w) is null ? ", its operation not set" : "")}: the law measures its " +
                         $"clear opening, which the check reads once set{only}. If another window is the intended one, pick it instead"));
-                else if (Noted(w) is not null)
-                    continue;                                    // noted as an escape opening: never a suggested No
+                else if (Noted(w) is not null || (RevitNotes.Contrary(w) is not null
+                                                  && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)))
+                    continue;   // noted as an escape opening, or an operable one whose note says something else of it ("Egress?",
+                                // "Andersen Egress Casement"): never a suggested No, doubt is read as nothing (review round)
                 else if (chosen is not null)
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(w),
                         $"{RoomName(room)}'s escape opening is {(already is not null ? "marked" : "suggested")} as {OpeningName(chosen)}; " +
-                        "one per sleeping room is what the law asks (R310.1)"));
+                        "one per sleeping room is what the law asks (R319.1)"));
                 else if (string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase))
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(w),
                         "a fixed window doesn't open, so it can't be an escape opening"));
@@ -974,7 +976,7 @@ public static class SetupChecklist
             side.TryGetValue(o.UniqueId, out var s);
             var touching = new[] { s?.FromRoom, s?.ToRoom }.Where(id => id is not null && roomById.ContainsKey(id)).ToList();
             // No only when every room it opens to is marked not a sleeping room (a room unmarked could be one)
-            if (touching.Count > 0 && touching.All(NotSleeping) && Noted(o) is null)
+            if (touching.Count > 0 && touching.All(NotSleeping) && Noted(o) is null && RevitNotes.Contrary(o) is null)
                 escapeSuggestions.Add(new(o.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(o),
                     $"it opens only to {string.Join(" and ", touching.Select(id => RoomName(roomById[id!])))}, marked not a sleeping room"));
         }
