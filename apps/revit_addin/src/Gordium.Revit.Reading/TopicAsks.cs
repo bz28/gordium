@@ -7,8 +7,9 @@ namespace Gordium.Revit.Reading;
 // per topic, ranked by how many of the topic's rules it would settle (#438's count, by rule). Display only: no question is
 // dropped (the rest folded under "N more"), no result changes, and a question left blank leaves its rules in review.
 
-/// <summary>One thing a topic's results wait on: its card (a question, a mark, a survey), the question as the card asks
-/// it where it is one (with its Setup field), and how many of the topic's rules it would settle.</summary>
+/// <summary>One thing a topic's results wait on: its card (a question, a mark, a survey) holding only the topic's results
+/// in review waiting on it, the question as the card asks it where it is one (with its Setup field, on that same card),
+/// and how many of the topic's rules it would settle.</summary>
 public sealed record TopicAsk(FixCard Card, ProjectQuestion? Question, int Rules);
 
 /// <summary>A topic's asks: those shown (at most <see cref="TopicAsks.Shown"/>) and the rest, folded.</summary>
@@ -48,20 +49,26 @@ public static class TopicAsks
         ArgumentNullException.ThrowIfNull(box);
         var mine = box.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview).ToList();
         var ids = mine.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
-        // the questions as the card shows them (a follow-up held back until its parent is answered is asked on its parent)
-        var asked = model.Fix.Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, fields, draft))
-                         .ToDictionary(q => q.Card, q => q);
+        // the questions as the card shows them (a follow-up held back until its parent is answered is asked on its
+        // parent, the parent's card carrying its results: review round 1, those cards are new copies, so they are taken as
+        // the card gives them, never looked up among the group's own); the marks and surveys as their groups hold them
         var asks = new List<TopicAsk>();
         foreach (var g in model.Fix.Where(g => AskedInTopic(g.Kind)))
-            foreach (var c in g.Cards)
+        {
+            var cards = g.Kind == FixKind.Answer
+                ? ProjectQuestions.Of(g, fields, draft).Select(q => (q.Card, (ProjectQuestion?)q))
+                : g.Cards.Select(c => (c, (ProjectQuestion?)null));
+            foreach (var (c, q) in cards)
             {
-                if (g.Kind == FixKind.Answer && !asked.ContainsKey(c))
-                    continue;                                   // a follow-up held back: its rows wait on the parent shown
                 var here = c.Rows.Where(r => ids.Contains(r.Id)).ToList();
                 if (here.Count == 0)
                     continue;
-                asks.Add(new TopicAsk(c, g.Kind == FixKind.Answer ? asked[c] : null, RuleCounts.Rules(here)));
+                // the topic's slice of the card (review round 1): its count, its spoken words and the results it opens
+                // to are this topic's, as its rank is, never every topic's results waiting on it
+                var slice = c with { Rows = here };
+                asks.Add(new TopicAsk(slice, q is null ? null : q with { Card = slice }, RuleCounts.Rules(here)));
             }
+        }
         var ranked = asks.Select((a, i) => (a, i)).OrderByDescending(x => x.a.Rules).ThenBy(x => x.i).Select(x => x.a).ToList();
         var first = ranked.Take(Shown).ToList();
         var firstIds = first.SelectMany(a => a.Card.Rows).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);

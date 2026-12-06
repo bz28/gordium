@@ -210,10 +210,11 @@ internal sealed class ResultsPane : IDockablePaneProvider
     }
 
     /// <summary>A check began (Revit's thread, in an API context): the pane brought up, saying "Reading the
-    /// model...", its button Cancel.</summary>
-    internal static void Reading(UIApplication ui)
+    /// model...", its button Cancel. <paramref name="checking"/>: the document checked's key (DocKeys), the project
+    /// whose form shows the topics card while it runs, whatever the pane shows now (review round 3).</summary>
+    internal static void Reading(UIApplication ui, string checking)
     {
-        View().Progress(CheckStage.Reading, DateTime.Now);
+        View().Progress(CheckStage.Reading, DateTime.Now, checking);
         ui.GetDockablePane(Id).Show();
     }
 
@@ -230,6 +231,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// no input is pending): a click made while Revit's thread was busy (Cancel during the read) is handled first.</summary>
     internal static void AfterInput(Action act) =>
         View().Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, act);
+
+    /// <summary>A check ended with nothing sent (a fact still missing: the Setup form shown next): a phase picked while
+    /// it read applies to no later check (review round 4).</summary>
+    internal static void NothingSent() => View().NothingSent();
 
     /// <summary>A check cancelled: the panel back to what it showed before it (<see cref="ResultsView.Restore"/>).</summary>
     internal static void Cancelled(PanelHad had, string? why)

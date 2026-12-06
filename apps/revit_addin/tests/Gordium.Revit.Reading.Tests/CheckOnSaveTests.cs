@@ -66,6 +66,8 @@ public sealed class CheckOnSaveTests
         var card = SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true).Preview!;
         Assert.True(card.Checking);
         Assert.True(card.PhaseAsked);
+        // its intro while it checks: no rule has an answer yet (never the answered card's "checked every rule" words)
+        Assert.Equal(CheckFirst.CheckingIntro, card.IntroWords);
         Assert.Empty(card.NotApplying);                                   // nothing said not to apply before the answer
         Assert.Equal(["zoning", "escape_windows", "sprinklers", "existing_building"], card.Applying.Select(t => t.Set.Key));
         Assert.All(card.Applying, t => Assert.Equal((0, 0), (t.Rules, t.Fails)));
@@ -91,9 +93,12 @@ public sealed class CheckOnSaveTests
 
     /// <summary>Review round 2: the card shows only for the full check. A zoning-only check (a fact still blank: "Check
     /// zoning only") shows Zoning alone, so no card promises "the results open on your topics"; an earlier edition checks
-    /// nothing. The pane's own logic (a pick is that project's only, forgotten when cancelled, never over a zoning-only
-    /// answer, the card answered on a read-only model, "checking" to a screen reader) is drawn and checked by renders 02l,
-    /// 02n, 02o and 07b on CI.</summary>
+    /// nothing. Which form shows the card, what its scroll holds and which results open on a pick are CheckPreview's (the
+    /// tests below); how the pane wires them is drawn and checked step by step on CI: render 07d is the check started on
+    /// Save (the form on its Codes tab, as Save leaves it, the card over the codes), 02l the same card from a form on its
+    /// Project tab (Check project from the ribbon), and 02n, 02o, 02p, 02q and 07c the rest (the checked document's key,
+    /// the pick forgotten on cancel, failure and nothing sent, the card answered on a read-only model, "checking" to a
+    /// screen reader).</summary>
     [Fact]
     public void No_card_for_a_check_that_shows_zoning_alone_or_checks_nothing()
     {
@@ -104,5 +109,97 @@ public sealed class CheckOnSaveTests
         Assert.Null(zoningOnly.Preview);
         Assert.Null(SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true, edition: EditionChoice.Read("earlier:2020")).Preview);
         Assert.NotNull(SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true).Preview);
+    }
+
+    private static readonly CheckSetChoice Schematic = CheckSetChoice.Read("preset=schematic_design");
+
+    /// <summary>Review round 3: the card shows on the form of the document being checked, told when the check begins, and
+    /// on no other project's (Check project runs on Revit's active document, which can be another than the pane shows);
+    /// no check running, or its project not known, no form shows it.</summary>
+    [Fact]
+    public void The_card_shows_on_the_checked_projects_form_only()
+    {
+        var preview = new CheckPreview();
+        Assert.False(preview.ShowsOn("doc:1"));
+        Assert.False(preview.ShowsOn(null));
+        preview.Began("doc:1");
+        Assert.True(preview.ShowsOn("doc:1"));
+        Assert.False(preview.ShowsOn("doc:2"));                          // another project's form, opened while it runs
+        Assert.False(preview.ShowsOn(null));
+        preview.Ended();
+        Assert.False(preview.ShowsOn("doc:1"));                          // the check over: no form shows it
+        preview.Began(null);                                             // a check whose project isn't known: none
+        Assert.False(preview.ShowsOn(null));
+        Assert.Null(preview.Pick(Schematic));                            // and nothing picked for anyone
+        Assert.False(preview.WaitsFor("doc:1"));
+    }
+
+    /// <summary>Review rounds 1 and 3: a pick opens its own project's results only, never another's, never a zoning-only
+    /// answer (its Zoning is forced) nor an answer without topics; it is drawn pressed on its own project's card only.</summary>
+    [Fact]
+    public void A_pick_opens_its_own_projects_results_only()
+    {
+        var preview = new CheckPreview();
+        preview.Began("doc:1");
+        Assert.Equal("doc:1", preview.Pick(Schematic));
+        Assert.Same(Schematic, preview.PickOn("doc:1"));
+        Assert.Null(preview.PickOn("doc:2"));
+        preview.Ended();
+        Assert.Null(preview.OpensOn("doc:2", hasTopics: true, zoningOnly: false));
+        Assert.False(preview.WaitsFor("doc:2"));
+        Assert.Null(preview.OpensOn("doc:1", hasTopics: true, zoningOnly: true));
+        Assert.Null(preview.OpensOn("doc:1", hasTopics: false, zoningOnly: false));
+        Assert.Same(Schematic, preview.OpensOn("doc:1", hasTopics: true, zoningOnly: false));   // the check's end keeps it for its results
+        // the next check, of another project: the first project's pick never drawn pressed on its card
+        preview.Began("doc:2");
+        Assert.Null(preview.PickOn("doc:2"));
+    }
+
+    /// <summary>Review round 1: a pick is forgotten when its check is cancelled or fails; nothing applies it later.</summary>
+    [Fact]
+    public void A_forgotten_pick_opens_nothing()
+    {
+        var preview = new CheckPreview();
+        preview.Began("doc:1");
+        preview.Pick(Schematic);
+        preview.Forget();
+        Assert.False(preview.WaitsFor("doc:1"));
+        Assert.Null(preview.OpensOn("doc:1", hasTopics: true, zoningOnly: false));
+        Assert.Null(preview.PickOn("doc:1"));
+    }
+
+    /// <summary>Review round 4: a check that ends with nothing sent (a fact still missing) never shows results, so the pick
+    /// made while it read waits for nothing; the next check begins without it, and the add-in forgets it at that end.</summary>
+    [Fact]
+    public void A_pick_from_a_check_that_sent_nothing_never_reaches_the_next_check()
+    {
+        var preview = new CheckPreview();
+        preview.Began("doc:1");
+        preview.Pick(Schematic);
+        preview.Ended();                                                 // nothing sent: the Setup form shown again
+        preview.Began("doc:1");                                          // the project's next check
+        Assert.False(preview.WaitsFor("doc:1"));
+        Assert.Null(preview.OpensOn("doc:1", hasTopics: true, zoningOnly: false));
+        Assert.Null(preview.PickOn("doc:1"));
+        // and the add-in forgets it where the check ends with nothing sent (both ways: the Setup form first, or nothing
+        // sent after the read), before the form is shown again
+        var project = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"))
+                          .Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(project,
+            @"var shown = CheckRun\.Flow\.NothingSent\(check\.Ticket\);(?:\n\s*//[^\n]*)*\n\s*if \(shown\)\n\s*\{\n\s*ResultsPane\.NothingSent\(\);").Count);
+    }
+
+    /// <summary>Review round 4: what the Setup form's scroll holds. Save leaves the form on its Codes tab (GOD-6) and starts
+    /// the check, whose card decision 3 shows: both, the card over the codes; on another tab the card in the form's
+    /// place; no card, the Codes tab still in view and any other tab hidden under the progress; no check, the form.</summary>
+    [Fact]
+    public void While_it_checks_the_form_holds_the_card_and_on_the_codes_tab_the_codes_too()
+    {
+        Assert.Equal(SetupHolds.CardOverCodes, CheckPreview.Holds(running: true, card: true, codesTab: true));
+        Assert.Equal(SetupHolds.Card, CheckPreview.Holds(running: true, card: true, codesTab: false));
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: true));
+        Assert.Equal(SetupHolds.Hidden, CheckPreview.Holds(running: true, card: false, codesTab: false));
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: false, card: true, codesTab: true));
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: false, card: false, codesTab: false));
     }
 }

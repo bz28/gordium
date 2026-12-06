@@ -168,7 +168,7 @@ public sealed class ResultViewListTests
     /// <summary>The view is remembered per project across sessions (change 17); a file that can't be read, or a word
     /// it doesn't know, starts on Topics (the one default since Ben's decision 4 of 2026-12-06).</summary>
     [Fact]
-    public void The_view_is_remembered_per_project_and_a_bad_file_starts_on_the_chapters()
+    public void The_view_is_remembered_per_project_and_a_bad_file_starts_on_topics()
     {
         var dir = Path.Combine(Path.GetTempPath(), "gordium_views_" + Guid.NewGuid().ToString("N"));
         var file = Path.Combine(dir, "results_views.json");

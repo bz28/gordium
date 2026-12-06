@@ -162,11 +162,12 @@ public sealed record ResultViewsModel(string Summary, string Headline, IReadOnly
 /// worst place: Ben's decision 5 of 2026-12-06).</summary>
 public sealed record SetCount(CheckSet Set, bool On, int Fails, int Review, int Results)
 {
-    /// <summary>"2 rules fail · 29 need review", or "41 rules" when nothing in it fails or needs review, or "No results".</summary>
+    /// <summary>"2 rules fail · 29 need review", "29 rules need review", or "41 rules" when nothing in it fails or needs review, or "No results".</summary>
     public string Words => Results == 0 ? "No results"
         : Fails == 0 && Review == 0 ? (Results == 1 ? "1 rule" : $"{Results} rules")
         : string.Join(" · ", new[] { Fails > 0 ? (Fails == 1 ? "1 rule fails" : $"{Fails} rules fail") : null,
-                                     Review > 0 ? $"{Review} {(Review == 1 ? "needs review" : "need review")}" : null }.OfType<string>());
+                                     // the first count names rules (review round 9: "29 need review" alone under a set's tick)
+                                     Review > 0 ? $"{(Fails > 0 ? Review.ToString(System.Globalization.CultureInfo.InvariantCulture) : RuleCounts.RulesWords(Review))} {(Review == 1 ? "needs review" : "need review")}" : null }.OfType<string>());
 }
 
 /// <summary>What the check-set choice did to the views (the design's safety rules, each pinned in CheckSetsTests; rule 4's

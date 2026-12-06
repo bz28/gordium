@@ -139,7 +139,7 @@ public sealed class TopicOrderTests
         // a topic off lists only what fails there, and says whether anything does
         Assert.Equal(["z1"], v.Topics[3].Rows.Select(r => r.Id));
         Assert.Equal("Off: 1 rule fails", v.Topics[3].Badge(false));
-        Assert.Equal("Off: 1 not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
+        Assert.Equal("Off: 1 rule not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
         Assert.Empty(v.Topics[5].Rows);
         Assert.Equal("1 has a fail · 1 rule fails in a topic turned off · 1 all clear", v.Strip(false));
         Assert.Equal("Still open: 2 failing rules, 2 rules in review, 1 question to answer", v.StillOpen);   // s3 and g1; the questions asked (the folded one is a topic off's)
@@ -199,6 +199,24 @@ public sealed class TopicOrderTests
         Assert.Contains($"1 rule fails in {ResultViews.Unplaced}", v.Strip(false), StringComparison.Ordinal);
     }
 
+    /// <summary>Review round 13 of PR 1: a topic's badge and the strip name its settled rules each at its worst place, as
+    /// the fold under it does: rule "w" complies at e1 and is met as stated at e2 (counted by hand: 1 rule, met as stated),
+    /// so no rule there complies: never "Complies or met as stated", never "all clear".</summary>
+    [Fact]
+    public void A_rule_met_as_stated_anywhere_never_makes_its_topic_comply()
+    {
+        var e1 = UxAnswers.Item("e1", "complies");
+        e1["rule"] = "w";
+        var e2 = UxAnswers.Item("e2", "met_as_stated");
+        e2["rule"] = "w";
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", e1), In("escape_windows", e2))),
+                                               CheckSetChoice.All.Pick("design_development")))!;
+        var windows = v.Topics.Single(t => t.Set?.Key == "escape_windows");
+        Assert.Equal("Met as stated", windows.Badge(false));
+        Assert.DoesNotContain("all clear", v.Strip(false), StringComparison.Ordinal);
+        Assert.Contains("1 met as stated or doesn't apply", v.Strip(false), StringComparison.Ordinal);
+    }
+
     /// <summary>Review round 6 of PR 1: the strip counts a fail in a topic turned off, and one of no topic, by rule with its
     /// places, as the badges say them (decision 5), never "1 fail" over a rule failing in two places. Counted by hand: rule
     /// "zr" fails at z1 and z2 in zoning (off in design development); rule "gr" fails at g1 and g2 of no topic.</summary>
@@ -254,6 +272,57 @@ public sealed class TopicOrderTests
         Assert.Equal("No results", stated.Badge(false));
         Assert.Equal(PanelStatus.NotApplicable, stated.Status(false));
         Assert.Equal("Doesn't apply", View("complies", aside: true).Topics.Single(t => t.Set?.Key == "existing_building").Badge(false));
+    }
+
+    /// <summary>Review round 2: "Show every topic" kept no order the architect had just dragged on the card (only a
+    /// phase resets the order); and stale, the strip and "Still open" counted the check before the edit as current.</summary>
+    [Fact]
+    public void Show_every_topic_keeps_the_order_and_stale_counts_say_they_are_of_the_check_before()
+    {
+        var dragged = CheckSetChoice.All.Pick("design_development").Move("escape_windows", 0, Cat());
+        var card = CheckFirst.Of(Answer(), dragged)!;
+        var every = CheckFirst.Every(card);
+        Assert.Equal(dragged.Order, every.Order);
+        Assert.Equal(Cat().Sets.Select(x => x.Key).Order(), every.On(Cat()).Order());
+        Assert.Equal("escape_windows", every.Ordered(Cat())[0]);
+        // review round 3: the All chip keeps it too; a phase resets it to its own
+        Assert.Equal(dragged.Order, dragged.Pick(CheckSetCatalog.All).Order);
+        Assert.Empty(dragged.Pick("schematic_design").Order);
+        // stale: what is in review is said stale as its badge is; Still open says it counts the check before
+        var review = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All))!;
+        Assert.StartsWith("1 topic needs review", review.Strip(false), StringComparison.Ordinal);
+        Assert.DoesNotContain("need", review.Strip(true), StringComparison.Ordinal);
+        Assert.Contains(PaneWords.StaleTopic, review.Strip(true), StringComparison.Ordinal);
+        Assert.Equal("Still open: 1 rule in review", review.StillOpenAt(false));
+        Assert.Equal("Still open: 1 rule in review (as of the check before the model changed)", review.StillOpenAt(true));
+        var m = ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All);
+        Assert.EndsWith("(as of the check before the model changed)",
+                        ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, stale: true).OfType<StillOpenEntry>().Single().Words,
+                        StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 2: a law whose rules didn't run on the check leaves its topics no result; the Topics view
+    /// says so ("Its rules didn't run", in review), never "No results" drawn not applicable.</summary>
+    [Fact]
+    public void A_topic_of_a_law_that_didnt_run_never_reads_as_settled()
+    {
+        var law = UxAnswers.Item("egress.rules", "needs_review");
+        law["law"] = "Egress (NY State Building Code 2025)";
+        law["law_key"] = "new_york/new_york_state_building";
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "complies")), law)),
+                                               CheckSetChoice.All.Pick("design_development")))!;
+        var stairs = v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors");
+        Assert.Equal(CheckFirst.LawDidntRun, stairs.Badge(false));
+        Assert.Equal(PanelStatus.Review, stairs.Status(false));
+        Assert.Equal("Off: its rules didn't run", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(false));
+        // zoning's rules are the place's own (CheckFirst.PlaceSets): a state law's line never holds it (review round 4)
+        Assert.Equal("Off: no results", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(false));
+        // review round 3: escape windows' one result complies, but the law's rules for it may not have run (two laws
+        // share a topic): never "All comply" nor all clear
+        var windows = v.Topics.Single(t => t.Set?.Key == "escape_windows");
+        Assert.Equal(CheckFirst.LawDidntRun, windows.Badge(false));
+        Assert.Equal(PanelStatus.Review, windows.Status(false));
+        Assert.Equal("2 topics need review", v.Strip(false));
     }
 
     [Fact]
@@ -327,7 +396,7 @@ public sealed class TopicOrderTests
         var v = TopicView.Of(m)!;
         Assert.DoesNotContain("all clear", v.Strip(true), StringComparison.Ordinal);
         Assert.Contains(PaneWords.StaleTopic, v.Strip(true), StringComparison.Ordinal);
-        Assert.Equal("Off: 1 not shown", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(true));   // off: no verdict, stale or not
+        Assert.Equal("Off: 1 rule not shown", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(true));   // off: no verdict, stale or not
         Assert.Equal("Off: 1 rule fails", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));                   // a fail stays said
         var entries = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, stale: true);
         var strip = Assert.IsType<TopicsStripEntry>(entries[0]);

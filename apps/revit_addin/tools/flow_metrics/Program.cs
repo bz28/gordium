@@ -20,7 +20,10 @@ using Gordium.Worker;
 //   Properties, Apply; a suggestion's Accept: 1), Save and check (1), the first card's Show results (1), then the openers
 //   clicked in the default results view until a row that fails is listed (0 when one is listed as the results open).
 // - Distinct questions: the questions card's and Setup's optional facts not stated, each fact once (question_counts' rule).
-// - Questions at once: those the architect sees together (the card's, not those folded).
+// - Questions at once: where the topics ask their questions (TopicAsks), the most questions about the project inside one
+//   open topic before its "N more questions" (a mark or a survey asked there is not a question, and is not counted; two
+//   topics left open show both topics' at once, and What to fix's card still shows up to ProjectQuestions.ShownAtFirst);
+//   in a checkout without them, the questions card's own (not those folded).
 // - Rows listed: the result rows the default view lists as the results open (nothing clicked).
 // Reflection reads what one checkout has and another may not, so the same file measures the parent branch too.
 
@@ -199,16 +202,17 @@ return 0;
     static IEnumerable<string> Keys(IEnumerable<ProjectQuestion> qs) => qs.Select(q => q.Field?.Mark.Name ?? "ask:" + q.Card.Key);
     var distinct = Keys(questions).Concat(Keys(folded)).Concat(setupAsked).ToHashSet(StringComparer.Ordinal).Count;
     // the questions inside each topic, where the code asks them there (TopicAsks): the most in front of the architect at
-    // once is the most one open topic shows before its "N more questions"
+    // once is the most questions one open topic shows before its "N more questions" (its marks and surveys aren't questions)
     var topicAsks = Type.GetType("Gordium.Revit.Reading.TopicAsks, Gordium.Revit.Reading");
     var atOnce = questions.Count;
     if (topicAsks is not null && TopicView.Of(views, screen.Fields, draft) is { } tv)
     {
         var of = topicAsks.GetMethod("Of")!;
-        var shownPerTopic = tv.On.Select(b => of.Invoke(null, [views, b, screen.Fields, draft])!)
-                                 .Select(l => ((System.Collections.ICollection)l.GetType().GetProperty("First")!.GetValue(l)!).Count).ToList();
+        var shownPerTopic = tv.Topics.Where(b => b.On).Select(b => of.Invoke(null, [views, b, screen.Fields, draft])!)
+                                 .Select(l => ((System.Collections.IEnumerable)l.GetType().GetProperty("First")!.GetValue(l)!).Cast<object>()
+                                                  .Count(a => a.GetType().GetProperty("Question")!.GetValue(a) is not null)).ToList();
         atOnce = shownPerTopic.Count == 0 ? 0 : shownPerTopic.Max();
-        Console.WriteLine($"   questions inside topics: at most {atOnce} at once ({string.Join(", ", shownPerTopic)})");
+        Console.WriteLine($"   questions inside topics: at most {atOnce} at once in one topic ({string.Join(", ", shownPerTopic)})");
     }
     Console.WriteLine($"   questions: card {questions.Count}, folded {folded.Count}, distinct with Setup's optional facts {distinct}");
     Console.WriteLine($"   lines listed as the results open: {listed.Count} (of {result.Items.Count} results)");
