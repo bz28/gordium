@@ -195,7 +195,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     public IReadOnlyList<FactSuggestion> Suggestions { get; init; } = [];
 
     /// <summary>The form's headline: "5 facts decide which laws apply".</summary>
-    public string Headline => Edition.Earlier is not null ? "5 facts decide which laws apply" : SetupSteps.Headline(Steps);   // never "everything set" while the edition blocks it
+    public string Headline => Edition.Blocked ? "5 facts decide which laws apply" : SetupSteps.Headline(Steps);   // never "everything set" while the edition blocks it
 
     /// <summary>Made from the model's marks, the openings' sides, the place's options (null while the worker hasn't
     /// answered: the zone and use are then typed), what the architect has chosen but not saved, the kept street edge in words (null when not known), and
@@ -236,7 +236,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var needed = SetupGate.Needed(model, fields, lines);
         // an earlier edition than Gordium has: nothing is checked against the wrong one (Ben, 2026-12-06)
         edition ??= EditionChoice.InForce;
-        if (edition.Earlier is not null)
+        if (edition.Blocked)
             needed = [.. needed, EditionKey];
         var governing = GoverningCode.Of(options, checkedUnder, decidingChangedSince, use, follows, edition);
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
