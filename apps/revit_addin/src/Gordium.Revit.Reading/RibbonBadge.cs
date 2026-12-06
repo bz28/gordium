@@ -54,22 +54,36 @@ public static class RibbonBadge
         if (model.Stale is not null)
             return new(BadgeKind.Stale, 0, 0, PaneWords.StaleBadgeTip(model.StaleKind ?? StaleReason.ModelChanged, at));
         var placed = ResultList.Place(model);
-        var fails = placed.Count(r => r.Section == ListSection.Fails);
-        var review = placed.Count(r => r.Section is ListSection.Review or ListSection.ByHand);
-        var complies = placed.Count(r => r.Section == ListSection.Complies && r.Row.Tone == Tone.Complies);
-        var met = placed.Count(r => r.Section == ListSection.Complies && r.Row.Tone == Tone.Met);
-        var aside = placed.Count(r => r.Section == ListSection.Complies && r.Row.Tone is not (Tone.Complies or Tone.Met));
+        // counted by rule, each rule once at its worst place (Ben's decision 5 of 2026-12-06; review round 9: the ribbon
+        // said "3 fails" over one rule failing at 3 doors while the pane beside it said "1 rule fails (3 places)"). The
+        // places sorted as the pane lists them (a row read more cautiously is never counted kinder than its section)
+        static int Kind(ListRow r) => r.Section switch
+        {
+            ListSection.Fails => 0,
+            ListSection.Review or ListSection.ByHand => 1,
+            ListSection.Complies when r.Row.Tone == Tone.Complies => 2,
+            ListSection.Complies when r.Row.Tone == Tone.Met => 3,
+            _ => 4,
+        };
+        var worst = placed.GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Min(Kind), StringComparer.Ordinal);
+        int Rules(int kind) => worst.Count(w => w.Value == kind);
+        var fails = Rules(0);
+        var failPlaces = placed.Count(r => Kind(r) == 0);
+        var review = Rules(1);
+        int complies = Rules(2), met = Rules(3), aside = Rules(4);
         var said = new List<string>();
+        // the first count names rules, the rest follow it ("1 rule fails (3 places), 2 need review")
+        string First(int n) => said.Count == 0 ? RuleCounts.RulesWords(n) : n.ToString(CultureInfo.InvariantCulture);
         if (fails > 0)
-            said.Add($"{fails} fail{(fails == 1 ? "s" : "")}");
+            said.Add(RuleCounts.FailWords(fails, failPlaces));
         if (review > 0)
-            said.Add($"{review} need{(review == 1 ? "s" : "")} review");
+            said.Add($"{First(review)} need{(review == 1 ? "s" : "")} review");
         if (complies > 0)
-            said.Add($"{complies} compl{(complies == 1 ? "ies" : "y")}");
+            said.Add($"{First(complies)} compl{(complies == 1 ? "ies" : "y")}");
         if (met > 0)
-            said.Add($"{met} met (as you stated)");
+            said.Add($"{First(met)} met (as you stated)");
         if (aside > 0)
-            said.Add($"{aside} not applicable");
+            said.Add($"{First(aside)} not applicable");
         var words = said.Count == 0 ? "no results" : string.Join(", ", said);
         if (fails > 0 || review > 0)
             return new(BadgeKind.Counts, fails, review,

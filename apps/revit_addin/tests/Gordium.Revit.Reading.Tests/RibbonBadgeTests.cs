@@ -90,9 +90,28 @@ public sealed class RibbonBadgeTests
         var badge = RibbonBadge.Of(UxAnswers.Model(UxAnswers.Odyssey()), At);
         Assert.Equal(BadgeKind.Counts, badge.Kind);
         Assert.Equal(0, badge.Fails);
-        Assert.Equal(183, badge.Review);
+        // counted by rule (decision 5): its 183 rows in review are 60 rules, its 7 complying rows 1 rule that complies
+        // everywhere (counted by hand from the answer: each item's rule, or its id, at its worst status)
+        Assert.Equal(60, badge.Review);
         // one sentence (UI polish change 42): by hand and not checked yet are the pane's to say, not the tooltip's
-        Assert.Equal("Checked 14:32: 183 need review, 7 comply. Click to check again.", badge.ToolTip);
+        Assert.Equal("Checked 14:32: 60 rules need review, 1 complies. Click to check again.", badge.ToolTip);
+    }
+
+    /// <summary>Review round 9 of PR 1: the ribbon counts rules as the pane beside it does, never "3 fails" over one rule
+    /// failing at 3 doors. Counted by hand: rule "door" fails at d1, d2, d3; rule "stair" needs review at s1 and s2.</summary>
+    [Fact]
+    public void The_ribbon_counts_rules_with_their_places()
+    {
+        static JsonObject Of(string rule, JsonObject item)
+        {
+            item["rule"] = rule;
+            return item;
+        }
+        var badge = RibbonBadge.Of(Model("does_not_comply", Of("door", UxAnswers.Item("d1", "does_not_comply")), Of("door", UxAnswers.Item("d2", "does_not_comply")),
+                                         Of("door", UxAnswers.Item("d3", "does_not_comply")), Of("stair", UxAnswers.Item("s1", "needs_review")),
+                                         Of("stair", UxAnswers.Item("s2", "needs_review"))), At);
+        Assert.Equal((BadgeKind.Counts, 1, 1), (badge.Kind, badge.Fails, badge.Review));
+        Assert.Equal("Checked 14:32: 1 rule fails (3 places), 1 needs review. Click to check again.", badge.ToolTip);
     }
 
     [Fact]
@@ -101,7 +120,7 @@ public sealed class RibbonBadgeTests
         var badge = RibbonBadge.Of(Model("does_not_comply", UxAnswers.Item("a", "does_not_comply"), UxAnswers.Item("b", "needs_review"),
                                          UxAnswers.Item("c", "needs_review"), UxAnswers.Item("d", "complies")), At);
         Assert.Equal((BadgeKind.Counts, 1, 2), (badge.Kind, badge.Fails, badge.Review));
-        Assert.Equal("Checked 14:32: 1 fails, 2 need review, 1 complies. Click to check again.", badge.ToolTip);
+        Assert.Equal("Checked 14:32: 1 rule fails, 2 need review, 1 complies. Click to check again.", badge.ToolTip);
         foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
         {
             var px = RibbonBadge.Pixels(badge, 32, theme);
@@ -140,7 +159,7 @@ public sealed class RibbonBadgeTests
     {
         var pass = RibbonBadge.Of(Model("complies", UxAnswers.Item("a", "complies"), UxAnswers.Item("b", "not_applicable")), At);
         Assert.Equal(BadgeKind.Complies, pass.Kind);
-        Assert.Equal("Checked 14:32: 1 complies, 1 not applicable. Click to check again.", pass.ToolTip);
+        Assert.Equal("Checked 14:32: 1 rule complies, 1 not applicable. Click to check again.", pass.ToolTip);
         Assert.Null(RibbonBadge.Dot(pass));
         foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
             foreach (var size in new[] { 16, 32 })

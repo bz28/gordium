@@ -894,8 +894,8 @@ internal static class Program
                         Check(blank.Steps.All(st => st.Line is null), $"02 {tag}: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, $"02 {tag}");
                     });
-                    // what Gordium suggests for a step drawn in the model: under its Why?, never on the count's line
-                    // (one line, so the steps after it stay above the fold)
+                    // what Gordium suggests for a line drawn in the model: under its Why?, never on the count's line (the
+                    // marks are in More facts now, no step of the form (decision 1), so the count may wrap)
                     if (blank.Lines.FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
                         Step(make(theme, []), $"02b_setup_why_open_{tag}", 1000, dark, p =>
                         {
@@ -1054,8 +1054,8 @@ internal static class Program
         Check(rows.Count > 0 && wrapped.Count == 0, $"{what}: {rows.Count} help lines, each one line ({string.Join(" | ", wrapped)})");
     }
 
-    /// <summary>A step's suggestions are said under its Why? (opened), once, and its count stays one line: what Gordium
-    /// suggests never rides on the count's line, where it wrapped to three lines and pushed the last step below the fold.</summary>
+    /// <summary>A line's suggestions are said under its Why? (opened), once: what Gordium suggests never rides on the
+    /// count's line (where it once wrapped the count to three lines).</summary>
     private static void SuggestionsUnderWhy(FrameworkElement view, string what, ChecklistLine line)
     {
         Settle(view);
@@ -1066,22 +1066,6 @@ internal static class Program
         var under = texts.Count(t => TextOf(t) == said);
         Check(under == 1 && !TextOf(count).Contains(said, StringComparison.Ordinal),
               $"{what}: \"{said}\" said {under} time(s), under Why?, not on the count's line (\"{TextOf(count)}\")");
-    }
-
-    /// <summary>Each numbered step drawn in the model has its count and "Why?" on one line (as tall as a help line's ⓘ),
-    /// so the steps after it stay above the fold.</summary>
-    private static void CountsOneLine(FrameworkElement view, string what, IEnumerable<ChecklistLine> lines)
-    {
-        Settle(view);
-        var form = FindAll<SetupView>(view).Single();
-        var texts = FindAll<TextBlock>(form).Where(t => t.IsVisible).ToList();
-        var one = texts.First(t => TextOf(t) == "ⓘ").ActualHeight;
-        var want = lines.ToList();
-        var found = want.Select(l => (l, t: texts.FirstOrDefault(t => TextOf(t).StartsWith(SetupSteps.LineCount(l), StringComparison.Ordinal)))).ToList();
-        var missing = found.Where(x => x.t is null).Select(x => x.l.Title).ToList();
-        var tall = found.Where(x => x.t is { } t && t.ActualHeight > one * 1.5).Select(x => TextOf(x.t!)).ToList();
-        Check(want.Count > 0 && missing.Count == 0 && tall.Count == 0,
-              $"{what}: {want.Count} counts, each found ({string.Join(", ", missing)}) and one line ({string.Join(" | ", tall)})");
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for

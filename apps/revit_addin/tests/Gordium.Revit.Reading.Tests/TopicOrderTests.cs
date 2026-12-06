@@ -139,7 +139,7 @@ public sealed class TopicOrderTests
         // a topic off lists only what fails there, and says whether anything does
         Assert.Equal(["z1"], v.Topics[3].Rows.Select(r => r.Id));
         Assert.Equal("Off: 1 rule fails", v.Topics[3].Badge(false));
-        Assert.Equal("Off: 1 not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
+        Assert.Equal("Off: 1 rule not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
         Assert.Empty(v.Topics[5].Rows);
         Assert.Equal("1 has a fail · 1 rule fails in a topic turned off · 1 all clear", v.Strip(false));
         Assert.Equal("Still open: 2 failing rules, 2 rules in review, 1 question to answer", v.StillOpen);   // s3 and g1; the questions asked (the folded one is a topic off's)
@@ -324,7 +324,7 @@ public sealed class TopicOrderTests
         var v = TopicView.Of(m)!;
         Assert.DoesNotContain("all clear", v.Strip(true), StringComparison.Ordinal);
         Assert.Contains(PaneWords.StaleTopic, v.Strip(true), StringComparison.Ordinal);
-        Assert.Equal("Off: 1 not shown", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(true));   // off: no verdict, stale or not
+        Assert.Equal("Off: 1 rule not shown", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(true));   // off: no verdict, stale or not
         Assert.Equal("Off: 1 rule fails", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));                   // a fail stays said
         var entries = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, stale: true);
         var strip = Assert.IsType<TopicsStripEntry>(entries[0]);
