@@ -1,0 +1,202 @@
+using System.Reflection;
+using System.Text.Json;
+using Gordium.Revit.Reading;
+using Gordium.Worker;
+
+// The architect's first run on each test apartment, measured with the pane's own Revit-free code (the architect-experience
+// redesign of 2026-12-06: every PR reports these before and after). Usage, from apps/revit_addin:
+//
+//   dotnet run -c Release --project tools/flow_metrics                       (this checkout's pane code)
+//   dotnet run -c Release --project tools/flow_metrics -p:GordiumSrc=<other checkout>/apps/revit_addin/src   (before)
+//
+// The answers are the checker's own (python apps/revit_addin/tools/evals/make_apartment_answer.py, and again with
+// twelve_unit); the Setup form is the unmarked four-unit model's records (tools/pane_renders/fixtures/setup_apartment.json,
+// the same file the pane renders draw) with the place's options, for both buildings (the twelve-unit has no Setup fixture
+// of its own: its form asks the same steps, an apartment in R-3a). What is counted, step by step, is printed, so each
+// number can be checked by hand:
+//
+// - Clicks to the first fail on screen: each Setup step still to set (a list to choose from: 2, open and pick; Yes/No or
+//   two buttons: 1; the street edge: 3, Pick on plan, the edge, Use this edge; marks in the model: 3, Select, the value in
+//   Properties, Apply; a suggestion's Accept: 1), Save and check (1), the first card's Show results (1), then the openers
+//   clicked in the default results view until a row that fails is listed (0 when one is listed as the results open).
+// - Distinct questions: the questions card's and Setup's optional facts not stated, each fact once (question_counts' rule).
+// - Questions at once: those the architect sees together (the card's, not those folded).
+// - Rows listed: the result rows the default view lists as the results open (nothing clicked).
+// Reflection reads what one checkout has and another may not, so the same file measures the parent branch too.
+
+var about = new WorkerAbout("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
+var here = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));     // apps/revit_addin
+var answers = Path.Combine(here, "tests/Gordium.Revit.Reading.Tests/answers");
+var fixtures = Path.Combine(here, "tools/pane_renders/fixtures");
+var options = Options(Path.Combine(fixtures, "setup_options.json"));
+var table = new List<string>
+{
+    "| Building | Clicks to the results | Clicks to first fail | Setup steps (clicks) | Distinct questions | Questions at once | Rows listed |",
+    "|---|---|---|---|---|---|---|",
+};
+foreach (var (name, file) in new[] { ("four-unit", "four_unit_apartment_check_answer.json"), ("twelve-unit", "twelve_unit_apartment_check_answer.json") })
+{
+    var path = Path.Combine(answers, file);
+    if (!File.Exists(path))
+    {
+        Console.WriteLine($"{name}: no answer at {path} (make it: python apps/revit_addin/tools/evals/make_apartment_answer.py{(name == "twelve-unit" ? " twelve_unit" : "")})");
+        continue;
+    }
+    var m = Measure(name, path);
+    table.Add($"| {name} | {m.ToResults} | {(m.Clicks < 0 ? "no rule fails" : m.Clicks)} | {m.SetupSteps} ({m.SetupClicks}) | {m.Distinct} | {m.AtOnce} | {m.Rows} |");
+}
+Console.WriteLine();
+foreach (var row in table)
+    Console.WriteLine(row);
+return 0;
+
+(int ToResults, int Clicks, int SetupSteps, int SetupClicks, int Distinct, int AtOnce, int Rows) Measure(string name, string file)
+{
+    Console.WriteLine($"== {name}");
+    var answer = JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("result");
+    var result = (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
+        .Invoke(null, [new WorkerAnswer(answer, about)])!;
+
+    // ---- Setup: the steps as the form shows them once the district and the use are chosen (the steps the use adds,
+    // the Building Code's two facts, counted too)
+    var (model, sides) = Fixture(Path.Combine(fixtures, "setup_apartment.json"));
+    var draft = new SetupDraft();
+    draft.Choose(Marks.Zone, "R-3a");
+    draft.Choose(Marks.Use, "multiple_family");
+    var screen = SetupScreen.Build(model, sides, options, draft);
+    var setupClicks = 0;
+    var steps = 0;
+    foreach (var step in screen.Steps)
+    {
+        var c = step.Line is not null ? 3
+            : step.Field!.Kind switch
+            {
+                FieldKind.Choice => 2,
+                FieldKind.YesNo => 1,
+                FieldKind.StreetPick => 3,
+                FieldKind.Number or FieldKind.Feet or FieldKind.Text => 2,
+                _ => 2,
+            };
+        // two buttons (the property line's Survey / Tax map): one click
+        if (step.Field is { } f && SetupSteps.Choices(f).Count == 2 && f.Kind != FieldKind.Choice)
+            c = 1;
+        steps++;
+        setupClicks += c;
+        Console.WriteLine($"   setup: {step.Title} ({(step.Line is not null ? "marks" : step.Field!.Kind.ToString())}) {c}");
+    }
+    setupClicks += 1;
+    Console.WriteLine("   setup: Save and check 1");
+
+    // ---- the first card: Show results, the phase it starts on kept
+    var catalog = CheckSetCatalog.Of(result.Raw);
+    var choice = catalog is null ? CheckSetChoice.All : CheckFirst.FirstChoice(catalog);
+    var cardClicks = catalog is null ? 0 : 1;
+    Console.WriteLine($"   first card: {(cardClicks == 1 ? "Show results 1" : "none")}");
+
+    // ---- the results as they open
+    var views = ResultViews.Build(result, choice);
+    var rows = ResultRows.Build(result, null, [], null) with { Views = views };
+    var placed = ResultList.Place(rows);
+    var view = ResultViewList.Shown(catalog is null ? ResultsViewKind.Chapters : ResultsViewKind.Topics, views.Sets is not null);
+    var open = ResultViewList.OpenAtFirst(views).ToHashSet(StringComparer.Ordinal);
+    var questions = views.Fix.Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, screen.Fields)).ToList();
+    var layout = ResultViewList.Layout(views, placed, view, open, null, null, false, screen.Fields, draft);
+    var listed = layout.OfType<ListRowEntry>().ToList();
+    static bool Fails(IEnumerable<ListEntry> l) => l.OfType<ListRowEntry>().Any(e => e.Row.Row.Verdict == Verdict.DoesNotComply);
+    var toFail = 0;
+    if (!Fails(layout))
+    {
+        toFail = -1;
+        foreach (var key in Openers(layout).Where(k => !open.Contains(k)))
+        {
+            var more = new HashSet<string>(open, StringComparer.Ordinal) { key };
+            if (Fails(ResultViewList.Layout(views, placed, view, more, null, null, false, screen.Fields, draft)))
+            {
+                toFail = 1;
+                Console.WriteLine($"   results ({view}): open {key} 1");
+                break;
+            }
+        }
+    }
+    else
+        Console.WriteLine($"   results ({view}): a fail is listed as they open 0");
+    var anyFail = result.Items.Any(i => i.Status == Verdict.DoesNotComply);
+    var clicks = !anyFail ? -1 : toFail < 0 ? -1 : setupClicks + cardClicks + toFail;
+
+    // ---- the questions, each fact once (question_counts' rule)
+    var setupAsked = SetupSteps.MoreFields(screen).Where(f => !f.IsSet).Select(f => f.Mark.Name);
+    var folded = views.OffAnswers is { } off ? ProjectQuestions.Folded(views.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer), off, screen.Fields).ToList() : [];
+    static IEnumerable<string> Keys(IEnumerable<ProjectQuestion> qs) => qs.Select(q => q.Field?.Mark.Name ?? "ask:" + q.Card.Key);
+    var distinct = Keys(questions).Concat(Keys(folded)).Concat(setupAsked).ToHashSet(StringComparer.Ordinal).Count;
+    Console.WriteLine($"   questions: card {questions.Count}, folded {folded.Count}, distinct with Setup's optional facts {distinct}");
+    Console.WriteLine($"   rows listed as the results open: {listed.Count} (of {result.Items.Count} results)");
+    return (setupClicks + cardClicks, clicks, steps, setupClicks, distinct, questions.Count, listed.Count);
+}
+
+// every opener the layout lists, by its key (a topic, a group of work, a chapter)
+static IEnumerable<string> Openers(IReadOnlyList<ListEntry> layout)
+{
+    foreach (var e in layout)
+    {
+        var key = e.GetType().GetProperty("Key")?.GetValue(e) as string;
+        if (key is not null && e.GetType().GetProperty("Open") is not null)
+            yield return key;
+    }
+}
+
+static PlaceOptions Options(string file)
+{
+    var j = JsonDocument.Parse(File.ReadAllText(file)).RootElement;
+    var uses = j.GetProperty("uses").EnumerateObject().Select(p => (p.Name, p.Value.GetString()!)).ToList();
+    var district = j.GetProperty("district_uses").EnumerateObject().ToDictionary(d => d.Name, d => (IReadOnlyList<UseChoice>)d.Value.EnumerateArray()
+        .Select(u => new UseChoice(u.GetProperty("id").GetString()!, u.GetProperty("name").GetString()!,
+                                   u.GetProperty("permitted").ValueKind switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => null },
+                                   u.GetProperty("note").ValueKind == JsonValueKind.String ? u.GetProperty("note").GetString() : null)).ToList());
+    return new PlaceOptions(j.GetProperty("zones").EnumerateArray().Select(z => z.GetString()!).ToList(), uses, district)
+    {
+        BuildingCodeUses = j.TryGetProperty("building_code_uses", out var bc) ? bc.EnumerateArray().Select(u => u.GetString()!).ToList() : [],
+    };
+}
+
+// the unmarked model's records, as the pane renders read them (tools/pane_renders/Program.cs, Fixture)
+static (RevitModel, List<OpeningSides>) Fixture(string file)
+{
+    static MarkValue? Yes(JsonElement m, string key) =>
+        m.TryGetProperty(key, out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? new MarkValue(true, v.GetBoolean() ? 1 : 0) : null;
+    static MarkValue? Word(JsonElement m, string key, Func<string, string>? map = null) =>
+        m.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? new MarkValue(true, Text: map is null ? v.GetString() : map(v.GetString()!)) : null;
+    var j = JsonDocument.Parse(File.ReadAllText(file)).RootElement;
+    var marked = new List<MarkedElement>();
+    foreach (var e in j.GetProperty("elements").EnumerateArray())
+    {
+        var m = e.GetProperty("marks");
+        var inst = new Dictionary<Guid, MarkValue>();
+        void Put(MarkDefinition d, MarkValue? v)
+        {
+            if (v is not null)
+                inst[d.Guid] = v;
+        }
+        var cat = e.GetProperty("cat").GetString()!;
+        if (cat == "OST_Rooms")
+        {
+            Put(Marks.SleepingRoom, Yes(m, "sleeping"));
+            Put(Marks.Use, Word(m, "use"));
+            Put(Marks.CanBeLocked, Yes(m, "lockable"));
+            Put(Marks.PassThrough, Yes(m, "pass_through"));
+        }
+        else
+            Put(Marks.Exit, Word(m, "exit", k => ExitKinds.Table.WordFor(k)));
+        string? S(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        double? D(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
+        marked.Add(new MarkedElement
+        {
+            UniqueId = e.GetProperty("id").GetString()!, BuiltInCategory = cat, Name = S("name"), Number = S("number"), Family = S("family"),
+            TypeUniqueId = S("type"), TypeWidth = D("w"), TypeHeight = D("h"), Placement = cat == "OST_Rooms" ? RoomPlacement.Placed : null,
+            Instance = inst,
+        });
+    }
+    var sides = j.GetProperty("sides").EnumerateArray().Select(s => new OpeningSides(s.GetProperty("id").GetString()!,
+        s.GetProperty("from").ValueKind == JsonValueKind.String ? s.GetProperty("from").GetString() : null,
+        s.GetProperty("to").ValueKind == JsonValueKind.String ? s.GetProperty("to").GetString() : null, "L1", "Level 1", 0)).ToList();
+    return (new RevitModel { Document = file, Marked = marked, ProjectMarks = new Dictionary<Guid, MarkValue>() }, sides);
+}
