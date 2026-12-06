@@ -32,7 +32,7 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
     /// <summary>The heading's words: "2 · Escape windows", "Off · Zoning", "Other results".</summary>
     public string Title => Set is null ? ResultViews.Unplaced : On ? $"{Number} · {Set.Name}" : $"Off · {Set.Name}";
 
-    /// <summary>The badge, kept until what it says is fixed: "1 fail", "3 to answer", "12 need review", "All comply"
+    /// <summary>The badge, kept until what it says is fixed: "1 fail · 18 in review · 1 to answer" (all that is open, eval of 2026-12-06), "All comply"
     /// (only when every result complies or doesn't apply, at least one complying), "Met as stated" beside them, "Doesn't
     /// apply", "No results"; a topic turned off says it is off, its fails and how many of its results aren't shown ("Off: 25
     /// not shown", "Off: 1 fail, 24 not shown"), never a verdict on what isn't shown.
@@ -49,14 +49,19 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
                 Fails == 0 ? null : Plural(Fails, "fail", "fails"),
                 NotShown == 0 ? null : $"{NotShown} not shown",
             }.OfType<string>().DefaultIfEmpty("no results"));
-        if (Fails > 0)
-            return Plural(Fails, "fail", "fails");
+        // what is open, all of it (eval of 2026-12-06: "1 to answer" stood over 18 results in review): its fails, its
+        // results in review, the questions they wait on; stale, only the fails (what was checked before an edit is
+        // never counted as if current, and a fail is never hidden behind the clock)
         if (stale)
-            return PaneWords.StaleTopic;
-        if (ToAnswer > 0)
-            return $"{ToAnswer} to answer";
-        if (Review > 0)
-            return Plural(Review, "needs review", "need review");
+            return Fails > 0 ? Plural(Fails, "fail", "fails") : PaneWords.StaleTopic;
+        var open = new[]
+        {
+            Fails == 0 ? null : Plural(Fails, "fail", "fails"),
+            Review == 0 ? null : $"{Review} in review",
+            ToAnswer == 0 ? null : $"{ToAnswer} to answer",
+        }.OfType<string>().ToList();
+        if (open.Count > 0)
+            return string.Join(" · ", open);
         if (Rows.Count + SettledRows.Count == 0)
             return "No results";
         if (SettledRows.All(r => r.Verdict == Verdict.NotApplicable))
@@ -102,6 +107,11 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             parts.Add(review == 1 ? "1 topic needs review" : $"{review} topics need review");
         if (fails > 0)
             parts.Add(fails == 1 ? "1 has a fail" : $"{fails} have a fail");
+        // a fail in a topic turned off, listed all the same, is said here too (eval of 2026-12-06: on Europa the strip
+        // said only "5 topics need review" under a headline of a zoning fail)
+        var offFails = Topics.Where(t => !t.On && t.Set is not null).Sum(t => t.Fails);
+        if (offFails > 0)
+            parts.Add(offFails == 1 ? "1 fail in a topic turned off" : $"{offFails} fails in topics turned off");
         // stale: every settled topic said once as stale, never what it was (review round 3)
         if (stale && clear + settledOtherwise > 0)
             parts.Add(PaneWords.StaleTopic);
@@ -117,17 +127,24 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
         return parts.Count == 0 ? "No topic is turned on." : string.Join(" · ", parts);
     }
 
-    /// <summary>"Still open: 1 fail, 3 questions", or null when nothing is: moving on never clears them.</summary>
+    /// <summary>How many results the view lists that are in review or not checked yet (the topics on and "Other
+    /// results": a topic off lists only its fails).</summary>
+    public int OpenReview => Topics.Where(t => t.On).Sum(t => t.Review);
+
+    /// <summary>"Still open: 1 fail, 515 results in review, 23 questions to answer", or null when nothing is: moving on
+    /// never clears them. Every open result is counted, not only the questions (eval of 2026-12-06: "Still open: 23
+    /// questions" stood over 515 results in review).</summary>
     public string? StillOpen =>
-        OpenFails == 0 && OpenQuestions == 0 ? null
+        OpenFails == 0 && OpenReview == 0 && OpenQuestions == 0 ? null
         : "Still open: " + string.Join(", ", new[]
         {
             OpenFails == 0 ? null : OpenFails == 1 ? "1 fail" : $"{OpenFails} fails",
-            OpenQuestions == 0 ? null : OpenQuestions == 1 ? "1 question" : $"{OpenQuestions} questions",
+            OpenReview == 0 ? null : OpenReview == 1 ? "1 result in review" : $"{OpenReview} results in review",
+            OpenQuestions == 0 ? null : OpenQuestions == 1 ? "1 question to answer" : $"{OpenQuestions} questions to answer",
         }.OfType<string>());
 
     /// <summary>Said under "Still open".</summary>
-    public const string StillOpenWords = "Moving on never clears them. The Summary lists both and won't say Complies.";
+    public const string StillOpenWords = "Moving on to another topic never clears them, and Gordium never says Complies while any is open.";
 
     /// <summary>The topic after <paramref name="key"/> among the topics on (in order), or null for the last.</summary>
     public TopicBox? Next(string key)

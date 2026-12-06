@@ -135,14 +135,14 @@ public sealed class TopicOrderTests
         Assert.Equal("All comply", v.Topics[0].Badge(false));
         Assert.Equal(["s1", "s3"], v.Topics[1].Rows.Select(r => r.Id));
         Assert.Equal(["s2"], v.Topics[1].SettledRows.Select(r => r.Id));
-        Assert.Equal("1 fail", v.Topics[1].Badge(false));
+        Assert.Equal("1 fail · 1 in review · 1 to answer", v.Topics[1].Badge(false));   // all that is open
         // a topic off lists only what fails there, and says whether anything does
         Assert.Equal(["z1"], v.Topics[3].Rows.Select(r => r.Id));
         Assert.Equal("Off: 1 fail", v.Topics[3].Badge(false));
         Assert.Equal("Off: 1 not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
         Assert.Empty(v.Topics[5].Rows);
-        Assert.Equal("1 has a fail · 1 all clear", v.Strip(false));
-        Assert.Equal("Still open: 2 fails, 1 question", v.StillOpen);      // the questions asked (the folded one is a topic off's)
+        Assert.Equal("1 has a fail · 1 fail in a topic turned off · 1 all clear", v.Strip(false));
+        Assert.Equal("Still open: 2 fails, 2 results in review, 1 question to answer", v.StillOpen);   // s3 and g1; the questions asked (the folded one is a topic off's)
         Assert.Equal(v.Topics[1].Key, v.Next(v.Topics[0].Key)!.Key);
         Assert.Null(v.Next(v.Topics[1].Key));                                 // the last topic on
     }
@@ -156,9 +156,32 @@ public sealed class TopicOrderTests
         Assert.Equal(PaneWords.StaleTopic, windows.Badge(true));
         Assert.Equal(PanelStatus.Stale, windows.Status(true));
         Assert.Equal("Doesn't apply", v.Topics.Single(t => t.Set?.Key == "travel_distance").Badge(false));
-        Assert.Equal("1 to answer", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(false));
+        Assert.Equal("1 in review · 1 to answer", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(false));
         // a fail keeps its badge stale or not (never hidden behind the clock)
         Assert.Equal("1 fail", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));
+    }
+
+    /// <summary>Eval of 2026-12-06: a badge read "1 to answer" over 18 results in review, the footer "Still open: 23
+    /// questions" over 515, and the strip said nothing of a fail in a topic turned off (Europa's zoning). Counted by hand:
+    /// stairs on holds s1 (fails) and 18 in review, one of them asking a question; zoning off holds z1 (fails).</summary>
+    [Fact]
+    public void A_badge_the_strip_and_still_open_count_all_that_is_open_never_only_the_questions()
+    {
+        var items = new List<JsonObject> { In("stairs_ramps_and_doors", UxAnswers.Item("s1", "does_not_comply")),
+                                           In("stairs_ramps_and_doors", UxAnswers.Item("q1", "needs_review"), "building.exterior_exit_stairways"),
+                                           In("zoning", UxAnswers.Item("z1", "does_not_comply")) };
+        items.AddRange(Enumerable.Range(2, 17).Select(i => In("stairs_ramps_and_doors", UxAnswers.Item($"r{i}", "needs_review"))));
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap([.. items])), CheckSetChoice.All.Pick("design_development")))!;
+        var stairs = v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors");
+        Assert.Equal("1 fail · 18 in review · 1 to answer", stairs.Badge(false));
+        Assert.Equal("1 fail", stairs.Badge(true));                                      // stale: the fail stays, nothing else
+        Assert.Equal("1 has a fail · 1 fail in a topic turned off · 1 with no results", v.Strip(false));
+        Assert.Contains("1 fail in a topic turned off", v.Strip(true), StringComparison.Ordinal);
+        Assert.Equal("Still open: 2 fails, 18 results in review, 1 question to answer", v.StillOpen);
+        // nothing open but a result in review (no question): still open, never silent
+        var review = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All))!;
+        Assert.Equal("Still open: 1 result in review", review.StillOpen);
+        Assert.Equal("1 in review", review.Topics.Single(t => t.Set?.Key == "escape_windows").Badge(false));
     }
 
     [Fact]
