@@ -263,17 +263,6 @@ def compared(check) -> set[str]:
     return {c[0] for c in got or [] if c and c[1] != "aside"}
 
 
-def _chooser(values: dict, kinds: dict):
-    """The checker's own verdict on an if/else limit's test, for figures.law_written (True, False or None)."""
-    def choose(test):
-        try:
-            got = formula.evaluate(ast.unparse(test), values, kinds)
-        except Exception:
-            return None
-        return got if type(got) is bool else None
-    return choose
-
-
 def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None) -> tuple[str, str]:
     """(what the rule requires, what the part has), as a sheet prints them: "5.7 sq ft min", "5.13 sq ft". Worked out
     from the rule's own formula with the part's values; display only. A check of another shape prints the formula
@@ -313,7 +302,7 @@ def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None)
                 # a fail never reads on its passing side: apart the right way round, or both as the limit (a strict
                 # limit failed by equality: never "49.999999" beside "less than 50"); rule_format.figures.failing
                 pair = tuple(t.replace(",", "") for t in figures.failing(float(v), float(limit), FIGURE_SIGN[op],
-                                                                         figures.law_written(right, _chooser(values, kinds))))
+                                                                         figures.law_written(right, formula.chooser(values, kinds))))
             elif holds is True and figures.equal(v, limit):
                 # complies, equal to the checker: both as the limit (skeptic round 5: 50.0000008 read "50.000001"
                 # beside "50 max", a pass read as a fail)

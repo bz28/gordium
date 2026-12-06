@@ -101,16 +101,11 @@ def law_written(node, choose=None) -> str | None:
     2026-12-02: the law's own number is printed as the law writes it, never "0.34"); None for anything else (a measure
     in it: worked out, rounded toward strict; a short decimal such as 3/8 = 0.375: the law's number, printed as itself).
     Read from the formula's tree alone: nothing is evaluated. `choose(test)`: the checker's own verdict on an
-    `a if test else b` limit's test (True, False or None), so the branch it takes is read (Maine's 1007.1.1: "1/3 if
+    `a if test else b` limit's test (True, False or None: formula.chooser), so the branch it takes is read (Maine's 1007.1.1: "1/3 if
     sprinklered else 1/2")."""
     import ast
     if isinstance(node, ast.IfExp):
-        took = None
-        if choose is not None:
-            try:
-                took = choose(node.test)
-            except Exception:
-                took = None
+        took = choose(node.test) if choose is not None else None      # formula.chooser: the checker's verdict
         return law_written(node.body if took is True else node.orelse, choose) if took in (True, False) else None
     sign = ""
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):

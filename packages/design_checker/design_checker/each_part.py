@@ -1013,16 +1013,9 @@ def _all_of(node) -> list:
 
 
 def _chooser(values: dict, rule: dict, allowed: dict):
-    """The checker's own verdict on an if/else limit's test, for figures.law_written (True, False or None)."""
+    """formula.chooser with this rule's part's kinds, for figures.law_written."""
     from rule_format.rulebook import _kinds
-
-    def choose(test):
-        try:
-            got = formula.evaluate(ast.unparse(test), values, _kinds(allowed, parts.measure_kinds(rule["for_each"])))
-        except (formula.EvaluationError, formula.MissingMeasure, ArithmeticError):
-            return None
-        return got if type(got) is bool else None
-    return choose
+    return formula.chooser(values, _kinds(allowed, parts.measure_kinds(rule["for_each"])))
 
 
 def _value(text: str, values: dict, rule: dict, allowed: dict):
