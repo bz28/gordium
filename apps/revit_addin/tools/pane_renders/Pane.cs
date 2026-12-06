@@ -48,14 +48,15 @@ internal sealed class Pane
     }
 
     /// <summary>A check's results shown, in the pane's first view (the chapters) or in <paramref name="view"/> as the
-    /// switch picks it.</summary>
+    /// switch picks it. <paramref name="sets"/>: the topics Project Information keeps, as CheckProject reads them with
+    /// the check (blank words read as every topic), or null for an answer read without them.</summary>
     public void Show(string project, DateTime when, ResultModel model, IReadOnlyDictionary<string, string> labels,
                      IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null,
-                     bool chooseFirst = false, bool zoningOnly = false)
+                     bool chooseFirst = false, bool zoningOnly = false, CheckSetChoice? sets = null)
     {
         _view.EndProgress();
         _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key, ChooseFirst: chooseFirst,
-                                    ZoningOnly: zoningOnly));
+                                    ZoningOnly: zoningOnly, Sets: sets));
         if (view is { } v)
             _view.UseView(v);
     }
@@ -99,8 +100,9 @@ internal sealed class Pane
     /// <summary>The view shown.</summary>
     public ResultsViewKind View_ => _view.ViewShown;
 
-    /// <summary>The phase the results shown are filtered by, or null.</summary>
-    public string? Phase => _view.SetsShown?.Preset;
+    /// <summary>The phase the results shown are filtered by (the filter applied to the views, whether it came with the
+    /// answer or was kept from an earlier choice: review round 3), or null.</summary>
+    public string? Phase => _view.Sets?.Choice.Preset;
 
     /// <summary>Whether the pane shows "What should Gordium check first?" (CheckFirst).</summary>
     public bool ShowsFirstCard => _view.ShowsFirstCard;

@@ -1501,9 +1501,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The results view shown (the renders read it).</summary>
     internal ResultsViewKind ViewShown => _view;
 
-    /// <summary>The check sets the results shown are filtered by (the renders read it), or null.</summary>
-    internal CheckSetChoice? SetsShown => _content?.Sets;
-
     /// <summary>Whether a group, card or fold of the list is open (the renders read it).</summary>
     internal bool IsOpenKey(string key) => _openView.Contains(key);
 
