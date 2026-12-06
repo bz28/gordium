@@ -18,11 +18,47 @@ Past caches here went wrong (the validated-laws cache, [2026-11-23](2026-11-23_l
 
 ## The measured baseline
 
-`python -m design_checker.speed` (committed in the first PR): each recorded Revit request, answered by the worker's own `answer()` in a fresh Python, three ways: the worker's **first** check (it parses the rulebooks then; once per Revit session), a **new model** in a warm worker (rulebooks kept, every kept answer about geometry let go), and the same request **again** (Check again). Median of 3 runs, seconds, this Linux VM (4 cores), all four states of the stack run side by side so each sees the same load. Times on the trial laptop differ; the ratios are what carry over.
+`python -m design_checker.speed` (committed in the first PR): each recorded Revit request, answered by the worker's own `answer()` in a fresh Python, three ways: the worker's **first** check (it reads the rulebooks then; once per Revit session), a **new model** in a warm worker (rulebooks kept, every kept answer about geometry let go), and the same request **again** (Check again). Median of 3 runs, seconds, this Linux VM (4 cores), the five states (#429 and each PR) run two or three side by side. Times on the trial laptop differ; the ratios are what carry over.
 
-BASELINE_TABLE
+| model | first | new model | again |
+|---|---|---|---|
+| four_unit | 30.7 | 16.2 | 13.4 |
+| twelve_unit | 225.6 | 239.1 | 163.1 |
+| europa_as_received | 31.9 | 13.2 | 11.2 |
+| europa_after_setup | 30.6 | 12.6 | 15.3 |
+| 288_linwood | 28.1 | 20.8 | 18.4 |
+| 385_rhode_island | 16.1 | 5.3 | 5.1 |
+| 422_auburn | 33.9 | 12.3 | 11.5 |
+| 106_ithaca_rd | 33.5 | 14.1 | 12.3 |
+| deep_run | 36.6 | 8.7 | 5.7 |
+| scenarios | 49.8 | 31.3 | 22.9 |
+| stress | 194.9 | 180.8 | 163.9 |
 
-The twelve-unit's first check is about 2½ minutes on #429's branch (about 4 minutes on main before #429).
+Measured with the states running side by side on a loaded VM, so a single figure can be off by ±10 s; the stress group is 206 designs together.
+
+**Each speed-up on its own, measured one at a time on the quiet VM** (median of 3 runs; the twelve-unit 1 run, its #429 figure from the side-by-side run above, marked *):
+
+| model | | #429 | after #440 | after #441 | after #442 | after #443 |
+|---|---|---|---|---|---|---|
+| europa_after_setup | first | 38.5 | 18.2 | 9.2 | | |
+| europa_after_setup | new model | 16.9 | 6.7 | 7.9 | | |
+| europa_after_setup | again | 13.3 | 5.0 | 5.4 | | |
+| europa_as_received | first | 32.0 | 25.2 | 7.1 | | |
+| europa_as_received | new model | 13.2 | 8.4 | 7.2 | | |
+| europa_as_received | again | 11.8 | 5.1 | 4.8 | | |
+| 422_auburn | first | 28.6 | 21.5 | 6.0 | | |
+| 422_auburn | new model | 17.2 | 6.6 | 6.4 | | |
+| 422_auburn | again | 12.8 | 4.7 | 4.2 | | |
+| four_unit | first | 25.9 | 30.4 | 9.8 | | |
+| four_unit | new model | 12.9 | 13.6 | 9.6 | | |
+| four_unit | again | 11.4 | 10.6 | 9.3 | | |
+| twelve_unit | first | 225.6* | | 159.7 | 134.6 | 140.2 |
+| twelve_unit | new model | 239.1* | | 143.0 | 131.9 | 129.3 |
+| twelve_unit | again | 163.1* | | 144.3 | 114.9 | 19.5 |
+
+Every answer is byte-identical from state to state: the speed table saved each answer, and the only bytes that differ are the `about` block's fingerprints of the worker's code and its certificates (which name the code that checked them), as they must when the code changes.
+
+The twelve-unit's first check is about 2½ to 4 minutes on #429's branch, depending on the VM's load.
 
 ### Where a check's time goes
 
