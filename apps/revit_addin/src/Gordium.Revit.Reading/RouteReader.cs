@@ -1750,7 +1750,8 @@ public static class RouteReader
         // never what the deck stands on (its verify pass: a loft 5.5 to 6 ft up on posts was "over itself")
         var footprint = faces.Where(x => Read(x.Face) && Math.Abs(InteriorReader.Turned(model, x.Face.Normal).Z) > 1e-9
                                          && x.Points.Max(p => p.Z) <= floor + PlatformTop)
-                             .Select(x => (Loops: Local(MaterialLoops(x.Face)), Arcs: Local([.. ArcLines(x.Face), .. MaterialLines(x.Face)]))).ToList();
+                             .Select(x => (Loops: Local(MaterialLoops(x.Face)), Arcs: Local([.. ArcLines(x.Face), .. MaterialLines(x.Face)]),
+                                           Outline: Local(PlanLoops(model, x.Face)))).ToList();
         // a tip left a hair beyond what it stands on (its arcs hug either the outline's or the material's polyline: the
         // train 8 to-do, V2): a round column's top and its band's cap, each drawn round its circle
         // with corners at other turns, stand up to 1/16 in out of each other all round, tips that together spanned 24 in
@@ -1796,7 +1797,7 @@ public static class RouteReader
             if (region is null)
                 return $"a top of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
             var left = region;
-            foreach (var (loops, _) in footprint)
+            foreach (var (loops, _, _) in footprint)
             {
                 var next = new List<List<P2>>();
                 foreach (var piece in left)
@@ -1818,12 +1819,41 @@ public static class RouteReader
             // Revit's cut noise (twice its area over its perimeter 1e-6 ft or more: its round 2, a cabinet's overhanging
             // top refused by slivers 1e-7 ft thick along its body joined to the overhang)
             static double Thick(List<P2> q) => 2 * PlanGeometry.Area(q) / Math.Max(1e-12, q.Select((v, i) => Math.Sqrt(Math.Pow(q[(i + 1) % q.Count].X - v.X, 2) + Math.Pow(q[(i + 1) % q.Count].Y - v.Y, 2))).Sum());
+            // a ring lies in the two readings' bands alone: what of it is within the top read on its material's side (its
+            // arcs' tangent points: the top's own outline stands up to 1/16 in out of them, never more of it) the
+            // footprint read by its outline (the polygon round its arcs, larger than its material's side) covers. Open
+            // floor within the top and beyond the footprint's outline is floor, never a ring (its round 5: the mouth of a
+            // narrow bite under a deck's arc, whose pieces hug that arc too, was set aside, the bite read 0.008 in short
+            // and walked round). Covered when what is left is under 1e-9 sq ft (the cut's own noise); a face whose
+            // outline can't be cut covers none of it, and a top not read exactly is all within itself
+            var ownMaterial = Read(f) ? Local(MaterialLoops(f)) : null;
+            bool Banded(List<P2> piece)
+            {
+                var rest = ownMaterial is null ? new List<List<P2>> { piece } : PlanGeometry.Over(piece, ownMaterial);
+                if (rest is null)
+                    return false;
+                foreach (var (_, _, outline) in footprint)
+                {
+                    var next = new List<List<P2>>();
+                    foreach (var r in rest)
+                    {
+                        if (PlanGeometry.Over(r, outline) is not { } under)
+                            return false;
+                        var uncovered = new List<List<P2>> { r };
+                        foreach (var c in under)
+                            uncovered = PlanGeometry.Subtract(uncovered, c) ?? uncovered;
+                        next.AddRange(uncovered);
+                    }
+                    rest = next;
+                }
+                return rest.Sum(PlanGeometry.Area) <= 1e-9;
+            }
             // but never the ring a round top leaves round itself, every edge of it hugging the top's own arcs (round 4: a
             // round column's ring joined to its bracket shelf, 22 in wide, read it 24.4 in and refused it)
             var ownArcs = Local(ArcLines(f));
             bool OwnRing(List<P2> piece)
             {
-                if (ownArcs.Count == 0)
+                if (ownArcs.Count == 0 || !Banded(piece))
                     return false;
                 for (var i = 0; i < piece.Count; i++)
                 {

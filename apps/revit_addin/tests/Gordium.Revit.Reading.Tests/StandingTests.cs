@@ -593,6 +593,39 @@ public sealed class StandingTests
                                               Bitten(floor, RouteReader.Headroom, true, turn, rbIn / 12, 1)];
             Assert.Contains("a loft or a mezzanine", Loft(floor, narrow, narrowBand));
         }
+        // its round 5: that narrow bite under a deck whose front, over the bite's mouth, is an arc sent with points (a front
+        // so flat its points lie along the pedestal's edge): the mouth's pieces hug the deck's own arc, so round 4's own
+        // ring set them aside and the bite read 0.008 in short, walked round. A ring is only what, within the deck read on
+        // its material's side, the pedestal read by its outline covers (the bracket shelf below pins the other half):
+        // refused, wherever the arc's points fall and whatever the turn of the bite's. A bite 23.5 in deep and 23.6 in
+        // across: walked round
+        SurfaceRecord FlatFront(FakeFloor f, double z, bool up, double phase)
+        {
+            Xyz P(double x, double y) => f.Fake.Place(x, y, z);
+            List<LoopCurve> loop = [new(P(6, 3), true), new(P(10, 3), true), new(P(10, 7), false, Enumerable.Range(0, 8).Select(j => P(10 - (j + phase) / 2, 7)).ToList()),
+                                    new(P(6, 7), true)];
+            return new SurfaceRecord(true, f.Fake.Place(0, 0, up ? 1 : -1) - f.Fake.Place(0, 0, 0), [loop], loop.Select(c => c.Start).ToList());
+        }
+        string? FlatCase(double rbIn, double dIn, double turn, int k)
+        {
+            floor = new FakeFloor();
+            var phase = (k + 1) / 17.0;
+            var (rb, d) = (rbIn / 12, dIn / 12);
+            List<SurfaceRecord> flat = [FlatFront(floor, 8, true, phase), FlatFront(floor, 7.5, false, phase), .. floor.Prism(Box(6, 3, 10, 7), 7.5, 8).Skip(2),
+                                        Bitten(floor, 0, false, turn, rb, d)];
+            List<SurfaceRecord> flatBand = [Bitten(floor, InteriorReader.Sixteenth, false, turn, rb, d), Bitten(floor, RouteReader.Headroom, true, turn, rb, d)];
+            return Loft(floor, flat, flatBand);
+        }
+        foreach (var (rbIn, dIn, refused) in new[] { (12.00025, 12.0, true), (12.0005, 12.0, true), (12.001, 12.0, true), (11.8, 11.7, false) })
+            foreach (var turn in new[] { 0.0, 0.19 })
+                for (var k = 0; k < 16; k++)
+                {
+                    var why = FlatCase(rbIn, dIn, turn, k);
+                    if (refused)
+                        Assert.True(why?.Contains("a loft or a mezzanine") == true, $"bite {rbIn} in round, turn {turn}, arc's points {k}: {why ?? "walked round"}");
+                    else
+                        Assert.True(why is null, $"bite {rbIn} in round, turn {turn}, arc's points {k}: {why}");
+                }
 
         // its skeptic: a curved base wall 12 in thick (radii 7 and 8 ft, a quarter turn), floor to 7.5 ft, carrying a deck
         // 30 in wide out past its outer arc, 24.001 in of it truly over open floor. A probe in the arc's cap missed the
