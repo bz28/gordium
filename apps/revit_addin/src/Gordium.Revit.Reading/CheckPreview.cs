@@ -66,7 +66,7 @@ public sealed class CheckPreview
     public CheckSetChoice? OpensOn(string project, bool hasTopics, bool zoningOnly) =>
         WaitsFor(project) && hasTopics && !zoningOnly ? Picked : null;
 
-    /// <summary>The pick forgotten (the check cancelled or failed, or its results shown).</summary>
+    /// <summary>The pick forgotten: the check cancelled or failed, it sent nothing, its results shown, or a new check begun.</summary>
     public void Forget()
     {
         Picked = null;

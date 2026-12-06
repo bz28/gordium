@@ -1342,8 +1342,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var anchor = SetupAnchor(_setup, _setupScroll);
         _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
         _setupPreview = screen.Preview;
-        // while a check runs, the topics card holds the form's place (decision 3), unless the Codes tab is open (GOD-6: the
-        // codes in force stay in view while they are checked; review round 1); else the form
+        // while a check runs, the scroll holds what CheckPreview.Holds says: the topics card in the form's place (decision 3),
+        // or on the Codes tab the card over the codes in force, both in view (GOD-6; review round 4); else the form
         FillSetupScroll();
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
