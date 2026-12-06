@@ -16,6 +16,9 @@ namespace Gordium.Revit.Reading;
 /// the choice ticks it.</summary>
 public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Rules, int Fails, bool On)
 {
+    /// <summary>"1 result fails", "2 results fail", or null when none of its results fails (said in the fails' colour).</summary>
+    public string? FailsWords => Fails switch { 0 => null, 1 => "1 result fails", var n => $"{n} results fail" };
+
     /// <summary>"14 rules", "1 rule".</summary>
     public string RulesWords => Rules == 1 ? "1 rule" : $"{Rules} rules";
 }
@@ -185,7 +188,7 @@ public static class CheckFirst
         int Of(Verdict v) => live.Count(i => i.Status == v);
         var parts = new List<string>();
         if (Of(Verdict.DoesNotComply) is var f and > 0)
-            parts.Add(f == 1 ? "1 fails" : $"{f} fail");
+            parts.Add(f == 1 ? "1 result fails" : $"{f} results fail");
         if (Of(Verdict.NeedsReview) is var r and > 0)
             parts.Add(r == 1 ? "1 needs review" : $"{r} need review");
         if (Of(Verdict.NotChecked) is var n and > 0)

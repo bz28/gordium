@@ -33,22 +33,15 @@ internal static class TopicsCardView
         var box = new C.StackPanel();
         box.Children.Add(EntryView.Typed(new C.TextBlock { Text = CheckFirst.Title, TextWrapping = W.TextWrapping.Wrap }, "type.title"));
         box.Children.Add(EntryView.Muted(CheckFirst.Intro, top: 4));
+        // a fail in a topic left unticked: said at the top, in the fails' colour with their glyph, above any topic (the
+        // UX audit of 2026-12-06: under the list it was below the fold, and grey)
+        if (card.OffFailsWords is { } offFails)
+            box.Children.Add(FailLine(offFails, OffFailsTag, new W.Thickness(0, 10, 0, 0), Body));
         box.Children.Add(Phases(card, on));
         foreach (var t in card.Applying)
             box.Children.Add(Draggable(card, t, Topic(card, t, on), on));
         if (card.Applying.Count > 1)
             box.Children.Add(EntryView.Muted(CheckFirst.OrderWords, top: 8));
-        if (card.OffFailsWords is { } offFails)
-        {
-            var line = new C.DockPanel { Margin = new W.Thickness(0, 10, 0, 0) };
-            var glyph = PanelLook.Glyph(PanelStatus.Fails, 12);
-            glyph.Margin = new W.Thickness(0, 2, 6, 0);
-            glyph.VerticalAlignment = W.VerticalAlignment.Top;
-            C.DockPanel.SetDock(glyph, C.Dock.Left);
-            line.Children.Add(glyph);
-            line.Children.Add(EntryView.Typed(new C.TextBlock { Text = offFails, TextWrapping = W.TextWrapping.Wrap }, Caption));
-            box.Children.Add(line);
-        }
         page.Children.Add(Frame(box));
         if (card.NotApplying.Count > 0)
             page.Children.Add(Frame(NotApplying(card), top: 10));
@@ -109,6 +102,9 @@ internal static class TopicsCardView
         line.Children.Add(box);
         var name = new C.StackPanel { Cursor = I.Cursors.Hand, Background = W.Media.Brushes.Transparent, ToolTip = t.Set.Covers };
         name.Children.Add(EntryView.Typed(new C.TextBlock { Text = t.Set.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        // a topic's own fails, in the fails' colour, ticked or not
+        if (t.FailsWords is { } fails)
+            name.Children.Add(FailLine(fails, TopicFailsTag, new W.Thickness(0, 2, 0, 0), Caption));
         name.Children.Add(EntryView.Muted(t.Reason, top: 1));
         name.MouseLeftButtonDown += (_, e) =>
         {
@@ -187,6 +183,26 @@ internal static class TopicsCardView
             on.Draft(CheckFirst.Nudged(card, t.Set.Key, up ? -1 : 1));
         };
         return frame;
+    }
+
+    /// <summary>The tag of the line about fails in topics left unticked (the renders find it by it).</summary>
+    internal const string OffFailsTag = "card.off_fails";
+
+    /// <summary>The tag of a topic's own fail count (the renders find it by it).</summary>
+    internal const string TopicFailsTag = "card.topic_fails";
+
+    /// <summary>Words about what fails, in the fails' colour with their glyph (never grey: a fail must stand out).</summary>
+    private static C.DockPanel FailLine(string words, string tag, W.Thickness margin, string type)
+    {
+        var line = new C.DockPanel { Margin = margin, Tag = tag };
+        var glyph = PanelLook.Glyph(PanelStatus.Fails, 12);
+        glyph.Margin = new W.Thickness(0, 2, 6, 0);
+        glyph.VerticalAlignment = W.VerticalAlignment.Top;
+        C.DockPanel.SetDock(glyph, C.Dock.Left);
+        line.Children.Add(glyph);
+        line.Children.Add(EntryView.Ink(EntryView.Typed(new C.TextBlock { Text = words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, type),
+                                        StatusLook.Ink(PanelStatus.Fails)));
+        return line;
     }
 
     /// <summary>The topics that don't apply, folded: each with why, so nothing leaves the list unsaid.</summary>
