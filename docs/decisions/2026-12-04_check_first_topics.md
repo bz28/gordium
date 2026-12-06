@@ -16,7 +16,7 @@ The design Ben approved on 2026-12-04 ("sg can you start building then autonomou
 ## Safety rules (each pinned by a test)
 
 1. **The checker's answers don't change.** The card only reads the answer; nothing here is sent to the checker (`CheckFirstTests.The_card_changes_no_result`; the goldens are untouched).
-2. **A fail is never hidden.** A fail in a topic left unticked is said on the card and listed with the results ("1 result fails in a topic you haven't ticked … It is listed all the same"), and the results' own off-fails line keeps it (`CheckFirstTests.A_fail_in_a_topic_left_unticked_is_said_to_show_all_the_same`).
+2. **A fail is never hidden.** A fail in a topic left unticked is said on the card and listed with the results ("1 result fails in a topic you haven't ticked … It is listed all the same"), and the results' own off-fails line keeps it (`CheckFirstTests.A_fail_in_a_topic_left_unticked_is_said_to_show_all_the_same`). The card says it at its top, above every topic, in the fails' colour, and each failing topic shows its own count beside its name; the results' headline says such a fail first, by its set, and never "Nothing fails" while any result fails anywhere, in the pane or the printed Summary (UX audit of 2026-12-06; `CheckSetsTests.While_anything_fails_no_headline_says_nothing_fails`, renders 13e and 13j).
 3. **"Complies" only for the whole check.** With any topic off, the headline and the printed Summary say "Partial check" and never "complies", as the check-sets decision has it; the card says so at its foot.
 4. **"Doesn't apply" always says why**, so the architect can see Gordium's reading of the building.
 

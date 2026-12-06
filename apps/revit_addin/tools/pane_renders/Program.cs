@@ -370,8 +370,11 @@ internal static class Program
                             Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("1 result fails in a set you've turned off", StringComparison.Ordinal)),
                                   "13e: the fail in a set turned off is one line, shown");
                             // said apart by its set, never as schematic design's own fail (2026-12-02)
-                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("Also shown, from sets turned off: 1 rule that fails", StringComparison.Ordinal)),
-                                  "13e: the headline says it fails, in a set turned off");
+                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("From a set you've turned off, 1 rule fails", StringComparison.Ordinal)),
+                                  "13e: the headline says first that it fails, in a set turned off");
+                            // UX audit 2026-12-06: never "Does not comply" over "Nothing fails yet"
+                            Check(!FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("Nothing fails", StringComparison.Ordinal)),
+                                  "13e: nothing on screen says nothing fails while a result fails");
                             Check(!FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("Schematic design: 1 rule fails", StringComparison.Ordinal)),
                                   "13e: the headline never counts it as schematic design's");
                         });
@@ -399,6 +402,19 @@ internal static class Program
                             Check(card.OffFailsWords is not null, "13j: the made fail is in a topic the card leaves unticked");
                             Check(card.OffFailsWords is { } offFails && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == offFails),
                                   "13j: a fail in a topic left unticked is said on the card, and that it is listed all the same");
+                            // UX audit 2026-12-06: said above every topic (above the fold), in the fails' colour, and the
+                            // topic's own fail count beside its name in the same colour
+                            var offLine = FindAll<DockPanel>(p.View).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, TopicsCardView.OffFailsTag));
+                            var firstTick = FindAll<CheckBox>(p.View).First(b => b.IsVisible && b.Tag is string tg && tg.StartsWith("set:", StringComparison.Ordinal));
+                            Check(offLine is not null && offLine.TranslatePoint(new Point(0, 0), p.View).Y < firstTick.TranslatePoint(new Point(0, 0), p.View).Y
+                                  && offLine.TranslatePoint(new Point(0, 0), p.View).Y < 400,
+                                  "13j: the fail left unticked is said above every topic, in the first screenful");
+                            var failInk = (Brush)p.View.FindResource(StatusLook.Ink(PanelStatus.Fails));
+                            Check(offLine is not null && FindAll<TextBlock>(offLine).Any(t => TextOf(t) == card.OffFailsWords && SameInk(t.Foreground, failInk)),
+                                  "13j: in the fails' colour");
+                            Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, TopicsCardView.TopicFailsTag)
+                                                                       && FindAll<TextBlock>(d).Any(t => TextOf(t) == "1 result fails" && SameInk(t.Foreground, failInk))),
+                                  "13j: the failing topic's own count, in the fails' colour");
                         });
                     }
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
@@ -1039,6 +1055,9 @@ internal static class Program
                   $"13i {tag}: never complies with topics off");
         });
     }
+
+    /// <summary>Whether two brushes paint the same colour (a resource reference may hand back a copy).</summary>
+    private static bool SameInk(Brush? a, Brush b) => a is SolidColorBrush x && b is SolidColorBrush y && x.Color == y.Color;
 
     internal static void Check(bool ok, string what)
     {
