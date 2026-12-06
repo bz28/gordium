@@ -91,7 +91,9 @@ internal static class TopicsCardView
             IsChecked = t.On, VerticalAlignment = W.VerticalAlignment.Top, Margin = new W.Thickness(0, 2, 6, 0),
             Tag = "set:" + t.Set.Key, ToolTip = t.Set.Covers,
         };
-        W.Automation.AutomationProperties.SetName(box, $"{t.Set.Name}, {t.RulesWords}. {t.Reason}");
+        // one words source for what is shown and what a screen reader says: "checking" while it runs (review round 1)
+        var count = card.Checking ? CheckFirst.CheckingWords : t.RulesWords;
+        W.Automation.AutomationProperties.SetName(box, $"{t.Set.Name}, {count}. {t.Reason}");
         // one way to tick, whichever is clicked: the box flips, then the choice follows it (review round 4: the words'
         // own handler worked out the new state apart from the box's)
         void Ticked() => on.Draft(card.Choice.Toggle(t.Set.Key, box.IsChecked == true, card.Catalog));
@@ -116,7 +118,7 @@ internal static class TopicsCardView
         C.Grid.SetColumn(name, 1);
         line.Children.Add(name);
         // while the check runs: "checking", never a count it doesn't have yet (decision 3)
-        var rules = EntryView.Muted(card.Checking ? CheckFirst.CheckingWords : t.RulesWords);
+        var rules = EntryView.Muted(count);
         rules.TextWrapping = W.TextWrapping.NoWrap;
         rules.Margin = new W.Thickness(8, 1, 0, 0);
         rules.VerticalAlignment = W.VerticalAlignment.Top;

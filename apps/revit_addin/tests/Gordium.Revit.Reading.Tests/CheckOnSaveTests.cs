@@ -74,7 +74,9 @@ public sealed class CheckOnSaveTests
                      card.Applying.Select(t => t.Reason));
         Assert.Equal("Which phase are you in?", CheckFirst.Title);
         // a topic with no fact to say: what it covers
-        Assert.Equal("The district's rules.", SetupScreen.Build(Model(), [], Options(), setsAsked: true).Preview!.Applying[0].Reason);
+        var blank = SetupScreen.Build(Model(), [], Options(), setsAsked: true);
+        var catalog = CheckSetCatalog.OfCatalog(JsonDocument.Parse(Catalog).RootElement)!;
+        Assert.Equal("The district's rules.", CheckFirst.Preview(catalog, CheckSetChoice.All, blank, true).Applying[0].Reason);
     }
 
     [Fact]
@@ -85,5 +87,22 @@ public sealed class CheckOnSaveTests
         Assert.False(card.PhaseAsked);
         Assert.Equal("design_development", card.Preset);
         Assert.Equal(["escape_windows", "sprinklers"], card.Applying.Where(t => t.On).Select(t => t.Set.Key));
+    }
+
+    /// <summary>Review round 2: the card shows only for the full check. A zoning-only check (a fact still blank: "Check
+    /// zoning only") shows Zoning alone, so no card promises "the results open on your topics"; an earlier edition checks
+    /// nothing. The pane's own logic (a pick is that project's only, forgotten when cancelled, never over a zoning-only
+    /// answer, the card answered on a read-only model, "checking" to a screen reader) is drawn and checked by renders 02l,
+    /// 02n, 02o and 07b on CI.</summary>
+    [Fact]
+    public void No_card_for_a_check_that_shows_zoning_alone_or_checks_nothing()
+    {
+        var noUse = new Dictionary<Guid, MarkValue>(Saved);
+        noUse.Remove(Marks.Use.Guid);
+        var zoningOnly = SetupScreen.Build(Model(noUse), [], Options(), setsAsked: true);
+        Assert.True(SetupSteps.ZoningOnly(zoningOnly));                    // Check zoning only is what starts it
+        Assert.Null(zoningOnly.Preview);
+        Assert.Null(SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true, edition: EditionChoice.Read("earlier:2020")).Preview);
+        Assert.NotNull(SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true).Preview);
     }
 }

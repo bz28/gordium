@@ -118,7 +118,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         _checked = doc;
         if (!CheckRun.Flow.Running)
             View().EndProgress();
-        View().ShowSetup(doc.Title, screen, draft, handlers, notice, open);
+        View().ShowSetup(doc.Title, screen, draft, handlers, notice, open, DocKeys.Of(doc));
         ui.GetDockablePane(Id).Show();
     }
 

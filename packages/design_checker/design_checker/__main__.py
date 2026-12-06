@@ -9,7 +9,8 @@
 Requests (one JSON object per line): {"id": 1, "cmd": "check", "model": "<.3dm>", "facts": {...}, "report":
 "<.xlsx or null>", "today": "YYYY-MM-DD"} ("today": the day of the check, the place's own day; optional, and
 without it no saved address lookup counts as recent, so the overlays row stays: the checker never reads the clock), {"id": 2, "cmd": "options", "jurisdiction": "regulations/jurisdictions/..."} (with "codes": true, also every code in
-force at the place's addresses and which Gordium checks: codes_in_force.codes), {"id": 3, "cmd": "facts",
+force at the place's addresses and which Gordium checks: codes_in_force.codes; with "check_sets": true, also the place's
+topics and phases, the catalog a check's answer carries as view.check_sets), {"id": 3, "cmd": "facts",
 "facts": {...}} (what's wrong with saved lot facts: the same check as a facts file), {"id": 4, "cmd": "start",
 "model": "<.3dm with the lot>", "facts": {...}, "larger_side": null} (the largest legal starting building, as stacked floors;
 "larger_side": "left" or "right" puts a zone's larger side yard there), {"id": 5, "cmd": "sample_site"} (the

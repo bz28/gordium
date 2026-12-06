@@ -149,7 +149,7 @@ public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAs
 /// <summary>"Next topic" at the foot of an open topic: opens the next topic on, never closing anything unfinished.</summary>
 public sealed record TopicNextEntry(TopicBox From, TopicBox? Next) : ListEntry;
 
-/// <summary>"Still open: 1 fail, 3 questions" at the foot of the topics: moving on never clears them.</summary>
+/// <summary>"Still open: 1 failing rule, 18 rules in review, 3 questions to answer" at the foot of the topics: moving on never clears them.</summary>
 public sealed record StillOpenEntry(string Words) : ListEntry;
 
 public static class ResultViewList
