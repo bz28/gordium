@@ -205,6 +205,13 @@ public sealed class OneViewTests
         // said of the one topic it is (zoning, off too, has no result: its rules are the place's own)
         Assert.Equal("2 topics not shown", off.Words);
         Assert.Equal("Interior finishes: its rules didn't run", off.Sub);
+        // review round 5: several topics with the same wait are counted, never one named for all. By hand: schematic
+        // design (only zoning on): stairs, escape windows and finishes are off, none with a result, all three of the law
+        // that didn't run
+        var sd = ResultViews.Build(Asked(true, law.DeepClone().AsObject()), CheckSetChoice.All.Pick("schematic_design"));
+        var three = Assert.Single(ResultViewList.Layout(sd, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, false).OfType<OffTopicsEntry>());
+        Assert.Equal("3 topics not shown", three.Words);
+        Assert.Equal("3 topics: its rules didn't run", three.Sub);
     }
 
     /// <summary>Review round 1 of PR 5: the detail's "Answer N questions" opened What to fix, a view the switch no longer
