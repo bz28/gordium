@@ -34,7 +34,7 @@ public sealed class OneViewTests
 
     /// <summary>By hand: stairs' riser fails at d1 and d2, its width needs review at w1; escape windows' sill complies at s1;
     /// zoning's yard fails at y1 and its height needs review at h1 (zoning off in design development); finishes' wall needs
-    /// review at f1 and f2 (off).</summary>
+    /// review at f1 and f2, and its paint isn't checked yet at n1 (finishes off).</summary>
     private static CheckResult Answer()
     {
         JsonObject[] items =
@@ -43,6 +43,7 @@ public sealed class OneViewTests
             Of("w1", "needs_review", "width", "stairs_ramps_and_doors"), Of("s1", "complies", "sill", "escape_windows"),
             Of("y1", "does_not_comply", "yard", "zoning"), Of("h1", "needs_review", "height", "zoning"),
             Of("f1", "needs_review", "wall", "interior_finishes"), Of("f2", "needs_review", "wall", "interior_finishes"),
+            Of("n1", "not_checked", "paint", "interior_finishes"),
         ];
         var groups = items.GroupBy(i => (string)i["status"]! switch { "does_not_comply" => "fails", "complies" => "complies", _ => "review" })
                           .Select(g => UxAnswers.Group(g.Key, [.. g.Select(i => (string)i["id"]!)])).ToArray();
@@ -88,9 +89,20 @@ public sealed class OneViewTests
         Assert.Equal(["topic:stairs_ramps_and_doors", "topic:escape_windows"], entries.OfType<TopicEntry>().Select(t => t.Key));
         var off = Assert.Single(entries.OfType<OffTopicsEntry>());
         Assert.Equal("2 topics not shown", off.Words);
-        Assert.Equal("Not reviewed here: 1 rule fails, 2 rules need review", off.Sub);
+        // review round 1 of PR 5: height and wall in review (2 rules), paint not checked yet said apart (never "need
+        // review"), and yard's fail said as listed above (it is, pinned), never "not reviewed here"
+        Assert.Equal("Not reviewed here: 2 rules need review, 1 not checked yet · 1 rule fails, listed above", off.Sub);
+        Assert.Equal("Not reviewed here: 3 rules need review", (off with { FailRules = 0, ReviewRules = 3, NotCheckedRules = 0 }).Sub);
         Assert.DoesNotContain("comply", off.Sub, StringComparison.Ordinal);
         Assert.DoesNotContain("Nothing fails", off.Sub, StringComparison.Ordinal);
+        // review round 1 of PR 5: the keyboard reaches the fold (Down from the last topic on, Up from the line after it)
+        // and opens it as a click does
+        var list = entries.ToList();
+        var offAt = list.IndexOf(off);
+        Assert.True(ResultList.Stops(off));
+        Assert.Equal(offAt, ResultList.Next(entries, list.FindLastIndex(e => e is TopicEntry), 1));
+        Assert.Equal(offAt, ResultList.Next(entries, offAt + 1, -1));
+        Assert.Equal(ResultViewList.OffTopicsKey, ResultViewList.KeyToggles(off, "Enter"));
         // opened: each topic off, as before
         var opened = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string> { ResultViewList.OffTopicsKey }, null, null, false);
         Assert.Equal(["topic:stairs_ramps_and_doors", "topic:escape_windows", "topic:zoning", "topic:interior_finishes"],

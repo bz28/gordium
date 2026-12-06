@@ -370,8 +370,11 @@ public static class ResultList
     public static bool Stops(ListEntry e) => e is ListRowEntry or FixGroupEntry or FixCardEntry or CodeNodeEntry or QuestionEntry or MoreQuestionsEntry or OffQuestionsEntry or AnswerFootEntry
                                              or ChapterEntry or ClauseEntry or ClauseMoreEntry or ClauseDetailEntry or ChapterEndEntry { Gaps: not null }
                                              or NotCheckedEntry or CodeBookEntry
-                                             // the topics view's (PR 3, review round 1: the keyboard reaches every one)
-                                             or TopicsStripEntry or TopicEntry or TopicMoreEntry or TopicNextEntry or StillOpenEntry;
+                                             // the topics view's (PR 3, review round 1: the keyboard reaches every one;
+                                             // PR 5, review round 1: the fold of the topics turned off too, else only a
+                                             // mouse could open them)
+                                             or TopicsStripEntry or TopicEntry or TopicMoreEntry or TopicNextEntry or StillOpenEntry
+                                             or OffTopicsEntry;
 
     /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over
     /// "1031.2": the UX audit of 2026-12-06 found each row naming its section twice). The section stays in the row's

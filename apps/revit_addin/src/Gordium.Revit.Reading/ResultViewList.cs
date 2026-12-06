@@ -36,15 +36,32 @@ public sealed record PinnedFailsEntry(int Rules, int Places, bool Stale) : ListE
     public string Words => "Fails, every topic · " + RuleCounts.RulesWords(Rules) + RuleCounts.PlacesWords(Rules, Places);
 }
 
-/// <summary>"10 topics not shown · Not reviewed here: 0 rules fail, 312 rules need review", the topics turned off, folded
-/// into one line (each topic under it when opened; their fails are pinned at the top all the same).</summary>
-public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int ReviewRules, bool Open) : ListEntry
+/// <summary>"10 topics not shown · Not reviewed here: 300 rules need review, 12 not checked yet · 1 rule fails, listed
+/// above", the topics turned off, folded into one line (each topic under it when opened; their fails are pinned at the
+/// top all the same).</summary>
+/// <param name="Key">Its open key (<see cref="ResultViewList.OffTopicsKey"/>).</param>
+/// <param name="Count">How many topics are off.</param>
+/// <param name="FailRules">Their rules that fail (each listed above, pinned with every fail).</param>
+/// <param name="ReviewRules">Their rules in review (not those not checked yet).</param>
+/// <param name="Open">Whether each topic off is listed under it.</param>
+/// <param name="NotCheckedRules">Their rules Gordium hasn't checked yet (a person does), said apart from those in review.</param>
+public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int ReviewRules, bool Open, int NotCheckedRules = 0) : ListEntry
 {
     public string Words => Count == 1 ? "1 topic not shown" : $"{Count} topics not shown";
 
-    /// <summary>What isn't reviewed here, never a verdict on it: its rules that fail (pinned above) and in review.</summary>
-    public string Sub => $"Not reviewed here: {(FailRules == 1 ? "1 rule fails" : $"{FailRules} rules fail")}, " +
-                         $"{(ReviewRules == 1 ? "1 rule needs review" : $"{ReviewRules} rules need review")}";
+    /// <summary>What isn't reviewed here, never a verdict on it: its rules in review and those not checked yet, said apart
+    /// as the badges and the strip say them; its rules that fail, said listed above (they are: review round 1 of PR 5,
+    /// "Not reviewed here: 1 rule fails" stood under the fail pinned at the top).</summary>
+    public string Sub
+    {
+        get
+        {
+            var notReviewed = "Not reviewed here: " + (ReviewRules == 1 ? "1 rule needs review" : $"{ReviewRules} rules need review")
+                              + (NotCheckedRules == 0 ? "" : $", {NotCheckedRules} not checked yet");
+            return FailRules == 0 ? notReviewed
+                : notReviewed + " · " + (FailRules == 1 ? "1 rule fails, listed above" : $"{FailRules} rules fail, listed above");
+        }
+    }
 }
 
 /// <summary>The line over a topic's asks: "3 answers settle 14 of 18 rules here" (TopicAsks).</summary>
@@ -354,7 +371,8 @@ public static class ResultViewList
                     if (!offSaid)
                     {
                         offSaid = true;
-                        entries.Add(new OffTopicsEntry(OffTopicsKey, offBoxes.Count, offBoxes.Sum(b => b.Fails), offBoxes.Sum(b => b.Review), offOpen));
+                        entries.Add(new OffTopicsEntry(OffTopicsKey, offBoxes.Count, offBoxes.Sum(b => b.Fails),
+                                                       offBoxes.Sum(b => b.Review - b.NotChecked), offOpen, offBoxes.Sum(b => b.NotChecked)));
                     }
                     if (!offOpen)
                         continue;
