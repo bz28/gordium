@@ -1029,19 +1029,21 @@ public static class ResultViewList
     /// <see cref="PathTo"/>, else, for a result What to fix doesn't list (one in a check set turned off), in By code,
     /// which lists every result; so every result opens somewhere, whatever the check sets.</summary>
     public static (ResultsViewKind View, IReadOnlyList<string> Keys) WayTo(ResultViewsModel model, ResultsViewKind view, string rowId,
-                                                                          IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+                                                                          IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
+                                                                          TopicView? topics = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var path = PathTo(model, view, rowId, fields, draft);
+        var path = PathTo(model, view, rowId, fields, draft, topics);
         return path.Count > 0 || view == ResultsViewKind.ByCode ? (view, path)
             : (ResultsViewKind.ByCode, PathTo(model, ResultsViewKind.ByCode, rowId, fields, draft));
     }
 
     public static IReadOnlyList<string> PathTo(ResultViewsModel model, ResultsViewKind view, string rowId,
-                                               IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+                                               IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null, TopicView? made = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (view == ResultsViewKind.Topics && TopicView.Of(model, fields, draft) is { } topics)
+        // made: the topics view of this model, fields and draft when the caller has it already (many results' ways at once)
+        if (view == ResultsViewKind.Topics && (made ?? TopicView.Of(model, fields, draft)) is { } topics)
         {
             // its topic, and "+ N more comply" for a settled one; a result the topics don't list (one in review in a
             // topic turned off) has none here, so it opens in By code (review round 1 of PR 3)

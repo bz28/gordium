@@ -66,9 +66,11 @@ public sealed class ResultViewListTests
         var placed = ResultList.Place(m);
         // each way laid out once (many results share one: their topic and its fold)
         var listed = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        // the topics view made once, as WayTo makes it (each result's way made it again: a minute over the apartment)
+        var topics = TopicView.Of(m.Views!);
         foreach (var row in placed)
         {
-            var (view, keys) = ResultViewList.WayTo(m.Views!, ResultsViewKind.Topics, row.Row.Id);
+            var (view, keys) = ResultViewList.WayTo(m.Views!, ResultsViewKind.Topics, row.Row.Id, topics: topics);
             if (view != ResultsViewKind.Topics)
                 continue;
             var way = string.Join("\n", keys);
