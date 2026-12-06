@@ -454,6 +454,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     internal void Show(PanelContent content)
     {
+        // topics picked while the check ran (decision 3): they are the choice, never asked again by the first card, even
+        // if their write to Project Information hasn't reached the model yet
+        if (_previewChosen && _previewChoice is { } picked && content.Model?.Views?.Sets is not null)
+            content = content with { ChooseFirst = false, Sets = picked };
         NewCheck(content);
         content = WithSets(content);
         if (_openFiltered && content.Model?.Views is { Sets: not null } filtered)
@@ -613,6 +617,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _openView.UnionWith(ResultViewList.OpenAtFirst(views));
         _openFiltered = true;                                    // Show opens them again from the check sets' views
         _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Chapters;       // the chapters, unless the project was left in another
+        // topics picked while the check ran (decision 3): the results open on them, in their order
+        if (_previewChosen)
+        {
+            _view = ResultsViewKind.Topics;
+            if (content.Key is { } pk)
+                Views.Set(pk, ResultsViewKind.Topics);
+            _previewChosen = false;
+            _previewChoice = null;
+        }
         _view = ResultViewList.Shown(_view, content.Model?.Views?.Sets is not null);   // Topics only with check sets
         _allCards = false;
         _groups = null;
@@ -1073,7 +1086,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void ProgressOverSetup()
     {
         C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
-        if (_setupScroll is not null && _setup?.ShowsCodes != true)
+        // the topics card while the check runs (Ben's decision 3 of 2026-12-06): which phase, and the topics in the
+        // architect's order, under the progress, instead of an empty pane; the Codes tab stays when it was open
+        if (_setupScroll is not null && _setup?.ShowsCodes != true && PreviewCard() is { } previewing)
+        {
+            _setupScroll.Content = previewing;
+            _setupScroll.Visibility = W.Visibility.Visible;
+        }
+        else if (_setupScroll is not null && _setup?.ShowsCodes != true)
             _setupScroll.Visibility = W.Visibility.Collapsed;
         if (_setup is not null)
             _setup.IsEnabled = false;
@@ -1096,7 +1116,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _stage = CheckStage.Idle;
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         if (_setupScroll is not null)
+        {
             _setupScroll.Visibility = W.Visibility.Visible;     // the form back as it was
+            if (_setup is not null && !ReferenceEquals(_setupScroll.Content, _setup))
+                _setupScroll.Content = _setup;
+        }
         if (_setup is not null)
             _setup.IsEnabled = true;
         if (ShowsSetup && _setup is not null)
@@ -1159,6 +1183,47 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     // ---- the Setup form (SetupView; docs/decisions/2026-11-22_setup_form.md) ---------------------------------
 
     private SetupView? _setup;
+
+    /// <summary>The topics card the form's screen makes for the check it starts (SetupScreen.Preview), or null.</summary>
+    private TopicsCard? _setupPreview;
+
+    /// <summary>The phase and topics picked on that card while the check ran (kept on Project Information at once).</summary>
+    private CheckSetChoice? _previewChoice;
+
+    /// <summary>A phase or a topic was picked while the check ran: its results open in Topics, the card not asked again.</summary>
+    private bool _previewChosen;
+
+    /// <summary>The preview card's tag (the renders find it by it).</summary>
+    internal const string PreviewTag = "pane.preview_card";
+
+    /// <summary>The topics card while the check runs, drawn from the form's preview and what was picked on it; a pick is
+    /// kept on Project Information at once (one click: Ben's decision 2) and the card drawn again.</summary>
+    private W.FrameworkElement? PreviewCard()
+    {
+        if (_setupPreview is not { } card)
+            return null;
+        var shown = _previewChoice is { } c ? card with { Choice = c, PhaseAsked = false, Applying = Reordered(card, c) } : card;
+        void Picked(CheckSetChoice choice)
+        {
+            _previewChoice = choice;
+            _previewChosen = true;
+            SaveSets(choice.Words());
+            if (_setupScroll is not null && _checkAgainState.IsRunning && PreviewCard() is { } again)
+                _setupScroll.Content = again;
+        }
+        var view = TopicsCardView.Build(shown, new TopicsCardHandlers(Picked, Picked));
+        view.Tag = PreviewTag;
+        view.Margin = new W.Thickness(12, 4, 12, 12);
+        return view;
+    }
+
+    /// <summary>The preview's topics in a choice's order, ticked as it ticks them.</summary>
+    private static IReadOnlyList<TopicLine> Reordered(TopicsCard card, CheckSetChoice choice)
+    {
+        var on = choice.On(card.Catalog).ToHashSet(StringComparer.Ordinal);
+        var byKey = card.Applying.ToDictionary(t => t.Set.Key, StringComparer.Ordinal);
+        return [.. choice.Ordered(card.Catalog).Where(byKey.ContainsKey).Select(k => byKey[k] with { On = on.Contains(k) })];
+    }
     private C.ScrollViewer? _setupScroll;
 
     /// <summary>Whether the Setup form is what the pane shows.</summary>
@@ -1226,7 +1291,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
-        _setupScroll.Content = _setup;
+        _setupPreview = screen.Preview;
+        // while a check runs, the topics card holds the form's place (decision 3); else the form
+        _setupScroll.Content = _checkAgainState.IsRunning && PreviewCard() is { } previewing ? previewing : _setup;
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
         _setupScroll.ScrollToVerticalOffset(offset);

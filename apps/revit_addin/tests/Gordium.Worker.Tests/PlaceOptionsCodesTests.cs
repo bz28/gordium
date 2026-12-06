@@ -54,6 +54,17 @@ public sealed class PlaceOptionsCodesTests
         Assert.Throws<WorkerProtocolException>(() => Parse(""", "codes": [{"title": "x", "by": null, "part": null, "covers": "x", "gordium": "checks", "checks": null, "url": null, "edition": 2025}]"""));
     }
 
+    /// <summary>The topics with the options (asked with check_sets: the card shown while the first check runs, 2026-12-06):
+    /// kept as sent when an object, none otherwise (an older worker), never made up.</summary>
+    [Fact]
+    public void The_topics_are_kept_as_sent_when_sent()
+    {
+        Assert.Null(Parse("").CheckSets);
+        Assert.Null(Parse(""", "check_sets": null""").CheckSets);
+        var o = Parse(""", "check_sets": {"sets": [{"key": "zoning", "name": "Zoning", "covers": "x"}], "presets": []}""");
+        Assert.Equal("zoning", o.CheckSets!.Value.GetProperty("sets")[0].GetProperty("key").GetString());
+    }
+
     [Theory]
     [InlineData(""", "codes": {}""")]
     [InlineData(""", "codes": [1]""")]

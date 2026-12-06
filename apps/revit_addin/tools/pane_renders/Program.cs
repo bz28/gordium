@@ -300,6 +300,25 @@ internal static class Program
                                 var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
                                 Check(!start.IsEnabled, "02j: Start waits for the five facts");
                             });
+                            // the check started on Save (decision 3): the topics card holds the pane while it runs, the
+                            // phase asked once (decision 2), each topic "checking" with a reason from the facts
+                            var started = SetupScreen.Build(am, asides, real, five, setsAsked: true);
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02l_checking_topics_apartment", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, five);
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    Settle(p.View);
+                                    Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag)), "02l: the topics card shows while the check runs");
+                                    Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "02l: with the check's progress and Cancel above it");
+                                    var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(said.Contains(CheckFirst.Title) && said.Contains(CheckFirst.CheckingIntro), "02l: Which phase are you in?, every rule checked either way");
+                                    Check(said.Count(t => t == CheckFirst.CheckingWords) >= 5, "02l: each topic says checking, never a count it doesn't have");
+                                    Check(!FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(t => t.IsVisible && (t.Tag as string)?.StartsWith("preset:", StringComparison.Ordinal) == true && t.IsChecked == true),
+                                          "02l: no phase pressed until the architect picks one");
+                                });
+                            else
+                                Check(false, "02l: the real worker sent no topics with its options");
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
                             {

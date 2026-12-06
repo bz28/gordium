@@ -63,7 +63,9 @@ internal static class SetupRun
                                                              _doc is null ? null : OffTopic(_doc),
                                                              _doc is null ? null : CodeEditionMark.Read(_doc),
                                                              _doc is null ? null : CheckedUnder(_doc, out _),
-                                                             _doc is not null && CheckedUnder(_doc, out var changed) is not null && changed);
+                                                             _doc is not null && CheckedUnder(_doc, out var changed) is not null && changed,
+                                                             _doc is null ? null : CheckSetsMark.Read(_doc),
+                                                             _doc is not null && CheckSetsMark.AsksFirst(_doc));
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>

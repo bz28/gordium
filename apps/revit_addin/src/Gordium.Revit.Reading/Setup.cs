@@ -187,6 +187,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The edition chosen on Project Information (<see cref="Marks.CodeEdition"/>).</summary>
     public EditionChoice Edition { get; init; } = EditionChoice.InForce;
 
+    /// <summary>The topics card the pane shows while this project's check runs (<see cref="CheckFirst.Preview"/>), or null
+    /// when the worker sent no topics with its options (an older one).</summary>
+    public TopicsCard? Preview { get; init; }
+
     /// <summary>The suggestions for the five facts (<see cref="FactSuggestions"/>), each chosen only by Accept.</summary>
     public IReadOnlyList<FactSuggestion> Suggestions { get; init; } = [];
 
@@ -203,7 +207,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     SetupDraft? draft = null, string? streetWords = null,
                                     bool? streetOnLot = null, IReadOnlySet<string>? settles = null,
                                     AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null,
-                                    EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false)
+                                    EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
+                                    CheckSetChoice? sets = null, bool setsAsked = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -245,6 +250,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         {
             Steps = SetupSteps.Of(screen, draft), Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
             Governing = governing, Edition = edition,
+            // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options
+            Preview = options?.CheckSets is { } cs && CheckSetCatalog.OfCatalog(cs) is { } catalog
+                ? CheckFirst.Preview(catalog, setsAsked ? CheckSetChoice.All : sets ?? CheckSetChoice.All, screen, setsAsked) : null,
         };
     }
 }

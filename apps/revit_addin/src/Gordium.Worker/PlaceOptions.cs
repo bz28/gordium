@@ -55,6 +55,11 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
     /// <summary>Why the worker couldn't make the codes list, or null.</summary>
     public string? CodesProblem { get; init; }
 
+    /// <summary>The place's topics (check sets and phases) as the worker sends them with <c>"check_sets": true</c>, the same
+    /// catalog a check's answer carries (<c>view.check_sets</c>), kept as sent for the reader to read; null from a worker
+    /// that sends none (an older one): then no topics card shows before the answer.</summary>
+    public JsonElement? CheckSets { get; init; }
+
     /// <summary>Reads the answer strictly: a field missing or of another kind is refused (the worker is then stopped
     /// by the client, as for any answer it can't read). Fields the form doesn't use (follow_ups, implied) are left.</summary>
     internal static PlaceOptions Parse(JsonElement result)
@@ -126,6 +131,8 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
         if (result.TryGetProperty("codes_problem", out var cp) && cp.ValueKind != JsonValueKind.Null)
             codesProblem = cp.ValueKind == JsonValueKind.String ? cp.GetString()
                 : throw new WorkerProtocolException($"{where}.codes_problem is {StrictJson.Kind(cp)}, not words");
-        return new PlaceOptions(zoneList, uses, district) { BuildingCodeUses = building, Codes = codes, CodesProblem = codesProblem };
+        // the topics: kept as sent (read tolerantly by CheckSetCatalog, as a check's answer's are); an object or nothing
+        JsonElement? sets = result.TryGetProperty("check_sets", out var cks) && cks.ValueKind == JsonValueKind.Object ? cks.Clone() : null;
+        return new PlaceOptions(zoneList, uses, district) { BuildingCodeUses = building, Codes = codes, CodesProblem = codesProblem, CheckSets = sets };
     }
 }

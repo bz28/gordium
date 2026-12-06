@@ -32,6 +32,14 @@ public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Ru
 public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, IReadOnlyList<TopicLine> Applying,
                                 IReadOnlyList<TopicLine> NotApplying)
 {
+    /// <summary>The card shown while the check runs (Ben's decision 3 of 2026-12-06): every topic, each with a reason from
+    /// the facts stated, "checking" in place of its counts; which topics apply and their results come with the answer.</summary>
+    public bool Checking { get; init; }
+
+    /// <summary>Whether the phase was asked and not yet answered (the project keeps no choice): no phase is pressed until
+    /// the architect picks one (Ben's decision 2 of 2026-12-06: asked once, one click, kept on Project Information).</summary>
+    public bool PhaseAsked { get; init; }
+
     /// <summary>How many of the topics that apply are ticked.</summary>
     public int OnCount => Applying.Count(t => t.On);
 
@@ -65,8 +73,17 @@ public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, 
 
 public static class CheckFirst
 {
-    /// <summary>The card's title.</summary>
-    public const string Title = "What should Gordium check first?";
+    /// <summary>The card's title (Ben's decision 2 of 2026-12-06: the phase, asked once).</summary>
+    public const string Title = "Which phase are you in?";
+
+    /// <summary>The card's first line while the check runs.</summary>
+    public const string CheckingIntro = "Every rule is checked either way. This only sets the order you see them in.";
+
+    /// <summary>The card's foot while the check runs: the results open on these topics when it ends.</summary>
+    public const string CheckingFoot = "The results open on your topics, in this order, when the check ends. Your phase is kept on Project Information.";
+
+    /// <summary>A topic's state while the check runs.</summary>
+    public const string CheckingWords = "checking";
 
     /// <summary>The card's first line: what ticking does and doesn't do.</summary>
     public const string Intro = "These topics apply to this building. Tick the ones to see first. Gordium has already " +
@@ -171,6 +188,41 @@ public static class CheckFirst
                 not.Add(new TopicLine(set, false, mine.Count > 0 ? AsideWhy(mine) : NoneRanWhy(result.Raw), 0, 0, on.Contains(set.Key)));
         }
         return new TopicsCard(catalog, choice, applying, not);
+    }
+
+    /// <summary>The card while the check runs (Ben's decision 3 of 2026-12-06): every topic of <paramref name="catalog"/> in
+    /// the choice's order, ticked as it is, each with a reason from the facts the form holds (<see cref="FactsWhy"/>), or
+    /// what the topic covers; no counts and no "doesn't apply" until the answer says so. <paramref name="asked"/>: the
+    /// project keeps no choice yet, so the phase is asked (none pressed).</summary>
+    public static TopicsCard Preview(CheckSetCatalog catalog, CheckSetChoice choice, SetupScreen? screen, bool asked)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(choice);
+        var on = choice.On(catalog).ToHashSet(StringComparer.Ordinal);
+        var lines = choice.Ordered(catalog).Select(k => catalog.Set(k)!)
+                          .Select(set => new TopicLine(set, true, FactsWhy(set, screen) ?? set.Covers, 0, 0, on.Contains(set.Key))).ToList();
+        return new TopicsCard(catalog, choice, lines, []) { Checking = true, PhaseAsked = asked };
+    }
+
+    /// <summary>A topic's reason from the facts stated, while the check runs ("24 sleeping rooms", "R-3a"), or null when
+    /// the form holds none for it (its covers is said instead). Facts only, never a result.</summary>
+    public static string? FactsWhy(CheckSet set, SetupScreen? screen)
+    {
+        ArgumentNullException.ThrowIfNull(set);
+        if (screen is null)
+            return null;
+        string? Held(MarkDefinition m) => screen.Fields.FirstOrDefault(f => f.Mark == m) is { IsSet: true } f ? f.CurrentLabel : null;
+        return set.Key switch
+        {
+            "zoning" when Held(Marks.Zone) is { } zone => $"{zone}: yards, height, coverage" + (Held(Marks.Use) is { } use ? $" for a {use.ToLowerInvariant()}" : ""),
+            "escape_windows" when screen.Rooms.Count(r => r.Ticked) is var n and > 0 => n == 1 ? "1 sleeping room" : $"{n} sleeping rooms",
+            "sprinklers" when Held(Marks.SprinklerSystem) is { } sprinklers => $"Sprinkler system: {sprinklers}" + (Held(Marks.OccupancyGroups) is { } g ? $", Group {g}" : ""),
+            "occupancy_and_special_uses" when Held(Marks.OccupancyGroups) is { } groups => $"Group {groups}",
+            "stairs_ramps_and_doors" or "occupant_load_and_exits" or "travel_distance" when Held(Marks.StoriesAboveGradePlane) is { } stories =>
+                $"{stories} {(stories == "1" ? "story" : "stories")} above grade plane",
+            "existing_building" when Held(Marks.ProjectWork) is { } work => work,
+            _ => null,
+        };
     }
 
     /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 fail, 112 need review" (each book its own, in the code's order).</summary>

@@ -32,7 +32,7 @@ internal static class TopicsCardView
         var page = new C.StackPanel { Tag = Tag };
         var box = new C.StackPanel();
         box.Children.Add(EntryView.Typed(new C.TextBlock { Text = CheckFirst.Title, TextWrapping = W.TextWrapping.Wrap }, "type.title"));
-        box.Children.Add(EntryView.Muted(CheckFirst.Intro, top: 4));
+        box.Children.Add(EntryView.Muted(card.Checking ? CheckFirst.CheckingIntro : CheckFirst.Intro, top: 4));
         // a fail in a topic left unticked: said at the top, in the fails' colour with their glyph, above any topic (the
         // UX audit of 2026-12-06: under the list it was below the fold, and grey)
         if (card.OffFailsWords is { } offFails)
@@ -61,7 +61,8 @@ internal static class TopicsCardView
             var chip = new C.Primitives.ToggleButton
             {
                 Content = EntryView.Typed(new C.TextBlock { Text = key == CheckSetCatalog.All ? "All" : words }, Caption),
-                IsChecked = card.Preset == key, Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 4, 4),
+                // asked once (Ben's decision 2): no phase pressed until the architect picks one
+                IsChecked = !card.PhaseAsked && card.Preset == key, Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 4, 4),
                 Tag = "preset:" + key,
                 ToolTip = key == CheckSetCatalog.All ? "Every topic: the permit view" : $"Tick the topics usually settled in {words}",
             };
@@ -114,7 +115,8 @@ internal static class TopicsCardView
         };
         C.Grid.SetColumn(name, 1);
         line.Children.Add(name);
-        var rules = EntryView.Muted(t.RulesWords);
+        // while the check runs: "checking", never a count it doesn't have yet (decision 3)
+        var rules = EntryView.Muted(card.Checking ? CheckFirst.CheckingWords : t.RulesWords);
         rules.TextWrapping = W.TextWrapping.NoWrap;
         rules.Margin = new W.Thickness(8, 1, 0, 0);
         rules.VerticalAlignment = W.VerticalAlignment.Top;
@@ -229,6 +231,13 @@ internal static class TopicsCardView
     private static C.StackPanel Foot(TopicsCard card, TopicsCardHandlers on)
     {
         var foot = new C.StackPanel { Margin = new W.Thickness(0, 12, 0, 0) };
+        // while the check runs there are no results to show yet: what a pick does, and the safety line
+        if (card.Checking)
+        {
+            foot.Children.Add(EntryView.Muted(CheckFirst.CheckingFoot, top: 0));
+            foot.Children.Add(EntryView.Muted(CheckFirst.Foot, top: 4));
+            return foot;
+        }
         var buttons = new C.WrapPanel();
         var show = CauseCardsView.Primary(CheckFirst.ShowWords, () => on.Confirm(card.Choice));
         show.Tag = "show";
