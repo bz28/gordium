@@ -29,7 +29,9 @@ Two parts, the figure the greater:
   (`plan_piece_common_path`).
 - **The pockets** (clear floor shut in by rings: a route there exists only with no clearance). Their samples are
   left out of the two parts above and bounded through the clusters round them: those clusters' greatest routed
-  edge sample, plus 1.5 in, plus the greatest sampled walk out of the pocket and the rings, plus 3 in.
+  edge sample, plus 1.5 in, plus the greatest sampled walk out of the pocket and the rings, plus 3 in. Not so with a
+  piece drawn in plan alone anywhere on the story, or in a world's own call: there any pocket stops the figure
+  (`plan_piece_pocket`), since that piece taken as floor may open the pocket onto a longer route.
 
 Any other sample with no route, or a pocket or cluster with no routed clear edge round it, stops the figure (needs
 review), the reason named; every edge arc is sampled at its ends at least, so a pocket shut in by rings is found from
@@ -355,7 +357,9 @@ class _Walk:
 
 def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True, focus=None) -> Remote:
     """The story's travel figure (decision 3). A sample with a route only with no clearance is in a pocket, bounded
-    through its clusters; Stop when any other sample has no route, or a pocket or cluster has no routed edge. Each
+    through its clusters; Stop when any other sample has no route, or a pocket or cluster has no routed edge, or there
+    is any pocket at all with a piece drawn in plan alone on the story or in a world's own call (`plan_piece_pocket`:
+    the piece taken as floor may open it onto a longer route). Each
     piece drawn in plan alone is bounded taken as floor too (`worlds`, the module's docstring); `at_least`: a figure
     already found, a triangle that can't beat it dropped, and `focus`: the floor sampled only there (such a world's
     own call: elsewhere its floor is the solid world's, and more floor never lengthens a route)."""
