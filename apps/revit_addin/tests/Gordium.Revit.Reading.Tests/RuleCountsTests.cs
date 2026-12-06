@@ -154,6 +154,19 @@ public sealed class RuleCountsTests
         }
     }
 
+    /// <summary>Review round 11: the fold names each rule at its worst over the topic. By hand: rule "r" complies at a and
+    /// is met as stated at b, both in stairs: 1 rule, met (as you stated), never "complies".</summary>
+    [Fact]
+    public void The_fold_names_each_rule_at_its_worst_never_complies_where_it_is_met()
+    {
+        var all = ResultViews.Build(Wrap(Of("a", "complies", "r", "stairs_ramps_and_doors"), Of("b", "met_as_stated", "r", "stairs_ramps_and_doors")),
+                                    CheckSetChoice.All);
+        var box = TopicView.Of(all)!.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors");
+        var more = ResultViewList.Layout(all, [], ResultsViewKind.Topics, new HashSet<string> { box.Key }, null, null, false)
+                                 .OfType<TopicMoreEntry>().Single();
+        Assert.Equal("+ 1 more rule met (as you stated)", more.Words);
+    }
+
     /// <summary>Review round 2: a topic whose only settled place is of a rule that fails there says that place, never "+ 0
     /// more", stale or not. By hand: rule "riser" fails at d1 and complies at d2.</summary>
     [Fact]
