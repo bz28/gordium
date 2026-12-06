@@ -381,7 +381,7 @@ internal static class Program
                                     Settle(p.View);
                                     p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o4", zoningOnly: true);
                                     Settle(p.View);
-                                    Check(p.Phase != "schematic_design" && p.View_ != ResultsViewKind.Topics, "02o: a zoning-only answer is never opened on a phase picked while it ran");
+                                    Check(p.Phase != "schematic_design", "02o: a zoning-only answer is never opened on a phase picked while it ran (Topics is every check's first view now: decision 4)");
                                 });
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
