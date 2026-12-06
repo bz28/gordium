@@ -1245,17 +1245,26 @@ internal static class Program
                 Settle(p.View);
                 var filtered = ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog));
                 var topics = TopicView.Of(filtered)!;
-                if (topics.On.FirstOrDefault(b => TopicAsks.Of(filtered, b, null, null).First.Count > 0) is not { } asked)
-                {
-                    Console.WriteLine($"13r {tag}: no topic on asks anything");
+                // both apartments have topics whose results wait on a question or a mark: none asking is a fail (review
+                // round 1), never a step passed without checking anything
+                var asked = topics.On.FirstOrDefault(b => TopicAsks.Of(filtered, b, null, null).More.Count > 0)
+                            ?? topics.On.FirstOrDefault(b => TopicAsks.Of(filtered, b, null, null).First.Count > 0);
+                Check(asked is not null, $"13r {tag}: a topic on asks what its results wait on");
+                if (asked is null)
                     return;
-                }
                 if (!p.IsOpen(asked.Key))
                     p.Toggle(asked.Key);
                 Settle(p.View);
                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, EntryView.TopicAskTag)), $"13r {tag}: the topic says what its answers settle");
-                var shown = TopicAsks.Of(filtered, asked, null, null);
-                Check(shown.First.Count <= TopicAsks.Shown, $"13r {tag}: at most {TopicAsks.Shown} asked at once ({shown.First.Count})");
+                // what the pane lists under the topic (its items, drawn or scrolled away), counted, not the model asked again
+                // (review round 1): its asks before "N more questions", at most three, at least one
+                var prefix = ResultViewList.TopicAskKey(asked) + "|";
+                var listed = FindAll<ListBox>(p.View).Where(l => l.IsVisible).SelectMany(l => l.Items.Cast<object>()).ToList();
+                var drawn = listed.Count(i => i is QuestionItem q && q.Entry.Key.StartsWith(prefix, StringComparison.Ordinal)
+                                              || i is FixCardItem c && c.Entry.Key.StartsWith(prefix, StringComparison.Ordinal));
+                Check(drawn is >= 1 and <= TopicAsks.Shown, $"13r {tag}: at most {TopicAsks.Shown} asked at once ({drawn} listed)");
+                Check(listed.OfType<MoreQuestionsItem>().Any(m => m.Entry.Key == ResultViewList.TopicAskMoreKey(asked))
+                      == (TopicAsks.Of(filtered, asked, null, null).More.Count > 0), $"13r {tag}: the rest folded under \"N more questions\"");
             });
             Step(make(theme, []), $"13o_topics_next_topic_{tag}", 1100, dark, p =>
             {
