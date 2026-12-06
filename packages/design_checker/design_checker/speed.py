@@ -9,7 +9,8 @@
 Each model runs in a Python of its own (a fresh worker, as Revit starts one), the way the Revit add-in asks it: the
 recorded request, answered by the worker's own answer() (design_checker.__main__). Three times are taken there:
 
-- **first**: the worker's first check (it parses the rulebooks then; a Revit session pays this once);
+- **first**: the worker's first check (it reads the rulebooks then, parsing those no earlier worker kept on disk; a
+  Revit session pays this once);
 - **new model**: a check with the rulebooks kept but every answer about this model's geometry forgotten
   (forget(): the first check of a model in a warm worker);
 - **again**: the same request once more, nothing forgotten (Check again with nothing changed; what a re-check
