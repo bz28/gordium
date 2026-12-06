@@ -33,6 +33,14 @@ internal sealed class Pane
         _view.EndProgress();
     }
 
+    /// <summary>A check ended with nothing sent (a fact still missing), as CheckProject ends it: the pane told, the
+    /// progress ended (ResultsPane.ShowSetup ends it before the form is shown again).</summary>
+    public void NothingSent()
+    {
+        _view.NothingSent();
+        _view.EndProgress();
+    }
+
     /// <summary>The street pick waiting for its click (the card over the form).</summary>
     public void Picking(bool on) => _view.Picking(on, () => { });
 

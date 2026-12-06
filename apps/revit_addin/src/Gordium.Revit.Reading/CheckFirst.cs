@@ -44,6 +44,15 @@ public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, 
     /// <summary>How many of the topics that apply are ticked.</summary>
     public int OnCount => Applying.Count(t => t.On);
 
+    /// <summary>The card's first line: <see cref="CheckFirst.IntroOpen"/> when a topic is listed though none of its rules
+    /// ran (not ruled out yet), else <see cref="CheckFirst.Intro"/>.</summary>
+    public string IntroWords => Checking ? CheckFirst.CheckingIntro   // while it checks, no rule has an answer yet (decision 3)
+        : LawDidntRunOpen || Applying.Any(t => t.Rules == 0) ? CheckFirst.IntroOpen : CheckFirst.Intro;
+
+    /// <summary>Whether a law's own line is open (its rules refused, or waiting): then not every rule ran, whatever the
+    /// topics hold (review round 4: every topic held another law's live results and the card said "checked every rule").</summary>
+    public bool LawDidntRunOpen { get; init; }
+
     /// <summary>The phase the ticks are (a preset's key, or All), or null for the architect's own mix.</summary>
     public string? Preset => Choice.PresetShown(Catalog);
 
@@ -90,6 +99,16 @@ public static class CheckFirst
     public const string Intro = "These topics apply to this building. Tick the ones to see first. Gordium has already " +
                                 "checked every rule: this only chooses what is listed.";
 
+    /// <summary>The card's first line when a topic is listed though not ruled out yet (a gate open, review round 3: "These
+    /// topics apply" and "checked every rule" said of topics whose rules didn't run).</summary>
+    public const string IntroOpen = "These topics apply to this building, or aren't ruled out yet (each says why). Tick " +
+                                    "the ones to see first. Gordium has checked every rule it could run: this only chooses " +
+                                    "what is listed.";
+
+    /// <summary>The topics whose rules are the place's own (check_sets.yaml <c>places: zoning</c>), never a state law's:
+    /// a state law's own line (rules refused, or waiting) never holds them (review round 3).</summary>
+    public static IReadOnlySet<string> PlaceSets { get; } = new HashSet<string>(StringComparer.Ordinal) { "zoning" };
+
     /// <summary>The line at the card's foot (safety rules 3 and 4, said where the choice is made).</summary>
     public const string Foot = "A fail in a topic you leave unticked is always shown, and with any topic off the " +
                                "results never say the project complies.";
@@ -126,6 +145,10 @@ public static class CheckFirst
         var from = kept ?? CheckSetChoice.All;
         return from.Pick(catalog.Preset(FirstPreset) is not null ? FirstPreset : CheckSetCatalog.All);
     }
+
+    /// <summary>"Show every topic": every topic on, in the order the architect has on the card (review round 2: picking
+    /// all dropped an order just dragged; only a phase resets the order, to its own).</summary>
+    public static CheckSetChoice Every(TopicsCard card) => card.Choice.Pick(CheckSetCatalog.All);
 
     /// <summary>A topic dragged onto another on the card (PR 3): the choice with <paramref name="set"/> just before
     /// <paramref name="target"/> (after it, <paramref name="after"/>) in the order; what is on is unchanged. A set
@@ -190,11 +213,11 @@ public static class CheckFirst
             // when the answer settles it: never a false "doesn't apply")
             // (also when its only results don't apply: whether they do can turn on the same question; review round 1)
             else if (OpenGate(result, set.Key) is { } waits)
-                applying.Add(new TopicLine(set, true, waits, 0, 0, on.Contains(set.Key)));
+                applying.Add(new TopicLine(set, true, waits.Reason, 0, 0, on.Contains(set.Key)));
             else
                 not.Add(new TopicLine(set, false, mine.Count > 0 ? AsideWhy(mine) : NoneRanWhy(result.Raw), 0, 0, on.Contains(set.Key)));
         }
-        return new TopicsCard(catalog, choice, applying, not);
+        return new TopicsCard(catalog, choice, applying, not) { LawDidntRunOpen = result.Items.Any(i => Open(i) && LawDown(i)) };
     }
 
     /// <summary>The card while the check runs (Ben's decision 3 of 2026-12-06): every topic of <paramref name="catalog"/> in
@@ -244,15 +267,38 @@ public static class CheckFirst
          "see Gordium: Project work and its question. Until it is, its results can't be checked."),
     ];
 
-    /// <summary>What the card says of <paramref name="set"/> while the answer still holds an open question (a result in
-    /// review or not checked yet that asks the gate's fact) that decides whether its rules run; null when none does.</summary>
-    internal static string? OpenGate(CheckResult result, string set)
+    /// <summary>Why a topic isn't ruled out though none of its results is live: the card's reason and the Topics view's
+    /// badge.</summary>
+    public sealed record Gate(string Reason, string Badge);
+
+    /// <summary>The badge of a topic waiting on Gordium: Project work.</summary>
+    public const string WaitsOnProjectWork = "Waits on Gordium: Project work";
+
+    /// <summary>The badge of a topic whose law didn't run on this check.</summary>
+    public const string LawDidntRun = "Its rules didn't run";
+
+    /// <summary>Why <paramref name="set"/> isn't ruled out though none of its results is live, or null when the answer
+    /// settles it: a question still open (a result in review or not checked yet that asks the gate's fact) that decides
+    /// whether its rules run; or a law that didn't run on this check (its rules refused, or waiting on the rooms: the
+    /// law's own line, of no rule, id "&lt;law&gt;.rules" or "&lt;law&gt;.waiting", design_checker/egress.py), whose topics
+    /// the catalog doesn't name, so no topic is ruled out while it is open (review round 2: every topic of a law whose
+    /// rules were refused was folded as "doesn't apply").</summary>
+    internal static Gate? OpenGate(CheckResult result, string set)
     {
         foreach (var (key, field, words) in Gates)
-            if (key == set && result.Items.Any(i => (i.Status is Verdict.NeedsReview or Verdict.NotChecked) && Asks(i.Raw, field)))
-                return words;
+            if (key == set && result.Items.Any(i => Open(i) && Asks(i.Raw, field)))
+                return new Gate(words, WaitsOnProjectWork);
+        if (!PlaceSets.Contains(set) && result.Items.FirstOrDefault(i => Open(i) && LawDown(i)) is { } down)
+            return new Gate($"Not ruled out yet: the rules of {Text(down.Raw, "law") ?? "a law"} didn't run on this check (its " +
+                            $"line under Other results says why), so whether this topic applies isn't known.", LawDidntRun);
         return null;
     }
+
+    private static bool Open(CheckItem i) => i.Status is Verdict.NeedsReview or Verdict.NotChecked;
+
+    private static bool LawDown(CheckItem i) =>
+        Text(i.Raw, "rule") is null && Text(i.Raw, "law_key") is not null
+        && (i.Id.EndsWith(".rules", StringComparison.Ordinal) || i.Id.EndsWith(".waiting", StringComparison.Ordinal));
 
     private static readonly string[] AskLists = ["asks", "causes"];
 
