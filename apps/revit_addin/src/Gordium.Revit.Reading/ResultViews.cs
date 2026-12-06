@@ -218,6 +218,23 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
         }
     }
 
+    /// <summary>The headline's first sentence when results fail in sets turned off and none in the sets on: "From a set
+    /// you've turned off, 1 rule fails (Stairs, ramps and doors), listed all the same: fix it first."; null when none
+    /// fails off (or every set is on). Named by their sets, never as the chosen sets' own.</summary>
+    public string? OffFailsLead
+    {
+        get
+        {
+            if (IsAll || OffFails.Count == 0)
+                return null;
+            var rules = Math.Max(OffFailRules, 1);
+            var names = string.Join("; ", OffFailSets.Select(k => Catalog.Set(k)?.Name ?? k).Distinct(StringComparer.Ordinal));
+            var many = OffFailSets.Distinct(StringComparer.Ordinal).Count() > 1;
+            return $"From {(many ? "sets" : "a set")} you've turned off, {(rules == 1 ? "1 rule fails" : $"{rules} rules fail")}" +
+                   (names.Length > 0 ? $" ({names})" : "") + $", listed all the same: fix {(rules == 1 ? "it" : "them")} first.";
+        }
+    }
+
     /// <summary>The ids of every result in a set turned off, the fails among them included.</summary>
     public IReadOnlySet<string> OffIds { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
@@ -416,11 +433,30 @@ public static class ResultViews
             headline = ShownSettled;
         else if (headline == NoResults)
             headline = sets.OffFails.Count > 0 ? NoneOn : questions ? OnlyQuestions : NoneShown;   // a fail is listed: never "nothing is"
+        // a fail in a set turned off, where nothing fails in the sets on: said first, by its set, and the sentence about
+        // the sets on never says "nothing fails" (UX audit of 2026-12-06: the title read "Does not comply" over "Nothing
+        // fails yet"); a fail of the sets on leads as before, the fails off said after it
+        if (sets.OffFailsLead is { } lead && !Fails(headline))
+        {
+            var rest = headline.StartsWith(NothingFailsYet, StringComparison.Ordinal) ? "In the sets on, " + headline[NothingFailsYet.Length..]
+                : headline.StartsWith(NothingFailsNorReview, StringComparison.Ordinal) ? "In the sets on, nothing needs review" + headline[NothingFailsNorReview.Length..]
+                : headline;
+            var first = $"{sets.Choice.Title(sets.Catalog)}: {lead} {rest}";
+            return sets.OffWords is { } more ? $"{first} {more}" : first;
+        }
         var said = $"{sets.Choice.Title(sets.Catalog)}: {headline}";
         if (sets.OffWords is { } offWords)
             said = $"{said} {offWords}";
         return sets.AlsoShownWords is { } also ? $"{said} {also}" : said;
     }
+
+    // the headline's openings WithSets says otherwise when a fail is in a set turned off
+    private const string NothingFailsYet = "Nothing fails yet. ";
+    private const string NothingFailsNorReview = "Nothing fails and nothing needs review";
+
+    /// <summary>Whether a headline is one of what fails ("1 rule fails. Fix it first…").</summary>
+    private static bool Fails(string headline) =>
+        headline.StartsWith("1 rule fails", StringComparison.Ordinal) || System.Text.RegularExpressions.Regex.IsMatch(headline, @"^\d+ rules fail");
 
     /// <summary>Whether a group's work is something the architect does in Revit or for the model: a question, a mark, a
     /// fix in the model, a survey, a measure by hand, or an open question about the law (an answer on it moves the
