@@ -2,6 +2,7 @@
 The cache must never change an answer: never stale (a changed file is read again), never shared (a caller that
 edits what it got can't change what the next caller gets), errors never kept, and it must be what makes the
 second read fast."""
+import datetime
 import json
 import os
 import pickle
@@ -45,7 +46,7 @@ def test_every_rulebook_and_term_file_reads_the_same_cold_warm_and_fresh(path):
     warm = load(path)                       # from the cache
     assert cold == want and warm == want
     assert type(warm) is type(want)
-    assert pickle.dumps(cold) == pickle.dumps(want)   # every value of the very type the Python loader gives (1 vs 1.0)
+    assert pickle.dumps(cold) == pickle.dumps(want)   # every value of the very type the loader gives (1 vs 1.0)
 
 
 def test_there_are_rulebooks_to_compare():
@@ -220,17 +221,16 @@ def test_extracted_text_and_chart_cells_match_a_reading_without_the_cache():
     assert checked
 
 
-# ---- the libyaml loader (rulebook._strict_load): the same values as the Python loader, every time -----------------
+# ---- a YAML text's reading kept on disk (rulebook._parsed_on_disk): the Python loader's own, read back exactly ------
 
-def _both(text: str):
-    """(the Python strict loader's reading, _strict_load's): each the value pickled (so 1 and 1.0, a list and a
-    tuple, -0.0 and 0.0 differ) or the error's type and words."""
-    def read(how):
-        try:
-            return "value", pickle.dumps(how(text))
-        except Exception as e:                      # noqa: BLE001  (an error is a reading too: it must be the same)
-            return "error", f"{type(e).__name__}: {e}"
-    return read(lambda t: yaml.load(t, Loader=_StrictLoader)), read(rulebook._strict_load)
+@pytest.fixture
+def on_disk(tmp_path, monkeypatch):
+    """The disk's kept readings in a folder of the test's own, and a count of the texts really parsed."""
+    monkeypatch.setattr(rulebook, "PARSED", tmp_path / "parsed")
+    parsed = []
+    real = yaml.load
+    monkeypatch.setattr(yaml, "load", lambda text, Loader: (parsed.append(text), real(text, Loader=Loader))[1])
+    return parsed
 
 
 def every_yaml_in_the_repository():
@@ -238,83 +238,88 @@ def every_yaml_in_the_repository():
     return [REPO / p for p in out.stdout.split()]
 
 
-def test_every_yaml_file_in_the_repository_reads_the_same_by_libyaml_as_by_the_python_loader():
-    """Every YAML file git holds (rulebooks, terms, sources, answer keys, scenarios, settings): the very same value,
-    of the very same types, either way. A file added later that the two read apart fails here, in its own PR."""
+def test_every_yaml_file_reads_the_same_from_disk_as_parsed(on_disk):
+    """Every YAML file git holds, parsed (and written), then read back from the disk with nothing in memory: the very
+    value the strict loader gives, of the very same types; the second time nothing is parsed."""
     files = every_yaml_in_the_repository()
     assert len(files) > 200
+    readings = {}
     for path in files:
-        text = path.read_bytes().decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")   # as load_bytes reads it
-        python, c = _both(text)
-        assert python == c, path.relative_to(REPO).as_posix()
+        try:
+            readings[path] = ("value", pickle.dumps(rulebook.load_bytes(path.read_bytes())))
+        except Exception as e:                      # noqa: BLE001  (a refusal is a reading too)
+            readings[path] = ("error", f"{type(e).__name__}: {e}")
+    parsed_first = len(on_disk)
+    rulebook._KEPT.clear()
+    for path in files:
+        try:
+            again = ("value", pickle.dumps(rulebook.load_bytes(path.read_bytes())))
+        except Exception as e:                      # noqa: BLE001
+            again = ("error", f"{type(e).__name__}: {e}")
+        assert again == readings[path], path.relative_to(REPO).as_posix()
+    refused = sum(r[0] == "error" for r in readings.values())
+    assert parsed_first >= len(files) - refused and len(on_disk) == parsed_first + refused   # only refusals again
 
 
-# texts where a C and a Python YAML reader could part: each must read the same (value, or error word for word)
-TRICKY = [
-    "a: 1\na: 2\n",                                  # a duplicate key: refused
-    "a: {b: 1, b: 2}\n",                              # ... in a flow mapping
-    "- 1\n- 1.0\n- 0x1f\n- 0o17\n- 017\n- 1_000\n- 1e3\n- .inf\n- -.inf\n- .nan\n- -0.0\n- 0.0\n",
-    "- yes\n- No\n- on\n- OFF\n- ~\n- null\n- 'yes'\n- \"1\"\n- 1:20\n- 190:20:30.15\n",
-    "d: 2026-12-06\nt: 2026-12-06 10:00:00\nz: 2026-12-06T10:00:00Z\n",
-    "a: &x [1, 2]\nb: *x\nc: {<<: {k: 1}, j: 2}\n",
-    "b: !!binary aGVsbG8=\ns: !!str 12\nf: !!float 3\n",
-    "\ufeffa: 1\n",                                   # a byte-order mark at the start
-    "a: 1\n\ufeffb: 2\n",                            # ... and later on
-    "a: \"tab\there\"\nb: 'it''s'\nc: \"\\u00e9\\x41\"\n",
-    "a: |\n  one\n   two\n\n  three\nb: >-\n  folded\n  text\n",
-    "a: x\u2028y\nb: p\x85q\nc: u\u2029v\n",          # line breaks YAML 1.1 counts
-    "a:\tb\n",                                        # a tab after the colon (libyaml takes it, Python doesn't)
-    "a: 1\t\nb:\t[1,\t2]\n- x\n",
-    "a: [1,\t2]\n",
-    "a: \"x\ty\"\n",
-    "a: 1 \t# comment\n",
-    "%YAML 1.1\n---\na: 1\n",                         # a directive
-    "%TAG ! tag:example.com,2026:\n---\na: !x 1\n",
-    "\ta: 1\n",                                       # a tab as indentation
-    "a: 1\n---\nb: 2\n",                             # two documents: refused by load()
-    "",                                               # nothing: None
-    "# only a comment\n",
-    "a: [1, 2\n",                                     # unclosed
-    "a: 'unclosed\n",
-    "? [1, 2]\n: pair\n",                             # a key that is a list
-    "a: !!python/object:os.system ls\n",             # never constructed: refused by the safe loader
-    "a: !custom 1\n",
-    "a: \x07bell\n",                                  # a character the Python reader refuses
-    "a: \x00\n",
-    "a: \ud7ff\ue000\ufffd\U0001F600\n",
-    "k" * 1100 + ": 1\n",                             # a key past the 1024-character simple-key limit
-    "a: b: c\n",
-    "a:\n  - b\n  c: d\n",
-    "- - - 1\n",
-    "a: 'x'y\n",
-    "a: \"esc \\q\"\n",                               # an unknown escape
-]
+VALUES = "a: 1\nb: 1.0\nc: -0.0\nd: [x, 'y', ~, yes]\ne: 2026-12-06\nf: 2026-12-06 10:00:00+02:00\n" \
+         "g: !!binary aGVsbG8=\nh: !!set {p: null}\ni: !!omap [{k: 1}]\nj: &x {k: v}\nk: *x\n"
 
 
-@pytest.mark.parametrize("text", TRICKY, ids=range(len(TRICKY)))
-def test_texts_a_c_and_a_python_reader_could_read_apart_read_the_same(text):
-    python, c = _both(text)
-    assert python == c
+def test_every_kind_of_value_yaml_reads_comes_back_from_disk_exactly(on_disk):
+    first = rulebook._parsed_on_disk(VALUES)
+    again = rulebook._parsed_on_disk(VALUES)
+    assert len(on_disk) == 1
+    assert pickle.dumps(again) == pickle.dumps(first) == pickle.dumps(yaml.load(VALUES, Loader=_StrictLoader))
+    assert again["f"].tzinfo == datetime.timezone(datetime.timedelta(hours=2)) and again["j"] is again["k"]
 
 
-def test_libyaml_does_the_parsing_where_pyyaml_has_it(monkeypatch):
-    """The speed-up itself: PyYAML's wheels (Linux, Windows, Mac) carry libyaml, and the C loader reads a rulebook;
-    without it, the Python loader alone (the same answers, slower)."""
-    assert yaml.__with_libyaml__ and rulebook._StrictCLoader is not None
-    used = []
-    real = yaml.load
-    monkeypatch.setattr(yaml, "load", lambda text, Loader: (used.append(Loader), real(text, Loader=Loader))[1])
-    assert rulebook._strict_load("a: 1\n") == {"a": 1}
-    assert used == [rulebook._StrictCLoader]
-    monkeypatch.setattr(rulebook, "_StrictCLoader", None)
-    assert rulebook._strict_load("a: 1\n") == {"a": 1}
-    assert used[-1] is _StrictLoader
+def _file_of(text):
+    return next(rulebook.PARSED.rglob("*.pickle"))
 
 
-def test_a_text_libyaml_refuses_is_refused_in_the_python_loaders_own_words(monkeypatch):
-    """Errors come from the Python loader, word for word (their marks, a line of the text, as before)."""
-    with pytest.raises(yaml.constructor.ConstructorError) as got:
-        rulebook._strict_load("rules:\n  - id: a\n    id: b\n")
-    with pytest.raises(yaml.constructor.ConstructorError) as want:
-        yaml.load("rules:\n  - id: a\n    id: b\n", Loader=_StrictLoader)
-    assert str(got.value) == str(want.value) and "line 2" in str(got.value)
+@pytest.mark.parametrize("spoil", ["cut short", "one bit", "digest", "empty"])
+def test_a_spoilt_file_is_parsed_again_and_written_again(on_disk, spoil):
+    want = rulebook._parsed_on_disk(VALUES)
+    f = _file_of(VALUES)
+    held = f.read_bytes()
+    f.write_bytes({"cut short": held[:-7], "one bit": held[:40] + bytes([held[40] ^ 1]) + held[41:],
+                   "digest": bytes(32) + held[32:], "empty": b""}[spoil])
+    assert pickle.dumps(rulebook._parsed_on_disk(VALUES)) == pickle.dumps(want)
+    assert len(on_disk) == 2 and f.read_bytes() == held
+
+
+def test_a_file_holding_any_other_class_is_never_run(on_disk):
+    """A pickle naming os.system (or any class but a date's), with a right digest: refused, parsed instead."""
+    rulebook._parsed_on_disk(VALUES)
+    f = _file_of(VALUES)
+    evil = b"cos\nsystem\n(S'echo pwned'\ntR."
+    f.write_bytes(__import__("hashlib").sha256(evil).digest() + evil)
+    assert rulebook._parsed_on_disk(VALUES)["a"] == 1 and len(on_disk) == 2
+
+
+def test_a_refused_text_is_never_written_and_refused_the_same_every_time(on_disk):
+    for _ in range(2):
+        with pytest.raises(yaml.constructor.ConstructorError, match="duplicate key"):
+            rulebook._parsed_on_disk("a: 1\na: 2\n")
+    assert len(on_disk) == 2 and not list(rulebook.PARSED.rglob("*.pickle"))
+
+
+def test_another_loader_or_pyyaml_never_reads_what_this_one_wrote(on_disk, monkeypatch):
+    rulebook._parsed_on_disk(VALUES)
+    monkeypatch.setattr(rulebook, "_LOADER", "another loader's fingerprint")
+    rulebook._parsed_on_disk(VALUES)
+    assert len(on_disk) == 2 and len(list(rulebook.PARSED.rglob("*.pickle"))) == 2
+
+
+def test_the_fingerprint_is_pyyamls_version_and_the_loaders_code():
+    import inspect
+    assert rulebook._LOADER == __import__("hashlib").sha256(
+        f"{yaml.__version__}\0{inspect.getsource(_StrictLoader)}".encode("utf-8")).hexdigest()
+
+
+def test_a_folder_that_cant_be_written_only_parses(on_disk, monkeypatch, tmp_path):
+    blocker = tmp_path / "a_file"
+    blocker.write_text("not a folder", encoding="utf-8")
+    monkeypatch.setattr(rulebook, "PARSED", blocker / "parsed")
+    assert rulebook._parsed_on_disk(VALUES)["a"] == 1 and rulebook._parsed_on_disk(VALUES)["a"] == 1
+    assert len(on_disk) == 2
