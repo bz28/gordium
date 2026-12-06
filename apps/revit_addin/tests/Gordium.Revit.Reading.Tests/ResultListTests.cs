@@ -486,9 +486,12 @@ public sealed class ResultListTests
         Assert.Single(with.OfType<ListSummary>());
         Assert.Equal(with.ToList().FindIndex(e => e is ListRowEntry), ResultList.Next(with, -1, 1));       // Down: the first row
         Assert.Equal(with.ToList().FindIndex(e => e is ListRowEntry), ResultList.Next(with, ResultList.Next(with, -1, 1), -1));   // Up: stays
-        // the view: two Grid rows (the toolbar, the list), the summary built into the list's first entry, not the pinned area
+        // the view: three Grid rows (the toolbar, the list, and since PR 7 of the redesign the one-line export foot under
+        // it), the summary built into the list's first entry, not a pinned area; the list alone takes the rest (Star)
         var view = Addin("ResultsView.cs");
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"_results\.RowDefinitions\.Add\(").Count);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"_results\.RowDefinitions\.Add\(").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(view, @"_results\.RowDefinitions\.Add\(new C\.RowDefinition \{ Height = new W\.GridLength\(1, W\.GridUnitType\.Star\) \}\)"));
+        Assert.Contains("C.Grid.SetRow(_exportFoot, 2);", view, StringComparison.Ordinal);
         Assert.Contains("_summary = () => Summary(model, parts, stale);", view, StringComparison.Ordinal);
         Assert.Contains("                case ListSummary:\n                    items.Add(new SummaryItem(this, _summary!));", view, StringComparison.Ordinal);
         Assert.DoesNotContain("_results.Children.Add(_summary)", view, StringComparison.Ordinal);
