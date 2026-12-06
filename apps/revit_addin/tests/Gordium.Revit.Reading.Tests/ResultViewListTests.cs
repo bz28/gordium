@@ -166,7 +166,7 @@ public sealed class ResultViewListTests
     }
 
     /// <summary>The view is remembered per project across sessions (change 17); a file that can't be read, or a word
-    /// it doesn't know, starts on the chapters (the default since 2026-12-01).</summary>
+    /// it doesn't know, starts on Topics (the one default since Ben's decision 4 of 2026-12-06).</summary>
     [Fact]
     public void The_view_is_remembered_per_project_and_a_bad_file_starts_on_the_chapters()
     {
@@ -175,16 +175,16 @@ public sealed class ResultViewListTests
         try
         {
             var first = new ViewChoices(file);
-            Assert.Equal(ResultsViewKind.Chapters, first.Of("doc-a"));
+            Assert.Equal(ResultsViewKind.Topics, first.Of("doc-a"));
             first.Set("doc-a", ResultsViewKind.ByCode);
             var again = new ViewChoices(file);
             Assert.Equal(ResultsViewKind.ByCode, again.Of("doc-a"));
-            Assert.Equal(ResultsViewKind.Chapters, again.Of("doc-b"));
+            Assert.Equal(ResultsViewKind.Topics, again.Of("doc-b"));
             File.WriteAllText(file, "{ not json", Encoding.UTF8);
-            Assert.Equal(ResultsViewKind.Chapters, new ViewChoices(file).Of("doc-a"));
+            Assert.Equal(ResultsViewKind.Topics, new ViewChoices(file).Of("doc-a"));
             File.WriteAllText(file, "{\"doc-a\": \"Sideways\", \"doc-b\": \"7\"}", Encoding.UTF8);
-            Assert.Equal(ResultsViewKind.Chapters, new ViewChoices(file).Of("doc-a"));
-            Assert.Equal(ResultsViewKind.Chapters, new ViewChoices(file).Of("doc-b"));
+            Assert.Equal(ResultsViewKind.Topics, new ViewChoices(file).Of("doc-a"));
+            Assert.Equal(ResultsViewKind.Topics, new ViewChoices(file).Of("doc-b"));
         }
         finally
         {

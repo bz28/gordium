@@ -400,7 +400,9 @@ public sealed class ChapterViewTests
         Assert.Equal(2, entries.OfType<NotCheckedEntry>().Count());
         Assert.IsType<LogoEntry>(entries[^1]);
         Assert.Equal("Chapters", ResultViewList.Words(ResultsViewKind.Chapters));
-        Assert.Equal(ResultsViewKind.Chapters, ResultViewList.Switch[0]);
+        // retired where topics exist (Ben's decision 4 of 2026-12-06): Topics first, then By code
+        Assert.Equal(ResultsViewKind.Topics, ResultViewList.Switch[0]);
+        Assert.DoesNotContain(ResultsViewKind.Chapters, ResultViewList.Switch);
     }
 
     [Fact]
