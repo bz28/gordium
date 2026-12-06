@@ -4,8 +4,10 @@ namespace Gordium.Revit.Reading;
 
 /// <summary>What the architect already writes in Revit, read as suggestions only (the labelling decision,
 /// docs/decisions/2026-12-05_labelling.md): a room's Occupancy and Department, a window's or door's Comments, its type's
-/// Comments, type name and family name. Nothing read here is ever sent to the checker or written by itself: each is a
-/// <see cref="Suggestion"/> the architect accepts, saying what it is based on. Revit-free and tested.
+/// Comments, type name and family name. Nothing read here is written by itself: each is a <see cref="Suggestion"/> the
+/// architect accepts, saying what it is based on, and none is sent to the checker as a fact. One reading reaches what is
+/// sent, always towards review: a Room left unplaced whose Occupancy or Department says sleeping is sent as a possible
+/// bedroom, its rows in review (SleepingRooms.MayBe). Revit-free and tested.
 /// <para>The safety rules: only a whole word the architect wrote is read, in any case; a word run into others
 /// ("EGRESSWIN"), misspelt ("EGRES") or beside a negation anywhere in the same text ("NOT EGRESS", "Non-egress", "No
 /// egress", "egress N/A") gives nothing; blank or missing gives nothing; nothing here is ever a suggested No (a No could
@@ -25,8 +27,11 @@ public static class RevitNotes
     private static readonly Regex Negation = new(
         // whole words, and contractions however typed ("isn't", "doesnt", "can't", "cannot": review round 1)
         @"(?<![A-Za-z])(not|non|no|none|n/?a|never|without|w/o|except|remove[ds]?|delete[ds]?|cannot|fail(s|ed|ing)?|" +
-        @"n\.?i\.?c|tbd|under(sized)?|isnt|doesnt|dont|cant|wont|arent|aint|didnt|wasnt|shouldnt|wouldnt)(?![A-Za-z])|" +
-        @"[A-Za-z]n['\u2019]t(?![A-Za-z])", Options);
+        @"n\.?i\.?c|tbd|tbc|under(sized)?|isnt|doesnt|dont|cant|wont|arent|aint|didnt|wasnt|shouldnt|wouldnt|" +
+        // and doubt, or too little ("EGRESS?", "Verify egress", "Noncompliant egress", "existing too small": the fresh review
+        // of the final commit, 2026-12-06): a note that isn't a plain statement reads nothing
+        @"non[A-Za-z]*|verify|check|confirm|maybe|possibl[ey]|pending|insufficient|inadequate|substandard|small)(?![A-Za-z])|" +
+        @"[A-Za-z]n['\u2019]t(?![A-Za-z])|\?", Options);
 
     /// <summary>One note read: what it says (as written), and where (in words: "its Comments").</summary>
     public sealed record Note(string Word, string Where, string Text)
@@ -87,16 +92,19 @@ public static class RevitNotes
         if (!NameSaysNothing(room.Name))
             return null;
         foreach (var (where, text) in ReadableFields(room))
-            if (SleepingRooms.NameSays(text) is { } word)
+            if (SleepingRooms.WholeSays(text) is { } word)
                 return new(word, where, text!);
         return null;
     }
 
     /// <summary>Whether a room's name says nothing a field could overrule: no sleeping word, no part-of-a-bedroom word,
     /// no use or function of its own (a kitchen, a corridor, a closet, a bath, a mechanical room).</summary>
-    public static bool NameSaysNothing(string? name) =>
-        SleepingRooms.Read(name) is { Says: null, PartOf: null } && MarkingList.UseFromName(name) is null
-        && !MarkingList.NamedNoFunction(name) && MarkingList.FunctionFromName(name, null, ["R-2"], "multiple_family") is null;
+    public static bool NameSaysNothing(string? name) => string.IsNullOrWhiteSpace(name) || BareName.IsMatch(name);
+
+    /// <summary>A name that is only a number or a code ("101", "Room 101", "Rm 2B", "Space 3", "Unit 4A"): any word would
+    /// name the room itself (a dining room, a garage, a laundry), which a unit-wide field never overrules (the fresh review
+    /// of the final commit, 2026-12-06).</summary>
+    private static readonly Regex BareName = new(@"^\s*((room|rm|space|unit)\.?\s*)?[#.\-]?\s*\d+[A-Za-z]?(\s*[#.\-]?\s*\d*[A-Za-z]?)?\s*$|^\s*[A-Za-z]\d*\s*$", Options);
 
     /// <summary>A room's Occupancy and Department that may be read, in that order: none at all when either holds a
     /// negation (review round 2: the one rule for the Sleeping, Function and Use suggestions), else each written one.</summary>

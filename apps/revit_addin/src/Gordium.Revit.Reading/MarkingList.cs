@@ -246,7 +246,7 @@ public static class MarkingList
         var problems = (setup ?? []).Where(s => s.Action == MarkSetupAction.Conflict)
             .Select(s => $"{s.Mark.Name}: {s.Words}").ToList();
         var blockers = MarkReading.RoomBlockers(model).Select(Blocker).OrderBy(b => b, StringComparer.OrdinalIgnoreCase).ToList();
-        // an unplaced Room marked or named a sleeping room is sent, and holds every sleeping-room rule at review: listed
+        // an unplaced Room marked, named or (its Occupancy or Department) said a sleeping room is sent, and holds every sleeping-room rule at review: listed
         // first too, so the headline never says all is marked beside it (review round 2 of the unplaced Rooms PR)
         blockers.AddRange(MarkReading.UnplacedMaybeSleeping(model).Select(Blocker).OrderBy(b => b, StringComparer.OrdinalIgnoreCase));
         var placement = MarkReading.RoomBlockers(model).Count;
@@ -371,7 +371,7 @@ public static class MarkingList
         (string.Join(" ", new[] { e.Name, e.Number }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } label
             ? $"Room \"{label}\"" : "A room with no name or number") + ": " + (e.Placement switch
     {
-        RoomPlacement.Unplaced => "not placed, but marked or named a sleeping room, so its sleeping-room rules need review: " +
+        RoomPlacement.Unplaced => "not placed, but marked, named or (its Occupancy or Department) said a sleeping room, so its sleeping-room rules need review: " +
                                   "place it in its area, mark it Sleeping room No if no one sleeps there, or delete it",
         RoomPlacement.NotEnclosed => "not enclosed: close its walls or room separation lines, or delete it",
         RoomPlacement.Redundant => "redundant (another room is in the same area): delete one",
@@ -636,7 +636,7 @@ public static class MarkingList
                       (others == 0 && roomsSent ? "; the other rooms are read." : "."));
         if (unplaced > 0)
             lines.Add((unplaced == 1 ? "1 Room is" : $"{unplaced} Rooms are") + " not placed (in a schedule only, nowhere on " +
-                      "the plan): not read; one marked or named a sleeping room is checked as a possible bedroom (its rules " +
+                      "the plan): not read; one marked, named or (its Occupancy or Department) said a sleeping room is checked as a possible bedroom (its rules " +
                       "need review); place a Room in its area if it is a room of this design.");
         if (others > 0)
             lines.Add((others == 1 ? "1 thing" : $"{others} things") + " listed above (a closed workset, a link, enclosed " +

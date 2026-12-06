@@ -204,7 +204,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var fixFirst = MarkReading.RoomBlockers(model).Concat(MarkReading.UnplacedMaybeSleeping(model)).Select(e =>
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
-                RoomPlacement.Unplaced => "isn't placed, but is marked or named a sleeping room. Place it in its area, mark it Sleeping room No, or delete it.",
+                RoomPlacement.Unplaced => "isn't placed, but is marked, named or (its Occupancy or Department) said a sleeping room. Place it in its area, mark it Sleeping room No, or delete it.",
                 RoomPlacement.NotEnclosed => "isn't enclosed. Close its walls, or delete it.",
                 RoomPlacement.Redundant => "is in the same area as another room. Delete one.",
                 _ => "can't be read where it is placed.",
@@ -921,6 +921,10 @@ public static class SetupChecklist
             exitMoot.Clear();
 
         // ---- escape openings
+        // the architect's own note ("EGRESS": RevitNotes), read on a window or door that opens only: a fixed one can't be an
+        // escape opening, whatever its note says, so it keeps main's suggestions (review of the final commit, 2026-12-06)
+        RevitNotes.Note? Noted(MarkedElement o) =>
+            string.Equals(OperationOf(o), "Fixed", StringComparison.OrdinalIgnoreCase) ? null : RevitNotes.EscapeOpening(o);
         var escapeSuggestions = new List<Suggestion>();
         var unsetOpenings = openings.Where(o => Yes(o, Marks.EscapeOpening) is null && !escapeMoot.Contains(o.UniqueId)).ToList();
         string? RoomOf(MarkedElement o) => side.TryGetValue(o.UniqueId, out var s)
@@ -934,7 +938,7 @@ public static class SetupChecklist
             var operable = group.Where(w => Yes(w, Marks.EscapeOpening) != false
                                             && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)).ToList();
             // the architect's own note first ("EGRESS" in its Comments or type name: RevitNotes), else the largest
-            var noted = operable.Where(w => RevitNotes.EscapeOpening(w) is not null)
+            var noted = operable.Where(w => Noted(w) is not null)
                                 .OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
                                 .ThenBy(w => w.UniqueId, StringComparer.Ordinal).FirstOrDefault();
             var chosen = already ?? noted ?? operable.OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
@@ -943,7 +947,7 @@ public static class SetupChecklist
             {
                 if (ReferenceEquals(w, chosen) && ReferenceEquals(w, noted))
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(w),
-                        $"{RevitNotes.EscapeOpening(w)!.Basis}, in {RoomName(room)}, a sleeping room: your note, taken as its escape " +
+                        $"{Noted(w)!.Basis}, in {RoomName(room)}, a sleeping room: your note, taken as its escape " +
                         $"opening{(OperationOf(w) is null ? " (its operation not set)" : "")}; the law measures its clear opening, " +
                         $"which the check reads once set{only}"));
                 else if (ReferenceEquals(w, chosen))
@@ -951,7 +955,7 @@ public static class SetupChecklist
                         $"the largest operable window of {RoomName(room)}, a sleeping room, by its frame ({Feet(w.TypeWidth)} x " +
                         $"{Feet(w.TypeHeight)}){(OperationOf(w) is null ? ", its operation not set" : "")}: the law measures its " +
                         $"clear opening, which the check reads once set{only}. If another window is the intended one, pick it instead"));
-                else if (RevitNotes.EscapeOpening(w) is not null)
+                else if (Noted(w) is not null)
                     continue;                                    // noted as an escape opening: never a suggested No
                 else if (chosen is not null)
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(w),
@@ -967,7 +971,7 @@ public static class SetupChecklist
             side.TryGetValue(o.UniqueId, out var s);
             var touching = new[] { s?.FromRoom, s?.ToRoom }.Where(id => id is not null && roomById.ContainsKey(id)).ToList();
             // No only when every room it opens to is marked not a sleeping room (a room unmarked could be one)
-            if (touching.Count > 0 && touching.All(NotSleeping) && RevitNotes.EscapeOpening(o) is null)
+            if (touching.Count > 0 && touching.All(NotSleeping) && Noted(o) is null)
                 escapeSuggestions.Add(new(o.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(o),
                     $"it opens only to {string.Join(" and ", touching.Select(id => RoomName(roomById[id!])))}, marked not a sleeping room"));
         }
@@ -975,7 +979,7 @@ public static class SetupChecklist
         // a window or door the architect noted as an escape opening anywhere else (a basement's, a room not marked):
         // suggested Yes on their own note, never a No
         foreach (var o in unsetOpenings.Where(o => escapeSuggestions.All(x => x.Element != o.UniqueId)))
-            if (RevitNotes.EscapeOpening(o) is { } note)
+            if (Noted(o) is { } note)
                 escapeSuggestions.Add(new(o.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(o),
                     $"{note.Basis}: your note"));
         escapeSuggestions.RemoveAll(x => escapeMoot.Contains(x.Element));

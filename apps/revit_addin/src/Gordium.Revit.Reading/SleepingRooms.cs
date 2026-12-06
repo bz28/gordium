@@ -71,6 +71,23 @@ public static class SleepingRooms
     /// checklist's suggestions both use.</summary>
     public static string? NameSays(string? name) => Read(name) is { Says: { } says, PartOf: null } ? says : null;
 
+    /// <summary>The sleeping word a field says as its whole ("Bedroom", "Bedroom 2", "BR", "Sleeping room", "Nursery 3"),
+    /// or null: every word of it a sleeping word (or "room"), with at most a number or a letter after; a unit type
+    /// ("2BR Unit A") or a zone ("Bedroom wing") is never read (the fresh review of the final commit, 2026-12-06).</summary>
+    public static string? WholeSays(string? text)
+    {
+        if (text is null || !WholeField.IsMatch(text))
+            return null;
+        var words = Words(text).ToList();
+        if (words.Count > 0 && words[^1].Length == 1 && !SleepingWords.Contains(words[^1]))
+            words.RemoveAt(words.Count - 1);                     // "Bedroom 2B": the letter of its number
+        return words.Count > 0 && words.All(w => SleepingWords.Contains(w) || w.Equals("room", StringComparison.OrdinalIgnoreCase))
+            ? words.FirstOrDefault(SleepingWords.Contains) : null;
+    }
+
+    private static readonly Regex WholeField = new(@"^\s*[A-Za-z]+(\s+[A-Za-z]+)?\s*[#.\-]?\s*(\d+[A-Za-z]?|[A-Za-z])?\s*$",
+                                                   RegexOptions.CultureInvariant);
+
     /// <summary>The old, wider test a Room unplaced is held to (MarkingList.UnplacedMaybeSleeping: one that may be a
     /// sleeping room is sent off the plan, so its rows need review): any sleeping word in its name, even beside a part
     /// word ("Bedroom closet"), or "bedroom" or "sleeping" run into other letters ("Sleepingloft"), or its Occupancy or

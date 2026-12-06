@@ -70,6 +70,11 @@ public sealed class RevitNotesTests
     [InlineData("Egress: none")]
     [InlineData("Fails egress")]
     [InlineData("EGRESS - TBD")]
+    [InlineData("Noncompliant egress")]                              // doubt or too little (fresh review, 2026-12-06)
+    [InlineData("EGRESS NONCONFORMING")]
+    [InlineData("EGRESS?")]
+    [InlineData("Verify egress")]
+    [InlineData("Egress - existing too small")]
     public void A_note_that_isnt_plainly_one_is_never_read(string? comments) =>
         Assert.Null(RevitNotes.EscapeOpening(Window("w", comments)));
 
@@ -98,6 +103,18 @@ public sealed class RevitNotesTests
     [InlineData("Kitchen", "Bedroom", null, false)]                 // the name says another room (a unit's Occupancy)
     [InlineData("Bath", "Bedroom", null, false)]
     [InlineData("Corridor", null, "Sleeping", false)]
+    // the fresh review of the final commit (2026-12-06): a room named for itself is never overruled by a field, and a
+    // field is read only as its whole (a unit type or a zone never)
+    [InlineData("Dining", "Bedroom", null, false)]
+    [InlineData("Garage", "Bedroom", null, false)]
+    [InlineData("Laundry", "Bedroom", null, false)]
+    [InlineData("Office", null, "Bedroom", false)]
+    [InlineData("Family Room", "Bedroom", null, false)]
+    [InlineData("Room 101", null, "2BR Unit A", false)]
+    [InlineData("Room 101", "Bedroom wing", null, false)]
+    [InlineData("Room 101", "Bedroom 2", null, true)]
+    [InlineData("Rm 2B", "Sleeping room", null, true)]
+    [InlineData("", "Nursery", null, true)]
     public void A_rooms_occupancy_or_department_says_sleeping_only_where_its_name_says_nothing(string name, string? occupancy, string? department, bool read) =>
         Assert.Equal(read, RevitNotes.Sleeping(Room("r", name, occupancy: occupancy, department: department)) is not null);
 
@@ -253,5 +270,21 @@ public sealed class RevitNotesTests
                                         [], "building", routes: true, buildingCode: true);
         Assert.Equal(["m"], Suggested(read, "room_function").Keys);
         Assert.Equal(["r"], Suggested(read, "room_use").Keys);
+    }
+
+    /// <summary>A fixed window noted EGRESS is never suggested Yes: it doesn't open, so it keeps main's No and the
+    /// largest operable window stays the room's one suggestion (the fresh review of the final commit, 2026-12-06).</summary>
+    [Fact]
+    public void A_fixed_window_noted_egress_is_never_suggested_yes()
+    {
+        var fixedOne = Window("fx", "EGRESS", w: 5, h: 5) with
+        {
+            Type = new Dictionary<Guid, MarkValue> { [Marks.Operation.Guid] = new(true, Text: "Fixed") },
+        };
+        MarkedElement[] marked = [Room("bed", "Bedroom 1", sleeping: true), Window("op", w: 3, h: 5), fixedOne];
+        var escape = Suggested(Lines(marked, [Side("op", "bed", null), Side("fx", "bed", null)]), "escape_opening");
+        Assert.Equal("Yes", escape["op"].Words);
+        Assert.Equal("No", escape["fx"].Words);
+        Assert.Single(escape.Values, x => x.Words == "Yes");
     }
 }
