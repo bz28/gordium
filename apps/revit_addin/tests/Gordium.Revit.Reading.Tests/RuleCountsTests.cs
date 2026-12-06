@@ -125,6 +125,44 @@ public sealed class RuleCountsTests
         Assert.EndsWith(" · 4 in sets turned off", views.Summary, StringComparison.Ordinal);
     }
 
+    /// <summary>Review round 1: what is settled counts only the rules settled everywhere, never a rule failing or in
+    /// review elsewhere (riser fails at d1 and d2 and complies at d3; sill needs review at s1 and complies at s2): their
+    /// settled places are said apart, never called rules that comply. Counted by hand.</summary>
+    [Fact]
+    public void What_is_settled_counts_only_rules_settled_everywhere()
+    {
+        var all = ResultViews.Build(Answer(), CheckSetChoice.All);
+        // settled places d3 (riser), r1 (rail), s2 (sill), n1 and n2 (net): rail and net are settled everywhere
+        Assert.Equal("Complies or doesn't apply · 2 rules (3 places), and 2 places of rules listed above",
+                     all.Fix.Single(g => g.Kind == FixKind.Done).Title);
+        var topics = TopicView.Of(all)!;
+        foreach (var (set, words) in new[] { ("stairs_ramps_and_doors", "+ 1 more rule complies, and 1 place of rules above"),
+                                             ("escape_windows", "+ 1 more rule complies, and 1 place of rules above") })
+        {
+            var box = topics.Topics.Single(b => b.Set?.Key == set);
+            var more = ResultViewList.Layout(all, [], ResultsViewKind.Topics, new HashSet<string> { box.Key }, null, null, false)
+                                     .OfType<TopicMoreEntry>().Single();
+            Assert.Equal(words, more.Words);
+            // every rule of the topic counted once: its fails, its rules in review and its rules settled everywhere
+            Assert.Equal(RuleCounts.Rules(box.Rows.Concat(box.SettledRows)), box.Fails + box.Review + more.Count);
+        }
+    }
+
+    /// <summary>Review round 1: the bar the pane draws (by rule tallies) is never green while a rule is unsettled, and
+    /// each slice says its rules and places.</summary>
+    [Fact]
+    public void The_bar_the_pane_draws_counts_rules_and_is_never_green_while_a_rule_is_unsettled()
+    {
+        var rows = Answer().Items.Select(ResultRows.Row).ToList();
+        var bar = ProportionBar.Segments(RuleCounts.Of(rows), stale: false);
+        Assert.Equal([(PanelStatus.Fails, 2), (PanelStatus.Review, 2), (PanelStatus.NotApplicable, 2)], bar.Select(b => (b.Status, b.Count)));
+        Assert.Equal(["2 rules fail (3 places)", "2 rules need review (3 places)", "2 rules comply (3 places)"], bar.Select(b => b.Words));
+        Assert.All(ProportionBar.Segments(RuleCounts.Of(rows), stale: true), b => Assert.Equal(PanelStatus.Stale, b.Status));
+        // settled everywhere: green
+        var settled = rows.Where(r => r.RuleKey is "rail" or "net").ToList();
+        Assert.Equal([PanelStatus.Complies], ProportionBar.Segments(RuleCounts.Of(settled), stale: false).Select(b => b.Status));
+    }
+
     [Fact]
     public void A_rows_section_is_never_said_twice()
     {

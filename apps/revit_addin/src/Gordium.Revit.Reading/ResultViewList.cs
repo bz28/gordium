@@ -105,6 +105,12 @@ public sealed record TopicEntry(TopicBox Box, string Key, bool Open, PanelStatus
 public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAsStated = false, bool Stale = false,
                                     bool Complies = true, bool NotApplicable = true) : ListEntry
 {
+    /// <summary>The settled places of rules that fail or need review elsewhere in the topic (listed in the fold, never
+    /// counted as rules that comply: review round 1 of the count by rule).</summary>
+    public int AlsoPlaces { get; init; }
+
+    private string Also => AlsoPlaces == 0 ? "" : $", and {(AlsoPlaces == 1 ? "1 place" : $"{AlsoPlaces} places")} of rules above";
+
     /// <summary>"+ 12 more comply or don't apply", naming only the verdicts present (review round 3: never "comply" where
     /// nothing does); met as stated named (never read as Gordium's complies); stale, no verdict at all.</summary>
     public string Words
@@ -125,10 +131,12 @@ public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAs
                 said.Add(one ? "doesn't apply" : "don't apply");
             // counted by rule (Ben's decision 5 of 2026-12-06)
             var rules = one ? "rule" : "rules";
+            if (Count == 0)
+                return $"+ {(AlsoPlaces == 1 ? "1 place" : $"{AlsoPlaces} places")} of rules above";
             if (said.Count == 0)
-                return $"+ {Count} more {rules}";
+                return $"+ {Count} more {rules}{Also}";
             var words = said.Count == 1 ? said[0] : string.Join(", ", said.Take(said.Count - 1)) + " or " + said[^1];
-            return $"+ {Count} more {rules} {words}";
+            return $"+ {Count} more {rules} {words}{Also}";
         }
     }
 }
@@ -298,10 +306,18 @@ public static class ResultViewList
                 if (box.SettledRows.Count > 0)
                 {
                     var mk = TopicMoreKey(box);
-                    entries.Add(new TopicMoreEntry(mk, RuleCounts.Rules(box.SettledRows), open.Contains(mk),
-                                                   box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated), stale,
-                                                   box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.Complies),
-                                                   box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.NotApplicable)));
+                    // the rules settled everywhere in the topic (each rule's worst over the topic), and apart the
+                    // settled places of rules that fail or need review in it (review round 1: never "comply" for them)
+                    var worstHere = RuleCounts.ByRule(box.Rows.Concat(box.SettledRows).Select(r => (r.Verdict, r.RuleKey)));
+                    var settledRules = box.SettledRows.Where(r => worstHere[r.RuleKey] is Gordium.Worker.Verdict.Complies
+                                                                  or Gordium.Worker.Verdict.MetAsStated or Gordium.Worker.Verdict.NotApplicable).ToList();
+                    entries.Add(new TopicMoreEntry(mk, RuleCounts.Rules(settledRules), open.Contains(mk),
+                                                   settledRules.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated), stale,
+                                                   settledRules.Any(r => r.Verdict == Gordium.Worker.Verdict.Complies),
+                                                   settledRules.Any(r => r.Verdict == Gordium.Worker.Verdict.NotApplicable))
+                    {
+                        AlsoPlaces = box.SettledRows.Count - settledRules.Count,
+                    });
                     if (open.Contains(mk))
                         Rows(box.SettledRows);
                 }

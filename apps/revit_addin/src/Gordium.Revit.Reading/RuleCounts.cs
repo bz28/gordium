@@ -108,11 +108,4 @@ public static class RuleCounts
         ArgumentNullException.ThrowIfNull(tallies);
         return tallies.Count == 0 ? "No results" : string.Join(" · ", tallies.Select((t, i) => Words(t, i == 0, past)));
     }
-
-    /// <summary>"1,233 results" said as places: "on 1,233 places" for the tooltip that keeps the places one look away.</summary>
-    public static string PlacesTooltip(IReadOnlyList<RuleTally> tallies)
-    {
-        ArgumentNullException.ThrowIfNull(tallies);
-        return string.Join("\n", tallies.Select(t => $"{Words(t, true)}: {(t.Places == 1 ? "1 place" : $"{t.Places} places")}"));
-    }
 }

@@ -203,7 +203,7 @@ public sealed class ResultViewsTests
         Assert.Equal(["r1", "r2", "r3"], answer.Rows.Select(r => r.Id));
         Assert.Equal(["decide:use", "new:x", "row:r5", "row:u1", "row:a2"], m.Fix.Single(g => g.Kind == FixKind.Decide).Cards.Select(c => c.Key));
         Assert.Equal("No results", ResultViews.Summary(Array.Empty<Verdict>()));
-        Assert.Equal("1 needs review · 1 complies", ResultViews.Summary([Verdict.Complies, Verdict.NeedsReview]));
+        Assert.Equal("1 rule needs review · 1 complies", ResultViews.Summary([Verdict.Complies, Verdict.NeedsReview]));
     }
 
     [Fact]

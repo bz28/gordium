@@ -436,6 +436,8 @@ public sealed class PaneTests
         // review round 1: each slice says its own verdict on hover, the complying one drawn neutral still "1 complies"
         Assert.Equal(["98 rules need review", "8 rules not checked yet", "1 rule complies", "1 rule doesn't apply"], bar.Select(b => b.Words));
         Assert.Contains("ToolTip = segments[i].Words", Read("ResultsView.cs"), StringComparison.Ordinal);
+        // the pane draws the bar by rule (review round 1 of the count by rule: its tally overload, pinned in RuleCountsTests)
+        Assert.Contains("ProportionBar.Segments(RuleCounts.Of(", Read("ResultsView.cs"), StringComparison.Ordinal);
         Assert.Equal(apartment.Length, bar.Sum(b => b.Count));
         Assert.DoesNotContain(bar, b => b.Status == PanelStatus.Complies);
         Assert.Equal([(PanelStatus.Complies, 2), (PanelStatus.NotApplicable, 1)],

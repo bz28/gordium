@@ -245,7 +245,7 @@ public sealed class CheckSetsTests
         var cd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("construction_documents"));
         Assert.EndsWith("5 more rules are in sets you haven't turned on.", cd.Headline, StringComparison.Ordinal);
         Assert.StartsWith("Construction documents: From a set you've turned off, 1 rule fails (Stairs, ramps and doors)", cd.Headline, StringComparison.Ordinal);
-        Assert.Equal("1 more result is in a set you haven't turned on.",
+        Assert.Equal("1 more rule is in a set you haven't turned on.",
                      (ResultViews.Build(Small(), CheckSetChoice.All.Toggle("interior_finishes", false, Cat(Small()))).Sets!).OffWords);
     }
 

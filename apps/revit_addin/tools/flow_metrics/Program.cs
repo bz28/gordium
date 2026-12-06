@@ -43,7 +43,7 @@ foreach (var (name, file) in new[] { ("four-unit", "four_unit_apartment_check_an
         continue;
     }
     var m = Measure(name, path);
-    table.Add($"| {name} | {m.ToResults} | {(m.Clicks < 0 ? "no rule fails" : m.Clicks)} | {m.SetupSteps} ({m.SetupClicks}) | {m.Distinct} | {m.AtOnce} | {m.Rows} |");
+    table.Add($"| {name} | {m.ToResults} | {(m.Clicks == -1 ? "no rule fails" : m.Clicks == -2 ? "deeper than two openers" : m.Clicks)} | {m.SetupSteps} ({m.SetupClicks}) | {m.Distinct} | {m.AtOnce} | {m.Rows} |");
 }
 Console.WriteLine();
 foreach (var row in table)
@@ -103,25 +103,41 @@ return 0;
     var layout = ResultViewList.Layout(views, placed, view, open, null, null, false, screen.Fields, draft);
     var listed = layout.OfType<ListRowEntry>().ToList();
     static bool Fails(IEnumerable<ListEntry> l) => l.OfType<ListRowEntry>().Any(e => e.Row.Row.Verdict == Verdict.DoesNotComply);
-    var toFail = 0;
-    if (!Fails(layout))
+    // the openers clicked until a failing row is listed: none, one, or two (a topic, then its fold); deeper is said so,
+    // never as "no rule fails" (review round 1)
+    var toFail = Fails(layout) ? 0 : -1;
+    if (toFail == 0)
+        Console.WriteLine($"   results ({view}): a fail is listed as they open 0");
+    else
     {
-        toFail = -1;
-        foreach (var key in Openers(layout).Where(k => !open.Contains(k)))
-        {
-            var more = new HashSet<string>(open, StringComparer.Ordinal) { key };
-            if (Fails(ResultViewList.Layout(views, placed, view, more, null, null, false, screen.Fields, draft)))
+        // breadth first: every single opener before any pair
+        var firsts = Openers(layout).Where(k => !open.Contains(k)).ToList();
+        foreach (var key in firsts)
+            if (Fails(ResultViewList.Layout(views, placed, view, new HashSet<string>(open, StringComparer.Ordinal) { key }, null, null, false, screen.Fields, draft)))
             {
                 toFail = 1;
                 Console.WriteLine($"   results ({view}): open {key} 1");
                 break;
             }
-        }
+        if (toFail < 0)
+            foreach (var key in firsts)
+            {
+                var one = new HashSet<string>(open, StringComparer.Ordinal) { key };
+                var l1 = ResultViewList.Layout(views, placed, view, one, null, null, false, screen.Fields, draft);
+                if (Openers(l1).Where(k => !one.Contains(k)).FirstOrDefault(inner =>
+                        Fails(ResultViewList.Layout(views, placed, view, new HashSet<string>(one, StringComparer.Ordinal) { inner }, null, null, false, screen.Fields, draft))) is { } found)
+                {
+                    toFail = 2;
+                    Console.WriteLine($"   results ({view}): open {key}, then {found} 2");
+                    break;
+                }
+            }
     }
-    else
-        Console.WriteLine($"   results ({view}): a fail is listed as they open 0");
     var anyFail = result.Items.Any(i => i.Status == Verdict.DoesNotComply);
-    var clicks = !anyFail ? -1 : toFail < 0 ? -1 : setupClicks + cardClicks + toFail;
+    if (anyFail && toFail < 0)
+        Console.WriteLine($"   results ({view}): a fail exists but isn't reached within two openers");
+    // -1: no rule fails; -2: a fail deeper than two openers
+    var clicks = !anyFail ? -1 : toFail < 0 ? -2 : setupClicks + cardClicks + toFail;
 
     // ---- the questions, each fact once (question_counts' rule)
     var setupAsked = SetupSteps.MoreFields(screen).Where(f => !f.IsSet).Select(f => f.Mark.Name);

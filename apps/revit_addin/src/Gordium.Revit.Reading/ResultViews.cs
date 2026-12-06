@@ -693,6 +693,9 @@ public static class ResultViews
 
     private static List<FixGroup> FixGroups(List<(CheckItem Item, ResultRow Row)> rows)
     {
+        // each rule's worst verdict over every row here: what is settled is counted only for rules settled everywhere
+        // (review round 1: a rule failing at one door was also counted under "Complies or doesn't apply")
+        var worst = RuleCounts.ByRule(rows.Select(r => (r.Row.Verdict, r.Row.RuleKey)));
         // card key -> (kind, headline, why, field, elements, rows), in the order first asked
         var cards = new Dictionary<(FixKind, string), (string Headline, string? Why, string? Field, List<string> Elements, List<ResultRow> Rows)>();
         var order = new List<(FixKind, string)>();
@@ -766,7 +769,7 @@ public static class ResultViews
                                .OrderBy(c => c.Topic is null).ThenBy(c => c.Title, CodeOrder.Instance)];
             var all = rows.Select(r => r.Row).Where(r => list.Any(c => c.Rows.Contains(r))).ToList();
             // the questions card counts the questions it shows: a follow-up held back until its parent is answered isn't one yet
-            var (title, sub) = GroupWords(g.Key, g.Key == FixKind.Answer ? ProjectQuestions.Arrange(list, _ => null) : list, all);
+            var (title, sub) = GroupWords(g.Key, g.Key == FixKind.Answer ? ProjectQuestions.Arrange(list, _ => null) : list, all, worst);
             return new FixGroup(g.Key, title, sub, list, all);
         }).ToList();
     }
@@ -797,12 +800,18 @@ public static class ResultViews
     }
 
     /// <summary>A group's title and its one sub line (strings.md, "What to fix": action groups).</summary>
-    public static (string Title, string? Sub) GroupWords(FixKind kind, IReadOnlyList<FixCard> cards, IReadOnlyList<ResultRow> rows)
+    public static (string Title, string? Sub) GroupWords(FixKind kind, IReadOnlyList<FixCard> cards, IReadOnlyList<ResultRow> rows,
+                                                        IReadOnlyDictionary<string, Verdict>? worst = null)
     {
         var n = cards.Count;
         // counted by rule, places in brackets where they differ (Ben's decision 5 of 2026-12-06)
         var ruleCount = RuleCounts.Rules(rows);
         var counted = RuleCounts.RulesWords(ruleCount) + RuleCounts.PlacesWords(ruleCount, rows.Count);
+        // what is settled: only the rules settled everywhere (each rule's worst over the whole answer, <paramref
+        // name="worst"/>), never a rule that fails or needs review somewhere else; that rule's settled places are said
+        // apart (review round 1)
+        if (kind == FixKind.Done && worst is not null)
+            counted = SettledWords(rows, worst);
         string S(int k, string one, string many) => k == 1 ? one : many;
         return kind switch
         {
@@ -821,6 +830,21 @@ public static class ResultViews
                 ($"Complies, met (as you stated) or doesn't apply · {counted}", PaneWords.MetAsStatedMeans),
             _ => ($"Complies or doesn't apply · {counted}", null),
         };
+    }
+
+    /// <summary>Settled places counted by rule: "2 rules (3 places)" for the rules whose worst verdict anywhere is settled,
+    /// then "and 2 places of rules listed above" for the settled places of rules that fail or need review elsewhere (never
+    /// called rules that comply).</summary>
+    public static string SettledWords(IReadOnlyList<ResultRow> rows, IReadOnlyDictionary<string, Verdict> worst)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(worst);
+        static bool Settled(Verdict v) => v is Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable;
+        var mine = rows.Where(r => !worst.TryGetValue(r.RuleKey, out var w) || Settled(w)).ToList();
+        var others = rows.Count - mine.Count;
+        var n = RuleCounts.Rules(mine);
+        var words = n == 0 ? "no rule" : RuleCounts.RulesWords(n) + RuleCounts.PlacesWords(n, mine.Count);
+        return others == 0 ? words : $"{words}, and {(others == 1 ? "1 place" : $"{others} places")} of rules listed above";
     }
 
     /// <summary>The cards of What to fix that list row <paramref name="rowId"/>, in their groups' order: the checker's
