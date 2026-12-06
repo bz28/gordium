@@ -214,7 +214,7 @@ public static class CheckFirst
         return false;
     }
 
-    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 results fail, 112 need review" (each book its own, in the code's order).</summary>
+    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 rules fail, 112 need review" (each book its own, in the code's order).</summary>
     internal static string AppliesWhy(IReadOnlyList<CheckItem> live)
     {
         var where = new List<string>();
