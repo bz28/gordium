@@ -222,8 +222,9 @@ public static class ResultViewList
         _ => "By code",
     };
 
-    /// <summary>The views in the switch's order: the chapters (the default), the topics in the architect's order (only
-    /// with check sets; the view a project's first check opens on once its topics are chosen), What to fix, By code.</summary>
+    /// <summary>The views in the switch's order where the answer sends check sets: the topics in the architect's order
+    /// (the one default view: Ben's decision 4 of 2026-12-06), By code (<see cref="SwitchFor"/>: What to fix and By code
+    /// without check sets).</summary>
     public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Topics, ResultsViewKind.ByCode];
 
     /// <summary>The views offered (Ben's decision 4 of 2026-12-06: one default view, Topics, fails pinned first; By code for

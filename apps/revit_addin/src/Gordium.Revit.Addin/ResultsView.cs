@@ -1438,7 +1438,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 _chips.Children.Add(CodeMenuBox(sets));
                 _chips.Children.Add(new C.Border { Width = 4000, Height = 0 });     // the views' switch on a line of its own
             }
-            // the switch: the chapters (the default), What to fix, By code; filters go (change 20), Search stays
+            // the switch: Topics (the default) and By code with check sets, What to fix and By code without; filters go
+            // (change 20), Search stays
             _filter = ListFilter.All;
             foreach (var view in ResultViewList.SwitchFor(_content.Model.Views.Sets is not null))
             {

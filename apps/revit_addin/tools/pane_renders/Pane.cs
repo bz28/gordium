@@ -45,7 +45,7 @@ internal sealed class Pane
         _view.Answered();
     }
 
-    /// <summary>A check's results shown, in the pane's first view (the chapters) or in <paramref name="view"/> as the
+    /// <summary>A check's results shown, in the pane's first view (Topics with check sets, else What to fix) or in <paramref name="view"/> as the
     /// switch picks it.</summary>
     public void Show(string project, DateTime when, ResultModel model, IReadOnlyDictionary<string, string> labels,
                      IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null,
@@ -79,7 +79,8 @@ internal sealed class Pane
 
     public void Stale() => _view.MarkStale();
 
-    /// <summary>The switch (UI polish PR 3): What to fix or By code.</summary>
+    /// <summary>The switch (Topics or By code with check sets, What to fix or By code without), or a view the switch
+    /// no longer offers forced for its render (the chapters).</summary>
     public void UseView(ResultsViewKind view) => _view.UseView(view);
 
     /// <summary>The check sets chosen, as the phase chips and the set toggles choose them.</summary>
