@@ -992,7 +992,7 @@ public static class SetupChecklist
             if (RevitNotes.ExitDoor(d) is { } note)               // the architect's own "EGRESS" on the door
             {
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 1), "Yes", OpeningName(d),
-                    $"{note.Basis}: your note. Each dwelling unit needs one exit door (R311.1)"));
+                    $"{note.Basis}: your note. Each dwelling unit needs one exit door (R318.2)"));
                 continue;
             }
             if (!side.TryGetValue(d.UniqueId, out var s))

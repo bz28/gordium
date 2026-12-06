@@ -146,6 +146,7 @@ public sealed class RevitNotesTests
         Assert.Equal("Yes", exit["front"].Words);
         Assert.Equal("Yes", exit["upper"].Words);
         Assert.StartsWith("its Comments say \"EGRESS\": your note", exit["upper"].Basis);
+        Assert.EndsWith("one exit door (R318.2)", exit["upper"].Basis);            // the RCNYS's own section
     }
 
     /// <summary>A room whose name says nothing is suggested a sleeping room from its Occupancy; a room named "Kitchen" with
