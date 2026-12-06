@@ -109,10 +109,15 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
         fails = real and holds is False                           # the checker's own verdict on this comparison
         # a failing comparison never reads on its passing side; the table's rounded text is never trusted for that
         got, said = figures.failing(proposed, need, sign) if fails else figures.apart(proposed, need)
-        gap = abs(proposed - need)
+        how = figures.nonzero(abs(proposed - need))
+        if fails and got != said and type(proposed) is not bool:
+            # how far, as the two figures written read it: both rounded the cautious way, so never less than it is
+            # ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "0.01 ft short")
+            places = max(len(t.split(".")[1]) if "." in t else 0 for t in (got, said))
+            how = figures.number(abs(float(got.replace(",", "")) - float(said.replace(",", ""))), places)
         side = "over" if m.group(1) in "≤<" else "short"
         # read equal (equal to the checker, or written as the limit on its passing side): at the limit; else how far
-        far = "at the limit" if got == said else f"{figures.nonzero(gap)} {units} {side}"
+        far = "at the limit" if got == said else f"{how} {units} {side}"
         return f"{short(row['Requirement'])} {got} {units}, needs {m.group(1)} {said} {units} ({far})"
     plain = _first_failing(rule, measured) if rule and measured and rule.get("check") else None
     return plain or f"{short(row['Requirement'])}: {proposed} (needs {limit})"

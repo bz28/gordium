@@ -51,7 +51,7 @@ from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM,
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
-from model_measurement.routes import LEVEL_READINGS, confirm_level_changes, outdoor, stair_rooms, work_area
+from model_measurement.routes import LEVEL_READINGS, confirm_level_changes, outdoor, room_use, stair_rooms, work_area
 from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
@@ -59,7 +59,8 @@ from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
 from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
-from design_checker import code_scope, each_part, escape_openings, existing_work, occupant_load, present, setup_facts
+from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, set_aside,
+                             setup_facts)
 
 WAITING = "waiting"                                 # a law's section state while no interior is read
 WAITING_REASON = "no rooms drawn yet"              # why a law waits: its waiting item's own `waiting` (the headline's words)
@@ -343,7 +344,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                                                                                 "has_none")},
             "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {}),
             # the Building Code's facts a Setup answer can still settle a row with (words only: what the form asks)
-            "setup_facts": None if settle is None else sorted(settle)}
+            "setup_facts": None if settle is None else sorted(settle),
+            # the rooms whose use the routes read from their function (model_measurement/routes/room_use.py), for the
+            # pane's one confirm (Revit: Gordium: Use written as shown); only where the routes measured them
+            "room_use_readings": room_use.listed(outdoor.indoors(interior)[0]) if any(
+                k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else []}
 
 
 def which_code(got: dict) -> dict | None:
@@ -645,6 +650,9 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
         features = set(code_scope.WHERE_PROVIDED) | {code_scope.RAMPS}
         values = {**{k: v for k, v in values.items() if k not in features}, **stated,
                   **_stated_over_measured(_measured_building(measured)["measures"], stated)}
+        # the facts as stated, beside the measures worked out from them: a rule set aside says what was stated, and a
+        # building of two or more groups knows its groups (set_aside.py); read by no formula
+        values[set_aside.GIVEN] = code_scope._given({**given, **(building if isinstance(building, dict) else {})})[0]
         for fact, (sure, words) in code_scope.lot_shows(values).items():   # a hotel use, rooms let: a special use
             clashed = values.get(code_scope.FEATURE_CLASHES) or {}
             if sure and fact in clashed and fact not in values and (
@@ -787,7 +795,8 @@ FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
 ELEVATION_CHANGE = {"general.bc_1003_5_elevation_change"}
 FLAG_LEVEL_READING = (" Gordium's reading, to confirm: a change in level of 1/4 in or less is walked as the same floor, "
                       "as ICC A117.1 303.2 lets it be vertical: {where}.")
-FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
+# a flag set aside where what sets it aside can't be said in the marks' words (set_aside.words): never the formula
+FLAG_NOT_APPLICABLE = "Not applicable to what you stated"
 # a flag set aside on a where-provided feature the architect states the building has none of
 # (code_scope.WHERE_PROVIDED): what was stated, in the mark's words, and that it rests on the statement alone
 FLAG_FEATURE_NONE = ("Not applicable, as you stated: the building has {none}. This rests on your statement, not on "
@@ -847,16 +856,22 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     on the facts the architect states (present.MET, quoting the statement). Never a pass. Where its applies_when reads
     a building measure the routes measured from the model's levels (`measured_building`, _measured_building's), its
     words say how it was measured, Gordium's reading of the levels with them."""
-    from rule_format.rulebook import MET, _outcome
+    from rule_format.rulebook import MET, _kinds, _outcome
     answer = _outcome(rule, values, allowed)
+    # a building of two or more groups where a stated group is one this rule is for: a person's check, never "not
+    # applicable" (set_aside.py)
+    reached = set_aside.groups_reached(rule.get("applies_when"), values, _kinds(allowed)) \
+        if answer == "not_applicable" else []
+    if reached:
+        answer = "needs_review"
     results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}] if key in results
                                                                       else []))
     note = next((e.get("note") for e in rule.get("examples") or [] if isinstance(e, dict) and e.get("note")
                  and e.get("expect") == "needs_review"), None) or rule.get("notes") or rule.get("title") or key
     if answer == "not_applicable":
         when = str(rule.get("applies_when"))
-        status, why = present.NOT_APPLICABLE, FLAG_NOT_APPLICABLE.format(
-            when=when, names=", ".join(f"{n}: {values[n]}" for n in sorted(formula_names(when)) if n in values))
+        # what the architect stated that sets it aside, in the marks' words: never the formula (set_aside.words)
+        status, why = present.NOT_APPLICABLE, set_aside.words(when, values, _kinds(allowed)) or FLAG_NOT_APPLICABLE
         how = _measured_words(formula_names(when), measured_building)
         if how:
             why = FLAG_MEASURED.format(how=how)
@@ -866,6 +881,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         stated = code_scope.stated_words(formula_names(rule["met_when"]), values)
         status, why = (present.MET, FLAG_MET.format(stated="; ".join(stated))) if stated else \
             (present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split())))   # never met without its statement
+    elif reached:
+        status, why = present.REVIEW, set_aside.reached_why(values, reached)
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
         when = rule.get("applies_when")
@@ -1154,6 +1171,8 @@ def add_to_view(view: dict, got: dict, place_name: str) -> None:
     view["waiting_only"] = (view["state"] == present.REVIEW and present.state(zoning) == present.COMPLIES
                             and WAITING in sections and all(s in (WAITING, present.COMPLIES) for s in sections))
     view["groups"] = present.grouped(view["items"])
+    if got.get("room_use_readings"):              # the uses read from rooms' functions, each as the pane confirms it
+        view["room_use_readings"] = got["room_use_readings"]
     view["sections"] = [{"key": "zoning", "title": f"Zoning ({place_name})", "state": present.state(zoning),
                          "summary": present._summary(zoning)}] + [
         {k: s[k] for k in ("key", "title", "state", "summary")} for s in got["sections"]]

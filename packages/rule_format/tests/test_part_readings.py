@@ -190,6 +190,29 @@ def test_a_rule_that_doesnt_apply_says_no_reading(maine):
     assert row["outcome"] == "not_applicable" and "confirm" not in row   # unsprinklered: the 100-ft rule doesn't apply
 
 
+def test_a_figure_given_as_readings_standing_on_a_reading_to_confirm_is_never_a_pass(maine):
+    """A story's storage area counting a room by the use Gordium read from its function (model_measurement/routes/
+    room_use.py) is given as two readings (inside its walls, to their outer faces): the reading to confirm reaches it
+    as it reaches a plain figure. All four pairs pass: held for the reading, said; all four fail: a fail, the reading
+    said beside it; the words for another measure: not said, the pass stands (before, a figure given as readings never
+    showed its reading and passed on it)."""
+    rules, allowed = maine
+    rule = copy.deepcopy(rules["general.ibc_508_2_1_accessory_area"])
+    rule["kind"] = "rule"
+    said = "the room uses read from their Functions (s, Use: Accessory storage ...)"
+    given = areas(5000, 5151, 490, 500)
+    given["story"][0]["confirm"] = {"story_accessory_area": said}
+    row = row_of(rule, given, {}, allowed)
+    assert (row["outcome"], row["reason"]) == ("needs_review", "complies only if this reading is confirmed: " + said)
+    given = areas(5000, 5151, 520, 540)
+    given["story"][0]["confirm"] = {"story_accessory_area": said}
+    row = row_of(rule, given, {}, allowed)
+    assert (row["outcome"], row["confirm"]) == ("fail", [said])
+    given = areas(5000, 5151, 490, 500)
+    given["story"][0]["confirm"] = {"story_building_area_not_read_here": said}
+    assert row_of(rule, given, {}, allowed)["outcome"] == "pass"
+
+
 # --- a figure standing on the architect's statement (route note decision 1b: `architect_stated`) ----------------
 
 LEFT_OUT = "measured leaving out 1 space marked not occupied by the architect: abandoned"

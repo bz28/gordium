@@ -7,7 +7,7 @@ here, and nothing is ever kinder than the check.
 
 | Tab | What it is |
 |---|---|
-| **Zoning worksheet** | The City of Ithaca's Board of Zoning Appeals worksheet ([the form, as received](../../regulations/jurisdictions/new_york/ithaca_city/forms/)), filled in from the check: the same header, column numbers 2 to 16 and titles, and row labels, word for word |
+| **Zoning worksheet** | Only for the place's own zone: a zone given as a stand-in (lot fact `zone_stand_in`) or a check with no zoning section gets none, and Codes summary says why (`zoning_left_out`). The City of Ithaca's Board of Zoning Appeals worksheet ([the form, as received](../../regulations/jurisdictions/new_york/ithaca_city/forms/)), filled in from the check: the same header, column numbers 2 to 16 and titles, and row labels, word for word |
 | **Codes summary** | Which New York code governs and why, each code's summary line, and the check's general lines about each code (the existing-building question, what the interior drawing doesn't say) |
 | **BCNYS Ch 10**, **RCNYS Ch 3**, … | One tab per chapter of each code checked (Building, Residential), one row per clause. A line no chapter places (the Existing Building Code's, until its contents list is in Gordium) is on Codes summary, never left out |
 

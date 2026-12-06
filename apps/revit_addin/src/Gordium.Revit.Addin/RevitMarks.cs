@@ -198,7 +198,7 @@ internal static class RevitMarks
                 _ => p.Set(w.Value.Text!),
             });
             (done ? applied : refused).Add($"{w.Label}: {w.Mark.Name} = {w.Value.Text ?? w.Value.Integer?.ToString(CultureInfo.InvariantCulture) ?? w.Value.Number?.ToString(CultureInfo.InvariantCulture)}" +
-                                           (done ? "" : p is null ? " (the element has no such parameter)" : " (Revit refused it)"));
+                                           (done ? "" : p is null ? " " + UseReadings.NoParameter : " (Revit refused it)"));
         }
         if (applied.Count == 0)
         {
