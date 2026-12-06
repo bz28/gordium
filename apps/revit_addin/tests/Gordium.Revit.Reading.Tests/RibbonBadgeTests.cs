@@ -114,6 +114,21 @@ public sealed class RibbonBadgeTests
         Assert.Equal("Checked 14:32: 1 rule fails (3 places), 1 needs review. Click to check again.", badge.ToolTip);
     }
 
+    /// <summary>Review round 10 of PR 1: a rule complying in one place and met as stated in another is met as stated on
+    /// the ribbon, as in the pane (met rests on the architect's word, never kinder than that place). Counted by hand: rule
+    /// "r" complies at a, is met as stated at b; nothing complies everywhere, so the plain "complies" badge isn't drawn.</summary>
+    [Fact]
+    public void A_rule_met_as_stated_anywhere_is_never_called_complying()
+    {
+        var item = UxAnswers.Item("a", "complies");
+        item["rule"] = "r";
+        var met = UxAnswers.Item("b", "met_as_stated");
+        met["rule"] = "r";
+        var badge = RibbonBadge.Of(Model("complies", item, met), At);
+        Assert.StartsWith("Checked 14:32: 1 rule met (as you stated);", badge.ToolTip, StringComparison.Ordinal);
+        Assert.Equal(BadgeKind.Unclear, badge.Kind);
+    }
+
     [Fact]
     public void A_failure_and_reviews_are_a_red_and_an_amber_count_said_in_words()
     {
