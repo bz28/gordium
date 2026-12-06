@@ -28,7 +28,8 @@ How (docs/decisions/2026-11-25_story_facts_from_the_model.md, step 3):
   two or more such doors may be two units joined by a door (a lock-off): not measured. One with none reaches the
   exits only through another story (a unit on two stories) or not at all: not measured.
 - Not measured either where the story's routes aren't read (a room or door not read, an enclosed space with no room
-  drawn in it: it may be a unit), or a room has no `use` (it may be a corridor).
+  drawn in it: it may be a unit), or a room has no `use` (it may be a corridor), a use read from its function too
+  (room_use.py: a function never rules out a corridor or a lobby shared between units).
 - A unit marked shared space would drop out of the count: a room taken as an exit that states a function (an exit has
   none), or a corridor or lobby stating a function a dwelling unit may have (residential, or one not on the list)
   that opens into no room of a dwelling unit (only into halls, exits, the outside, or a toilet or closet of its own),
@@ -61,6 +62,7 @@ state no function, or a residential one and open into rooms of two or more named
 
 import re
 
+from model_measurement.routes import room_use
 from model_measurement.routes.floor import OUTSIDE, function_of
 from model_measurement.routes.spaces import spaces
 from model_measurement.routes.stops import Stop
@@ -188,8 +190,11 @@ def units_on(story, items: dict, is_exit, stair_in, links_read) -> int:
         return _marked(story, items, is_exit)            # change no count by marks: one hidden only stops it)
     links_read()
     for rid, room in sorted(story.rooms.items()):
-        if room.use is None:                             # it may be a corridor joining two units into one group
-            raise Stop("units_use_unknown", name=room.name)
+        if room.use is None and not room_use.read_use(items.get(rid)):   # it may be a corridor joining two units
+            raise Stop("units_use_unknown", name=room.name)              # into one group
+    for rid, room in sorted(story.rooms.items()):        # a use read from its function never rules out a corridor or
+        if room.use is None:                             # a lobby (room_use.py): the count waits on the mark
+            raise Stop("units_use_read", name=room.name, reading=room_use.reading(items.get(rid)))
     found, halls = spaces(story, is_exit)
     grouped = set().union(*found) if found else set()
     shared = (set(story.rooms) - grouped) | {OUTSIDE}    # the corridors, lobbies and exits, and the outside

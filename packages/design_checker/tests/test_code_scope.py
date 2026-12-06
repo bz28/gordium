@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from design_checker import code_scope, egress, present
+from design_checker import code_scope, egress, present, set_aside
 from design_checker.check import check_site
 from rule_format.rulebook import REPO, Context, code_cache, load
 
@@ -298,8 +298,14 @@ def test_a_building_code_flag_for_the_whole_building_is_its_own_needs_review_lin
     item = egress._flag_item(bcnys, flag, flag["id"], {"occupancy_group": "mixed"}, bcnys["kinds"], out)
     assert item["status"] == present.REVIEW and item["reason"].startswith("A person checks this")
     assert item["code"]["section"] and out[flag["id"]] == "needs_review"
+    # set aside: what the architect stated, in words (set_aside.words), never the formula or its measure's name
+    stated = {"occupancy_group": "B", set_aside.GIVEN: {"occupancy_groups": ["B"]}}
+    item = egress._flag_item(bcnys, flag, flag["id"], stated, bcnys["kinds"], {})
+    assert item["status"] == present.NOT_APPLICABLE
+    assert item["reason"] == ("Not applicable, as you stated: the building is Group B, one group, not two or more "
+                              "(Gordium: Occupancy groups)")
     item = egress._flag_item(bcnys, flag, flag["id"], {"occupancy_group": "B"}, bcnys["kinds"], {})
-    assert item["status"] == present.NOT_APPLICABLE and "occupancy_group: B" in item["reason"]
+    assert item["status"] == present.NOT_APPLICABLE and "occupancy_group" not in item["reason"]
 
 
 # ---- the quotes are the books' own words -------------------------------------------------------------------------------

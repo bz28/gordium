@@ -2211,3 +2211,41 @@ def test_a_failing_yard_never_reads_at_the_limit_in_feet():
                                                    (51.79142757142857, 362.54 / 7, 0.0, "ft", "≥"), values)
     assert present._evaluate("front_yard >= lot_depth / 7", values) is False      # the checker: a fail
     assert text.startswith("−") and margin < 0, text
+
+
+def test_a_pass_never_reads_as_missing_its_limit():
+    """2026-12-02, the coordinator: a pass rounded to look like it misses its limit gets the precision that reads it
+    as met, never rounded kinder; a fail keeps the cautious rounding."""
+    assert present._display(15.015, 15.015, 0.0, "ft", "≥", holds=True)[:2] == ("15'-0 1/4\"", "15'-0 1/4\"")
+    assert present._display(15.016, 15.015, 0.001, "ft", "≥", holds=True)[:2] == ("15'-0 3/16\"", "15'-0 3/16\"")
+    assert present._display(2100.35, 2100.36, 0.01, "sf", "≤", holds=True)[:2] == ("2,100.35 sf", "2,100.36 sf")
+    assert present._display(25.5, 25, 0.5, "ft", "≥", holds=True)[:2] == ("25'-6\"", "25'-0\"")          # as before
+    assert present._display(15.014, 15.015, -0.001, "ft", "≥", holds=False)[:2] == ("15'-0 1/8\"", "15'-0 1/4\"")
+
+
+def test_a_pass_in_sq_ft_and_percent_reads_as_met_by_the_cells_own_rounding():
+    """Skeptics, 2026-12-02: an 800.000001 sf ADU against at most 800 sf read "801 sf proposed ≤ 800 sf"; a
+    coverage of 1,629.637037 sf on 5,432.123455 sf read "30.01% ≤ 30%": the check used another rounding than the
+    cells' own."""
+    assert present._display(800.000001, 800, 0.0, "sf", "≤", holds=True)[:2] == ("800 sf", "800 sf")
+    assert present._display(701.000001, 701.04, 0.04, "sf", "≤", holds=True)[:2] == ("701.01 sf", "701.04 sf")
+    assert present._display(1629.637037 / 5432.123455 * 100, 30.0, 0.0, "%", "≤", holds=True)[:2] == ("30%", "30%")
+
+
+def test_finer_sq_ft_grids_never_misstate_an_area():
+    """Skeptic round 2: with no snap on the finer grids, 512.3 sf read "512.29 sf" (float noise as a digit)."""
+    shown = present._display(512.3, 512.25, 0.05, "sf", "≥", holds=True)[:2]
+    assert shown[0] != "512.29 sf" and float(shown[0].split()[0].replace(",", "")) >= float(shown[1].split()[0].replace(",", ""))
+
+
+def test_a_raised_yard_that_passes_is_never_short():
+    """Skeptic round 3: a rear yard raised by the height bonus, passing at the checker's tolerance, showed a margin of
+    "−0'-0 1/8"" and "→ short 0'-0 1/8"" beside "complies" (the margin before _display's guard)."""
+    import ast as _ast
+    expr = "rear_yard >= max(min(0.25 * lot_depth, 50), 20) + (building_height - 35)"
+    values = {"lot_depth": 118.7273362644411, "building_height": 36.507911, "rear_yard": 31.189744066110276}
+    assert present._evaluate(expr, values) is True
+    i = {"_raises": [_ast.parse(expr, mode="eval").body], "rule": "R-1b.height", "name": "Building height"}
+    t = {"measure": "rear_yard", "status": present.COMPLIES, "name": "Rear yard", "detail": {}, "_expr": None}
+    present._raise_yards([i, t], {"rear_yard": {"unit": "ft"}}, values, {"lot_surveyed": True})
+    assert t["margin"] == "at limit" and "short" not in t["detail"]["line"], (t["margin"], t["detail"]["line"])

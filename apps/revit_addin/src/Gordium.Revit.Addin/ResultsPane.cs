@@ -35,7 +35,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
-        SaveSets = SaveSets,
+        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings,
     };
 
     /// <summary>The check sets chosen in the pane, kept on Project Information (<see cref="CheckSetsMark"/>), so the
@@ -71,6 +71,32 @@ internal sealed class ResultsPane : IDockablePaneProvider
             return;
         }
         Say(applied.Count == 0 ? "" : $"Saved {applied.Count} (Ctrl+Z undoes it).");
+        if (CheckRun.Start(ui, doc) is { } refusedCheck)
+            Say(refusedCheck);
+    });
+
+    /// <summary>"Confirm the readings" on the Gordium: Use card (UseReadings): each room use confirmed written into the
+    /// room's Gordium: Use in one transaction (one Ctrl+Z), as the questions card's Save writes, then the project checked
+    /// again so the rows decide as if the architect had set them; nothing is checked when a write is refused.</summary>
+    private static void ConfirmReadings(IReadOnlyList<MarkWrite> writes) => Post("Confirm the room uses", ui =>
+    {
+        if (_checked is not { IsValidObject: true } doc)
+        {
+            Say("The project checked is closed: open it and click Check project.");
+            return;
+        }
+        var (applied, refused, status) = RevitMarks.Write(doc, UseReadings.Transaction, writes);
+        Trial.Log("use_readings", new Dictionary<string, object?>
+        {
+            ["document"] = doc.Title, ["transaction"] = UseReadings.Transaction, ["status"] = status,
+            ["applied"] = applied, ["refused"] = refused,
+        });
+        if (refused.Count > 0 || status is not ("Committed" or "Nothing"))
+        {
+            Say(UseReadings.NotWritten(refused, applied.Count, status));
+            return;
+        }
+        Say(applied.Count == 0 ? "" : $"Confirmed {applied.Count} room use{(applied.Count == 1 ? "" : "s")} (Ctrl+Z undoes it).");
         if (CheckRun.Start(ui, doc) is { } refusedCheck)
             Say(refusedCheck);
     });

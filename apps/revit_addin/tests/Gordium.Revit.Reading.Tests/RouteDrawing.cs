@@ -42,6 +42,9 @@ internal sealed class FakeFloor
     /// <summary>Whether the model has design options (PR E): none by default.</summary>
     public bool? HasDesignOptions { get; set; } = false;
 
+    /// <summary>The model's grounds (a Toposolid's or an old Topography surface's triangles): none read by default.</summary>
+    public List<GroundRecord>? Grounds { get; set; }
+
     public RevitModel Model() => new()
     {
         Document = "fake floor",
@@ -51,7 +54,7 @@ internal sealed class FakeFloor
         Interior = new InteriorRecords
         {
             Rooms = Rooms, Openings = Openings, EnclosedAreas = Areas, Levels = Levels, SeparationLines = SeparationLines, GrossAreas = GrossAreas, WallRatings = WallRatings,
-            ShaftOpenings = ShaftOpenings, HasDesignOptions = HasDesignOptions,
+            ShaftOpenings = ShaftOpenings, HasDesignOptions = HasDesignOptions, Grounds = Grounds,
             Stairs = [], Railings = [], Ramps = [],
         },
     };
