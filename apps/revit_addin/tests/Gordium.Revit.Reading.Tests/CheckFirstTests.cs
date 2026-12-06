@@ -90,7 +90,9 @@ public sealed class CheckFirstTests
     public void Each_reason_says_where_in_the_code_and_what_came_of_it()
     {
         var card = CheckFirst.Of(Small(), CheckSetChoice.All)!;
-        Assert.Equal("BCNYS 1010, 1011, 1014: 1 fails, 3 need review", card.Applying[1].Reason);
+        Assert.Equal("BCNYS 1010, 1011, 1014: 1 result fails, 3 need review", card.Applying[1].Reason);
+        Assert.Equal("1 result fails", card.Applying[1].FailsWords);          // said apart, in the fails' colour
+        Assert.Null(card.Applying[0].FailsWords);
         Assert.Equal("BCNYS 803: 1 needs review", card.Applying[2].Reason);
         Assert.Equal("1 needs review, 1 complies", card.Applying[0].Reason);         // no place in a code sent: the counts
         // doesn't apply: the commonest of its results' own reasons
