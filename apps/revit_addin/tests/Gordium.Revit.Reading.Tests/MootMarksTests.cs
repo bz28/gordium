@@ -145,4 +145,25 @@ public sealed class MootMarksTests
         Assert.Equal(0, exit.NotAsked);
         Assert.Equal(2, lines.Single(l => l.Key == "escape_opening").Total);
     }
+
+    /// <summary>The house's "no basements, attics or lofts" ticks leave a window of a room marked not sleeping unasked
+    /// under the house law only: the Building Code's escape check never reads them, so there it is asked (review of the
+    /// final commit, 2026-12-06).</summary>
+    [Fact]
+    public void A_room_not_sleeping_keeps_its_window_asked_under_the_building_code()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        foreach (var m in new[] { Marks.NoBasements, Marks.NoHabitableAttics, Marks.NoSleepingLofts })
+            house.ProjectMarks[m.Guid] = new(true, 1);
+        var full = house.Model();
+        Assert.True(MootMarks.NoOtherSpaces(full));                       // the three claims are sent
+        // a bedroom's window beside it, asked either way (never every opening moot, which asks them all)
+        var model = full with { Marked = [Room("k", "Kitchen", sleeping: false), Opening("kw", Marks.Windows), Bedroom, Opening("bw", Marks.Windows)] };
+        OpeningSides[] sides = [Sides("kw", "k", null), Sides("bw", "bed", null)];
+        var house_ = SetupChecklist.Build(model, sides, "house", routes: false).Single(l => l.Key == "escape_opening");
+        Assert.Equal((1, 1), (house_.Total, house_.NotAsked));          // the house law: the kitchen's moot, not asked
+        var code = SetupChecklist.Build(model, sides, "building", routes: false, buildingCode: true).Single(l => l.Key == "escape_opening");
+        Assert.Equal((2, 0), (code.Total, code.NotAsked));               // the Building Code: asked
+        Assert.Equal(["kw", "bw"], code.Unset);
+    }
 }
