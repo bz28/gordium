@@ -21,9 +21,9 @@ where no answer to it can be an element the law asks about:
      still be a basement or an attic, so it is asked.
 - the required exit door (`doors[].exit`, the house's egress door, RCNYS R318.2): a door between two rooms, neither of
   which is or may be outdoors. The required egress door opens to the outside: the house rules already read it as an
-  exterior door (general.r318_3_1_egress_door_given_as_exterior_door), and the model code says so in words (IRC
-  R311.1 since 2015, now R318.1: "The required egress door shall open directly into a public way or to a yard or
-  court that opens to a public way."; the RCNYS's own words to be confirmed against its PDF, decision note).
+  exterior door (general.r318_3_1_egress_door_given_as_exterior_door), and the law says so in words: RCNYS 2025
+  R318.1 (gov.ny.residential.2025.pdf, p. 99): "The required egress door shall open directly into a public way or to a
+  yard or court that opens to a public way." (the IRC's R311.1 sentence since 2015, word for word).
 
 Where the model can't tell, the mark is asked as before: a side that is the outside, no room, an unknown space, a room
 not drawn exactly once, a room off the plan, a room whose name or function is or may be outdoors (routes/outdoor.py,
@@ -56,7 +56,7 @@ WHY = {
     "not_sleeping": "left blank, and not needed: its room {room} is marked not a sleeping room, and the model says "
                     "the house has no basements, habitable attics or sleeping lofts (R319.1)",
     "exit_between_rooms": "left blank, and not needed: it is between two rooms ({a} and {b}), and the required egress "
-                          "door opens to the outside (R318.2; IRC R311.1)",
+                          "door opens to the outside (R318.1, R318.2)",
 }
 
 
