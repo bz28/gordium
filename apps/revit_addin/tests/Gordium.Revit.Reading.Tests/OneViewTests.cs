@@ -93,6 +93,19 @@ public sealed class OneViewTests
         // review"), and yard's fail said as listed above (it is, pinned), never "not reviewed here"
         Assert.Equal("Not reviewed here: 2 rules need review, 1 not checked yet · 1 rule fails, listed above", off.Sub);
         Assert.Equal("Not reviewed here: 3 rules need review", (off with { FailRules = 0, ReviewRules = 3, NotCheckedRules = 0 }).Sub);
+        // review round 2 of PR 5: a zero is never said, as the badges leave theirs out; with nothing open, what isn't
+        // shown, else what they wait on, else "No results", never a verdict (counted by hand)
+        var none = off with { FailRules = 0, ReviewRules = 0, NotCheckedRules = 0, NotShownRules = 0, Waits = false };
+        Assert.Equal("Not reviewed here: 12 rules not checked yet", (none with { NotCheckedRules = 12 }).Sub);
+        Assert.Equal("Not reviewed here: 1 rule not checked yet", (none with { NotCheckedRules = 1 }).Sub);
+        Assert.Equal("1 rule fails, listed above", (none with { FailRules = 1 }).Sub);
+        Assert.Equal("5 rules not shown · 2 rules fail, listed above", (none with { FailRules = 2, NotShownRules = 5 }).Sub);
+        Assert.Equal("Not reviewed here: 1 rule needs review", (none with { ReviewRules = 1, NotShownRules = 5 }).Sub);
+        Assert.Equal(TopicBox.WaitsWords, (none with { Waits = true }).Sub);
+        Assert.Equal("No results", none.Sub);
+        Assert.DoesNotContain(" 0 ", " " + (none with { FailRules = 1, NotCheckedRules = 3 }).Sub + " ", StringComparison.Ordinal);
+        // the fixture's topics off hold no settled result (zoning and finishes): nothing is said "not shown"
+        Assert.Equal(0, off.NotShownRules);
         Assert.DoesNotContain("comply", off.Sub, StringComparison.Ordinal);
         Assert.DoesNotContain("Nothing fails", off.Sub, StringComparison.Ordinal);
         // review round 1 of PR 5: the keyboard reaches the fold (Down from the last topic on, Up from the line after it)
@@ -103,6 +116,13 @@ public sealed class OneViewTests
         Assert.Equal(offAt, ResultList.Next(entries, list.FindLastIndex(e => e is TopicEntry), 1));
         Assert.Equal(offAt, ResultList.Next(entries, offAt + 1, -1));
         Assert.Equal(ResultViewList.OffTopicsKey, ResultViewList.KeyToggles(off, "Enter"));
+        // review round 2 of PR 5: and the pane lets it: the line is kept as the selection (not cleared as a heading is)
+        // and the list takes keys on it (Enter, Up, Down), as on every other line of the topics view
+        var pane = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
+        var selected = pane[pane.IndexOf("    private void Selected()", StringComparison.Ordinal)..];
+        Assert.Contains("OffTopicsItem", selected[..selected.IndexOf("_selectedId = ", StringComparison.Ordinal)], StringComparison.Ordinal);
+        var takes = pane[pane.IndexOf("ResultList.ListTakesKey(onRow:", StringComparison.Ordinal)..];
+        Assert.Contains("OffTopicsItem", takes[..takes.IndexOf("onList:", StringComparison.Ordinal)], StringComparison.Ordinal);
         // opened: each topic off, as before
         var opened = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string> { ResultViewList.OffTopicsKey }, null, null, false);
         Assert.Equal(["topic:stairs_ramps_and_doors", "topic:escape_windows", "topic:zoning", "topic:interior_finishes"],
@@ -129,15 +149,26 @@ public sealed class OneViewTests
     }
 
     /// <summary>A result in review asking these project questions (each a Setup field), in <paramref name="set"/>.</summary>
-    private static JsonObject Asking(string id, string? set, params string[] fields)
+    private static JsonObject Asking(string id, string? set, params string[] fields) =>
+        Asking(id, set, [.. fields.Select(f => (f, (string?)null))]);
+
+    /// <summary>The same, each question a follow-up of the field named beside it (moot on No), or null.</summary>
+    private static JsonObject Asking(string id, string? set, params (string Field, string? DependsOn)[] asks)
     {
         var item = UxAnswers.Item(id, "needs_review");
         item["rule"] = id;
         if (set is not null)
             item["check_set"] = set;
-        item["asks"] = new JsonArray(fields.Select(f => (JsonNode)new JsonObject
+        item["asks"] = new JsonArray(asks.Select(a =>
         {
-            ["kind"] = "mark", ["key"] = "field:" + f, ["headline"] = "Say " + f, ["why"] = "w", ["elements"] = new JsonArray(), ["field"] = f,
+            var ask = new JsonObject
+            {
+                ["kind"] = "mark", ["key"] = "field:" + a.Field, ["headline"] = "Say " + a.Field, ["why"] = "w", ["elements"] = new JsonArray(),
+                ["field"] = a.Field,
+            };
+            if (a.DependsOn is { } parent)
+                ask["depends_on"] = new JsonObject { ["field"] = parent, ["moot_if"] = new JsonArray("No") };
+            return (JsonNode)ask;
         }).ToArray());
         return item;
     }
@@ -160,8 +191,9 @@ public sealed class OneViewTests
     /// one question, one rule each; e1 (escape windows) asks the occupancy groups, as s4 does, so that question affects two
     /// results and the questions card lists it first (the most results first), the others in the answer's order. Stairs
     /// ranks its asks by its own rules (one each), ties in the card's order: s4's, s1's, s2's shown, s3's folded under
-    /// "1 more question". i1 (finishes, off) asks the special interior finishes, asked only in What to fix's fold of
-    /// questions for topics off.</summary>
+    /// "1 more question". i1 (finishes, off) asks the special interior finishes: no topic on asks it, so it is asked
+    /// under the topics-off line, in its fold of questions for topics off (review round 2 of PR 5: it went to What to fix).
+    /// The invariant: never a view the switch doesn't offer.</summary>
     [Fact]
     public void Answer_opens_the_results_questions_inside_its_topic()
     {
@@ -194,11 +226,31 @@ public sealed class OneViewTests
         // e1: the same question, asked in its own topic
         Assert.Equal(["topic:escape_windows", "topicask:escape_windows|card:Answer:field:building.occupancy_groups"],
                      ResultViewList.AnswerWay(m, "e1", fields)!.Value.Keys);
-        // i1, of a topic off: no topic asks it; What to fix's card, its fold of questions for topics off open
+        // i1, of a topic off: no topic on asks it; Topics, the topics-off line and its fold of questions opened, at i1's
+        // question, drawn there with i1 under it and a Save for it (review round 2 of PR 5)
         var i1 = ResultViewList.AnswerWay(m, "i1", fields)!.Value;
-        Assert.Equal(ResultsViewKind.WhatToFix, i1.View);
-        Assert.Null(i1.Focus);
-        Assert.Contains(ResultViewList.OffQuestionsKey, i1.Keys);
+        Assert.Equal(ResultsViewKind.Topics, i1.View);
+        Assert.Equal(["topics:off", "questions:off", "topicsoff|card:Answer:field:building.special_interior_finishes"], i1.Keys);
+        Assert.Equal("topicsoff|card:Answer:field:building.special_interior_finishes", i1.Focus);
+        var offDrawn = ResultViewList.Layout(m, ResultList.Place(UxAnswers.Model(answer)), ResultsViewKind.Topics, i1.Keys.ToHashSet(), null, null, false, fields).ToList();
+        var offAt = offDrawn.FindIndex(e => e is QuestionEntry q && q.Key == i1.Focus);
+        Assert.True(offAt > offDrawn.FindIndex(e => e is OffQuestionsEntry) && offDrawn.FindIndex(e => e is OffQuestionsEntry) > offDrawn.FindIndex(e => e is OffTopicsEntry));
+        Assert.Equal("i1", Assert.IsType<ListRowEntry>(offDrawn[offAt + 1]).Row.Row.Id);
+        Assert.Contains(offDrawn, e => e is AnswerFootEntry f && f.Questions.Any(q => q.Card.Rows.Any(r => r.Id == "i1")));
+        // the same question once in Topics (one answer each): folded, never asked in a topic on as well
+        Assert.Single(offDrawn, e => e is QuestionEntry q && q.Question.Card.Key == "field:building.special_interior_finishes");
+        // the line closed: the fold isn't drawn
+        Assert.DoesNotContain(ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, false, fields), e => e is OffQuestionsEntry);
+        // the invariant, for every result here: Answer never opens a view the switch doesn't offer
+        foreach (var id in new[] { "s1", "s2", "s3", "s4", "e1", "i1" })
+            Assert.Contains(ResultViewList.AnswerWay(m, id, fields)!.Value.View, ResultViewList.SwitchFor(m.Sets is not null));
+        // a follow-up of a topic off held back on a question a topic on asks (f2 waits on mezzanines, asked for f1):
+        // opened at that question in its topic
+        var held = ResultViews.Build(Asked(true, Asking("f1", "stairs_ramps_and_doors", "building.mezzanines"),
+                                           Asking("f2", "interior_finishes", ("building.r2_sleeping_units", "building.mezzanines"))),
+                                     CheckSetChoice.All.Pick("design_development"));
+        var f2 = ResultViewList.AnswerWay(held, "f2", fields)!.Value;
+        Assert.Equal(["topic:stairs_ramps_and_doors", "topicask:stairs_ramps_and_doors|card:Answer:field:building.mezzanines"], f2.Keys);
         // without check sets (an older worker): What to fix, as before
         var plain = ResultViews.Build(Asked(false, Asking("s1", null, "building.exterior_exit_stairways")));
         var way = ResultViewList.AnswerWay(plain, "s1", fields)!.Value;

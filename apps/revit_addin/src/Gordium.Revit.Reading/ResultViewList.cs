@@ -49,17 +49,35 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
 {
     public string Words => Count == 1 ? "1 topic not shown" : $"{Count} topics not shown";
 
+    /// <summary>How many of their rules aren't shown and are neither in review nor not checked yet nor failing (said only
+    /// when nothing else is: "5 rules not shown").</summary>
+    public int NotShownRules { get; init; }
+
+    /// <summary>Whether any of them waits on an open question (said as the badges say it when nothing else is).</summary>
+    public bool Waits { get; init; }
+
     /// <summary>What isn't reviewed here, never a verdict on it: its rules in review and those not checked yet, said apart
     /// as the badges and the strip say them; its rules that fail, said listed above (they are: review round 1 of PR 5,
-    /// "Not reviewed here: 1 rule fails" stood under the fail pinned at the top).</summary>
+    /// "Not reviewed here: 1 rule fails" stood under the fail pinned at the top). A zero is never said (review round 2:
+    /// "0 rules need review" over topics not shown read as a verdict): with nothing open, how many rules aren't shown,
+    /// else that they wait on Gordium: Project work, else "No results", as the badges say them.</summary>
     public string Sub
     {
         get
         {
-            var notReviewed = "Not reviewed here: " + (ReviewRules == 1 ? "1 rule needs review" : $"{ReviewRules} rules need review")
-                              + (NotCheckedRules == 0 ? "" : $", {NotCheckedRules} not checked yet");
-            return FailRules == 0 ? notReviewed
-                : notReviewed + " · " + (FailRules == 1 ? "1 rule fails, listed above" : $"{FailRules} rules fail, listed above");
+            var open = new[]
+            {
+                ReviewRules == 0 ? null : ReviewRules == 1 ? "1 rule needs review" : $"{ReviewRules} rules need review",
+                NotCheckedRules == 0 ? null : ReviewRules == 0 ? $"{RuleCounts.RulesWords(NotCheckedRules)} not checked yet" : $"{NotCheckedRules} not checked yet",
+            }.OfType<string>().ToList();
+            var parts = new List<string>();
+            if (open.Count > 0)
+                parts.Add("Not reviewed here: " + string.Join(", ", open));
+            else if (NotShownRules > 0)
+                parts.Add($"{RuleCounts.RulesWords(NotShownRules)} not shown");
+            if (FailRules > 0)
+                parts.Add(FailRules == 1 ? "1 rule fails, listed above" : $"{FailRules} rules fail, listed above");
+            return parts.Count > 0 ? string.Join(" · ", parts) : Waits ? TopicBox.WaitsWords : "No results";
         }
     }
 }
@@ -67,8 +85,9 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
 /// <summary>The line over a topic's asks: "3 answers settle 14 of 18 rules here" (TopicAsks).</summary>
 public sealed record TopicAskEntry(TopicAskList Asks, string Key) : ListEntry;
 
-/// <summary>"3 more for topics that are off" under the questions (docs/decisions/2026-12-04_check_first_topics.md): the
-/// questions of topics turned off, folded, never dropped; open, they are asked as the others are.</summary>
+/// <summary>"3 more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md): the questions of topics
+/// turned off, folded, never dropped; open, they are asked as the others are. Under the questions card in What to fix;
+/// in Topics, under the opened "N topics not shown" line (review round 2 of PR 5).</summary>
 public sealed record OffQuestionsEntry(string Key, int Count, bool Open) : ListEntry
 {
     /// <summary>The fold's words.</summary>
@@ -260,6 +279,9 @@ public static class ResultViewList
     /// <summary>The key of a topic's "N more questions".</summary>
     public static string TopicAskMoreKey(TopicBox box) => "topicaskmore:" + (box.Set?.Key ?? "");
 
+    /// <summary>The key of a question of the topics turned off, asked under their line in Topics.</summary>
+    public static string OffAskKey(FixCard c) => "topicsoff|" + CardKey(c);
+
     /// <summary>The key of a topic's "+ N more comply".</summary>
     public static string TopicMoreKey(TopicBox box) => "topicmore:" + (box.Set?.Key ?? "");
 
@@ -365,6 +387,35 @@ public static class ResultViewList
             var offBoxes = topics.Topics.Where(b => !b.On && b.Set is not null).ToList();
             var offOpen = open.Contains(OffTopicsKey);
             var offSaid = false;
+            // the questions of the topics turned off, under their line when it is open (review round 2 of PR 5: their only
+            // home was What to fix, a view the switch no longer offers): folded under "N more for topics that are off",
+            // asked as the questions card asks them (the same question, the same draft: one answer each), with their Save
+            void OffAsks()
+            {
+                if (model.OffAnswers is not { } offGroup)
+                    return;
+                var onGroup = model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer);
+                var folded = ProjectQuestions.Folded(onGroup, offGroup, fields, draft);
+                if (folded.Count == 0)
+                    return;
+                var foldOpen = open.Contains(OffQuestionsKey);
+                entries.Add(new OffQuestionsEntry(OffQuestionsKey, folded.Count, foldOpen));
+                if (!foldOpen)
+                    return;
+                foreach (var q in folded)
+                {
+                    var qk = OffAskKey(q.Card);
+                    var qOpen = open.Contains(qk);
+                    if (fields is not null)
+                        entries.Add(new QuestionEntry(q, qk, qOpen, StatusOf(FixKind.Answer, q.Card.Rows, stale)));
+                    else
+                        entries.Add(new FixCardEntry(q.Card, qk, qOpen, StatusOf(FixKind.Answer, q.Card.Rows, stale)));
+                    if (qOpen)
+                        Rows(q.Card.Rows);
+                }
+                if (fields is not null && (onGroup ?? offGroup) is { } saveGroup)
+                    entries.Add(new AnswerFootEntry(saveGroup, folded, null));
+            }
             foreach (var box in topics.Topics)
             {
                 if (!box.On && box.Set is not null)
@@ -373,7 +424,13 @@ public static class ResultViewList
                     {
                         offSaid = true;
                         entries.Add(new OffTopicsEntry(OffTopicsKey, offBoxes.Count, offBoxes.Sum(b => b.Fails),
-                                                       offBoxes.Sum(b => b.Review - b.NotChecked), offOpen, offBoxes.Sum(b => b.NotChecked)));
+                                                       offBoxes.Sum(b => b.Review - b.NotChecked), offOpen, offBoxes.Sum(b => b.NotChecked))
+                        {
+                            NotShownRules = offBoxes.Sum(b => b.NotShown - b.Review),
+                            Waits = offBoxes.Any(b => b.Waits),
+                        });
+                        if (offOpen)
+                            OffAsks();
                     }
                     if (!offOpen)
                         continue;
@@ -660,9 +717,7 @@ public static class ResultViewList
         // where the card shows the result's questions (a follow-up held back: its results are on its parent's), the
         // questions asked and those folded arranged together as the card shows them, so a folded follow-up held on an
         // asked question leads to that question (review round 2)
-        var carriers = (model.OffAnswers is { } o ? ProjectQuestions.Of(group with { Cards = [.. group.Cards, .. o.Cards] }, fields, draft)
-                                                  : ProjectQuestions.Of(group, fields, draft))
-                       .Where(q => q.Card.Rows.Any(r => r.Id == rowId)).Select(q => q.Card.Key).ToHashSet(StringComparer.Ordinal);
+        var carriers = Carriers(model, group, rowId, fields, draft);
         var at = Shown(group, fields, draft).Select((c, i) => (c, i)).Where(x => carriers.Contains(x.c.Key)).Select(x => x.i).ToList();
         // a question of a topic that is off: its fold opened too
         var off = model.OffAnswers is { } folded && folded.Cards.Any(c => carriers.Contains(c.Key));
@@ -676,13 +731,20 @@ public static class ResultViewList
         return keys;
     }
 
-    /// <summary>Where the detail's "Answer N questions" goes (review round 1 of PR 5: it still opened What to fix, a view
-    /// the switch no longer offers where topics exist, with no view's button pressed). With check sets: Topics, the first
-    /// topic on that lists the result and asks its questions, opened to them (each of the result's questions there, and
-    /// "N more questions" when one is past the first few), the keyboard on the first (<c>Focus</c>). Without check sets,
-    /// or when no topic asks the result's questions (a result in review in a topic turned off, whose questions are asked
-    /// only in What to fix's fold): What to fix, as before (<see cref="AnswerKeys"/>), <c>Focus</c> null. Null when the
-    /// result asks no question.</summary>
+    /// <summary>The keys of the questions that carry <paramref name="rowId"/> as the card shows them, the questions asked and
+    /// those folded arranged together (a follow-up held back: its results are on its parent's).</summary>
+    private static HashSet<string> Carriers(ResultViewsModel model, FixGroup group, string rowId, IReadOnlyList<SetupField>? fields, SetupDraft? draft) =>
+        (model.OffAnswers is { } o ? ProjectQuestions.Of(group with { Cards = [.. group.Cards, .. o.Cards] }, fields, draft)
+                                   : ProjectQuestions.Of(group, fields, draft))
+        .Where(q => q.Card.Rows.Any(r => r.Id == rowId)).Select(q => q.Card.Key).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>Where the detail's "Answer N questions" goes (review round 1 of PR 5: it opened What to fix, a view the
+    /// switch no longer offers where topics exist, with no view's button pressed). Always a view the switch offers
+    /// (<see cref="SwitchFor"/>). With check sets: Topics, at the result's questions as a topic on asks them (its own
+    /// topic first, then any topic on asking them: a held follow-up is asked on its parent), opened to them ("N more
+    /// questions" too when one is past the first few); else, a question of the topics turned off only, under their line,
+    /// its fold opened (review round 2); the keyboard on the first (<c>Focus</c>). Without check sets: What to fix, as
+    /// before (<see cref="AnswerKeys"/>), <c>Focus</c> null. Null when the result asks no question.</summary>
     public static (ResultsViewKind View, IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
                                                                                                IReadOnlyList<SetupField>? fields = null,
                                                                                                SetupDraft? draft = null)
@@ -691,28 +753,38 @@ public static class ResultViewList
         var keys = AnswerKeys(model, rowId, fields, draft);
         if (keys.Count == 0)
             return null;
-        if (model.Sets is not null && TopicView.Of(model, fields, draft) is { } topics)
-            foreach (var box in topics.Topics.Where(b => b.Rows.Any(r => r.Id == rowId)))
-            {
-                var asks = TopicAsks.Of(model, box, fields, draft);
-                var all = asks.First.Concat(asks.More).ToList();
-                // the result's questions as this topic asks them (a held follow-up's result is on its parent's card)
-                var mine = all.Select((a, i) => (a, i))
-                              .Where(x => x.a.Question is { } q && (q.Card.Rows.Any(r => r.Id == rowId) || x.a.Card.Rows.Any(r => r.Id == rowId)))
-                              .ToList();
-                if (mine.Count == 0)
-                    continue;
-                var open = new List<string> { box.Key };
-                open.AddRange(mine.Select(x => TopicAskKey(box) + "|" + CardKey(x.a.Card)));
-                if (mine.Any(x => x.i >= TopicAsks.Shown))
-                    open.Add(TopicAskMoreKey(box));
-                var focus = open[1];
-                // only a way the list draws: the question listed where these keys open (else the next topic, or What to fix)
-                var drawn = Layout(model, [], ResultsViewKind.Topics, open.ToHashSet(StringComparer.Ordinal), null, null, false, fields, draft);
-                if (drawn.Any(e => e is QuestionEntry q && q.Key == focus || e is FixCardEntry c && c.Key == focus))
-                    return (ResultsViewKind.Topics, open, focus);
-            }
-        return (ResultsViewKind.WhatToFix, keys, null);
+        if (model.Sets is null || TopicView.Of(model, fields, draft) is not { } topics
+            || model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is not { } group)
+            return (ResultsViewKind.WhatToFix, keys, null);
+        var carriers = Carriers(model, group, rowId, fields, draft);
+        (ResultsViewKind, IReadOnlyList<string>, string?)? Drawn(List<string> open)
+        {
+            // only a way the list draws: the question listed where these keys open
+            var focus = open.FirstOrDefault(k => k.Contains('|', StringComparison.Ordinal));
+            var drawn = Layout(model, [], ResultsViewKind.Topics, open.ToHashSet(StringComparer.Ordinal), null, null, false, fields, draft);
+            return focus is not null && drawn.Any(e => e is QuestionEntry q && q.Key == focus || e is FixCardEntry c && c.Key == focus)
+                ? (ResultsViewKind.Topics, open, focus) : null;
+        }
+        foreach (var box in topics.Topics.Where(b => b.On).OrderBy(b => b.Rows.Any(r => r.Id == rowId) ? 0 : 1))
+        {
+            var asks = TopicAsks.Of(model, box, fields, draft);
+            var mine = asks.First.Concat(asks.More).Select((a, i) => (a, i))
+                           .Where(x => x.a.Question is not null && carriers.Contains(x.a.Card.Key)).ToList();
+            if (mine.Count == 0)
+                continue;
+            var open = new List<string> { box.Key };
+            open.AddRange(mine.Select(x => TopicAskKey(box) + "|" + CardKey(x.a.Card)));
+            if (mine.Any(x => x.i >= TopicAsks.Shown))
+                open.Add(TopicAskMoreKey(box));
+            if (Drawn(open) is { } way)
+                return way;
+        }
+        if (model.OffAnswers is { } off
+            && ProjectQuestions.Folded(group, off, fields, draft).Where(q => carriers.Contains(q.Card.Key)).ToList() is { Count: > 0 } offMine
+            && Drawn([OffTopicsKey, OffQuestionsKey, .. offMine.Select(q => OffAskKey(q.Card))]) is { } offWay)
+            return offWay;
+        // nothing draws it (never expected): the result's own place in Topics, never a view the switch doesn't offer
+        return (ResultsViewKind.Topics, PathTo(model, ResultsViewKind.Topics, rowId, fields, draft), null);
     }
 
     /// <summary>Whether an answer chosen in the card changed what the questions card shows (a follow-up brought in or
