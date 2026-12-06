@@ -245,6 +245,11 @@ public sealed class CheckFirstTests
             Assert.Equal(CheckFirst.IntroOpen, card.IntroWords);
         }
         Assert.Equal(CheckFirst.Intro, CheckFirst.Of(With(), CheckSetChoice.All)!.IntroWords);
+        // review round 4: every topic holding live results (another law's) while a law's line is open: still not every
+        // rule ran
+        var stairsLive = In("stairs_ramps_and_doors", UxAnswers.Item("s1", "needs_review"));
+        Assert.Equal(CheckFirst.IntroOpen, CheckFirst.Of(With(stairsLive, Law("egress.rules", "needs_review")), CheckSetChoice.All)!.IntroWords);
+        Assert.Equal(CheckFirst.Intro, CheckFirst.Of(With(In("stairs_ramps_and_doors", UxAnswers.Item("s1", "needs_review"))), CheckSetChoice.All)!.IntroWords);
         // the law's not-checked-yet line, or no law line at all: none of stairs' rules ran, folded with why
         foreach (var extra in new JsonObject[][] { [Law("egress.not_checked_yet", "needs_review")], [] })
             Assert.Equal(["stairs_ramps_and_doors"], CheckFirst.Of(With(extra), CheckSetChoice.All)!.NotApplying.Select(t => t.Set.Key));

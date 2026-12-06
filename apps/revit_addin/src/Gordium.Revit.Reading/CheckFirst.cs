@@ -38,7 +38,11 @@ public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, 
 
     /// <summary>The card's first line: <see cref="CheckFirst.IntroOpen"/> when a topic is listed though none of its rules
     /// ran (not ruled out yet), else <see cref="CheckFirst.Intro"/>.</summary>
-    public string IntroWords => Applying.Any(t => t.Rules == 0) ? CheckFirst.IntroOpen : CheckFirst.Intro;
+    public string IntroWords => LawDidntRunOpen || Applying.Any(t => t.Rules == 0) ? CheckFirst.IntroOpen : CheckFirst.Intro;
+
+    /// <summary>Whether a law's own line is open (its rules refused, or waiting): then not every rule ran, whatever the
+    /// topics hold (review round 4: every topic held another law's live results and the card said "checked every rule").</summary>
+    public bool LawDidntRunOpen { get; init; }
 
     /// <summary>The phase the ticks are (a preset's key, or All), or null for the architect's own mix.</summary>
     public string? Preset => Choice.PresetShown(Catalog);
@@ -195,7 +199,7 @@ public static class CheckFirst
             else
                 not.Add(new TopicLine(set, false, mine.Count > 0 ? AsideWhy(mine) : NoneRanWhy(result.Raw), 0, 0, on.Contains(set.Key)));
         }
-        return new TopicsCard(catalog, choice, applying, not);
+        return new TopicsCard(catalog, choice, applying, not) { LawDidntRunOpen = result.Items.Any(i => Open(i) && LawDown(i)) };
     }
 
     /// <summary>The topics whose whole book runs only once a project fact is answered, with that fact (the field the
@@ -227,7 +231,6 @@ public static class CheckFirst
     /// rules were refused was folded as "doesn't apply").</summary>
     internal static Gate? OpenGate(CheckResult result, string set)
     {
-        static bool Open(CheckItem i) => i.Status is Verdict.NeedsReview or Verdict.NotChecked;
         foreach (var (key, field, words) in Gates)
             if (key == set && result.Items.Any(i => Open(i) && Asks(i.Raw, field)))
                 return new Gate(words, WaitsOnProjectWork);
@@ -236,6 +239,8 @@ public static class CheckFirst
                             $"line under Other results says why), so whether this topic applies isn't known.", LawDidntRun);
         return null;
     }
+
+    private static bool Open(CheckItem i) => i.Status is Verdict.NeedsReview or Verdict.NotChecked;
 
     private static bool LawDown(CheckItem i) =>
         Text(i.Raw, "rule") is null && Text(i.Raw, "law_key") is not null
