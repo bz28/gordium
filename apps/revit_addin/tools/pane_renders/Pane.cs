@@ -49,10 +49,11 @@ internal sealed class Pane
     /// switch picks it.</summary>
     public void Show(string project, DateTime when, ResultModel model, IReadOnlyDictionary<string, string> labels,
                      IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null,
-                     bool chooseFirst = false)
+                     bool chooseFirst = false, bool zoningOnly = false)
     {
         _view.EndProgress();
-        _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key, ChooseFirst: chooseFirst));
+        _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key, ChooseFirst: chooseFirst,
+                                    ZoningOnly: zoningOnly));
         if (view is { } v)
             _view.UseView(v);
     }
@@ -95,6 +96,9 @@ internal sealed class Pane
 
     /// <summary>The view shown.</summary>
     public ResultsViewKind View_ => _view.ViewShown;
+
+    /// <summary>The phase the results shown are filtered by, or null.</summary>
+    public string? Phase => _view.SetsShown?.Preset;
 
     /// <summary>Whether the pane shows "What should Gordium check first?" (CheckFirst).</summary>
     public bool ShowsFirstCard => _view.ShowsFirstCard;

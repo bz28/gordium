@@ -1044,6 +1044,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (stage == CheckStage.Checking)
             _checkSince = since;
         _stage = stage;
+        if (!_checkAgainState.IsRunning)
+            _runningKey = ShownKey;                             // the project this check is of: its topics card only (review round 2)
         _checkAgainState.Running(CheckWords.Progress(stage, DateTime.Now - since) ?? Checking);
         Say(_checkAgainState.Line);
         _again.Content = CheckWords.Button(stage);
@@ -1200,6 +1202,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// never another's (review round 1).</summary>
     private string? _previewKey;
 
+    /// <summary>The project whose check is running (its document key, or its title), set when its progress begins: the
+    /// topics card shows on that project's form only, never another's opened while it runs (review round 2).</summary>
+    private string? _runningKey;
+
+    /// <summary>The project shown (its document key, or its title), or null.</summary>
+    private string? ShownKey => _content is { } c ? c.Key ?? c.Project : null;
+
     /// <summary>The pick made while a check ran, forgotten (the check cancelled or failed: nothing applies it later).</summary>
     private void ForgetPreview()
     {
@@ -1218,14 +1227,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// kept on Project Information at once (one click: Ben's decision 2) and the card drawn again.</summary>
     private W.FrameworkElement? PreviewCard()
     {
-        if (_setupPreview is not { } card)
+        // the running check's project only: another project's form opened while it runs keeps its plain form (its phase
+        // never shown as picked, nor picked for it: review round 2)
+        if (_setupPreview is not { } card || _runningKey is null || ShownKey != _runningKey)
             return null;
-        var shown = _previewChoice is { } c ? card with { Choice = c, PhaseAsked = false, Applying = Reordered(card, c) } : card;
+        var shown = _previewChoice is { } c && _previewKey == _runningKey ? card with { Choice = c, PhaseAsked = false, Applying = Reordered(card, c) } : card;
         void Picked(CheckSetChoice choice)
         {
             _previewChoice = choice;
             _previewChosen = true;
-            _previewKey = _content is { } c ? c.Key ?? c.Project : null;
+            _previewKey = _runningKey;
             // answered, as the first card's Show results marks it (review round 1: on a read-only model the write is
             // refused, and the card would have asked again)
             if (_previewKey is { } k)
@@ -1233,7 +1244,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 _firstAnswered.Add(k);
                 _chosen[k] = choice;
             }
-            SaveSets(choice.Words());
+            KeepSets(choice);
             if (_setupScroll is not null && _checkAgainState.IsRunning && PreviewCard() is { } again)
                 _setupScroll.Content = again;
         }
@@ -1508,6 +1519,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The results view shown (the renders read it).</summary>
     internal ResultsViewKind ViewShown => _view;
+
+    /// <summary>The check sets the results shown are filtered by (the renders read it), or null.</summary>
+    internal CheckSetChoice? SetsShown => _content?.Sets;
 
     /// <summary>Whether a group, card or fold of the list is open (the renders read it).</summary>
     internal bool IsOpenKey(string key) => _openView.Contains(key);

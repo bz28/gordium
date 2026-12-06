@@ -337,6 +337,52 @@ internal static class Program
                                     Settle(p.View);
                                     Check(p.ShowsFirstCard, "02n: another project's first results still ask which phase (a cancelled check's pick applies to none)");
                                 });
+                            // review round 2 of PR 3, each fix drawn on its own: the card is the running check's project's only
+                            // (another project's form opened while it runs keeps its plain form, nothing picked for it), a pick
+                            // is forgotten when that check is cancelled, never laid over a zoning-only answer, marks the first
+                            // card answered (the write refused on a read-only model: these renders keep nothing), and a screen
+                            // reader hears "checking", never "0 rules"
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02o_pick_is_that_checks_project_only", 900, dark, p =>
+                                {
+                                    static System.Windows.Controls.Primitives.ToggleButton Chip(FrameworkElement v) =>
+                                        FindAll<System.Windows.Controls.Primitives.ToggleButton>(v).First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design");
+                                    bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    var results = ResultRows.Build(apartment, "New Construction", [], null);
+                                    // (1) A checks; its phase picked; B's form opened while A runs: no card on B, A's pick kept for A
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-o1");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    Settle(p.View);
+                                    Check(FindAll<CheckBox>(p.View).Any(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b).Contains(", " + CheckFirst.CheckingWords + ".", StringComparison.Ordinal)),
+                                          "02o: a screen reader hears each topic checking, never a count it doesn't have");
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Setup("Twelve-unit apartment", started, five, key: "doc-o2");
+                                    Settle(p.View);
+                                    Check(!Card(), "02o: another project's form opened while a check runs shows no topics card (its phase never picked for it)");
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o1", chooseFirst: true);
+                                    Settle(p.View);
+                                    Check(p.View_ == ResultsViewKind.Topics && p.Phase == "schematic_design" && !p.ShowsFirstCard, "02o: A's results open on the topics picked for A, the card answered");
+                                    // (2) the same project, its check cancelled: its pick applies to no later check
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-o3");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    Settle(p.View);
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Cancelled(PanelHad.Missing);
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o3");
+                                    Settle(p.View);
+                                    Check(p.Phase != "schematic_design", "02o: a cancelled check's pick doesn't open its project's next results");
+                                    // (3) a pick, then a zoning-only answer: Zoning alone, as forced, never the pick
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-o4");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    Settle(p.View);
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o4", zoningOnly: true);
+                                    Settle(p.View);
+                                    Check(p.Phase != "schematic_design" && p.View_ != ResultsViewKind.Topics, "02o: a zoning-only answer is never opened on a phase picked while it ran");
+                                });
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
                             {

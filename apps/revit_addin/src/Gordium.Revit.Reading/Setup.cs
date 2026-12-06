@@ -246,12 +246,15 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
+        var steps = SetupSteps.Of(screen, draft);
         return screen with
         {
-            Steps = SetupSteps.Of(screen, draft), Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
+            Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
             Governing = governing, Edition = edition,
-            // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options
-            Preview = options?.CheckSets is { } cs && CheckSetCatalog.OfCatalog(cs) is { } catalog
+            // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
+            // only for the full check: a zoning-only check (a fact still blank) shows Zoning alone, so no card promises topics
+            // it won't open on (review round 2)
+            Preview = SetupSteps.CanStart(steps) && !edition.Blocked && options?.CheckSets is { } cs && CheckSetCatalog.OfCatalog(cs) is { } catalog
                 ? CheckFirst.Preview(catalog, setsAsked ? CheckSetChoice.All : sets ?? CheckSetChoice.All, screen, setsAsked) : null,
         };
     }

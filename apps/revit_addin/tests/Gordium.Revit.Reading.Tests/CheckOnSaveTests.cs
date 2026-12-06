@@ -74,7 +74,9 @@ public sealed class CheckOnSaveTests
                      card.Applying.Select(t => t.Reason));
         Assert.Equal("Which phase are you in?", CheckFirst.Title);
         // a topic with no fact to say: what it covers
-        Assert.Equal("The district's rules.", SetupScreen.Build(Model(), [], Options(), setsAsked: true).Preview!.Applying[0].Reason);
+        var blank = SetupScreen.Build(Model(), [], Options(), setsAsked: true);
+        var catalog = CheckSetCatalog.OfCatalog(JsonDocument.Parse(Catalog).RootElement)!;
+        Assert.Equal("The district's rules.", CheckFirst.Preview(catalog, CheckSetChoice.All, blank, true).Applying[0].Reason);
     }
 
     [Fact]
@@ -87,23 +89,20 @@ public sealed class CheckOnSaveTests
         Assert.Equal(["escape_windows", "sprinklers"], card.Applying.Where(t => t.On).Select(t => t.Set.Key));
     }
 
-    /// <summary>Review round 1 (the pane's own logic, drawn by renders 02n and 07b on CI): a pick made while a check runs
-    /// is that project's only, never over a zoning-only check, forgotten when the check is cancelled or fails, and marks the
-    /// card answered; the Codes tab stays in view while it runs; a screen reader hears "checking", never "0 rules".</summary>
+    /// <summary>Review round 2: the card shows only for the full check. A zoning-only check (a fact still blank: "Check
+    /// zoning only") shows Zoning alone, so no card promises "the results open on your topics"; an earlier edition checks
+    /// nothing. The pane's own logic (a pick is that project's only, forgotten when cancelled, never over a zoning-only
+    /// answer, the card answered on a read-only model, "checking" to a screen reader) is drawn and checked by renders 02l,
+    /// 02n, 02o and 07b on CI.</summary>
     [Fact]
-    public void A_pick_while_it_checks_is_that_projects_only_and_forgotten_when_cancelled()
+    public void No_card_for_a_check_that_shows_zoning_alone_or_checks_nothing()
     {
-        var src = Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin");
-        var view = File.ReadAllText(Path.Combine(src, "ResultsView.cs"));
-        Assert.Contains("_previewKey == (content.Key ?? content.Project)", view, StringComparison.Ordinal);
-        Assert.Contains("&& content.Model?.Views?.Sets is not null && !content.ZoningOnly)", view, StringComparison.Ordinal);
-        Assert.Contains("ForgetPreview();                                        // a pick made while it ran applies to no later check", view, StringComparison.Ordinal);
-        Assert.Contains("ForgetPreview();                                        // cancelled: the pick made while it ran applies to no later check", view, StringComparison.Ordinal);
-        Assert.Contains("_firstAnswered.Add(k);", view, StringComparison.Ordinal);
-        Assert.Contains("_checkAgainState.IsRunning && _setup.ShowsCodes != true && PreviewCard() is { } previewing ? previewing : _setup", view, StringComparison.Ordinal);
-        Assert.Contains("View().ShowSetup(doc.Title, screen, draft, handlers, notice, open, DocKeys.Of(doc));", File.ReadAllText(Path.Combine(src, "ResultsPane.cs")), StringComparison.Ordinal);
-        var card = File.ReadAllText(Path.Combine(src, "TopicsCardView.cs"));
-        Assert.Contains("var count = card.Checking ? CheckFirst.CheckingWords : t.RulesWords;", card, StringComparison.Ordinal);
-        Assert.Contains("SetName(box, $\"{t.Set.Name}, {count}. {t.Reason}\")", card, StringComparison.Ordinal);
+        var noUse = new Dictionary<Guid, MarkValue>(Saved);
+        noUse.Remove(Marks.Use.Guid);
+        var zoningOnly = SetupScreen.Build(Model(noUse), [], Options(), setsAsked: true);
+        Assert.True(SetupSteps.ZoningOnly(zoningOnly));                    // Check zoning only is what starts it
+        Assert.Null(zoningOnly.Preview);
+        Assert.Null(SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true, edition: EditionChoice.Read("earlier:2020")).Preview);
+        Assert.NotNull(SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true).Preview);
     }
 }
