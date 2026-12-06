@@ -43,6 +43,9 @@ public sealed class RevitNotesTests
     [InlineData(null, "EGRESS", "36 x 60", "Casement")]
     [InlineData(null, null, "CW 3040 EGRESS", "Casement")]
     [InlineData(null, null, "36 x 60", "Egress-Casement")]
+    [InlineData("EGRESS WINDOW W-7", null, "36 x 60", "Casement")]                 // the allowlist's affirmative forms
+    [InlineData("Egress opening 2", null, "36 x 60", "Casement")]
+    [InlineData(null, null, "Casement Egress 24x48", "Casement")]
     public void A_window_noted_as_an_escape_opening_is_read(string? comments, string? typeComments, string type, string family) =>
         Assert.NotNull(RevitNotes.EscapeOpening(Window("w", comments, typeComments, type, family)));
 
@@ -78,6 +81,13 @@ public sealed class RevitNotesTests
     [InlineData("Egress - sill too high")]
     [InlineData("EGRESS (too narrow)")]
     [InlineData("Egress, below minimum")]
+    // forms no list of doubt words ever named: read as nothing, since only a whole affirmative note is read (the
+    // allowlist, 2026-12-06)
+    [InlineData("egress hopefully")]
+    [InlineData("Egress (existing)")]
+    [InlineData("Egress window - see detail 4/A5.1")]
+    [InlineData("Egress per owner")]
+    [InlineData("Egress? yes")]
     public void A_note_that_isnt_plainly_one_is_never_read(string? comments) =>
         Assert.Null(RevitNotes.EscapeOpening(Window("w", comments)));
 

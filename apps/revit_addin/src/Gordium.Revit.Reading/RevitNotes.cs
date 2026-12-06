@@ -8,30 +8,95 @@ namespace Gordium.Revit.Reading;
 /// architect accepts, saying what it is based on, and none is sent to the checker as a fact. One reading reaches what is
 /// sent, always towards review: a Room left unplaced whose Occupancy or Department says sleeping is sent as a possible
 /// bedroom, its rows in review (SleepingRooms.MayBe). Revit-free and tested.
-/// <para>The safety rules: only a whole word the architect wrote is read, in any case; a word run into others
-/// ("EGRESSWIN"), misspelt ("EGRES") or beside a negation anywhere in the same text ("NOT EGRESS", "Non-egress", "No
-/// egress", "egress N/A") gives nothing; blank or missing gives nothing; nothing here is ever a suggested No (a No could
-/// hide a bedroom or an escape opening).</para></summary>
+/// <para>The safety rules: a note is read only as its whole, one of a few affirmative forms (an allowlist: "EGRESS",
+/// "Egress window W-7", "EERO", "EGRESS DOOR"; a type name of the note's word beside its operation and codes); anything
+/// else, a negation, a doubt, a misspelling, a word run into others, is read as nothing, as is blank or missing; a text
+/// of the element that mentions the word without being read whole stops every text of it; a room's field likewise
+/// (read as its whole only). Nothing here is ever a suggested No (a No could hide a bedroom or an escape
+/// opening).</para></summary>
 public static class RevitNotes
 {
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
-    /// <summary>"EGRESS" as a word: on a window, its escape opening (architects' usual "egress window"); on a door, the
-    /// required egress door (R318.2's own term).</summary>
-    private static readonly Regex Egress = new(@"(?<![A-Za-z])egress(?![A-Za-z])", Options);
+    /// <summary>How a note is read: as its whole, never a word inside it (the labelling decision's allowlist, 2026-12-06:
+    /// a list of what negates or doubts a note grew every review round, so only affirmative forms are read now). A
+    /// note's words, in capitals, every mark but letters and digits a space ("Egress-Window (W-7)" is EGRESS WINDOW W 7).
+    /// Anything else the architect wrote ("NOT EGRESS", "Egress?", "verify egress", "egress, sill too high") is read as
+    /// nothing; a "?" anywhere is doubt.</summary>
+    private static List<string> Tokens(string text) =>
+        [.. Regex.Split(text.ToUpperInvariant(), "[^A-Z0-9]+").Where(t => t.Length > 0)];
 
-    /// <summary>An emergency escape and rescue opening by its own name: "EERO" (with or without dots) or "escape".</summary>
-    private static readonly Regex Escape = new(@"(?<![A-Za-z])(e\.?\s?e\.?\s?r\.?\s?o\.?|escape)(?![A-Za-z])", Options);
+    private static readonly HashSet<string> Nouns = new(StringComparer.Ordinal) { "WINDOW", "WIN", "WDW", "DOOR", "DR", "OPENING" };
 
-    /// <summary>A negation anywhere in the text: then nothing in it is read.</summary>
-    private static readonly Regex Negation = new(
-        // whole words, and contractions however typed ("isn't", "doesnt", "can't", "cannot": review round 1)
-        @"(?<![A-Za-z])(not|non|no|none|n/?a|never|without|w/o|except|remove[ds]?|delete[ds]?|cannot|fail(s|ed|ing)?|" +
-        @"n\.?i\.?c|tbd|tbc|under(sized)?|isnt|doesnt|dont|cant|wont|arent|aint|didnt|wasnt|shouldnt|wouldnt|" +
-        // and doubt, or too little ("EGRESS?", "Verify egress", "Noncompliant egress", "existing too small": the fresh review
-        // of the final commit, 2026-12-06): a note that isn't a plain statement reads nothing
-        @"non[A-Za-z]*|verify|check|confirm|maybe|possibl[ey]|pending|insufficient|inadequate|substandard|small|too|below|short|min(imum)?)(?![A-Za-z])|" +
-        @"[A-Za-z]n['\u2019]t(?![A-Za-z])|\?", Options);
+    /// <summary>The words a type or family name may hold beside the note's word: its operation (Gordium's own list), a
+    /// noun, a code of two letters at most ("CW", "DH") or anything with a digit ("3040", "36X60").</summary>
+    private static readonly HashSet<string> NameWords = new(StringComparer.Ordinal)
+    {
+        "CASEMENT", "DOUBLE", "SINGLE", "HUNG", "HORIZONTAL", "SLIDER", "SLIDING", "AWNING", "HOPPER", "PIVOT", "TILT", "TURN",
+        "SIDE", "HINGED",
+    };
+
+    /// <summary>The note's own word at the start of its words, and how many words it takes: "egress" (EGRESS), or
+    /// "escape" (EERO, E E R O, ESCAPE, EMERGENCY ESCAPE, EMERGENCY ESCAPE AND RESCUE); else null.</summary>
+    private static (string Kind, int Length)? Keyword(List<string> t, int i)
+    {
+        string At(int k) => i + k < t.Count ? t[i + k] : "";
+        if (At(0) == "EGRESS")
+            return ("egress", 1);
+        if (At(0) == "EERO")
+            return ("escape", 1);
+        if (At(0) == "E" && At(1) == "E" && At(2) == "R" && At(3) == "O")
+            return ("escape", 4);
+        if (At(0) == "ESCAPE")
+            return ("escape", 1);
+        if (At(0) == "EMERGENCY" && At(1) == "ESCAPE")
+            return At(2) == "AND" && At(3) == "RESCUE" ? ("escape", 4) : ("escape", 2);
+        return null;
+    }
+
+    /// <summary>A Comments note read whole: the note's word, then at most a noun (WINDOW, DOOR, OPENING), then at most a
+    /// tag (a word with a digit, or a letter and a number: "W-7", "2"). "EGRESS", "Egress window", "EERO", "EGRESS DOOR",
+    /// "Egress opening W-7"; null for anything else.</summary>
+    private static string? CommentKind(string text)
+    {
+        if (text.Contains('?', StringComparison.Ordinal))
+            return null;
+        var t = Tokens(text);
+        if (Keyword(t, 0) is not { } k)
+            return null;
+        var rest = t.Skip(k.Length).ToList();
+        if (rest.Count > 0 && Nouns.Contains(rest[0]))
+            rest.RemoveAt(0);
+        bool Tag(List<string> r) => r.Count == 0 || r.Count == 1 && r[0].Any(char.IsDigit)
+                                    || r.Count == 2 && r[0].Length == 1 && r[1].All(char.IsDigit);
+        return Tag(rest) ? k.Kind : null;
+    }
+
+    /// <summary>A type or family name read whole: the note's word once, and every other word one of
+    /// <see cref="NameWords"/>, a noun, a code of two letters at most, or a word with a digit ("CW 3040 EGRESS",
+    /// "Egress-Casement", "Casement Egress 24x48"); null for anything else ("Non-egress casement", "Egress check").</summary>
+    private static string? NameKind(string text)
+    {
+        if (text.Contains('?', StringComparison.Ordinal))
+            return null;
+        var t = Tokens(text);
+        string? kind = null;
+        for (var i = 0; i < t.Count;)
+        {
+            if (Keyword(t, i) is { } k)
+            {
+                if (kind is not null)
+                    return null;                                 // twice, or both words: which it is isn't plain
+                kind = k.Kind;
+                i += k.Length;
+                continue;
+            }
+            var w = t[i++];
+            if (!(NameWords.Contains(w) || Nouns.Contains(w) || w.Length <= 2 || w.Any(char.IsDigit)))
+                return null;
+        }
+        return kind;
+    }
 
     /// <summary>One note read: what it says (as written), and where (in words: "its Comments").</summary>
     public sealed record Note(string Word, string Where, string Text)
@@ -40,46 +105,56 @@ public static class RevitNotes
         public string Basis => $"{Where} {(Where.EndsWith("Comments", StringComparison.Ordinal) ? "say" : "is")} \"{Text.Trim()}\"";
     }
 
-    private static IEnumerable<(string Where, string? Text)> Texts(MarkedElement e) =>
+    private static IEnumerable<(string Where, string? Text, bool Comment)> Texts(MarkedElement e) =>
     [
-        ("its Comments", e.Comments), ("its type's Comments", e.TypeComments), ("its type's name", e.Name), ("its family's name", e.Family),
+        ("its Comments", e.Comments, true), ("its type's Comments", e.TypeComments, true), ("its type's name", e.Name, false),
+        ("its family's name", e.Family, false),
     ];
 
-    private static Note? First(MarkedElement e, Regex word, Regex? not = null)
+    /// <summary>The element's note of `kind`, from the first of its texts that reads it whole. A text that holds the note's
+    /// word but isn't read whole ("NOT EGRESS" in its Comments, over a type named "EGRESS 3040") reads nothing at all for
+    /// the element: its own words override its type's.</summary>
+    private static Note? First(MarkedElement e, string kind)
     {
-        // a negation in any of its texts (its own "NOT EGRESS" over a type named "EGRESS") reads nothing at all: the
-        // element's own word overrides its type's (review round 1)
-        if (Texts(e).Any(t => t.Text is { } x && Negation.IsMatch(x)))
-            return null;
-        foreach (var (where, text) in Texts(e))
+        Note? found = null;
+        foreach (var (where, text, comment) in Texts(e))
         {
-            if (string.IsNullOrWhiteSpace(text) || not?.IsMatch(text) == true)
+            if (string.IsNullOrWhiteSpace(text))
                 continue;
-            if (word.Match(text) is { Success: true } m)
-                return new(m.Value, where, text);
+            var t = Tokens(text);
+            var mentions = Enumerable.Range(0, t.Count).Any(i => Keyword(t, i) is not null);
+            if (!mentions)
+                continue;
+            var read = comment ? CommentKind(text) : NameKind(text);
+            if (read is null)
+                return null;                                     // it says something else about it: nothing read
+            if (read == kind)
+                found ??= new(t.First(w => w is "EGRESS" or "EERO" or "ESCAPE" or "E" or "EMERGENCY"), where, text);
+            else
+                return null;                                     // another text calls it the other thing
         }
-        return null;
+        return found;
     }
 
-    /// <summary>A window's note that it is an escape opening ("EGRESS", "EERO", "escape"), or a door's ("EERO",
-    /// "escape": "EGRESS" on a door is its exit, <see cref="ExitDoor"/>); null for none.</summary>
+    /// <summary>A window's note that it is an escape opening (EGRESS, EERO or escape, read whole), or a door's (EERO or
+    /// escape: EGRESS on a door is its exit, <see cref="ExitDoor"/>); null for none.</summary>
     public static Note? EscapeOpening(MarkedElement e)
     {
         ArgumentNullException.ThrowIfNull(e);
         return MarkReading.KindOf(e) switch
         {
-            MarkedKind.Window => First(e, Escape) ?? First(e, Egress),
-            MarkedKind.Door => First(e, Escape),
+            MarkedKind.Window => First(e, "escape") ?? First(e, "egress"),
+            MarkedKind.Door => First(e, "escape"),
             _ => null,
         };
     }
 
-    /// <summary>A door's note that it is the required exit door ("EGRESS", where the same text doesn't call it an escape
-    /// opening); null for none, or for anything but a door.</summary>
+    /// <summary>A door's note that it is the required exit door (EGRESS, read whole, where no text of it calls it an
+    /// escape opening); null for none, or for anything but a door.</summary>
     public static Note? ExitDoor(MarkedElement e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return MarkReading.KindOf(e) == MarkedKind.Door ? First(e, Egress, not: Escape) : null;
+        return MarkReading.KindOf(e) == MarkedKind.Door ? First(e, "egress") : null;
     }
 
     /// <summary>A room's Revit field that says it is for sleeping as its whole (<see cref="SleepingRooms.WholeSays"/> on
@@ -106,14 +181,25 @@ public static class RevitNotes
     /// of the final commit, 2026-12-06).</summary>
     private static readonly Regex BareName = new(@"^\s*((room|rm|space|unit)\.?\s*)?[#.\-]?\s*[A-Za-z]?\d+[A-Za-z]?\s*$", Options);
 
-    /// <summary>A room's Occupancy and Department that may be read, in that order: none at all when either holds a
-    /// negation (review round 2: the one rule for the Sleeping, Function and Use suggestions), else each written one.</summary>
+    /// <summary>A room's Occupancy and Department that may be read, in that order: none at all when either mentions a
+    /// room word without being one as its whole ("Not a bedroom", "2BR Unit A", "Residence Hall"): it says something
+    /// else about the room, so neither field is read (one rule for the Sleeping, Function and Use suggestions); else each
+    /// written one. A field naming no room word ("R-2") is simply not read.</summary>
     public static IReadOnlyList<(string Where, string? Text)> ReadableFields(MarkedElement room)
     {
         ArgumentNullException.ThrowIfNull(room);
-        var all = Fields(room).ToList();
-        return all.Any(f => f.Text is { } x && Negation.IsMatch(x)) ? [] : [.. all.Where(f => !string.IsNullOrWhiteSpace(f.Text))];
+        var all = Fields(room).Where(f => !string.IsNullOrWhiteSpace(f.Text)).ToList();
+        return all.Any(f => Mentions(f.Text!) && !Whole(f.Text!)) ? [] : all;
     }
+
+    private static bool Whole(string text) => !text.Contains('?', StringComparison.Ordinal)
+        && (SleepingRooms.WholeSays(text) is not null || MarkingList.UseFromWholeText(text) is not null
+            || MarkingList.FunctionFromName(text, null, ["R-2"], "multiple_family") is not null);
+
+    private static bool Mentions(string text) => SleepingRooms.Read(text).Says is not null || SleepingRooms.Read(text).PartOf is not null
+        || MarkingList.UseFromName(text) is not null || FunctionWord.IsMatch(text);
+
+    private static readonly Regex FunctionWord = new(@"mech|boiler|furnace|storage|store\s*room|stock|living", Options);
 
     /// <summary>A room's Occupancy and Department, in that order, with where each is in words.</summary>
     public static IEnumerable<(string Where, string? Text)> Fields(MarkedElement room)
