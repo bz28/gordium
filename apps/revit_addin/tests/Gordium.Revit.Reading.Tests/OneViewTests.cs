@@ -83,7 +83,10 @@ public sealed class OneViewTests
         // the fails of every topic, on (riser, 2 places) and off (yard), first: 2 rules, 3 places
         var pinned = Assert.IsType<PinnedFailsEntry>(entries[1]);
         Assert.Equal("Fails, every topic · 2 rules (3 places)", pinned.Words);
-        Assert.Equal(["d1", "d2", "y1"], entries.Skip(2).TakeWhile(e => e is ListRowEntry).Cast<ListRowEntry>().Select(r => r.Row.Row.Id));
+        // one line per rule (decision 5): the riser's two places one line, the yard's one place its row
+        var riser = Assert.IsType<RuleLineEntry>(entries[2]);
+        Assert.Equal(("riser", "2 places"), (riser.Rule, riser.PlacesWords));
+        Assert.Equal("y1", Assert.IsType<ListRowEntry>(entries[3]).Row.Row.Id);
         // then the topics on, in order; the topics off folded into one line, saying what isn't reviewed, never a verdict
         Assert.Equal(["topic:stairs_ramps_and_doors", "topic:escape_windows"], entries.OfType<TopicEntry>().Select(t => t.Key));
         var off = Assert.Single(entries.OfType<OffTopicsEntry>());

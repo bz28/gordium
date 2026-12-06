@@ -152,8 +152,11 @@ return 0;
     var open = ResultViewList.OpenAtFirst(views).ToHashSet(StringComparer.Ordinal);
     var questions = views.Fix.Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, screen.Fields)).ToList();
     var layout = ResultViewList.Layout(views, placed, view, open, null, null, false, screen.Fields, draft);
-    var listed = layout.OfType<ListRowEntry>().ToList();
-    static bool Fails(IEnumerable<ListEntry> l) => l.OfType<ListRowEntry>().Any(e => e.Row.Row.Verdict == Verdict.DoesNotComply);
+    // the result lines listed: a row each, or one line per rule where the code draws one
+    var listed = layout.Where(e => e is ListRowEntry || e.GetType().Name == "RuleLineEntry").ToList();
+    // a fail on screen: a failing row, or a rule's one line that fails (where the code lists one line per rule)
+    static bool Fails(IEnumerable<ListEntry> l) => l.Any(e => e is ListRowEntry r && r.Row.Row.Verdict == Verdict.DoesNotComply
+                                                              || e.GetType().Name == "RuleLineEntry" && Equals(e.GetType().GetProperty("Verdict")!.GetValue(e), Verdict.DoesNotComply));
     // the openers clicked until a failing row is listed: none, one, or two (a topic, then its fold); deeper is said so,
     // never as "no rule fails" (review round 1)
     var toFail = Fails(layout) ? 0 : -1;
@@ -208,7 +211,7 @@ return 0;
         Console.WriteLine($"   questions inside topics: at most {atOnce} at once ({string.Join(", ", shownPerTopic)})");
     }
     Console.WriteLine($"   questions: card {questions.Count}, folded {folded.Count}, distinct with Setup's optional facts {distinct}");
-    Console.WriteLine($"   rows listed as the results open: {listed.Count} (of {result.Items.Count} results)");
+    Console.WriteLine($"   lines listed as the results open: {listed.Count} (of {result.Items.Count} results)");
     return (setupClicks + cardClicks, clicks, steps, setupClicks, distinct, atOnce, listed.Count);
 }
 
