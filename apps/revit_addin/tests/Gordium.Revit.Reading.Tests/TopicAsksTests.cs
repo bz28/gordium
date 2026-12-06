@@ -207,7 +207,7 @@ public sealed class TopicAsksTests
         Assert.True(ResultList.Stops(new TopicAskEntry(TopicAsks.Of(views, box, Fields(), null), ResultViewList.TopicAskKey(box))));
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"));
-        Assert.Contains("TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem => \"list.opener\"", list, StringComparison.Ordinal);
+        Assert.Contains("TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem => \"list.opener\"", list, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"));
         var selected = view[view.IndexOf("    private void Selected()", StringComparison.Ordinal)..];
         Assert.Contains("TopicNextItem or StillOpenItem or TopicAskItem))", selected[..selected.IndexOf("_select(", StringComparison.Ordinal)], StringComparison.Ordinal);

@@ -301,7 +301,7 @@ internal sealed class EntryStyles : C.StyleSelector
             CheckSetsItem or OffFailsItem or SetToggleItem => "list.opener",       // the check sets: reached by the keyboard too
             FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
-            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or OffTopicsItem or TopicAskItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5)
+            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
