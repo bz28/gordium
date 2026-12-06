@@ -393,6 +393,8 @@ def load_bytes(data: bytes):
 # ---- a YAML file's reading, kept on disk by its exact text (a worker's first check: rulebooks read, not parsed) ----
 
 PARSED = REPO / ".cache" / "parsed_yaml"     # gitignored; one file per exact text the strict loader has read
+PARSED_MOST = 2048                           # files kept (a full publish writes about 60); the oldest written go first
+PARSE_ONLY = "GORDIUM_PARSE_ONLY"            # set (published.fresh's compile): parse, never read or write the disk
 
 
 def _loader_fingerprint() -> str:
@@ -413,6 +415,8 @@ def _parsed_on_disk(text: str):
     Anything that doesn't read back exactly (missing, cut short, a digest that doesn't match, a class other than a
     date's) is parsed again and written again. A text the loader refuses is never written: the same error every
     time. A file that can't be written (a read-only checkout) is only parsed."""
+    if os.environ.get(PARSE_ONLY):
+        return yaml.load(text, Loader=_StrictLoader)
     key = hashlib.sha256(f"{_LOADER}\0{text}".encode("utf-8")).hexdigest()
     path = PARSED / key[:2] / f"{key}.pickle"
     try:
@@ -423,14 +427,34 @@ def _parsed_on_disk(text: str):
         pass
     value = yaml.load(text, Loader=_StrictLoader)
     payload = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
+    part = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        part = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
         part.write_bytes(hashlib.sha256(payload).digest() + payload)
         os.replace(part, path)                # whole or not at all: a reader never sees half a file
+        _trim_parsed()
     except OSError:
-        pass
+        try:
+            part.unlink(missing_ok=True)      # never a half-written file left behind
+        except OSError:
+            pass
     return value
+
+
+def _trim_parsed() -> None:
+    """At most PARSED_MOST readings on disk (every saved draft of a rulebook, every test's YAML, would otherwise
+    stay for good): the oldest written go first. Only after a write, which a worker does once per new text."""
+    files = []
+    for f in PARSED.glob("*/*.pickle"):
+        try:
+            files.append((f.stat().st_mtime_ns, f))
+        except OSError:
+            pass
+    for _, f in sorted(files)[:max(0, len(files) - PARSED_MOST)]:
+        try:
+            f.unlink()
+        except OSError:
+            pass
 
 
 class _DatesOnly(pickle.Unpickler):

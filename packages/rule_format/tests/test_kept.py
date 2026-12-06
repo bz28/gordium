@@ -323,3 +323,41 @@ def test_a_folder_that_cant_be_written_only_parses(on_disk, monkeypatch, tmp_pat
     monkeypatch.setattr(rulebook, "PARSED", blocker / "parsed")
     assert rulebook._parsed_on_disk(VALUES)["a"] == 1 and rulebook._parsed_on_disk(VALUES)["a"] == 1
     assert len(on_disk) == 2
+
+
+def test_a_compile_for_a_certificate_parses_and_never_reads_or_writes_the_disk(on_disk, monkeypatch):
+    """Review round 2: the publish compile (published.fresh sets PARSE_ONLY) records every file it opens as the
+    certificate's inputs, so it must never open a kept reading."""
+    monkeypatch.setenv(rulebook.PARSE_ONLY, "1")
+    rulebook._parsed_on_disk(VALUES)
+    rulebook._parsed_on_disk(VALUES)
+    assert len(on_disk) == 2 and not rulebook.PARSED.exists()
+
+
+def test_a_certificate_never_names_a_kept_reading_as_its_input(tmp_path):
+    """The real fresh compile of a law folder, with readings on disk: none of the cache's files is an input."""
+    from rule_format import published
+    folder = REPO / "regulations/jurisdictions/new_york/ithaca_city"
+    rulebook.load(folder / "5_zoning_rules/R-1a.yaml")             # a reading kept on disk before the compile
+    certs = published.fresh(folder)
+    inputs = [k for cert in certs.values() for k in json.loads(cert)["inputs"]]
+    assert inputs and not [k for k in inputs if k.startswith(".cache/")]
+
+
+def test_at_most_parsed_most_readings_stay_on_disk_and_the_oldest_go(on_disk, monkeypatch):
+    monkeypatch.setattr(rulebook, "PARSED_MOST", 3)
+    for i in range(5):
+        rulebook._parsed_on_disk(f"n: {i}\n")
+        time.sleep(0.01)
+    left = sorted(f.read_bytes() for f in rulebook.PARSED.glob("*/*.pickle"))
+    assert len(left) == 3
+    assert rulebook._parsed_on_disk("n: 4\n") == {"n": 4} and len(on_disk) == 5        # the newest: read back
+    assert rulebook._parsed_on_disk("n: 0\n") == {"n": 0} and len(on_disk) == 6        # the oldest: let go
+
+
+def test_a_write_that_fails_leaves_no_part_behind(on_disk, monkeypatch):
+    def refuse(src, dst):
+        raise PermissionError("held by another worker")
+    monkeypatch.setattr(rulebook.os, "replace", refuse)
+    assert rulebook._parsed_on_disk(VALUES)["a"] == 1
+    assert not [f for f in rulebook.PARSED.rglob("*") if f.is_file()]
