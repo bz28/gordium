@@ -107,7 +107,7 @@ public sealed record CodeNode(CodeLevel Level, string? Number, string Title, str
 }
 
 /// <summary>Both views of one answer, and the words at the top of either.</summary>
-/// <param name="Summary">"98 need review · 8 not checked yet · 1 complies" (zero counts left out; change 18).</param>
+/// <param name="Summary">"98 rules need review · 8 not checked yet · 1 complies" (by rule, worst first, zero counts left out; change 18).</param>
 /// <param name="Headline">What the state means (change 19).</param>
 /// <param name="Fix">"What to fix": the groups in their order, only the ones with rows.</param>
 /// <param name="Code">"By code": one node per document.</param>
@@ -170,7 +170,7 @@ public sealed record SetCount(CheckSet Set, bool On, int Fails, int Review, int 
 }
 
 /// <summary>What the check-set choice did to the views (the design's safety rules, each pinned in CheckSetsTests; rule 4's
-/// partial-summary stamp is part 3's): which sets are on, how many results are in sets turned off (always said in the headline), the
+/// partial-summary stamp is part 3's): which sets are on, how many rules are in sets turned off (always said in the headline), the
 /// fails in sets turned off (never hidden: one line with Show), and the next phase to suggest once nothing in this one
 /// needs the architect (suggested, never required).</summary>
 /// <param name="Catalog">The sets and presets.</param>
@@ -266,7 +266,7 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
 
     private int IndexOf(PhasePreset p) => Catalog.Presets.ToList().FindIndex(x => x.Key == p.Key);
 
-    /// <summary>The headline's own sentence for what is off ("410 more results are in sets you haven't turned on."),
+    /// <summary>The headline's own sentence for what is off ("410 more rules are in sets you haven't turned on."),
     /// or null when every set is on or nothing is in the sets off (the fails off are said in the headline itself).</summary>
     public string? OffWords
     {
