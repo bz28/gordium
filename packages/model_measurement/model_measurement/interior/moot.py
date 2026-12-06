@@ -47,11 +47,14 @@ from model_measurement.interior import has_none as none_of
 # function is: a "Back Deck" given Residential is still maybe outside, review round 1); a door into it is asked
 # (the labelling eval, 2026-12-06: outdoor spaces drawn as rooms beside a window or door also read as maybe outside: a
 # window well or areaway, a bulkhead, an exterior stair or landing written "Ext.", a walkway or sidewalk, a fire escape;
-# a basement bedroom's escape window opens into its well, R310.2.3/R319: never set aside. "\bwell\b" is a word of its
-# own, so a "Stairwell" stays indoors)
+# a basement bedroom's escape window opens into its well (RCNYS R319): never set aside. "well" and "ext" are words of
+# their own, an underscore or a number beside them included ("Window_Well", "Ext_Stair"), or run into the word before
+# them ("WindowWell", "Lightwell", "ExtStair"), so a "Stairwell" or a "Next room" stays indoors (review of the
+# labelling eval's fixes, 2026-12-06); no fragment holds a "|": the add-in's test splits the pattern on it)
 MAY_BE_OUTSIDE = re.compile(r"porch|balcon|deck|terrac|patio|lanai|veranda|loggia|breezeway|carport|stoop|court|yard|garden|roof|exterior|"
-                            r"outdoor|outside|gallery|pergola|gazebo|screen|\bwell\b|areaway|bulkhead|\bext\b|walkway|"
-                            r"sidewalk|fire\W*escape", re.IGNORECASE)
+                            r"outdoor|outside|gallery|pergola|gazebo|screen|(?<![a-z])well(?![a-z])|window[\W_]*well|light[\W_]*well|"
+                            r"egress[\W_]*well|area[\W_]*way|bulkhead|(?<![a-z])ext(?![a-z])|(?<![a-z])ext[\W_]*stair|"
+                            r"(?<![a-z])ext[\W_]*landing|walkway|sidewalk|fire[\W_]*escape", re.IGNORECASE)
 # the claims a room marked not sleeping needs beside it before its openings' marks are moot (R319.1's other spaces)
 NONE_OF = ("basement", "habitable_attic", "sleeping_loft")
 
