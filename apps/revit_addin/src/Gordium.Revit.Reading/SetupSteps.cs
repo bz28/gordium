@@ -20,11 +20,19 @@ namespace Gordium.Revit.Reading;
 /// <param name="Field">The project fact, or null for a line.</param>
 /// <param name="Line">The checklist line, or null for a field.</param>
 /// <param name="Done">Set (or chosen, valid, still to save).</param>
-public sealed record SetupTask(string Key, string Title, string Section, SetupField? Field, ChecklistLine? Line, bool Done);
+public sealed record SetupTask(string Key, string Title, string Section, SetupField? Field, ChecklistLine? Line, bool Done)
+{
+    /// <summary>A second fact on the same step (the sprinklers' step asks new or existing too: one step, two answers),
+    /// or null. The step is done only when both are.</summary>
+    public SetupField? Second { get; init; }
+}
 
 /// <summary>The steps, the "More facts" fold and the words of each, from a <see cref="SetupScreen"/>.</summary>
 public static class SetupSteps
 {
+    /// <summary>The five facts' heading (Ben's decision 1 of 2026-12-06).</summary>
+    public const string Facts = "5 FACTS DECIDE WHICH LAWS APPLY";
+
     public const string Lot = "THE LOT";
     public const string Building = "THE BUILDING";
     public const string InModel = "IN THE MODEL";
@@ -67,9 +75,7 @@ public static class SetupSteps
     public static string? BuildingNote(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.BuildingCode && BuildingCodeFacts.All(m => screen.Steps.Any(s => s.Field?.Mark == m))
-            ? "The NY Building Code governs this building: its group and sprinkler system decide most of its egress limits."
-            : null;
+        return null;                                      // the five facts are asked of every building (decision 1)
     }
 
     /// <summary>The open steps whose absence stops the whole check, never only their rules (said so in the footer):
@@ -92,7 +98,8 @@ public static class SetupSteps
         : m == Marks.LotSurveyed ? "Property line drawn from"
         : m == Marks.StreetEdge ? "Street edge"
         : m == Marks.OccupancyGroups ? "Occupancy group"
-        : m == Marks.SprinklerSystem ? "Sprinkler system"
+        : m == Marks.SprinklerSystem ? "Sprinklers and new or existing"
+        : m == Marks.StoriesAboveGradePlane ? "Stories above grade plane"
         : m == Marks.ProjectWork ? "New building or existing"
         : fallback;
 
@@ -128,7 +135,9 @@ public static class SetupSteps
         if (f.Mark == Marks.OccupancyGroups)
             return "As the Building Code's Chapter 3 classifies it.";
         if (f.Mark == Marks.SprinklerSystem)
-            return "The system the whole building is equipped with.";
+            return "Revit can't show these: your answer.";
+        if (f.Mark == Marks.StoriesAboveGradePlane)
+            return "A story whose floor is above the grade plane (R202).";
         if (f.Mark == Marks.ProjectWork)
             return "Alteration, addition, change of use: existing work.";
         return null;
@@ -152,25 +161,48 @@ public static class SetupSteps
     {
         ArgumentNullException.ThrowIfNull(screen);
         var steps = new List<SetupTask>();
-        // the address is no step (the gate never waits for it): it is the form's first input, above the steps
-        foreach (var f in screen.Fields.Where(f => (f.Required || f.Problem is not null) && f.Mark != Marks.Address)
-                                       .OrderBy(f => BuildingCodeFacts.Contains(f.Mark) || f.Mark.Feeds.StartsWith("building.", StringComparison.Ordinal)))
-            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label),
-                          BuildingCodeFacts.Contains(f.Mark) || f.Mark.Feeds.StartsWith("building.", StringComparison.Ordinal) ? Building : Lot,
-                          f, null, Done(f, draft)));
-        foreach (var l in screen.Lines.Where(l => l.Needed && !NothingDrawn(l) && !l.Done))
-            // the sleeping rooms are set once Save would leave no room blank (each ticked, unticked by the architect, or
-            // stated not a sleeping room in its tab)
-            steps.Add(new(l.Key, Title(l), InModel, null, l, l.Key == SleepingRoomsKey && draft?.RoomsSeen == true
-                                                             && SleepingRooms.LeftBlank(screen.Rooms, draft).Count == 0));
+        // the five facts, in the decision's order (Ben's decision 1 of 2026-12-06); the sprinklers and new-or-existing
+        // one step with two answers. The address is no step: it is the form's first input, above them
+        SetupField? Field(MarkDefinition m) => screen.Fields.FirstOrDefault(f => f.Mark == m);
+        foreach (var m in SetupFacts.Required.Where(m => m != Marks.ProjectWork))
+        {
+            if (Field(m) is not { } f)
+                continue;
+            var second = m == Marks.SprinklerSystem ? Field(Marks.ProjectWork) : null;
+            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), Facts, f, null, Done(f, draft) && (second is null || Done(second, draft))) { Second = second });
+        }
+        // any other fact holding what the check would refuse: a step too, so the form says what waits for it
+        foreach (var f in screen.Fields.Where(f => !f.Required && f.Problem is not null && f.Mark != Marks.Address))
+            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), Facts, f, null, Done(f, draft)));
         return steps;
     }
+
+    /// <summary>Whether the check can start: every step done (the five facts set, or chosen in the form and still to
+    /// save, and nothing held that the check would refuse).</summary>
+    public static bool CanStart(IReadOnlyList<SetupTask> steps) =>
+        (steps ?? throw new ArgumentNullException(nameof(steps))).All(s => s.Done);
+
+    /// <summary>Whether the check can start on this screen: every step done and the edition one Gordium covers.</summary>
+    public static bool CanStart(SetupScreen screen) =>
+        CanStart((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && screen.Edition.Earlier is null;
+
+    /// <summary>Whether "Check zoning only" is offered on this screen (an earlier edition: never; nothing is checked).</summary>
+    public static bool ZoningOnly(SetupScreen screen) =>
+        ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && screen.Edition.Earlier is null;
+
+    /// <summary>Whether "Check zoning only" is offered: the zoning district is set (or chosen) and some other step isn't
+    /// (Ben's decision 1 of 2026-12-06: kept when only the district is known). The check then shows only Zoning, every
+    /// other topic off and stamped partial (a fail anywhere still shows); every rule the missing facts decide needs
+    /// review, never a pass.</summary>
+    public static bool ZoningOnly(IReadOnlyList<SetupTask> steps) =>
+        !CanStart(steps) && steps.Any(s => s.Field?.Mark == Marks.Zone && s.Done)
+        && steps.Where(s => s.Field?.Mark != Marks.Zone).All(s => s.Field?.Problem is null);
 
     /// <summary>The needed facts inside the building already set in the model (every one of their elements marked).</summary>
     public static IReadOnlyList<ChecklistLine> AlreadySet(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Lines.Where(l => l.Needed && !NothingDrawn(l) && l.Done).ToList();
+        return [];                                        // no line is a step (decision 1): MoreLines lists them all
     }
 
     /// <summary>A line with nothing of its kind drawn: nothing to set (said once, never a step or "done").</summary>
@@ -195,7 +227,9 @@ public static class SetupSteps
     public static string Headline(IReadOnlyList<SetupTask> steps)
     {
         ArgumentNullException.ThrowIfNull(steps);
-        return steps.All(s => s.Done) ? "Everything the check needs is set" : $"Set {steps.Count} {(steps.Count == 1 ? "thing" : "things")} to check this project";
+        // the five facts (decision 1): the same words whatever is set, never a count that grows as you fill (UX audit
+        // of 2026-12-06: "Set 7 things" became "Set 9" as the use was chosen)
+        return steps.All(s => s.Done) ? "Everything the check needs is set" : "5 facts decide which laws apply";
     }
 
     /// <summary>"4 of 6 set".</summary>
@@ -226,7 +260,8 @@ public static class SetupSteps
     public static IReadOnlyList<ChecklistLine> MoreLines(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Lines.Where(l => !l.Needed && !NothingDrawn(l)).ToList();
+        // every line with something drawn: the marks are asked in the topics that use them, never a step (decision 1)
+        return screen.Lines.Where(l => !NothingDrawn(l)).ToList();
     }
 
     /// <summary>The fold's one line: "Corner lot, ADU, dwelling units and 14 more. Gordium asks for one when a result

@@ -174,34 +174,7 @@ public static class PaneWords
     /// <summary>The footer's words for a form and its draft: what Save writes (<see cref="Unsaved"/>: the same count
     /// the button says), and each numbered step still not set once it has, by its title (a fact to set, a mark to set
     /// on elements).</summary>
-    public static string SetupFooter(SetupScreen screen, SetupDraft draft)
-    {
-        ArgumentNullException.ThrowIfNull(screen);
-        ArgumentNullException.ThrowIfNull(draft);
-        var open = SetupSteps.Of(screen, draft).Where(s => !s.Done).ToList();
-        // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so, never
-        // that only its rules will need review (review rounds 1 and 2)
-        var blockers = SetupSteps.Blockers(open);
-        open = open.Where(s => blockers.All(b => b.Step != s)).ToList();
-        // the address is never needed by the check: never named as a fact whose rules will need review
-        var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
-        return SetupFooter(screen.Fields.Count(draft.Changes),
-                           open.Where(s => s.Field is not null && s.Field.Mark != Marks.Address).Select(s => s.Title.ToLowerInvariant()).ToList(),
-                           open.Where(s => s.Line is not null).Select(s => LineWords(s, rooms)).ToList(),
-                           blockers.Select(b => b.Words).ToList(), rooms);
-    }
-
-    /// <summary>The rooms Save leaves blank, as the footer names them once Save marks some, in the tab's own words ("Left
-    /// blank after Save: ..."): never "sleeping rooms still need marking" beside "Marks 4 rooms as sleeping rooms"
-    /// (2026-12-02: the two read as a contradiction), and never "not ticked" (review round 1: a room not ticked may be
-    /// marked No by an untick or the "not sleeping rooms" statement, and a room shown ticked may still be blank).</summary>
-    public const string RoomsLeftBlank = "the rooms left blank";
-
-    /// <summary>An open checklist step as the footer names it: its title, or, for the sleeping rooms once Save marks some
-    /// (<paramref name="rooms"/>: SleepingRooms.SaveWords), <see cref="RoomsLeftBlank"/> (the step stays open only while
-    /// a room is left blank: SetupSteps.Of).</summary>
-    private static string LineWords(SetupTask step, string? rooms) =>
-        step.Key == SetupSteps.SleepingRoomsKey && rooms is not null ? RoomsLeftBlank : step.Title.ToLowerInvariant();
+    public static string SetupFooter(SetupScreen screen, SetupDraft draft) => FactsFooter(screen, draft);
 
     /// <summary>The fields the draft changes (a choice that differs from what the model holds): what Save writes and
     /// counts ("Save 3 facts"), and what the footer calls chosen, not saved yet.</summary>
@@ -213,7 +186,30 @@ public static class PaneWords
     }
 
     /// <summary>Check now anyway, as a link beside Save.</summary>
-    public const string CheckWithout = "Check without them";
+    public const string CheckZoningOnly = "Check zoning only";
+
+    /// <summary>The five-facts form's footer line (Ben's decisions 1 and 3 of 2026-12-06): what Start does, what waits
+    /// for it, or why nothing is checked (an earlier edition Gordium doesn't cover).</summary>
+    public static string FactsFooter(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (screen.Governing?.NotCovered is { } not)
+            return not;
+        // what Save writes (the same count the button says), then what the check waits for
+        var chosen = screen.Fields.Count(draft.Changes);
+        var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
+        var save = chosen > 0 || rooms is not null ? SetupFooter(chosen, [], [], [], rooms) + " " : "";
+        var open = SetupSteps.Of(screen, draft).Where(s => !s.Done).ToList();
+        if (open.Count == 0)
+            return save + (save.Length > 0 ? "Then checks." : "Checks with the facts on Project Information.") +
+                   " Marks, rooms and other facts come later, only for the topics you pick.";
+        // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so first
+        var blockers = SetupSteps.Blockers(open).Select(b => b.Words).ToList();
+        var names = And([.. open.Select(s => s.Title.ToLowerInvariant())]);
+        return save + string.Join(" ", blockers.Append($"Answer {names} to start the check" +
+               (SetupSteps.ZoningOnly(screen) ? ", or check zoning only now: every other law's rules then wait as needs review, never a pass." : ".")));
+    }
 
     /// <summary>A requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its
     /// status word, never "Complies" (Gordium didn't verify it); its row's reason quotes the statement.</summary>

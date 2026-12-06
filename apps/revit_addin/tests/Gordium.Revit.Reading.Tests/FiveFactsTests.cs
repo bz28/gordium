@@ -1,0 +1,253 @@
+using Gordium.Worker;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>The five facts before a check (the architect-experience redesign, Ben's decisions of 2026-12-06): the zoning
+/// district, the use, the occupancy group(s), the stories above grade plane, the sprinklers and new or existing work are
+/// required; "Check without them" is gone and "Check zoning only" stays while only the district is known; every other
+/// fact is asked later, in its topic, never a gate. A suggestion is only ever a suggestion with its source, chosen only by
+/// Accept and written only by Save. Code that governs says its code, its edition and basis from the data, the facts that
+/// decide it and the one legal choice (R101.2's exception), never a weaker code than the facts require; an earlier
+/// edition Gordium doesn't have is said plainly and nothing is checked. Expected values typed from the decisions and the
+/// law, never from the code under test.</summary>
+public sealed class FiveFactsTests
+{
+    private static MarkValue YesNo(bool v) => new(true, v ? 1 : 0);
+
+    private static readonly MarkedElement[] Building =
+    [
+        new() { UniqueId = "r1", BuiltInCategory = Marks.Rooms, Name = "Bedroom", Number = "1", Placement = RoomPlacement.Placed,
+                Instance = new Dictionary<Guid, MarkValue> { [Marks.SleepingRoom.Guid] = YesNo(true) } },
+        new() { UniqueId = "w1", BuiltInCategory = Marks.Windows, Name = "36 x 60", Family = "Casement", TypeUniqueId = "tw" },
+        new() { UniqueId = "d1", BuiltInCategory = Marks.Doors, Name = "36 x 80", Family = "Single-Flush", TypeUniqueId = "td" },
+    ];
+
+    private static readonly CodeInForce[] Codes =
+    [
+        new("City of Ithaca Code, Chapter 325 Zoning", "City of Ithaca", null, "Every lot", "checks_part", "Zoning", "https://x"),
+        new("2025 Residential Code of New York State (RCNYS)", "New York State", "19 NYCRR Part 1220", "Houses (R101.2)", "checks_part", "Egress", null)
+            { Edition = "2025", InForce = "In force since 2025-12-31 for one- and two-family dwellings (19 NYCRR §1220.2(a))." },
+        new("2025 Building Code of New York State (BCNYS)", "New York State", "19 NYCRR Part 1221", "Every other building (101.2)", "checks_part", "Egress", null)
+            { Edition = "2025", InForce = "Incorporated by 19 NYCRR Part 1221 and in force since 2025-12-31." },
+        new("2025 Plumbing Code of New York State (PCNYS)", "New York State", "19 NYCRR Part 1222", "Plumbing", "not_yet", null, null),
+    ];
+
+    private static readonly PlaceOptions Options = new(
+        ["R-1b", "R-3a"],
+        [("one_family_detached", "One-family dwelling, detached"), ("multiple_family", "Multiple family dwelling")],
+        new Dictionary<string, IReadOnlyList<UseChoice>>())
+    {
+        BuildingCodeUses = ["multiple_family"], Codes = Codes,
+    };
+
+    private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null, IReadOnlyList<StoryLevel>? levels = null, double? grade = null) =>
+        new() { Document = "x.rvt", Marked = Building, ProjectMarks = project ?? [], StoryLevels = levels, GradePlane = grade };
+
+    private static SetupDraft Draft(params (MarkDefinition Mark, string Value)[] chosen)
+    {
+        var d = new SetupDraft();
+        foreach (var (m, v) in chosen)
+            d.Choose(m, v);
+        return d;
+    }
+
+    private static SetupScreen Screen(SetupDraft? draft = null, RevitModel? model = null, EditionChoice? edition = null) =>
+        SetupScreen.Build(model ?? Model(), [], Options, draft, edition: edition);
+
+    private static readonly (MarkDefinition, string)[] AllFive =
+    [
+        (Marks.Zone, "R-3a"), (Marks.Use, "multiple_family"), (Marks.OccupancyGroups, "R-2"), (Marks.StoriesAboveGradePlane, "3"),
+        (Marks.SprinklerSystem, "None"), (Marks.ProjectWork, "New building"),
+    ];
+
+    // ---- the five facts ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void The_five_facts_are_required_and_nothing_else_is()
+    {
+        Assert.Equal([Marks.Zone, Marks.Use, Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem, Marks.ProjectWork],
+                     SetupFacts.Required);
+        var s = Screen();
+        Assert.Equal(["Zoning district", "Use", "Occupancy group", "Stories above grade plane", "Sprinklers and new or existing"],
+                     s.Steps.Select(x => x.Title));
+        // the sprinklers' step asks new or existing too: one step, two answers
+        Assert.Equal(Marks.ProjectWork, s.Steps[^1].Second!.Mark);
+        // the lot facts and the marks in the model are no steps and never what the gate waits for
+        Assert.DoesNotContain(Marks.LotSurveyed.Name, s.Needed);
+        Assert.DoesNotContain(Marks.StreetEdge.Name, s.Needed);
+        Assert.DoesNotContain(s.Needed, k => k is "escape_opening" or "exit_door" or "sleeping_room");
+        Assert.Equal(SetupFacts.Required.Select(m => m.Name).ToHashSet(), s.Needed.ToHashSet());
+        // the lot's facts are still asked, folded with the other optional facts (never dropped)
+        Assert.Contains(SetupSteps.MoreFields(s), f => f.Mark == Marks.LotSurveyed);
+        Assert.Contains(SetupSteps.MoreFields(s), f => f.Mark == Marks.StreetEdge);
+    }
+
+    [Fact]
+    public void The_headline_never_grows_as_the_form_is_filled()
+    {
+        // UX audit of 2026-12-06: "Set 7 things" became "Set 9" once the use was chosen
+        Assert.Equal("5 facts decide which laws apply", Screen().Headline);
+        Assert.Equal("5 facts decide which laws apply", Screen(Draft((Marks.Use, "multiple_family"))).Headline);
+        Assert.Equal("5 facts decide which laws apply", Screen(Draft((Marks.Use, "one_family_detached"))).Headline);
+        Assert.Equal(5, Screen(Draft((Marks.Use, "one_family_detached"))).Steps.Count);
+        Assert.Equal("Everything the check needs is set", Screen(Draft(AllFive)).Headline);
+    }
+
+    [Fact]
+    public void Start_waits_for_all_five_and_check_zoning_only_needs_the_district()
+    {
+        Assert.False(SetupSteps.CanStart(Screen()));
+        Assert.False(SetupSteps.ZoningOnly(Screen()));                                // nothing is checked without the district
+        var zoneOnly = Screen(Draft((Marks.Zone, "R-3a")));
+        Assert.False(SetupSteps.CanStart(zoneOnly));
+        Assert.True(SetupSteps.ZoningOnly(zoneOnly));
+        for (var left = 1; left < AllFive.Length; left++)
+        {
+            // any one of the five blank: never Start
+            var s = Screen(Draft([.. AllFive.Where((_, i) => i != left)]));
+            Assert.False(SetupSteps.CanStart(s), AllFive[left].Item1.Name);
+            Assert.True(SetupSteps.ZoningOnly(s));
+            Assert.Contains("or check zoning only now", PaneWords.FactsFooter(s, Draft([.. AllFive.Where((_, i) => i != left)])), StringComparison.Ordinal);
+        }
+        var all = Screen(Draft(AllFive));
+        Assert.True(SetupSteps.CanStart(all));
+        Assert.False(SetupSteps.ZoningOnly(all));
+        Assert.Equal("Check zoning only", PaneWords.CheckZoningOnly);
+        // Check without them is gone from the form
+        Assert.DoesNotContain("PaneWords.CheckWithout", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupView.cs")),
+                              StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_zoning_only_check_is_one_with_any_of_the_five_but_the_district_blank()
+    {
+        RevitModel With(params MarkDefinition[] set) => Model(set.ToDictionary(m => m.Guid, m => new MarkValue(true, Text: "x")));
+        Assert.True(FiveFacts.ZoningOnly(With(Marks.Zone)));
+        Assert.True(FiveFacts.ZoningOnly(With(Marks.Zone, Marks.Use, Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem)));
+        Assert.False(FiveFacts.ZoningOnly(With([.. SetupFacts.Required])));
+        Assert.Equal([Marks.ProjectWork], FiveFacts.Blank(With(Marks.Zone, Marks.Use, Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem)));
+    }
+
+    // ---- suggestions: only ever suggestions, with their source ------------------------------------------------------
+
+    [Fact]
+    public void The_group_is_suggested_only_where_the_code_names_the_use_and_only_chosen_by_accept()
+    {
+        var s = Screen(Draft((Marks.Use, "multiple_family")));
+        var g = Assert.Single(s.Suggestions);
+        Assert.Equal((Marks.OccupancyGroups, "R-2"), (g.Mark, g.Value));
+        Assert.Contains("BCNYS 310.3", g.Basis, StringComparison.Ordinal);                 // the code's own words, quoted
+        Assert.False(s.Steps.Single(x => x.Field?.Mark == Marks.OccupancyGroups).Done);  // a suggestion is not the fact
+        Assert.Empty(Screen(Draft((Marks.Use, "one_family_detached"))).Suggestions);      // R-3 isn't suggested (Ben's tweak)
+        // Accept chooses it in the form only; nothing is written until Save
+        var d = Draft((Marks.Use, "multiple_family"));
+        FactSuggestions.Accept(d, s.Suggestions);
+        Assert.Equal("R-2", d.Chosen(Marks.OccupancyGroups));
+        var after = Screen(d);
+        Assert.True(after.Steps.Single(x => x.Field?.Mark == Marks.OccupancyGroups).Done);
+        Assert.Empty(after.Suggestions);
+        Assert.DoesNotContain(Marks.OccupancyGroups.Guid, Model().ProjectMarks.Keys);
+    }
+
+    [Fact]
+    public void The_stories_are_suggested_only_when_the_ground_is_known_with_the_working_per_level()
+    {
+        StoryLevel L(string n, double e, bool rooms = true, bool not = false) => new(n, e, rooms, not);
+        // the ground not known: each level said, nothing suggested (Ben's tweak: otherwise ask)
+        var none = StoryCount.Of([L("Level 1", 0), L("Level 2", 10), L("Roof", 20, rooms: false)], null);
+        Assert.Null(none.Suggested);
+        Assert.All(none.Lines.Where(l => l.Level.HasRooms), l => Assert.Equal(StoryCall.NotTold, l.Call));
+        // ground known, every level told: Level 1 and 2 counted (floors at or above the grade plane), the roof marked Not a story
+        var told = StoryCount.Of([L("Level 1", 0), L("Level 2", 10), L("Roof", 20, rooms: false, not: true)], 0);
+        Assert.Equal(2, told.Suggested);
+        Assert.Equal([StoryCall.Counted, StoryCall.Counted, StoryCall.Skipped], told.Lines.Select(l => l.Call));
+        Assert.Equal("Roof (20'-0\"): not counted, you marked it Not a story", told.Lines[2].Words);
+        // a roof with no rooms and no mark: a story nobody drew rooms on, or not one: can't tell, so no suggestion
+        Assert.Null(StoryCount.Of([L("Level 1", 0), L("Roof", 20, rooms: false)], 0).Suggested);
+        // a level below the grade plane: it may still be a story above it (R202 item 2): never a count
+        var below = StoryCount.Of([L("Basement", -9), L("Level 1", 1)], 0);
+        Assert.Null(below.Suggested);
+        Assert.Contains("12 ft", below.Lines[0].Words, StringComparison.Ordinal);
+        // on the form: suggested with the working as its source, chosen only by Accept
+        var s = Screen(Draft((Marks.Use, "multiple_family")), Model(levels: [L("Level 1", 0), L("Level 2", 10), L("Level 3", 20)], grade: 0));
+        var st = s.Suggestions.Single(x => x.Mark == Marks.StoriesAboveGradePlane);
+        Assert.Equal("3", st.Value);
+        Assert.Contains("Level 3 (20'-0\"): counted", st.Basis, StringComparison.Ordinal);
+        Assert.Contains("STORY ABOVE GRADE PLANE", st.Basis, StringComparison.Ordinal);
+        Assert.False(s.Steps.Single(x => x.Field?.Mark == Marks.StoriesAboveGradePlane).Done);
+    }
+
+    // ---- Code that governs and its edition ---------------------------------------------------------------------------
+
+    [Fact]
+    public void Code_that_governs_says_the_code_its_edition_and_basis_from_the_data()
+    {
+        var bc = Screen(Draft((Marks.Use, "multiple_family"))).Governing!;
+        Assert.Equal("This building: 2025 Building Code of New York State (BCNYS) · in force since 2025-12-31", bc.Headline);
+        Assert.Equal("Incorporated by 19 NYCRR Part 1221 and in force since 2025-12-31.", bc.Code!.InForce);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning", bc.Plus);
+        // never a weaker code than the facts require: the use already puts it under the Building Code
+        Assert.False(bc.ExceptionOffered);
+        // a house: decided at the check from the facts that decide it, never assumed; the exception offered
+        var house = Screen(Draft((Marks.Use, "one_family_detached"))).Governing!;
+        Assert.Null(house.Code);
+        Assert.Equal("This building: decided when it is checked", house.Headline);
+        Assert.True(house.ExceptionOffered);
+        Assert.Equal([Marks.Use, Marks.StoriesAboveGradePlane, Marks.DwellingUnits, Marks.SeparateMeansOfEgress, Marks.FollowsBuildingCode], house.Deciding);
+        // R101.2's exception chosen: the Building Code, said as the architect's choice
+        var chosen = Screen(Draft((Marks.Use, "one_family_detached"), (Marks.FollowsBuildingCode, "Yes"))).Governing!;
+        Assert.StartsWith("2025 Building Code", chosen.Code!.Title, StringComparison.Ordinal);
+        Assert.Contains("R101.2's exception", chosen.Why, StringComparison.Ordinal);
+        // after a check: the check's own decision, its why and the law's words, while the deciding facts stand
+        var w = new WhichCode("residential_code", "2025 Residential Code of New York State", "a detached one-family dwelling, 2 stories (R101.2)", null,
+                              [new CodeCite("R101.2", "24", "not more than three stories above grade plane", "2025 Residential Code of New York State")]);
+        var checkedUnder = GoverningCode.Of(Options, w, false, "one_family_detached", null, EditionChoice.InForce);
+        Assert.Equal("This building: 2025 Residential Code of New York State (RCNYS) · in force since 2025-12-31", checkedUnder.Headline);
+        Assert.Equal(["R101.2, p.24: “not more than three stories above grade plane”"], checkedUnder.Law);
+        Assert.Null(GoverningCode.Of(Options, w, true, "one_family_detached", null, EditionChoice.InForce).Code);   // a fact changed since
+    }
+
+    [Fact]
+    public void An_earlier_edition_is_said_plainly_not_covered_and_nothing_is_checked()
+    {
+        Assert.Equal(["2025"], GoverningCode.EditionsOf(Codes));                     // only editions Gordium has rulebooks for
+        var earlier = EditionChoice.Read("earlier:2020");
+        Assert.Equal("2020", earlier.Earlier);
+        Assert.Equal("earlier:2020", earlier.Words);
+        Assert.Null(EditionChoice.Read("").Earlier);
+        Assert.Null(EditionChoice.Read("2019").Earlier);                             // words Gordium can't read: the edition in force
+        var s = Screen(Draft(AllFive), edition: earlier);
+        Assert.Equal("Gordium checks the 2025 codes only; this project's 2020 code isn't covered yet. Nothing is checked against the " +
+                     "wrong edition: the check waits until you choose the edition in force.", s.Governing!.NotCovered);
+        Assert.False(SetupSteps.CanStart(s));
+        Assert.False(SetupSteps.ZoningOnly(s));
+        Assert.Contains(SetupScreen.EditionKey, s.Needed);
+        Assert.Equal(s.Governing.NotCovered, PaneWords.FactsFooter(s, Draft(AllFive)));
+        Assert.True(SetupSteps.CanStart(Screen(Draft(AllFive))));
+        // only a year before every edition Gordium has is taken as earlier
+        Assert.True(GoverningCode.IsEarlier("2020", ["2025"]));
+        Assert.False(GoverningCode.IsEarlier("2025", ["2025"]));
+        Assert.False(GoverningCode.IsEarlier("20x0", ["2025"]));
+        // never sent to the checker
+        Assert.DoesNotContain(Marks.CodeEdition, Marks.All);
+    }
+
+    [Fact]
+    public void A_second_state_or_edition_slots_in_from_data()
+    {
+        // Maine's books as data (regulations/jurisdictions/maine/maine_state: IBC 2009 and NFPA 101 2012): their editions
+        // listed from the data alone, newest first, with nothing in the pane naming them
+        CodeInForce[] maine =
+        [
+            new("International Building Code 2009", "Maine", "Chapter 1", "Buildings", "checks_part", "Egress", null) { Edition = "2009", InForce = "Named by the 2016 rule." },
+            new("NFPA 101 Life Safety Code 2012", "Maine", "Chapter 2", "Life safety", "checks_part", "Egress", null) { Edition = "2012", InForce = "Named in 2016." },
+        ];
+        Assert.Equal(["2012", "2009"], GoverningCode.EditionsOf(maine));
+        Assert.Equal("Gordium checks the 2012 and 2009 codes only; this project's 2003 code isn't covered yet. Nothing is checked against the " +
+                     "wrong edition: the check waits until you choose the edition in force.", GoverningCode.NotCoveredWords(GoverningCode.EditionsOf(maine), "2003"));
+        // an older worker sends no edition: none said, never a guess
+        Assert.Equal(new CodeEditionLine("2025 Building Code of New York State (BCNYS)", null, null, null),
+                     GoverningCode.LineOf("2025 Building Code of New York State", [new("2025 Building Code of New York State (BCNYS)", "NY", "1221", "x", "checks_part", "E", null)]));
+    }
+}

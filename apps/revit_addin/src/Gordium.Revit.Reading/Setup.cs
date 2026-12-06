@@ -174,7 +174,23 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>Revit's own Project Address, shown in the address box while Gordium: Address is blank (null: none).</summary>
     public string? ProjectAddress { get; init; }
 
-    /// <summary>The form's headline: "Set 6 things to check this project".</summary>
+    /// <summary>The stories above grade plane counted from the model's levels (<see cref="StoryCount"/>), or null when
+    /// the levels weren't read.</summary>
+    public StoryCount? Stories { get; init; }
+
+    /// <summary>The key <see cref="Needed"/> lists while the project is said to be under an earlier edition.</summary>
+    public const string EditionKey = "code_edition";
+
+    /// <summary>The code that governs, its edition and the facts that decide it (<see cref="GoverningCode"/>).</summary>
+    public GoverningCode? Governing { get; init; }
+
+    /// <summary>The edition chosen on Project Information (<see cref="Marks.CodeEdition"/>).</summary>
+    public EditionChoice Edition { get; init; } = EditionChoice.InForce;
+
+    /// <summary>The suggestions for the five facts (<see cref="FactSuggestions"/>), each chosen only by Accept.</summary>
+    public IReadOnlyList<FactSuggestion> Suggestions { get; init; } = [];
+
+    /// <summary>The form's headline: "5 facts decide which laws apply".</summary>
     public string Headline => SetupSteps.Headline(Steps);
 
     /// <summary>Made from the model's marks, the openings' sides, the place's options (null while the worker hasn't
@@ -186,7 +202,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     public static SetupScreen Build(RevitModel model, IReadOnlyList<OpeningSides>? sides, PlaceOptions? options,
                                     SetupDraft? draft = null, string? streetWords = null,
                                     bool? streetOnLot = null, IReadOnlySet<string>? settles = null,
-                                    AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null)
+                                    AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null,
+                                    EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -212,13 +229,23 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             }) + (e.Placement is RoomPlacement.Unplaced ? " Until then, its sleeping-room rules need review."
                   : " Until then, its own rules and its story's escape routes need review.")).ToList();
         var needed = SetupGate.Needed(model, fields, lines);
+        // an earlier edition than Gordium has: nothing is checked against the wrong one (Ben, 2026-12-06)
+        edition ??= EditionChoice.InForce;
+        if (edition.Earlier is not null)
+            needed = [.. needed, EditionKey];
+        var governing = GoverningCode.Of(options, checkedUnder, decidingChangedSince, use, follows, edition);
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, Rooms = SleepingRooms.Rows(model, draft),
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
         };
-        return screen with { Steps = SetupSteps.Of(screen, draft) };
+        var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
+        return screen with
+        {
+            Steps = SetupSteps.Of(screen, draft), Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
+            Governing = governing, Edition = edition,
+        };
     }
 }
 
@@ -229,8 +256,14 @@ public static class SetupFacts
     /// <c>Document.ProjectInformation</c>).</summary>
     public const string ProjectInformation = "gordium:project-information";
 
-    /// <summary>The facts the check sends nothing without (ProjectFacts.Read; host_core.facts.REQUIRED).</summary>
-    public static IReadOnlyList<MarkDefinition> Required { get; } = [Marks.Zone, Marks.Use, Marks.LotSurveyed, Marks.StreetEdge];
+    /// <summary>The five facts a check starts with (Ben's decision 1 of 2026-12-06: required before checking): the zoning
+    /// district, the use, the occupancy group(s), the stories above grade plane, and the sprinkler system with new or
+    /// existing work. They decide which laws apply, so the check never floods every rule with every group's results.
+    /// Every other fact (the property line's source, the street edge, the marks in the model) is asked in the topic that
+    /// uses it; left blank, the check sends without it and the rules it decides need review, never a pass
+    /// (ProjectCheck.PrepareAsync's anyway).</summary>
+    public static IReadOnlyList<MarkDefinition> Required { get; } =
+        [Marks.Zone, Marks.Use, Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem, Marks.ProjectWork];
 
     /// <summary>The headings, in the form's order: the needed facts (the numbered steps), then the "More facts"
     /// fold's plain sub-heads.</summary>
@@ -361,7 +394,7 @@ public static class SetupFacts
     private static bool OffTopic(SetupField f, IReadOnlySet<string> offTopic)
     {
         const string building = "building.";
-        return !f.Required && !AlwaysAsked.Contains(f.Mark) && !SetupSteps.AskedOfEveryProject.Contains(f.Mark)
+        return !f.Required && !AlwaysAsked.Contains(f.Mark)
                && f.Mark.Feeds.StartsWith(building, StringComparison.Ordinal) && offTopic.Contains(f.Mark.Feeds[building.Length..])
                && f.Current is null && f.Problem is null;
     }
@@ -381,8 +414,7 @@ public static class SetupFacts
         foreach (var m in Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)))
         {
             var v = Get(model, m);
-            var required = Required.Contains(m) || SetupSteps.AskedOfEveryProject.Contains(m)
-                           || buildingCode && SetupSteps.BuildingCodeFacts.Contains(m);
+            var required = Required.Contains(m);
             if (!Shown(m, settles, required, v, draft?.Chosen(m)))
                 continue;                                 // settles no row of the last check: not asked
             var group = required ? NeededGroup : Group(m, noun);
@@ -721,8 +753,9 @@ public static class SetupGate
     {
         ArgumentNullException.ThrowIfNull(fields);
         ArgumentNullException.ThrowIfNull(lines);
-        return fields.Where(f => f.Required && !f.IsSet || f.Problem is not null).Select(f => f.Mark.Name)
-            .Concat(lines.Where(l => l.Needed && !l.Done).Select(l => l.Key)).ToList();
+        // the five facts and what the check would refuse (a fact holding what Gordium can't read); the marks in the model
+        // are asked in the topics that use them, never a gate (Ben's decision 1 of 2026-12-06)
+        return fields.Where(f => f.Required && !f.IsSet || f.Problem is not null).Select(f => f.Mark.Name).ToList();
     }
 
     /// <summary>What Check project does: shows the form (something needed missing), sends anyway (missing only what the

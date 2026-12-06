@@ -20,6 +20,13 @@ public sealed record UseChoice(string Id, string Name, bool? Permitted, string? 
 /// <param name="Url">Where to read it, or null.</param>
 public sealed record CodeInForce(string Title, string? By, string? Part, string Covers, string Gordium, string? CheckedPart, string? Url)
 {
+    /// <summary>The edition Gordium's rulebook of it is (its source's year, "2025"), or null when the worker doesn't say
+    /// (an older worker, or a code Gordium doesn't check).</summary>
+    public string? Edition { get; init; }
+
+    /// <summary>When and by what law that edition is in force, the source's own line, or null.</summary>
+    public string? InForce { get; init; }
+
     /// <summary>Gordium checks it, whole or in part (anything else, a word it doesn't know included, is not yet).</summary>
     public bool Checks => Gordium is "checks" or "checks_part";
 }
@@ -107,7 +114,12 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
                 return new CodeInForce(StrictJson.String(c, "title", at, nonEmpty: true), StrictJson.StringOrNull(c, "by", at),
                                        StrictJson.StringOrNull(c, "part", at), StrictJson.String(c, "covers", at),
                                        StrictJson.String(c, "gordium", at, nonEmpty: true), StrictJson.StringOrNull(c, "checks", at),
-                                       StrictJson.StringOrNull(c, "url", at));
+                                       StrictJson.StringOrNull(c, "url", at))
+                {
+                    // an older worker sends neither: no edition said, never a guess
+                    Edition = c.TryGetProperty("edition", out _) ? StrictJson.StringOrNull(c, "edition", at) : null,
+                    InForce = c.TryGetProperty("in_force", out _) ? StrictJson.StringOrNull(c, "in_force", at) : null,
+                };
             }).ToList();
         }
         string? codesProblem = null;
