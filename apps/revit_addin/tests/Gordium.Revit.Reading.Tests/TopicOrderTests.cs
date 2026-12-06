@@ -274,7 +274,9 @@ public sealed class TopicOrderTests
         var stairs = v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors");
         Assert.Equal(CheckFirst.LawDidntRun, stairs.Badge(false));
         Assert.Equal(PanelStatus.Review, stairs.Status(false));
-        Assert.Equal("Off: its rules didn't run", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(false));
+        Assert.Equal("Off: its rules didn't run", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(false));
+        // zoning's rules are the place's own (CheckFirst.PlaceSets): a state law's line never holds it (review round 4)
+        Assert.Equal("Off: no results", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(false));
         // review round 3: escape windows' one result complies, but the law's rules for it may not have run (two laws
         // share a topic): never "All comply" nor all clear
         var windows = v.Topics.Single(t => t.Set?.Key == "escape_windows");
