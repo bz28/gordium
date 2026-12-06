@@ -86,4 +86,24 @@ public sealed class CheckOnSaveTests
         Assert.Equal("design_development", card.Preset);
         Assert.Equal(["escape_windows", "sprinklers"], card.Applying.Where(t => t.On).Select(t => t.Set.Key));
     }
+
+    /// <summary>Review round 1 (the pane's own logic, drawn by renders 02n and 07b on CI): a pick made while a check runs
+    /// is that project's only, never over a zoning-only check, forgotten when the check is cancelled or fails, and marks the
+    /// card answered; the Codes tab stays in view while it runs; a screen reader hears "checking", never "0 rules".</summary>
+    [Fact]
+    public void A_pick_while_it_checks_is_that_projects_only_and_forgotten_when_cancelled()
+    {
+        var src = Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin");
+        var view = File.ReadAllText(Path.Combine(src, "ResultsView.cs"));
+        Assert.Contains("_previewKey == (content.Key ?? content.Project)", view, StringComparison.Ordinal);
+        Assert.Contains("&& content.Model?.Views?.Sets is not null && !content.ZoningOnly)", view, StringComparison.Ordinal);
+        Assert.Contains("ForgetPreview();                                        // a pick made while it ran applies to no later check", view, StringComparison.Ordinal);
+        Assert.Contains("ForgetPreview();                                        // cancelled: the pick made while it ran applies to no later check", view, StringComparison.Ordinal);
+        Assert.Contains("_firstAnswered.Add(k);", view, StringComparison.Ordinal);
+        Assert.Contains("_checkAgainState.IsRunning && _setup.ShowsCodes != true && PreviewCard() is { } previewing ? previewing : _setup", view, StringComparison.Ordinal);
+        Assert.Contains("View().ShowSetup(doc.Title, screen, draft, handlers, notice, open, DocKeys.Of(doc));", File.ReadAllText(Path.Combine(src, "ResultsPane.cs")), StringComparison.Ordinal);
+        var card = File.ReadAllText(Path.Combine(src, "TopicsCardView.cs"));
+        Assert.Contains("var count = card.Checking ? CheckFirst.CheckingWords : t.RulesWords;", card, StringComparison.Ordinal);
+        Assert.Contains("SetName(box, $\"{t.Set.Name}, {count}. {t.Reason}\")", card, StringComparison.Ordinal);
+    }
 }

@@ -20,10 +20,17 @@ internal sealed class Pane
 
     public FrameworkElement View => _view;
 
-    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null)
+    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null)
     {
         var h = new SetupHandlers((_, _) => { }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
-        _view.ShowSetup(title, screen, draft, h, null, open ?? []);
+        _view.ShowSetup(title, screen, draft, h, null, open ?? [], key);
+    }
+
+    /// <summary>A check cancelled: the pane back to what it had (CheckFlow.Restored), the progress ended.</summary>
+    public void Cancelled(PanelHad had)
+    {
+        _view.Restore(had, null);
+        _view.EndProgress();
     }
 
     /// <summary>The street pick waiting for its click (the card over the form).</summary>

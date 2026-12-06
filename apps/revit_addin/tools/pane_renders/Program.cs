@@ -320,6 +320,23 @@ internal static class Program
                                 });
                             else
                                 Check(false, "02l: the real worker sent no topics with its options");
+                            // review round 1 of PR 3: a phase picked while a check ran that was then cancelled applies to no
+                            // later check: another project's first results still ask which phase
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02n_pick_cancelled_then_another_project", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-a");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    Settle(p.View);
+                                    var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                        .First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design");
+                                    chip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Cancelled(PanelHad.Missing);
+                                    p.Show("Twelve-unit apartment", DateTime.Now, ResultRows.Build(apartment, "New Construction", [], null), new Dictionary<string, string>(), key: "doc-b", chooseFirst: true);
+                                    Settle(p.View);
+                                    Check(p.ShowsFirstCard, "02n: another project's first results still ask which phase (a cancelled check's pick applies to none)");
+                                });
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
                             {
