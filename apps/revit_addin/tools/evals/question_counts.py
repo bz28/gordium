@@ -11,12 +11,16 @@ from the checker's own answers, made here:
 
 A question is counted once however many places ask it: the questions card's ("Answer N questions about the project")
 and the Setup form's optional facts not stated, a question and a fact on the same mark being one. "Folded" counts the
-questions put under "N more for topics that are off" (never dropped). Run from the repository folder:
+questions put under "N more for topics that are off" (never dropped). Two steps, from the repository folder (a script
+under apps/ starts no process, so none can open a console window on Windows: test_check.py's rule): this makes the
+answers and their manifest, then the counting tool reads them and prints one line per building and choice, and the
+table the PR's Test Plan quotes:
 
-    python apps/revit_addin/tools/evals/question_counts.py [--src <a checkout's apps/revit_addin/src>]
+    python apps/revit_addin/tools/evals/question_counts.py <out folder>
+    dotnet run --project apps/revit_addin/tools/question_counts -c Release -- <out folder>/manifest.json
 
---src counts with another checkout's pane code (main's, for a before-and-after); the answers are made by whichever
-checker Python imports. Prints one line per building and choice, and the table the PR's Test Plan quotes.
+The answers are made by whichever checker Python imports; `-p:GordiumSrc=<a checkout's apps/revit_addin/src>` on the
+second step counts with another checkout's pane code (main's, for a before-and-after).
 """
 
 from __future__ import annotations
@@ -24,17 +28,14 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
 SITES = REPO / "test_data/test_sites/new_york/ithaca_city"
 REQUEST = SITES / "four_unit_apartment/revit_check_site_request.json"
 HOUSE_INSIDE = REPO / "test_data/interior_houses/recorded/revit/2_two_story_small_window.json"
-TOOL = REPO / "apps/revit_addin/tools/question_counts"
-CHOICES = ("design_development", "all")
+CHOICES = ["design_development", "all"]
 
 
 def requests() -> dict[str, tuple[dict, str, str]]:
@@ -60,33 +61,18 @@ def answered(request: dict) -> dict:
     return got
 
 
-def counts(path: Path, zone: str, use: str, src: Path | None) -> list[dict]:
-    cmd = ["dotnet", "run", "--project", str(TOOL), "-c", "Release"]
-    if src is not None:
-        cmd.append(f"-p:GordiumSrc={src}")
-    cmd += ["--", str(path), zone, use, *CHOICES]
-    out = subprocess.run(cmd, cwd=REPO / "apps/revit_addin", capture_output=True, text=True, check=False)
-    if out.returncode != 0:
-        raise SystemExit(f"the count failed:\n{out.stdout}\n{out.stderr}")
-    return [json.loads(line) for line in out.stdout.splitlines() if line.startswith("{")]
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--src", type=Path, help="another checkout's apps/revit_addin/src (the pane code that counts)")
+    parser.add_argument("out", type=Path, help="the folder the answers and manifest.json are written to")
     args = parser.parse_args(argv)
-    rows = []
-    with tempfile.TemporaryDirectory() as tmp:
-        for name, (request, zone, use) in requests().items():
-            path = Path(tmp) / f"{name}.json"
-            path.write_text(json.dumps(answered(request)), encoding="utf-8")
-            for c in counts(path, zone, use, args.src):
-                rows.append((name, c))
-                print(json.dumps({"building": name, **c}))
-    print("\n| Building | Topics on | Questions asked | Folded under topics off |\n|---|---|---|---|")
-    for name, c in rows:
-        print(f"| {name.replace('_', ' ')} | {'Design development' if c['topics'] == 'design_development' else 'All'} "
-              f"| {c['asked']} | {c['folded']} |")
+    args.out.mkdir(parents=True, exist_ok=True)
+    manifest = []
+    for name, (request, zone, use) in requests().items():
+        path = args.out / f"{name}.json"
+        path.write_text(json.dumps(answered(request)), encoding="utf-8")
+        manifest.append({"building": name, "file": str(path.resolve()), "zone": zone, "use": use, "topics": CHOICES})
+    (args.out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    print(f"wrote {len(manifest)} answers and {args.out / 'manifest.json'}")
     return 0
 
 

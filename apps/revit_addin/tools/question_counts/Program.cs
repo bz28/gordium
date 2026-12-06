@@ -3,32 +3,53 @@ using System.Text.Json;
 using Gordium.Revit.Reading;
 using Gordium.Worker;
 
-// How many distinct questions the pane asks of one check's answer (../evals/question_counts.py runs it on each building):
-// the questions card's ("Answer N questions about the project", ProjectQuestions.Of over What to fix's Answer group) and
-// the Setup form's optional facts not stated (SetupSteps.MoreFields, given the answer's setup_facts), each fact once
-// (a question and a Setup fact on the same mark are one question). For a choice of topics: the questions asked, and the
-// questions folded under "N more for topics that are off" (where the code being counted folds any). Usage:
-//   question_counts <answer.json> <zone> <use> <preset key or "all"> ...
+// How many distinct questions the pane asks of each check's answer that ../evals/question_counts.py made (its
+// manifest.json: each building's answer, zone, use and the topics to count with): the questions card's ("Answer N
+// questions about the project", ProjectQuestions.Of over What to fix's Answer group) and the Setup form's optional facts
+// not stated (SetupSteps.MoreFields, given the answer's setup_facts), each fact once (a question and a Setup fact on the
+// same mark are one question). For each choice of topics: the questions asked, and those folded under "N more for topics
+// that are off" (where the code being counted folds any). Prints a JSON line each, then the table. Usage:
+//   question_counts <manifest.json>
 // Reflection reads what one checkout has and another may not (the folds), so the same file counts main too.
 
 var about = new WorkerAbout("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
-var answer = JsonDocument.Parse(File.ReadAllText(args[0])).RootElement.GetProperty("result");
+var table = new List<string> { "| Building | Topics on | Questions asked | Folded under topics off |", "|---|---|---|---|" };
+foreach (var building in JsonDocument.Parse(File.ReadAllText(args[0])).RootElement.EnumerateArray())
+{
+    var name = building.GetProperty("building").GetString()!;
+    var topics = building.GetProperty("topics").EnumerateArray().Select(t => t.GetString()!).ToList();
+    foreach (var line in Count(building.GetProperty("file").GetString()!, building.GetProperty("zone").GetString()!,
+                               building.GetProperty("use").GetString()!, topics))
+    {
+        Console.WriteLine(JsonSerializer.Serialize(new { building = name, line.topics, line.asked, line.folded, line.card, line.card_folded,
+                                                         line.setup, line.setup_folded, line.asked_list, line.folded_list }));
+        table.Add($"| {name.Replace('_', ' ')} | {(line.topics == "all" ? "All" : "Design development")} | {line.asked} | {line.folded} |");
+    }
+}
+Console.WriteLine();
+foreach (var row in table)
+    Console.WriteLine(row);
+
+IEnumerable<(string topics, int asked, int folded, int card, int card_folded, int setup, int setup_folded, IEnumerable<string> asked_list,
+             IEnumerable<string> folded_list)> Count(string file, string zone, string use, IReadOnlyList<string> presets)
+{
+var answer = JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("result");
 var result = (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
     .Invoke(null, [new WorkerAnswer(answer, about)])!;
 var model = new RevitModel
 {
-    Document = Path.GetFileNameWithoutExtension(args[0]),
+    Document = Path.GetFileNameWithoutExtension(file),
     ProjectMarks = new Dictionary<Guid, MarkValue>
     {
-        [Marks.Zone.Guid] = new(true, Text: args[1]),
-        [Marks.Use.Guid] = new(true, Text: args[2]),
+        [Marks.Zone.Guid] = new(true, Text: zone),
+        [Marks.Use.Guid] = new(true, Text: use),
         [Marks.LotSurveyed.Guid] = new(true, Integer: 0),
     },
 };
 var rows = ResultRows.Build(result, null, [], null);
 var settles = rows.SetupFacts;
 var catalog = CheckSetCatalog.Of(result.Raw);
-foreach (var preset in args[3..])
+foreach (var preset in presets)
 {
     var choice = CheckSetChoice.All.Pick(preset);
     var views = ResultViews.Build(result, choice);
@@ -60,12 +81,9 @@ foreach (var preset in args[3..])
         : ((IReadOnlyList<ProjectQuestion>)folded_.Invoke(null, [views.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer), offGroup, fields, null])!).ToList();
     var asked = Keys(card).Concat(setupAsked).ToHashSet(StringComparer.Ordinal);
     var folded = Keys(cardFolded).Concat(setupFolded).Where(k => !asked.Contains(k)).ToHashSet(StringComparer.Ordinal);
-    Console.WriteLine(JsonSerializer.Serialize(new
-    {
-        topics = preset, asked = asked.Count, folded = folded.Count, card = card.Count, card_folded = cardFolded.Count,
-        setup = setupAsked.Count, setup_folded = setupFolded.Count,
-        asked_list = asked.Order(StringComparer.Ordinal), folded_list = folded.Order(StringComparer.Ordinal),
-    }));
+    yield return (preset, asked.Count, folded.Count, card.Count, cardFolded.Count, setupAsked.Count, setupFolded.Count,
+                  asked.Order(StringComparer.Ordinal), folded.Order(StringComparer.Ordinal));
+}
 }
 
 // the facts folded under the topics off, where the code being counted folds any (SetupSettles.OffTopic), else none

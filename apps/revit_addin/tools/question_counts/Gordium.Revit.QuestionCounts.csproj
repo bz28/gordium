@@ -2,7 +2,7 @@
   <!-- How many distinct questions the Revit pane asks of a check's answer, with a phase's topics on and with every topic
        on (docs/decisions/2026-12-04_check_first_topics.md: the measure of "questions only for ticked topics"). It reads
        the answers with the add-in's own Revit-free code (Gordium.Revit.Reading), so what it counts is what the pane asks.
-       Driven by ../evals/question_counts.py, which makes the answers first. GordiumSrc points it at another checkout's
+       It reads the answers ../evals/question_counts.py makes (their manifest.json). GordiumSrc points it at another checkout's
        src/ (the count on main, for a before-and-after). Not part of the add-in, never loaded by Revit. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
