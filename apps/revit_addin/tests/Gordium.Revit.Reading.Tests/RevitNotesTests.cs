@@ -342,6 +342,19 @@ public sealed class RevitNotesTests
         Assert.Null(RevitNotes.Contrary(Door("d")));
     }
 
+    /// <summary>A note's word run into a negation ("NONEGRESS", "NoEgress") in its Comments stops its type's "EGRESS"
+    /// too: neither the exit door nor an escape opening is read (review round 3 of the labelling eval, 2026-12-06).</summary>
+    [Theory]
+    [InlineData("NONEGRESS")]
+    [InlineData("NoEgress")]
+    public void A_run_in_negation_overrides_its_types_egress(string note)
+    {
+        Assert.Null(RevitNotes.ExitDoor(Door("d", note, type: "EGRESS 36x80")));
+        Assert.Null(RevitNotes.EscapeOpening(Window("w", note, type: "CW 3040 EGRESS")));
+        Assert.NotNull(RevitNotes.ExitDoor(Door("d", null, type: "EGRESS 36x80")));
+        Assert.NotNull(RevitNotes.EscapeOpening(Window("w", null, type: "CW 3040 EGRESS")));
+    }
+
     /// <summary>In a sleeping room, a window whose own note says something else of it ("NOT EGRESS", "Egress?", or a type
     /// name off the read list such as "Andersen 400 Egress Casement") is never the suggested escape opening, even when it
     /// is the largest operable window: the next largest is. Nor is it suggested No: doubt is read as nothing, so the

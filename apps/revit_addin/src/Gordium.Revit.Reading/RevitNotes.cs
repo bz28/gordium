@@ -129,6 +129,8 @@ public static class RevitNotes
             if (string.IsNullOrWhiteSpace(text))
                 continue;
             var t = Tokens(text);
+            if (t.Any(w => RunIn.IsMatch(w)))
+                return null;                                     // "NONEGRESS": the word run into another (review round 3)
             var mentions = Enumerable.Range(0, t.Count).Any(i => Keyword(t, i) is not null);
             if (!mentions)
                 continue;
