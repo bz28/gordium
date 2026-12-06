@@ -27,10 +27,19 @@ public sealed class FollowUpQuestionsTests
     /// <summary>How many of the answer's results need review, read from its JSON (never through the pane): the checker's
     /// word, and "not applicable" with no reason, as ResultViewsTests counts them (the answer is made, so no number is
     /// written here).</summary>
-    private static int InReview() =>
-        JsonNode.Parse(File.ReadAllText(File_, Encoding.UTF8))!["result"]!["view"]!["items"]!.AsArray()
-                .Count(i => (string?)i!["status"] is "needs_review"
-                            || ((string?)i!["status"] is "not_applicable" && string.IsNullOrWhiteSpace((string?)i!["reason"])));
+    private static int InReview() => ReviewRules().Count;
+
+    /// <summary>The rules whose worst result needs review (counted by rule: Ben's decision 5 of 2026-12-06), from the JSON
+    /// alone: a "not applicable" with no reason is needs review; the apartment has no fail, so a rule in review is one
+    /// with any place in review.</summary>
+    private static HashSet<string> ReviewRules()
+    {
+        var items = JsonNode.Parse(File.ReadAllText(File_, Encoding.UTF8))!["result"]!["view"]!["items"]!.AsArray();
+        Assert.DoesNotContain(items, i => (string?)i!["status"] is "does_not_comply");
+        return items.Where(i => (string?)i!["status"] is "needs_review"
+                                || ((string?)i!["status"] is "not_applicable" && string.IsNullOrWhiteSpace((string?)i!["reason"])))
+                    .Select(i => (string?)i!["rule"] ?? (string)i!["id"]!).ToHashSet();
+    }
 
     private static IReadOnlyList<SetupField> Fields() =>
         SetupScreen.Build(new RevitModel { Document = "apartment.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null).Fields;
@@ -157,7 +166,7 @@ public sealed class FollowUpQuestionsTests
                 Assert.Equal(Verdict.NeedsReview, r.Verdict);
                 Assert.All(rows.Where(p => p.Row.Id == r.Id), p => Assert.NotEqual(PanelStatus.Complies, p.Status));
             }
-        Assert.StartsWith($"{InReview()} need review", m.Views!.Summary, StringComparison.Ordinal);   // every one still counted
+        Assert.StartsWith($"{InReview()} rules need review", m.Views!.Summary, StringComparison.Ordinal);   // every one still counted
     }
 
     /// <summary>Review round 1: a result's page offered the follow-ups the card held back ("Answer 5 questions" with one
@@ -186,13 +195,16 @@ public sealed class FollowUpQuestionsTests
     {
         var m = Apartment();
         var group = Answers(m);
-        var review = m.Views!.Fix.SelectMany(g => g.Rows).Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct().Count();
-        var asked = group.Rows.Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct().Count();
-        // the results in review that need something from the architect (a question, a mark, a fix, a measure, an open
-        // question), the rest the code's words to check: the questions' results are among the first
+        // counted by rule (Ben's decision 5 of 2026-12-06): the rules in review, and their places
+        var rules = ReviewRules();
+        var review = rules.Count;
+        var places = m.Views!.Fix.SelectMany(g => g.Rows).Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct().Count();
+        var asked = group.Rows.Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.RuleKey).Distinct().Count();
+        // the rules in review that need something from the architect (a question, a mark, a fix, a measure, an open
+        // question), the rest the code's words to check: the questions' rules are among the first
         var you = m.Views.Fix.Where(g => g.Kind is not (FixKind.Decide or FixKind.Confirm or FixKind.Fails or FixKind.NotChecked or FixKind.Done))
-                             .SelectMany(g => g.Rows).Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct().Count();
-        Assert.Equal($"Nothing fails yet. {review} results need review: {you} need something from you and {review - you} are for you to confirm " +
+                             .SelectMany(g => g.Rows).Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.RuleKey).Distinct().Count();
+        Assert.Equal($"Nothing fails yet. {review} rules ({places} places) need review: {you} need something from you and {review - you} are for you to confirm " +
                      $"against the code. {asked} of the {you} wait on the questions below.", m.Views.Headline);
         // one question shown, its follow-ups held: "the question below", and every result counted
         var row = Row("r1");
@@ -200,7 +212,7 @@ public sealed class FollowUpQuestionsTests
         var child = Card(Detached, row, Row("r2")) with { DependsOn = new DependsOn(Adu, ["No"]) };
         var one = new FixGroup(FixKind.Answer, "", null, [parent, child], [row, child.Rows[1]]);
         Assert.Equal([parent.Key], ProjectQuestions.Of(one, null).Select(q => q.Card.Key));
-        Assert.Equal("Nothing fails yet. 2 results can't be decided until the question below is answered.",
+        Assert.Equal("Nothing fails yet. 2 rules can't be decided until the question below is answered.",
                      ResultViews.Headline([(Verdict.NeedsReview, "r1"), (Verdict.NeedsReview, "r2")], onQuestions: 2,
                                           questions: ProjectQuestions.Of(one, null).Count));
         // review round 1: the sentence follows the card, as its title does: Yes brings the follow-up in, "the questions"
@@ -208,9 +220,9 @@ public sealed class FollowUpQuestionsTests
         {
             HeadlineRows = [(Verdict.NeedsReview, "r1"), (Verdict.NeedsReview, "r2")], OnQuestions = 2,
         };
-        Assert.Equal("Nothing fails yet. 2 results can't be decided until the question below is answered.",
+        Assert.Equal("Nothing fails yet. 2 rules can't be decided until the question below is answered.",
                      ResultViews.HeadlineOf(model, Fields(), null));
-        Assert.Equal("Nothing fails yet. 2 results can't be decided until the questions below are answered.",
+        Assert.Equal("Nothing fails yet. 2 rules can't be decided until the questions below are answered.",
                      ResultViews.HeadlineOf(model, Fields(), Draft((Marks.AccessoryDwellingUnit, "Yes"))));
         Assert.Equal(ResultViews.HeadlineOf(model, Fields(), null), ResultViews.HeadlineOf(model, Fields(), Draft((Marks.AccessoryDwellingUnit, "No"))));
         // the apartment's model says what Build said

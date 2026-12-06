@@ -541,7 +541,7 @@ public sealed class ResultListTests
         Assert.Contains("cause.TextTrimming = W.TextTrimming.CharacterEllipsis;", trimmed, StringComparison.Ordinal);   // a cause alone
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(second, @"\.TextTrimming ="));                          // never the figures
         var third = row[row.IndexOf("        // line 3:", StringComparison.Ordinal)..];
-        Assert.Contains("var sec = Muted(r.Section ?? \"\");", third, StringComparison.Ordinal);
+        Assert.Contains("var sec = Muted(section ?? \"\");", third, StringComparison.Ordinal);   // never the section the name says (ResultList.SectionShown)
         Assert.Contains("sec.TextTrimming = W.TextTrimming.CharacterEllipsis;", third, StringComparison.Ordinal);
         Assert.Contains("sec.ToolTip = r.Section;", third, StringComparison.Ordinal);
         Assert.Contains("C.DockPanel.SetDock(show, C.Dock.Right);", third, StringComparison.Ordinal);

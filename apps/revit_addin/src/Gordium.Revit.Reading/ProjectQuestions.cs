@@ -14,6 +14,9 @@ public sealed record ProjectQuestion(FixCard Card, SetupField? Field)
 {
     /// <summary>How many of the checker's results wait on it.</summary>
     public int Affects => Card.Rows.Count;
+
+    /// <summary>How many rules wait on it, each once (Ben's decision 5 of 2026-12-06: what the card says).</summary>
+    public int Rules => RuleCounts.Rules(Card.Rows);
 }
 
 public static class ProjectQuestions
@@ -212,7 +215,7 @@ public static class ProjectQuestions
     public const string OffBlank = "Left blank, their results stay Needs review, never a pass.";
 
     /// <summary>"affects 28 results".</summary>
-    public static string Affects(int n) => n == 1 ? "affects 1 result" : $"affects {n} results";
+    public static string Affects(int n) => n == 1 ? "affects 1 rule" : $"affects {n} rules";
 
     /// <summary>The fields the questions answer, each once.</summary>
     public static IReadOnlyList<SetupField> Fields(IReadOnlyList<ProjectQuestion> questions)

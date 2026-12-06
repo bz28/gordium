@@ -62,8 +62,26 @@ public sealed class ResultViewsTests
     private static string SummaryOf(JsonNode result)
     {
         Assert.All(Items(result), i => Assert.Contains((string)i!["status"]!, Words.Select(w => w.Status)));
-        return string.Join(" · ", Words.Select(w => (w, n: Count(result, w.Status))).Where(x => x.n > 0)
-                                       .Select(x => $"{x.n} {(x.n == 1 ? x.w.One : x.w.Many)}"));
+        // counted by rule (Ben's decision 5 of 2026-12-06): each rule once, at its worst place's word (Words is worst
+        // first), the first count naming "rules"
+        var worst = Worst(result);
+        var counts = Words.Select(w => (w, n: worst.Values.Count(v => v == w.Status))).Where(x => x.n > 0).ToList();
+        return string.Join(" · ", counts.Select((x, k) => $"{x.n} {(k == 0 ? (x.n == 1 ? "rule " : "rules ") : "")}{(x.n == 1 ? x.w.One : x.w.Many)}"));
+    }
+
+    /// <summary>Each rule's worst status word (an item with no rule is its own), from the JSON alone.</summary>
+    private static Dictionary<string, string> Worst(JsonNode result)
+    {
+        var order = Words.Select(w => w.Status).ToList();
+        var worst = new Dictionary<string, string>();
+        foreach (var i in Items(result))
+        {
+            var rule = (string?)i!["rule"] ?? (string)i["id"]!;
+            var s = StatusOf(i)!;
+            if (!worst.TryGetValue(rule, out var had) || order.IndexOf(s) < order.IndexOf(had))
+                worst[rule] = s;
+        }
+        return worst;
     }
 
     /// <summary>The ids of the rows in review that make an ask <paramref name="asks"/> picks (an ask the pane can show:
@@ -152,15 +170,15 @@ public sealed class ResultViewsTests
     public void The_counts_and_their_words_on_a_small_answer_counted_by_hand()
     {
         var m = ResultViews.Build(Small());
-        Assert.Equal("1 fails · 16 need review · 2 not checked yet · 2 comply · 1 doesn't apply", m.Summary);
+        Assert.Equal("1 rule fails · 16 need review · 2 not checked yet · 2 comply · 1 doesn't apply", m.Summary);
         // every group, in the design's order, each with its rows and its words
         Assert.Equal([FixKind.Fails, FixKind.Answer, FixKind.Mark, FixKind.FixModel, FixKind.Survey, FixKind.Measure, FixKind.OpenQuestion,
                       FixKind.Decide, FixKind.Confirm, FixKind.NotChecked, FixKind.Done], m.Fix.Select(g => g.Kind));
         Assert.Equal(["f1", "r1 r2 r3", "r4", "r6", "r7", "r8", "r9", "r10 r11 r5 u1 a2", "r12 r13 r14", "n1 n2", "c1 c2 a1"],
                      m.Fix.Select(g => string.Join(" ", g.Rows.Select(r => r.Id))));
-        Assert.Equal(["Fails · 1", "Answer 2 questions about the project", "Mark 1 kind of element", "Fix 1 thing in the model",
+        Assert.Equal(["Fails · 1 rule", "Answer 2 questions about the project", "Mark 1 kind of element", "Fix 1 thing in the model",
                       "Get a survey", "Measure 1 thing by hand", "1 open question about the law", "5 decisions the code leaves to you",
-                      "Check the design against 2 code sections", "Not checked by Gordium yet", "Complies or doesn't apply · 3"],
+                      "Check the design against 2 code sections", "Not checked by Gordium yet", "Complies or doesn't apply · 3 rules"],
                      m.Fix.Select(g => g.Title));
         // the code's words to check: one card per section, named by it, in the code's order (Chapter 7 before 10)
         var confirm = m.Fix.Single(g => g.Kind == FixKind.Confirm);
@@ -175,8 +193,8 @@ public sealed class ResultViewsTests
         // an answer with no asks at all (an older checker) isn't told apart: each result in review says what it needs
         var noAsks = ResultViews.Build(UxAnswers.Answer("needs_review", UxAnswers.Item("x1", "needs_review"), UxAnswers.Item("x2", "needs_review")));
         Assert.Null(noAsks.FromYou);
-        Assert.Equal("Nothing fails yet. 2 results need review: each says below what it needs.", noAsks.Headline);
-        Assert.Equal("1 rule fails. Fix it first; 16 results also need review.", m.Headline);
+        Assert.Equal("Nothing fails yet. 2 rules need review: each says below what it needs.", noAsks.Headline);
+        Assert.Equal("1 rule fails. Fix it first; 16 rules also need review.", m.Headline);
         var answer = m.Fix.Single(g => g.Kind == FixKind.Answer);
         // the card most rows wait on first, though the sprinkler system was asked first; a row asking twice is listed once
         Assert.Equal(["building.occupancy_groups", "building.sprinkler_system"], answer.Cards.Select(c => c.Field));
@@ -184,7 +202,7 @@ public sealed class ResultViewsTests
         Assert.Equal("Answer 2 questions about the project", answer.Title);
         Assert.Equal(["r1", "r2", "r3"], answer.Rows.Select(r => r.Id));
         Assert.Equal(["decide:use", "new:x", "row:r5", "row:u1", "row:a2"], m.Fix.Single(g => g.Kind == FixKind.Decide).Cards.Select(c => c.Key));
-        Assert.Equal("No results", ResultViews.Summary([]));
+        Assert.Equal("No results", ResultViews.Summary(Array.Empty<Verdict>()));
         Assert.Equal("1 needs review · 1 complies", ResultViews.Summary([Verdict.Complies, Verdict.NeedsReview]));
     }
 
@@ -196,62 +214,70 @@ public sealed class ResultViewsTests
         // the line's numbers are the answer's own counts, in the line's words and order (pinned with numbers on Small)
         Assert.Equal(SummaryOf(result), m.Summary);
         Assert.True(Count(result, "needs_review") > 0 && Words.Count(w => Count(result, w.Status) > 0) >= 2);   // never a count of nothing
-        // only the results that wait on a question are said to (egress UI audit): their count is the questions card's
-        var review = m.Fix.SelectMany(g => g.Rows).Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct().Count();
-        var asked = m.Fix.Single(g => g.Kind == FixKind.Answer).Rows.Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct().Count();
+        // only the rules that wait on a question are said to (egress UI audit): their count is the questions card's.
+        // Counted by rule (Ben's decision 5 of 2026-12-06), from the JSON: the rules whose worst word is needs review,
+        // and their places
+        var worst = Worst(result);
+        string RuleOf(JsonNode i) => (string?)i["rule"] ?? (string)i["id"]!;
+        var rulesOf = Items(result).ToDictionary(i => (string)i!["id"]!, i => RuleOf(i!));
+        bool InReview(string id) => worst[rulesOf[id]] == "needs_review";
+        var review = worst.Values.Count(v => v == "needs_review");
+        var reviewPlaces = Items(result).Count(i => StatusOf(i!) == "needs_review" && worst[RuleOf(i!)] == "needs_review");
+        var askedIds = m.Fix.Single(g => g.Kind == FixKind.Answer).Rows.Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id);
+        var asked = askedIds.Where(InReview).Select(id => rulesOf[id]).Distinct().Count();
         Assert.InRange(asked, 1, review - 1);                                    // the apartment: some wait on marks and hand checks
         var cards = m.Fix.Single(g => g.Kind == FixKind.Answer).Cards.Count;
         Assert.True(cards > 1);
         // what needs something from the architect, counted from the checker's asks by the design's table (GroupOf),
-        // each result once whatever else it asks; the rest in review are the code's words to check or a decision
-        var you = Asking(result, a => Doing(GroupOf(a))).Count;
+        // each rule once whatever else it asks; the rest in review are the code's words to check or a decision
+        var you = Asking(result, a => Doing(GroupOf(a))).Where(InReview).Select(id => rulesOf[id]).Distinct().Count();
         Assert.Equal(you, m.FromYou);
         Assert.InRange(you, asked + 1, review - 1);                              // the apartment has all three
-        Assert.Equal($"Nothing fails yet. {review} results need review: {you} need something from you and {review - you} are for you to confirm " +
+        Assert.Equal($"Nothing fails yet. {review} rules ({reviewPlaces} places) need review: {you} need something from you and {review - you} are for you to confirm " +
                      $"against the code. {asked} of the {you} wait on the questions below.", m.Headline);
         // pinned with numbers: the total split, never shrunk, each part said with its own count
         var some = Enumerable.Range(0, 80).Select(i => (Verdict.NeedsReview, $"r{i}")).ToList();
-        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. 2 of the 30 wait on the question below.",
+        Assert.Equal("Nothing fails yet. 80 rules need review: 30 need something from you and 50 are for you to confirm against the code. 2 of the 30 wait on the question below.",
                      ResultViews.Headline(some, onQuestions: 2, questions: 1, fromYou: 30));
-        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. 1 of the 30 waits on the question below.",
+        Assert.Equal("Nothing fails yet. 80 rules need review: 30 need something from you and 50 are for you to confirm against the code. 1 of the 30 waits on the question below.",
                      ResultViews.Headline(some, onQuestions: 1, questions: 1, fromYou: 30));
-        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. All 30 wait on the questions below.",
+        Assert.Equal("Nothing fails yet. 80 rules need review: 30 need something from you and 50 are for you to confirm against the code. All 30 wait on the questions below.",
                      ResultViews.Headline(some, onQuestions: 30, questions: 4, fromYou: 30));
-        Assert.Equal("Nothing fails yet. 80 results need review: 1 needs something from you and 79 are for you to confirm against the code. It waits on the questions below.",
+        Assert.Equal("Nothing fails yet. 80 rules need review: 1 needs something from you and 79 are for you to confirm against the code. It waits on the questions below.",
                      ResultViews.Headline(some, onQuestions: 1, questions: 2, fromYou: 1));
-        Assert.Equal("Nothing fails yet. 80 results need review: 1 needs something from you and 79 are for you to confirm against the code.",
+        Assert.Equal("Nothing fails yet. 80 rules need review: 1 needs something from you and 79 are for you to confirm against the code.",
                      ResultViews.Headline(some, onQuestions: 0, fromYou: 1));
-        Assert.Equal("Nothing fails yet. 80 results need review: 79 need something from you and 1 is for you to confirm against the code.",
+        Assert.Equal("Nothing fails yet. 80 rules need review: 79 need something from you and 1 is for you to confirm against the code.",
                      ResultViews.Headline(some, onQuestions: 0, fromYou: 79));
         // more said to wait on the questions than need something from the architect: never more than those
-        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. All 30 wait on the questions below.",
+        Assert.Equal("Nothing fails yet. 80 rules need review: 30 need something from you and 50 are for you to confirm against the code. All 30 wait on the questions below.",
                      ResultViews.Headline(some, onQuestions: 60, questions: 4, fromYou: 30));
-        Assert.Equal("Nothing fails yet. 80 results need review: each is for you to confirm against the code.",
+        Assert.Equal("Nothing fails yet. 80 rules need review: each is for you to confirm against the code.",
                      ResultViews.Headline(some, onQuestions: 0, fromYou: 0));
-        Assert.Equal("Nothing fails yet. 1 result needs review: it is for you to confirm against the code.",
+        Assert.Equal("Nothing fails yet. 1 rule needs review: it is for you to confirm against the code.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a")], onQuestions: 0, fromYou: 0));
         // every one of them needs something: the sentences as before
-        Assert.Equal("Nothing fails yet. 80 results need review; 2 of them wait on the question below.",
+        Assert.Equal("Nothing fails yet. 80 rules need review; 2 of them wait on the question below.",
                      ResultViews.Headline(some, onQuestions: 2, questions: 1, fromYou: 80));
-        Assert.Equal("Nothing fails yet. 2 results can't be decided until the questions below are answered.",
+        Assert.Equal("Nothing fails yet. 2 rules can't be decided until the questions below are answered.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.NeedsReview, "b")], onQuestions: 2));
-        Assert.Equal("Nothing fails yet. 2 results need review: each says below what it needs.",
+        Assert.Equal("Nothing fails yet. 2 rules need review: each says below what it needs.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.NeedsReview, "b")], onQuestions: 0));
-        Assert.Equal("Nothing fails yet. 1 result needs review: it says below what it needs.",
+        Assert.Equal("Nothing fails yet. 1 rule needs review: it says below what it needs.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a")], onQuestions: 0));
         // review round 1: one result waits, and one question asked, said so
         var eighty = Enumerable.Range(0, 80).Select(i => (Verdict.NeedsReview, $"r{i}")).ToList();
-        Assert.Equal("Nothing fails yet. 80 results need review; 2 of them wait on the question below.",
+        Assert.Equal("Nothing fails yet. 80 rules need review; 2 of them wait on the question below.",
                      ResultViews.Headline(eighty, onQuestions: 2, questions: 1));
-        Assert.Equal("Nothing fails yet. 80 results need review; 1 of them waits on the questions below.",
+        Assert.Equal("Nothing fails yet. 80 rules need review; 1 of them waits on the questions below.",
                      ResultViews.Headline(eighty, onQuestions: 1, questions: 3));
-        Assert.Equal("Nothing fails yet. 2 results can't be decided until the question below is answered.",
+        Assert.Equal("Nothing fails yet. 2 rules can't be decided until the question below is answered.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.NeedsReview, "b")], onQuestions: 2, questions: 1));
-        Assert.Equal("1 fails · 2 need review", ResultViews.Summary([Verdict.NeedsReview, Verdict.DoesNotComply, Verdict.NeedsReview]));
-        Assert.Equal("1 rule fails. Fix it first; 2 results also need review.",
+        Assert.Equal("1 rule fails · 2 need review", ResultViews.Summary([Verdict.NeedsReview, Verdict.DoesNotComply, Verdict.NeedsReview]));
+        Assert.Equal("1 rule fails. Fix it first; 2 rules also need review.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.DoesNotComply, "b"), (Verdict.NeedsReview, "c")]));
         // a rule failing in three spaces is one rule that fails (review round 1), two rules are two
-        Assert.Equal("1 rule fails. Fix it first.",
+        Assert.Equal("1 rule fails (3 places). Fix it first.",
                      ResultViews.Headline([(Verdict.DoesNotComply, "exits"), (Verdict.DoesNotComply, "exits"), (Verdict.DoesNotComply, "exits")]));
         Assert.StartsWith("2 rules fail. Fix them first",
                           ResultViews.Headline([(Verdict.DoesNotComply, "exits"), (Verdict.DoesNotComply, "width")]), StringComparison.Ordinal);

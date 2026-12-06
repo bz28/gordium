@@ -87,6 +87,20 @@ public static class ProportionBar
         (Gordium.Worker.Verdict.NotApplicable, PanelStatus.NotApplicable),
     ];
 
+    /// <summary>The segments of rule tallies (<see cref="RuleCounts"/>), worst first, each as long as its rules (Ben's
+    /// decision 5 of 2026-12-06: the bar counts what the summary line counts, rules): never green while any rule fails,
+    /// needs review or isn't checked yet; never a verdict's colour once stale.</summary>
+    public static IReadOnlyList<BarSegment> Segments(IReadOnlyList<RuleTally> tallies, bool stale)
+    {
+        ArgumentNullException.ThrowIfNull(tallies);
+        var unsettled = tallies.Any(t => t.Rules > 0 && t.Verdict is Gordium.Worker.Verdict.DoesNotComply or Gordium.Worker.Verdict.NeedsReview or Gordium.Worker.Verdict.NotChecked);
+        return [.. Order.Select(o => (o, t: tallies.FirstOrDefault(t => t.Verdict == o.Verdict))).Where(x => x.t is { Rules: > 0 }).Select(x => new BarSegment(
+            stale ? PanelStatus.Stale : x.o.Status == PanelStatus.Complies && unsettled ? PanelStatus.NotApplicable : x.o.Status, x.t!.Rules)
+        {
+            Words = RuleCounts.Words(x.t, first: true, past: stale) + RuleCounts.PlacesWords(x.t.Rules, x.t.Places),
+        })];
+    }
+
     /// <summary>The segments of <paramref name="verdicts"/>, worst first; every verdict counted once (an unknown one is
     /// already needs review).</summary>
     public static IReadOnlyList<BarSegment> Segments(IReadOnlyCollection<Gordium.Worker.Verdict> verdicts, bool stale)

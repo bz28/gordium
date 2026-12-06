@@ -21,6 +21,14 @@ public static class PaneWords
     /// <summary>"1 result", "130 results".</summary>
     public static string Results(int n) => $"{n} result{(n == 1 ? "" : "s")}";
 
+    /// <summary>"3 rules (8 places)", "1 rule": result rows counted by rule (Ben's decision 5 of 2026-12-06).</summary>
+    public static string RulesAndPlaces(IReadOnlyCollection<ResultRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var n = RuleCounts.Rules(rows);
+        return RuleCounts.RulesWords(n) + RuleCounts.PlacesWords(n, rows.Count);
+    }
+
     /// <summary>The first letter in capitals (the worker's reasons start lower case: they are written to follow a name).</summary>
     public static string Capital(string s)
     {
@@ -255,20 +263,24 @@ public static class PaneWords
         return change.Rows.Count > 0;
     }
 
-    /// <summary>"Since 14:32 · 9 results changed" (UI polish change 40: results, the pane's one word; the time of the
-    /// check before, when known).</summary>
+    /// <summary>"Since 14:32 · 3 rules changed (9 places)": counted by rule (Ben's decision 5 of 2026-12-06), the time of
+    /// the check before when known.</summary>
     public static string ChangeHeading(CheckChange change)
     {
         ArgumentNullException.ThrowIfNull(change);
         // the results no longer in the check counted apart from those that changed (egress UI audit, finding 4: setting
         // the occupancy group took 148 rules for other groups out, and the heading said "196 results changed")
-        var gone = change.Rows.Count(r => r.After is null);
-        var n = change.Rows.Count - gone;
+        // counted by rule, the places in brackets where they differ (Ben's decision 5 of 2026-12-06)
+        var goneRows = change.Rows.Where(r => r.After is null).ToList();
+        var changedRows = change.Rows.Where(r => r.After is not null).ToList();
+        int gone = goneRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count(),
+            n = changedRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count();
         var since = change.Since is { } at ? $"Since {at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · " : "";
-        var left = $"{gone} {(gone == 1 ? "result" : "results")} left the check";
-        return gone == 0 ? $"{since}{n} result{(n == 1 ? "" : "s")} changed"
+        var changed = $"{RuleCounts.RulesWords(n)} changed{RuleCounts.PlacesWords(n, changedRows.Count)}";
+        var left = $"{RuleCounts.RulesWords(gone)} left the check{RuleCounts.PlacesWords(gone, goneRows.Count)}";
+        return gone == 0 ? since + changed
             : n == 0 ? since + left
-            : $"{since}{n} result{(n == 1 ? "" : "s")} changed · {gone} left the check";
+            : $"{since}{changed} · {left}";
     }
 
     /// <summary>The changed results listed: the first <see cref="ChangesListed"/>, or every one once "Show all" is

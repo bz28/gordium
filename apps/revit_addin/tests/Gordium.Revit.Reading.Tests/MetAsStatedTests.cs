@@ -48,9 +48,9 @@ public sealed class MetAsStatedTests
     [Fact]
     public void It_is_counted_and_placed_apart_from_what_complies()
     {
-        Assert.Equal("1 needs review · 2 comply · 1 met (as you stated)",
+        Assert.Equal("1 rule needs review · 2 comply · 1 met (as you stated)",
                      ResultViews.Summary([Verdict.Complies, Verdict.MetAsStated, Verdict.Complies, Verdict.NeedsReview]));
-        Assert.Equal("1 was met (as you stated)", ResultViews.SummaryPast([Verdict.MetAsStated]));
+        Assert.Equal("1 rule was met (as you stated)", ResultViews.SummaryPast([Verdict.MetAsStated]));
         Assert.Equal(ListSection.Complies, ResultList.SectionOf(Verdict.MetAsStated, inByHandTier: false));
         Assert.Equal("Complies", ResultList.SettledTitle([Verdict.Complies]));
         Assert.Equal("Met (as you stated)", ResultList.SettledTitle([Verdict.MetAsStated]));

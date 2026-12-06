@@ -16,8 +16,12 @@ namespace Gordium.Revit.Reading;
 /// the choice ticks it.</summary>
 public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Rules, int Fails, bool On)
 {
-    /// <summary>"1 result fails", "2 results fail", or null when none of its results fails (said in the fails' colour).</summary>
-    public string? FailsWords => Fails switch { 0 => null, 1 => "1 result fails", var n => $"{n} results fail" };
+    /// <summary>How many of its results fail: the places of its <see cref="Fails"/> rules.</summary>
+    public int FailPlaces { get; init; }
+
+    /// <summary>"1 rule fails", "2 rules fail (3 places)", or null when none of its rules fails (said in the fails'
+    /// colour). Counted by rule (Ben's decision 5 of 2026-12-06).</summary>
+    public string? FailsWords => Fails == 0 ? null : RuleCounts.FailWords(Fails, FailPlaces);
 
     /// <summary>"14 rules", "1 rule".</summary>
     public string RulesWords => Rules == 1 ? "1 rule" : $"{Rules} rules";
@@ -53,7 +57,7 @@ public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, 
                 return null;
             var n = off.Sum(t => t.Fails);
             var names = string.Join(", ", off.Select(t => t.Set.Name));
-            return (n == 1 ? "1 result fails" : $"{n} results fail") + $" in {(off.Count == 1 ? "a topic" : "topics")} you haven't ticked ({names}). " +
+            return RuleCounts.FailWords(n, off.Sum(t => t.FailPlaces)) + $" in {(off.Count == 1 ? "a topic" : "topics")} you haven't ticked ({names}). " +
                    (n == 1 ? "It is" : "They are") + " listed all the same: a fail always shows.";
         }
     }
@@ -159,7 +163,9 @@ public static class CheckFirst
             if (live.Count > 0)
             {
                 var rules = live.Select(i => Text(i.Raw, "rule") ?? i.Id).Distinct(StringComparer.Ordinal).Count();
-                applying.Add(new TopicLine(set, true, AppliesWhy(live), rules, live.Count(i => i.Status == Verdict.DoesNotComply), on.Contains(set.Key)));
+                // counted by rule, each rule once at its worst place (Ben's decision 5 of 2026-12-06)
+                var fails = RuleCounts.Of(live.Select(i => (i.Status, Text(i.Raw, "rule") ?? i.Id))).FirstOrDefault(t => t.Verdict == Verdict.DoesNotComply);
+                applying.Add(new TopicLine(set, true, AppliesWhy(live), rules, fails?.Rules ?? 0, on.Contains(set.Key)) { FailPlaces = fails?.Places ?? 0 });
             }
             else
                 not.Add(new TopicLine(set, false, mine.Count > 0 ? AsideWhy(mine) : NoneRanWhy(result.Raw), 0, 0, on.Contains(set.Key)));
@@ -182,13 +188,15 @@ public static class CheckFirst
         return where.Count == 0 ? counts : $"{string.Join("; ", where)}: {counts}";
     }
 
-    /// <summary>"2 fail, 112 need review, 3 comply" (zero counts left out).</summary>
+    /// <summary>"2 fail, 112 need review, 3 comply" (zero counts left out), counted by rule: each rule once, at its worst
+    /// place (Ben's decision 5 of 2026-12-06).</summary>
     private static string Counts(IReadOnlyList<CheckItem> live)
     {
-        int Of(Verdict v) => live.Count(i => i.Status == v);
+        var tallies = RuleCounts.Of(live.Select(i => (i.Status, Text(i.Raw, "rule") ?? i.Id)));
+        int Of(Verdict v) => tallies.FirstOrDefault(t => t.Verdict == v)?.Rules ?? 0;
         var parts = new List<string>();
         if (Of(Verdict.DoesNotComply) is var f and > 0)
-            parts.Add(f == 1 ? "1 result fails" : $"{f} results fail");
+            parts.Add(f == 1 ? "1 rule fails" : $"{f} rules fail");
         if (Of(Verdict.NeedsReview) is var r and > 0)
             parts.Add(r == 1 ? "1 needs review" : $"{r} need review");
         if (Of(Verdict.NotChecked) is var n and > 0)
@@ -208,7 +216,10 @@ public static class CheckFirst
                           .GroupBy(r => r, StringComparer.Ordinal).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
                           .Select(g => g.Key).ToList();
         if (reasons.Count == 0)
-            return rows.Count == 1 ? "Its 1 result doesn't apply to this building." : $"Its {rows.Count} results don't apply to this building.";
+        {
+            var n = rows.Select(i => Text(i.Raw, "rule") ?? i.Id).Distinct(StringComparer.Ordinal).Count();   // by rule (decision 5)
+            return n == 1 ? "Its 1 rule doesn't apply to this building." : $"Its {n} rules don't apply to this building.";
+        }
         if (reasons.Count == 1)
             return Trimmed(reasons[0]);
         // one sentence: the commonest reason, then how many others, then its full stop (review round 1)

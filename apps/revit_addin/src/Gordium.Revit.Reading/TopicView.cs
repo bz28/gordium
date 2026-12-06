@@ -17,15 +17,18 @@ namespace Gordium.Revit.Reading;
 /// <param name="On">Whether it is turned on (off: only its fails are listed under it).</param>
 /// <param name="Rows">Its results the view lists, worst first (a topic off: only what fails).</param>
 /// <param name="SettledRows">Its results that comply, are met as stated or don't apply (listed under "+N more").</param>
-/// <param name="Fails">How many of its results fail.</param>
-/// <param name="Review">How many of its results need review or aren't checked yet.</param>
+/// <param name="Fails">How many of its rules fail (each rule once, at its worst place: Ben's decision 5 of 2026-12-06).</param>
+/// <param name="Review">How many of its rules need review or aren't checked yet (none of their places failing).</param>
 /// <param name="ToAnswer">How many questions about the project its results wait on (the questions card's).</param>
 public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<ResultRow> Rows, IReadOnlyList<ResultRow> SettledRows,
                               int Fails, int Review, int ToAnswer)
 {
-    /// <summary>A topic turned off: how many of its results the view doesn't list (all but its fails, which are always
+    /// <summary>A topic turned off: how many of its rules the view doesn't list (all but those that fail, which are always
     /// listed); 0 for a topic on.</summary>
     public int NotShown { get; init; }
+
+    /// <summary>How many of its results fail: the places of its <see cref="Fails"/> rules.</summary>
+    public int FailPlaces { get; init; }
     /// <summary>Its key in the list (what is open is kept by it).</summary>
     public string Key => "topic:" + (Set?.Key ?? "");
 
@@ -39,24 +42,23 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
     /// Stale: what was checked before an edit is never said to comply.</summary>
     public string Badge(bool stale)
     {
-        string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
         // a topic turned off says it is off and how much of it isn't listed, never a verdict on what isn't (UX audit of
         // 2026-12-06: "Nothing fails" over Zoning's 25 results in review read as "zoning is fine"); its fails, always
         // listed, are counted
         if (!On && Set is not null)
             return "Off: " + string.Join(", ", new[]
             {
-                Fails == 0 ? null : Plural(Fails, "fail", "fails"),
+                Fails == 0 ? null : RuleCounts.FailWords(Fails, FailPlaces),
                 NotShown == 0 ? null : $"{NotShown} not shown",
             }.OfType<string>().DefaultIfEmpty("no results"));
         if (Fails > 0)
-            return Plural(Fails, "fail", "fails");
+            return RuleCounts.FailWords(Fails, FailPlaces);
         if (stale)
             return PaneWords.StaleTopic;
         if (ToAnswer > 0)
             return $"{ToAnswer} to answer";
         if (Review > 0)
-            return Plural(Review, "needs review", "need review");
+            return Review == 1 ? "1 rule needs review" : $"{Review} rules need review";
         if (Rows.Count + SettledRows.Count == 0)
             return "No results";
         if (SettledRows.All(r => r.Verdict == Verdict.NotApplicable))
@@ -117,12 +119,12 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
         return parts.Count == 0 ? "No topic is turned on." : string.Join(" · ", parts);
     }
 
-    /// <summary>"Still open: 1 fail, 3 questions", or null when nothing is: moving on never clears them.</summary>
+    /// <summary>"Still open: 1 failing rule, 3 questions", or null when nothing is: moving on never clears them.</summary>
     public string? StillOpen =>
         OpenFails == 0 && OpenQuestions == 0 ? null
         : "Still open: " + string.Join(", ", new[]
         {
-            OpenFails == 0 ? null : OpenFails == 1 ? "1 fail" : $"{OpenFails} fails",
+            OpenFails == 0 ? null : OpenFails == 1 ? "1 failing rule" : $"{OpenFails} failing rules",
             OpenQuestions == 0 ? null : OpenQuestions == 1 ? "1 question" : $"{OpenQuestions} questions",
         }.OfType<string>());
 
@@ -159,9 +161,16 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             var settled = mine.Where(r => r.Verdict is Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable).ToList();
             var ids = mine.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
             var questions = (isOn ? asked : folded).Count(c => c.Rows.Any(r => ids.Contains(r.Id)));
-            var fails = mine.Count(r => r.Verdict == Verdict.DoesNotComply);
+            // counted by rule, each rule once at its worst place (Ben's decision 5 of 2026-12-06)
+            var tallies = RuleCounts.Of(mine);
+            int Rules(params Verdict[] vs) => tallies.Where(t => vs.Contains(t.Verdict)).Sum(t => t.Rules);
+            var fails = Rules(Verdict.DoesNotComply);
             return new TopicBox(set, number, isOn, isOn ? worst : [.. worst.Where(r => r.Verdict == Verdict.DoesNotComply)],
-                                isOn ? settled : [], fails, worst.Count - fails, questions) { NotShown = isOn ? 0 : mine.Count - fails };
+                                isOn ? settled : [], fails, Rules(Verdict.NeedsReview, Verdict.NotChecked), questions)
+            {
+                NotShown = isOn ? 0 : RuleCounts.Rules(mine) - fails,
+                FailPlaces = mine.Count(r => r.Verdict == Verdict.DoesNotComply),
+            };
         }
         var topics = new List<TopicBox>();
         var n = 0;
@@ -173,7 +182,7 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             topics.Add(Box(null, 0, true, other));
         foreach (var key in sets.Choice.Ordered(sets.Catalog).Where(k => !on.Contains(k)))
             topics.Add(Box(sets.Catalog.Set(key), 0, false, [.. rows.Where(r => r.Set == key).Select(r => r.Row)]));
-        var openFails = rows.Count(r => r.Row.Verdict == Verdict.DoesNotComply);
+        var openFails = RuleCounts.Rules(rows.Select(r => r.Row), Verdict.DoesNotComply);
         return new TopicView(topics, openFails, asked.Count);
     }
 }

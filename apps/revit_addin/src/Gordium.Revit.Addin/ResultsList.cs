@@ -399,7 +399,7 @@ public sealed class EntryView : C.Border
     {
         var e = item.Entry;
         var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 11, new W.Thickness(14, 2, 0, 2));
-        var count = Typed(new C.TextBlock { Text = PaneWords.Results(e.Card.Rows.Count), Margin = new W.Thickness(8, 0, 0, 0) }, "type.caption");
+        var count = Typed(new C.TextBlock { Text = PaneWords.RulesAndPlaces(e.Card.Rows), Margin = new W.Thickness(8, 0, 0, 0) }, "type.caption");   // by rule (decision 5)
         Ink(count, PanelTokens.TextMuted);
         C.DockPanel.SetDock(count, C.Dock.Right);
         line.Children.Add(count);
@@ -453,8 +453,9 @@ public sealed class EntryView : C.Border
         var head = new C.DockPanel();
         var count = Typed(new C.TextBlock
         {
-            Text = PaneWords.Results(q.Affects), Margin = new W.Thickness(8, 0, 0, 0), Cursor = I.Cursors.Hand,
-            ToolTip = e.Open ? "Hide the results waiting on it" : $"See the {PaneWords.Results(q.Affects)} waiting on it ({ProjectQuestions.Affects(q.Affects)})",
+            // counted by rule, the places in brackets (Ben's decision 5 of 2026-12-06)
+            Text = PaneWords.RulesAndPlaces(q.Card.Rows), Margin = new W.Thickness(8, 0, 0, 0), Cursor = I.Cursors.Hand,
+            ToolTip = e.Open ? "Hide the results waiting on it" : $"See the {PaneWords.RulesAndPlaces(q.Card.Rows)} waiting on it ({ProjectQuestions.Affects(q.Rules)})",
         }, "type.caption");
         Ink(count, PanelTokens.Accent);
         count.MouseLeftButtonDown += (_, a) =>
@@ -946,7 +947,8 @@ public sealed class EntryView : C.Border
         // line 3: the section on its own line (muted, trimmed, the whole on hover), Show at its right, and before it
         // the "looked at" tick of a row in review or to check by hand (the architect's note: never a verdict)
         var tickable = LookedAt.Tickable(p);
-        if (r.Section is not null || r.Elements.Count > 0 || tickable)
+        var section = ResultList.SectionShown(r);                  // never the section the name already says
+        if (section is not null || r.Elements.Count > 0 || tickable)
         {
             var third = new C.DockPanel { Margin = new W.Thickness(20, 3, 0, 0) };
             if (r.Elements.Count > 0)
@@ -974,7 +976,7 @@ public sealed class EntryView : C.Border
                 C.DockPanel.SetDock(tick, C.Dock.Right);
                 third.Children.Add(tick);
             }
-            var sec = Muted(r.Section ?? "");
+            var sec = Muted(section ?? "");
             sec.TextWrapping = W.TextWrapping.NoWrap;
             sec.TextTrimming = W.TextTrimming.CharacterEllipsis;
             sec.VerticalAlignment = W.VerticalAlignment.Center;

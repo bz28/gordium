@@ -90,8 +90,10 @@ public sealed class CheckFirstTests
     public void Each_reason_says_where_in_the_code_and_what_came_of_it()
     {
         var card = CheckFirst.Of(Small(), CheckSetChoice.All)!;
-        Assert.Equal("BCNYS 1010, 1011, 1014: 1 result fails, 3 need review", card.Applying[1].Reason);
-        Assert.Equal("1 result fails", card.Applying[1].FailsWords);          // said apart, in the fails' colour
+        // counted by rule (decision 5): s.door fails at s1 (and needs review at s3: its worst is the fail), s.stair and
+        // s.rail need review
+        Assert.Equal("BCNYS 1010, 1011, 1014: 1 rule fails, 2 need review", card.Applying[1].Reason);
+        Assert.Equal("1 rule fails", card.Applying[1].FailsWords);          // said apart, in the fails' colour
         Assert.Null(card.Applying[0].FailsWords);
         Assert.Equal("BCNYS 803: 1 needs review", card.Applying[2].Reason);
         Assert.Equal("1 needs review, 1 complies", card.Applying[0].Reason);         // no place in a code sent: the counts
@@ -193,7 +195,7 @@ public sealed class CheckFirstTests
         var cat = CheckSetCatalog.Of(r.Raw)!;
         Assert.Null(CheckFirst.Of(r, CheckFirst.FirstChoice(cat))!.OffFailsWords);      // the stairs' fail is ticked
         var off = CheckFirst.Of(r, CheckSetChoice.All.Pick("schematic_design"))!;
-        Assert.Equal("1 result fails in a topic you haven't ticked (Stairs, ramps and doors). It is listed all the same: a fail always shows.",
+        Assert.Equal("1 rule fails in a topic you haven't ticked (Stairs, ramps and doors). It is listed all the same: a fail always shows.",
                      off.OffFailsWords);
         // and the results' own safety rule holds for the same choice: the fail is listed, the headline never says complies
         var views = ResultViews.Build(r, CheckSetChoice.All.Pick("schematic_design"));

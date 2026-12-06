@@ -123,10 +123,12 @@ public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAs
                 said.Add("met (as you stated)");
             if (NotApplicable)
                 said.Add(one ? "doesn't apply" : "don't apply");
+            // counted by rule (Ben's decision 5 of 2026-12-06)
+            var rules = one ? "rule" : "rules";
             if (said.Count == 0)
-                said.Add(one ? "result" : "results");
+                return $"+ {Count} more {rules}";
             var words = said.Count == 1 ? said[0] : string.Join(", ", said.Take(said.Count - 1)) + " or " + said[^1];
-            return $"+ {Count} more {words}";
+            return $"+ {Count} more {rules} {words}";
         }
     }
 }
@@ -296,7 +298,7 @@ public static class ResultViewList
                 if (box.SettledRows.Count > 0)
                 {
                     var mk = TopicMoreKey(box);
-                    entries.Add(new TopicMoreEntry(mk, box.SettledRows.Count, open.Contains(mk),
+                    entries.Add(new TopicMoreEntry(mk, RuleCounts.Rules(box.SettledRows), open.Contains(mk),
                                                    box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated), stale,
                                                    box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.Complies),
                                                    box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.NotApplicable)));
@@ -377,7 +379,7 @@ public static class ResultViewList
                 // its title says how many
                 var questions = g.Kind == FixKind.Answer && fields is not null ? ProjectQuestions.Of(g, fields, draft) : null;
                 if (questions is not null && g.Cards.Count > 0)
-                    g = g with { Title = ResultViews.GroupWords(g.Kind, [.. questions.Select(q => q.Card)], g.Rows.Count).Title };
+                    g = g with { Title = ResultViews.GroupWords(g.Kind, [.. questions.Select(q => q.Card)], g.Rows).Title };
                 // the questions of topics turned off, folded under the card's own (never dropped)
                 var offGroup = g.Kind == FixKind.Answer ? model.OffAnswers : null;
                 var offQuestions = offGroup is not null && fields is not null ? ProjectQuestions.Folded(g, offGroup, fields, draft) : null;
@@ -574,10 +576,10 @@ public static class ResultViewList
     public static string? Spoken(ListEntry e) => e switch
     {
         FixGroupEntry g => $"{g.Group.Title}, {StatusLook.Word(g.Status)}, {g.Group.SeeWords}" + (g.Open ? ", open" : ", folded"),
-        FixCardEntry c => $"{c.Card.Title}, {(c.Card.Rows.Count == 1 ? "1 result" : $"{c.Card.Rows.Count} results")}" + (c.Open ? ", open" : ", folded"),
+        FixCardEntry c => $"{c.Card.Title}, {PaneWords.RulesAndPlaces(c.Card.Rows)}" + (c.Open ? ", open" : ", folded"),
         CodeNodeEntry n => string.Join(", ", new[] { Title(n.Node), n.Node.Note, StatusLook.Word(n.Status), n.Node.Line, n.Node.Scope }.OfType<string>())
                            + (n.CanOpen ? n.Open ? ", open" : ", folded" : ""),
-        QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.Affects(q.Question.Affects)}"
+        QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.Affects(q.Question.Rules)}"
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
         OffQuestionsEntry o => $"{o.Words}, {(o.Open ? "open" : "folded")}. {ProjectQuestions.OffBlank}",

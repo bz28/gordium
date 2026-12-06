@@ -135,14 +135,14 @@ public sealed class TopicOrderTests
         Assert.Equal("All comply", v.Topics[0].Badge(false));
         Assert.Equal(["s1", "s3"], v.Topics[1].Rows.Select(r => r.Id));
         Assert.Equal(["s2"], v.Topics[1].SettledRows.Select(r => r.Id));
-        Assert.Equal("1 fail", v.Topics[1].Badge(false));
+        Assert.Equal("1 rule fails", v.Topics[1].Badge(false));
         // a topic off lists only what fails there, and says whether anything does
         Assert.Equal(["z1"], v.Topics[3].Rows.Select(r => r.Id));
-        Assert.Equal("Off: 1 fail", v.Topics[3].Badge(false));
+        Assert.Equal("Off: 1 rule fails", v.Topics[3].Badge(false));
         Assert.Equal("Off: 1 not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
         Assert.Empty(v.Topics[5].Rows);
         Assert.Equal("1 has a fail · 1 all clear", v.Strip(false));
-        Assert.Equal("Still open: 2 fails, 1 question", v.StillOpen);      // the questions asked (the folded one is a topic off's)
+        Assert.Equal("Still open: 2 failing rules, 1 question", v.StillOpen);      // the questions asked (the folded one is a topic off's)
         Assert.Equal(v.Topics[1].Key, v.Next(v.Topics[0].Key)!.Key);
         Assert.Null(v.Next(v.Topics[1].Key));                                 // the last topic on
     }
@@ -158,7 +158,7 @@ public sealed class TopicOrderTests
         Assert.Equal("Doesn't apply", v.Topics.Single(t => t.Set?.Key == "travel_distance").Badge(false));
         Assert.Equal("1 to answer", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(false));
         // a fail keeps its badge stale or not (never hidden behind the clock)
-        Assert.Equal("1 fail", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));
+        Assert.Equal("1 rule fails", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public sealed class TopicOrderTests
         Assert.DoesNotContain("all clear", v.Strip(true), StringComparison.Ordinal);
         Assert.Contains(PaneWords.StaleTopic, v.Strip(true), StringComparison.Ordinal);
         Assert.Equal("Off: 1 not shown", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(true));   // off: no verdict, stale or not
-        Assert.Equal("Off: 1 fail", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));                   // a fail stays said
+        Assert.Equal("Off: 1 rule fails", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));                   // a fail stays said
         var entries = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, stale: true);
         var strip = Assert.IsType<TopicsStripEntry>(entries[0]);
         Assert.True(strip.Stale);
@@ -246,7 +246,7 @@ public sealed class TopicOrderTests
                         In("zoning", UxAnswers.Item("z3", "complies")), In("escape_windows", UxAnswers.Item("e1", "complies")));
         var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(json), CheckSetChoice.All.Pick("design_development")))!;
         var zoning = v.Topics.Single(t => t.Set?.Key == "zoning");
-        Assert.Equal("Off: 1 fail, 2 not shown", zoning.Badge(false));
+        Assert.Equal("Off: 1 rule fails, 2 not shown", zoning.Badge(false));
         Assert.Equal(["z1"], zoning.Rows.Select(r => r.Id));                 // the fail, listed all the same
         Assert.Equal("Off: no results", v.Topics.Single(t => t.Set?.Key == "travel_distance").Badge(false));
         Assert.All(v.Topics, t => Assert.DoesNotContain("Nothing fails", t.Badge(false), StringComparison.Ordinal));
@@ -275,7 +275,7 @@ public sealed class TopicOrderTests
         var windows = TopicView.Of(m)!.Topics.Single(t => t.Set?.Key == "escape_windows");
         var more = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string> { windows.Key }, null, null, false)
                                  .OfType<TopicMoreEntry>().Single();
-        Assert.Equal("+ 2 more comply or met (as you stated)", more.Words);
+        Assert.Equal("+ 2 more rules comply or met (as you stated)", more.Words);
         Assert.Equal("Complies or met as stated", windows.Badge(false));
     }
 
@@ -310,8 +310,8 @@ public sealed class TopicOrderTests
         string More(string set, bool stale) => ResultViewList.Layout(m, [], ResultsViewKind.Topics,
                                                    new HashSet<string> { v.Topics.Single(t => t.Set?.Key == set).Key }, null, null, stale)
                                                .OfType<TopicMoreEntry>().Single().Words;
-        Assert.Equal("+ 2 more comply", More("escape_windows", false));
-        Assert.Equal("+ 1 more met (as you stated)", More("travel_distance", false));
+        Assert.Equal("+ 2 more rules comply", More("escape_windows", false));
+        Assert.Equal("+ 1 more rule met (as you stated)", More("travel_distance", false));
         Assert.DoesNotContain("compl", More("escape_windows", true), StringComparison.Ordinal);
         Assert.Equal(PaneWords.StaleMore(2), More("escape_windows", true));
     }

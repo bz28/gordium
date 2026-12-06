@@ -47,7 +47,7 @@ public sealed class ComplianceSummaryTests
         Assert.DoesNotContain(WebUtility.HtmlEncode(model.Headline), html, StringComparison.Ordinal);
         Assert.DoesNotContain("questions below", top, StringComparison.Ordinal);       // no questions card on paper
         Assert.Contains("need something from you", top, StringComparison.Ordinal);       // the split, as in the pane
-        int Review(string line) => Regex.Match(line, "([0-9]+) needs? review") is { Success: true } m ? int.Parse(m.Groups[1].Value) : 0;
+        int Review(string line) => Regex.Match(line, "([0-9]+) (?:rules? )?needs? review") is { Success: true } m ? int.Parse(m.Groups[1].Value) : 0;
         Assert.Equal(Review(views.Summary), views.Code.Sum(d => Review(d.Line)));
         Assert.True(Review(views.Summary) > 0);
     }
@@ -62,7 +62,7 @@ public sealed class ComplianceSummaryTests
         var model = UxAnswers.Model(UxAnswers.Answer("needs_review", UxAnswers.Item("n1", "not_checked"), UxAnswers.Item("c1", "complies")));
         var html = ComplianceSummary.Html(model, "House", At, Made);
         var sentence = ComplianceSummary.PrintedHeadline(model.Views!);
-        Assert.StartsWith("Nothing fails and nothing needs review, but 1 result is not checked by Gordium yet", sentence, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing fails and nothing needs review, but 1 rule is not checked by Gordium yet", sentence, StringComparison.Ordinal);
         Assert.Contains("<p id=\"state\"><b>Needs review</b></p>\n<p id=\"headline\">" + WebUtility.HtmlEncode(sentence) + "</p>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Needs review: Nothing fails", html, StringComparison.Ordinal);
     }

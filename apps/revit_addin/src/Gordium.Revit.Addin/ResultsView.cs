@@ -729,7 +729,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     }, stale ? "type.title" : "type.state"), StatusLook.Colour(state)), size: stale ? 16 : 18));   // stale: smaller, its "(at 14:32)" on one line
                     // the counts in the past tense (change 39): what the check said then, never what holds now
                     if (stale && model.Views is not null)
-                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows).Select(r => r.Verdict)), top: 2, bottom: 2));
+                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
                     break;
                 case PanelPart.Counts:
                     // the compact count bar (CountBar): one line per law, its short name and its most important
@@ -821,9 +821,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// is unsettled, the clock once stale), its words for a screen reader the summary line's.</summary>
     private static W.UIElement ProportionBarView(ResultModel model, bool stale)
     {
-        var verdicts = model.Groups.SelectMany(g => g.AllRows).Select(r => r.Verdict).ToList();
+        // counted by rule, as the summary line under it (Ben's decision 5 of 2026-12-06)
         var grid = new C.Grid { Height = 6, Margin = new W.Thickness(0, 4, 0, 4), Tag = BarTag };
-        var segments = ProportionBar.Segments(verdicts, stale);
+        var segments = ProportionBar.Segments(RuleCounts.Of(model.Groups.SelectMany(g => g.AllRows)), stale);
         for (var i = 0; i < segments.Count; i++)
         {
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(segments[i].Count, W.GridUnitType.Star) });

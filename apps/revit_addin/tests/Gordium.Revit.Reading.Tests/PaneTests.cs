@@ -303,17 +303,19 @@ public sealed class PaneTests
         // nine: three changed, six left the check)
         var gone = change!.Rows.Count(r => r.After is null);
         Assert.Equal((3, 6), (change.Rows.Count - gone, gone));
-        Assert.Equal($"Since 14:32 · {change.Rows.Count - gone} results changed · {gone} left the check", PaneWords.ChangeHeading(change));
+        // counted by rule (Ben's decision 5 of 2026-12-06): each of the nine is a rule of its own here (counted from the two
+        // answers' JSON: R-1b's stream setback, private garage and one-family occupancy changed; its six ADU rules left)
+        Assert.Equal("Since 14:32 · 3 rules changed · 6 rules left the check", PaneWords.ChangeHeading(change));
         RowChange Row(string id, Verdict? before, Verdict? after) => new(id, id, before, after, id);
         var at = new DateTime(2026, 11, 26, 10, 0, 0);
-        Assert.Equal("Since 10:00 · 2 results changed · 3 left the check", PaneWords.ChangeHeading(new CheckChange("", [
+        Assert.Equal("Since 10:00 · 2 rules changed · 3 rules left the check", PaneWords.ChangeHeading(new CheckChange("", [
             Row("a", Verdict.NeedsReview, Verdict.Complies), Row("b", null, Verdict.NeedsReview),
             Row("c", Verdict.NeedsReview, null), Row("d", Verdict.NeedsReview, null), Row("e", Verdict.DoesNotComply, null)], 0, true) { Since = at }));
-        Assert.Equal("Since 10:00 · 1 result left the check", PaneWords.ChangeHeading(new CheckChange("", [Row("c", Verdict.NeedsReview, null)], 0, true) { Since = at }));
-        Assert.Equal("Since 10:00 · 3 results left the check", PaneWords.ChangeHeading(new CheckChange("", [
+        Assert.Equal("Since 10:00 · 1 rule left the check", PaneWords.ChangeHeading(new CheckChange("", [Row("c", Verdict.NeedsReview, null)], 0, true) { Since = at }));
+        Assert.Equal("Since 10:00 · 3 rules left the check", PaneWords.ChangeHeading(new CheckChange("", [
             Row("c", Verdict.NeedsReview, null), Row("d", Verdict.Complies, null), Row("e", Verdict.DoesNotComply, null)], 0, true) { Since = at }));
-        Assert.Equal("Since 10:00 · 1 result changed", PaneWords.ChangeHeading(new CheckChange("", [Row("a", Verdict.NeedsReview, Verdict.Complies)], 0, true) { Since = at }));
-        Assert.Equal("1 result changed · 1 left the check", PaneWords.ChangeHeading(new CheckChange("", [
+        Assert.Equal("Since 10:00 · 1 rule changed", PaneWords.ChangeHeading(new CheckChange("", [Row("a", Verdict.NeedsReview, Verdict.Complies)], 0, true) { Since = at }));
+        Assert.Equal("1 rule changed · 1 rule left the check", PaneWords.ChangeHeading(new CheckChange("", [
             Row("a", Verdict.NeedsReview, Verdict.Complies), Row("c", Verdict.NeedsReview, null)], 0, true)));
         Assert.Equal(4, PaneWords.ChangesShown(change!).Count);
         Assert.Equal("Show all 9", PaneWords.ChangesMore(change!));
@@ -432,13 +434,13 @@ public sealed class PaneTests
         Assert.Equal([(PanelStatus.Review, 98), (PanelStatus.NotChecked, 8), (PanelStatus.NotApplicable, 1), (PanelStatus.NotApplicable, 1)],
                      bar.Select(b => (b.Status, b.Count)));
         // review round 1: each slice says its own verdict on hover, the complying one drawn neutral still "1 complies"
-        Assert.Equal(["98 need review", "8 not checked yet", "1 complies", "1 doesn't apply"], bar.Select(b => b.Words));
+        Assert.Equal(["98 rules need review", "8 rules not checked yet", "1 rule complies", "1 rule doesn't apply"], bar.Select(b => b.Words));
         Assert.Contains("ToolTip = segments[i].Words", Read("ResultsView.cs"), StringComparison.Ordinal);
         Assert.Equal(apartment.Length, bar.Sum(b => b.Count));
         Assert.DoesNotContain(bar, b => b.Status == PanelStatus.Complies);
         Assert.Equal([(PanelStatus.Complies, 2), (PanelStatus.NotApplicable, 1)],
                      ProportionBar.Segments([Verdict.Complies, Verdict.Complies, Verdict.NotApplicable], stale: false).Select(b => (b.Status, b.Count)));
-        Assert.Equal("1 complied", ProportionBar.Segments([Verdict.Complies, Verdict.NeedsReview], stale: true)[1].Words);
+        Assert.Equal("1 rule complied", ProportionBar.Segments([Verdict.Complies, Verdict.NeedsReview], stale: true)[1].Words);
         Assert.All(ProportionBar.Segments([Verdict.Complies, Verdict.DoesNotComply], stale: true), b => Assert.Equal(PanelStatus.Stale, b.Status));
         Assert.Equal(PanelStatus.Fails, ProportionBar.Segments([Verdict.Complies, Verdict.DoesNotComply], stale: false)[0].Status);
     }
