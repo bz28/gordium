@@ -22,16 +22,26 @@ public sealed record EditionChoice(string? Earlier)
     /// <summary>The edition in force (nothing said).</summary>
     public static EditionChoice InForce { get; } = new((string?)null);
 
-    /// <summary>The words kept on Project Information.</summary>
-    public string Words => Earlier is null ? "" : "earlier:" + Earlier;
+    /// <summary>Words kept on Project Information that Gordium can't read ("2020", "2020 IRC"), or null: the architect
+    /// may have meant an earlier edition, so nothing is checked until the edition is chosen (review round 2: read as the
+    /// edition in force, a project marked "2020" was checked against the 2025 books).</summary>
+    public string? Unreadable { get; init; }
 
-    /// <summary>Reads the kept words: blank (or words Gordium can't read) is the edition in force, never a guess at an
-    /// earlier one; "earlier:YYYY" an earlier edition.</summary>
+    /// <summary>Whether nothing may be checked: an earlier edition, or words Gordium can't read.</summary>
+    public bool Blocked => Earlier is not null || Unreadable is not null;
+
+    /// <summary>The words kept on Project Information.</summary>
+    public string Words => Earlier is null ? Unreadable ?? "" : "earlier:" + Earlier;
+
+    /// <summary>Reads the kept words: blank is the edition in force; "earlier:YYYY" an earlier edition; anything else
+    /// unreadable (never taken as the edition in force: principle 4).</summary>
     public static EditionChoice Read(string? words)
     {
         var w = (words ?? "").Trim();
+        if (w.Length == 0)
+            return InForce;
         var m = Regex.Match(w, @"^earlier:(\d{4})$", RegexOptions.CultureInvariant);
-        return m.Success ? new EditionChoice(m.Groups[1].Value) : InForce;
+        return m.Success ? new EditionChoice(m.Groups[1].Value) : new EditionChoice((string?)null) { Unreadable = w };
     }
 }
 
@@ -55,7 +65,8 @@ public sealed record CodeEditionLine(string Title, string? Edition, string? Sinc
 /// facts don't already put it there.</param>
 /// <param name="Plus">The place's own law checked too ("City of Ithaca Code, Chapter 325 Zoning"), or null.</param>
 /// <param name="Editions">The editions Gordium has rulebooks for at this place, for the Change list.</param>
-/// <param name="NotCovered">When the architect said an earlier edition: the plain words that it isn't covered.</param>
+/// <param name="NotCovered">When the architect said an earlier edition, or the edition's words can't be read: the plain
+/// words why nothing is checked.</param>
 public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyList<string> Law, IReadOnlyList<MarkDefinition> Deciding,
                                    bool ExceptionOffered, string? Plus, IReadOnlyList<string> Editions, string? NotCovered)
 {
@@ -78,6 +89,17 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
     public static string NotCoveredWords(IReadOnlyList<string> editions, string earlier) =>
         $"Gordium checks the {(editions.Count == 0 ? "current" : PaneWords.And([.. editions]))} codes only; this project's {earlier} code isn't covered yet. " +
         "Nothing is checked against the wrong edition: the check waits until you choose the edition in force.";
+
+    /// <summary>Words on Gordium: Code edition Gordium can't read: said, and nothing checked until one is chosen.</summary>
+    public static string UnreadableWords(string words) =>
+        $"Gordium can't read “{words}” in Gordium: Code edition. Choose the edition under Why / Change: nothing is checked until then.";
+
+    /// <summary>Every Project Information fact the code choice reads (code_scope.decide: the building block's facts that
+    /// decide it and the lot's READS): a change to any makes the last check's decision stale (review round 2). Wider than
+    /// <see cref="DecidingFacts"/>, the ones shown under Why / Change.</summary>
+    public static IReadOnlyList<MarkDefinition> StaleFacts { get; } =
+        [.. DecidingFacts, Marks.Stories, Marks.UnitsInAttachedBuilding, Marks.AccessoryDwellingUnit, Marks.AduDetached, Marks.AdusOnParcel,
+         Marks.HomeOccupation, Marks.RoomsLetForProfit, Marks.Conversion, Marks.PreviousOccupancyGroups, Marks.ProjectWork];
 
     /// <summary>Whether <paramref name="year"/> is an edition the Change list may take as earlier: four digits before every
     /// edition Gordium has.</summary>
@@ -110,7 +132,8 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
         var codes = options?.Codes;
         var editions = EditionsOf(codes);
         var plus = codes?.FirstOrDefault(c => c.Part is null && c.Checks)?.Title;
-        var notCovered = edition.Earlier is { } e ? NotCoveredWords(editions, e) : null;
+        var notCovered = edition.Earlier is { } e ? NotCoveredWords(editions, e)
+            : edition.Unreadable is { } u ? UnreadableWords(u) : null;
         var byUse = use is not null && options is not null && options.BuildingCodeUses.Contains(use, StringComparer.Ordinal);
         // never a weaker code than the facts require: the exception is offered only where the use doesn't already put it
         // under the Building Code, and only ever chooses the Building Code

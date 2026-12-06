@@ -220,7 +220,7 @@ public sealed class FiveFactsTests
         Assert.Equal("2020", earlier.Earlier);
         Assert.Equal("earlier:2020", earlier.Words);
         Assert.Null(EditionChoice.Read("").Earlier);
-        Assert.Null(EditionChoice.Read("2019").Earlier);                             // words Gordium can't read: the edition in force
+        Assert.Null(EditionChoice.Read("2019").Earlier);
         var s = Screen(Draft(AllFive), edition: earlier);
         Assert.Equal("Gordium checks the 2025 codes only; this project's 2020 code isn't covered yet. Nothing is checked against the " +
                      "wrong edition: the check waits until you choose the edition in force.", s.Governing!.NotCovered);
@@ -250,7 +250,7 @@ public sealed class FiveFactsTests
         Assert.NotEqual("Everything the check needs is set", s.Headline);
         var src = Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin");
         Assert.Contains("if (SetupGate.NeverSent(screen.Needed))", File.ReadAllText(Path.Combine(src, "SetupFlow.cs")), StringComparison.Ordinal);
-        Assert.Contains("if (step != SetupStep.Show && CodeEditionMark.Read(doc).Earlier is not null)", File.ReadAllText(Path.Combine(src, "CheckProject.cs")), StringComparison.Ordinal);
+        Assert.Contains("if (step != SetupStep.Show && CodeEditionMark.Read(doc).Blocked)", File.ReadAllText(Path.Combine(src, "CheckProject.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>Review round 1: the occupancy group (one of the five) and every Project Information fact the code choice
@@ -278,8 +278,51 @@ public sealed class FiveFactsTests
         var sprinklers = new SetupField(Marks.SprinklerSystem, "Sprinklers", FieldKind.Choice, SetupFacts.NeededGroup, true, [], null, "law", null);
         Assert.False(SetupSteps.ZoningOnly([new SetupTask(Marks.Zone.Name, "Zoning district", SetupSteps.Facts, zone, null, true),
                                             new SetupTask(Marks.SprinklerSystem.Name, "Sprinklers", SetupSteps.Facts, sprinklers, null, false) { Second = work }]));
-        // a forced zoning-only choice is never kept over the project's own
-        Assert.Contains("if (!_content.ZoningOnly)", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs")), StringComparison.Ordinal);
+        // a forced zoning-only choice is never kept over the project's own: every write of a choice goes through KeepSets
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs"));
+        Assert.Contains("if (_content?.ZoningOnly != true)", view, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(view, @"\bSaveSets\(choice\.Words\(\)\)"));   // KeepSets' own
+    }
+
+    /// <summary>Review round 2: words on Gordium: Code edition Gordium can't read ("2020", "2020 IRC") are never the
+    /// edition in force: said, and nothing checked until the edition is chosen.</summary>
+    [Theory]
+    [InlineData("2020")]
+    [InlineData("2020 IRC")]
+    [InlineData("earlier 2020")]
+    public void Edition_words_gordium_cant_read_stop_the_check(string words)
+    {
+        var e = EditionChoice.Read(words);
+        Assert.True(e.Blocked);
+        Assert.Equal(words, e.Unreadable);
+        var s = Screen(Draft(AllFive), edition: e);
+        Assert.True(SetupGate.NeverSent(s.Needed));
+        Assert.False(SetupSteps.CanStart(s));
+        Assert.False(SetupSteps.ZoningOnly(s));
+        Assert.Equal($"Gordium can't read “{words}” in Gordium: Code edition. Choose the edition under Why / Change: nothing is checked until then.",
+                     s.Governing!.NotCovered);
+        Assert.False(EditionChoice.Read("").Blocked);
+        Assert.False(EditionChoice.Read("  ").Blocked);
+        Assert.Contains("CodeEditionMark.Read(doc).Blocked", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/CheckProject.cs")), StringComparison.Ordinal);
+        // the docs say it too (review round 3): never "unreadable: the edition in force", never "Check now anyway"
+        Assert.DoesNotContain("unreadable: the edition in force", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/CodeEditionMark.cs")), StringComparison.Ordinal);
+        Assert.DoesNotContain("Check now anyway, as a link beside Save", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Reading/PaneWords.cs")), StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 2: every Project Information fact code_scope.decide reads (its READS, read here from
+    /// code_scope.py) makes the last check's decision stale when it changes.</summary>
+    [Fact]
+    public void Every_fact_the_decision_reads_makes_it_stale()
+    {
+        var py = File.ReadAllText(Path.Combine(Env.Repo, "packages/design_checker/design_checker/code_scope.py"));
+        var reads = System.Text.RegularExpressions.Regex.Match(py, @"READS = \(([^)]*)\)").Groups[1].Value;
+        var keys = System.Text.RegularExpressions.Regex.Matches(reads, "\"([a-z_]+)\"").Select(m => m.Groups[1].Value).ToList();
+        Assert.Contains("accessory_dwelling_unit", keys);
+        foreach (var key in keys)
+            if (Marks.All.FirstOrDefault(m => m.Categories.Contains(Marks.ProjectInformation) && m.Feeds.Split(' ')[0] == "facts." + key) is { } mark)
+                Assert.Contains(mark, GoverningCode.StaleFacts);
+        Assert.All(GoverningCode.DecidingFacts, m => Assert.Contains(m, GoverningCode.StaleFacts));
+        Assert.Contains("GoverningCode.StaleFacts.Select(", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupFlow.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>Review round 1: the lot's facts left the gate but are still always asked (never folded under topics off).</summary>

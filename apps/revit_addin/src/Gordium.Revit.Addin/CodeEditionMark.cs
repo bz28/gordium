@@ -7,15 +7,16 @@ namespace Gordium.Revit.Addin;
 /// <summary>
 /// The code edition the project is checked under (<c>Gordium: Code edition</c> on Project Information:
 /// <see cref="Marks.CodeEdition"/>; the architect-experience redesign, Ben 2026-12-06): read with the Setup form, written
-/// when Code that governs' edition changes. An earlier edition than Gordium has stops the check (nothing is checked
-/// against the wrong edition). Never sent to the checker. Revit's thread only; written as CheckSetsMark is.
+/// when Code that governs' edition changes. An earlier edition than Gordium has, or words Gordium can't read, stops the
+/// check (nothing is checked against the wrong edition: EditionChoice.Blocked). Never sent to the checker. Revit's thread only; written as CheckSetsMark is.
 /// </summary>
 internal static class CodeEditionMark
 {
     /// <summary>The transaction's name (one Ctrl+Z undoes it).</summary>
     internal const string Transaction = "Gordium: code edition";
 
-    /// <summary>The edition the project keeps (blank, missing or unreadable: the edition in force).</summary>
+    /// <summary>The edition the project keeps: blank or missing is the edition in force; "earlier:YYYY" an earlier
+    /// edition; any other words are unreadable and block the check (EditionChoice.Blocked).</summary>
     internal static EditionChoice Read(Document doc)
     {
         var p = doc.ProjectInformation?.get_Parameter(Marks.CodeEdition.Guid);
