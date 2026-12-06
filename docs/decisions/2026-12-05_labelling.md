@@ -73,5 +73,5 @@ Not yet: the Revit Ramps category (a reader of its own, with a "these are all th
 
 ## What's open
 
-- Apartments: a window of a room marked not sleeping is still asked (Building Code checks carry no "no basements" tick yet).
+- Under the Building Code (apartments, or a house designed to it), a window of a room marked not sleeping is still asked: the "no basements, attics or lofts" ticks are the house law's claims, which the Building Code's escape check doesn't read, so the Setup checklist doesn't use them there either.
 - The Building Code's route exits (Gordium: Exit) were already marked only where they are exits; unchanged.

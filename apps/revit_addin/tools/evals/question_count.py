@@ -27,18 +27,24 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
+# each building's request, and whether the house law (the Residential Code) governs it: only the house law reads the
+# description's has_none claims (the Building Code's escape check drops them: design_checker.egress._escape_openings),
+# so only there may a room not sleeping leave its openings' marks moot. The apartments are under the Building Code;
+# 288 Linwood's code isn't decided (its recorded result's which_code is null), so its claims aren't used either (the
+# cautious count). None of the three recordings carries has_none, so the counts are the same either way
 BUILDINGS = {
-    "four_unit_apartment": REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/revit_check_site_request.json",
-    "twelve_unit_apartment": REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json",
-    "288_linwood_ave": REPO / "test_data/permit_models/288_linwood_ave/revit_request_after_setup.json",
+    "four_unit_apartment": (REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/revit_check_site_request.json", False),
+    "twelve_unit_apartment": (REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json", False),
+    "288_linwood_ave": (REPO / "test_data/permit_models/288_linwood_ave/revit_request_after_setup.json", False),
 }
 FROM_YOU = ("mark", "fix_model", "survey", "measure", "open_question")
 
 
-def element_marks(interior: dict) -> dict:
-    """{"escape": (before, after), "exit": (before, after), "elements": (openings, doors)}: the blank marks asked."""
+def element_marks(interior: dict, house: bool = True) -> dict:
+    """{"escape": (before, after), "exit": (before, after), "elements": (openings, doors)}: the blank marks asked.
+    `house`: the house law governs (its has_none claims read, as the check reads them only there)."""
     from model_measurement.interior import has_none, moot
-    claims = has_none.read(interior)[0] if isinstance(interior, dict) else {}
+    claims = has_none.read(interior)[0] if house and isinstance(interior, dict) else {}
     scope = moot.Scope(interior, interior, claims)
     openings = [o for o in interior.get("openings") or [] if isinstance(o, dict)]
     doors = [d for d in interior.get("doors") or [] if isinstance(d, dict)]
@@ -72,9 +78,9 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--check", action="store_true", help="also run the checker and count its distinct asks")
     args = parser.parse_args(argv)
-    for name, path in BUILDINGS.items():
+    for name, (path, house) in BUILDINGS.items():
         request = json.loads(path.read_text(encoding="utf-8"))
-        got = element_marks(request.get("interior") or {})
+        got = element_marks(request.get("interior") or {}, house)
         (eb, ea), (xb, xa) = got["escape"], got["exit"]
         print(f"{name}: {got['elements'][0]} windows and doors, {got['elements'][1]} doors")
         print(f"  escape-opening marks asked: before {eb}, after {ea}")
