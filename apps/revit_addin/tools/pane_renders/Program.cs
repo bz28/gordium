@@ -307,8 +307,8 @@ internal static class Program
                             if (started.Preview is not null)
                                 Step(make(theme, []), "02l_checking_topics_apartment", 900, dark, p =>
                                 {
-                                    p.Setup("Four-unit apartment", started, five);
-                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-l");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-l");
                                     Settle(p.View);
                                     Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag)), "02l: the topics card shows while the check runs");
                                     Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "02l: with the check's progress and Cancel above it");
@@ -326,7 +326,7 @@ internal static class Program
                                 Step(make(theme, []), "02n_pick_cancelled_then_another_project", 900, dark, p =>
                                 {
                                     p.Setup("Four-unit apartment", started, five, key: "doc-a");
-                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-a");
                                     Settle(p.View);
                                     var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                         .First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design");
@@ -351,7 +351,7 @@ internal static class Program
                                     var results = ResultRows.Build(apartment, "New Construction", [], null);
                                     // (1) A checks; its phase picked; B's form opened while A runs: no card on B, A's pick kept for A
                                     p.Setup("Four-unit apartment", started, five, key: "doc-o1");
-                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o1");
                                     Settle(p.View);
                                     Check(FindAll<CheckBox>(p.View).Any(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b).Contains(", " + CheckFirst.CheckingWords + ".", StringComparison.Ordinal)),
                                           "02o: a screen reader hears each topic checking, never a count it doesn't have");
@@ -363,25 +363,89 @@ internal static class Program
                                     p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o1", chooseFirst: true);
                                     Settle(p.View);
                                     Check(p.View_ == ResultsViewKind.Topics && p.Phase == "schematic_design" && !p.ShowsFirstCard, "02o: A's results open on the topics picked for A, the card answered");
+                                    // (1b) A's next check on a read-only model (the pick's write refused: Project Information still
+                                    // blank, so it reads every topic and asks first): the card was answered, never asked again
+                                    p.Show("Four-unit apartment", DateTime.Now.AddSeconds(1), results, new Dictionary<string, string>(), key: "doc-o1", chooseFirst: true, sets: CheckSetChoice.All);
+                                    Settle(p.View);
+                                    Check(!p.ShowsFirstCard, "02o: a phase picked while the check ran answers the card for good (a read-only model keeps no choice to say so)");
                                     // (2) the same project, its check cancelled: its pick applies to no later check
+                                    // (Project Information read with the next check as a read-only model leaves it: every topic, so the
+                                    // filter applied is what the pane laid over it, never a choice kept from the pick)
                                     p.Setup("Four-unit apartment", started, five, key: "doc-o3");
-                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o3");
                                     Settle(p.View);
                                     Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                                     Settle(p.View);
                                     p.Cancelled(PanelHad.Missing);
-                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o3");
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o3", sets: CheckSetChoice.All);
                                     Settle(p.View);
                                     Check(p.Phase != "schematic_design", "02o: a cancelled check's pick doesn't open its project's next results");
                                     // (3) a pick, then a zoning-only answer: Zoning alone, as forced, never the pick
+                                    // (the answer's topics are Zoning alone, as CheckProject forces them for a zoning-only check)
                                     p.Setup("Four-unit apartment", started, five, key: "doc-o4");
-                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4));
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o4");
                                     Settle(p.View);
                                     Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                                     Settle(p.View);
-                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o4", zoningOnly: true);
+                                    var zoningAlone = CheckSetChoice.All.Only(FiveFacts.ZoningSet, results.Views!.Sets!.Catalog);
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o4", zoningOnly: true, sets: zoningAlone);
                                     Settle(p.View);
                                     Check(p.Phase != "schematic_design", "02o: a zoning-only answer is never opened on a phase picked while it ran (Topics is every check's first view now: decision 4)");
+                                    // (4) a pick waiting for A's results; another project's results shown first (B's stale redraw): B's
+                                    // own, its card still asked; then A's open on A's pick
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-o5");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o5");
+                                    Settle(p.View);
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Show("Twelve-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o6", chooseFirst: true, sets: CheckSetChoice.All);
+                                    Settle(p.View);
+                                    Check(p.ShowsFirstCard && p.Phase != "schematic_design",
+                                          "02o: another project's results never open on a phase picked for the one being checked");
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o5", chooseFirst: true, sets: CheckSetChoice.All);
+                                    Settle(p.View);
+                                    Check(p.View_ == ResultsViewKind.Topics && p.Phase == "schematic_design" && !p.ShowsFirstCard,
+                                          "02o: the checked project's results still open on its pick (another's shown meanwhile never used it up)");
+                                    // (5) a pick, then the check failed: its project's next results don't open on it
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-o7");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o7");
+                                    Settle(p.View);
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Failed(CheckFailures.Of(new WorkerExitedException("exited", 1, ""), CheckWords.CheckerStopped("the worker exited with code 1")));
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o7", sets: CheckSetChoice.All);
+                                    Settle(p.View);
+                                    Check(p.Phase != "schematic_design", "02o: a failed check's pick doesn't open its project's next results");
+                                });
+                            // review round 3 of PR 3: the card is the checked document's, given when the check begins (Check
+                            // project runs on Revit's active document), never the form on screen: B's form shown while A is
+                            // checked has none; A's own form shown later in the same check has it
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02p_card_is_the_checked_documents", 900, dark, p =>
+                                {
+                                    bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    p.Setup("Twelve-unit apartment", started, five, key: "doc-p2");
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-2), "doc-p1");
+                                    Settle(p.View);
+                                    Check(!Card(), "02p: a check of another project never shows this form's topics card");
+                                    p.Setup("Four-unit apartment", started, five, key: "doc-p1");
+                                    Settle(p.View);
+                                    Check(Card(), "02p: the checked project's own form, shown while it runs, has its topics card");
+                                });
+                            // review round 3 of PR 3: the Codes tab open when the check starts stays in view while it runs (GOD-6),
+                            // on a form whose check has a topics card, and when the form is shown anew during the check
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "07c_codes_kept_while_checking_apartment", 900, dark, p =>
+                                {
+                                    bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    bool Codes() => FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
+                                    p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-c");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-c");
+                                    Settle(p.View);
+                                    Check(Codes() && !Card(), "07c: the Codes tab stays in view when the check starts, never the topics card over it");
+                                    p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-c");
+                                    Settle(p.View);
+                                    Check(Codes() && !Card(), "07c: and when the form is shown anew while it runs");
                                 });
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
@@ -929,8 +993,8 @@ internal static class Program
                         Check(blank.Steps.All(st => st.Line is null), $"02 {tag}: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, $"02 {tag}");
                     });
-                    // what Gordium suggests for a step drawn in the model: under its Why?, never on the count's line
-                    // (one line, so the steps after it stay above the fold)
+                    // what Gordium suggests for a line drawn in the model: under its Why?, never on the count's line (the
+                    // marks are in More facts now, no step of the form (decision 1), so the count may wrap)
                     if (blank.Lines.FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
                         Step(make(theme, []), $"02b_setup_why_open_{tag}", 1000, dark, p =>
                         {
@@ -1089,8 +1153,8 @@ internal static class Program
         Check(rows.Count > 0 && wrapped.Count == 0, $"{what}: {rows.Count} help lines, each one line ({string.Join(" | ", wrapped)})");
     }
 
-    /// <summary>A step's suggestions are said under its Why? (opened), once, and its count stays one line: what Gordium
-    /// suggests never rides on the count's line, where it wrapped to three lines and pushed the last step below the fold.</summary>
+    /// <summary>A line's suggestions are said under its Why? (opened), once: what Gordium suggests never rides on the
+    /// count's line (where it once wrapped the count to three lines).</summary>
     private static void SuggestionsUnderWhy(FrameworkElement view, string what, ChecklistLine line)
     {
         Settle(view);
@@ -1101,22 +1165,6 @@ internal static class Program
         var under = texts.Count(t => TextOf(t) == said);
         Check(under == 1 && !TextOf(count).Contains(said, StringComparison.Ordinal),
               $"{what}: \"{said}\" said {under} time(s), under Why?, not on the count's line (\"{TextOf(count)}\")");
-    }
-
-    /// <summary>Each numbered step drawn in the model has its count and "Why?" on one line (as tall as a help line's ⓘ),
-    /// so the steps after it stay above the fold.</summary>
-    private static void CountsOneLine(FrameworkElement view, string what, IEnumerable<ChecklistLine> lines)
-    {
-        Settle(view);
-        var form = FindAll<SetupView>(view).Single();
-        var texts = FindAll<TextBlock>(form).Where(t => t.IsVisible).ToList();
-        var one = texts.First(t => TextOf(t) == "ⓘ").ActualHeight;
-        var want = lines.ToList();
-        var found = want.Select(l => (l, t: texts.FirstOrDefault(t => TextOf(t).StartsWith(SetupSteps.LineCount(l), StringComparison.Ordinal)))).ToList();
-        var missing = found.Where(x => x.t is null).Select(x => x.l.Title).ToList();
-        var tall = found.Where(x => x.t is { } t && t.ActualHeight > one * 1.5).Select(x => TextOf(x.t!)).ToList();
-        Check(want.Count > 0 && missing.Count == 0 && tall.Count == 0,
-              $"{what}: {want.Count} counts, each found ({string.Join(", ", missing)}) and one line ({string.Join(" | ", tall)})");
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for
@@ -1280,17 +1328,26 @@ internal static class Program
                 Settle(p.View);
                 var filtered = ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog));
                 var topics = TopicView.Of(filtered)!;
-                if (topics.On.FirstOrDefault(b => TopicAsks.Of(filtered, b, null, null).First.Count > 0) is not { } asked)
-                {
-                    Console.WriteLine($"13r {tag}: no topic on asks anything");
+                // both apartments have topics whose results wait on a question or a mark: none asking is a fail (review
+                // round 1), never a step passed without checking anything
+                var asked = topics.On.FirstOrDefault(b => TopicAsks.Of(filtered, b, null, null).More.Count > 0)
+                            ?? topics.On.FirstOrDefault(b => TopicAsks.Of(filtered, b, null, null).First.Count > 0);
+                Check(asked is not null, $"13r {tag}: a topic on asks what its results wait on");
+                if (asked is null)
                     return;
-                }
                 if (!p.IsOpen(asked.Key))
                     p.Toggle(asked.Key);
                 Settle(p.View);
                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, EntryView.TopicAskTag)), $"13r {tag}: the topic says what its answers settle");
-                var shown = TopicAsks.Of(filtered, asked, null, null);
-                Check(shown.First.Count <= TopicAsks.Shown, $"13r {tag}: at most {TopicAsks.Shown} asked at once ({shown.First.Count})");
+                // what the pane lists under the topic (its items, drawn or scrolled away), counted, not the model asked again
+                // (review round 1): its asks before "N more questions", at most three, at least one
+                var prefix = ResultViewList.TopicAskKey(asked) + "|";
+                var listed = FindAll<ListBox>(p.View).Where(l => l.IsVisible).SelectMany(l => l.Items.Cast<object>()).ToList();
+                var drawn = listed.Count(i => i is QuestionItem q && q.Entry.Key.StartsWith(prefix, StringComparison.Ordinal)
+                                              || i is FixCardItem c && c.Entry.Key.StartsWith(prefix, StringComparison.Ordinal));
+                Check(drawn is >= 1 and <= TopicAsks.Shown, $"13r {tag}: at most {TopicAsks.Shown} asked at once ({drawn} listed)");
+                Check(listed.OfType<MoreQuestionsItem>().Any(m => m.Entry.Key == ResultViewList.TopicAskMoreKey(asked))
+                      == (TopicAsks.Of(filtered, asked, null, null).More.Count > 0), $"13r {tag}: the rest folded under \"N more questions\"");
             });
             Step(make(theme, []), $"13o_topics_next_topic_{tag}", 1100, dark, p =>
             {

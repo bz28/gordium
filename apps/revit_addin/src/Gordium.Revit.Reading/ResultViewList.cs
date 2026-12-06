@@ -383,20 +383,19 @@ public static class ResultViewList
                 if (!boxOpen)
                     continue;
                 // what the topic's results wait on, asked inside it (Ben's decision of 2026-12-06): at most 3, ranked by
-                // the rules each settles, the rest folded under "N more questions" (never dropped)
-                if (box.On && box.Set is not null && TopicAsks.Of(model, box, fields, draft) is { } asks && asks.First.Count > 0)
+                // the rules each settles, the rest folded under "N more questions" (never dropped); "Other results" too
+                // (review round 1: its badge counts what its results wait on, so it asks them)
+                if (box.On && TopicAsks.Of(model, box, fields, draft) is { } asks && asks.First.Count > 0)
                 {
                     entries.Add(new TopicAskEntry(asks, TopicAskKey(box)));
                     var moreKey = TopicAskMoreKey(box);
                     var moreOpen = open.Contains(moreKey);
-                    var asking = new List<ProjectQuestion>();
                     foreach (var a in moreOpen ? [.. asks.First, .. asks.More] : asks.First)
                     {
                         var ak = TopicAskKey(box) + "|" + CardKey(a.Card);
                         var aOpen = open.Contains(ak);
                         if (a.Question is { } q && fields is not null)
                         {
-                            asking.Add(q);
                             entries.Add(new QuestionEntry(q, ak, aOpen, StatusOf(a.Card.Kind, a.Card.Rows, stale)));
                         }
                         else
@@ -406,9 +405,13 @@ public static class ResultViewList
                     }
                     if (asks.More.Count > 0)
                         entries.Add(new MoreQuestionsEntry(moreKey, asks.More.Count, moreOpen));
-                    // Save and check again, for the questions asked here (the questions card's own foot)
-                    if (asking.Count > 0 && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
-                        entries.Add(new AnswerFootEntry(answers, asking, null));
+                    // Save and check again, for every question asked here, those folded under "N more" too (review
+                    // round 1: an answer chosen there and folded away is still saved), as the questions card's own foot;
+                    // there whenever the topic asks a question, drawn or folded (review round 2: a topic whose questions
+                    // were all folded under its marks lost its Save with an answer chosen)
+                    var questions = fields is null ? new List<ProjectQuestion>() : asks.First.Concat(asks.More).Select(a => a.Question).OfType<ProjectQuestion>().ToList();
+                    if (questions.Count > 0 && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
+                        entries.Add(new AnswerFootEntry(answers, questions, null));
                 }
                 Rows(box.Rows);
                 if (box.SettledRows.Count > 0)
@@ -419,10 +422,13 @@ public static class ResultViewList
                     var worstHere = RuleCounts.ByRule(box.Rows.Concat(box.SettledRows).Select(r => (r.Verdict, r.RuleKey)));
                     var settledRules = box.SettledRows.Where(r => worstHere[r.RuleKey] is Gordium.Worker.Verdict.Complies
                                                                   or Gordium.Worker.Verdict.MetAsStated or Gordium.Worker.Verdict.NotApplicable).ToList();
+                    // the verbs each rule's worst over the topic, as its count (review round 11: a rule complying here and
+                    // met as stated there is met, never "complies")
+                    bool Named(Gordium.Worker.Verdict v) => settledRules.Any(r => worstHere[r.RuleKey] == v);
                     entries.Add(new TopicMoreEntry(mk, RuleCounts.Rules(settledRules), open.Contains(mk),
-                                                   settledRules.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated), stale,
-                                                   settledRules.Any(r => r.Verdict == Gordium.Worker.Verdict.Complies),
-                                                   settledRules.Any(r => r.Verdict == Gordium.Worker.Verdict.NotApplicable))
+                                                   Named(Gordium.Worker.Verdict.MetAsStated), stale,
+                                                   Named(Gordium.Worker.Verdict.Complies),
+                                                   Named(Gordium.Worker.Verdict.NotApplicable))
                     {
                         AlsoPlaces = box.SettledRows.Count - settledRules.Count,
                     });
@@ -725,6 +731,22 @@ public static class ResultViewList
             _ => null,
         }).OfType<string>();
         return !Shape(before).SequenceEqual(Shape(after), StringComparer.Ordinal);
+    }
+
+    /// <summary>Whether the list must be drawn again after an answer is chosen for <paramref name="answered"/>
+    /// (<paramref name="before"/>, the list shown; <paramref name="after"/>, the list now): its questions changed
+    /// (<see cref="QuestionsDiffer"/>), or the question just answered is answered by a pick (a dropdown, Yes / No) and shown
+    /// more than once (the same fact asked in two open topics: review round 1), so the answer chosen in one shows in every
+    /// other, never "Choose…" beside a Save that counts it. Only the field answered counts (review round 2: a key typed in
+    /// one box redrew the list for a pick shown twice elsewhere, and took the box from under the typing); a typed answer
+    /// never draws the list again for being shown twice (it is kept in step in place).</summary>
+    public static bool Redraws(IReadOnlyList<ListEntry> before, IReadOnlyList<ListEntry> after, MarkDefinition? answered)
+    {
+        ArgumentNullException.ThrowIfNull(after);
+        return QuestionsDiffer(before, after)
+               || answered is not null
+                  && after.OfType<QuestionEntry>().Select(q => q.Question.Field)
+                          .Count(f => f is { Kind: FieldKind.Choice or FieldKind.YesNo } && f.Mark.Guid == answered.Guid) > 1;
     }
 
     /// <summary>The cards of the questions card as it shows them (<see cref="ProjectQuestions.Of"/>).</summary>

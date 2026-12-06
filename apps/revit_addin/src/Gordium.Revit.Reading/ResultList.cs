@@ -374,7 +374,9 @@ public static class ResultList
                                              // PR 5, review round 1: the fold of the topics turned off too, else only a
                                              // mouse could open them)
                                              or TopicsStripEntry or TopicEntry or TopicMoreEntry or TopicNextEntry or StillOpenEntry
-                                             or OffTopicsEntry;
+                                             or OffTopicsEntry
+                                             // and a topic's asks line (PR 4 review round 1: its words were never heard)
+                                             or TopicAskEntry;
 
     /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over
     /// "1031.2": the UX audit of 2026-12-06 found each row naming its section twice). The section stays in the row's

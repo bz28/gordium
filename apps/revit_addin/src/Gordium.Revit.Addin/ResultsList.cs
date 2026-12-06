@@ -26,8 +26,8 @@ internal interface IListHost
     /// <summary>The questions card's answers, chosen and not saved (UI polish changes 22, 23).</summary>
     SetupDraft Answers { get; }
 
-    /// <summary>A question answered in the draft: the card's Save words follow.</summary>
-    void Answered();
+    /// <summary>A question answered in the draft (<paramref name="answered"/>, its mark): the card's Save words follow.</summary>
+    void Answered(MarkDefinition answered);
 
     /// <summary>Save and check again.</summary>
     void SaveAnswers(IReadOnlyList<ProjectQuestion> questions);
@@ -117,6 +117,15 @@ internal sealed class QuestionItem(IListHost host, QuestionEntry entry) : ListIt
     internal override string? Tip => Entry.Question.Card.Why is { } why ? $"{Entry.Question.Card.Headline}\n\nWhy: {why}" : null;
 }
 
+/// <summary>A typed answer's box (its Tag): the field it answers, and whether the pane is setting it to the answer typed
+/// in the same question shown elsewhere (two open topics: review round 1), which is never the architect's own choice.</summary>
+internal sealed class TypedAnswer(SetupField field)
+{
+    internal SetupField Field { get; } = field;
+
+    internal bool Syncing { get; set; }
+}
+
 /// <summary>"+ N more questions".</summary>
 internal sealed class MoreQuestionsItem(IListHost host, MoreQuestionsEntry entry) : ListItem(host)
 {
@@ -141,7 +150,8 @@ internal sealed class OffTopicsItem(IListHost host, OffTopicsEntry entry) : List
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
-/// <summary>"3 answers settle 14 of 18 rules here" over a topic's asks (TopicAsks; never selected).</summary>
+/// <summary>"3 answers settle 14 of 18 rules here" over a topic's asks (TopicAsks): reached by the keyboard, as the topics
+/// view's other lines of words are (review round 1).</summary>
 internal sealed class TopicAskItem(IListHost host, TopicAskEntry entry) : ListItem(host)
 {
     internal TopicAskEntry Entry { get; } = entry;
@@ -291,7 +301,7 @@ internal sealed class EntryStyles : C.StyleSelector
             CheckSetsItem or OffFailsItem or SetToggleItem => "list.opener",       // the check sets: reached by the keyboard too
             FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
-            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or OffTopicsItem => "list.opener",   // the topics view's (PR 3)
+            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or OffTopicsItem or TopicAskItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -532,7 +542,7 @@ public sealed class EntryView : C.Border
                         return;
                     host.Answers.Choose(f.Mark, value);
                     hint.Visibility = W.Visibility.Collapsed;
-                    host.Answered();
+                    host.Answered(f.Mark);
                 };
                 var grid = new C.Grid();
                 grid.Children.Add(combo);
@@ -557,7 +567,7 @@ public sealed class EntryView : C.Border
                         host.Answers.Choose(f.Mark, value);
                         foreach (var b in buttons)
                             b.IsChecked = ReferenceEquals(b, t);
-                        host.Answered();
+                        host.Answered(f.Mark);
                     };
                     buttons.Add(t);
                     row.Children.Add(t);
@@ -569,7 +579,7 @@ public sealed class EntryView : C.Border
                 var number = f.Kind is FieldKind.Number or FieldKind.Feet;
                 var text = new C.TextBox
                 {
-                    Text = shown ?? "", Margin = new W.Thickness(0, 4, 0, 0), MinWidth = number ? 90 : 0, MaxWidth = number ? 120 : double.PositiveInfinity,
+                    Text = shown ?? "", Tag = new TypedAnswer(f), Margin = new W.Thickness(0, 4, 0, 0), MinWidth = number ? 90 : 0, MaxWidth = number ? 120 : double.PositiveInfinity,
                     HorizontalAlignment = number ? W.HorizontalAlignment.Left : W.HorizontalAlignment.Stretch,
                 };
                 // a length (or an area, #193) is typed in the project's unit, said beside the box as the Setup form's label
@@ -579,11 +589,13 @@ public sealed class EntryView : C.Border
                 // the draft follows every keystroke (an emptied box chooses nothing), Save's words with it
                 text.TextChanged += (_, _) =>
                 {
+                    if (text.Tag is TypedAnswer { Syncing: true })
+                        return;                                  // kept in step with the same question elsewhere: no choice
                     if (text.Text.Trim().Length == 0)
                         host.Answers.Forget(f.Mark);
                     else
                         host.Answers.Choose(f.Mark, text.Text);
-                    host.Answered();
+                    host.Answered(f.Mark);
                 };
                 if (unit is null)
                     return text;

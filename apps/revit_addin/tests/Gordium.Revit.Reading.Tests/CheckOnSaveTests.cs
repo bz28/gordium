@@ -91,9 +91,10 @@ public sealed class CheckOnSaveTests
 
     /// <summary>Review round 2: the card shows only for the full check. A zoning-only check (a fact still blank: "Check
     /// zoning only") shows Zoning alone, so no card promises "the results open on your topics"; an earlier edition checks
-    /// nothing. The pane's own logic (a pick is that project's only, forgotten when cancelled, never over a zoning-only
-    /// answer, the card answered on a read-only model, "checking" to a screen reader) is drawn and checked by renders 02l,
-    /// 02n, 02o and 07b on CI.</summary>
+    /// nothing. Which form shows the card and which results open on a pick are CheckPreview's (the tests below); how the
+    /// pane wires them (the checked document's key given when the check begins, the pick forgotten on cancel and on
+    /// failure, the card answered on a read-only model, the Codes tab kept, "checking" to a screen reader) is drawn and
+    /// checked step by step by renders 02l, 02n, 02o, 02p and 07c on CI.</summary>
     [Fact]
     public void No_card_for_a_check_that_shows_zoning_alone_or_checks_nothing()
     {
@@ -104,5 +105,62 @@ public sealed class CheckOnSaveTests
         Assert.Null(zoningOnly.Preview);
         Assert.Null(SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true, edition: EditionChoice.Read("earlier:2020")).Preview);
         Assert.NotNull(SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true).Preview);
+    }
+
+    private static readonly CheckSetChoice Schematic = CheckSetChoice.Read("preset=schematic_design");
+
+    /// <summary>Review round 3: the card shows on the form of the document being checked, told when the check begins, and
+    /// on no other project's (Check project runs on Revit's active document, which can be another than the pane shows);
+    /// no check running, or its project not known, no form shows it.</summary>
+    [Fact]
+    public void The_card_shows_on_the_checked_projects_form_only()
+    {
+        var preview = new CheckPreview();
+        Assert.False(preview.ShowsOn("doc:1"));
+        Assert.False(preview.ShowsOn(null));
+        preview.Began("doc:1");
+        Assert.True(preview.ShowsOn("doc:1"));
+        Assert.False(preview.ShowsOn("doc:2"));                          // another project's form, opened while it runs
+        Assert.False(preview.ShowsOn(null));
+        preview.Ended();
+        Assert.False(preview.ShowsOn("doc:1"));                          // the check over: no form shows it
+        preview.Began(null);                                             // a check whose project isn't known: none
+        Assert.False(preview.ShowsOn(null));
+        Assert.Null(preview.Pick(Schematic));                            // and nothing picked for anyone
+        Assert.False(preview.WaitsFor("doc:1"));
+    }
+
+    /// <summary>Review rounds 1 and 3: a pick opens its own project's results only, never another's, never a zoning-only
+    /// answer (its Zoning is forced) nor an answer without topics; it is drawn pressed on its own project's card only.</summary>
+    [Fact]
+    public void A_pick_opens_its_own_projects_results_only()
+    {
+        var preview = new CheckPreview();
+        preview.Began("doc:1");
+        Assert.Equal("doc:1", preview.Pick(Schematic));
+        Assert.Same(Schematic, preview.PickOn("doc:1"));
+        Assert.Null(preview.PickOn("doc:2"));
+        preview.Ended();
+        Assert.Null(preview.OpensOn("doc:2", hasTopics: true, zoningOnly: false));
+        Assert.False(preview.WaitsFor("doc:2"));
+        Assert.Null(preview.OpensOn("doc:1", hasTopics: true, zoningOnly: true));
+        Assert.Null(preview.OpensOn("doc:1", hasTopics: false, zoningOnly: false));
+        Assert.Same(Schematic, preview.OpensOn("doc:1", hasTopics: true, zoningOnly: false));   // the check's end keeps it for its results
+        // the next check, of another project: the first project's pick never drawn pressed on its card
+        preview.Began("doc:2");
+        Assert.Null(preview.PickOn("doc:2"));
+    }
+
+    /// <summary>Review round 1: a pick is forgotten when its check is cancelled or fails; nothing applies it later.</summary>
+    [Fact]
+    public void A_forgotten_pick_opens_nothing()
+    {
+        var preview = new CheckPreview();
+        preview.Began("doc:1");
+        preview.Pick(Schematic);
+        preview.Forget();
+        Assert.False(preview.WaitsFor("doc:1"));
+        Assert.Null(preview.OpensOn("doc:1", hasTopics: true, zoningOnly: false));
+        Assert.Null(preview.PickOn("doc:1"));
     }
 }
