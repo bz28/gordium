@@ -234,7 +234,8 @@ def on_disk(tmp_path, monkeypatch):
 
 
 def every_yaml_in_the_repository():
-    out = subprocess.run(["git", "ls-files", "*.yaml", "*.yml"], capture_output=True, text=True, cwd=REPO, check=True)
+    out = subprocess.run(["git", "ls-files", "*.yaml", "*.yml"], capture_output=True, text=True, encoding="utf-8",
+                         cwd=REPO, check=True)
     return [REPO / p for p in out.stdout.split()]
 
 
