@@ -139,7 +139,10 @@ return 0;
     var catalog = CheckSetCatalog.Of(result.Raw);
     var choice = catalog is null ? CheckSetChoice.All : CheckFirst.FirstChoice(catalog);
     var cardClicks = catalog is null ? 0 : 1;
-    Console.WriteLine($"   first card: {(cardClicks == 1 ? "Show results 1" : "none")}");
+    // the phase picked on the topics card while the check runs (where the code shows one: SetupScreen.Preview), or Show
+    // results on the first card after it
+    var during = typeof(SetupScreen).GetProperty("Preview") is not null;
+    Console.WriteLine($"   first card: {(cardClicks == 0 ? "none" : during ? "the phase, picked while it checks (no idle wait) 1" : "Show results, after the check 1")}");
 
     // ---- the results as they open
     var views = ResultViews.Build(result, choice);
