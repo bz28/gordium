@@ -71,17 +71,19 @@ def test_a_rule_edited_in_one_check_never_reaches_the_next():
     assert "FAIL" in before
 
 
-def test_a_second_check_is_faster_than_a_cold_one():
+def test_a_second_check_is_faster_than_a_cold_one(monkeypatch):
     city, zone = districts()[0]
     facts = {**FACTS, "jurisdiction": city, "zone": zone}
     site = {"units": "ft", "lot": PLAIN, "buildings": [HOUSES[0]], "problems": []}
     check_site(site, facts)                     # imports and the formula cache warmed for both timings
     cold = []
-    for _ in range(3):
+    monkeypatch.setenv(rulebook.PARSE_ONLY, "1")    # cold: nothing kept anywhere, so every file is parsed (no
+    for _ in range(3):                              # reading kept on disk either: rulebook._parsed_on_disk)
         rulebook._KEPT.clear()
         t = time.perf_counter()
         check_site(site, facts)
         cold.append(time.perf_counter() - t)
+    monkeypatch.delenv(rulebook.PARSE_ONLY)
     warm = []
     for _ in range(3):
         t = time.perf_counter()
