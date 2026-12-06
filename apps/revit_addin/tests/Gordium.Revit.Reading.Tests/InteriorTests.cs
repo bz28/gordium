@@ -566,4 +566,50 @@ public sealed class InteriorTests
         Assert.Null(asDoor["stated_clear"]);
         Assert.Contains(read.Notes, n => n.Part == "door-1" && n.Field == "doors.stated_clear" && n.Why.Contains("isn't confirmed"));
     }
+
+    // ---- the pieces of floor on no slab, as sent (review round 4 of #433) ------------------------------------------
+
+    private static List<P2> Ring(params (double X, double Y)[] p) => p.Select(q => new P2(q.X, q.Y)).ToList();
+
+    [Fact]
+    public void A_piece_of_floor_on_no_slab_that_crosses_itself_is_sent_as_its_hull_a_simple_outline()
+    {
+        // a bowtie with lobes of unequal size (Europa round 7's New Dining: the cut's corners meeting)
+        var bowtie = Ring((0, 0), (2, 2), (2, 0), (0, 1));
+        Assert.False(PlanGeometry.IsSimple(bowtie));
+        var sent = Assert.Single(InteriorReader.UncoveredPieces([bowtie]));
+        Assert.True(PlanGeometry.IsSimple(sent));
+        Assert.Equal(PlanGeometry.Area(RouteReader.Hull(bowtie)!), PlanGeometry.Area(sent), 9);
+        Assert.Equal(3.0, PlanGeometry.Area(sent), 9);                // the hull (0,0) (2,0) (2,2) (0,1): holds the whole piece
+    }
+
+    [Fact]
+    public void A_piece_of_floor_on_no_slab_with_no_area_is_left_out()
+    {
+        Assert.Empty(InteriorReader.UncoveredPieces([Ring((0, 0), (1, 0), (2, 0))]));             // a seam cut to a line
+        Assert.Empty(InteriorReader.UncoveredPieces([Ring((0, 0), (1, 0), (2, 0), (3, 0))]));     // one that also crosses itself
+        Assert.Empty(InteriorReader.UncoveredPieces([Ring((0, 0), (1, 0))]));
+    }
+
+    [Fact]
+    public void A_simple_piece_of_floor_on_no_slab_is_sent_unchanged()
+    {
+        var square = Ring((0, 0), (1, 0), (1, 1), (0, 1));
+        var tiny = Ring((5, 5), (5.001, 5), (5.001, 5.001));
+        var sent = InteriorReader.UncoveredPieces([square, tiny]);
+        Assert.Equal(2, sent.Count);
+        Assert.Same(square, sent[0]);
+        Assert.Same(tiny, sent[1]);
+    }
+
+    [Fact]
+    public void A_bowtie_whose_lobes_cancel_is_sent_as_its_hull_never_left_out()
+    {
+        // two equal lobes winding opposite ways: its signed area is 0, yet it holds 2 sq ft of floor on no slab
+        var bowtie = Ring((0, 0), (2, 2), (2, 0), (0, 2));
+        Assert.Equal(0.0, PlanGeometry.Area(bowtie), 12);
+        var sent = Assert.Single(InteriorReader.UncoveredPieces([bowtie]));
+        Assert.True(PlanGeometry.IsSimple(sent));
+        Assert.Equal(4.0, PlanGeometry.Area(sent), 9);
+    }
 }
