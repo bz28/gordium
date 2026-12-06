@@ -593,7 +593,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (content.Key is { } doc)
             Views.Set(doc, ResultsViewKind.Topics);
         Show(content with { Sets = choice, ChooseFirst = false });
-        SaveSets(choice.Words());
+        KeepSets(choice);
     }
 
     /// <summary>Whether the pane shows the card now: the selection strip is put away under it and no result opens over
@@ -2255,8 +2255,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
         Chips(Stale);
         Relayout();
-        // a zoning-only check's choice is forced for it (decision 1): never kept over the project's own (review round 1)
-        if (!_content.ZoningOnly)
+        KeepSets(choice);
+    }
+
+    /// <summary>Keeps a topic choice on Project Information: every write of it goes here. Never on a zoning-only check,
+    /// whose choice is forced for it (Ben's decision 1 of 2026-12-06): the project's own is kept as it was (review rounds 1
+    /// and 2).</summary>
+    private void KeepSets(CheckSetChoice choice)
+    {
+        if (_content?.ZoningOnly != true)
             SaveSets(choice.Words());
     }
 
