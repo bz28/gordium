@@ -267,6 +267,9 @@ def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, fact):
         return                                           # not asked, or asked whatever is on: nothing to fold
     base = {i["id"]: (i["status"], i.get("check_set")) for i in core["view"]["items"]}
     for v in setup_facts.answers(code_scope.FACTS[fact]):
-        now = {i["id"]: i["status"] for i in _ask({**CORE, fact: v})["view"]["items"]}
-        moved = {k: base[k][1] for k in base if now.get(k) != base[k][0]}
+        now = {i["id"]: (i["status"], i.get("check_set")) for i in _ask({**CORE, fact: v})["view"]["items"]}
+        # a result changed or gone, and one that only appears once the fact is stated (review round 3 of the check-first
+        # stack: only the results there before were compared)
+        moved = {k: base[k][1] for k in base if (now.get(k) or (None,))[0] != base[k][0]}
+        moved |= {k: now[k][1] for k in now.keys() - base.keys()}
         assert all(s is None or s in sets[fact] for s in moved.values()), (fact, v, sets[fact], moved)
