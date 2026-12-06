@@ -184,11 +184,11 @@ public static class SetupSteps
 
     /// <summary>Whether the check can start on this screen: every step done and the edition one Gordium covers.</summary>
     public static bool CanStart(SetupScreen screen) =>
-        CanStart((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && screen.Edition.Earlier is null;
+        CanStart((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked;
 
     /// <summary>Whether "Check zoning only" is offered on this screen (an earlier edition: never; nothing is checked).</summary>
     public static bool ZoningOnly(SetupScreen screen) =>
-        ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && screen.Edition.Earlier is null;
+        ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked;
 
     /// <summary>Whether "Check zoning only" is offered: the zoning district is set (or chosen) and some other step isn't
     /// (Ben's decision 1 of 2026-12-06: kept when only the district is known). The check then shows only Zoning, every
