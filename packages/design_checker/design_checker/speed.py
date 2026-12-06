@@ -27,7 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-from rule_format.rulebook import REPO
+from rule_format.rulebook import REPO, utf8_console
 
 SITES = REPO / "test_data" / "test_sites" / "new_york" / "ithaca_city"
 PERMITS = REPO / "test_data" / "permit_models"
@@ -118,7 +118,7 @@ def table(names: list[str], runs: int, save: str | None) -> list[dict]:
         for _ in range(runs):
             line = subprocess.run([sys.executable, "-m", "design_checker.speed", "--one", name]
                                   + (["--save", save] if save else []),
-                                  capture_output=True, text=True, cwd=REPO, env={**os.environ, "PYTHONHASHSEED": "0"})
+                                  capture_output=True, text=True, encoding="utf-8", cwd=REPO, env={**os.environ, "PYTHONHASHSEED": "0"})
             if line.returncode:
                 raise SystemExit(f"{name}: {line.stderr[-2000:]}")
             got.append(json.loads(line.stdout.strip().splitlines()[-1]))
@@ -150,4 +150,5 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    utf8_console()
     sys.exit(main(sys.argv[1:]))
