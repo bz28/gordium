@@ -304,7 +304,19 @@ internal static class Program
                             // a check started from the form on its Project tab (Check project from the ribbon; Save opens the
                             // Codes tab first: render 07d): the topics card holds the form's place while it runs (decision 3),
                             // the phase asked once (decision 2), each topic "checking" with a reason from the facts
+                            // all five facts chosen, as Save starts the full check (the card shows only for it: review round 2
+                            // of PR 3; with two facts the card was rightly absent and every step below was skipped)
+                            var all5 = new SetupDraft();
+                            all5.Choose(Marks.Zone, "R-3a");
+                            all5.Choose(Marks.Use, "multiple_family");
+                            all5.Choose(Marks.OccupancyGroups, "R-2");
+                            all5.Choose(Marks.StoriesAboveGradePlane, "3");
+                            all5.Choose(Marks.SprinklerSystem, "None");
+                            all5.Choose(Marks.ProjectWork, "New building");
+                            five = all5;
                             var started = SetupScreen.Build(am, asides, real, five, setsAsked: true);
+                            Check(SetupSteps.CanStart(started),
+                                  $"02l: the five facts chosen start the full check (left: {string.Join(", ", started.Steps.Where(st => !st.Done).Select(st => st.Key))})");
                             if (started.Preview is not null)
                                 Step(make(theme, []), "02l_checking_topics_apartment", 900, dark, p =>
                                 {
