@@ -254,9 +254,9 @@ public sealed class TopicOrderTests
         Assert.DoesNotContain("need", review.Strip(true), StringComparison.Ordinal);
         Assert.Contains(PaneWords.StaleTopic, review.Strip(true), StringComparison.Ordinal);
         Assert.Equal("Still open: 1 result in review", review.StillOpenAt(false));
-        Assert.Equal("Still open: 1 result in review (as of the check before the model changed)", review.StillOpenAt(true));
+        Assert.Equal("Still open: 1 result in review" + PaneWords.StaleStillOpen, review.StillOpenAt(true));
         var m = ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All);
-        Assert.EndsWith("(as of the check before the model changed)",
+        Assert.EndsWith(PaneWords.StaleStillOpen,
                         ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, stale: true).OfType<StillOpenEntry>().Single().Words,
                         StringComparison.Ordinal);
     }
