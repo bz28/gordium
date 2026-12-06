@@ -1779,6 +1779,65 @@ internal static class RevitInterior
         return unreadable ? (null, true) : (faces, failed);
     }
 
+    /// <summary>Points along an arc between its ends, as few as keep each chord within 1/16 in of the arc (its review: a
+    /// point every 2 degrees made hundreds of route corners on a round table; at most 512, a third of a turn at most
+    /// each), so the face's outline is read on the material's side of the arc, never inside it (round 3). An arc bulging
+    /// out of the face (its centre on the face's side, by <c>Face.IsInside</c> just in from the arc's middle): the points
+    /// of the polygon round it, each chord on a tangent, from the start's tangent to the end's. An arc bending into the
+    /// face (a ring's inside, a C's front): points on the arc, its chords on the open side. Null for any other curve (an
+    /// ellipse, a spline: their parameter isn't spaced by length), or where the side can't be told.</summary>
+    private static List<Xyz>? Along(Curve c, Face f)
+    {
+        if (c is not Arc a || a.Radius <= 0)
+            return null;
+        var sweep = c.Length / a.Radius;
+        var n = Steps(a);
+        var mid = c.Evaluate(0.5, true);
+        var inward = (a.Center - mid).Normalize() * Math.Min(a.Radius / 2, 1.0 / 192);
+        // on the face's whole surface, its holes and edges aside (round 4: Face.Project gives null, or the nearest edge
+        // point, for a point off the face, so a round hole was never read), then whether that point is on the face
+        // (Surface.Project returns nothing and throws where the projection fails: Surface's catch then drops the face, the
+        // cautious side; its skeptic)
+        if (f.GetSurface() is not { } surface)
+            return null;
+        surface.Project(mid + inward, out var uv, out var off);
+        if (off > 1e-6)
+            return null;
+        if (f.IsInside(uv))
+        {
+            // bulging out: the circumscribed polygon's corners at the half steps (each chord a tangent: the outline holds
+            // the arc), its ends the arc's own (the start's tangent meets the first corner)
+            var grow = 1 / Math.Cos(sweep / n / 2);
+            return Enumerable.Range(1, n).Select(i => c.Evaluate((i - 0.5) / n, true)).Select(q => P(a.Center + (q - a.Center) * grow)).ToList();
+        }
+        return Enumerable.Range(1, n - 1).Select(i => P(c.Evaluate(i / (double)n, true))).ToList();
+    }
+
+    /// <summary>How many steps along an arc keep each chord within 1/16 in of it (at most a third of a turn each, 2 to
+    /// 512 of them).</summary>
+    private static int Steps(Arc a)
+    {
+        var step = Math.Min(2 * Math.Acos(Math.Max(-1, 1 - (1.0 / 192) / a.Radius)), 2 * Math.PI / 3);
+        return (int)Math.Clamp(Math.Ceiling(a.Length / a.Radius / step), 2, 512);
+    }
+
+    /// <summary>A flat face's points: each curve's start and, along an arc, points on the arc itself (never
+    /// <see cref="Along"/>'s polygon round an arc bulging out, whose corners stand up to 1/16 in outside it: a window's
+    /// or door's drawn extent, read from these, would grow past its arched head, loosening the check that its clear
+    /// opening fits inside it; the arc-points PR's review).</summary>
+    private static IEnumerable<Xyz> OnFace(Curve c)
+    {
+        if (c is not Arc { Radius: > 0 } a)
+            return new[] { P(c.GetEndPoint(0)) };
+        var n = Steps(a);
+        return Enumerable.Range(1, n - 1).Select(i => P(c.Evaluate(i / (double)n, true))).Prepend(P(c.GetEndPoint(0))).ToList();
+    }
+
+    /// <summary>A mesh's triangles, each its three corners.</summary>
+    private static List<Xyz[]> TrianglesOf(Mesh m) =>
+        Enumerable.Range(0, m.NumTriangles).Select(i => m.get_Triangle(i))
+            .Select(t => new[] { P(t.get_Vertex(0)), P(t.get_Vertex(1)), P(t.get_Vertex(2)) }).ToList();
+
     /// <summary>A face as the reader's record, or null when Revit can't give its edges or its triangles.</summary>
     private static SurfaceRecord? Surface(Face f)
     {
@@ -1787,14 +1846,27 @@ internal static class RevitInterior
             if (f.GetEdgesAsCurveLoops() is not { } edges)
                 return null;
             var loops = edges
-                .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line)).ToList()).ToList();
+                .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line, Along(c, f))).ToList()).ToList();
             ReadSteps.Count("inside.faces");
             if (f is PlanarFace pf)
-                return new SurfaceRecord(true, P(pf.FaceNormal), loops, loops.SelectMany(l => l.Select(c => c.Start)).ToList());
+            {
+                var points = edges.SelectMany(l => l.SelectMany(OnFace)).ToList();
+                // read exactly (every edge a line, or an arc with points along it): no triangles needed
+                if (loops.All(l => l.All(c => c.IsLine || c.Along is { Count: > 0 })))
+                    return new SurfaceRecord(true, P(pf.FaceNormal), loops, points);
+                // read by its hull: its triangles tell the floor it stands over (the curved-face PR); none, and the face
+                // is dropped (its element then refuses)
+                ReadSteps.Count("inside.faces_triangulated");
+                if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { NumTriangles: > 0 } flat)
+                    return null;
+                return new SurfaceRecord(true, P(pf.FaceNormal), loops, points, TrianglesOf(flat));
+            }
             ReadSteps.Count("inside.faces_triangulated");
-            if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { Vertices: { Count: > 0 } vertices })
+            // no triangles (only vertices): dropped, its element then refusing, never a face whose floor goes unchecked
+            // (review round 2 of the curved-face PR)
+            if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { NumTriangles: > 0, Vertices: { Count: > 0 } vertices } mesh)
                 return null;
-            return new SurfaceRecord(false, new Xyz(0, 0, 0), loops, vertices.Select(P).ToList());
+            return new SurfaceRecord(false, new Xyz(0, 0, 0), loops, vertices.Select(P).ToList(), TrianglesOf(mesh));
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
         {

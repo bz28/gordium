@@ -141,7 +141,10 @@ def gather(result: dict, about: dict | None, interior) -> dict:
                 raise Refused(f"{law['title']}'s section says {law['state']} but its items are worse")
     return {"laws": list(laws.values()), "waiting": bool(eg.get("interior") is None),
             "interior_sha256": eg.get("interior_sha256"), "measured": eg.get("interior"), "interior": interior,
-            "fingerprints": said, "worker_fingerprint": (about or {}).get("worker_fingerprint")}
+            "fingerprints": said, "worker_fingerprint": (about or {}).get("worker_fingerprint"),
+            # which code governs, the check's own decision: a Building Code building's sheets are laid out as one
+            # (building.py), a house's as they always were
+            "which_code": result.get("which_code") if isinstance(result.get("which_code"), dict) else None}
 
 
 def overall(got: dict) -> tuple[str, str | None]:

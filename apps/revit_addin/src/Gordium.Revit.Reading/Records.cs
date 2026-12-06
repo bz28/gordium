@@ -346,8 +346,11 @@ public sealed record SolidItem(IReadOnlyList<FaceRecord> Faces, IReadOnlyList<Ed
 /// check), used only to tell where it stands in plan, never sent as a face.</param>
 public sealed record FaceRecord(string Type, IReadOnlyList<IReadOnlyList<LoopCurve>> Loops, IReadOnlyList<Xyz> Samples);
 
-/// <summary>One curve of a face's loop: its start point, and whether it is a <c>Line</c>.</summary>
-public sealed record LoopCurve(Xyz Start, bool IsLine);
+/// <summary>One curve of a face's loop: its start point, and whether it is a <c>Line</c>. <c>Along</c>: for an arc, points
+/// between its ends, the chords within 1/16 in of the arc and on the open side of it (the outline holds the face's
+/// material), so its bulge is read (the arc-points PR: an arc's start alone never told a round hole's size or place);
+/// null when not sent (a line, another curve, a record read before).</summary>
+public sealed record LoopCurve(Xyz Start, bool IsLine, IReadOnlyList<Xyz>? Along = null);
 
 /// <summary>An <c>Edge</c>: points along it (<c>Edge.Tessellate()</c>) and whether it has a second face
 /// (<c>Edge.GetFace(1)</c> not null: to check that an open shell gives null).</summary>

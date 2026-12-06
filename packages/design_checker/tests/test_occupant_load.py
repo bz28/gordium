@@ -25,6 +25,9 @@ from routes_layouts import description, door, rect, room  # noqa: E402
 NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
 FACTORS = occupant_load.factors_of(NY / OCCUPANT_LOAD_FACTORS)
 ALLOWED = Context.for_jurisdiction(REPO / "regulations/jurisdictions/new_york/ithaca_city").allowed()   # its uses
+# a story's routes not measured, in the routes' words (an enclosed area with no Room, as on the Europa eval model)
+ROUTES_OPEN = ("the story's routes aren't measured: the enclosed space An enclosed area on 1st floor has no Room (62.5 "
+               "sq ft) has no room drawn in it: it may hold the most remote point or a route (open question 4)")
 
 
 _MEASURED = {}
@@ -587,6 +590,10 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "CORRIDOR_NO_STORY": (ol.CORRIDOR_NO_STORY, by_hand),
         # the egress UI audit's finding 5: a story waiting on its rooms' functions asks those, never by hand
         "CORRIDOR_NO_FUNCTION": (ol.CORRIDOR_NO_FUNCTION, function),
+        # the floor area measured whatever the routes (2026-12-02): the routes, an exit, a room drawn are the model's
+        "AREA_OPEN": (ol.AREA_OPEN, model),
+        "OWN_ONLY": (ol.OWN_ONLY.format(own="44.3", area=665.0, factor=15, basis="net", why=ROUTES_OPEN), model),
+        "EXIT_UNKNOWN": (ol.EXIT_UNKNOWN.format(why=ROUTES_OPEN), model),
     }
     fragments = {"QUESTION", "LOWER", "UPPER", "FUNCTION_STATED", "FUNCTION_FIELD", "FUNCTION_ROOMS", "LOAD_STATED",
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
@@ -597,7 +604,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "BOUND_WHY", "BOUND_FACT_WHY",
                  "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
-                 "GREATEST", "GREATEST_WORDS"}
+                 "GREATEST", "GREATEST_WORDS",
+                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED"}   # `more` keys; the lower reading's words (added to a reason)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1079,7 +1087,7 @@ def test_with_two_exits_a_door_is_two_readings_the_least_and_the_most_it_serves(
     """Exit B at the corridor's east end: no room must leave by A's door, every room may: 0 and 39.5."""
     x = _door_loads(_door_floor(second_exit=True))["x"]
     assert _values(x, "moe_door_occupant_load") == pytest.approx([0, 39.5])
-    assert x["not_measured"]["moe_door_occupant_load"].startswith("given as two readings (0.0, the rooms")
+    assert x["not_measured"]["moe_door_occupant_load"].startswith("given as two readings (0, the rooms")
 
 
 def test_a_room_whose_load_isnt_worked_out_leaves_every_door_it_may_pass_unmeasured():
@@ -1319,3 +1327,133 @@ def test_a_vestibule_whose_door_out_isnt_marked_holds_its_load_unknown():
     assert "story_occupant_load" not in story["measures"]
     assert not story.get("readings", {}).get("story_occupant_load")
     assert "no exterior exit door of its own" in story["not_measured"]["story_occupant_load"], story["not_measured"]
+
+
+# ---- the floor area measured whatever the routes (the Europa eval, 2026-12-02) ------------------------------------
+# routes._floor_area measures a room's area though its story's routes stop; what the routes used to rule out is ruled
+# out here: an enclosed area with no Room, whose occupants no room counts; whose egress passes through a room (1004.2);
+# whether a room is itself an exit
+
+def _restaurant(**fields):
+    """A dining room (0-30 by 0-20, assembly unconcentrated, 15 net: 40 occupants) with a door out, a kitchen beside it
+    (30.5-50.5 by 0-20, commercial kitchen, 200 gross: 2) and a stair room behind (0-10 by 20.5-30.5) whose function
+    isn't stated. `fields`: {room id: {field: value or None to take it out}}."""
+    rooms = [room("d", rect(0, 0, 30, 20), use="other", lockable=False, function="assembly_unconcentrated"),
+             room("k", rect(30.5, 0, 50.5, 20), use="kitchen", lockable=False, function="commercial_kitchen"),
+             room("s", rect(0, 20.5, 10, 30.5), use="other", lockable=False)]
+    for r in rooms:
+        for k, v in (fields.get(r["id"]) or {}).items():
+            if v is None:
+                r.pop(k, None)
+            else:
+                r[k] = v
+    desc = description(rooms, [door("x", (-0.25, 5), (0, 1), ("d", "outside"), exit_id="A"),
+                               door("dk", (30.25, 5), (0, 1), ("d", "k")), door("ds", (5, 20.25), (1, 0), ("d", "s"))])
+    desc["story_outlines"] = [{"level": "L1", "outer": [list(p) for p in rect(-0.5, -0.5, 51, 31)],
+                               "inner": [list(p) for p in rect(0, 0, 50.5, 30.5)]}]
+    return desc
+
+
+def _applied(desc, building=None):
+    parts = measure(desc, ground={"flat": 0})["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False} if building is None else building)
+    return parts
+
+
+def test_the_routes_measured_a_room_has_its_load_as_before():
+    parts = _applied(_restaurant(s={"function": "business"}))
+    d = _space(parts, "d")
+    assert d["measures"]["space_occupant_load"] == 40.0
+    assert occupant_load.OWN_LOAD not in d["more"]
+
+
+def test_routes_not_measured_a_room_says_its_own_load_and_the_story_adds_it():
+    # the dining room something stands in (Revit leaves its `floor` out, sends its area outline): the story's routes
+    # stop, every room's area is still measured; whose egress passes through a room isn't known (a closet served
+    # through it, 1004.2), so no room's own load is given as the space's, but the story's is their sum
+    desc = _restaurant(d={"floor": None, "area_outline": [list(p) for p in rect(0, 0, 30, 20)]},
+                       s={"function": "business"})
+    parts = _applied(desc)
+    d, k, s = (_space(parts, r) for r in "dks")
+    for p in (d, k, s):
+        assert "space_occupant_load" not in p["measures"] and not (p.get("readings") or {}).get("space_occupant_load")
+        assert p["not_measured"]["space_occupant_load"].startswith("its own occupant load is "), p["not_measured"]
+        assert "isn't known, so its load as a space isn't worked out: the story's routes aren't measured" in \
+            p["not_measured"]["space_occupant_load"]
+    assert d["more"][occupant_load.OWN_LOAD] == {"area_sf": 600.0, "factor": 15, "area_basis": "net", "lower": 40.0,
+                                                 "upper": 40.0}
+    assert "its own occupant load is 40.0 (600.0 sq ft / 15 net, Table 1004.5)" in d["not_measured"]["space_occupant_load"]
+    # the kitchen's gross share: 50.5 x 30.5 inside the walls, less the net dining room, over the gross rooms
+    (story,) = parts["story"]
+    gross_rooms = 400.0 + 100.0
+    share = (50.5 * 30.5 - 600.0) / gross_rooms
+    assert story["readings"]["story_occupant_load"][0]["value"] == 40.0 + 400 / 200 + 100 / 150
+    assert abs(story["readings"]["story_occupant_load"][1]["value"] - (40.0 + 400 * share / 200 + 100 * share / 150)) < 1e-9
+
+
+def test_an_enclosed_area_with_no_room_leaves_the_story_load_and_its_ceiling_open():
+    # the areas measured though the routes stop: an enclosed area with no Room on the story (a `maybe` space of no
+    # area, routes._maybe_parts) still leaves the story's load, and its floor-area ceiling, open: its occupants no
+    # room counts
+    desc = _restaurant(s={"function": "business"})
+    desc["unknown_spaces"] = [{"id": "u", "name": "An enclosed area on Level 1 has no Room (62.5 sq ft)", "level": "L1"}]
+    facts = {"occupant_load_increased": False, "loads_not_by_area": False, "occupied_outdoor_areas": False,
+             "mezzanines": False}
+    parts = _applied(desc, facts)
+    (story,) = parts["story"]
+    assert _space(parts, "d")["more"][occupant_load.OWN_LOAD]["lower"] == 40.0       # the rooms' areas measured
+    assert "story_occupant_load" not in story["measures"] and not story.get("readings", {}).get("story_occupant_load")
+    assert "An enclosed area on Level 1 has no Room (62.5 sq ft)" in story["not_measured"]["story_occupant_load"]
+    assert "story_occupant_load" not in (story.get("bounds") or {})          # nor its floor-area ceiling
+    assert not any("space_occupant_load" in (p.get("bounds") or {}) for p in parts["space"])
+    # the same story with the area drawn as a room is bounded (the ceiling is withheld for the enclosed area alone)
+    parts = _applied(_restaurant(s={"function": None}), facts)
+    assert "story_occupant_load" in parts["story"][0]["bounds"]
+
+
+def test_a_room_with_no_function_whose_routes_arent_measured_may_be_an_exit():
+    # the stair room states no function: with the routes measured it is a space (no door marks it an exit) and its
+    # function is asked; with them not measured, whether it is an exit isn't known, which no function settles alone
+    asked = _space(_applied(_restaurant()), "s")["not_measured"]["space_occupant_load"]
+    assert asked == occupant_load.NOT_GIVEN
+    parts = _applied(_restaurant(d={"floor": None, "area_outline": [list(p) for p in rect(0, 0, 30, 20)]}))
+    s = _space(parts, "s")
+    assert s["not_measured"]["space_occupant_load"].startswith(occupant_load.EXIT_UNKNOWN.split("{")[0])
+    (story,) = parts["story"]
+    assert "story_occupant_load" not in story["measures"]
+    assert occupant_load.FUNCTIONS_ONLY not in (story.get("more") or {}).get("story_occupant_load", {})
+
+
+def test_a_story_whose_gross_share_isnt_known_says_its_lower_reading():
+    desc = _restaurant(s={"function": "business"})
+    desc["story_outlines"] = []
+    (story,) = _applied(desc)["story"]
+    assert story["not_measured"]["story_occupant_load"] == occupant_load.GROSS_NOT_MEASURED + \
+        occupant_load.LOWER_ONLY.format(whose="its rooms' own areas alone give", low="42.666667")   # the lower reading, exact
+    assert "story_occupant_load" not in story["measures"]
+
+
+def test_a_load_said_in_words_is_rounded_the_cautious_way():
+    """Merge train 9's cold review: the loads train 8 says in a reason were written to the nearest tenth, so a room's
+    own load of 49.04 read "49.0" on a needs-review row of Table 1006.2.1's 49-occupant line. A load, or the upper of
+    two readings, rounds up; the lower of two readings is written exactly (skeptic A: rounded down, 49.04 would still
+    read "49.0"); never to the nearest."""
+    p = {"not_measured": {}}
+    occupant_load._own_only(p, 735.6, {"factor": 15, "area": "net"}, 49.04, 49.04, "x", "why")
+    said = p["not_measured"]["space_occupant_load"]
+    assert said.startswith("its own occupant load is 49.1 (735.6 sq ft / 15 net"), said
+    p = {"not_measured": {}}
+    occupant_load._own_only(p, 735.61, {"factor": 15, "area": "net"}, 49.04, 104.06, "x", "why")
+    assert "49.04 from its own area, up to 104.1 grossed up" in p["not_measured"]["space_occupant_load"]
+    assert "(735.7 sq ft" in p["not_measured"]["space_occupant_load"]
+    part = {"not_measured": {}, "measures": {}}
+    occupant_load._give(part, "space_occupant_load", 23.06, 49.01, "x")
+    assert part["not_measured"]["space_occupant_load"].startswith("given as two readings (23.06 from the room's own "
+                                                                  "area; 49.1 grossed up"), part["not_measured"]
+    assert occupant_load._tenth(40.0, "up") == "40.0" and occupant_load._tenth(39.99999999, "up") == "40.0"
+    assert occupant_load._tenth(343.0000028 / 7, "up") == "49.0"      # equal to 49 to the checker (round 3)
+    # beside the greatest story load's whole persons (ceil with no such margin: 50), never "49.0" (round 4)
+    for v in (343.0000028 / 7, 49.00000005):
+        assert occupant_load._story_most({"measures": {"story_occupant_load": v}})[1].startswith("49.1 "), v
+    assert occupant_load._story_most({"measures": {"story_occupant_load": 49.0}})[1].startswith("49.0 ")
+    assert occupant_load._tenth(500.04, "down") == "500.04" and occupant_load._tenth(1234.51, "up", True) == "1,234.6"
