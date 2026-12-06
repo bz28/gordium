@@ -338,3 +338,17 @@ def test_a_mechanical_room_marked_workroom_or_other_agrees_with_its_row():
         furnace["use"] = word
         got = measure(outdoor.indoors(desc)[0])
         assert not [p for p in got["problems"] if "Furnace (30)" in p], (word, got["problems"])
+
+
+@pytest.mark.parametrize("fn", ["Commercial_Kitchen", " commercial_kitchen ", "DAY_CARE", "Residential", "Kitchenette",
+                                "", 5, ["commercial_kitchen"], None])
+def test_the_reading_reads_a_function_as_every_other_reader_does(fn):
+    """Merge of train 9 into fix/room-fields-normalised: the use read from a function (room_use) and every other
+    reader of a room's function (floor.function_of: occupant loads, the code choice, the routes) read one mark one
+    way, so a variant spelling reads the use its listed word does, never "no reading" beside a function the floor
+    reads; a mark that isn't text reads no use (the room waits on its Gordium: Use), never an error."""
+    from model_measurement.routes.floor import function_of
+    item = {"id": "r", "function": fn}
+    want = function_of(item)
+    assert room_use.function_of(item) == (want if isinstance(want, str) else None)
+    assert room_use.read_use(item) == (room_use.READ_AS.get(want) if isinstance(want, str) else None)
