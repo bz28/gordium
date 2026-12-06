@@ -13,6 +13,7 @@ A missing or unusable measurement, or a value the formula can't evaluate -> need
 
 import datetime
 import hashlib
+import io
 import itertools
 import json
 import os
@@ -217,46 +218,14 @@ def _condition(text: str, values: dict, kinds: dict) -> bool:
     return result
 
 
-class _Strict:
-    """The strict loaders' one difference from PyYAML's safe loader: a duplicate key is refused, never the last one
-    silently kept."""
+class _StrictLoader(yaml.SafeLoader):
+    """YAML loader that rejects duplicate keys instead of silently keeping the last one."""
 
     def construct_mapping(self, node, deep=False):
         keys = [self.construct_object(k, deep=deep) for k, _ in node.value]
         if dup := next((k for k in keys if keys.count(k) > 1), None):
             raise yaml.constructor.ConstructorError(None, None, f"duplicate key {dup!r}", node.start_mark)
         return super().construct_mapping(node, deep)
-
-
-class _StrictLoader(_Strict, yaml.SafeLoader):
-    """YAML loader that rejects duplicate keys instead of silently keeping the last one."""
-
-
-# The same loader with libyaml's scanner and parser (C, about 7 times faster: a worker's first check parses ~13 s of
-# rulebooks in pure Python) under the very same constructor and resolver (Python: what each value becomes, and the
-# duplicate-key refusal). None where PyYAML was built without libyaml: the Python loader alone, the same answers.
-_StrictCLoader = type("_StrictCLoader", (_Strict, yaml.CSafeLoader), {}) \
-    if getattr(yaml, "__with_libyaml__", False) else None
-
-
-# where libyaml and the Python reader are known to part (libyaml takes a tab after a colon, which the Python reader
-# refuses; YAML 1.1's other line breaks, a byte-order mark, a directive): text holding any of them is read by the
-# Python loader alone. None is in any rulebook today (test_kept pins every YAML file either way).
-_PYTHON_READS = re.compile("[\t\x85\u2028\u2029\ufeff]|^%", re.MULTILINE)
-
-
-def _strict_load(text: str):
-    """yaml.load(text, Loader=_StrictLoader), by libyaml where it can be: the same value, of the same types.
-    Wherever the two could part, the Python loader decides: text with a character the Python reader refuses
-    (its NON_PRINTABLE) or one where the two are known to part (_PYTHON_READS), and any text the libyaml loader
-    refuses or fails on (the error is then the Python loader's, word for word).
-    rule_format/tests/test_kept.py pins every YAML file in the repository as read the same both ways."""
-    if _StrictCLoader is None or yaml.reader.Reader.NON_PRINTABLE.search(text) or _PYTHON_READS.search(text):
-        return yaml.load(text, Loader=_StrictLoader)
-    try:
-        return yaml.load(text, Loader=_StrictCLoader)
-    except Exception:                         # noqa: BLE001  (any refusal is the Python loader's to word)
-        return yaml.load(text, Loader=_StrictLoader)
 
 
 def load(path):
@@ -417,8 +386,62 @@ def load_bytes(data: bytes):
     """load(), for a file's bytes already read (check.options reads each file once, and works from those bytes)."""
     def parse(data: bytes):
         text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")   # exactly as read_text() reads it
-        return _strict_load(text)
+        return _parsed_on_disk(text)
     return _kept("yaml", data, parse)
+
+
+# ---- a YAML file's reading, kept on disk by its exact text (a worker's first check: rulebooks read, not parsed) ----
+
+PARSED = REPO / ".cache" / "parsed_yaml"     # gitignored; one file per exact text the strict loader has read
+
+
+def _loader_fingerprint() -> str:
+    """What else decides a text's reading: PyYAML's version and the strict loader's own code. A change to either
+    is a new key, so nothing read before it is ever used after it."""
+    import inspect
+    return hashlib.sha256(f"{yaml.__version__}\0{inspect.getsource(_StrictLoader)}".encode("utf-8")).hexdigest()
+
+
+_LOADER = _loader_fingerprint()
+
+
+def _parsed_on_disk(text: str):
+    """yaml.load(text, Loader=_StrictLoader), the very value, read from what the same loader wrote the first time
+    it read this exact text (on any earlier run: a worker's first check parsed about 13 s of rulebooks in pure
+    Python). Byte for byte the Python loader's reading, by construction: what is on disk is that reading pickled,
+    filed under the SHA-256 of the loader's fingerprint and the text, with the SHA-256 of the pickle in front of it.
+    Anything that doesn't read back exactly (missing, cut short, a digest that doesn't match, a class other than a
+    date's) is parsed again and written again. A text the loader refuses is never written: the same error every
+    time. A file that can't be written (a read-only checkout) is only parsed."""
+    key = hashlib.sha256(f"{_LOADER}\0{text}".encode("utf-8")).hexdigest()
+    path = PARSED / key[:2] / f"{key}.pickle"
+    try:
+        held = path.read_bytes()
+        if hashlib.sha256(held[32:]).digest() == held[:32]:
+            return _DatesOnly(io.BytesIO(held[32:])).load()
+    except Exception:                         # noqa: BLE001  (anything amiss: parsed again, below)
+        pass
+    value = yaml.load(text, Loader=_StrictLoader)
+    payload = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        part = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        part.write_bytes(hashlib.sha256(payload).digest() + payload)
+        os.replace(part, path)                # whole or not at all: a reader never sees half a file
+    except OSError:
+        pass
+    return value
+
+
+class _DatesOnly(pickle.Unpickler):
+    """Reads back only what the safe loader makes: plain values (built into pickle) and dates and times. Any other
+    class in a file is refused (then parsed again), so a file put there by anything else can't run code."""
+    ALLOWED = {("datetime", "date"), ("datetime", "datetime"), ("datetime", "timedelta"), ("datetime", "timezone")}
+
+    def find_class(self, module, name):
+        if (module, name) in self.ALLOWED:
+            return super().find_class(module, name)
+        raise pickle.UnpicklingError(f"{module}.{name} is not a value YAML reads")
 
 
 def _kept(kind: str, data: bytes, build):
