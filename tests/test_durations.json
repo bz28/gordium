@@ -1120,6 +1120,7 @@
 "packages/rule_format/tests/test_formula.py::test_known_answers_agree_with_every_substitution_including_ill_typed_atoms_and_division": 6.2,
 "packages/rule_format/tests/test_formula.py::test_the_type_rules_and_three_valued_logic_are_sound_over_the_whole_grammar": 11.3,
 "packages/rule_format/tests/test_formula.py::test_three_valued_results_agree_with_every_value_the_missing_measure_could_take": 1.7,
+"packages/rule_format/tests/test_kept.py::test_a_certificate_never_names_a_kept_reading_as_its_input": 9.4,
 "packages/rule_format/tests/test_kept.py::test_every_rulebook_and_term_file_reads_the_same_cold_warm_and_fresh[regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-2c.yaml]": 1.1,
 "packages/rule_format/tests/test_kept.py::test_every_rulebook_and_term_file_reads_the_same_cold_warm_and_fresh[regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-3aa.yaml]": 1.1,
 "packages/rule_format/tests/test_kept.py::test_every_rulebook_and_term_file_reads_the_same_cold_warm_and_fresh[test_data/answer_keys/new_york/new_york_state/general.yaml]": 1.5,
