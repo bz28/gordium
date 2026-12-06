@@ -145,6 +145,10 @@ public sealed class RuleCountsTests
             var more = ResultViewList.Layout(all, [], ResultsViewKind.Topics, new HashSet<string> { box.Key }, null, null, false)
                                      .OfType<TopicMoreEntry>().Single();
             Assert.Equal(words, more.Words);
+            // stale: no verdict, the same split (review round 3)
+            Assert.Equal("+ 1 more, and 1 place of rules above, stale: check again",
+                         ResultViewList.Layout(all, [], ResultsViewKind.Topics, new HashSet<string> { box.Key }, null, null, true)
+                                       .OfType<TopicMoreEntry>().Single().Words);
             // every rule of the topic counted once: its fails, its rules in review and its rules settled everywhere
             Assert.Equal(RuleCounts.Rules(box.Rows.Concat(box.SettledRows)), box.Fails + box.Review + more.Count);
         }
@@ -162,6 +166,10 @@ public sealed class RuleCountsTests
                                                   .OfType<TopicMoreEntry>().Single().Words;
         Assert.Equal("+ 1 place of rules above", Words(false));
         Assert.Equal("+ 1 place of rules above, stale: check again", Words(true));
+        // what is settled says the same, never "no rule" (review round 3)
+        var done = m.Fix.Single(g => g.Kind == FixKind.Done);
+        Assert.Equal("Complies or doesn't apply · 1 place of rules listed above", done.Title);
+        Assert.Equal("See 1 place of rules listed above", done.SeeWords);
     }
 
     /// <summary>Review round 1: the bar the pane draws (by rule tallies) is never green while a rule is unsettled, and

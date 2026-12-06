@@ -849,8 +849,12 @@ public static class ResultViews
         var mine = rows.Where(r => !worst.TryGetValue(r.RuleKey, out var w) || Settled(w)).ToList();
         var others = rows.Count - mine.Count;
         var n = RuleCounts.Rules(mine);
-        var words = n == 0 ? "no rule" : RuleCounts.RulesWords(n) + RuleCounts.PlacesWords(n, mine.Count);
-        return others == 0 ? words : $"{words}, and {(others == 1 ? "1 place" : $"{others} places")} of rules listed above";
+        var otherWords = $"{(others == 1 ? "1 place" : $"{others} places")} of rules listed above";
+        // only places of other rules: said as places, never "no rule" (review round 3; the topic fold says it alike)
+        if (n == 0)
+            return otherWords;
+        var words = RuleCounts.RulesWords(n) + RuleCounts.PlacesWords(n, mine.Count);
+        return others == 0 ? words : $"{words}, and {otherWords}";
     }
 
     /// <summary>The cards of What to fix that list row <paramref name="rowId"/>, in their groups' order: the checker's
