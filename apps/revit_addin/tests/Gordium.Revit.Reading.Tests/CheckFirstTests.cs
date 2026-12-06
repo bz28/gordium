@@ -93,8 +93,8 @@ public sealed class CheckFirstTests
         Assert.Equal("BCNYS 1010, 1011, 1014: 1 result fails, 3 need review", card.Applying[1].Reason);
         Assert.Equal("1 result fails", card.Applying[1].FailsWords);          // said apart, in the fails' colour
         Assert.Null(card.Applying[0].FailsWords);
-        Assert.Equal("BCNYS 803: 1 needs review", card.Applying[2].Reason);
-        Assert.Equal("1 needs review, 1 complies", card.Applying[0].Reason);         // no place in a code sent: the counts
+        Assert.Equal("BCNYS 803: 1 result needs review", card.Applying[2].Reason);
+        Assert.Equal("1 result needs review, 1 complies", card.Applying[0].Reason);         // no place in a code sent: the counts
         // doesn't apply: the commonest of its results' own reasons
         Assert.Equal("Group R-3 only (and 1 other reason).", card.NotApplying[0].Reason);
         // no result at all, no code choice sent
@@ -136,6 +136,63 @@ public sealed class CheckFirstTests
         Assert.StartsWith(new string('x', 160), said, StringComparison.Ordinal);
     }
 
+    /// <summary>A topic none of whose rules ran is "doesn't apply" only when the answer settles it: while the checker
+    /// still asks whether this is work on an existing building (a result in review asking Gordium: Project work), the
+    /// Existing building topic is listed with the topics that apply, saying it waits on that question; stated (the
+    /// question gone, or settled), it is folded with why (eval of 2026-12-06, never a false "doesn't apply").</summary>
+    [Fact]
+    public void A_topic_waiting_on_an_open_question_is_never_folded_as_not_applying()
+    {
+        CheckResult With(string? questionStatus)
+        {
+            var items = new JsonArray(In("zoning", UxAnswers.Item("z1", "needs_review")));
+            if (questionStatus is not null)
+            {
+                var q = UxAnswers.Item("existing_building.question", questionStatus);
+                q["asks"] = new JsonArray(new JsonObject { ["key"] = "field:building.existing_building_work", ["field"] = "building.existing_building_work" });
+                items.Add(q);
+            }
+            var catalog = new JsonObject
+            {
+                ["sets"] = new JsonArray(Set("zoning", "Zoning"), Set("existing_building", "Existing building")),
+                ["presets"] = new JsonArray(Preset("design_development", "Design development", "zoning")),
+            };
+            var groups = items.GroupBy(i => (string)i!["status"]! == "complies" ? "complies" : "review")
+                              .Select(g => (JsonNode)UxAnswers.Group(g.Key, [.. g.Select(i => (string)i!["id"]!)])).ToArray();
+            return UxAnswers.Parse(new JsonObject
+            {
+                ["view"] = new JsonObject
+                {
+                    ["items"] = items, ["summary"] = "s", ["state"] = "needs_review",
+                    ["groups"] = new JsonArray(groups), ["check_sets"] = catalog,
+                },
+                ["report_error"] = null,
+            });
+        }
+        var open = CheckFirst.Of(With("needs_review"), CheckSetChoice.All)!;
+        Assert.Empty(open.NotApplying);
+        var waits = open.Applying.Single(t => t.Set.Key == "existing_building");
+        Assert.Equal(CheckFirst.Gates.Single().Words, waits.Reason);
+        Assert.Equal(0, waits.Rules);
+        // stated (no question left), or the question settled: none of its rules ran, folded with why
+        foreach (var settled in new[] { null, "complies" })
+        {
+            var card = CheckFirst.Of(With(settled), CheckSetChoice.All)!;
+            Assert.Equal(["existing_building"], card.NotApplying.Select(t => t.Set.Key));
+            Assert.DoesNotContain(card.Applying, t => t.Set.Key == "existing_building");
+        }
+    }
+
+    /// <summary>A topic's reason counts results, the count beside it rules (eval of 2026-12-06: "36 rules … 139 need
+    /// review" read as 139 of 36): the first count says "results".</summary>
+    [Fact]
+    public void A_reason_says_results_beside_the_rule_count()
+    {
+        var card = CheckFirst.Of(Small(), CheckSetChoice.All)!;
+        Assert.All(card.Applying, t => Assert.Matches(@":? ?\d+ results? ", t.Reason));
+        Assert.EndsWith("1 result fails, 3 need review", card.Applying[1].Reason, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void More_than_three_sections_are_said_as_and_N_more()
     {
@@ -148,7 +205,7 @@ public sealed class CheckFirstTests
             },
             ["report_error"] = null,
         }).Items[0]).ToList();
-        Assert.Equal("BCNYS 1005, 1006, 1007 and 2 more: 5 need review", CheckFirst.AppliesWhy(live));
+        Assert.Equal("BCNYS 1005, 1006, 1007 and 2 more: 5 results need review", CheckFirst.AppliesWhy(live));
     }
 
     [Fact]
@@ -240,7 +297,7 @@ public sealed class CheckFirstTests
     private static readonly string Apartment = Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json");
 
     [Fact]
-    public void On_the_apartment_every_topic_applies_but_the_existing_building()
+    public void On_the_apartment_every_topic_applies_and_the_existing_building_waits_on_its_open_question()
     {
         var node = JsonNode.Parse(File.ReadAllText(Apartment, Encoding.UTF8))!["result"]!.AsObject();
         var r = UxAnswers.Parse(node);
@@ -248,12 +305,17 @@ public sealed class CheckFirstTests
         var card = CheckFirst.Of(r, CheckFirst.FirstChoice(cat))!;
         // what the law says of it: a multiple-family building is the Building Code's (R101.2 lists only one- and
         // two-family dwellings and townhouses), whose rules reach every topic; the Existing Building Code runs only for
-        // work on an existing building, which the recorded request doesn't state
+        // work on an existing building, which the recorded request doesn't state: an open question (the checker's own
+        // "New building, or work on an existing building?" line), so the topic isn't ruled out (eval of 2026-12-06:
+        // it sat folded under "doesn't apply" while Project work was blank)
         Assert.Equal("building_code", (string?)node["which_code"]!["code"]);
-        Assert.Equal(["existing_building"], card.NotApplying.Select(t => t.Set.Key));
-        Assert.Equal("None of its rules ran for this building: Gordium checks it under the 2025 Building Code of New York State (BCNYS 101.2).",
-                     card.NotApplying[0].Reason);
-        Assert.Equal(cat.Sets.Count - 1, card.Applying.Count);
+        Assert.Contains(r.Items, i => i.Id == "existing_building.question" && i.Status == Verdict.NeedsReview);
+        Assert.Empty(card.NotApplying);
+        Assert.Null(card.NotApplyingWords);
+        var existing = card.Applying.Single(t => t.Set.Key == "existing_building");
+        Assert.Contains("Gordium: Project work", existing.Reason, StringComparison.Ordinal);
+        Assert.Equal("none ran yet", existing.RulesWords);
+        Assert.Equal(cat.Sets.Count, card.Applying.Count);
         // each topic's rules counted from the answer's own rows, independently of CheckFirst
         var items = node["view"]!["items"]!.AsArray().Select(i => i!.AsObject()).ToList();
         foreach (var t in card.Applying)
