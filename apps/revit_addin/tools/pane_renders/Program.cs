@@ -342,7 +342,7 @@ internal static class Program
                             p.Sets(sd);
                             Settle(p.View);
                             var shown = p.ShownSets!;
-                            Check(shown.Off > 0 && FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("more results are in sets you haven't turned on", StringComparison.Ordinal)),
+                            Check(shown.Off > 0 && FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("more rules are in sets you haven't turned on", StringComparison.Ordinal)),
                                   "13c: the headline counts what is off");
                             var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
                             Check(menu.Items.OfType<ComboBoxItem>().Count(i => i.Tag is CheckSetChoice) == 1 + shown.Catalog.Presets.Count + shown.Catalog.Sets.Count,
@@ -367,7 +367,7 @@ internal static class Program
                             p.Sets(sd);
                             Settle(p.View);
                             Check(p.ShownSets!.OffFails.Count == 1, "13e: the one fail made is in a set turned off");
-                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("1 result fails in a set you've turned off", StringComparison.Ordinal)),
+                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("1 rule fails in a set you've turned off", StringComparison.Ordinal)),
                                   "13e: the fail in a set turned off is one line, shown");
                             // said apart by its set, never as schematic design's own fail (2026-12-02)
                             Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("From a set you've turned off, 1 rule fails", StringComparison.Ordinal)),
@@ -413,7 +413,7 @@ internal static class Program
                             Check(offLine is not null && FindAll<TextBlock>(offLine).Any(t => TextOf(t) == card.OffFailsWords && SameInk(t.Foreground, failInk)),
                                   "13j: in the fails' colour");
                             Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, TopicsCardView.TopicFailsTag)
-                                                                       && FindAll<TextBlock>(d).Any(t => TextOf(t) == "1 result fails" && SameInk(t.Foreground, failInk))),
+                                                                       && FindAll<TextBlock>(d).Any(t => TextOf(t) == "1 rule fails" && SameInk(t.Foreground, failInk))),
                                   "13j: the failing topic's own count, in the fails' colour");
                         });
                     }
