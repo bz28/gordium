@@ -51,7 +51,12 @@ def element_marks(interior: dict, house: bool = True) -> dict:
 
     def counts(items, flag, kind):
         blank = [i for i in items if i.get(flag) is None]
-        return len(blank), sum(1 for i in blank if not moot.why_moot(kind, i, scope))
+        asked = sum(1 for i in blank if not moot.why_moot(kind, i, scope))
+        # every one set aside: the measuring leaves the kind unread and the checklist asks them all (_given's
+        # all_set_aside stop), so each is still asked (review of the final commit, 2026-12-06)
+        if items and asked == 0 and len(blank) == len(items):
+            asked = len(blank)
+        return len(blank), asked
 
     return {"escape": counts(openings, "escape", "emergency_escape_opening"),
             "exit": counts(doors, "exit", "egress_door"), "elements": (len(openings), len(doors))}
