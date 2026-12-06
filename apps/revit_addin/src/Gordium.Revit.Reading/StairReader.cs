@@ -52,6 +52,14 @@ public static class StairReader
     private const double Sixteenth = InteriorReader.Sixteenth;
     private const double Inch = 1.0 / 12;
 
+    /// <summary>Whether a point s along a flight is on the step at <paramref name="line"/> (a nosing, or the riser line at
+    /// the head) rather than on the one below it: at the line or past it, 1/16 in to spare ahead of it (the reader's
+    /// tolerance), but exactly 1/16 in ahead (within a billionth of a foot, so floating-point noise never decides) on the
+    /// lower one, which is walked higher over and so never kinder than the model. The one convention for that boundary:
+    /// a front read on its line (<see cref="FrontOf"/>'s ends and across), what is walked there (Flight.Walked) and the
+    /// steps a face is judged over (Flight.OverWalked) all take it (review round 5).</summary>
+    private static bool OnStep(double s, double line) => s >= line - Sixteenth + 1e-9;
+
     /// <summary>The style of a sketched stair's one run (<see cref="StairRecord.Sketched"/>): the stair element itself,
     /// never a Revit <c>StairsRunStyle</c>.</summary>
     public const string LegacySketch = "LegacySketch";
@@ -523,7 +531,7 @@ public static class StairReader
                 var (atRight, atLeft, across) = FrontOf(own, Local, z, r, s, s + nosing, right, left);
                 var front = new[] { atRight.S, atLeft.S, across is { } c && c < s ? c : s }
                     .OrderByDescending(x => x is null ? double.MaxValue : Math.Abs(x.Value - s)).First();
-                if (front is not { } reach || Math.Abs(reach - s) > Sixteenth)
+                if (front is not { } reach || !OnStep(reach, s) || reach - s > Sixteenth)
                 {
                     // the trial's record of the faces at its front, in the run's frame from its riser line (inches)
                     ev["faces_at_unread_nosing"] = new JsonArray(own.Where(f => f.Pts.Any(q => q.Z > z - r && q.Z <= z + Sixteenth
@@ -563,8 +571,8 @@ public static class StairReader
                 // (both ends alike; on the riser's face only from a flat face: a rounded edge's tip lies between its points,
                 // forward of them, review round 2)
                 var (edgeRight, edgeLeft, edgeAcross) = FrontOf(own, Local, topZ, r, at[^1].S, at[^1].S + nosing, treads[^1].Right, treads[^1].Left);
-                bool On(double? e, double line) => e is { } x && Math.Abs(x - line) <= Sixteenth;
-                bool NotAhead(double line) => edgeAcross is not { } c || c >= line - Sixteenth;
+                bool On(double? e, double line) => e is { } x && OnStep(x, line) && x - line <= Sixteenth;
+                bool NotAhead(double line) => edgeAcross is not { } c || OnStep(c, line);
                 if (On(edgeRight.S, at[^1].S) && On(edgeLeft.S, at[^1].S) && NotAhead(at[^1].S))
                     back = at[^1].S;
                 else if (nosing > Sixteenth && On(edgeRight.S, at[^1].S + nosing) && On(edgeLeft.S, at[^1].S + nosing) && !edgeRight.Curved && !edgeLeft.Curved
@@ -1635,18 +1643,8 @@ public static class StairReader
         private double OverWalked(SurfaceRecord f)
         {
             // the surface steps up 1/16 in ahead of each nosing and of the riser line (the reader's tolerance, as Walked and
-            // FrontOf have it: review round 4)
+            // FrontOf have it: review round 4), a point exactly there on the lower step (OnStep: review round 5)
             var cuts = _treads.Select(x => x.S - Sixteenth).Append(_back - Sixteenth).ToList();
-            double Step(double s)
-            {
-                if (s >= _back - Sixteenth)
-                    return _headZ;
-                var at = _treads[0].Z;
-                foreach (var x in _treads)
-                    if (x.S - Sixteenth <= s)
-                        at = x.Z;
-                return at;
-            }
             var worst = double.NegativeInfinity;
             foreach (var loop in f.Loops)
             {
@@ -1655,11 +1653,11 @@ public static class StairReader
                 {
                     Xyz p = pts[i], q = pts[(i + 1) % pts.Count];
                     double sp = S(new P2(p.X, p.Y)), sq = S(new P2(q.X, q.Y));
-                    // a corner on a step is over the lower tread too, just ahead of it (verify pass of round 4)
-                    worst = Math.Max(worst, p.Z - Step(sp - 1e-9));
+                    // a corner on a step is over the lower tread (verify pass of round 4; OnStep, review round 5)
+                    worst = Math.Max(worst, p.Z - Walked(sp));
                     foreach (var cut in cuts)
                         if ((cut - sp) * (cut - sq) < 0)
-                            worst = Math.Max(worst, p.Z + (cut - sp) / (sq - sp) * (q.Z - p.Z) - Step(cut - 1e-9));
+                            worst = Math.Max(worst, p.Z + (cut - sp) / (sq - sp) * (q.Z - p.Z) - Walked(cut));
                 }
             }
             return worst;
@@ -1683,14 +1681,14 @@ public static class StairReader
 
         /// <summary>The height of what is walked on at s along the flight: the tread whose nosing is the last at or before
         /// s, the head past the riser line, the first tread's before the first nosing (the highest of what is there); 1/16
-        /// in to spare at each nosing and at the riser line.</summary>
+        /// in to spare at each nosing and at the riser line, exactly 1/16 in ahead the lower step's (<see cref="OnStep"/>).</summary>
         private double Walked(double s)
         {
-            if (s >= _back - Sixteenth)
+            if (OnStep(s, _back))
                 return _headZ;
             var at = _treads[0].Z;
             foreach (var x in _treads)
-                if (x.S <= s + Sixteenth)                // a nosing's tip on its line (1/16 in: the reader's tolerance)
+                if (OnStep(s, x.S))                      // a nosing's tip on its line (1/16 in: the reader's tolerance)
                     at = x.Z;
             return at;
         }

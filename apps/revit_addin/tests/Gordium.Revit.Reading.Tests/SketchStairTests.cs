@@ -670,6 +670,116 @@ public sealed class SketchStairTests
         Assert.Contains("its own landing's edge isn't drawn on its last riser line", Note(Read(house), id, "nosings"));
     }
 
+    // ---- exactly 1/16 in ahead of a nosing: the lower step's, in every judge alike (review round 5) ------------
+
+    /// <summary>1/16 in, the reader's tolerance, as placed ahead of a line here (ft): exactly, to within floating-point
+    /// noise, on the side a plain comparison would take as on the line (a ten-billionth of a foot short of it; drawn
+    /// exactly, the point's s, back from the plan, can fall either side of it, and a hair ahead its edges cross the cut
+    /// and are judged there anyway).</summary>
+    private const double SixteenthAhead = 1.0 / 192 - 1e-10;
+
+    /// <summary>House 2's stair sketched, tread 3 (its nosing on the riser line at 2 treads up) replaced by
+    /// <paramref name="tread"/>'s faces: the rest of its own geometry as drawn.</summary>
+    private static (InteriorReadResult Read, string Id) TreadThree(Func<FakeHouse, JsonObject, IEnumerable<SurfaceRecord>> tread)
+    {
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        double b = D(st["base"]), r = D(st["riser"]);
+        var id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!.Where(f => !f.Points.All(p => p.Z >= b + 3 * r - 1.0 / 12 - 1e-9 && p.Z <= b + 3 * r + 1e-9)), .. tread(house, st)],
+        });
+        return (Read(house), id);
+    }
+
+    [Fact]
+    public void A_tread_front_drawn_exactly_a_sixteenth_ahead_of_its_line_is_never_read()
+    {
+        // tread 3 drawn from 1/16 in ahead of its riser line, flat: its front isn't on its line (FrontOf), never read on
+        // it and then refused as standing on the tread below (OverWalked, as the line's peers judged it before round 5)
+        var (read, id) = TreadThree((h, st) =>
+        {
+            double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+            return h.StairBox(st, 2 * t - SixteenthAhead, 3 * t, -w / 2, w / 2, b + 3 * r - 1.0 / 12, b + 3 * r);
+        });
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Matches(@"tread 3's front is drawn 0\.06\d* in in front of its riser line", Note(read, id, "nosings"));
+        // the same with a rounded nosing whose tip is there: not on its line either (never read on it and then refused as
+        // a curved face over the tread below: Walked)
+        (read, id) = TreadThree((h, st) =>
+        {
+            double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]), w = D(st["width"]);
+            return [.. h.StairBox(st, 2 * t + 0.5 / 12, 3 * t, -w / 2, w / 2, b + 3 * r - 1.0 / 12, b + 3 * r),
+                    Curved(h, st, 2 * t - SixteenthAhead, 2 * t + 0.5 / 12, -w / 2, w / 2, b + 3 * r - 1.0 / 12, b + 3 * r)];
+        });
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Matches(@"tread 3's front is drawn 0\.06\d* in in front of its riser line", Note(read, id, "nosings"));
+        // the landing's edge drawn 1/16 in ahead of the last riser line across its width: not on its line
+        var (house, landing) = TwoRuns();
+        var two = house.StairDrawing("s1");
+        double b2 = D(two["base"]), r2 = D(two["riser"]), t2 = D(two["tread"]), w2 = D(two["width"]);
+        var i = Index(house, landing);
+        var run = house.Stairs[i].Runs[0];
+        house.Stairs[i] = house.Stairs[i] with
+        {
+            Runs = [run with { Faces = [.. run.Faces!, .. house.StairBox(two, 7 * t2 - SixteenthAhead, 7 * t2, -w2 / 2, w2 / 2, b2 + 8 * r2 - 1.0 / 12, b2 + 8 * r2)] }],
+        };
+        Assert.Contains("its own landing's edge isn't drawn on its last riser line", Note(Read(house), landing, "nosings"));
+    }
+
+    [Fact]
+    public void A_block_whose_front_is_exactly_a_sixteenth_ahead_of_a_nosing_stands_on_the_tread_below()
+    {
+        // a flat block on tread 4, its front exactly 1/16 in ahead of tread 5's nosing, reaching back under tread 5, its
+        // top 3 in over tread 4 (under tread 5's front window, 3 3/4 in, so only OverWalked judges it): it stands on
+        // tread 4, never let be as under tread 5
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]);
+        var id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!, .. house.StairBox(st, 4 * t - SixteenthAhead, 4 * t + 0.3, -0.5, 0.5, b + 4 * r, b + 4 * r + 3.0 / 12)],
+        });
+        var read = Read(house);
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Contains("stands on its treads", Note(read, id, "nosings"));
+        // 4 in over tread 4: in tread 5's front window too, refused there or as standing on tread 4, never read
+        house = FakeHouse.Draw(Two);
+        id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!, .. house.StairBox(st, 4 * t - SixteenthAhead, 4 * t + 0.3, -0.5, 0.5, b + 4 * r, b + 4 * r + 4.0 / 12)],
+        });
+        Assert.Null(Flight(Read(house), id)!["nosings"]);
+    }
+
+    [Fact]
+    public void A_curved_face_exactly_a_sixteenth_ahead_of_a_step_is_judged_over_the_step_below()
+    {
+        // a curved face of its own from exactly 1/16 in ahead of tread 3's nosing back under it, 1 to 2 in over tread 2
+        // (under tread 3's front window): over tread 2, not under tread 3, so not let be (Walked)
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        double b = D(st["base"]), r = D(st["riser"]), t = D(st["tread"]);
+        var n = st["risers"]!.GetValue<int>();
+        var id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!, Curved(house, st, 2 * t - SixteenthAhead, 2 * t + 0.3, -0.5, 0.5, b + 2 * r + 1.0 / 12, b + 2 * r + 2.0 / 12)],
+        });
+        var read = Read(house);
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Contains("a curved face of the sketched stair's own geometry stands over its treads", Note(read, id, "nosings"));
+        // and exactly 1/16 in ahead of the riser line at the head, 1 to 2 in over the last tread: over the last tread,
+        // not under the head
+        house = FakeHouse.Draw(Two);
+        id = Sketch(house, "s1", run => run with
+        {
+            Faces = [.. run.Faces!, Curved(house, st, (n - 1) * t - SixteenthAhead, (n - 1) * t + 0.3, -0.5, 0.5, b + (n - 1) * r + 1.0 / 12, b + (n - 1) * r + 2.0 / 12)],
+        });
+        read = Read(house);
+        Assert.Null(Flight(read, id)!["nosings"]);
+        Assert.Contains("a curved face of the sketched stair's own geometry stands over its treads", Note(read, id, "nosings"));
+    }
+
     [Fact]
     public void A_flight_of_one_tread_judges_its_own_geometry_in_front_however_far()
     {
