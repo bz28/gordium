@@ -174,6 +174,16 @@ def test_a_reading_that_the_house_has_none_of_them_never_sets_a_window_aside(kin
     claims = [dict(c, reading=True) if c["kind"] == kind else c for c in NO_OTHER_SPACES]
     assert measure(window_house(claims))["parts"]["emergency_escape_opening"] is None
 
+def test_every_window_set_aside_in_rooms_not_sleeping_says_so():
+    # review round 3: where a window is set aside for its room not used for sleeping, the stop's words say so
+    d = window_house(NO_OTHER_SPACES)
+    d["openings"] = [o for o in d["openings"] if o["id"] == "kw"]
+    got = measure(d)
+    assert got["parts"]["emergency_escape_opening"] is None
+    assert any(p.startswith("the openings weren't read: every one drawn is between two rooms or in a room not used for "
+                            "sleeping") for p in got["problems"])
+
+
 def test_a_window_of_a_room_whose_sleeping_mark_isnt_stated_is_asked():
     # the rooms themselves are then unread; the window is asked, never taken as in a room not sleeping
     assert measure(window_house(NO_OTHER_SPACES, sleeping=None))["parts"]["emergency_escape_opening"] is None
@@ -233,8 +243,9 @@ def test_every_door_set_aside_leaves_the_doors_unread_never_none():
     doors = [p for p in got["problems"] if p.startswith("the doors weren't read: every one drawn is between two rooms")]
     opens = [p for p in got["problems"] if p.startswith("the openings weren't read: every one drawn is between two rooms")]
     assert doors and opens
-    # a door's exit mark is set aside between two rooms only: its words never name a room not used for sleeping
-    assert "not used for sleeping" not in doors[0] and "not used for sleeping" in opens[0]
+    # set aside between two rooms only: its words never name a room not used for sleeping (review round 3: the
+    # Building Code never reads the house's ticks, so it never sets a window aside for that)
+    assert "not used for sleeping" not in doors[0] and "not used for sleeping" not in opens[0]
     # one door marked No beside it: the list is read, and holds no egress door (the architect's own No)
     d["doors"].append({"id": "x", "name": "Back door", **DOOR, "exit": False})
     assert measure(d)["parts"]["egress_door"] == []

@@ -87,7 +87,7 @@ def _given(description: dict, kind: str, problems: list, scope=None, aside=None)
     if not isinstance(got, list):
         problems.append(Stop("not_a_list", key=key).reason)
         return None
-    set_aside = []
+    set_aside, whys = [], []
     for n, item in enumerate(got, 1):
         if not isinstance(item, dict):
             problems.append(Stop("not_a_mapping", what=key[:-1], n=n).reason)
@@ -97,6 +97,7 @@ def _given(description: dict, kind: str, problems: list, scope=None, aside=None)
         if flag:
             if scope is not None and item.get(flag) is None and (why := moot.why_moot(kind, item, scope)):
                 set_aside.append(id(item))
+                whys.append(why)
                 if aside is not None:
                     aside[id(item)] = why
                 continue
@@ -108,10 +109,12 @@ def _given(description: dict, kind: str, problems: list, scope=None, aside=None)
     if got and len(set_aside) == len(got):
         # every one set aside: the one to the outside may be drawn some other way (a curtain wall's door), so the
         # list is unread, never "none" (a fail of R318.2's or R319.1's none row)
-        # a door's exit mark is set aside between two rooms only (moot.why_moot): its words say so (review round 2)
+        # its words name only the reasons given: a door's exit mark is set aside between two rooms only, and a window
+        # of a room not used for sleeping only where the house's ticks are read, never under the Building Code (review
+        # rounds 2 and 3)
         problems.append(Stop("all_set_aside", what=words, question=question,
-                             where="between two rooms" if key == "doors"
-                             else "between two rooms or in a room not used for sleeping",
+                             where="between two rooms or in a room not used for sleeping"
+                             if any("marked not a sleeping room" in w for w in whys) else "between two rooms",
                              one="door" if key == "doors" else "window or door").reason)
         return None
     return got
