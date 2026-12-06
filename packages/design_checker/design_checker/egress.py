@@ -557,8 +557,10 @@ def _routes_once(memo: dict | None, interior, ground, stated_stories, facts) -> 
 def _routes_kept(interior, ground, stated_stories, facts) -> dict:
     """measure_routes(...), kept across checks (a long-running worker's next check) by the exact inputs: the
     SHA-256 of all four pickled, so every number to the bit and every type (a tuple is not a list, 1 not 1.0) is in
-    the key, and equal bytes mean equal inputs. The routes read nothing else (no file, clock or setting: the same
-    inputs give the same routes, which the speed table's "again" checks byte for byte on every recorded model), so
+    the key, and equal bytes mean equal inputs. Besides these, the routes read only the part kinds (rule_format's
+    parts.yaml, read once per process by parts.registry(), so never changed under a running worker) and no clock or
+    setting: the same inputs give the same routes (the speed table's "again" checks it byte for byte on every recorded
+    model), so
     a check again, or after an edit that leaves the inside alone (the lot, the massing, a zoning fact), takes the
     routes as they were measured. What is kept is the result pickled: each caller gets a fresh copy. Only the real
     measure_routes is kept (a test's stand-in never is); inputs pickle can't take are measured afresh."""
