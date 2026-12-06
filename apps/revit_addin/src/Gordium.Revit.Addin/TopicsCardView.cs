@@ -32,7 +32,7 @@ internal static class TopicsCardView
         var page = new C.StackPanel { Tag = Tag };
         var box = new C.StackPanel();
         box.Children.Add(EntryView.Typed(new C.TextBlock { Text = CheckFirst.Title, TextWrapping = W.TextWrapping.Wrap }, "type.title"));
-        box.Children.Add(EntryView.Muted(CheckFirst.Intro, top: 4));
+        box.Children.Add(EntryView.Muted(card.IntroWords, top: 4));
         // a fail in a topic left unticked: said at the top, in the fails' colour with their glyph, above any topic (the
         // UX audit of 2026-12-06: under the list it was below the fold, and grey)
         if (card.OffFailsWords is { } offFails)
@@ -235,7 +235,7 @@ internal static class TopicsCardView
         show.IsEnabled = card.OnCount > 0;
         show.Margin = new W.Thickness(0, 0, 12, 4);
         buttons.Children.Add(show);
-        var all = CauseCardsView.Link(CheckFirst.AllWords, () => on.Confirm(card.Choice.Pick(CheckSetCatalog.All)));
+        var all = CauseCardsView.Link(CheckFirst.AllWords, () => on.Confirm(CheckFirst.Every(card)));
         all.Tag = "all";
         all.VerticalAlignment = W.VerticalAlignment.Center;
         all.Margin = new W.Thickness(0, 0, 0, 4);
