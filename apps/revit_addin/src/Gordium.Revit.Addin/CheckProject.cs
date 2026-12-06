@@ -123,6 +123,10 @@ public sealed class CheckProjectCommand : IExternalCommand
                 log["setup_options_s"] = Stopwatch.GetElapsedTime(asked).TotalSeconds;
             }
             var (setup, step) = check.Anyway ? (null, SetupStep.SendAnyway) : SetupRun.Needs(doc);
+            // an earlier edition than Gordium has: the form, never a check against the wrong edition, anyway too (review
+            // round 1 of the five facts)
+            if (step != SetupStep.Show && CodeEditionMark.Read(doc).Earlier is not null)
+                (setup, step) = (SetupRun.Needs(doc).Screen, SetupStep.Show);
             // always sent with what is stated (Ben's decision 1 of 2026-12-06): the five facts are the form's gate, and every
             // other fact left blank (the property line's source, the street edge) makes the rules it decides need review,
             // never a pass; it is asked in the topic that uses it, never before the check
@@ -514,6 +518,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,
                                                    Sets: sets,
                                                    ChooseFirst: model?.Views?.Sets is not null && !zoningOnly && CheckSetsMark.AsksFirst(doc),
+                                                   ZoningOnly: zoningOnly,
                                                    NotStated: run.Prepared.NotStated.Select(m => SetupWords.SentWithout(m, SetupWords.Noun(
                                                        run.Prepared.Request?.Facts["use"]?.GetValue<string>()), LengthUnits.Of(doc.GetUnits()
                                                        .GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId).Symbol,

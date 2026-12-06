@@ -223,7 +223,7 @@ public sealed class SetupStepsTests
         var summary = SetupSteps.MoreSummary(s);
         Assert.EndsWith("Gordium asks for one when a result needs it.", summary, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\d+ of \d+", summary);
-        Assert.Equal("Set 7 things to check this project", s.Headline);
+        Assert.Equal("5 facts decide which laws apply", s.Headline);
         Assert.DoesNotContain("Before checking", s.Headline, StringComparison.Ordinal);
     }
 
@@ -270,7 +270,9 @@ public sealed class SetupStepsTests
         Assert.False(step.Done);
         Assert.Equal(SetupSteps.Facts, step.Section);
         Assert.DoesNotContain(SetupSteps.MoreFields(s), f => f.Mark == Marks.SprinklerSystem);
-        Assert.True(s.Steps.Where(x => !x.Done).Select(x => x.Key).ToHashSet().SetEquals(s.Needed));
+        // the gate and the steps agree, the sprinklers' step with its second answer (new or existing)
+        Assert.True(s.Steps.Where(x => !x.Done).SelectMany(x => x.Second is { } two && !two.IsSet ? [x.Key, two.Mark.Name] : new[] { x.Key })
+                     .ToHashSet().SetEquals(s.Needed));
         // round 2, #1: the house is under the Residential Code: never told the Building Code governs it
         Assert.False(s.BuildingCode);
         Assert.Null(SetupSteps.BuildingNote(s));

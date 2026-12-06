@@ -154,7 +154,9 @@ public static class ProjectQuestions
     /// stories above grade plane, sprinkler system, new or existing), which decide which code governs (check-sets safety
     /// rule 5).</summary>
     public static bool AlwaysAsked(string? field) =>
+        // the lot's facts too: no longer the form's gate (Ben's decision 1 of 2026-12-06), still never folded away (review round 1)
         field is { Length: > 0 } f && SetupFacts.Required.Concat(SetupFacts.AlwaysAsked).Concat(SetupSteps.AskedOfEveryProject)
+            .Concat([Marks.LotSurveyed, Marks.StreetEdge])
             .Any(m => m.Feeds == f || m.Feeds.StartsWith(f + " ", StringComparison.Ordinal));
 
     /// <summary>The questions split by topic: those asked (always asked, <see cref="AlwaysAsked"/>, or any of whose results

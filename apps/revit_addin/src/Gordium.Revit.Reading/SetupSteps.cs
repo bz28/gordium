@@ -137,7 +137,7 @@ public static class SetupSteps
         if (f.Mark == Marks.SprinklerSystem)
             return "Revit can't show these: your answer.";
         if (f.Mark == Marks.StoriesAboveGradePlane)
-            return "A story whose floor is above the grade plane (R202).";
+            return "Stories whose floors are above grade (R202).";
         if (f.Mark == Marks.ProjectWork)
             return "Alteration, addition, change of use: existing work.";
         return null;
@@ -196,7 +196,7 @@ public static class SetupSteps
     /// review, never a pass.</summary>
     public static bool ZoningOnly(IReadOnlyList<SetupTask> steps) =>
         !CanStart(steps) && steps.Any(s => s.Field?.Mark == Marks.Zone && s.Done)
-        && steps.Where(s => s.Field?.Mark != Marks.Zone).All(s => s.Field?.Problem is null);
+        && steps.Where(s => s.Field?.Mark != Marks.Zone).All(s => s.Field?.Problem is null && s.Second?.Problem is null);
 
     /// <summary>The needed facts inside the building already set in the model (every one of their elements marked).</summary>
     public static IReadOnlyList<ChecklistLine> AlreadySet(SetupScreen screen)
