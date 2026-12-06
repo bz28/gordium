@@ -53,8 +53,9 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
     /// when nothing else is: "5 rules not shown").</summary>
     public int NotShownRules { get; init; }
 
-    /// <summary>Whether any of them waits on an open question (said as the badges say it when nothing else is).</summary>
-    public bool Waits { get; init; }
+    /// <summary>What they wait on, each in its badge's own words ("Waits on Gordium: Project work", "Its rules didn't
+    /// run"), said when nothing else is (review round 3: a law that didn't run was said to wait on Project work).</summary>
+    public IReadOnlyList<string> WaitsOn { get; init; } = [];
 
     /// <summary>What isn't reviewed here, never a verdict on it: its rules in review and those not checked yet, said apart
     /// as the badges and the strip say them; its rules that fail, said listed above (they are: review round 1 of PR 5,
@@ -77,7 +78,7 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
                 parts.Add($"{RuleCounts.RulesWords(NotShownRules)} not shown");
             if (FailRules > 0)
                 parts.Add(FailRules == 1 ? "1 rule fails, listed above" : $"{FailRules} rules fail, listed above");
-            return parts.Count > 0 ? string.Join(" · ", parts) : Waits ? TopicBox.WaitsWords : "No results";
+            return parts.Count > 0 ? string.Join(" · ", parts) : WaitsOn.Count > 0 ? string.Join(" · ", WaitsOn) : "No results";
         }
     }
 }
@@ -427,7 +428,7 @@ public static class ResultViewList
                                                        offBoxes.Sum(b => b.Review - b.NotChecked), offOpen, offBoxes.Sum(b => b.NotChecked))
                         {
                             NotShownRules = offBoxes.Sum(b => b.NotShown - b.Review),
-                            Waits = offBoxes.Any(b => b.Waits),
+                            WaitsOn = [.. offBoxes.Select(b => b.WaitsOn).OfType<string>().Distinct(StringComparer.Ordinal)],
                         });
                         if (offOpen)
                             OffAsks();

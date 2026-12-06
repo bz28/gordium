@@ -95,13 +95,15 @@ public sealed class OneViewTests
         Assert.Equal("Not reviewed here: 3 rules need review", (off with { FailRules = 0, ReviewRules = 3, NotCheckedRules = 0 }).Sub);
         // review round 2 of PR 5: a zero is never said, as the badges leave theirs out; with nothing open, what isn't
         // shown, else what they wait on, else "No results", never a verdict (counted by hand)
-        var none = off with { FailRules = 0, ReviewRules = 0, NotCheckedRules = 0, NotShownRules = 0, Waits = false };
+        var none = off with { FailRules = 0, ReviewRules = 0, NotCheckedRules = 0, NotShownRules = 0, WaitsOn = [] };
         Assert.Equal("Not reviewed here: 12 rules not checked yet", (none with { NotCheckedRules = 12 }).Sub);
         Assert.Equal("Not reviewed here: 1 rule not checked yet", (none with { NotCheckedRules = 1 }).Sub);
         Assert.Equal("1 rule fails, listed above", (none with { FailRules = 1 }).Sub);
         Assert.Equal("5 rules not shown · 2 rules fail, listed above", (none with { FailRules = 2, NotShownRules = 5 }).Sub);
         Assert.Equal("Not reviewed here: 1 rule needs review", (none with { ReviewRules = 1, NotShownRules = 5 }).Sub);
-        Assert.Equal(TopicBox.WaitsWords, (none with { Waits = true }).Sub);
+        Assert.Equal(TopicBox.WaitsWords, (none with { WaitsOn = [TopicBox.WaitsWords] }).Sub);
+        // each in its badge's words (review round 3): a law that didn't run is never said to wait on Project work
+        Assert.Equal(CheckFirst.LawDidntRun, (none with { WaitsOn = [CheckFirst.LawDidntRun] }).Sub);
         Assert.Equal("No results", none.Sub);
         Assert.DoesNotContain(" 0 ", " " + (none with { FailRules = 1, NotCheckedRules = 3 }).Sub + " ", StringComparison.Ordinal);
         // the fixture's topics off hold no settled result (zoning and finishes): nothing is said "not shown"
@@ -183,6 +185,24 @@ public sealed class OneViewTests
         if (sets)
             view["check_sets"] = Catalog();
         return UxAnswers.Parse(new JsonObject { ["view"] = view, ["report_error"] = null });
+    }
+
+    /// <summary>Review round 3 of PR 5: the topics-off line says what its topics wait on in their badges' words. By hand:
+    /// design development (zoning and finishes off), the egress law's rules didn't run (its open law line, no rule, no
+    /// topic), nothing else off: finishes' badge says its rules didn't run (zoning's rules are the place's own), so the
+    /// line says it too, never "Waits on Gordium: Project work".</summary>
+    [Fact]
+    public void The_topics_off_line_says_what_they_wait_on_as_their_badges_do()
+    {
+        var law = UxAnswers.Item("egress.rules", "needs_review");
+        law["law"] = "Egress (NY State Building Code 2025)";
+        law["law_key"] = "new_york/new_york_state_building";
+        var stairs = UxAnswers.Item("s1", "needs_review");
+        stairs["check_set"] = "stairs_ramps_and_doors";
+        var m = ResultViews.Build(Asked(true, stairs, law), CheckSetChoice.All.Pick("design_development"));
+        var off = Assert.Single(ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, false).OfType<OffTopicsEntry>());
+        Assert.Equal("Off: its rules didn't run", TopicView.Of(m)!.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(false));
+        Assert.Equal(CheckFirst.LawDidntRun, off.Sub);
     }
 
     /// <summary>Review round 1 of PR 5: the detail's "Answer N questions" opened What to fix, a view the switch no longer
