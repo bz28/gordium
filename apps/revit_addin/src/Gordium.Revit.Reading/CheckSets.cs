@@ -186,9 +186,11 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
         return only.PresetShown(catalog) is { } p ? only with { Preset = p, Off = new HashSet<string>(StringComparer.Ordinal) } : only;
     }
 
-    /// <summary>A preset picked (or All), the names kept, the order back to the phase's own (the catalog's: PR 3, "picking
-    /// a phase resets it to that phase's order").</summary>
-    public CheckSetChoice Pick(string preset) => this with { Preset = preset, Off = new HashSet<string>(StringComparer.Ordinal), Order = [] };
+    /// <summary>A preset picked (or All), the names kept: a phase puts the order back to its own (the catalog's: PR 3,
+    /// "picking a phase resets it to that phase's order"); All isn't a phase and keeps the architect's order (review
+    /// round 3: the card's All chip dropped an order just dragged, as "Show every topic" did in round 2).</summary>
+    public CheckSetChoice Pick(string preset) =>
+        this with { Preset = preset, Off = new HashSet<string>(StringComparer.Ordinal), Order = preset == CheckSetCatalog.All ? Order : [] };
 
     /// <summary>One set turned on or off: the architect's own mix from what is on now (back to a preset's key when
     /// it is exactly a preset's sets, or All), the names kept.</summary>

@@ -66,6 +66,8 @@ public sealed class CheckOnSaveTests
         var card = SetupScreen.Build(Model(Saved), [], Options(), setsAsked: true).Preview!;
         Assert.True(card.Checking);
         Assert.True(card.PhaseAsked);
+        // its intro while it checks: no rule has an answer yet (never the answered card's "checked every rule" words)
+        Assert.Equal(CheckFirst.CheckingIntro, card.IntroWords);
         Assert.Empty(card.NotApplying);                                   // nothing said not to apply before the answer
         Assert.Equal(["zoning", "escape_windows", "sprinklers", "existing_building"], card.Applying.Select(t => t.Set.Key));
         Assert.All(card.Applying, t => Assert.Equal((0, 0), (t.Rules, t.Fails)));
