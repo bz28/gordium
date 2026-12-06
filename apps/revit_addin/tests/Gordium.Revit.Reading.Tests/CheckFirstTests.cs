@@ -143,9 +143,11 @@ public sealed class CheckFirstTests
     [Fact]
     public void A_topic_waiting_on_an_open_question_is_never_folded_as_not_applying()
     {
-        CheckResult With(string? questionStatus)
+        CheckResult With(string? questionStatus, bool asideResult = false)
         {
             var items = new JsonArray(In("zoning", UxAnswers.Item("z1", "needs_review")));
+            if (asideResult)
+                items.Add(In("existing_building", UxAnswers.Item("b1", "not_applicable", reason: "No room in the work area")));
             if (questionStatus is not null)
             {
                 var q = UxAnswers.Item("existing_building.question", questionStatus);
@@ -157,7 +159,7 @@ public sealed class CheckFirstTests
                 ["sets"] = new JsonArray(Set("zoning", "Zoning"), Set("existing_building", "Existing building")),
                 ["presets"] = new JsonArray(Preset("design_development", "Design development", "zoning")),
             };
-            var groups = items.GroupBy(i => (string)i!["status"]! == "complies" ? "complies" : "review")
+            var groups = items.GroupBy(i => (string)i!["status"]! is "complies" or "not_applicable" ? "complies" : "review")
                               .Select(g => (JsonNode)UxAnswers.Group(g.Key, [.. g.Select(i => (string)i!["id"]!)])).ToArray();
             return UxAnswers.Parse(new JsonObject
             {
@@ -174,6 +176,14 @@ public sealed class CheckFirstTests
         var waits = open.Applying.Single(t => t.Set.Key == "existing_building");
         Assert.Equal(CheckFirst.Gates.Single().Words, waits.Reason);
         Assert.Equal(0, waits.Rules);
+        // its words never say "not answered" to an architect who typed a word Gordium can't read (the checker asks the
+        // same field then: existing_work.py SAID, review round 1 of the eval fixes)
+        Assert.Contains("isn't settled", waits.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("answered", waits.Reason, StringComparison.Ordinal);
+        // results that only don't apply while the question is open: not ruled out either (whether they apply can turn on
+        // the same answer; review round 1)
+        Assert.Contains(CheckFirst.Of(With("needs_review", asideResult: true), CheckSetChoice.All)!.Applying, t => t.Set.Key == "existing_building");
+        Assert.Equal(["existing_building"], CheckFirst.Of(With(null, asideResult: true), CheckSetChoice.All)!.NotApplying.Select(t => t.Set.Key));
         // stated (no question left), or the question settled: none of its rules ran, folded with why
         foreach (var settled in new[] { null, "complies" })
         {

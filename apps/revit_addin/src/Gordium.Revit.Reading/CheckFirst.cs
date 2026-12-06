@@ -137,7 +137,8 @@ public static class CheckFirst
             // none of its rules ran only because a question is still open (new building or work on an existing one):
             // not ruled out, so listed with the topics that apply, never folded as settled (a topic is ruled out only
             // when the answer settles it: never a false "doesn't apply")
-            else if (mine.Count == 0 && OpenGate(result, set.Key) is { } waits)
+            // (also when its only results don't apply: whether they do can turn on the same question; review round 1)
+            else if (OpenGate(result, set.Key) is { } waits)
                 applying.Add(new TopicLine(set, true, waits, 0, 0, on.Contains(set.Key)));
             else
                 not.Add(new TopicLine(set, false, mine.Count > 0 ? AsideWhy(mine) : NoneRanWhy(result.Raw), 0, 0, on.Contains(set.Key)));
@@ -152,8 +153,8 @@ public static class CheckFirst
     public static IReadOnlyList<(string Set, string Field, string Words)> Gates { get; } =
     [
         ("existing_building", "building.existing_building_work",
-         "Not ruled out yet: its rules run only for work on an existing building, and whether this is one isn't answered " +
-         "(Gordium: Project work). Until it is, its results can't be checked."),
+         "Not ruled out yet: its rules run only for work on an existing building, and whether this is one isn't settled: " +
+         "see Gordium: Project work and its question. Until it is, its results can't be checked."),
     ];
 
     /// <summary>What the card says of <paramref name="set"/> while the answer still holds an open question (a result in
