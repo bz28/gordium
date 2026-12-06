@@ -7,6 +7,7 @@ import sys
 import time
 
 import pytest
+import yaml
 
 from design_checker.check import check_site
 from rule_format import formula, rulebook
@@ -31,14 +32,21 @@ def answer(result) -> str:
 
 
 @pytest.mark.parametrize("city,zone", districts())
-def test_every_district_checks_the_same_on_a_first_check_and_from_the_cache(city, zone):
+def test_every_district_checks_the_same_on_a_first_check_and_from_the_cache(city, zone, monkeypatch):
+    parsed = []
+    real = yaml.load
+    monkeypatch.setattr(yaml, "load", lambda text, Loader: (parsed.append(1), real(text, Loader=Loader))[1])
     for surveyed in (True, False):
         facts = {**FACTS, "jurisdiction": city, "zone": zone, "lot_surveyed": surveyed}
         for house in HOUSES:
             site = {"units": "ft", "lot": PLAIN, "buildings": [house], "problems": []}
             rulebook._KEPT.clear()
             formula._names.cache_clear()
+            monkeypatch.setenv(rulebook.PARSE_ONLY, "1")   # nothing kept on disk either (rulebook._parsed_on_disk)
+            before = len(parsed)
             cold = answer(check_site(site, facts))          # every file parsed fresh, every formula walked
+            assert len(parsed) > before                     # ... really parsed
+            monkeypatch.delenv(rulebook.PARSE_ONLY)
             warm = answer(check_site(site, facts))          # every file from the cache
             assert warm == cold, (zone, surveyed, house["id"] if isinstance(house, dict) else house)
 
@@ -71,17 +79,19 @@ def test_a_rule_edited_in_one_check_never_reaches_the_next():
     assert "FAIL" in before
 
 
-def test_a_second_check_is_faster_than_a_cold_one():
+def test_a_second_check_is_faster_than_a_cold_one(monkeypatch):
     city, zone = districts()[0]
     facts = {**FACTS, "jurisdiction": city, "zone": zone}
     site = {"units": "ft", "lot": PLAIN, "buildings": [HOUSES[0]], "problems": []}
     check_site(site, facts)                     # imports and the formula cache warmed for both timings
     cold = []
-    for _ in range(3):
+    monkeypatch.setenv(rulebook.PARSE_ONLY, "1")    # cold: nothing kept anywhere, so every file is parsed (no
+    for _ in range(3):                              # reading kept on disk either: rulebook._parsed_on_disk)
         rulebook._KEPT.clear()
         t = time.perf_counter()
         check_site(site, facts)
         cold.append(time.perf_counter() - t)
+    monkeypatch.delenv(rulebook.PARSE_ONLY)
     warm = []
     for _ in range(3):
         t = time.perf_counter()

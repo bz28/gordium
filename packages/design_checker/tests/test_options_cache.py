@@ -278,7 +278,7 @@ def _opened(call):
 
 
 @pytest.mark.parametrize("where", ["city", "copy"])
-def test_every_file_the_answer_reads_is_in_its_key(tmp_path, where):
+def test_every_file_the_answer_reads_is_in_its_key(tmp_path, where, monkeypatch):
     """Nothing kept anywhere (so every file is really opened): options opens only the files of its key
     (_options_files), and the answer worked out from their bytes opens no file at all and is the answer worked out
     from disk. A new file read anywhere in the answer without being added to _options_files fails here (its change
@@ -288,6 +288,7 @@ def test_every_file_the_answer_reads_is_in_its_key(tmp_path, where):
         (j / "5_zoning_rules/drafted").mkdir()
         shutil.copy(j / "5_zoning_rules/R-2a.yaml", j / "5_zoning_rules/drafted/Z-9.yaml")
     _clear()
+    monkeypatch.setenv(rulebook.PARSE_ONLY, "1")   # nor on disk: each YAML text parsed, never read from what was kept
     answer, opened = _opened(lambda: check.options(str(j)))
     files = check._options_files(j)
     keyed = {(j / name).resolve() for name in files}

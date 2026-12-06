@@ -48,8 +48,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from .rulebook import (PUBLISHED_SUFFIX, REPO, STATE_SETTINGS, Context, building_code_rulebook, cited_folders,
-                       generated_name,
+from .rulebook import (PARSE_ONLY, PUBLISHED_SUFFIX, REPO, STATE_SETTINGS, Context, building_code_rulebook,
+                       cited_folders, generated_name,
                        law_folders, load, read_rulebook, repo_file_names, rulebook_file_problems, rulebook_for, rulebook_paths,
                        rules_folder, term_file_problems)
 from .state_law import state_settings_problems
@@ -508,8 +508,11 @@ def fresh(folder: Path) -> dict[Path, bytes]:
     # second, so a same-size edit could run the old code beside the new source's sha256 (review round 5). The child
     # compiles every module from its source, into an empty folder of its own, written nowhere
     with tempfile.TemporaryDirectory(prefix="gordium_publish_") as cache:
+        # and never the YAML readings kept on disk (rulebook._parsed_on_disk): the compile parses each file itself,
+        # so what it opens, and the certificate, never depend on what a cache holds (review round 2 of PR 2 of the
+        # speed stack: the cache's files were recorded as the certificate's inputs)
         env = dict(os.environ, PYTHONPATH=os.pathsep.join(ours), PYTHONPYCACHEPREFIX=cache,
-                   PYTHONDONTWRITEBYTECODE="1")
+                   PYTHONDONTWRITEBYTECODE="1", **{PARSE_ONLY: "1"})
         done = subprocess.run([sys.executable, "-P", "-c", _CHILD, str(Path(folder).resolve()), str(REPO)],
                               capture_output=True, env=env, cwd=str(REPO))
     if done.returncode != 0:

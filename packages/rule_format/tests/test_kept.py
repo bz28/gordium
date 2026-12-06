@@ -2,8 +2,11 @@
 The cache must never change an answer: never stale (a changed file is read again), never shared (a caller that
 edits what it got can't change what the next caller gets), errors never kept, and it must be what makes the
 second read fast."""
+import datetime
 import json
 import os
+import pickle
+import subprocess
 import time
 
 import pytest
@@ -39,10 +42,11 @@ def empty_cache():
 @pytest.mark.parametrize("path", every_yaml(), ids=lambda p: p.relative_to(REPO).as_posix())
 def test_every_rulebook_and_term_file_reads_the_same_cold_warm_and_fresh(path):
     want = fresh(path)
-    cold = load(path)                       # parsed and kept
+    cold = load(path)                       # parsed (or read back from the disk's kept reading) and kept
     warm = load(path)                       # from the cache
     assert cold == want and warm == want
     assert type(warm) is type(want)
+    assert pickle.dumps(cold) == pickle.dumps(want)   # every value of the very type the loader gives (1 vs 1.0)
 
 
 def test_there_are_rulebooks_to_compare():
@@ -215,3 +219,146 @@ def test_extracted_text_and_chart_cells_match_a_reading_without_the_cache():
                 checked += 1
         assert ctx.districts == every_district          # none missing, none from elsewhere
     assert checked
+
+
+# ---- a YAML text's reading kept on disk (rulebook._parsed_on_disk): the Python loader's own, read back exactly ------
+
+@pytest.fixture
+def on_disk(tmp_path, monkeypatch):
+    """The disk's kept readings in a folder of the test's own, and a count of the texts really parsed."""
+    monkeypatch.setattr(rulebook, "PARSED", tmp_path / "parsed")
+    parsed = []
+    real = yaml.load
+    monkeypatch.setattr(yaml, "load", lambda text, Loader: (parsed.append(text), real(text, Loader=Loader))[1])
+    return parsed
+
+
+def every_yaml_in_the_repository():
+    out = subprocess.run(["git", "ls-files", "*.yaml", "*.yml"], capture_output=True, text=True, encoding="utf-8",
+                         cwd=REPO, check=True)
+    return [REPO / p for p in out.stdout.split()]
+
+
+def test_every_yaml_file_reads_the_same_from_disk_as_parsed(on_disk):
+    """Every YAML file git holds, parsed (and written), then read back from the disk with nothing in memory: the very
+    value the strict loader gives, of the very same types; the second time nothing is parsed."""
+    files = every_yaml_in_the_repository()
+    assert len(files) > 200
+    readings = {}
+    for path in files:
+        try:
+            readings[path] = ("value", pickle.dumps(rulebook.load_bytes(path.read_bytes())))
+        except Exception as e:                      # noqa: BLE001  (a refusal is a reading too)
+            readings[path] = ("error", f"{type(e).__name__}: {e}")
+    parsed_first = len(on_disk)
+    rulebook._KEPT.clear()
+    for path in files:
+        try:
+            again = ("value", pickle.dumps(rulebook.load_bytes(path.read_bytes())))
+        except Exception as e:                      # noqa: BLE001
+            again = ("error", f"{type(e).__name__}: {e}")
+        assert again == readings[path], path.relative_to(REPO).as_posix()
+    refused = sum(r[0] == "error" for r in readings.values())
+    assert parsed_first >= len(files) - refused and len(on_disk) == parsed_first + refused   # only refusals again
+
+
+VALUES = "a: 1\nb: 1.0\nc: -0.0\nd: [x, 'y', ~, yes]\ne: 2026-12-06\nf: 2026-12-06 10:00:00+02:00\n" \
+         "g: !!binary aGVsbG8=\nh: !!set {p: null}\ni: !!omap [{k: 1}]\nj: &x {k: v}\nk: *x\n"
+
+
+def test_every_kind_of_value_yaml_reads_comes_back_from_disk_exactly(on_disk):
+    first = rulebook._parsed_on_disk(VALUES)
+    again = rulebook._parsed_on_disk(VALUES)
+    assert len(on_disk) == 1
+    assert pickle.dumps(again) == pickle.dumps(first) == pickle.dumps(yaml.load(VALUES, Loader=_StrictLoader))
+    assert again["f"].tzinfo == datetime.timezone(datetime.timedelta(hours=2)) and again["j"] is again["k"]
+
+
+def _file_of(text):
+    return next(rulebook.PARSED.rglob("*.pickle"))
+
+
+@pytest.mark.parametrize("spoil", ["cut short", "one bit", "digest", "empty"])
+def test_a_spoilt_file_is_parsed_again_and_written_again(on_disk, spoil):
+    want = rulebook._parsed_on_disk(VALUES)
+    f = _file_of(VALUES)
+    held = f.read_bytes()
+    f.write_bytes({"cut short": held[:-7], "one bit": held[:40] + bytes([held[40] ^ 1]) + held[41:],
+                   "digest": bytes(32) + held[32:], "empty": b""}[spoil])
+    assert pickle.dumps(rulebook._parsed_on_disk(VALUES)) == pickle.dumps(want)
+    assert len(on_disk) == 2 and f.read_bytes() == held
+
+
+def test_a_file_holding_any_other_class_is_never_run(on_disk):
+    """A pickle naming os.system (or any class but a date's), with a right digest: refused, parsed instead."""
+    rulebook._parsed_on_disk(VALUES)
+    f = _file_of(VALUES)
+    evil = b"cos\nsystem\n(S'echo pwned'\ntR."
+    f.write_bytes(__import__("hashlib").sha256(evil).digest() + evil)
+    assert rulebook._parsed_on_disk(VALUES)["a"] == 1 and len(on_disk) == 2
+
+
+def test_a_refused_text_is_never_written_and_refused_the_same_every_time(on_disk):
+    for _ in range(2):
+        with pytest.raises(yaml.constructor.ConstructorError, match="duplicate key"):
+            rulebook._parsed_on_disk("a: 1\na: 2\n")
+    assert len(on_disk) == 2 and not list(rulebook.PARSED.rglob("*.pickle"))
+
+
+def test_another_loader_or_pyyaml_never_reads_what_this_one_wrote(on_disk, monkeypatch):
+    rulebook._parsed_on_disk(VALUES)
+    monkeypatch.setattr(rulebook, "_LOADER", "another loader's fingerprint")
+    rulebook._parsed_on_disk(VALUES)
+    assert len(on_disk) == 2 and len(list(rulebook.PARSED.rglob("*.pickle"))) == 2
+
+
+def test_the_fingerprint_is_pyyamls_version_and_the_loaders_code():
+    import inspect
+    assert rulebook._LOADER == __import__("hashlib").sha256(
+        f"{yaml.__version__}\0{inspect.getsource(_StrictLoader)}".encode("utf-8")).hexdigest()
+
+
+def test_a_folder_that_cant_be_written_only_parses(on_disk, monkeypatch, tmp_path):
+    blocker = tmp_path / "a_file"
+    blocker.write_text("not a folder", encoding="utf-8")
+    monkeypatch.setattr(rulebook, "PARSED", blocker / "parsed")
+    assert rulebook._parsed_on_disk(VALUES)["a"] == 1 and rulebook._parsed_on_disk(VALUES)["a"] == 1
+    assert len(on_disk) == 2
+
+
+def test_a_compile_for_a_certificate_parses_and_never_reads_or_writes_the_disk(on_disk, monkeypatch):
+    """Review round 2: the publish compile (published.fresh sets PARSE_ONLY) records every file it opens as the
+    certificate's inputs, so it must never open a kept reading."""
+    monkeypatch.setenv(rulebook.PARSE_ONLY, "1")
+    rulebook._parsed_on_disk(VALUES)
+    rulebook._parsed_on_disk(VALUES)
+    assert len(on_disk) == 2 and not rulebook.PARSED.exists()
+
+
+def test_a_certificate_never_names_a_kept_reading_as_its_input(tmp_path):
+    """The real fresh compile of a law folder, with readings on disk: none of the cache's files is an input."""
+    from rule_format import published
+    folder = REPO / "regulations/jurisdictions/new_york/ithaca_city"
+    rulebook.load(folder / "5_zoning_rules/R-1a.yaml")             # a reading kept on disk before the compile
+    certs = published.fresh(folder)
+    inputs = [k for cert in certs.values() for k in json.loads(cert)["inputs"]]
+    assert inputs and not [k for k in inputs if k.startswith(".cache/")]
+
+
+def test_at_most_parsed_most_readings_stay_on_disk_and_the_oldest_go(on_disk, monkeypatch):
+    monkeypatch.setattr(rulebook, "PARSED_MOST", 3)
+    for i in range(5):
+        rulebook._parsed_on_disk(f"n: {i}\n")
+        time.sleep(0.01)
+    left = sorted(f.read_bytes() for f in rulebook.PARSED.glob("*/*.pickle"))
+    assert len(left) == 3
+    assert rulebook._parsed_on_disk("n: 4\n") == {"n": 4} and len(on_disk) == 5        # the newest: read back
+    assert rulebook._parsed_on_disk("n: 0\n") == {"n": 0} and len(on_disk) == 6        # the oldest: let go
+
+
+def test_a_write_that_fails_leaves_no_part_behind(on_disk, monkeypatch):
+    def refuse(src, dst):
+        raise PermissionError("held by another worker")
+    monkeypatch.setattr(rulebook.os, "replace", refuse)
+    assert rulebook._parsed_on_disk(VALUES)["a"] == 1
+    assert not [f for f in rulebook.PARSED.rglob("*") if f.is_file()]
