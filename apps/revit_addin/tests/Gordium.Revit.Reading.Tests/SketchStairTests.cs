@@ -735,10 +735,16 @@ public sealed class SketchStairTests
             return [new SurfaceRecord(false, new Xyz(0, 0, 0), [],
                 [At(line - SixteenthAhead, -w2 / 2, top), At(line, -w2 / 2, top - 1.0 / 12), At(line, -w2 / 2 + 0.5, top), At(line, -w2 / 2 + 0.5, top - 1.0 / 12)])];
         }));
+        // a lip in the middle of its width 0.55 ft ahead of the line, past the front's 6 in window, at the landing's
+        // height: over the line of nosings, refused by the run's own reading (review round 7)
+        Assert.Contains("over its line of nosings", Landing((h, two, b2, r2, t2, w2) =>
+            h.StairBox(two, 7 * t2 - 0.6, 7 * t2 - 0.55, -0.5, 0.5, b2 + 8 * r2 - 1.0 / 12, b2 + 8 * r2)));
     }
 
-    /// <summary>The note on the first of <see cref="TwoRuns"/>' runs with <paramref name="faces"/> added to its own
-    /// geometry (given the house, the stair's drawing, and its base, riser, tread and width).</summary>
+    /// <summary>Why <see cref="TwoRuns"/>' stair, with <paramref name="faces"/> added to its own geometry (given the
+    /// house, the stair's drawing, and its base, riser, tread and width), isn't read: the stair's note when its sketch
+    /// refuses (filed under its id), else its first run's when that flight's own geometry refuses (filed under
+    /// <c>id:run1</c>: SketchedOwn), else null (review round 7).</summary>
     private static string? Landing(Func<FakeHouse, JsonObject, double, double, double, double, IEnumerable<SurfaceRecord>> faces)
     {
         var (house, id) = TwoRuns();
@@ -749,7 +755,8 @@ public sealed class SketchStairTests
         {
             Runs = [run with { Faces = [.. run.Faces!, .. faces(house, st, D(st["base"]), D(st["riser"]), D(st["tread"]), D(st["width"]))] }],
         };
-        return Note(Read(house), id, "nosings");
+        var read = Read(house);
+        return Note(read, id, "nosings") ?? Note(read, id + ":run1", "nosings");
     }
 
     [Fact]
