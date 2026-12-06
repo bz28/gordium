@@ -108,7 +108,7 @@ public static class CheckFirst
 
     /// <summary>"Show every topic": every topic on, in the order the architect has on the card (review round 2: picking
     /// all dropped an order just dragged; only a phase resets the order, to its own).</summary>
-    public static CheckSetChoice Every(TopicsCard card) => card.Choice.Pick(CheckSetCatalog.All) with { Order = card.Choice.Order };
+    public static CheckSetChoice Every(TopicsCard card) => card.Choice.Pick(CheckSetCatalog.All);
 
     /// <summary>A topic dragged onto another on the card (PR 3): the choice with <paramref name="set"/> just before
     /// <paramref name="target"/> (after it, <paramref name="after"/>) in the order; what is on is unchanged. A set

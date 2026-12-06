@@ -245,6 +245,9 @@ public sealed class TopicOrderTests
         Assert.Equal(dragged.Order, every.Order);
         Assert.Equal(Cat().Sets.Select(x => x.Key).Order(), every.On(Cat()).Order());
         Assert.Equal("escape_windows", every.Ordered(Cat())[0]);
+        // review round 3: the All chip keeps it too; a phase resets it to its own
+        Assert.Equal(dragged.Order, dragged.Pick(CheckSetCatalog.All).Order);
+        Assert.Empty(dragged.Pick("schematic_design").Order);
         // stale: what is in review is said stale as its badge is; Still open says it counts the check before
         var review = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All))!;
         Assert.StartsWith("1 topic needs review", review.Strip(false), StringComparison.Ordinal);
@@ -272,7 +275,12 @@ public sealed class TopicOrderTests
         Assert.Equal(CheckFirst.LawDidntRun, stairs.Badge(false));
         Assert.Equal(PanelStatus.Review, stairs.Status(false));
         Assert.Equal("Off: its rules didn't run", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(false));
-        Assert.Equal("1 topic needs review · 1 all clear", v.Strip(false));
+        // review round 3: escape windows' one result complies, but the law's rules for it may not have run (two laws
+        // share a topic): never "All comply" nor all clear
+        var windows = v.Topics.Single(t => t.Set?.Key == "escape_windows");
+        Assert.Equal(CheckFirst.LawDidntRun, windows.Badge(false));
+        Assert.Equal(PanelStatus.Review, windows.Status(false));
+        Assert.Equal("2 topics need review", v.Strip(false));
     }
 
     [Fact]
