@@ -12,7 +12,7 @@ namespace Gordium.Revit.Reading;
 // Revit-free and tested (CheckFirstTests).
 
 /// <summary>One topic of the card: its set, whether it applies to this building, why (one line), how many of its
-/// rules gave a result other than "doesn't apply" (<see cref="Rules"/>), how many of its results fail, and whether
+/// rules gave a result other than "doesn't apply" (<see cref="Rules"/>), how many of its rules fail, and whether
 /// the choice ticks it.</summary>
 public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Rules, int Fails, bool On)
 {

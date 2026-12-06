@@ -5,8 +5,8 @@ namespace Gordium.Revit.Reading;
 
 // The results by topic, in the architect's order (docs/decisions/2026-12-04_check_first_topics.md, PR 3; the design's
 // "Results in your order" and "Reorder and move on" boards): each topic turned on, in the order the architect dragged
-// them to (CheckSetChoice.Ordered), with a badge that stays until what it says is fixed ("1 fail · 18 in review · 1 to answer", "All
-// comply"); the results of no topic after them; then each topic turned off, saying it is off, its fails and how many of its results aren't shown (a fail
+// them to (CheckSetChoice.Ordered), with a badge that stays until what it says is fixed ("1 rule fails · 18 in review · 1 to answer", "All
+// comply"); the results of no topic after them; then each topic turned off, saying it is off, its failing rules and how many of its rules aren't shown (a fail
 // is always listed, check-sets safety rule 3); and what is still open. Topics are never gates: any topic opens, in any
 // order, finished or not; "Next topic" only opens the next one. Display only: the order never changes what is checked or
 // any result. Revit-free and tested (TopicOrderTests).
@@ -50,7 +50,7 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
     /// <summary>The heading's words: "2 · Escape windows", "Off · Zoning", "Other results".</summary>
     public string Title => Set is null ? ResultViews.Unplaced : On ? $"{Number} · {Set.Name}" : $"Off · {Set.Name}";
 
-    /// <summary>The badge, kept until what it says is fixed: "1 fail · 18 in review · 1 to answer" (all that is open, eval of 2026-12-06), "All comply"
+    /// <summary>The badge, kept until what it says is fixed: "1 rule fails · 18 in review · 1 to answer" (all that is open, eval of 2026-12-06), "All comply"
     /// (only when every result complies or doesn't apply, at least one complying), "Met as stated" beside them, "Doesn't
     /// apply", "No results"; a topic turned off says it is off, its failing rules and how many of its rules aren't shown ("Off: 25
     /// not shown", "Off: 1 rule fails, 24 not shown"), never a verdict on what isn't shown.

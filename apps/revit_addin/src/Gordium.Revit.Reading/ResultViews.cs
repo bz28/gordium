@@ -186,7 +186,7 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
     /// <summary>Whether every set is on: the permit view.</summary>
     public bool IsAll => Choice.IsAll(Catalog);
 
-    /// <summary>The fails in sets turned off, in words: "2 fail in sets you've turned off", saying where they are when
+    /// <summary>The fails in sets turned off, in words: "2 rules fail in sets you've turned off", saying where they are when
     /// all of them are in an earlier phase than the one shown ("Schematic design has 2 that fail: fix them before
     /// Design development?").</summary>
     public string? OffFailsWords
@@ -592,15 +592,15 @@ public static class ResultViews
     /// <summary>The past-tense line of result rows, by their rules.</summary>
     public static string SummaryPast(IEnumerable<ResultRow> rows) => RuleCounts.Line(RuleCounts.Of(rows), past: true);
 
-    /// <summary>The headline sentence (change 19): what fails first; else that nothing fails yet and how many results
+    /// <summary>The headline sentence (change 19): what fails first; else that nothing fails yet and how many rules
     /// wait on the architect; never that the design complies (a check where everything Gordium checked complies still
-    /// says Gordium doesn't check everything). <paramref name="onQuestions"/>: how many of the results in review wait on
+    /// says Gordium doesn't check everything). <paramref name="onQuestions"/>: how many of the rules in review wait on
     /// a question of the questions card (null: all of them, as the approved words say). Only those are said to wait on
     /// the questions (egress UI audit: "80 results can't be decided until the questions below are answered" with 2
     /// waiting on the one question left, the rest on marks and checks by hand). <paramref name="fromYou"/>: how many of
     /// them need something the architect can do (<see cref="FromYou(FixKind)"/>; null: all of them). The rest are said
     /// apart, so the total is split, never shrunk (Ben, 2026-11-29: "664 need review" read as 664 things to do, when 510
-    /// were the code's words to check or a decision it leaves to judgment): "609 results need review: 99 need something
+    /// were the code's words to check or a decision it leaves to judgment): "609 rules need review: 99 need something
     /// from you and 510 are for you to confirm against the code. 45 of the 99 wait on the questions below."</summary>
     public static string Headline(IEnumerable<(Verdict Verdict, string Rule)> rows, int? onQuestions = null, int? questions = null,
                                   int? fromYou = null)
