@@ -1095,14 +1095,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
         // the topics card while the check runs (Ben's decision 3 of 2026-12-06): which phase, and the topics in the
-        // architect's order, under the progress, instead of an empty pane; the Codes tab stays when it was open
-        if (_setupScroll is not null && _setup?.ShowsCodes != true && PreviewCard() is { } previewing)
-        {
-            _setupScroll.Content = previewing;
-            _setupScroll.Visibility = W.Visibility.Visible;
-        }
-        else if (_setupScroll is not null && _setup?.ShowsCodes != true)
-            _setupScroll.Visibility = W.Visibility.Collapsed;
+        // architect's order, under the progress, instead of an empty pane; on the Codes tab (where Save leaves the form:
+        // GOD-6) the card over the codes, both in view (review round 4)
+        FillSetupScroll();
         if (_setup is not null)
             _setup.IsEnabled = false;
         _again.Content = CheckWords.Button(_stage);
@@ -1124,12 +1119,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _stage = CheckStage.Idle;
         _preview.Ended();                                       // no check runs: no form shows the topics card
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
-        if (_setupScroll is not null)
-        {
-            _setupScroll.Visibility = W.Visibility.Visible;     // the form back as it was
-            if (_setup is not null && !ReferenceEquals(_setupScroll.Content, _setup))
-                _setupScroll.Content = _setup;
-        }
+        FillSetupScroll();                                      // the form back as it was (no check runs)
         if (_setup is not null)
             _setup.IsEnabled = true;
         if (ShowsSetup && _setup is not null)
@@ -1143,6 +1133,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_content is null && !_failed)
             _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Welcome, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
     }
+
+    /// <summary>A check ended with nothing sent (a fact still missing): the pick made while it read is forgotten, as on a
+    /// cancel or a failure; no results of that check will come to use it (review round 4).</summary>
+    internal void NothingSent() => _preview.Forget();
 
     /// <summary>A cancelled check: back to what the panel showed before it (CheckFlow.Cancel's <paramref name="had"/>):
     /// the earlier results, marked stale (never shown as the new ones: CheckWords.CancelledStale), the earlier list of
@@ -1226,13 +1220,49 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 _chosen[k] = choice;
             }
             KeepSets(choice);
-            if (_setupScroll is not null && _checkAgainState.IsRunning && PreviewCard() is { } again)
-                _setupScroll.Content = again;
+            FillSetupScroll();                                  // the card drawn again, the pick pressed
         }
         var view = TopicsCardView.Build(shown, new TopicsCardHandlers(Picked, Picked));
         view.Tag = PreviewTag;
         view.Margin = new W.Thickness(12, 4, 12, 12);
         return view;
+    }
+
+    /// <summary>The Setup form's scroll filled as CheckPreview.Holds says: the form; nothing (hidden while a check runs
+    /// with no card); the topics card in the form's place; or, on the Codes tab, the card over the codes (review round 4:
+    /// Save opens the Codes tab, GOD-6, and the card is what decision 3 shows after Save, so both).</summary>
+    private void FillSetupScroll()
+    {
+        if (_setupScroll is null)
+            return;
+        var running = _checkAgainState.IsRunning;
+        var card = running ? PreviewCard() : null;
+        var holds = CheckPreview.Holds(running, card is not null, _setup?.ShowsCodes == true);
+        // the form is in one place at a time: out of the scroll or of the panel it was put in with the card
+        if (_setup is not null)
+        {
+            if (_setup.Parent is C.Panel panel)
+                panel.Children.Remove(_setup);
+            else if (ReferenceEquals(_setupScroll.Content, _setup))
+                _setupScroll.Content = null;
+        }
+        switch (holds)
+        {
+            case SetupHolds.Card:
+                _setupScroll.Content = card;
+                break;
+            case SetupHolds.CardOverCodes:
+                var both = new C.StackPanel();
+                both.Children.Add(card!);
+                if (_setup is not null)
+                    both.Children.Add(_setup);
+                _setupScroll.Content = both;
+                break;
+            default:
+                _setupScroll.Content = _setup;
+                break;
+        }
+        _setupScroll.Visibility = holds == SetupHolds.Hidden ? W.Visibility.Collapsed : W.Visibility.Visible;
     }
 
     /// <summary>The preview's topics in a choice's order, ticked as it ticks them.</summary>
@@ -1314,7 +1344,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setupPreview = screen.Preview;
         // while a check runs, the topics card holds the form's place (decision 3), unless the Codes tab is open (GOD-6: the
         // codes in force stay in view while they are checked; review round 1); else the form
-        _setupScroll.Content = _checkAgainState.IsRunning && _setup.ShowsCodes != true && PreviewCard() is { } previewing ? previewing : _setup;
+        FillSetupScroll();
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
         _setupScroll.ScrollToVerticalOffset(offset);

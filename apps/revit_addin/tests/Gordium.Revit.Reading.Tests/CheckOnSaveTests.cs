@@ -91,10 +91,12 @@ public sealed class CheckOnSaveTests
 
     /// <summary>Review round 2: the card shows only for the full check. A zoning-only check (a fact still blank: "Check
     /// zoning only") shows Zoning alone, so no card promises "the results open on your topics"; an earlier edition checks
-    /// nothing. Which form shows the card and which results open on a pick are CheckPreview's (the tests below); how the
-    /// pane wires them (the checked document's key given when the check begins, the pick forgotten on cancel and on
-    /// failure, the card answered on a read-only model, the Codes tab kept, "checking" to a screen reader) is drawn and
-    /// checked step by step by renders 02l, 02n, 02o, 02p and 07c on CI.</summary>
+    /// nothing. Which form shows the card, what its scroll holds and which results open on a pick are CheckPreview's (the
+    /// tests below); how the pane wires them is drawn and checked step by step on CI: render 07d is the check started on
+    /// Save (the form on its Codes tab, as Save leaves it, the card over the codes), 02l the same card from a form on its
+    /// Project tab (Check project from the ribbon), and 02n, 02o, 02p, 02q and 07c the rest (the checked document's key,
+    /// the pick forgotten on cancel, failure and nothing sent, the card answered on a read-only model, "checking" to a
+    /// screen reader).</summary>
     [Fact]
     public void No_card_for_a_check_that_shows_zoning_alone_or_checks_nothing()
     {
@@ -162,5 +164,40 @@ public sealed class CheckOnSaveTests
         Assert.False(preview.WaitsFor("doc:1"));
         Assert.Null(preview.OpensOn("doc:1", hasTopics: true, zoningOnly: false));
         Assert.Null(preview.PickOn("doc:1"));
+    }
+
+    /// <summary>Review round 4: a check that ends with nothing sent (a fact still missing) never shows results, so the pick
+    /// made while it read waits for nothing; the next check begins without it, and the add-in forgets it at that end.</summary>
+    [Fact]
+    public void A_pick_from_a_check_that_sent_nothing_never_reaches_the_next_check()
+    {
+        var preview = new CheckPreview();
+        preview.Began("doc:1");
+        preview.Pick(Schematic);
+        preview.Ended();                                                 // nothing sent: the Setup form shown again
+        preview.Began("doc:1");                                          // the project's next check
+        Assert.False(preview.WaitsFor("doc:1"));
+        Assert.Null(preview.OpensOn("doc:1", hasTopics: true, zoningOnly: false));
+        Assert.Null(preview.PickOn("doc:1"));
+        // and the add-in forgets it where the check ends with nothing sent (both ways: the Setup form first, or nothing
+        // sent after the read), before the form is shown again
+        var project = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"))
+                          .Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(project,
+            @"var shown = CheckRun\.Flow\.NothingSent\(check\.Ticket\);(?:\n\s*//[^\n]*)*\n\s*if \(shown\)\n\s*\{\n\s*ResultsPane\.NothingSent\(\);").Count);
+    }
+
+    /// <summary>Review round 4: what the Setup form's scroll holds. Save leaves the form on its Codes tab (GOD-6) and starts
+    /// the check, whose card decision 3 shows: both, the card over the codes; on another tab the card in the form's
+    /// place; no card, the Codes tab still in view and any other tab hidden under the progress; no check, the form.</summary>
+    [Fact]
+    public void While_it_checks_the_form_holds_the_card_and_on_the_codes_tab_the_codes_too()
+    {
+        Assert.Equal(SetupHolds.CardOverCodes, CheckPreview.Holds(running: true, card: true, codesTab: true));
+        Assert.Equal(SetupHolds.Card, CheckPreview.Holds(running: true, card: true, codesTab: false));
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: true));
+        Assert.Equal(SetupHolds.Hidden, CheckPreview.Holds(running: true, card: false, codesTab: false));
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: false, card: true, codesTab: true));
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: false, card: false, codesTab: false));
     }
 }
