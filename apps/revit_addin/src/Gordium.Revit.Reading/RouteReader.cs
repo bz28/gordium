@@ -1811,8 +1811,8 @@ public static class RouteReader
                 }
                 left = next;
             }
-            // a piece too small alone, or hugging an arc, is noise only alone: one sharing a corner with a piece kept is part of that
-            // open floor (its skeptic: with no allowance, the fragments of a bite near its narrow mouth, dropped, read
+            // a piece too small alone, or hugging an arc, is noise only alone: one sharing a corner with a piece kept (or
+            // with one so joined) is part of that open floor (its skeptic: with no allowance, the fragments of a bite near its narrow mouth, dropped, read
             // it 0.008 in short)
             var whole = left.Where(p => Standable(p) && !Tip(p, outline)).ToList();
             // (never set aside as a tip then: a tip joined to open floor is that floor's edge, its round 2), thicker than
@@ -1868,9 +1868,20 @@ public static class RouteReader
                 }
                 return true;
             }
-            var kept = whole.Concat(left.Where(p => !whole.Contains(p) && p.Count >= 3 && Thick(p) >= 1e-6 && !OwnRing(p)
-                                                    && whole.Any(w => p.Any(v => w.Any(u => Math.Abs(u.X - v.X) <= 1e-7 && Math.Abs(u.Y - v.Y) <= 1e-7)))))
-                            .SelectMany(p => p).ToList();
+            // joined through any chain of pieces kept, never one step alone (its round 6: at a deck's arc front a tip
+            // joined to the bite was kept, the bite's true top beyond it touching only that tip was dropped, the bite read
+            // 23.992 in and walked round)
+            static bool Touch(List<P2> a, List<P2> b) => a.Any(v => b.Any(u => Math.Abs(u.X - v.X) <= 1e-7 && Math.Abs(u.Y - v.Y) <= 1e-7));
+            var joined = new List<List<P2>>(whole);
+            var candidates = left.Where(p => !whole.Contains(p) && p.Count >= 3 && Thick(p) >= 1e-6 && !OwnRing(p)).ToList();
+            for (var grown = true; grown;)
+            {
+                var reached = candidates.Where(p => joined.Any(w => Touch(p, w))).ToList();
+                grown = reached.Count > 0;
+                joined.AddRange(reached);
+                candidates.RemoveAll(reached.Contains);
+            }
+            var kept = joined.SelectMany(p => p).ToList();
             if (kept.Count == 0)
                 continue;
             decks.AddRange(kept);

@@ -627,6 +627,44 @@ public sealed class StandingTests
                         Assert.True(why is null, $"bite {rbIn} in round, turn {turn}, arc's points {k}: {why}");
                 }
 
+        // its round 6: that narrow bite under a deck whose front is a true arc bulging out of it (its ends delta below the
+        // pedestal's edge, its top on it, shifted along it), its points as the add-in sends them (the polygon round it):
+        // at the rim a tip joined to the bite was kept, but the piece past it, the bite's true top, touched only that tip
+        // and was dropped (one step of joining), the bite read 23.992 in and walked round in 46 of 96. Joined through
+        // any chain of pieces kept: refused, every one
+        SurfaceRecord ArcFront(FakeFloor f, double z, bool up, double delta, double shift)
+        {
+            Xyz P(double x, double y) => f.Fake.Place(x, y, z);
+            // the circle through (10, 7 - delta), (6, 7 - delta) and (8 + shift, 7)
+            var (ax, ay, bx, by, qx, qy) = (10.0, 7 - delta, 6.0, 7 - delta, 8 + shift, 7.0);
+            var dd = 2 * (ax * (by - qy) + bx * (qy - ay) + qx * (ay - by));
+            var cx = ((ax * ax + ay * ay) * (by - qy) + (bx * bx + by * by) * (qy - ay) + (qx * qx + qy * qy) * (ay - by)) / dd;
+            var cy = ((ax * ax + ay * ay) * (qx - bx) + (bx * bx + by * by) * (ax - qx) + (qx * qx + qy * qy) * (bx - ax)) / dd;
+            var r = Math.Sqrt((ax - cx) * (ax - cx) + (ay - cy) * (ay - cy));
+            var (a0, a1) = (Math.Atan2(ay - cy, ax - cx), Math.Atan2(by - cy, bx - cx));
+            var sweep = a1 - a0;
+            var step = Math.Min(2 * Math.Acos(Math.Max(-1, 1 - 1.0 / 192 / r)), 2 * Math.PI / 3);
+            var n = (int)Math.Clamp(Math.Ceiling(sweep / step), 2, 512);
+            var grow = 1 / Math.Cos(sweep / n / 2);
+            var along = Enumerable.Range(1, n).Select(i => a0 + sweep * (i - 0.5) / n).Select(t => P(cx + r * grow * Math.Cos(t), cy + r * grow * Math.Sin(t))).ToList();
+            List<LoopCurve> loop = [new(P(6, 3), true), new(P(10, 3), true), new(P(ax, ay), false, along), new(P(bx, by), true)];
+            return new SurfaceRecord(true, f.Fake.Place(0, 0, up ? 1 : -1) - f.Fake.Place(0, 0, 0), [loop], loop.Select(c => c.Start).ToList());
+        }
+        foreach (var rbIn in new[] { 12.00025, 12.001 })
+            foreach (var turn in new[] { 0.0, 0.19 })
+                foreach (var delta in new[] { 0.002, 0.005, 0.02, 0.1 })
+                    foreach (var shift in new[] { 0.0, 0.002, -0.004, 0.006 })
+                    {
+                        floor = new FakeFloor();
+                        List<SurfaceRecord> arced = [ArcFront(floor, 8, true, delta, shift), ArcFront(floor, 7.5, false, delta, shift),
+                                                     .. floor.Prism(Box(6, 3, 10, 7), 7.5, 8).Skip(2), Bitten(floor, 0, false, turn, rbIn / 12, 1)];
+                        List<SurfaceRecord> arcedBand = [Bitten(floor, InteriorReader.Sixteenth, false, turn, rbIn / 12, 1),
+                                                         Bitten(floor, RouteReader.Headroom, true, turn, rbIn / 12, 1)];
+                        var why = Loft(floor, arced, arcedBand);
+                        Assert.True(why?.Contains("a loft or a mezzanine") == true,
+                                    $"bite {rbIn} in round, turn {turn}, front delta {delta} ft, shift {shift} ft: {why ?? "walked round"}");
+                    }
+
         // its skeptic: a curved base wall 12 in thick (radii 7 and 8 ft, a quarter turn), floor to 7.5 ft, carrying a deck
         // 30 in wide out past its outer arc, 24.001 in of it truly over open floor. A probe in the arc's cap missed the
         // thin wall, read its outer arc as bending, the footprint 0.12 in out: walked round. Read by the loop's turn: refused
