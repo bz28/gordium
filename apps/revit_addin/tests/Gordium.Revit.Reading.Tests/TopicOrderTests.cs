@@ -138,8 +138,8 @@ public sealed class TopicOrderTests
         Assert.Equal("1 fail", v.Topics[1].Badge(false));
         // a topic off lists only what fails there, and says whether anything does
         Assert.Equal(["z1"], v.Topics[3].Rows.Select(r => r.Id));
-        Assert.Equal("1 fail", v.Topics[3].Badge(false));
-        Assert.Equal("Nothing fails", v.Topics[5].Badge(false));
+        Assert.Equal("Off: 1 fail", v.Topics[3].Badge(false));
+        Assert.Equal("Off: 1 not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
         Assert.Empty(v.Topics[5].Rows);
         Assert.Equal("1 has a fail · 1 all clear", v.Strip(false));
         Assert.Equal("Still open: 2 fails, 1 question", v.StillOpen);      // the questions asked (the folded one is a topic off's)
@@ -229,12 +229,28 @@ public sealed class TopicOrderTests
         var v = TopicView.Of(m)!;
         Assert.DoesNotContain("all clear", v.Strip(true), StringComparison.Ordinal);
         Assert.Contains(PaneWords.StaleTopic, v.Strip(true), StringComparison.Ordinal);
-        Assert.Equal(PaneWords.StaleTopic, v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(true));   // off, nothing failing
-        Assert.Equal("1 fail", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));                       // a fail stays said
+        Assert.Equal("Off: 1 not shown", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(true));   // off: no verdict, stale or not
+        Assert.Equal("Off: 1 fail", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));                   // a fail stays said
         var entries = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, stale: true);
         var strip = Assert.IsType<TopicsStripEntry>(entries[0]);
         Assert.True(strip.Stale);
         Assert.DoesNotContain("all clear", ResultViewList.Spoken(strip)!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_topic_turned_off_says_it_is_off_and_counts_what_isnt_shown_never_nothing_fails()
+    {
+        // UX audit of 2026-12-06: an off topic's badge read "Nothing fails" over results in review. Counted by hand:
+        // zoning off holds z1 (fails), z2 (needs review), z3 (complies); travel distance off holds none
+        var json = Wrap(In("zoning", UxAnswers.Item("z1", "does_not_comply")), In("zoning", UxAnswers.Item("z2", "needs_review")),
+                        In("zoning", UxAnswers.Item("z3", "complies")), In("escape_windows", UxAnswers.Item("e1", "complies")));
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(json), CheckSetChoice.All.Pick("design_development")))!;
+        var zoning = v.Topics.Single(t => t.Set?.Key == "zoning");
+        Assert.Equal("Off: 1 fail, 2 not shown", zoning.Badge(false));
+        Assert.Equal(["z1"], zoning.Rows.Select(r => r.Id));                 // the fail, listed all the same
+        Assert.Equal("Off: no results", v.Topics.Single(t => t.Set?.Key == "travel_distance").Badge(false));
+        Assert.All(v.Topics, t => Assert.DoesNotContain("Nothing fails", t.Badge(false), StringComparison.Ordinal));
+        Assert.All(v.Topics, t => Assert.DoesNotContain("Nothing fails", t.Badge(true), StringComparison.Ordinal));
     }
 
     [Fact]

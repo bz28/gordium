@@ -694,6 +694,7 @@ public sealed class EntryView : C.Border
 
     /// <summary>The topics' tags (the renders find them by them).</summary>
     internal const string TopicTag = "pane.topic";
+    internal const string TopicOffTag = "pane.topic_off";
     internal const string TopicNextTag = "pane.topic_next";
     internal const string StillOpenTag = "pane.still_open";
     internal const string ChooseTopicsTag = "pane.choose_topics";
@@ -728,10 +729,15 @@ public sealed class EntryView : C.Border
         var e = item.Entry;
         var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14, new W.Thickness(0, 10, 0, 4));
         line.Tag = TopicTag;
+        // a topic turned off with nothing failing: no status glyph and a plain badge ("Off: 25 not shown"), never drawn
+        // as a verdict (UX audit of 2026-12-06); its fails, when it has some, keep their glyph and colour
+        var plain = !e.Box.On && e.Box.Set is not null && e.Box.Fails == 0;
+        if (plain)
+            line.Children[1].Visibility = W.Visibility.Hidden;
         var badge = new C.Border { BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(3), Padding = new W.Thickness(6, 0, 6, 1),
-                                   Margin = new W.Thickness(8, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Top };
-        badge.SetResourceReference(C.Border.BorderBrushProperty, StatusLook.Colour(e.Status));
-        badge.Child = Typed(new C.TextBlock { Text = e.Badge }, Caption);
+                                   Margin = new W.Thickness(8, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Top, Tag = plain ? TopicOffTag : null };
+        badge.SetResourceReference(C.Border.BorderBrushProperty, plain ? PanelTokens.Line : StatusLook.Colour(e.Status));
+        badge.Child = plain ? Muted(e.Badge) : Typed(new C.TextBlock { Text = e.Badge }, Caption);
         C.DockPanel.SetDock(badge, C.Dock.Right);
         line.Children.Add(badge);
         var title = Typed(new C.TextBlock { Text = e.Box.Title, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body);

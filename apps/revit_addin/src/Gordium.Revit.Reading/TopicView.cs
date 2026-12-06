@@ -6,7 +6,7 @@ namespace Gordium.Revit.Reading;
 // The results by topic, in the architect's order (docs/decisions/2026-12-04_check_first_topics.md, PR 3; the design's
 // "Results in your order" and "Reorder and move on" boards): each topic turned on, in the order the architect dragged
 // them to (CheckSetChoice.Ordered), with a badge that stays until what it says is fixed ("1 fail", "3 to answer", "All
-// comply"); the results of no topic after them; then each topic turned off, saying whether anything fails there (a fail
+// comply"); the results of no topic after them; then each topic turned off, saying it is off, its fails and how many of its results aren't shown (a fail
 // is always listed, check-sets safety rule 3); and what is still open. Topics are never gates: any topic opens, in any
 // order, finished or not; "Next topic" only opens the next one. Display only: the order never changes what is checked or
 // any result. Revit-free and tested (TopicOrderTests).
@@ -23,6 +23,9 @@ namespace Gordium.Revit.Reading;
 public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<ResultRow> Rows, IReadOnlyList<ResultRow> SettledRows,
                               int Fails, int Review, int ToAnswer)
 {
+    /// <summary>A topic turned off: how many of its results the view doesn't list (all but its fails, which are always
+    /// listed); 0 for a topic on.</summary>
+    public int NotShown { get; init; }
     /// <summary>Its key in the list (what is open is kept by it).</summary>
     public string Key => "topic:" + (Set?.Key ?? "");
 
@@ -31,17 +34,25 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
 
     /// <summary>The badge, kept until what it says is fixed: "1 fail", "3 to answer", "12 need review", "All comply"
     /// (only when every result complies or doesn't apply, at least one complying), "Met as stated" beside them, "Doesn't
-    /// apply", "No results"; a topic turned off says only whether anything fails there ("Nothing fails", "1 fail").
+    /// apply", "No results"; a topic turned off says it is off, its fails and how many of its results aren't shown ("Off: 25
+    /// not shown", "Off: 1 fail, 24 not shown"), never a verdict on what isn't shown.
     /// Stale: what was checked before an edit is never said to comply.</summary>
     public string Badge(bool stale)
     {
         string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
+        // a topic turned off says it is off and how much of it isn't listed, never a verdict on what isn't (UX audit of
+        // 2026-12-06: "Nothing fails" over Zoning's 25 results in review read as "zoning is fine"); its fails, always
+        // listed, are counted
+        if (!On && Set is not null)
+            return "Off: " + string.Join(", ", new[]
+            {
+                Fails == 0 ? null : Plural(Fails, "fail", "fails"),
+                NotShown == 0 ? null : $"{NotShown} not shown",
+            }.OfType<string>().DefaultIfEmpty("no results"));
         if (Fails > 0)
             return Plural(Fails, "fail", "fails");
         if (stale)
-            return PaneWords.StaleTopic;                       // never "Nothing fails" either, once stale
-        if (!On && Set is not null)
-            return "Nothing fails";
+            return PaneWords.StaleTopic;
         if (ToAnswer > 0)
             return $"{ToAnswer} to answer";
         if (Review > 0)
@@ -150,7 +161,7 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             var questions = (isOn ? asked : folded).Count(c => c.Rows.Any(r => ids.Contains(r.Id)));
             var fails = mine.Count(r => r.Verdict == Verdict.DoesNotComply);
             return new TopicBox(set, number, isOn, isOn ? worst : [.. worst.Where(r => r.Verdict == Verdict.DoesNotComply)],
-                                isOn ? settled : [], fails, worst.Count - fails, questions);
+                                isOn ? settled : [], fails, worst.Count - fails, questions) { NotShown = isOn ? 0 : mine.Count - fails };
         }
         var topics = new List<TopicBox>();
         var n = 0;

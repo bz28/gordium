@@ -1130,6 +1130,12 @@ internal static class Program
                 Settle(p.View);
                 Check(FindAll<Border>(p.View).Any(b => b.IsVisible && b.Child is StackPanel { Tag: var t } && Equals(t, EntryView.StillOpenTag)) || topics.StillOpen is null,
                       $"13o {tag}: what is still open, said at the foot");
+                // UX audit 2026-12-06: a topic turned off says it is off and what isn't shown, never "Nothing fails", and
+                // with nothing failing it wears no status glyph
+                Check(!FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == "Nothing fails"), $"13o {tag}: no topic off says nothing fails");
+                Check(topics.Topics.Where(t => !t.On && t.Set is not null && t.Fails == 0).All(t => t.Badge(false).StartsWith("Off: ", StringComparison.Ordinal))
+                      && FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.TopicOffTag)),
+                      $"13o {tag}: each topic off says Off and how many of its results aren't shown");
             });
             Step(make(theme, []), $"13p_check_again_lands_on_the_topic_{tag}", 1100, dark, p =>
             {
