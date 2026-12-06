@@ -53,8 +53,9 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
     /// when nothing else is: "5 rules not shown").</summary>
     public int NotShownRules { get; init; }
 
-    /// <summary>What they wait on, each in its badge's own words ("Waits on Gordium: Project work", "Its rules didn't
-    /// run"), said when nothing else is (review round 3: a law that didn't run was said to wait on Project work).</summary>
+    /// <summary>What they wait on, each in its badge's own words with the topics it is said of ("Interior finishes: its
+    /// rules didn't run", "2 topics: waits on Gordium: Project work"), said when nothing else is (review round 3: a law
+    /// that didn't run was said to wait on Project work; round 4: one topic's words read as all of them).</summary>
     public IReadOnlyList<string> WaitsOn { get; init; } = [];
 
     /// <summary>What isn't reviewed here, never a verdict on it: its rules in review and those not checked yet, said apart
@@ -428,7 +429,11 @@ public static class ResultViewList
                                                        offBoxes.Sum(b => b.Review - b.NotChecked), offOpen, offBoxes.Sum(b => b.NotChecked))
                         {
                             NotShownRules = offBoxes.Sum(b => b.NotShown - b.Review),
-                            WaitsOn = [.. offBoxes.Select(b => b.WaitsOn).OfType<string>().Distinct(StringComparer.Ordinal)],
+                            // each with the topics it is said of (review round 4: "Its rules didn't run" under "2 topics
+                            // not shown" seemed said of both): "Interior finishes: its rules didn't run", "2 topics: …"
+                            WaitsOn = [.. offBoxes.Where(b => b.WaitsOn is not null).GroupBy(b => b.WaitsOn!, StringComparer.Ordinal)
+                                                  .Select(g => (g.Count() == 1 ? g.First().Set!.Name : $"{g.Count()} topics")
+                                                               + ": " + char.ToLowerInvariant(g.Key[0]) + g.Key[1..])],
                         });
                         if (offOpen)
                             OffAsks();

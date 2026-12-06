@@ -202,7 +202,9 @@ public sealed class OneViewTests
         var m = ResultViews.Build(Asked(true, stairs, law), CheckSetChoice.All.Pick("design_development"));
         var off = Assert.Single(ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, false).OfType<OffTopicsEntry>());
         Assert.Equal("Off: its rules didn't run", TopicView.Of(m)!.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(false));
-        Assert.Equal(CheckFirst.LawDidntRun, off.Sub);
+        // said of the one topic it is (zoning, off too, has no result: its rules are the place's own)
+        Assert.Equal("2 topics not shown", off.Words);
+        Assert.Equal("Interior finishes: its rules didn't run", off.Sub);
     }
 
     /// <summary>Review round 1 of PR 5: the detail's "Answer N questions" opened What to fix, a view the switch no longer
