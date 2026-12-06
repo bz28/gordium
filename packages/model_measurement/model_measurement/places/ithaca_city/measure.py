@@ -18,6 +18,9 @@ import copy
 import hashlib
 import itertools
 import math
+import pickle
+import threading
+from collections import OrderedDict
 
 import numpy as np
 import shapely
@@ -1570,6 +1573,34 @@ def envelope_grade(buildings: list[dict], facts: dict) -> tuple:
 
 
 def _unenclosed(building: dict) -> str | None:
+    """_unenclosed_now(building), worked out once per exact building (_ENCLOSED): one check asks it of every solid
+    three times (the measuring's refusal, the objects it names, the view's open objects), and a check after an edit
+    asks it again of every solid the edit left alone. The answer reads nothing but the faces and the name it gives
+    (_called), so the key is those, pickled (every float to the bit: equal bytes, equal values, the same answer;
+    a value pickle can't take is worked out afresh, never kept)."""
+    try:
+        key = hashlib.sha256(pickle.dumps((_called(building), building["faces"]),
+                                          protocol=pickle.HIGHEST_PROTOCOL)).digest()
+    except (pickle.PicklingError, TypeError, AttributeError, RecursionError, ValueError):
+        return _unenclosed_now(building)
+    with _ENCLOSED_LOCK:
+        if key in _ENCLOSED:
+            _ENCLOSED.move_to_end(key)
+            return _ENCLOSED[key]
+    found = _unenclosed_now(building)
+    with _ENCLOSED_LOCK:
+        _ENCLOSED[key] = found
+        while len(_ENCLOSED) > _ENCLOSED_MOST:
+            _ENCLOSED.popitem(last=False)        # the least recently used goes first
+    return found
+
+
+_ENCLOSED: "OrderedDict[bytes, str | None]" = OrderedDict()   # SHA-256 of (name, faces) pickled -> _unenclosed_now's answer
+_ENCLOSED_LOCK = threading.Lock()                # the Rhino command may check from more than one thread
+_ENCLOSED_MOST = 1 << 14                         # solids kept (a few dozen bytes each); a long session stays bounded
+
+
+def _unenclosed_now(building: dict) -> str | None:
     """open_solid when a building object encloses no volume, read from its own faces (the reader also checks it;
     this never relies on that). Seen along each axis (from above, from the front, from the side), a closed solid's
     faces cover its outline there at least twice, once on each side: every face counts as it is drawn, so a leaning
