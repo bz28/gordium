@@ -1107,7 +1107,12 @@ internal static class Program
                 p.NextTopic(topics.On[0].Key, topics.On[1].Key);
                 Settle(p.View);
                 Check(FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, EntryView.TopicNextTag)) >= 1, $"13o {tag}: Next topic at the foot of an open topic");
-                Check(FindAll<Border>(p.View).Any(b => b.Child is StackPanel { Tag: var t } && Equals(t, EntryView.StillOpenTag)) || topics.StillOpen is null,
+                // the foot is the list's last entry: scrolled to, as the architect would (a virtualized list draws only
+                // what is in view: the first CI renders looked for it unscrolled)
+                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                list.ScrollIntoView(list.Items[^1]);
+                Settle(p.View);
+                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && b.Child is StackPanel { Tag: var t } && Equals(t, EntryView.StillOpenTag)) || topics.StillOpen is null,
                       $"13o {tag}: what is still open, said at the foot");
             });
             Step(make(theme, []), $"13p_check_again_lands_on_the_topic_{tag}", 1100, dark, p =>
