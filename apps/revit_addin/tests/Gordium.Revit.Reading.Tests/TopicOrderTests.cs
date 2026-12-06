@@ -184,6 +184,21 @@ public sealed class TopicOrderTests
         Assert.Equal("1 in review", review.Topics.Single(t => t.Set?.Key == "escape_windows").Badge(false));
     }
 
+    /// <summary>Review round 1 of the eval fixes: a result not checked yet is said apart from those in review (as the
+    /// summary and the card say it), and a fail of no topic is said in the strip as a fail in a topic off is. Counted by
+    /// hand: stairs on holds s1 in review and s2 not checked yet; g1 of no topic fails.</summary>
+    [Fact]
+    public void Not_checked_yet_is_said_apart_and_a_fail_of_no_topic_is_in_the_strip()
+    {
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("stairs_ramps_and_doors", UxAnswers.Item("s1", "needs_review")),
+                                                                    In("stairs_ramps_and_doors", UxAnswers.Item("s2", "not_checked")),
+                                                                    In(null, UxAnswers.Item("g1", "does_not_comply")))),
+                                               CheckSetChoice.All.Pick("design_development")))!;
+        Assert.Equal("1 in review · 1 not checked yet", v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors").Badge(false));
+        Assert.Equal("Still open: 1 fail, 1 result in review, 1 not checked yet", v.StillOpen);
+        Assert.Contains($"1 fail in {ResultViews.Unplaced}", v.Strip(false), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Every_result_listed_by_topic_is_listed_once_and_every_fail_is_listed()
     {

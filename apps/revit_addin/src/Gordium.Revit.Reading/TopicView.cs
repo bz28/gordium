@@ -5,7 +5,7 @@ namespace Gordium.Revit.Reading;
 
 // The results by topic, in the architect's order (docs/decisions/2026-12-04_check_first_topics.md, PR 3; the design's
 // "Results in your order" and "Reorder and move on" boards): each topic turned on, in the order the architect dragged
-// them to (CheckSetChoice.Ordered), with a badge that stays until what it says is fixed ("1 fail", "3 to answer", "All
+// them to (CheckSetChoice.Ordered), with a badge that stays until what it says is fixed ("1 fail · 18 in review · 1 to answer", "All
 // comply"); the results of no topic after them; then each topic turned off, saying it is off, its fails and how many of its results aren't shown (a fail
 // is always listed, check-sets safety rule 3); and what is still open. Topics are never gates: any topic opens, in any
 // order, finished or not; "Next topic" only opens the next one. Display only: the order never changes what is checked or
@@ -26,6 +26,9 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
     /// <summary>A topic turned off: how many of its results the view doesn't list (all but its fails, which are always
     /// listed); 0 for a topic on.</summary>
     public int NotShown { get; init; }
+    /// <summary>How many of <see cref="Review"/> aren't checked yet (Gordium can't check them: a person does), said apart
+    /// from those in review as the summary and the card say them (review round 1 of the eval fixes).</summary>
+    public int NotChecked { get; init; }
     /// <summary>Its key in the list (what is open is kept by it).</summary>
     public string Key => "topic:" + (Set?.Key ?? "");
 
@@ -57,7 +60,8 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
         var open = new[]
         {
             Fails == 0 ? null : Plural(Fails, "fail", "fails"),
-            Review == 0 ? null : $"{Review} in review",
+            Review - NotChecked == 0 ? null : $"{Review - NotChecked} in review",
+            NotChecked == 0 ? null : $"{NotChecked} not checked yet",
             ToAnswer == 0 ? null : $"{ToAnswer} to answer",
         }.OfType<string>().ToList();
         if (open.Count > 0)
@@ -112,6 +116,10 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
         var offFails = Topics.Where(t => !t.On && t.Set is not null).Sum(t => t.Fails);
         if (offFails > 0)
             parts.Add(offFails == 1 ? "1 fail in a topic turned off" : $"{offFails} fails in topics turned off");
+        // and a fail of no topic ("Other results"), which no topic on counts (review round 1 of the eval fixes)
+        var otherFails = Topics.Where(t => t.Set is null).Sum(t => t.Fails);
+        if (otherFails > 0)
+            parts.Add(otherFails == 1 ? $"1 fail in {ResultViews.Unplaced}" : $"{otherFails} fails in {ResultViews.Unplaced}");
         // stale: every settled topic said once as stale, never what it was (review round 3)
         if (stale && clear + settledOtherwise > 0)
             parts.Add(PaneWords.StaleTopic);
@@ -129,17 +137,21 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
 
     /// <summary>How many results the view lists that are in review or not checked yet (the topics on and "Other
     /// results": a topic off lists only its fails).</summary>
-    public int OpenReview => Topics.Where(t => t.On).Sum(t => t.Review);
+    public int OpenReview => Topics.Where(t => t.On).Sum(t => t.Review - t.NotChecked);
 
-    /// <summary>"Still open: 1 fail, 515 results in review, 23 questions to answer", or null when nothing is: moving on
+    /// <summary>How many results the view lists that aren't checked yet (said apart from those in review).</summary>
+    public int OpenNotChecked => Topics.Where(t => t.On).Sum(t => t.NotChecked);
+
+    /// <summary>"Still open: 1 fail, 515 results in review, 8 not checked yet, 23 questions to answer", or null when nothing is: moving on
     /// never clears them. Every open result is counted, not only the questions (eval of 2026-12-06: "Still open: 23
     /// questions" stood over 515 results in review).</summary>
     public string? StillOpen =>
-        OpenFails == 0 && OpenReview == 0 && OpenQuestions == 0 ? null
+        OpenFails == 0 && OpenReview == 0 && OpenNotChecked == 0 && OpenQuestions == 0 ? null
         : "Still open: " + string.Join(", ", new[]
         {
             OpenFails == 0 ? null : OpenFails == 1 ? "1 fail" : $"{OpenFails} fails",
             OpenReview == 0 ? null : OpenReview == 1 ? "1 result in review" : $"{OpenReview} results in review",
+            OpenNotChecked == 0 ? null : $"{OpenNotChecked} not checked yet",
             OpenQuestions == 0 ? null : OpenQuestions == 1 ? "1 question to answer" : $"{OpenQuestions} questions to answer",
         }.OfType<string>());
 
@@ -178,7 +190,7 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             var questions = (isOn ? asked : folded).Count(c => c.Rows.Any(r => ids.Contains(r.Id)));
             var fails = mine.Count(r => r.Verdict == Verdict.DoesNotComply);
             return new TopicBox(set, number, isOn, isOn ? worst : [.. worst.Where(r => r.Verdict == Verdict.DoesNotComply)],
-                                isOn ? settled : [], fails, worst.Count - fails, questions) { NotShown = isOn ? 0 : mine.Count - fails };
+                                isOn ? settled : [], fails, worst.Count - fails, questions) { NotShown = isOn ? 0 : mine.Count - fails, NotChecked = worst.Count(r => r.Verdict == Verdict.NotChecked) };
         }
         var topics = new List<TopicBox>();
         var n = 0;
