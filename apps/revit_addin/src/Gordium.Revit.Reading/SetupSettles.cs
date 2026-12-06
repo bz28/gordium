@@ -16,6 +16,48 @@ public static class SetupSettles
         string.Join("\u001f", SetupFacts.AlwaysAsked.Append(Marks.Use)
             .Select(m => SetupFacts.Value(model, m) is { HasValue: true } v ? m.Name + "=" + v.ToString() : m.Name + "="));
 
+    /// <summary>Each fact's topics: the check sets of the results it can settle, or <see cref="CheckSetCatalog.All"/>
+    /// where it can move results of any topic (the worker's <c>setup_fact_sets</c>, design_checker/egress.py), or null
+    /// where the answer says none or says it in a form Gordium doesn't read: then no fact is folded away.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlySet<string>>? ReadSets(JsonElement result)
+    {
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("setup_fact_sets", out var map)
+            || map.ValueKind != JsonValueKind.Object)
+            return null;
+        var out_ = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+        foreach (var fact in map.EnumerateObject())
+        {
+            if (fact.Value.ValueKind != JsonValueKind.Array)
+                return null;
+            var sets = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var s in fact.Value.EnumerateArray())
+            {
+                if (s.ValueKind != JsonValueKind.String || s.GetString() is not { Length: > 0 } key)
+                    return null;                          // one not read: never a fact folded on it
+                sets.Add(key);
+            }
+            if (sets.Count == 0)
+                return null;
+            out_[fact.Name] = sets;
+        }
+        return out_;
+    }
+
+    /// <summary>The facts that settle only results of topics turned off: each of whose topics is a set the catalog
+    /// knows and the choice turns off (never one of any topic, <see cref="CheckSetCatalog.All"/>, nor one with a topic
+    /// Gordium doesn't know). Empty with every topic on, or when the topics, the catalog or the choice aren't known:
+    /// then nothing is folded. The form folds these (never drops them); left blank, their results stay in review.</summary>
+    public static IReadOnlySet<string> OffTopic(IReadOnlyDictionary<string, IReadOnlySet<string>>? sets, CheckSetCatalog? catalog,
+                                                CheckSetChoice? choice)
+    {
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        if (sets is null || catalog is null || choice is null || choice.IsAll(catalog))
+            return none;
+        var on = choice.On(catalog).ToHashSet(StringComparer.Ordinal);
+        return sets.Where(kv => kv.Value.All(s => s != CheckSetCatalog.All && catalog.Set(s) is not null && !on.Contains(s)))
+                   .Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
+    }
+
     /// <summary>The facts' names (<c>mezzanines</c>, the part after <c>building.</c> in a mark's Feeds), or null where
     /// the answer says none (no Building Code ran, an older worker) or says it in a form Gordium doesn't read: then the
     /// form shows every fact, as before.</summary>

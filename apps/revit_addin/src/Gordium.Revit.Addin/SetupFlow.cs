@@ -59,7 +59,8 @@ internal static class SetupRun
     private static bool? _streetOnLot;
 
     private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot,
-                                                             _doc is null ? null : Settled(_doc), _lookup);
+                                                             _doc is null ? null : Settled(_doc), _lookup,
+                                                             _doc is null ? null : OffTopic(_doc));
 
     /// <summary>The address lookup of the project shown: none, running, or what it found (kept until another project
     /// is shown or another address is looked up).</summary>
@@ -67,14 +68,17 @@ internal static class SetupRun
 
     /// <summary>The building facts each project's last check said can still settle a row (its answer's setup_facts),
     /// by project: the form asks only those, its always-asked facts and what is set. None kept: every fact.</summary>
-    private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis)> Settles = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis, IReadOnlyDictionary<string, IReadOnlySet<string>>? Sets,
+                                                CheckSetCatalog? Catalog)> Settles = new(StringComparer.Ordinal);
 
-    /// <summary>Keeps a check's setup_facts for its project with the facts they rest on (null: every fact asked again).</summary>
-    internal static void Checked(Document doc, IReadOnlySet<string>? settles)
+    /// <summary>Keeps a check's setup_facts for its project with the facts they rest on (null: every fact asked again),
+    /// and each fact's topics with the check's catalog of them (null: none folded under the topics that are off).</summary>
+    internal static void Checked(Document doc, IReadOnlySet<string>? settles,
+                                 IReadOnlyDictionary<string, IReadOnlySet<string>>? sets = null, CheckSetCatalog? catalog = null)
     {
         try
         {
-            Settles[Key(doc)] = (settles, SetupSettles.Basis(RevitMarks.Model(doc)));
+            Settles[Key(doc)] = (settles, SetupSettles.Basis(RevitMarks.Model(doc)), sets, catalog);
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
@@ -87,6 +91,13 @@ internal static class SetupRun
     /// (every fact shown until the next check).</summary>
     private static IReadOnlySet<string>? Settled(Document doc) =>
         Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model) ? s.Facts : null;
+
+    /// <summary>The kept facts that settle only results of the topics the project has turned off (its check-set choice on
+    /// Project Information, read now: a choice made since the check counts), on the same terms as <see cref="Settled"/>;
+    /// empty when not known (nothing folded).</summary>
+    private static IReadOnlySet<string>? OffTopic(Document doc) =>
+        Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model)
+            ? SetupSettles.OffTopic(s.Sets, s.Catalog, CheckSetsMark.Read(doc)) : null;
 
     /// <summary>The project's facts as the Setup form's fields (Revit's thread, when a check's answer is shown): what
     /// "Answer N questions about the project" asks with in the results (UI polish changes 22, 23), read now from the

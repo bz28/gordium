@@ -144,6 +144,60 @@ public static class ProjectQuestions
         return f is { Kind: FieldKind.StreetPick } ? null : f;
     }
 
+    // ---- questions for the topics turned on (docs/decisions/2026-12-04_check_first_topics.md, PR 2) ---------------
+
+    /// <summary>Whether a question about <paramref name="field"/> is asked whatever topics are on: the facts the check
+    /// sends nothing without (zone, use, lot surveyed, street edge) and the core building facts (occupancy groups,
+    /// stories above grade plane, sprinkler system, new or existing), which decide which code governs (check-sets safety
+    /// rule 5).</summary>
+    public static bool AlwaysAsked(string? field) =>
+        field is { Length: > 0 } f && SetupFacts.Required.Concat(SetupFacts.AlwaysAsked).Concat(SetupSteps.AskedOfEveryProject)
+            .Any(m => m.Feeds == f || m.Feeds.StartsWith(f + " ", StringComparison.Ordinal));
+
+    /// <summary>The questions split by topic: those asked (always asked, <see cref="AlwaysAsked"/>, or any of whose results
+    /// is listed for the topics turned on: <paramref name="listed"/>), with every question they hang on
+    /// (<see cref="FixCard.DependsOn"/>: a follow-up is never asked without its parent); and the rest, for topics that
+    /// are off: folded, never dropped. Each in the cards' order.</summary>
+    public static (IReadOnlyList<FixCard> On, IReadOnlyList<FixCard> Off) ByTopic(IReadOnlyList<FixCard> cards, Func<ResultRow, bool> listed)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        ArgumentNullException.ThrowIfNull(listed);
+        var on = cards.Where(c => AlwaysAsked(c.Field) || c.Rows.Any(listed)).ToHashSet(ReferenceEqualityComparer.Instance);
+        var byField = new Dictionary<string, FixCard>(StringComparer.Ordinal);
+        foreach (var c in cards)
+            if (c.Field is { Length: > 0 } f)
+                byField.TryAdd(f, c);
+        for (var grew = true; grew;)
+        {
+            grew = false;
+            foreach (var c in cards.Where(on.Contains).ToList())
+                if (c.DependsOn is { } d && byField.TryGetValue(d.Field, out var parent) && on.Add(parent))
+                    grew = true;
+        }
+        return ([.. cards.Where(on.Contains)], [.. cards.Where(c => !on.Contains(c))]);
+    }
+
+    /// <summary>The questions folded for topics that are off (<paramref name="off"/>), as the card shows them: arranged
+    /// beside the questions asked (<paramref name="on"/>), so a folded follow-up whose question is asked waits for its
+    /// answer and goes once that answer makes it moot, as it would in one card (review round 1); only the folded ones
+    /// are given back.</summary>
+    public static IReadOnlyList<ProjectQuestion> Folded(FixGroup? on, FixGroup off, IReadOnlyList<SetupField>? fields, SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(off);
+        var mine = off.Cards.Select(c => c.Key).ToHashSet(StringComparer.Ordinal);
+        var both = off with { Cards = [.. on?.Cards ?? [], .. off.Cards] };
+        return [.. Of(both, fields, draft).Where(q => mine.Contains(q.Card.Key))];
+    }
+
+    /// <summary>"3 more for topics that are off" (the fold under the questions).</summary>
+    public static string OffWords(int n) => n == 1 ? "1 more for a topic that is off" : $"{n} more for topics that are off";
+
+    /// <summary>The questions card's title when every question is for a topic that is off.</summary>
+    public const string OnlyOffTitle = "Questions for topics that are off";
+
+    /// <summary>Said under the fold: what leaving them blank does.</summary>
+    public const string OffBlank = "Left blank, their results stay Needs review, never a pass.";
+
     /// <summary>"affects 28 results".</summary>
     public static string Affects(int n) => n == 1 ? "affects 1 result" : $"affects {n} results";
 

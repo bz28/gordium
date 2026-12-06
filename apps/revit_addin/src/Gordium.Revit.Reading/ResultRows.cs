@@ -142,6 +142,10 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// or null: the Setup form then asks every one.</summary>
     public IReadOnlySet<string>? SetupFacts { get; init; }
 
+    /// <summary>Each of those facts' topics (<see cref="SetupSettles.ReadSets"/>), or null: no fact is then folded under
+    /// the topics that are off.</summary>
+    public IReadOnlyDictionary<string, IReadOnlySet<string>>? SetupFactSets { get; init; }
+
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
@@ -210,7 +214,7 @@ public static class ResultRows
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
-            SetupFacts = SetupSettles.Read(result.Raw),
+            SetupFacts = SetupSettles.Read(result.Raw), SetupFactSets = SetupSettles.ReadSets(result.Raw),
         };
     }
 

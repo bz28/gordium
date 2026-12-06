@@ -205,7 +205,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             // only focus going into a control inside a question, "+ N more" or the card's foot, never onto a list item
             // itself (review round 4: a click on a row gives it focus first, and a quiet selection then kept the click
             // from sending the row to Revit)
-            if (Within<C.ListBoxItem>(e.NewFocus) is { DataContext: QuestionItem or MoreQuestionsItem or AnswerFootItem } item
+            if (Within<C.ListBoxItem>(e.NewFocus) is { DataContext: QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem } item
                 && !ReferenceEquals(e.NewFocus, item) && !ReferenceEquals(item, _list.ItemContainerGenerator.ContainerFromItem(_list.SelectedItem))
                 && _list.ItemContainerGenerator.IndexFromContainer(item) is var i and >= 0)
             {
@@ -1392,6 +1392,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Relayout();
     }
 
+    /// <summary>Whether a group, card or fold of the list is open (the renders read it).</summary>
+    internal bool IsOpenKey(string key) => _openView.Contains(key);
+
     /// <summary>A group, card or node opened or folded (UI polish PR 3).</summary>
     public void ToggleOpen(string key)
     {
@@ -1442,6 +1445,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     break;
                 case MoreQuestionsEntry m:
                     items.Add(new MoreQuestionsItem(this, m));
+                    break;
+                case OffQuestionsEntry o:
+                    items.Add(new OffQuestionsItem(this, o));
                     break;
                 case AnswerFootEntry f:
                     items.Add(new AnswerFootItem(this, f));
@@ -1520,7 +1526,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_list.SelectedItem is not RowItem row)
         {
             // a heading is never the selection; an opener of the two views is (the keyboard is on it), sent to Revit never
-            if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem)
+            if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem))
                 _list.SelectedItem = null;
@@ -1579,7 +1585,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 }
             }
         }
-        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem
+        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))

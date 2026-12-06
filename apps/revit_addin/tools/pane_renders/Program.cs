@@ -422,6 +422,48 @@ internal static class Program
                         p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix);
                         p.Toggle(ResultViewList.CardKey(views.Fix.First(g => g.Kind == FixKind.Answer).Cards[0]));
                     });
+                    // questions only for the topics on (docs/decisions/2026-12-04_check_first_topics.md, PR 2): design
+                    // development on, the questions card asks its topics' questions and the core facts, the rest folded
+                    // under "N more for topics that are off" (closed, then opened); and the Setup form's facts the same way
+                    if (views.Sets is not null)
+                    {
+                        var (_, qModel, qSides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
+                        var qFields = SetupScreen.Build(qModel, qSides, options).Fields;
+                        var dd = CheckSetChoice.All.Pick(CheckFirst.FirstPreset);
+                        var ddViews = ResultViews.Filtered(views, dd);
+                        Check(ddViews.OffAnswers is { Cards.Count: > 0 }, "13k: design development folds some questions of the topics off");
+                        var answerKey = ResultViewList.GroupKey(ddViews.Fix.Single(g => g.Kind == FixKind.Answer));
+                        foreach (var (step, openOff) in new[] { ("13k_questions_topics_off_folded_apartment", false), ("13l_questions_topics_off_open_apartment", true) })
+                            Step(make(theme, []), step, 1100, dark, p =>
+                            {
+                                p.Show(title, when, rows, Labels(apartment), questions: qFields, view: ResultsViewKind.WhatToFix);
+                                p.Sets(dd);
+                                if (!p.IsOpen(answerKey))
+                                    p.Toggle(answerKey);
+                                if (openOff)
+                                    p.Toggle(ResultViewList.OffQuestionsKey);
+                                Settle(p.View);
+                                var n = ProjectQuestions.Folded(ddViews.Fix.Single(g => g.Kind == FixKind.Answer), ddViews.OffAnswers!, qFields).Count;
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == ProjectQuestions.OffWords(n)),
+                                      $"{step[..3]}: the fold says how many questions are for topics off ({n})");
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == ProjectQuestions.OffBlank),
+                                      $"{step[..3]}: the fold says a blank leaves its results in review");
+                            });
+                        var settles = rows.SetupFacts;
+                        var off = SetupSettles.OffTopic(rows.SetupFactSets, views.Sets.Catalog, dd);
+                        Check(off.Count > 0, "02h: design development folds some of the apartment's Setup facts");
+                        var offScreen = SetupScreen.Build(qModel, qSides, options, new SetupDraft(), settles: settles, offTopic: off);
+                        foreach (var (step, open) in new[] { ("02h_setup_topics_off_folded_apartment", (HashSet<string>?)null),
+                                                             ("02i_setup_topics_off_open_apartment", new HashSet<string> { SetupView.OffTopicKey }) })
+                            Step(make(theme, []), step, 1300, dark, p =>
+                            {
+                                p.Setup(title, offScreen, new SetupDraft(), open);
+                                Settle(p.View);
+                                var fold = FindAll<Expander>(p.View).SingleOrDefault(x => Equals(x.Tag, SetupView.OffTopicTag));
+                                Check(fold is not null && fold.IsExpanded == (open is not null), $"{step[..3]}: the Setup form's fold of facts for topics off");
+                                Check(SetupFacts.AlwaysAsked.All(m => !offScreen.Fields.Single(f => f.Mark == m).OffTopic), $"{step[..3]}: no core fact is folded");
+                            });
+                    }
                     Step(make(theme, []), "14_by_code_apartment", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment));

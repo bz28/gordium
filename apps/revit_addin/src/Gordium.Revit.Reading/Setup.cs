@@ -64,6 +64,11 @@ public sealed record SetupField(MarkDefinition Mark, string Label, FieldKind Kin
     /// <summary>For a length field: the feet the mark holds, exactly (null when blank).</summary>
     public double? HeldFeet { get; init; }
 
+    /// <summary>A building fact the last check said settles only results of topics (check sets) that are off: the form
+    /// folds it under "N more for topics that are off", never drops it (SetupSettles.OffTopic;
+    /// docs/decisions/2026-12-04_check_first_topics.md). Never a required, always-asked or stated fact.</summary>
+    public bool OffTopic { get; init; }
+
     /// <summary>The label of what it holds now (a use's name, not its word), or null.</summary>
     public string? CurrentLabel => Current is null ? null : CurrentChoice?.Label ?? Current;
 
@@ -181,7 +186,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     public static SetupScreen Build(RevitModel model, IReadOnlyList<OpeningSides>? sides, PlaceOptions? options,
                                     SetupDraft? draft = null, string? streetWords = null,
                                     bool? streetOnLot = null, IReadOnlySet<string>? settles = null,
-                                    AddressLookupState? lookup = null)
+                                    AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -191,8 +196,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         // a core fact chosen but not saved (an occupancy group, the sprinkler system...) may change what settles: every
         // fact shown until the next check says again
         if (draft is not null && SetupFacts.AlwaysAsked.Append(Marks.Use).Any(m => draft.Chosen(m) is not null))
-            settles = null;                               // the use chosen may change which code governs, too
-        var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles).Select(f =>
+            settles = offTopic = null;                    // the use chosen may change which code governs, too
+        var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles, offTopic).Select(f =>
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();
         var routes = !SetupWords.IsDwelling(use) && use is not null || SetupChecklist.AnyRouteMark(model);
@@ -349,12 +354,25 @@ public static class SetupFacts
         return settles.Contains(m.Feeds[building.Length..]);
     }
 
+    /// <summary>Whether a field is folded under the topics that are off: a building fact named in
+    /// <paramref name="offTopic"/>, neither required nor always asked, and holding nothing saved (a stated fact is never
+    /// folded away). A fact chosen in the fold but not saved stays in it, shown with its choice, until the next check
+    /// (review round 2: it jumped to the closed More facts as it was clicked).</summary>
+    private static bool OffTopic(SetupField f, IReadOnlySet<string> offTopic)
+    {
+        const string building = "building.";
+        return !f.Required && !AlwaysAsked.Contains(f.Mark) && !SetupSteps.AskedOfEveryProject.Contains(f.Mark)
+               && f.Mark.Feeds.StartsWith(building, StringComparison.Ordinal) && offTopic.Contains(f.Mark.Feeds[building.Length..])
+               && f.Current is null && f.Problem is null;
+    }
+
     /// <summary>Every project fact as a field; <paramref name="buildingCode"/>: the Building Code governs, so the
     /// occupancy group and the sprinkler system are required too (<see cref="SetupSteps.BuildingCodeFacts"/>);
     /// <paramref name="settles"/>: the building facts the last check said can still settle a row (<see cref="Shown"/>),
     /// or null for every one.</summary>
     public static IReadOnlyList<SetupField> Fields(RevitModel model, PlaceOptions? options, SetupDraft? draft, string noun,
-                                                   bool buildingCode = false, IReadOnlySet<string>? settles = null)
+                                                   bool buildingCode = false, IReadOnlySet<string>? settles = null,
+                                                   IReadOnlySet<string>? offTopic = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var zone = draft?.Chosen(Marks.Zone) ?? Marks.Text(Get(model, Marks.Zone));
@@ -448,6 +466,9 @@ public static class SetupFacts
             if (unsendable.TryGetValue(m.Guid, out var why) && fields.Count > 0 && fields[^1].Mark == m && fields[^1].Problem is null)
                 fields[^1] = fields[^1] with { Problem = why };
         }
+        // a building fact that settles only results of topics turned off: folded in the form, never dropped
+        if (offTopic is { Count: > 0 })
+            fields = [.. fields.Select(f => OffTopic(f, offTopic) ? f with { OffTopic = true } : f)];
         return fields.OrderBy(f => Order(f.Group)).ToList();      // stable: Marks.All's order within each heading
     }
 

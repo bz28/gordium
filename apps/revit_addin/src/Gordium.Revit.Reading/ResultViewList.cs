@@ -28,6 +28,14 @@ public sealed record QuestionEntry(ProjectQuestion Question, string Key, bool Op
 /// <summary>"+ N more questions" (or "Fewer questions"), after the first <see cref="ProjectQuestions.ShownAtFirst"/>.</summary>
 public sealed record MoreQuestionsEntry(string Key, int Hidden, bool Open) : ListEntry;
 
+/// <summary>"3 more for topics that are off" under the questions (docs/decisions/2026-12-04_check_first_topics.md): the
+/// questions of topics turned off, folded, never dropped; open, they are asked as the others are.</summary>
+public sealed record OffQuestionsEntry(string Key, int Count, bool Open) : ListEntry
+{
+    /// <summary>The fold's words.</summary>
+    public string Words => ProjectQuestions.OffWords(Count);
+}
+
 /// <summary>The questions' foot: the scope note (change 24), Save and check again, Open Project Information.</summary>
 public sealed record AnswerFootEntry(FixGroup Group, IReadOnlyList<ProjectQuestion> Questions, string? Scope) : ListEntry;
 
@@ -108,6 +116,9 @@ public static class ResultViewList
     /// <summary>The key of the "Answer" group's "+ N more questions".</summary>
     public const string MoreQuestionsKey = "questions:more";
 
+    /// <summary>The fold of the questions for topics that are off.</summary>
+    public const string OffQuestionsKey = "questions:off";
+
     /// <summary>The words of the switch (change 17), in its order.</summary>
     public static string Words(ResultsViewKind view) => view switch
     {
@@ -169,7 +180,8 @@ public static class ResultViewList
     public static IEnumerable<string> OpenAtFirst(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        foreach (var g in model.Fix.Where(g => g.Kind != FixKind.Done && g.Kind != FixKind.NotChecked).Take(1)
+        // (a questions group holding only the fold of questions for topics off is no step: review round 1)
+        foreach (var g in model.Fix.Where(g => g.Kind != FixKind.Done && g.Kind != FixKind.NotChecked && (g.Cards.Count > 0 || g.Rows.Count > 0)).Take(1)
                                    .Concat(model.Fix.Where(g => g.Kind == FixKind.Fails)).Distinct())
             yield return GroupKey(g);
         for (var i = 0; i < model.Code.Count; i++)
@@ -267,8 +279,11 @@ public static class ResultViewList
                 // the questions the card shows (a follow-up waits for its parent's answer, chosen here or held), and
                 // its title says how many
                 var questions = g.Kind == FixKind.Answer && fields is not null ? ProjectQuestions.Of(g, fields, draft) : null;
-                if (questions is not null)
+                if (questions is not null && g.Cards.Count > 0)
                     g = g with { Title = ResultViews.GroupWords(g.Kind, [.. questions.Select(q => q.Card)], g.Rows.Count).Title };
+                // the questions of topics turned off, folded under the card's own (never dropped)
+                var offGroup = g.Kind == FixKind.Answer ? model.OffAnswers : null;
+                var offQuestions = offGroup is not null && fields is not null ? ProjectQuestions.Folded(g, offGroup, fields, draft) : null;
                 entries.Add(new FixGroupEntry(g, key, isOpen, StatusOf(g.Kind, g.Rows, stale)));
                 if (!isOpen)
                     continue;
@@ -292,10 +307,25 @@ public static class ResultViewList
                     }
                     if (questions.Count > ProjectQuestions.ShownAtFirst)
                         entries.Add(new MoreQuestionsEntry(MoreQuestionsKey, questions.Count - ProjectQuestions.ShownAtFirst, more));
+                    if (offQuestions is { Count: > 0 })
+                    {
+                        var offOpen = open.Contains(OffQuestionsKey);
+                        entries.Add(new OffQuestionsEntry(OffQuestionsKey, offQuestions.Count, offOpen));
+                        if (offOpen)
+                            foreach (var q in offQuestions)
+                            {
+                                var qk = CardKey(q.Card);
+                                var qOpen = open.Contains(qk);
+                                entries.Add(new QuestionEntry(q, qk, qOpen, StatusOf(g.Kind, q.Card.Rows, stale)));
+                                if (qOpen)
+                                    Rows(q.Card.Rows);
+                            }
+                    }
                     // the scope note, said of the questions' own results only (short review after #181: the rows it
-                    // counts can sit elsewhere, with no question of their own)
+                    // counts can sit elsewhere, with no question of their own); Save writes an answer chosen for a
+                    // topic that is off too
                     var scopedHere = g.Rows.Count(r => model.Scoped.Contains(r.Id));
-                    entries.Add(new AnswerFootEntry(g, questions, scopedHere == 0 ? null : ResultViews.ScopeWords(scopedHere)));
+                    entries.Add(new AnswerFootEntry(g, [.. questions, .. offQuestions ?? []], scopedHere == 0 ? null : ResultViews.ScopeWords(scopedHere)));
                     continue;
                 }
                 // without the fields (not read), the questions as cards: a follow-up still held back on its parent's
@@ -306,6 +336,21 @@ public static class ResultViewList
                     entries.Add(new FixCardEntry(c, ck, cardOpen, StatusOf(g.Kind, c.Rows, stale)));
                     if (cardOpen)
                         Rows(c.Rows);
+                }
+                if (offGroup is not null && ProjectQuestions.Folded(g, offGroup, null) is { Count: > 0 } offShown)
+                {
+                    var off = offShown.Select(q => q.Card).ToList();
+                    var offOpen = open.Contains(OffQuestionsKey);
+                    entries.Add(new OffQuestionsEntry(OffQuestionsKey, off.Count, offOpen));
+                    if (offOpen)
+                        foreach (var c in off)
+                        {
+                            var ck = CardKey(c);
+                            var cardOpen = open.Contains(ck);
+                            entries.Add(new FixCardEntry(c, ck, cardOpen, StatusOf(g.Kind, c.Rows, stale)));
+                            if (cardOpen)
+                                Rows(c.Rows);
+                        }
                 }
             }
             return entries;
@@ -338,6 +383,7 @@ public static class ResultViewList
             CodeNodeEntry n => (n.Key, n.Open, n.CanOpen),
             QuestionEntry q => (q.Key, q.Open, true),
             MoreQuestionsEntry m => (m.Key, m.Open, true),
+            OffQuestionsEntry o => (o.Key, o.Open, true),
             ChapterEntry c => (c.Key, c.Open, true),
             ClauseEntry c => (c.Key, c.Open, true),
             ClauseMoreEntry m => (m.Key, m.Open, true),
@@ -379,11 +425,23 @@ public static class ResultViewList
         ArgumentNullException.ThrowIfNull(model);
         if (model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is not { } group)
             return [];
-        // where the card shows the result's questions (a follow-up held back: its results are on its parent's)
-        var at = Shown(group, fields, draft).Select((c, i) => (c, i)).Where(x => x.c.Rows.Any(r => r.Id == rowId)).Select(x => x.i).ToList();
-        if (at.Count == 0)
+        // where the card shows the result's questions (a follow-up held back: its results are on its parent's), the
+        // questions asked and those folded arranged together as the card shows them, so a folded follow-up held on an
+        // asked question leads to that question (review round 2)
+        var carriers = (model.OffAnswers is { } o ? ProjectQuestions.Of(group with { Cards = [.. group.Cards, .. o.Cards] }, fields, draft)
+                                                  : ProjectQuestions.Of(group, fields, draft))
+                       .Where(q => q.Card.Rows.Any(r => r.Id == rowId)).Select(q => q.Card.Key).ToHashSet(StringComparer.Ordinal);
+        var at = Shown(group, fields, draft).Select((c, i) => (c, i)).Where(x => carriers.Contains(x.c.Key)).Select(x => x.i).ToList();
+        // a question of a topic that is off: its fold opened too
+        var off = model.OffAnswers is { } folded && folded.Cards.Any(c => carriers.Contains(c.Key));
+        if (at.Count == 0 && !off)
             return [];
-        return at.Any(i => i >= ProjectQuestions.ShownAtFirst) ? [GroupKey(group), MoreQuestionsKey] : [GroupKey(group)];
+        var keys = new List<string> { GroupKey(group) };
+        if (at.Any(i => i >= ProjectQuestions.ShownAtFirst))
+            keys.Add(MoreQuestionsKey);
+        if (off)
+            keys.Add(OffQuestionsKey);
+        return keys;
     }
 
     /// <summary>Whether an answer chosen in the card changed what the questions card shows (a follow-up brought in or
@@ -398,6 +456,7 @@ public static class ResultViewList
             FixGroupEntry g => "group:" + g.Key + ":" + g.Group.Title,
             QuestionEntry q => "question:" + q.Key + ":" + q.Question.Affects,
             MoreQuestionsEntry m => "more:" + m.Hidden,
+            OffQuestionsEntry o => "off:" + o.Count,
             _ => null,
         }).OfType<string>();
         return !Shape(before).SequenceEqual(Shape(after), StringComparer.Ordinal);
@@ -422,6 +481,7 @@ public static class ResultViewList
         QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.Affects(q.Question.Affects)}"
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
+        OffQuestionsEntry o => $"{o.Words}, {(o.Open ? "open" : "folded")}. {ProjectQuestions.OffBlank}",
         AnswerFootEntry f => string.Join(" ", new[] { f.Scope, FootWords }.OfType<string>()),
         CheckSetsEntry s => $"Check sets: {s.Words}" + (s.Open ? ", open" : ", folded") + (s.NextWords is { } next ? ". " + next : ""),
         SetToggleEntry t => $"{t.Count.Set.Name}, {(t.Count.On ? "on" : "off")}, {t.Count.Words}",

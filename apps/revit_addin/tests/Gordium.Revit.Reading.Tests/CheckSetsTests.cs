@@ -10,8 +10,8 @@ namespace Gordium.Revit.Reading.Tests;
 /// docs/decisions/2026-11-29_check_sets.md). The safety rules, each pinned here: (1) the choice only filters the pane:
 /// By code and every count of the whole check are the same whatever is on, and the choice is never part of what is
 /// checked; (2) the headline and the summary line always count what is off; (3) a fail in a set that is off is never
-/// hidden: the headline counts it and one line lists it with Show; (5) the questions about the project are asked from
-/// every result, whatever is on. (4), the summaries' stamp, is part 3's. Pinned with numbers on a small answer counted
+/// hidden: the headline counts it and one line lists it with Show; (5) the core questions about the project are asked
+/// whatever is on (the rest follow the sets on, folded, never dropped: QuestionsForTopicsTests). (4), the summaries' stamp, is part 3's. Pinned with numbers on a small answer counted
 /// by hand, and on the four-unit apartment's real answer counted from its own JSON.</summary>
 public sealed class CheckSetsTests
 {
@@ -275,7 +275,7 @@ public sealed class CheckSetsTests
     }
 
     [Fact]
-    public void Rule_5_the_questions_about_the_project_are_asked_from_every_result()
+    public void Rule_5_the_core_questions_about_the_project_are_asked_from_every_result()
     {
         // e1 (escape windows, off in schematic design) asks the occupancy group, as t1 does: its question still counts it
         foreach (var choice in new[] { "schematic_design", "construction_documents" })
