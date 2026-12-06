@@ -211,7 +211,7 @@ public sealed class CheckFirstTests
                 ["sets"] = new JsonArray(Set("zoning", "Zoning"), Set("stairs_ramps_and_doors", "Stairs, ramps and doors")),
                 ["presets"] = new JsonArray(Preset("design_development", "Design development", "zoning")),
             };
-            var groups = items.Select(i => (JsonNode)UxAnswers.Group("review", [(string)i!["id"]!])).ToArray();
+            var groups = new JsonNode[] { UxAnswers.Group("review", [.. items.Select(i => (string)i!["id"]!)]) };   // one group per key
             return UxAnswers.Parse(new JsonObject
             {
                 ["view"] = new JsonObject
