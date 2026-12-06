@@ -1370,7 +1370,7 @@ internal static class Program
                       $"13n {tag}: never complies with topics off");
                 // Summary and Export to Excel in the results' foot (PR 7 of the redesign), saying the stamp they print
                 Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ExportTag))
-                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Summary and Excel say", StringComparison.Ordinal))
+                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("The Summary says \u201CPartial check\u201D", StringComparison.Ordinal) && TextOf(t).EndsWith("Excel lists every result.", StringComparison.Ordinal))
                       && FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Content, "Export to Excel")),
                       $"13n {tag}: Summary and Export to Excel at the results' foot, saying Partial check");
             });

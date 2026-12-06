@@ -12,7 +12,12 @@ public sealed class ExportFootTests
         var catalog = new CheckSetCatalog([new CheckSet("zoning", "Zoning", "x"), new CheckSet("escape_windows", "Escape windows", "y")],
                                           [new PhasePreset("schematic_design", "Schematic design", ["zoning"])]);
         CheckSetsShown Shown(CheckSetChoice c) => new(catalog, c, [], 0, [], null);
-        Assert.Equal("Summary and Excel say “Partial check”: some topics are off.", PaneWords.ExportWords(Shown(CheckSetChoice.All.Pick("schematic_design")), stale: false));
+        // the Summary is stamped partial; the Excel workbook is the checker's own, every result, never said partial
+        // (review round 1): its name takes no topics (ExcelExport.FileName(project, checkedAt)), and it is the file the
+        // checker wrote, copied (PaneExtras: File.Copy(written, …))
+        Assert.Equal("The Summary says “Partial check”: some topics are off. Excel lists every result.", PaneWords.ExportWords(Shown(CheckSetChoice.All.Pick("schematic_design")), stale: false));
+        Assert.Contains("File.Copy(written, dialog.FileName, overwrite: true);",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/PaneExtras.cs")), StringComparison.Ordinal);
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: false));
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(null, stale: false));
         Assert.Equal("Summary and Excel wait for a fresh check: these results are stale.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: true));
