@@ -42,7 +42,7 @@ internal sealed class Pane
     public void Answer(MarkDefinition mark, string value)
     {
         _view.Answers.Choose(mark, value);
-        _view.Answered();
+        _view.Answered(mark);
     }
 
     /// <summary>A check's results shown, in the pane's first view (the chapters) or in <paramref name="view"/> as the

@@ -26,8 +26,8 @@ internal interface IListHost
     /// <summary>The questions card's answers, chosen and not saved (UI polish changes 22, 23).</summary>
     SetupDraft Answers { get; }
 
-    /// <summary>A question answered in the draft: the card's Save words follow.</summary>
-    void Answered();
+    /// <summary>A question answered in the draft (<paramref name="answered"/>, its mark): the card's Save words follow.</summary>
+    void Answered(MarkDefinition answered);
 
     /// <summary>Save and check again.</summary>
     void SaveAnswers(IReadOnlyList<ProjectQuestion> questions);
@@ -524,7 +524,7 @@ public sealed class EntryView : C.Border
                         return;
                     host.Answers.Choose(f.Mark, value);
                     hint.Visibility = W.Visibility.Collapsed;
-                    host.Answered();
+                    host.Answered(f.Mark);
                 };
                 var grid = new C.Grid();
                 grid.Children.Add(combo);
@@ -549,7 +549,7 @@ public sealed class EntryView : C.Border
                         host.Answers.Choose(f.Mark, value);
                         foreach (var b in buttons)
                             b.IsChecked = ReferenceEquals(b, t);
-                        host.Answered();
+                        host.Answered(f.Mark);
                     };
                     buttons.Add(t);
                     row.Children.Add(t);
@@ -577,7 +577,7 @@ public sealed class EntryView : C.Border
                         host.Answers.Forget(f.Mark);
                     else
                         host.Answers.Choose(f.Mark, text.Text);
-                    host.Answered();
+                    host.Answered(f.Mark);
                 };
                 if (unit is null)
                     return text;

@@ -2136,9 +2136,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>A question answered (in the draft only): the card's Save says how many answers it would write; and when
     /// the answer brings in or hides a follow-up question ("Is the ADU detached?" once "Is there an ADU?" is Yes), or the
-    /// same question is shown elsewhere too (two open topics: review round 1), the list again, the keyboard kept on the
-    /// question answered.</summary>
-    public void Answered()
+    /// question answered (<paramref name="answered"/>) is a pick shown elsewhere too (two open topics: review rounds 1 and
+    /// 2), the list again, the keyboard kept on the question answered.</summary>
+    public void Answered(MarkDefinition answered)
     {
         if (_content?.Model?.Views is { } views)
         {
@@ -2146,7 +2146,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                               _content.Questions, _answers);
             if (_headline is not null && _content.Model.Stale is null)
                 _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view);
-            if (ResultViewList.Redraws(_entries, after))
+            if (ResultViewList.Redraws(_entries, after, answered))
             {
                 var on = Within<C.ListBoxItem>(I.Keyboard.FocusedElement as W.DependencyObject)?.DataContext is QuestionItem q ? q.Entry.Key : null;
                 Relayout();

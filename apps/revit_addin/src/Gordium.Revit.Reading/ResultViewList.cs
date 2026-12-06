@@ -321,14 +321,12 @@ public static class ResultViewList
                     entries.Add(new TopicAskEntry(asks, TopicAskKey(box)));
                     var moreKey = TopicAskMoreKey(box);
                     var moreOpen = open.Contains(moreKey);
-                    var asking = false;
                     foreach (var a in moreOpen ? [.. asks.First, .. asks.More] : asks.First)
                     {
                         var ak = TopicAskKey(box) + "|" + CardKey(a.Card);
                         var aOpen = open.Contains(ak);
                         if (a.Question is { } q && fields is not null)
                         {
-                            asking = true;
                             entries.Add(new QuestionEntry(q, ak, aOpen, StatusOf(a.Card.Kind, a.Card.Rows, stale)));
                         }
                         else
@@ -339,9 +337,12 @@ public static class ResultViewList
                     if (asks.More.Count > 0)
                         entries.Add(new MoreQuestionsEntry(moreKey, asks.More.Count, moreOpen));
                     // Save and check again, for every question asked here, those folded under "N more" too (review
-                    // round 1: an answer chosen there and folded away is still saved), as the questions card's own foot
-                    if (asking && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
-                        entries.Add(new AnswerFootEntry(answers, [.. asks.First.Concat(asks.More).Select(a => a.Question).OfType<ProjectQuestion>()], null));
+                    // round 1: an answer chosen there and folded away is still saved), as the questions card's own foot;
+                    // there whenever the topic asks a question, drawn or folded (review round 2: a topic whose questions
+                    // were all folded under its marks lost its Save with an answer chosen)
+                    var questions = fields is null ? new List<ProjectQuestion>() : asks.First.Concat(asks.More).Select(a => a.Question).OfType<ProjectQuestion>().ToList();
+                    if (questions.Count > 0 && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
+                        entries.Add(new AnswerFootEntry(answers, questions, null));
                 }
                 Rows(box.Rows);
                 if (box.SettledRows.Count > 0)
@@ -620,19 +621,20 @@ public static class ResultViewList
         return !Shape(before).SequenceEqual(Shape(after), StringComparer.Ordinal);
     }
 
-    /// <summary>Whether the list must be drawn again after an answer is chosen (<paramref name="before"/>, the list shown;
-    /// <paramref name="after"/>, the list now): its questions changed (<see cref="QuestionsDiffer"/>), or a question
-    /// answered by a pick (a dropdown, Yes / No) is shown more than once (the same fact asked in two open topics: review
-    /// round 1), so the answer chosen in one shows in every other, never "Choose…" beside a Save that counts it. A typed
-    /// answer shown twice is kept in step in place instead (drawing again on each key would take the box from under the
-    /// typing).</summary>
-    public static bool Redraws(IReadOnlyList<ListEntry> before, IReadOnlyList<ListEntry> after)
+    /// <summary>Whether the list must be drawn again after an answer is chosen for <paramref name="answered"/>
+    /// (<paramref name="before"/>, the list shown; <paramref name="after"/>, the list now): its questions changed
+    /// (<see cref="QuestionsDiffer"/>), or the question just answered is answered by a pick (a dropdown, Yes / No) and shown
+    /// more than once (the same fact asked in two open topics: review round 1), so the answer chosen in one shows in every
+    /// other, never "Choose…" beside a Save that counts it. Only the field answered counts (review round 2: a key typed in
+    /// one box redrew the list for a pick shown twice elsewhere, and took the box from under the typing); a typed answer
+    /// never draws the list again for being shown twice (it is kept in step in place).</summary>
+    public static bool Redraws(IReadOnlyList<ListEntry> before, IReadOnlyList<ListEntry> after, MarkDefinition? answered)
     {
         ArgumentNullException.ThrowIfNull(after);
         return QuestionsDiffer(before, after)
-               || after.OfType<QuestionEntry>().Select(q => q.Question.Field).OfType<SetupField>()
-                       .Where(f => f.Kind is FieldKind.Choice or FieldKind.YesNo)
-                       .GroupBy(f => f.Mark.Guid).Any(g => g.Count() > 1);
+               || answered is not null
+                  && after.OfType<QuestionEntry>().Select(q => q.Question.Field)
+                          .Count(f => f is { Kind: FieldKind.Choice or FieldKind.YesNo } && f.Mark.Guid == answered.Guid) > 1;
     }
 
     /// <summary>The cards of the questions card as it shows them (<see cref="ProjectQuestions.Of"/>).</summary>

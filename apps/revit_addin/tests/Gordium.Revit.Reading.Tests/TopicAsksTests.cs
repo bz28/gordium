@@ -191,11 +191,11 @@ public sealed class TopicAsksTests
         draft.Choose(f.Mark, f.Choices[0].Value);
         var after = ResultViewList.Layout(views, [], ResultsViewKind.Topics, open, null, null, false, fields, draft);
         Assert.False(ResultViewList.QuestionsDiffer(before, after));    // the shape is the same: only the answer changed
-        Assert.True(ResultViewList.Redraws(before, after));
+        Assert.True(ResultViewList.Redraws(before, after, f.Mark));
         // one topic open: each question once, nothing to keep in step
         var one = new HashSet<string> { topics.On.Single(t => t.Set!.Key == "escape_windows").Key };
         var single = ResultViewList.Layout(views, [], ResultsViewKind.Topics, one, null, null, false, fields, draft);
-        Assert.False(ResultViewList.Redraws(single, single));
+        Assert.False(ResultViewList.Redraws(single, single, f.Mark));
     }
 
     [Fact]
@@ -211,5 +211,60 @@ public sealed class TopicAsksTests
         var view = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"));
         var selected = view[view.IndexOf("    private void Selected()", StringComparison.Ordinal)..];
         Assert.Contains("TopicNextItem or StillOpenItem or TopicAskItem))", selected[..selected.IndexOf("_select(", StringComparison.Ordinal)], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_typed_answer_never_redraws_the_list_for_a_pick_shown_twice()
+    {
+        // review round 2 (P1): Occupancy and special uses and Alarms open (the occupancy group, a dropdown, asked in both),
+        // Alarms' "N more" open (the stories above grade plane, a typed number): a key typed in the stories' box draws
+        // nothing again (it would take the box from under the typing); choosing the occupancy group does
+        var (_, views) = Load(CheckSetCatalog.All);
+        var fields = Fields();
+        var topics = TopicView.Of(views, fields)!;
+        var occupancy = topics.On.Single(t => t.Set!.Key == "occupancy_and_special_uses");
+        var alarms = topics.On.Single(t => t.Set!.Key == "alarms_and_standpipes");
+        var open = new HashSet<string> { occupancy.Key, alarms.Key, ResultViewList.TopicAskMoreKey(alarms) };
+        var draft = new SetupDraft();
+        var before = ResultViewList.Layout(views, [], ResultsViewKind.Topics, open, null, null, false, fields, draft);
+        var groups = before.OfType<QuestionEntry>().Where(q => q.Question.Card.Field == "building.occupancy_groups").ToList();
+        Assert.Equal(2, groups.Count);
+        var stories = before.OfType<QuestionEntry>().First(q => q.Question.Card.Field == "building.stories_above_grade_plane").Question.Field!;
+        Assert.Equal(FieldKind.Number, stories.Kind);
+        draft.Choose(stories.Mark, "3");
+        var typed = ResultViewList.Layout(views, [], ResultsViewKind.Topics, open, null, null, false, fields, draft);
+        Assert.False(ResultViewList.Redraws(before, typed, stories.Mark));
+        var pick = groups[0].Question.Field!;
+        draft.Choose(pick.Mark, pick.Choices[0].Value);
+        var picked = ResultViewList.Layout(views, [], ResultsViewKind.Topics, open, null, null, false, fields, draft);
+        Assert.True(ResultViewList.Redraws(typed, picked, pick.Mark));
+    }
+
+    [Fact]
+    public void A_topic_whose_questions_are_all_folded_keeps_its_save()
+    {
+        // review round 2 (P3): three marks settling 2 rules each rank before a question settling 1, which is folded under
+        // "1 more question": the topic's Save is there all the same, carrying it
+        var (_, views) = Load(CheckSetCatalog.All);
+        var fields = Fields();
+        var box = TopicView.Of(views, fields)!.On.Single(t => t.Set!.Key == "escape_windows");
+        var rules = box.Rows.Where(r => r.Verdict == Verdict.NeedsReview).GroupBy(r => r.RuleKey).Select(g => g.First()).Take(7).ToList();
+        Assert.Equal(7, rules.Count);
+        FixCard Mark(int i) => new($"mark:{i}", FixKind.Mark, $"Mark {i}", null, $"doors[].m{i}", [], [rules[2 * i], rules[2 * i + 1]]);
+        var question = new FixCard("field:building.stories_above_grade_plane", FixKind.Answer, "How many stories above grade plane?", null,
+                                   "building.stories_above_grade_plane", [], [rules[6]]);
+        var made = views with
+        {
+            Fix = [new FixGroup(FixKind.Answer, "Answer 1 question", null, [question], [rules[6]]),
+                   new FixGroup(FixKind.Mark, "Mark 3", null, [Mark(0), Mark(1), Mark(2)], [.. rules.Take(6)])],
+        };
+        var asks = TopicAsks.Of(made, box, fields, null);
+        Assert.Equal(3, asks.First.Count);
+        Assert.All(asks.First, a => Assert.Null(a.Question));
+        Assert.Equal("field:building.stories_above_grade_plane", Assert.Single(asks.More).Card.Key);
+        var entries = ResultViewList.Layout(made, [], ResultsViewKind.Topics, new HashSet<string> { box.Key }, null, null, false, fields);
+        var at = entries.ToList().FindIndex(e => e is TopicEntry t && t.Key == box.Key);
+        var foot = entries.Skip(at + 1).TakeWhile(e => e is not TopicEntry).OfType<AnswerFootEntry>().Single();
+        Assert.Equal(["field:building.stories_above_grade_plane"], foot.Questions.Select(q => q.Card.Key));
     }
 }
