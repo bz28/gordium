@@ -88,9 +88,16 @@ public sealed class QuestionsForTopicsTests
     {
         var m = ResultViews.Build(Answer(), CheckSetChoice.All.Pick("design_development"));
         var asked = Assert.Single(m.Fix, g => g.Kind == FixKind.Answer);
-        // stairs (on), the occupancy groups (a core fact, asked whatever is on: its result is off), the standpipe (a
-        // result of no set is always listed)
+        // stairs (on), the occupancy groups (a core fact, asked whatever is on), the standpipe (a result of no set is
+        // always listed)
         Assert.Equal(["building.exterior_exit_stairways", "building.occupancy_groups", "building.standpipe_system"], Fields(asked).Order());
+        // the core fact asked though its only result is in a topic off (review round 2: e1's escape windows is on in
+        // design development, so the line above held without the core-fact rule)
+        var offOnly = Parse(In("interior_finishes", UxAnswers.Item("o1", "needs_review"), ("building.occupancy_groups", null)),
+                            In("stairs_ramps_and_doors", UxAnswers.Item("s9", "complies")));
+        var core = ResultViews.Build(offOnly, CheckSetChoice.All.Pick("design_development"));
+        Assert.Equal(["building.occupancy_groups"], Fields(core.Fix.SingleOrDefault(g => g.Kind == FixKind.Answer)));
+        Assert.Empty(Fields(core.OffAnswers));
         // folded, never dropped: zoning's corner lot, travel distance's mezzanines, finishes' two
         Assert.Equal(["building.mezzanines", "building.r2_sleeping_units", "building.special_interior_finishes", "facts.corner_lot"],
                      Fields(m.OffAnswers).Order());
