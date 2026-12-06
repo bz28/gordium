@@ -819,7 +819,6 @@ internal static class Program
                         {
                             p.Setup(title, blank, new SetupDraft(), [SetupView.MoreKey, "why:" + suggested.Key]);   // the marks are in More (decision 1)
                             SuggestionsUnderWhy(p.View, $"02b {tag}", suggested);
-                            CountsOneLine(p.View, $"02b {tag}", [suggested]);    // in More facts now, still one line
                         });
                     // c: the form filled in, then the check running
                     var draft = Filled(blank, tag);
