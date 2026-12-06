@@ -39,7 +39,10 @@ import copy
 import hashlib
 import json
 import math
+import pickle
 import re
+import threading
+from collections import OrderedDict
 from pathlib import Path
 
 from model_measurement.interior import measure as measure_interior
@@ -547,8 +550,43 @@ def _routes_once(memo: dict | None, interior, ground, stated_stories, facts) -> 
     except (TypeError, ValueError, RecursionError):     # inputs JSON can't hold (keys of mixed kinds): afresh
         return measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
     if key not in memo:
-        memo[key] = measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
+        memo[key] = _routes_kept(interior, ground, stated_stories, facts)
     return copy.deepcopy(memo[key])
+
+
+def _routes_kept(interior, ground, stated_stories, facts) -> dict:
+    """measure_routes(...), kept across checks (a long-running worker's next check) by the exact inputs: the
+    SHA-256 of all four pickled, so every number to the bit and every type (a tuple is not a list, 1 not 1.0) is in
+    the key, and equal bytes mean equal inputs. The routes read nothing else (no file, clock or setting: the same
+    inputs give the same routes, which the speed table's "again" checks byte for byte on every recorded model), so
+    a check again, or after an edit that leaves the inside alone (the lot, the massing, a zoning fact), takes the
+    routes as they were measured. What is kept is the result pickled: each caller gets a fresh copy. Only the real
+    measure_routes is kept (a test's stand-in never is); inputs pickle can't take are measured afresh."""
+    if measure_routes is not _MEASURE_ROUTES:
+        return measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
+    try:
+        key = hashlib.sha256(pickle.dumps((interior, ground, stated_stories, facts),
+                                          protocol=pickle.HIGHEST_PROTOCOL)).digest()
+    except (pickle.PicklingError, TypeError, AttributeError, RecursionError, ValueError):
+        return measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
+    with _ROUTES_LOCK:
+        frozen_routes = _ROUTES_KEPT.get(key)
+        if frozen_routes is not None:
+            _ROUTES_KEPT.move_to_end(key)
+    if frozen_routes is None:
+        got = measure_routes(interior, ground=ground, stated_stories=stated_stories, facts=facts)
+        frozen_routes = pickle.dumps(got, protocol=pickle.HIGHEST_PROTOCOL)
+        with _ROUTES_LOCK:
+            _ROUTES_KEPT[key] = frozen_routes
+            while len(_ROUTES_KEPT) > _ROUTES_MOST:
+                _ROUTES_KEPT.popitem(last=False)          # the least recently used goes first
+    return pickle.loads(frozen_routes)
+
+
+_MEASURE_ROUTES = measure_routes
+_ROUTES_KEPT: "OrderedDict[bytes, bytes]" = OrderedDict()   # SHA-256 of the inputs pickled -> the routes pickled
+_ROUTES_LOCK = threading.Lock()                  # the Rhino command may check from more than one thread
+_ROUTES_MOST = 4                                 # models kept (a few MB each): the ones an architect is editing
 
 
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None,

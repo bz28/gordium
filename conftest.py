@@ -19,6 +19,17 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent / "tests"))
 
 
+@pytest.fixture(autouse=True)
+def _routes_measured_afresh():
+    """Each test measures its routes afresh, as before routes were kept across checks (egress._routes_kept): a test
+    that stands in for part of the routes code must never be answered from an earlier test's routes. The keeping
+    itself is tested in packages/design_checker/tests/test_routes_kept.py."""
+    egress = sys.modules.get("design_checker.egress")
+    if egress is not None and hasattr(egress, "_ROUTES_KEPT"):
+        egress._ROUTES_KEPT.clear()
+    yield
+
+
 def pytest_addoption(parser):
     parser.addoption("--runslow", action="store_true", default=False,
                      help="also run full-size samples marked slow (the architect stress test)")

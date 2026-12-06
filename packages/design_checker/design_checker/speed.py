@@ -52,7 +52,8 @@ GROUPS = ["106_ithaca_rd/", "deep_run/", "scenarios/", "stress/"]
 GEOMETRY_KEPT = [("model_measurement.places.ithaca_city.measure", "_ENCLOSED"),   # the closed-solid test
                  ("model_measurement.routes.remote", "_H_SEEN"),                    # a triangle's own h
                  ("model_measurement.routes.remote", "_REACH"),                     # a ring set's reach answers
-                 ("model_measurement.routes.paths", "_INDEX")]                      # a ring set's neighbours
+                 ("model_measurement.routes.paths", "_INDEX"),                      # a ring set's neighbours
+                 ("design_checker.egress", "_ROUTES_KEPT")]                          # a model's routes
 
 
 def forget() -> None:

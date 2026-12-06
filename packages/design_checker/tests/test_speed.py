@@ -20,7 +20,7 @@ def test_every_geometry_cache_of_the_measuring_is_listed():
     """Each module-level dict the measuring keeps across checks by a model's content is in GEOMETRY_KEPT."""
     listed = set(speed.GEOMETRY_KEPT)
     for module in ("model_measurement.places.ithaca_city.measure", "model_measurement.routes.remote",
-                   "model_measurement.routes.paths"):
+                   "model_measurement.routes.paths", "design_checker.egress"):
         m = importlib.import_module(module)
         per_call = {"_PLAN_OF", "_PLANES", "_SKY"}          # cleared by measure() itself, before and after each call
         found = [name for name, value in vars(m).items()
