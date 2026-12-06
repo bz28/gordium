@@ -69,19 +69,18 @@ public sealed class PaneReviewTests
         draft.Choose(Marks.Stories, "3");
         Assert.Equal("Save 1 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(ready, draft)));
         // the five facts' footer (Ben's decisions 1 and 3 of 2026-12-06): what Save writes, then that it checks
-        Assert.Equal("Saves 1 fact to Project Information (one undo). Then checks. Marks, rooms and other facts come later, only for the topics you pick.",
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Then checks; marks and rooms come later, in their topics.",
                      PaneWords.SetupFooter(ready with { Steps = SetupSteps.Of(ready, draft) }, draft));
         // waiting on the zone and the use: nothing chosen, without the zoning district nothing is checked (said first)
         var zone = new SetupField(Marks.Zone, "Zone", FieldKind.Choice, SetupFacts.NeededGroup, true, [new("R-1b", "R-1b")], null, "law", null);
         var use = new SetupField(Marks.Use, "Use", FieldKind.Choice, SetupFacts.NeededGroup, true, [new("one_family_detached", "One-family")], null, "law", null);
         var waiting = new SetupScreen("house", [zone, use], [], [], [Marks.Zone.Name, Marks.Use.Name]);
-        Assert.Equal(PaneWords.NoZone + " Answer use to start the check.",
+        Assert.Equal(PaneWords.NoZone,
                      PaneWords.SetupFooter(waiting with { Steps = SetupSteps.Of(waiting, new SetupDraft()) }, new SetupDraft()));
         var chosen = new SetupDraft();
         chosen.Choose(Marks.Zone, "R-1b");
         var w2 = waiting with { Steps = SetupSteps.Of(waiting, chosen) };
-        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer use to start the check, or check zoning only now: the results " +
-                     "show Zoning alone (a fail anywhere still shows), and the rules a blank fact decides need review, never a pass.", PaneWords.SetupFooter(w2, chosen));
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer use to start the check, or check zoning only.", PaneWords.SetupFooter(w2, chosen));
         Assert.Contains("PaneWords.FactsFooter(_screen, _draft)", Read("SetupView.cs"), StringComparison.Ordinal);
     }
 

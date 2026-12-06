@@ -94,7 +94,7 @@ internal static class Interaction
                        "Gordium couldn't check yet: set what is missing below, then check again.", open);
         Program.Settle(view);
         var scroll = Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
-        var more = Program.FindAll<Expander>((SetupView)scroll.Content).Single();
+        var more = Program.FindAll<Expander>((SetupView)scroll.Content).Single(e => e.IsExpanded);   // More facts (the others folded)
         scroll.ScrollToVerticalOffset(more.TranslatePoint(new Point(0, 0), (SetupView)scroll.Content).Y + 200);
         Program.Settle(view);
         for (var click = 0; click < 3; click++)

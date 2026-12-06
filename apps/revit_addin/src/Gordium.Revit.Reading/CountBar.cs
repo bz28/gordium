@@ -60,20 +60,20 @@ public static class CountBar
         title is not null && title.IndexOf(" (", StringComparison.Ordinal) is var i and > 0 ? title[..i] : title;
 }
 
-/// <summary>One segment of the results' proportion bar (UI polish change 18): the status it is drawn in, how many of
-/// the checker's rows it stands for, and their verdict in words ("1 complies": review round 1, a complying slice drawn
+/// <summary>One segment of the results' proportion bar (UI polish change 18): the status it is drawn in, how many
+/// rules it stands for (each rule once, at its worst verdict: Ben's decision 5 of 2026-12-06), and their verdict in words ("1 complies": review round 1, a complying slice drawn
 /// neutral was called "Not applicable" on hover).</summary>
 public sealed record BarSegment(PanelStatus Status, int Count)
 {
-    /// <summary>What the slice is, in the checker's verdict: "98 need review", "1 complies".</summary>
+    /// <summary>What the slice is, in the checker's verdict: "98 rules need review (120 places)", "1 rule complies".</summary>
     public string Words { get; init; } = "";
 }
 
 /// <summary>
 /// The proportion bar under the results' summary line (UI polish change 18): one segment per verdict, as long as its
-/// share of the checker's rows, worst first, zero counts left out. Never green while anything fails, needs review or
+/// share of the rules (each at its worst verdict), worst first, zero counts left out. Never green while anything fails, needs review or
 /// isn't checked yet (what complies is then drawn in the neutral colour: the bar is a glance, and a green sliver beside
-/// 98 results in review reads as "some of it passes"); never a verdict's colour once stale.
+/// 98 rules in review reads as "some of it passes"); never a verdict's colour once stale.
 /// </summary>
 public static class ProportionBar
 {
