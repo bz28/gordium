@@ -234,6 +234,47 @@ public sealed class TopicOrderTests
         Assert.Equal("Doesn't apply", View("complies", aside: true).Topics.Single(t => t.Set?.Key == "existing_building").Badge(false));
     }
 
+    /// <summary>Review round 2: "Show every topic" kept no order the architect had just dragged on the card (only a
+    /// phase resets the order); and stale, the strip and "Still open" counted the check before the edit as current.</summary>
+    [Fact]
+    public void Show_every_topic_keeps_the_order_and_stale_counts_say_they_are_of_the_check_before()
+    {
+        var dragged = CheckSetChoice.All.Pick("design_development").Move("escape_windows", 0, Cat());
+        var card = CheckFirst.Of(Answer(), dragged)!;
+        var every = CheckFirst.Every(card);
+        Assert.Equal(dragged.Order, every.Order);
+        Assert.Equal(Cat().Sets.Select(x => x.Key).Order(), every.On(Cat()).Order());
+        Assert.Equal("escape_windows", every.Ordered(Cat())[0]);
+        // stale: what is in review is said stale as its badge is; Still open says it counts the check before
+        var review = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All))!;
+        Assert.StartsWith("1 topic needs review", review.Strip(false), StringComparison.Ordinal);
+        Assert.DoesNotContain("need", review.Strip(true), StringComparison.Ordinal);
+        Assert.Contains(PaneWords.StaleTopic, review.Strip(true), StringComparison.Ordinal);
+        Assert.Equal("Still open: 1 result in review", review.StillOpenAt(false));
+        Assert.Equal("Still open: 1 result in review (as of the check before the model changed)", review.StillOpenAt(true));
+        var m = ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All);
+        Assert.EndsWith("(as of the check before the model changed)",
+                        ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, stale: true).OfType<StillOpenEntry>().Single().Words,
+                        StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 2: a law whose rules didn't run on the check leaves its topics no result; the Topics view
+    /// says so ("Its rules didn't run", in review), never "No results" drawn not applicable.</summary>
+    [Fact]
+    public void A_topic_of_a_law_that_didnt_run_never_reads_as_settled()
+    {
+        var law = UxAnswers.Item("egress.rules", "needs_review");
+        law["law"] = "Egress (NY State Building Code 2025)";
+        law["law_key"] = "new_york/new_york_state_building";
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "complies")), law)),
+                                               CheckSetChoice.All.Pick("design_development")))!;
+        var stairs = v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors");
+        Assert.Equal(CheckFirst.LawDidntRun, stairs.Badge(false));
+        Assert.Equal(PanelStatus.Review, stairs.Status(false));
+        Assert.Equal("Off: its rules didn't run", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(false));
+        Assert.Equal("1 topic needs review · 1 all clear", v.Strip(false));
+    }
+
     [Fact]
     public void Every_result_listed_by_topic_is_listed_once_and_every_fail_is_listed()
     {
