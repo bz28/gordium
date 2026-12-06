@@ -1937,7 +1937,9 @@ _repo_file_names: set[str] | None = None
 GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rulebooks", "venv", "dist", "build",
                    "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json")
 PUBLISHED_SUFFIX = ".published.json"
-GENERATED_SUFFIXES = (".egg-info", PUBLISHED_SUFFIX, ".rhl", ".3dmbak")
+# "_five_facts_check_answer.json": the pane's tests' answers with the five facts stated, made by
+# apps/revit_addin/tools/evals/make_five_facts_answers.py and gitignored, as the apartment answers above are
+GENERATED_SUFFIXES = (".egg-info", PUBLISHED_SUFFIX, ".rhl", ".3dmbak", "_five_facts_check_answer.json")
 
 
 def generated_name(name: str) -> bool:
