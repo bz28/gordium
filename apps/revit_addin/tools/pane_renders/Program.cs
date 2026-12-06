@@ -813,9 +813,10 @@ internal static class Program
                     else
                         Console.WriteLine("twelve-unit: no result fails, so no detail of one is drawn");
                 }
-                // the results by chapter (Ben's GOD-5 and GOD-6, the pane's first view since 2026-12-01), the four-unit and
-                // twelve-unit buildings: the first screen, a chapter open, a clause open, the code menu's pick of one set,
-                // stale, and the foot (the chapters not checked, the logo)
+                // the first view (Topics since Ben's decision 4 of 2026-12-06), then the results by chapter (GOD-5 and GOD-6,
+                // the first view from 2026-12-01; retired from the switch where topics exist), the four-unit and twelve-unit
+                // buildings: a chapter open, a clause open, the code menu's pick of one set, stale, and the foot (the
+                // chapters not checked, the logo)
                 foreach (var (tag, title, answer) in new[] { ("apartment", "Four-unit apartment", (CheckResult?)apartment), ("twelve_unit", "Twelve-unit apartment", twelve) })
                 {
                     if (answer is null)
@@ -839,17 +840,28 @@ internal static class Program
                         if (!firstOpen.Contains(chapter.Key))
                             pane.Toggle(chapter.Key);
                     }
-                    Step(make(theme, []), $"40_chapters_{tag}", 900, dark, p =>
+                    // the one default view (Ben's decision 4 of 2026-12-06; review round 1 of PR 5: this step still looked
+                    // for the chapters first): Topics where the answer sends check sets, its fails from every topic pinned
+                    // first under their head, found by its tag
+                    Step(make(theme, []), $"40_first_view_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
                         Settle(p.View);
-                        Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ChapterEntries.ChapterTag)), $"40 {tag}: the chapters are the first view");
-                        Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"40 {tag}: the code menu at the top");
-                        ClausesSayTheirState(p.View, $"40 {tag}");
+                        var first = views.Sets is not null ? ResultsViewKind.Topics : ResultsViewKind.WhatToFix;
+                        Check(p.View_ == first, $"40 {tag}: {ResultViewList.Words(first)} is the first view ({ResultViewList.Words(p.View_)})");
+                        Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)) || views.Sets is null,
+                              $"40 {tag}: the code menu at the top");
+                        var failing = rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply);
+                        if (views.Sets is not null)
+                            Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.PinnedFailsTag)) == failing,
+                                  $"40 {tag}: the fails pinned first under their head exactly when something fails ({failing})");
                     });
+                    // the chapters (retired from the switch where topics exist: decision 4); drawn here while their code
+                    // stays, opened as UseView opens them
                     Step(make(theme, []), $"41_chapter_open_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
+                        p.UseView(ResultsViewKind.Chapters);
                         OpenChapter(p);
                         ScrollToItem(p.View, i => i is ChapterItem c && c.Entry.Key == chapter.Key);
                         Check(FindAll<FrameworkElement>(p.View).Count(e => e.IsVisible && Equals(e.Tag, ChapterEntries.ClauseTag)) > 0, $"41 {tag}: {chapter.Name}'s clauses listed");
@@ -858,6 +870,7 @@ internal static class Program
                     Step(make(theme, []), $"42_clause_open_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
+                        p.UseView(ResultsViewKind.Chapters);
                         OpenChapter(p);
                         p.Toggle(clause.Key);
                         ScrollToItem(p.View, i => i is ClauseItem c && c.Entry.Key == clause.Key);
@@ -881,6 +894,7 @@ internal static class Program
                     Step(make(theme, []), $"44_chapters_stale_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
+                        p.UseView(ResultsViewKind.Chapters);
                         OpenChapter(p);
                         p.Toggle(clause.Key);
                         p.Stale();
@@ -889,6 +903,7 @@ internal static class Program
                     Step(make(theme, []), $"45_chapters_foot_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
+                        p.UseView(ResultsViewKind.Chapters);
                         Settle(p.View);
                         var list = FindAll<ListBox>(p.View).First();
                         FindAll<ScrollViewer>(list).First().ScrollToBottom();
@@ -1296,9 +1311,21 @@ internal static class Program
                 // UX audit 2026-12-06: a topic turned off says it is off and what isn't shown, never "Nothing fails", and
                 // with nothing failing it wears no status glyph
                 Check(!FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == "Nothing fails"), $"13o {tag}: no topic off says nothing fails");
-                Check(topics.Topics.Where(t => !t.On && t.Set is not null && t.Fails == 0).All(t => t.Badge(false).StartsWith("Off: ", StringComparison.Ordinal))
-                      && FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.TopicOffTag)),
-                      $"13o {tag}: each topic off says Off and how many of its results aren't shown");
+                // the topics off folded into one line (Ben's decision 4 of 2026-12-06), saying what isn't reviewed there;
+                // opened, each topic off says Off and how many of its results aren't shown (review round 1 of PR 5: this
+                // looked for the topics off unfolded)
+                var offBoxes = topics.Topics.Where(t => !t.On && t.Set is not null).ToList();
+                if (offBoxes.Count > 0)
+                {
+                    ScrollToItem(p.View, i => i is OffTopicsItem);
+                    Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.OffTopicsTag)),
+                          $"13o {tag}: the topics off folded into one line");
+                    p.Toggle(ResultViewList.OffTopicsKey);
+                    ScrollToItem(p.View, i => i is TopicItem t && t.Entry.Key == offBoxes[0].Key);
+                    Check(offBoxes.Where(t => t.Fails == 0).All(t => t.Badge(false).StartsWith("Off: ", StringComparison.Ordinal))
+                          && FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.TopicOffTag)),
+                          $"13o {tag}: opened, each topic off says Off and how many of its results aren't shown");
+                }
             });
             Step(make(theme, []), $"13p_check_again_lands_on_the_topic_{tag}", 1100, dark, p =>
             {

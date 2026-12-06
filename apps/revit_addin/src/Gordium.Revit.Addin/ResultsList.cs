@@ -819,7 +819,7 @@ public sealed class EntryView : C.Border
     /// <summary>The off questions' fold's tag (the renders find it by it).</summary>
     internal const string OffQuestionsTag = "pane.off_questions";
 
-    /// <summary>The tags of the pinned fails' head and the topics-off line (the renders find them by them).</summary>
+    /// <summary>The tags of the pinned fails' head and the topics-off line (renders 40 and 13o find them by them).</summary>
     internal const string PinnedFailsTag = "pane.pinned_fails";
     internal const string OffTopicsTag = "pane.topics_off";
 
