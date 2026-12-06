@@ -199,6 +199,41 @@ public sealed class TopicOrderTests
         Assert.Contains($"1 fail in {ResultViews.Unplaced}", v.Strip(false), StringComparison.Ordinal);
     }
 
+    /// <summary>Review round 1 of the eval fixes: the card said Existing building is "Not ruled out yet" while the
+    /// project-work question is open, and the Topics view beside it said "No results", drawn not applicable. While the
+    /// checker still asks it, the topic says it waits and is drawn in review; asked no more, "No results" as before.</summary>
+    [Fact]
+    public void A_topic_waiting_on_the_project_work_question_never_reads_as_settled()
+    {
+        TopicView View(string? question, bool aside = false)
+        {
+            var items = new List<JsonObject> { In("escape_windows", UxAnswers.Item("e1", "complies")) };
+            if (aside)
+                items.Add(In("existing_building", UxAnswers.Item("b1", "not_applicable", reason: "No room in the work area")));
+            if (question is not null)
+                items.Add(In(null, UxAnswers.Item("existing_building.question", question), "building.existing_building_work"));
+            var json = Wrap([.. items]);
+            var catalog = Catalog();
+            catalog["sets"]!.AsArray().Add(Set("existing_building", "Existing building"));
+            json["view"]!["check_sets"] = catalog;
+            return TopicView.Of(ResultViews.Build(UxAnswers.Parse(json), CheckSetChoice.All))!;
+        }
+        foreach (var aside in new[] { false, true })
+        {
+            var open = View("needs_review", aside);
+            var existing = open.Topics.Single(t => t.Set?.Key == "existing_building");
+            Assert.Equal(TopicBox.WaitsWords, existing.Badge(false));
+            Assert.Equal(PanelStatus.Review, existing.Status(false));
+            // escape windows all clear; zoning, travel distance, stairs and finishes have none; existing building waits
+            Assert.Equal("1 topic needs review · 1 all clear · 4 with no results", open.Strip(false));
+        }
+        // asked no more (stated, or the question settled): as before
+        var stated = View(null).Topics.Single(t => t.Set?.Key == "existing_building");
+        Assert.Equal("No results", stated.Badge(false));
+        Assert.Equal(PanelStatus.NotApplicable, stated.Status(false));
+        Assert.Equal("Doesn't apply", View("complies", aside: true).Topics.Single(t => t.Set?.Key == "existing_building").Badge(false));
+    }
+
     [Fact]
     public void Every_result_listed_by_topic_is_listed_once_and_every_fail_is_listed()
     {
