@@ -36,7 +36,7 @@ public sealed class ViewChoices
     }
 
     /// <summary>The view a project was last shown in, or the chapters (the default since 2026-12-01).</summary>
-    public ResultsViewKind Of(string project) => _views.TryGetValue(project, out var v) ? v : ResultsViewKind.Chapters;
+    public ResultsViewKind Of(string project) => _views.TryGetValue(project, out var v) ? v : ResultsViewKind.Topics;   // Topics, the one default (decision 4)
 
     /// <summary>Remembers a project's view, and writes the file (a failed write is ignored).</summary>
     public void Set(string project, ResultsViewKind view)

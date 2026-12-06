@@ -541,14 +541,16 @@ public static class ResultViews
 
     /// <summary>The headline as a view other than What to fix says it: the questions it points to are in What to fix
     /// ("the questions in What to fix", never "below", where none are); What to fix's own words unchanged.</summary>
-    public static string InView(string headline, ResultsViewKind view)
+    public static string InView(string headline, ResultsViewKind view, bool hasSets = false)
     {
         ArgumentNullException.ThrowIfNull(headline);
+        // where the questions are: What to fix's card, or inside each topic where topics replace it (decision 4)
+        var where = hasSets ? view == ResultsViewKind.Topics ? "inside each topic" : "inside each topic in Topics" : "in What to fix";
         return view == ResultsViewKind.WhatToFix ? headline
-            : headline.Replace("the questions below", "the questions in What to fix", StringComparison.Ordinal)
-                      .Replace("the question below", "the question in What to fix", StringComparison.Ordinal)
+            : headline.Replace("the questions below", $"the questions {where}", StringComparison.Ordinal)
+                      .Replace("the question below", $"the question {where}", StringComparison.Ordinal)
                       .Replace("says below what it needs", "says what it needs where it is listed", StringComparison.Ordinal)
-                      .Replace("Only the questions about the project are listed:", "Only the questions about the project, in What to fix, are listed:", StringComparison.Ordinal);
+                      .Replace("Only the questions about the project are listed:", $"Only the questions about the project, {where}, are listed:", StringComparison.Ordinal);
     }
 
     // ---- the scope note (change 24) ---------------------------------------------------------------------------

@@ -616,7 +616,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (content.Model?.Views is { } views)
             _openView.UnionWith(ResultViewList.OpenAtFirst(views));
         _openFiltered = true;                                    // Show opens them again from the check sets' views
-        _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Chapters;       // the chapters, unless the project was left in another
+        _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Topics;         // Topics (decision 4), unless the project was left in By code
         // topics picked while the check ran (decision 3): the results open on them, in their order
         if (_previewChosen)
         {
@@ -722,7 +722,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     // the headline as the questions card stands (said again when an answer chosen there changes it)
                     _headline = Typed(new C.TextBlock
                     {
-                        Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view) : PaneWords.StartHere(fails, Groups.Count),
+                        Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null) : PaneWords.StartHere(fails, Groups.Count),
                         TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2),
                     }, Body);
                     summary.Children.Add(_headline);
@@ -1400,7 +1400,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
             // the switch: the chapters (the default), What to fix, By code; filters go (change 20), Search stays
             _filter = ListFilter.All;
-            foreach (var view in ResultViewList.Switch.Where(v => v != ResultsViewKind.Topics || _content.Model.Views.Sets is not null))
+            foreach (var view in ResultViewList.SwitchFor(_content.Model.Views.Sets is not null))
             {
                 var b = new C.Primitives.ToggleButton
                 {
@@ -1595,6 +1595,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     break;
                 case TopicAskEntry a:
                     items.Add(new TopicAskItem(this, a));
+                    break;
+                case PinnedFailsEntry pf:
+                    items.Add(new PinnedFailsItem(this, pf));
+                    break;
+                case OffTopicsEntry ot:
+                    items.Add(new OffTopicsItem(this, ot));
                     break;
                 case OffQuestionsEntry o:
                     items.Add(new OffQuestionsItem(this, o));
@@ -2101,7 +2107,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var after = ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, _content.Labels, _content.Model.Stale is not null,
                                               _content.Questions, _answers);
             if (_headline is not null && _content.Model.Stale is null)
-                _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view);
+                _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view, views.Sets is not null);
             if (ResultViewList.QuestionsDiffer(_entries, after))
             {
                 var on = Within<C.ListBoxItem>(I.Keyboard.FocusedElement as W.DependencyObject)?.DataContext is QuestionItem q ? q.Entry.Key : null;
@@ -2250,7 +2256,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // with the check)
         _content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
         if (_headline is not null && _content.Model.Stale is null)
-            _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(_content.Model.Views!, _content.Questions, _answers), _view);
+            _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(_content.Model.Views!, _content.Questions, _answers), _view, _content.Model.Views!.Sets is not null);
         var model = _content.Model;
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
         Chips(Stale);

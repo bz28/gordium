@@ -28,6 +28,25 @@ public sealed record QuestionEntry(ProjectQuestion Question, string Key, bool Op
 /// <summary>"+ N more questions" (or "Fewer questions"), after the first <see cref="ProjectQuestions.ShownAtFirst"/>.</summary>
 public sealed record MoreQuestionsEntry(string Key, int Hidden, bool Open) : ListEntry;
 
+/// <summary>"FAILS, EVERY TOPIC · 2 rules (3 places)": the head of the fails pinned at the top of Topics (Ben's decision
+/// 4 of 2026-12-06: fails from every topic first, whatever is on), its rows after it.</summary>
+public sealed record PinnedFailsEntry(int Rules, int Places, bool Stale) : ListEntry
+{
+    /// <summary>The heading's words.</summary>
+    public string Words => "Fails, every topic · " + RuleCounts.RulesWords(Rules) + RuleCounts.PlacesWords(Rules, Places);
+}
+
+/// <summary>"10 topics not shown · Not reviewed here: 0 rules fail, 312 rules need review", the topics turned off, folded
+/// into one line (each topic under it when opened; their fails are pinned at the top all the same).</summary>
+public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int ReviewRules, bool Open) : ListEntry
+{
+    public string Words => Count == 1 ? "1 topic not shown" : $"{Count} topics not shown";
+
+    /// <summary>What isn't reviewed here, never a verdict on it: its rules that fail (pinned above) and in review.</summary>
+    public string Sub => $"Not reviewed here: {(FailRules == 1 ? "1 rule fails" : $"{FailRules} rules fail")}, " +
+                         $"{(ReviewRules == 1 ? "1 rule needs review" : $"{ReviewRules} rules need review")}";
+}
+
 /// <summary>The line over a topic's asks: "3 answers settle 14 of 18 rules here" (TopicAsks).</summary>
 public sealed record TopicAskEntry(TopicAskList Asks, string Key) : ListEntry;
 
@@ -188,12 +207,19 @@ public static class ResultViewList
 
     /// <summary>The views in the switch's order: the chapters (the default), the topics in the architect's order (only
     /// with check sets; the view a project's first check opens on once its topics are chosen), What to fix, By code.</summary>
-    public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Chapters, ResultsViewKind.Topics, ResultsViewKind.WhatToFix, ResultsViewKind.ByCode];
+    public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Topics, ResultsViewKind.ByCode];
 
-    /// <summary>The view a project is shown in: Topics only where the answer sends check sets (else the chapters, which
-    /// its switch then shows selected).</summary>
+    /// <summary>The views offered (Ben's decision 4 of 2026-12-06: one default view, Topics, fails pinned first; By code for
+    /// permit reviewers; Search): Topics and By code where the answer sends check sets; What to fix and By code from an
+    /// older worker that sends none (no topics to show). Chapters and What to fix are retired where topics exist: what to
+    /// fix is asked inside each topic, and By code holds every chapter in the code's order.</summary>
+    public static IReadOnlyList<ResultsViewKind> SwitchFor(bool hasSets) =>
+        hasSets ? Switch : [ResultsViewKind.WhatToFix, ResultsViewKind.ByCode];
+
+    /// <summary>The view a project is shown in: one the switch offers (a view remembered from before, Chapters or What to
+    /// fix, opens in Topics where the answer sends check sets; without them, Topics or Chapters opens in What to fix).</summary>
     public static ResultsViewKind Shown(ResultsViewKind view, bool hasSets) =>
-        view == ResultsViewKind.Topics && !hasSets ? ResultsViewKind.Chapters : view;
+        SwitchFor(hasSets).Contains(view) ? view : hasSets ? ResultsViewKind.Topics : ResultsViewKind.WhatToFix;
 
     /// <summary>What Enter or Space does on a topics view's action line (PR 3, review round 1: the keyboard does what a
     /// click does): Next topic opens the next (<c>From</c>, <c>Next</c>); the strip chooses the topics again (both null);
@@ -206,6 +232,9 @@ public static class ResultViewList
             TopicsStripEntry => (null, null),
             _ => null,
         };
+
+    /// <summary>The key of the folded line of the topics turned off.</summary>
+    public const string OffTopicsKey = "topics:off";
 
     /// <summary>The key of a topic's asks (each ask's key starts with it: the same question in two topics opens apart).</summary>
     public static string TopicAskKey(TopicBox box) => "topicask:" + (box.Set?.Key ?? "");
@@ -307,8 +336,29 @@ public static class ResultViewList
             // the topics in the architect's order (PR 3): a heading each with its badge; open, its results worst first,
             // "+ N more comply" folded, and Next topic; the topics off after them; what is still open at the foot
             entries.Add(new TopicsStripEntry(topics, stale));
+            // every fail first, from every topic, on or off (Ben's decision 4 of 2026-12-06), in the topics' order
+            var pinned = topics.Topics.SelectMany(b => b.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply)).ToList();
+            if (pinned.Count > 0)
+            {
+                entries.Add(new PinnedFailsEntry(RuleCounts.Rules(pinned), pinned.Count, stale));
+                Rows(pinned);
+            }
+            // the topics turned off, folded into one line (decision 4): opened, each as before
+            var offBoxes = topics.Topics.Where(b => !b.On && b.Set is not null).ToList();
+            var offOpen = open.Contains(OffTopicsKey);
+            var offSaid = false;
             foreach (var box in topics.Topics)
             {
+                if (!box.On && box.Set is not null)
+                {
+                    if (!offSaid)
+                    {
+                        offSaid = true;
+                        entries.Add(new OffTopicsEntry(OffTopicsKey, offBoxes.Count, offBoxes.Sum(b => b.Fails), offBoxes.Sum(b => b.Review), offOpen));
+                    }
+                    if (!offOpen)
+                        continue;
+                }
                 var boxOpen = open.Contains(box.Key);
                 entries.Add(new TopicEntry(box, box.Key, boxOpen, box.Status(stale), box.Badge(stale)));
                 if (!boxOpen)
@@ -537,6 +587,7 @@ public static class ResultViewList
             CodeNodeEntry n => (n.Key, n.Open, n.CanOpen),
             QuestionEntry q => (q.Key, q.Open, true),
             MoreQuestionsEntry m => (m.Key, m.Open, true),
+            OffTopicsEntry o => (o.Key, o.Open, true),
             OffQuestionsEntry o => (o.Key, o.Open, true),
             ChapterEntry c => (c.Key, c.Open, true),
             ClauseEntry c => (c.Key, c.Open, true),
@@ -638,6 +689,8 @@ public static class ResultViewList
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
         TopicAskEntry a => a.Asks.Words,
+        PinnedFailsEntry p => p.Words,
+        OffTopicsEntry o => $"{o.Words}. {o.Sub}" + (o.Open ? ", open" : ", folded"),
         OffQuestionsEntry o => $"{o.Words}, {(o.Open ? "open" : "folded")}. {ProjectQuestions.OffBlank}",
         AnswerFootEntry f => string.Join(" ", new[] { f.Scope, FootWords }.OfType<string>()),
         CheckSetsEntry s => $"Check sets: {s.Words}" + (s.Open ? ", open" : ", folded") + (s.NextWords is { } next ? ". " + next : ""),

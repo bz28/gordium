@@ -125,6 +125,22 @@ internal sealed class MoreQuestionsItem(IListHost host, MoreQuestionsEntry entry
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>"Fails, every topic · 2 rules (3 places)", the head of the fails pinned at the top of Topics (never selected).</summary>
+internal sealed class PinnedFailsItem(IListHost host, PinnedFailsEntry entry) : ListItem(host)
+{
+    internal PinnedFailsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => Entry.Words;
+}
+
+/// <summary>"10 topics not shown": the topics turned off, folded into one line (opened by click or the keyboard).</summary>
+internal sealed class OffTopicsItem(IListHost host, OffTopicsEntry entry) : ListItem(host)
+{
+    internal OffTopicsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
 /// <summary>"3 answers settle 14 of 18 rules here" over a topic's asks (TopicAsks; never selected).</summary>
 internal sealed class TopicAskItem(IListHost host, TopicAskEntry entry) : ListItem(host)
 {
@@ -275,7 +291,7 @@ internal sealed class EntryStyles : C.StyleSelector
             CheckSetsItem or OffFailsItem or SetToggleItem => "list.opener",       // the check sets: reached by the keyboard too
             FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
-            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem => "list.opener",   // the topics view's (PR 3)
+            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or OffTopicsItem => "list.opener",   // the topics view's (PR 3)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -317,6 +333,8 @@ public sealed class EntryView : C.Border
             QuestionItem q => QuestionView(q),
             MoreQuestionsItem m => MoreQuestionsView(m),
             TopicAskItem a => TopicAskView(a),
+            PinnedFailsItem pf => PinnedFailsView(pf),
+            OffTopicsItem ot => OffTopicsView(ot),
             OffQuestionsItem o => OffQuestionsView(o),
             TopicsStripItem t => TopicsStripView(t),
             TopicItem t => TopicView_(t),
@@ -800,6 +818,47 @@ public sealed class EntryView : C.Border
 
     /// <summary>The off questions' fold's tag (the renders find it by it).</summary>
     internal const string OffQuestionsTag = "pane.off_questions";
+
+    /// <summary>The tags of the pinned fails' head and the topics-off line (the renders find them by them).</summary>
+    internal const string PinnedFailsTag = "pane.pinned_fails";
+    internal const string OffTopicsTag = "pane.topics_off";
+
+    /// <summary>The head of the fails pinned at the top (decision 4): an overline with the fails' glyph, never a pill.</summary>
+    private static W.UIElement PinnedFailsView(PinnedFailsItem item)
+    {
+        var e = item.Entry;
+        var t = Typed(new C.TextBlock { Text = e.Words.ToUpperInvariant(), TextWrapping = W.TextWrapping.Wrap }, "type.overline");
+        Ink(t, e.Stale ? PanelTokens.TextMuted : PanelTokens.StatusFail);
+        var line = new C.DockPanel { Margin = new W.Thickness(0, 10, 0, 4) };
+        var glyph = PanelLook.Glyph(e.Stale ? PanelStatus.Stale : PanelStatus.Fails, 12);
+        glyph.Margin = new W.Thickness(0, 1, 6, 0);
+        glyph.VerticalAlignment = W.VerticalAlignment.Top;
+        C.DockPanel.SetDock(glyph, C.Dock.Left);
+        line.Children.Add(glyph);
+        line.Children.Add(t);
+        line.Tag = PinnedFailsTag;
+        line.MouseLeftButtonDown += (_, a) => a.Handled = true;          // a heading, never selected
+        return line;
+    }
+
+    /// <summary>"10 topics not shown" with "Not reviewed here: …" under it, muted, never a status pill (UX audit
+    /// of 2026-12-06: "Off · Nothing fails" read as "zoning is fine"); a click opens the topics, each as before.</summary>
+    private static W.UIElement OffTopicsView(OffTopicsItem item)
+    {
+        var e = item.Entry;
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.NotApplicable, 12, new W.Thickness(0, 12, 0, 4));
+        line.Children[1].Visibility = W.Visibility.Hidden;               // no status glyph: nothing is said of what isn't shown
+        var words = new C.StackPanel();
+        var title = Typed(new C.TextBlock { Text = e.Words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body);
+        Ink(title, PanelTokens.TextMuted);
+        words.Children.Add(title);
+        words.Children.Add(Muted(e.Sub));
+        var frame = new C.Border { Child = words, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4),
+                                   Padding = new W.Thickness(8, 4, 8, 4), Tag = OffTopicsTag };
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        line.Children.Add(frame);
+        return line;
+    }
 
     /// <summary>The tag of a topic's asks line (the renders find it by it).</summary>
     internal const string TopicAskTag = "pane.topic_asks";
