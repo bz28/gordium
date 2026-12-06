@@ -398,10 +398,12 @@ PARSE_ONLY = "GORDIUM_PARSE_ONLY"            # set (published.fresh's compile): 
 
 
 def _loader_fingerprint() -> str:
-    """What else decides a text's reading: PyYAML's version and the strict loader's own code. A change to either
-    is a new key, so nothing read before it is ever used after it."""
+    """What else decides a text's reading: PyYAML's version, the strict loader's own code, and the Python that runs
+    them (its implementation and full version: a newer Python may read a text differently, e.g. refuse an integer of
+    more digits than its limit). A change to any is a new key, so nothing read before it is ever used after it."""
     import inspect
-    return hashlib.sha256(f"{yaml.__version__}\0{inspect.getsource(_StrictLoader)}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{yaml.__version__}\0{inspect.getsource(_StrictLoader)}\0{sys.implementation.name}\0"
+                          f"{sys.version}".encode("utf-8")).hexdigest()
 
 
 _LOADER = _loader_fingerprint()
