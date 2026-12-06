@@ -313,14 +313,13 @@ internal static class Program
                             all5.Choose(Marks.StoriesAboveGradePlane, "3");
                             all5.Choose(Marks.SprinklerSystem, "None");
                             all5.Choose(Marks.ProjectWork, "New building");
-                            five = all5;
-                            var started = SetupScreen.Build(am, asides, real, five, setsAsked: true);
+                            var started = SetupScreen.Build(am, asides, real, all5, setsAsked: true);
                             Check(SetupSteps.CanStart(started),
                                   $"02l: the five facts chosen start the full check (left: {string.Join(", ", started.Steps.Where(st => !st.Done).Select(st => st.Key))})");
                             if (started.Preview is not null)
                                 Step(make(theme, []), "02l_checking_topics_apartment", 900, dark, p =>
                                 {
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-l");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-l");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-l");
                                     Settle(p.View);
                                     Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag)), "02l: the topics card shows while the check runs");
@@ -338,7 +337,7 @@ internal static class Program
                             if (started.Preview is not null)
                                 Step(make(theme, []), "02n_pick_cancelled_then_another_project", 900, dark, p =>
                                 {
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-a");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-a");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-a");
                                     Settle(p.View);
                                     var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
@@ -363,14 +362,14 @@ internal static class Program
                                     bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
                                     var results = ResultRows.Build(apartment, "New Construction", [], null);
                                     // (1) A checks; its phase picked; B's form opened while A runs: no card on B, A's pick kept for A
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-o1");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o1");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o1");
                                     Settle(p.View);
                                     Check(FindAll<CheckBox>(p.View).Any(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b).Contains(", " + CheckFirst.CheckingWords + ".", StringComparison.Ordinal)),
                                           "02o: a screen reader hears each topic checking, never a count it doesn't have");
                                     Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                                     Settle(p.View);
-                                    p.Setup("Twelve-unit apartment", started, five, key: "doc-o2");
+                                    p.Setup("Twelve-unit apartment", started, all5, key: "doc-o2");
                                     Settle(p.View);
                                     Check(!Card(), "02o: another project's form opened while a check runs shows no topics card (its phase never picked for it)");
                                     p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o1", chooseFirst: true);
@@ -384,7 +383,7 @@ internal static class Program
                                     // (2) the same project, its check cancelled: its pick applies to no later check
                                     // (Project Information read with the next check as a read-only model leaves it: every topic, so the
                                     // filter applied is what the pane laid over it, never a choice kept from the pick)
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-o3");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o3");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o3");
                                     Settle(p.View);
                                     Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -395,7 +394,7 @@ internal static class Program
                                     Check(p.Phase != "schematic_design", "02o: a cancelled check's pick doesn't open its project's next results");
                                     // (3) a pick, then a zoning-only answer: Zoning alone, as forced, never the pick
                                     // (the answer's topics are Zoning alone, as CheckProject forces them for a zoning-only check)
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-o4");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o4");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o4");
                                     Settle(p.View);
                                     Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -406,7 +405,7 @@ internal static class Program
                                     Check(p.Phase != "schematic_design", "02o: a zoning-only answer is never opened on a phase picked while it ran (Topics is every check's first view now: decision 4)");
                                     // (4) a pick waiting for A's results; another project's results shown first (B's stale redraw): B's
                                     // own, its card still asked; then A's open on A's pick
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-o5");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o5");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o5");
                                     Settle(p.View);
                                     Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -420,7 +419,7 @@ internal static class Program
                                     Check(p.View_ == ResultsViewKind.Topics && p.Phase == "schematic_design" && !p.ShowsFirstCard,
                                           "02o: the checked project's results still open on its pick (another's shown meanwhile never used it up)");
                                     // (5) a pick, then the check failed: its project's next results don't open on it
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-o7");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o7");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o7");
                                     Settle(p.View);
                                     Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -437,11 +436,11 @@ internal static class Program
                                 Step(make(theme, []), "02p_card_is_the_checked_documents", 900, dark, p =>
                                 {
                                     bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
-                                    p.Setup("Twelve-unit apartment", started, five, key: "doc-p2");
+                                    p.Setup("Twelve-unit apartment", started, all5, key: "doc-p2");
                                     p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-2), "doc-p1");
                                     Settle(p.View);
                                     Check(!Card(), "02p: a check of another project never shows this form's topics card");
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-p1");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-p1");
                                     Settle(p.View);
                                     Check(Card(), "02p: the checked project's own form, shown while it runs, has its topics card");
                                 });
@@ -451,19 +450,19 @@ internal static class Program
                             if (started.Preview is not null)
                                 Step(make(theme, []), "02q_pick_then_nothing_sent", 900, dark, p =>
                                 {
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-q");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-q");
                                     p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-q");
                                     Settle(p.View);
                                     FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design")
                                         .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                                     Settle(p.View);
                                     p.NothingSent();
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-q");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-q");
                                     Settle(p.View);
                                     p.Show("Four-unit apartment", DateTime.Now, ResultRows.Build(apartment, "New Construction", [], null), new Dictionary<string, string>(),
                                            key: "doc-q", sets: CheckSetChoice.Read("preset=design_development"));
                                     Settle(p.View);
-                                    Check(p.Phase == "design_development" && p.View_ != ResultsViewKind.Topics,
+                                    Check(p.Phase == "design_development",   // Topics is every check's first view now (decision 4): the phase says the pick was dropped
                                           $"02q: a check that sent nothing leaves no pick for the next one (its results open on what Project Information keeps: {p.Phase})");
                                 });
                             // review rounds 3 and 4 of PR 3: the Codes tab open when the check starts stays in view while it runs
@@ -473,11 +472,11 @@ internal static class Program
                                 {
                                     bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
                                     bool Codes() => FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
-                                    p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-c");
+                                    p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-c");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-c");
                                     Settle(p.View);
                                     Check(Codes() && Card(), "07c: the Codes tab stays in view when the check starts, the topics card over it");
-                                    p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-c");
+                                    p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-c");
                                     Settle(p.View);
                                     Check(Codes() && Card(), "07c: and both when the form is shown anew while it runs");
                                 });
@@ -490,13 +489,13 @@ internal static class Program
                                     bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
                                     bool Codes() => FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
                                     double Top(FrameworkElement e) => e.TranslatePoint(new Point(0, 0), p.View).Y;
-                                    p.Setup("Four-unit apartment", started, five, key: "doc-s");                       // the Project tab, before Save
-                                    p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-s"); // Save: the Codes tab
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-s");                       // the Project tab, before Save
+                                    p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-s"); // Save: the Codes tab
                                     p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-s");               // and the check begun
                                     Settle(p.View);
                                     Check(Card() && Codes(), "07d: after Save, the topics card and the codes in force, both in view");
                                     p.Progress(CheckStage.Checking, DateTime.Now);
-                                    p.Setup("Four-unit apartment", started, five, [SetupView.CodesTab], key: "doc-s"); // Save's write read again
+                                    p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-s"); // Save's write read again
                                     Settle(p.View);
                                     Check(Card() && Codes(), "07d: and both when Save's own write shows the form again");
                                     var card = FindAll<FrameworkElement>(p.View).FirstOrDefault(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
@@ -509,6 +508,7 @@ internal static class Program
                                               .Any(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design" && t.IsChecked == true),
                                           "07d: a phase picked there is pressed, the codes still under it");
                                 });
+                            // the two-fact draft (only zone and use): there only the edition hides Check zoning only (review round 7)
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
                             {

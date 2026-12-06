@@ -492,8 +492,11 @@ public static class ResultViewList
                             // each with the topics it is said of (review round 4: "Its rules didn't run" under "2 topics
                             // not shown" seemed said of both): "Interior finishes: its rules didn't run", "2 topics: …"
                             WaitsOn = [.. offBoxes.Where(b => b.WaitsOn is not null).GroupBy(b => b.WaitsOn!, StringComparer.Ordinal)
-                                                  .Select(g => (g.Count() == 1 ? g.First().Set!.Name : $"{g.Count()} topics")
-                                                               + ": " + char.ToLowerInvariant(g.Key[0]) + g.Key[1..])],
+                                                  .Select(g => g.Count() == 1
+                                                      ? g.First().Set!.Name + ": " + char.ToLowerInvariant(g.Key[0]) + g.Key[1..]
+                                                      // several topics: "their", never one topic's "its" (review round 7)
+                                                      : $"{g.Count()} topics: " + (g.Key.StartsWith("Its ", StringComparison.Ordinal) ? "their " + g.Key[4..]
+                                                                                    : char.ToLowerInvariant(g.Key[0]) + g.Key[1..]))],
                         });
                         if (offOpen)
                             OffAsks();
