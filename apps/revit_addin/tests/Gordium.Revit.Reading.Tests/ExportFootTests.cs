@@ -23,6 +23,8 @@ public sealed class ExportFootTests
         Assert.Equal("Partial check", PaneWords.ExportLabel(Shown(CheckSetChoice.All.Pick("schematic_design")), stale: false));
         Assert.Equal("", PaneWords.ExportLabel(Shown(CheckSetChoice.All), stale: false));
         Assert.Equal(PaneWords.StaleTopic, PaneWords.ExportLabel(Shown(CheckSetChoice.All), stale: true));   // the topics' own words
+        // and is the topics' constant itself, never a copy of its words (review round 7: equal values alone can't tell)
+        Assert.Contains("stale ? StaleTopic :", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Reading/PaneWords.cs")), StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs"));
         Assert.Contains("said.TextWrapping = W.TextWrapping.NoWrap;", view, StringComparison.Ordinal);
         Assert.Contains("said.ToolTip = words;", view, StringComparison.Ordinal);
