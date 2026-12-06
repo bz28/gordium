@@ -98,13 +98,14 @@ public sealed class PaneReview2Tests
         draft.Choose(Marks.Stories, "3");
         var ready = new SetupScreen("house", [stories], [], [], []);
         Assert.Equal(1, PaneWords.Unsaved(ready, draft));
-        Assert.Equal("Saves 1 fact to Project Information (one undo).", PaneWords.SetupFooter(ready, draft));
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Then checks. Marks, rooms and other facts come later, only for the topics you pick.",
+                     PaneWords.SetupFooter(ready, draft));
         Assert.Equal("Save 1 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(ready, draft)));
         var zone = new SetupField(Marks.Zone, "Zone", FieldKind.Choice, SetupFacts.NeededGroup, true, [], null, "law", null);
         var waiting = new SetupScreen("house", [zone, stories], [], [], [Marks.Zone.Name]);
         var footer = PaneWords.SetupFooter(waiting, draft);
         Assert.DoesNotContain(PaneWords.BlankFact, footer, StringComparison.Ordinal);
-        Assert.Equal("Saves 1 fact to Project Information (one undo). " + PaneWords.NoZone, footer);
+        Assert.Equal("Saves 1 fact to Project Information (one undo). " + PaneWords.NoZone + " Answer zoning district to start the check.", footer);
         Assert.Equal("Save 1 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(waiting, draft)));
         Assert.Contains("private int Changes() => PaneWords.Unsaved(_screen, _draft);",
                         File.ReadAllText(Path.Combine(Src, "Gordium.Revit.Addin", "SetupView.cs")), StringComparison.Ordinal);

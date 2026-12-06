@@ -34,9 +34,18 @@ var table = new List<string>
     "| Building | Clicks to the results | Clicks to first fail | Setup steps (clicks) | Distinct questions | Questions at once | Rows listed |",
     "|---|---|---|---|---|---|---|",
 };
-foreach (var (name, file) in new[] { ("four-unit", "four_unit_apartment_check_answer.json"), ("twelve-unit", "twelve_unit_apartment_check_answer.json") })
+// the recorded requests (no building fact stated), and the same buildings with the five facts the Setup form now requires
+// before a check (make_five_facts_answers.py; measured where made)
+foreach (var (name, file) in new[] { ("four-unit", "four_unit_apartment_check_answer.json"), ("twelve-unit", "twelve_unit_apartment_check_answer.json"),
+                                     ("four-unit, 5 facts stated", "four_unit_apartment_five_facts_check_answer.json"),
+                                     ("twelve-unit, 5 facts stated", "twelve_unit_apartment_five_facts_check_answer.json") })
 {
     var path = Path.Combine(answers, file);
+    if (!File.Exists(path) && name.Contains("5 facts", StringComparison.Ordinal))
+    {
+        Console.WriteLine($"{name}: no answer (make it: python apps/revit_addin/tools/evals/make_five_facts_answers.py)");
+        continue;
+    }
     if (!File.Exists(path))
     {
         Console.WriteLine($"{name}: no answer at {path} (make it: python apps/revit_addin/tools/evals/make_apartment_answer.py{(name == "twelve-unit" ? " twelve_unit" : "")})");
@@ -63,11 +72,50 @@ return 0;
     var draft = new SetupDraft();
     draft.Choose(Marks.Zone, "R-3a");
     draft.Choose(Marks.Use, "multiple_family");
+    if (name.Contains("5 facts", StringComparison.Ordinal))
+    {
+        // the facts the answer was made with (make_five_facts_answers.py): stated, so never counted as questions
+        draft.Choose(Marks.OccupancyGroups, "R-2");
+        draft.Choose(Marks.StoriesAboveGradePlane, name.StartsWith("four", StringComparison.Ordinal) ? "2" : "3");
+        draft.Choose(Marks.SprinklerSystem, "None");
+        draft.Choose(Marks.ProjectWork, "New building");
+    }
     var screen = SetupScreen.Build(model, sides, options, draft);
+    // the clicks are counted on the form as the architect meets it (only the district and use chosen so far)
+    var asMet = new SetupDraft();
+    asMet.Choose(Marks.Zone, "R-3a");
+    asMet.Choose(Marks.Use, "multiple_family");
+    var met = SetupScreen.Build(model, sides, options, asMet);
     var setupClicks = 0;
     var steps = 0;
-    foreach (var step in screen.Steps)
+    // the five facts' suggestions (where the code makes them): one Accept for all, or one each
+    var suggestions = (typeof(SetupScreen).GetProperty("Suggestions")?.GetValue(met) as System.Collections.IEnumerable)?.Cast<object>().ToList() ?? [];
+    var suggested = suggestions.Select(x => (MarkDefinition)x.GetType().GetProperty("Mark")!.GetValue(x)!).ToHashSet();
+    if (suggestions.Count > 0)
     {
+        setupClicks += 1;
+        Console.WriteLine($"   setup: Accept {suggestions.Count} suggestion(s) 1");
+    }
+    int FieldClicks(SetupField f) => suggested.Contains(f.Mark) ? 0
+        : f.Kind switch { FieldKind.Choice => 2, FieldKind.YesNo => 1, FieldKind.StreetPick => 3, _ => 2 } is var c
+          && SetupSteps.Choices(f).Count == 2 && f.Kind != FieldKind.Choice ? 1 : c;
+    foreach (var step in met.Steps)
+    {
+        // a step with two answers (the sprinklers and new or existing: one step, two fields)
+        if (typeof(SetupTask).GetProperty("Second")?.GetValue(step) is SetupField second)
+        {
+            var both = FieldClicks(step.Field!) + FieldClicks(second);
+            steps++;
+            setupClicks += both;
+            Console.WriteLine($"   setup: {step.Title} (two answers) {both}");
+            continue;
+        }
+        if (step.Field is { } sf && suggested.Contains(sf.Mark))
+        {
+            steps++;
+            Console.WriteLine($"   setup: {step.Title} (suggested, accepted above) 0");
+            continue;
+        }
         var c = step.Line is not null ? 3
             : step.Field!.Kind switch
             {

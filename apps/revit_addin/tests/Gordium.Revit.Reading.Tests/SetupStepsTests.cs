@@ -54,17 +54,19 @@ public sealed class SetupStepsTests
     [Fact]
     public void The_steps_are_what_the_check_needs_in_order()
     {
+        // the five facts (Ben's decision 1 of 2026-12-06), in the decision's order; the lot's facts and the marks in the
+        // model are asked later, in their topics: no step, never the gate
         var s = Screen();
-        Assert.Equal(["Zoning district", "Use", "Property line drawn from", "Street edge", "New building or existing", "Escape openings", "Exit doors"], s.Steps.Select(x => x.Title));
-        Assert.Equal([SetupSteps.Lot, SetupSteps.Lot, SetupSteps.Lot, SetupSteps.Lot, SetupSteps.Building, SetupSteps.InModel, SetupSteps.InModel], s.Steps.Select(x => x.Section));
-        Assert.DoesNotContain(s.Steps, x => x.Key == "sleeping_room");                    // set in the model: no step
-        Assert.Equal(["sleeping_room"], SetupSteps.AlreadySet(s).Select(l => l.Key));
+        Assert.Equal(["Zoning district", "Use", "Occupancy group", "Stories above grade plane", "Sprinklers and new or existing"], s.Steps.Select(x => x.Title));
+        Assert.All(s.Steps, x => Assert.Equal(SetupSteps.Facts, x.Section));
+        Assert.DoesNotContain(s.Steps, x => x.Line is not null);
+        Assert.Empty(SetupSteps.AlreadySet(s));
         Assert.All(s.Steps.Where(x => x.Field is not null), x => Assert.True(x.Field!.Required));
         Assert.All(SetupSteps.MoreFields(s), f => Assert.False(f.Required));
-        Assert.Equal("Set 7 things to check this project", s.Headline);
-        Assert.Equal("0 of 7 set", SetupSteps.Progress(s.Steps));
-        // every step is something SetupGate waits for: the steps and the gate never disagree
-        Assert.True(s.Steps.Select(x => x.Key).ToHashSet().SetEquals(s.Needed));
+        Assert.Equal("5 facts decide which laws apply", s.Headline);
+        Assert.Equal("0 of 5 set", SetupSteps.Progress(s.Steps));
+        // every step is something SetupGate waits for: the steps (with the sprinklers' second answer) and the gate never disagree
+        Assert.True(s.Steps.Select(x => x.Key).Append(Marks.ProjectWork.Name).ToHashSet().SetEquals(s.Needed));
     }
 
     /// <summary>A step is set when the model holds a usable value, or the draft chooses one Save would write; a
@@ -74,11 +76,17 @@ public sealed class SetupStepsTests
     {
         var draft = new SetupDraft();
         draft.Choose(Marks.Zone, "R-3a");
-        draft.Choose(Marks.LotSurveyed, "No");
+        draft.Choose(Marks.OccupancyGroups, "R-2");
         var s = Screen(draft: draft);
         Assert.True(s.Steps.Single(x => x.Field?.Mark == Marks.Zone).Done);
-        Assert.True(s.Steps.Single(x => x.Field?.Mark == Marks.LotSurveyed).Done);
-        Assert.Equal("2 of 7 set", SetupSteps.Progress(s.Steps));
+        Assert.True(s.Steps.Single(x => x.Field?.Mark == Marks.OccupancyGroups).Done);
+        Assert.Equal("2 of 5 set", SetupSteps.Progress(s.Steps));
+        // the sprinklers' step is set only once both its answers are
+        var half = new SetupDraft();
+        half.Choose(Marks.SprinklerSystem, "None");
+        Assert.False(Screen(draft: half).Steps.Single(x => x.Field?.Mark == Marks.SprinklerSystem).Done);
+        half.Choose(Marks.ProjectWork, "New building");
+        Assert.True(Screen(draft: half).Steps.Single(x => x.Field?.Mark == Marks.SprinklerSystem).Done);
         var bad = new SetupDraft();
         bad.Choose(Marks.Zone, "Z-9");
         Assert.False(Screen(draft: bad).Steps.Single(x => x.Field?.Mark == Marks.Zone).Done);
@@ -89,28 +97,24 @@ public sealed class SetupStepsTests
 
     // ---- Ben's call: occupancy group and sprinkler system required where the Building Code governs ------------------
 
-    /// <summary>Where the use is one the checker says the Building Code covers (options.building_code_uses), the two
-    /// facts are required steps under "The building", the gate waits for them, and the footer names them; a house
-    /// use asks neither (never required on a building the Residential Code may cover).</summary>
+    /// <summary>The occupancy group and the sprinkler system are asked of every building now (Ben's decision 1 of
+    /// 2026-12-06: the five facts before any check), the house's too; with no options yet (the worker hasn't answered)
+    /// they are still the steps, never a guess at which code governs.</summary>
     [Fact]
-    public void Occupancy_group_and_sprinkler_system_are_required_where_the_building_code_governs()
+    public void Occupancy_group_and_sprinkler_system_are_asked_of_every_building()
     {
-        var apartment = Screen(draft: Use("multiple_family"));
-        Assert.True(apartment.BuildingCode);
-        var building = apartment.Steps.Where(x => x.Section == SetupSteps.Building).Select(x => x.Field!.Mark).ToList();
-        Assert.Equal([Marks.OccupancyGroups, Marks.SprinklerSystem, Marks.ProjectWork], building);
-        Assert.Contains(Marks.OccupancyGroups.Name, apartment.Needed);
-        Assert.Contains(Marks.SprinklerSystem.Name, apartment.Needed);
-        Assert.Equal(SetupStep.Show, SetupGate.Decide(apartment.Needed, null));
-        Assert.DoesNotContain(SetupSteps.MoreFields(apartment), f => f.Mark == Marks.OccupancyGroups || f.Mark == Marks.SprinklerSystem);
-        var house = Screen(draft: Use("one_family_detached"));
-        Assert.False(house.BuildingCode);
-        // a house is asked only the one question every project is (new building or existing: part b)
-        Assert.Equal([Marks.ProjectWork], house.Steps.Where(x => x.Section == SetupSteps.Building).Select(x => x.Field!.Mark));
-        Assert.DoesNotContain(Marks.OccupancyGroups.Name, house.Needed);
-        Assert.Contains(SetupSteps.MoreFields(house), f => f.Mark == Marks.OccupancyGroups);   // still there, optional
-        // no options yet (the worker hasn't answered): never required by a guess
-        Assert.False(SetupScreen.Build(Model(), [], null, Use("multiple_family")).BuildingCode);
+        foreach (var use in new[] { "multiple_family", "one_family_detached" })
+        {
+            var s = Screen(draft: Use(use));
+            Assert.Contains(Marks.OccupancyGroups.Name, s.Needed);
+            Assert.Contains(Marks.SprinklerSystem.Name, s.Needed);
+            Assert.Contains(Marks.ProjectWork.Name, s.Needed);
+            Assert.Equal(SetupStep.Show, SetupGate.Decide(s.Needed, null));
+            Assert.DoesNotContain(SetupSteps.MoreFields(s), f => f.Mark == Marks.OccupancyGroups || f.Mark == Marks.SprinklerSystem);
+        }
+        Assert.True(Screen(draft: Use("multiple_family")).BuildingCode);
+        Assert.False(Screen(draft: Use("one_family_detached")).BuildingCode);
+        Assert.Equal(5, SetupScreen.Build(Model(), [], null, Use("multiple_family")).Steps.Count);
     }
 
     /// <summary>The other way the form knows the Building Code governs: the architect applies it (Follows building
@@ -137,7 +141,8 @@ public sealed class SetupStepsTests
         var four = Screen(new Dictionary<Guid, MarkValue> { [Marks.StoriesAboveGradePlane.Guid] = new(true, 4) }, Use("one_family_detached"));
         Assert.False(four.BuildingCode);
         Assert.Null(SetupSteps.BuildingNote(four));
-        Assert.DoesNotContain(Marks.OccupancyGroups.Name, four.Needed);
+        // the five facts are asked whatever any check said: what the form requires never rests on a verdict
+        Assert.Equal(Screen(draft: Use("one_family_detached")).Needed.Where(n => n != Marks.StoriesAboveGradePlane.Name), four.Needed);
         var pane = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsPane.cs"));
         Assert.DoesNotContain("LastCode", pane, StringComparison.Ordinal);
     }
@@ -263,13 +268,14 @@ public sealed class SetupStepsTests
         Assert.NotEqual("Everything the check needs is set", s.Headline);
         var step = Assert.Single(s.Steps, x => x.Key == Marks.SprinklerSystem.Name);
         Assert.False(step.Done);
-        Assert.Equal(SetupSteps.Building, step.Section);
+        Assert.Equal(SetupSteps.Facts, step.Section);
         Assert.DoesNotContain(SetupSteps.MoreFields(s), f => f.Mark == Marks.SprinklerSystem);
         Assert.True(s.Steps.Where(x => !x.Done).Select(x => x.Key).ToHashSet().SetEquals(s.Needed));
         // round 2, #1: the house is under the Residential Code: never told the Building Code governs it
         Assert.False(s.BuildingCode);
         Assert.Null(SetupSteps.BuildingNote(s));
-        Assert.NotNull(SetupSteps.BuildingNote(Screen(draft: Use("multiple_family"))));
+        // the five facts are asked of every building, so no note singles out the Building Code's (decision 1)
+        Assert.Null(SetupSteps.BuildingNote(Screen(draft: Use("multiple_family"))));
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
         Assert.Contains("SetupSteps.BuildingNote(_screen) is { } note", view, StringComparison.Ordinal);
         Assert.DoesNotContain("\"The NY Building Code governs", view, StringComparison.Ordinal);

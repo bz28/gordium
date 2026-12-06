@@ -90,7 +90,7 @@ internal static class Program
                         p.Setup(title, blank, new SetupDraft());
                         StepsAboveFold(p.View, "02 apartment", 740);
                         HelpLinesOneLine(p.View, "02 apartment");
-                        CountsOneLine(p.View, "02 apartment", blank.Steps.Select(st => st.Line).OfType<ChecklistLine>());
+                        Check(blank.Steps.All(st => st.Line is null), "02 apartment: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, "02 apartment");
                     });
                     var draft = Filled(blank, "apartment");
@@ -276,6 +276,41 @@ internal static class Program
                             Check(said.Contains("Gordium checks: Egress (NY State Residential Code 2025)"), "06: what Gordium checks of a code is said");
                             Check(said.Contains("Codes in force in City of Ithaca"), "06: with no lookup of the address, the list is the place's, never said to be the address's");
                         });
+                        // the five facts (Ben's decisions of 2026-12-06), on the apartment's records with the real worker's
+                        // options: the group suggested from the use with its source, Code that governs with its edition and
+                        // basis from the worker's list, Why / Change open; then an earlier edition, said plainly not covered
+                        {
+                            var (_, am, asides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
+                            var five = new SetupDraft();
+                            five.Choose(Marks.Zone, "R-3a");
+                            five.Choose(Marks.Use, "multiple_family");
+                            var fiveScreen = SetupScreen.Build(am, asides, real, five);
+                            Step(make(theme, []), "02j_setup_five_facts_apartment", 900, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", fiveScreen, five, [SetupView.GoverningKey]);
+                                Settle(p.View);
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(said.Contains("5 facts decide which laws apply"), "02j: the five facts' heading, never a count that grows");
+                                Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)) == 5, "02j: five steps");
+                                Check(FindAll<WrapPanel>(p.View).Any(w => w.IsVisible && Equals(w.Tag, SetupView.SuggestionTag)), "02j: the group is suggested, with Accept");
+                                Check(said.Any(t => t.StartsWith("This building: 2025 Building Code of New York State (BCNYS) · in force since 2025-12-31", StringComparison.Ordinal)),
+                                      "02j: Code that governs says the code, its edition and since when, from the worker's list");
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Check without them"), "02j: Check without them is gone");
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02j: Check zoning only, the district known");
+                                var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                                Check(!start.IsEnabled, "02j: Start waits for the five facts");
+                            });
+                            var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
+                            Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", earlier, five, [SetupView.GoverningKey]);
+                                Settle(p.View);
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Gordium checks the 2025 codes only; this project's 2020 code isn't covered yet", StringComparison.Ordinal)),
+                                      "02k: an earlier edition is said plainly not covered");
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02k: nothing is checked, zoning only included");
+                                Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02k: Start never runs on an edition Gordium doesn't cover");
+                            });
+                        }
                         Step(make(theme, []), "07_setup_codes_while_checking_house", 740, dark, p =>
                         {
                             p.Setup(title, codes, typed, [SetupView.CodesTab]);
@@ -773,8 +808,7 @@ internal static class Program
                         p.Setup(title, blank, new SetupDraft());
                         StepsAboveFold(p.View, $"02 {tag}", 740);
                         HelpLinesOneLine(p.View, $"02 {tag}");
-                        if (tag == "childcare")         // the house has nothing drawn to mark yet
-                            CountsOneLine(p.View, $"02 {tag}", blank.Steps.Select(st => st.Line).OfType<ChecklistLine>());
+                        Check(blank.Steps.All(st => st.Line is null), $"02 {tag}: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, $"02 {tag}");
                     });
                     // what Gordium suggests for a step drawn in the model: under its Why?, never on the count's line
@@ -782,8 +816,9 @@ internal static class Program
                     if (blank.Lines.FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
                         Step(make(theme, []), $"02b_setup_why_open_{tag}", 1000, dark, p =>
                         {
-                            p.Setup(title, blank, new SetupDraft(), ["why:" + suggested.Key]);
+                            p.Setup(title, blank, new SetupDraft(), [SetupView.MoreKey, "why:" + suggested.Key]);   // the marks are in More (decision 1)
                             SuggestionsUnderWhy(p.View, $"02b {tag}", suggested);
+                            CountsOneLine(p.View, $"02b {tag}", [suggested]);    // in More facts now, still one line
                         });
                     // c: the form filled in, then the check running
                     var draft = Filled(blank, tag);
@@ -899,6 +934,11 @@ internal static class Program
             var pick = f.Mark == Marks.Zone ? (tag == "house" ? "R-1b" : tag == "apartment" ? "R-3a" : f.Choices.FirstOrDefault()?.Value)
                 : f.Mark == Marks.Use ? (tag == "house" ? "one_family_detached" : tag == "apartment" ? "multiple_family" : f.Choices.FirstOrDefault(c => c.Value.Contains("day_care"))?.Value ?? f.Choices.FirstOrDefault()?.Value)
                 : f.Mark == Marks.LotSurveyed ? "No"
+                // the five facts (Ben's decision 1 of 2026-12-06): a house is R-3, a two-story building, no sprinklers, new
+                : f.Mark == Marks.OccupancyGroups ? (tag == "apartment" ? "R-2" : tag == "house" ? "R-3" : f.Choices.FirstOrDefault()?.Value)
+                : f.Mark == Marks.StoriesAboveGradePlane ? "2"
+                : f.Mark == Marks.SprinklerSystem ? "None"
+                : f.Mark == Marks.ProjectWork ? "New building"
                 : f.Kind == FieldKind.YesNo ? "Yes" : null;
             if (pick is not null && f.Kind != FieldKind.StreetPick)
                 draft.Choose(f.Mark, pick);
