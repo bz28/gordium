@@ -167,6 +167,13 @@ def test_a_window_of_a_room_not_sleeping_is_set_aside_once_the_house_has_none_of
     assert any(n["id"] == "kw" and "marked not a sleeping room" in n["why"] for n in got["set_aside"])
 
 
+@pytest.mark.parametrize("kind", ["basement", "habitable_attic", "sleeping_loft"])
+def test_a_reading_that_the_house_has_none_of_them_never_sets_a_window_aside(kind):
+    # review round 2 of the labelling eval (2026-12-06): a claim that is Gordium's reading ("an unfinished attic is not
+    # a habitable attic", reading: true) is one to confirm, never settled, so the window stays asked
+    claims = [dict(c, reading=True) if c["kind"] == kind else c for c in NO_OTHER_SPACES]
+    assert measure(window_house(claims))["parts"]["emergency_escape_opening"] is None
+
 def test_a_window_of_a_room_whose_sleeping_mark_isnt_stated_is_asked():
     # the rooms themselves are then unread; the window is asked, never taken as in a room not sleeping
     assert measure(window_house(NO_OTHER_SPACES, sleeping=None))["parts"]["emergency_escape_opening"] is None

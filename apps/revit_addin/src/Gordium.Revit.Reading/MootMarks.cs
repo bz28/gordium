@@ -43,12 +43,15 @@ public static class MootMarks
     /// <summary>Why an exit-door mark isn't asked, in the checklist's words.</summary>
     public const string ExitWhy = "between two rooms: the required exit door opens to the outside";
 
-    /// <summary>Whether a Room is or may be outdoors (its name or its Gordium: Function, as typed).</summary>
+    /// <summary>Whether a Room is or may be outdoors (its name, its number, or its Gordium: Function, as typed). The
+    /// number too: the add-in sends the checker "Name (Number)" (InteriorReader.RoomName), so "Entry" numbered "EXT-1" is
+    /// maybe outdoors to the checker and stays asked here too (review round 2 of the labelling eval, 2026-12-06).</summary>
     public static bool MayBeOutdoors(MarkedElement room)
     {
         ArgumentNullException.ThrowIfNull(room);
         var function = Marks.Text(MarkReading.Value(room, Marks.RoomFunction));
-        return (room.Name is { } n && MaybeOutdoors.IsMatch(n)) || (function is not null && MaybeOutdoors.IsMatch(function))
+        return (room.Name is { } n && MaybeOutdoors.IsMatch(n)) || (room.Number is { } num && MaybeOutdoors.IsMatch(num))
+               || (function is not null && MaybeOutdoors.IsMatch(function))
                || RoomFunctions.Of(function) is { } f && RoomFunctions.Outdoor.Contains(f);
     }
 
