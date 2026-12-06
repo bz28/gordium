@@ -499,7 +499,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         // topics picked while the check ran (decision 3): they are the choice, never asked again by the first card, even
         // if their write to Project Information hasn't reached the model yet
-        if (_previewChosen && _previewChoice is { } picked && content.Model?.Views?.Sets is not null)
+        // that project's only, and never over a zoning-only check's forced Zoning (decision 1: review round 1)
+        if (_previewChosen && _previewChoice is { } picked && _previewKey == (content.Key ?? content.Project)
+            && content.Model?.Views?.Sets is not null && !content.ZoningOnly)
             content = content with { ChooseFirst = false, Sets = picked };
         NewCheck(content);
         content = WithSets(content);
@@ -661,13 +663,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _openFiltered = true;                                    // Show opens them again from the check sets' views
         _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Topics;         // Topics (decision 4), unless the project was left in By code
         // topics picked while the check ran (decision 3): the results open on them, in their order
-        if (_previewChosen)
+        if (_previewChosen && _previewKey == (content.Key ?? content.Project))
         {
-            _view = ResultsViewKind.Topics;
-            if (content.Key is { } pk)
-                Views.Set(pk, ResultsViewKind.Topics);
-            _previewChosen = false;
-            _previewChoice = null;
+            if (!content.ZoningOnly)
+            {
+                _view = ResultsViewKind.Topics;
+                if (content.Key is { } pk)
+                    Views.Set(pk, ResultsViewKind.Topics);
+            }
+            ForgetPreview();
         }
         _view = ResultViewList.Shown(_view, content.Model?.Views?.Sets is not null);   // Topics only with check sets
         _allCards = false;
@@ -963,6 +967,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// progress line stays).</summary>
     internal void Failed(CheckFailure? failure)
     {
+        ForgetPreview();                                        // a pick made while it ran applies to no later check
         _failed = true;
         _title.Text = PaneWords.HeaderTitle(null);              // nothing of a project shown: never the last one's name
         _content = null;
@@ -1082,6 +1087,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (stage == CheckStage.Checking)
             _checkSince = since;
         _stage = stage;
+        if (!_checkAgainState.IsRunning)
+            _runningKey = ShownKey;                             // the project this check is of: its topics card only (review round 2)
         _checkAgainState.Running(CheckWords.Progress(stage, DateTime.Now - since) ?? Checking);
         Say(_checkAgainState.Line);
         _again.Content = CheckWords.Button(stage);
@@ -1185,6 +1192,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         // what is actually restored (CheckFlow.Restored), and its words: never "the results below" with none below
         var restored = CheckFlow.Restored(had, Had);
+        ForgetPreview();                                        // cancelled: the pick made while it ran applies to no later check
         switch (restored)
         {
             case PanelHad.Results when _content is { Model: { } model } content:
@@ -1233,6 +1241,25 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The phase and topics picked on that card while the check ran (kept on Project Information at once).</summary>
     private CheckSetChoice? _previewChoice;
 
+    /// <summary>The project they were picked for (its document key, or its title): applied to that project's results only,
+    /// never another's (review round 1).</summary>
+    private string? _previewKey;
+
+    /// <summary>The project whose check is running (its document key, or its title), set when its progress begins: the
+    /// topics card shows on that project's form only, never another's opened while it runs (review round 2).</summary>
+    private string? _runningKey;
+
+    /// <summary>The project shown (its document key, or its title), or null.</summary>
+    private string? ShownKey => _content is { } c ? c.Key ?? c.Project : null;
+
+    /// <summary>The pick made while a check ran, forgotten (the check cancelled or failed: nothing applies it later).</summary>
+    private void ForgetPreview()
+    {
+        _previewChosen = false;
+        _previewChoice = null;
+        _previewKey = null;
+    }
+
     /// <summary>A phase or a topic was picked while the check ran: its results open in Topics, the card not asked again.</summary>
     private bool _previewChosen;
 
@@ -1243,14 +1270,24 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// kept on Project Information at once (one click: Ben's decision 2) and the card drawn again.</summary>
     private W.FrameworkElement? PreviewCard()
     {
-        if (_setupPreview is not { } card)
+        // the running check's project only: another project's form opened while it runs keeps its plain form (its phase
+        // never shown as picked, nor picked for it: review round 2)
+        if (_setupPreview is not { } card || _runningKey is null || ShownKey != _runningKey)
             return null;
-        var shown = _previewChoice is { } c ? card with { Choice = c, PhaseAsked = false, Applying = Reordered(card, c) } : card;
+        var shown = _previewChoice is { } c && _previewKey == _runningKey ? card with { Choice = c, PhaseAsked = false, Applying = Reordered(card, c) } : card;
         void Picked(CheckSetChoice choice)
         {
             _previewChoice = choice;
             _previewChosen = true;
-            SaveSets(choice.Words());
+            _previewKey = _runningKey;
+            // answered, as the first card's Show results marks it (review round 1: on a read-only model the write is
+            // refused, and the card would have asked again)
+            if (_previewKey is { } k)
+            {
+                _firstAnswered.Add(k);
+                _chosen[k] = choice;
+            }
+            KeepSets(choice);
             if (_setupScroll is not null && _checkAgainState.IsRunning && PreviewCard() is { } again)
                 _setupScroll.Content = again;
         }
@@ -1277,9 +1314,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The Setup form in place of the results: "what to fill in" for a cancelled check to go back to (its
     /// content has no rows, as the missing state's: CheckFlow.Had says Missing).</summary>
-    internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open)
+    internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open,
+                            string? key = null)
     {
-        _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "");
+        // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
+        _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
         _failed = false;
         _detailId = null;
         _placed = [];
@@ -1335,8 +1374,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var anchor = SetupAnchor(_setup, _setupScroll);
         _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
         _setupPreview = screen.Preview;
-        // while a check runs, the topics card holds the form's place (decision 3); else the form
-        _setupScroll.Content = _checkAgainState.IsRunning && PreviewCard() is { } previewing ? previewing : _setup;
+        // while a check runs, the topics card holds the form's place (decision 3), unless the Codes tab is open (GOD-6: the
+        // codes in force stay in view while they are checked; review round 1); else the form
+        _setupScroll.Content = _checkAgainState.IsRunning && _setup.ShowsCodes != true && PreviewCard() is { } previewing ? previewing : _setup;
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
         _setupScroll.ScrollToVerticalOffset(offset);
@@ -1522,6 +1562,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The results view shown (the renders read it).</summary>
     internal ResultsViewKind ViewShown => _view;
+
+    /// <summary>The check sets the results shown are filtered by (the renders read it), or null.</summary>
+    internal CheckSetChoice? SetsShown => _content?.Sets;
 
     /// <summary>Whether a group, card or fold of the list is open (the renders read it).</summary>
     internal bool IsOpenKey(string key) => _openView.Contains(key);

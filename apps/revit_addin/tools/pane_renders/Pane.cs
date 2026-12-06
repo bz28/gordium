@@ -20,10 +20,17 @@ internal sealed class Pane
 
     public FrameworkElement View => _view;
 
-    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null)
+    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null)
     {
         var h = new SetupHandlers((_, _) => { }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
-        _view.ShowSetup(title, screen, draft, h, null, open ?? []);
+        _view.ShowSetup(title, screen, draft, h, null, open ?? [], key);
+    }
+
+    /// <summary>A check cancelled: the pane back to what it had (CheckFlow.Restored), the progress ended.</summary>
+    public void Cancelled(PanelHad had)
+    {
+        _view.Restore(had, null);
+        _view.EndProgress();
     }
 
     /// <summary>The street pick waiting for its click (the card over the form).</summary>
@@ -42,10 +49,11 @@ internal sealed class Pane
     /// switch picks it.</summary>
     public void Show(string project, DateTime when, ResultModel model, IReadOnlyDictionary<string, string> labels,
                      IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null,
-                     bool chooseFirst = false)
+                     bool chooseFirst = false, bool zoningOnly = false)
     {
         _view.EndProgress();
-        _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key, ChooseFirst: chooseFirst));
+        _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key, ChooseFirst: chooseFirst,
+                                    ZoningOnly: zoningOnly));
         if (view is { } v)
             _view.UseView(v);
     }
@@ -88,6 +96,9 @@ internal sealed class Pane
 
     /// <summary>The view shown.</summary>
     public ResultsViewKind View_ => _view.ViewShown;
+
+    /// <summary>The phase the results shown are filtered by, or null.</summary>
+    public string? Phase => _view.SetsShown?.Preset;
 
     /// <summary>Whether the pane shows "What should Gordium check first?" (CheckFirst).</summary>
     public bool ShowsFirstCard => _view.ShowsFirstCard;

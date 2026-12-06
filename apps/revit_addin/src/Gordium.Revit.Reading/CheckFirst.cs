@@ -12,7 +12,7 @@ namespace Gordium.Revit.Reading;
 // Revit-free and tested (CheckFirstTests).
 
 /// <summary>One topic of the card: its set, whether it applies to this building, why (one line), how many of its
-/// rules gave a result other than "doesn't apply" (<see cref="Rules"/>), how many of its results fail, and whether
+/// rules gave a result other than "doesn't apply" (<see cref="Rules"/>), how many of its rules fail, and whether
 /// the choice ticks it.</summary>
 public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Rules, int Fails, bool On)
 {
@@ -23,8 +23,9 @@ public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Ru
     /// colour). Counted by rule (Ben's decision 5 of 2026-12-06).</summary>
     public string? FailsWords => Fails == 0 ? null : RuleCounts.FailWords(Fails, FailPlaces);
 
-    /// <summary>"14 rules", "1 rule".</summary>
-    public string RulesWords => Rules == 1 ? "1 rule" : $"{Rules} rules";
+    /// <summary>"14 rules", "1 rule"; "none ran yet" for a topic not ruled out whose rules wait on an open question
+    /// (<see cref="CheckFirst.Gates"/>).</summary>
+    public string RulesWords => Rules switch { 0 => "none ran yet", 1 => "1 rule", var n => $"{n} rules" };
 }
 
 /// <summary>The card: the topics that apply (in the pane's order), those that don't (folded, each with why), the choice
@@ -184,6 +185,12 @@ public static class CheckFirst
                 var fails = RuleCounts.Of(live.Select(i => (i.Status, Text(i.Raw, "rule") ?? i.Id))).FirstOrDefault(t => t.Verdict == Verdict.DoesNotComply);
                 applying.Add(new TopicLine(set, true, AppliesWhy(live), rules, fails?.Rules ?? 0, on.Contains(set.Key)) { FailPlaces = fails?.Places ?? 0 });
             }
+            // none of its rules ran only because a question is still open (new building or work on an existing one):
+            // not ruled out, so listed with the topics that apply, never folded as settled (a topic is ruled out only
+            // when the answer settles it: never a false "doesn't apply")
+            // (also when its only results don't apply: whether they do can turn on the same question; review round 1)
+            else if (OpenGate(result, set.Key) is { } waits)
+                applying.Add(new TopicLine(set, true, waits, 0, 0, on.Contains(set.Key)));
             else
                 not.Add(new TopicLine(set, false, mine.Count > 0 ? AsideWhy(mine) : NoneRanWhy(result.Raw), 0, 0, on.Contains(set.Key)));
         }
@@ -225,7 +232,42 @@ public static class CheckFirst
         };
     }
 
-    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 fail, 112 need review" (each book its own, in the code's order).</summary>
+
+    /// <summary>The topics whose whole book runs only once a project fact is answered, with that fact (the field the
+    /// checker's question asks) and what the card says while it is open: the Existing Building Code (and the Residential
+    /// Code's Appendix BO) run only for work stated on an existing building (design_checker/existing_work.py asks
+    /// <c>building.existing_building_work</c> until it is stated).</summary>
+    public static IReadOnlyList<(string Set, string Field, string Words)> Gates { get; } =
+    [
+        ("existing_building", "building.existing_building_work",
+         "Not ruled out yet: its rules run only for work on an existing building, and whether this is one isn't settled: " +
+         "see Gordium: Project work and its question. Until it is, its results can't be checked."),
+    ];
+
+    /// <summary>What the card says of <paramref name="set"/> while the answer still holds an open question (a result in
+    /// review or not checked yet that asks the gate's fact) that decides whether its rules run; null when none does.</summary>
+    internal static string? OpenGate(CheckResult result, string set)
+    {
+        foreach (var (key, field, words) in Gates)
+            if (key == set && result.Items.Any(i => (i.Status is Verdict.NeedsReview or Verdict.NotChecked) && Asks(i.Raw, field)))
+                return words;
+        return null;
+    }
+
+    private static readonly string[] AskLists = ["asks", "causes"];
+
+    private static bool Asks(JsonElement raw, string field)
+    {
+        if (raw.ValueKind != JsonValueKind.Object)
+            return false;
+        foreach (var name in AskLists)
+            if (raw.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array
+                && list.EnumerateArray().Any(a => Text(a, "field") == field))
+                return true;
+        return false;
+    }
+
+    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 rules fail, 112 need review" (each book its own, in the code's order).</summary>
     internal static string AppliesWhy(IReadOnlyList<CheckItem> live)
     {
         var where = new List<string>();
@@ -240,23 +282,25 @@ public static class CheckFirst
         return where.Count == 0 ? counts : $"{string.Join("; ", where)}: {counts}";
     }
 
-    /// <summary>"2 fail, 112 need review, 3 comply" (zero counts left out), counted by rule: each rule once, at its worst
-    /// place (Ben's decision 5 of 2026-12-06).</summary>
-    private static string Counts(IReadOnlyList<CheckItem> live)
+    /// <summary>"2 rules fail, 112 need review, 3 comply" (zero counts left out), counted by rule: each rule once, at its
+    /// worst place (Ben's decision 5 of 2026-12-06). The first count says "rules", as the rule count beside it does.</summary>
+    internal static string Counts(IReadOnlyList<CheckItem> live)
     {
         var tallies = RuleCounts.Of(live.Select(i => (i.Status, Text(i.Raw, "rule") ?? i.Id)));
         int Of(Verdict v) => tallies.FirstOrDefault(t => t.Verdict == v)?.Rules ?? 0;
         var parts = new List<string>();
-        if (Of(Verdict.DoesNotComply) is var f and > 0)
-            parts.Add(f == 1 ? "1 rule fails" : $"{f} rules fail");
-        if (Of(Verdict.NeedsReview) is var r and > 0)
-            parts.Add(r == 1 ? "1 needs review" : $"{r} need review");
-        if (Of(Verdict.NotChecked) is var n and > 0)
-            parts.Add($"{n} not checked yet");
-        if (Of(Verdict.MetAsStated) is var m and > 0)
-            parts.Add($"{m} met as stated");
-        if (Of(Verdict.Complies) is var c and > 0)
-            parts.Add(c == 1 ? "1 complies" : $"{c} comply");
+        void Add(int n, string one, string many)
+        {
+            if (n <= 0)
+                return;
+            var unit = parts.Count > 0 ? "" : n == 1 ? "rule " : "rules ";
+            parts.Add($"{n} {unit}{(n == 1 ? one : many)}");
+        }
+        Add(Of(Verdict.DoesNotComply), "fails", "fail");
+        Add(Of(Verdict.NeedsReview), "needs review", "need review");
+        Add(Of(Verdict.NotChecked), "not checked yet", "not checked yet");
+        Add(Of(Verdict.MetAsStated), "met as stated", "met as stated");
+        Add(Of(Verdict.Complies), "complies", "comply");
         return string.Join(", ", parts);
     }
 

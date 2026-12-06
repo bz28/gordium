@@ -27,12 +27,15 @@ to the exact code and rules that gave it.
 
 **The older commands** `check`, `start`, `facts`, `options` and `sample_site` are the only ones answered without
 `protocol`, and their answers are exactly what they were before the protocol, to the last character (the golden
-answers and the recorded session's replay prove it). One addition only when asked: `options` with `"codes": true` (the
+answers and the recorded session's replay prove it). Two additions, each only when asked: `options` with `"codes": true` (the
 Revit Setup form's Codes view) also gives `codes`, every code in force at the place's addresses and whether Gordium
 checks it (`design_checker/codes_in_force.py`), or `codes: null` with `codes_problem` (why the list couldn't be made);
 without it the answer is as before. Each code also says its `edition` and `in_force` (its rulebook source's own edition and
 in-force line, null where the source says none and for a code Gordium doesn't check: the Setup form's "Code that governs",
-2026-12-06); a client reading an older answer without them shows no edition, never a guess.
+2026-12-06); a client reading an older answer without them shows no edition, never a guess. And `options` with
+`"check_sets": true` also gives `check_sets`, the place's topics and phases (`{sets, presets}`, exactly the catalog every
+check answer carries as `view.check_sets`, `rule_format/check_sets.py` `catalog()`), so the Revit pane can show its topics
+card while the first check runs (2026-12-06); an older worker ignores the field and sends none.
 
 ## `hello` and the model commands
 
