@@ -263,17 +263,6 @@ def compared(check) -> set[str]:
     return {c[0] for c in got or [] if c and c[1] != "aside"}
 
 
-def _chooser(values: dict, kinds: dict):
-    """The checker's own verdict on an if/else limit's test, for figures.law_written (True, False or None)."""
-    def choose(test):
-        try:
-            got = formula.evaluate(ast.unparse(test), values, kinds)
-        except Exception:
-            return None
-        return got if type(got) is bool else None
-    return choose
-
-
 def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None) -> tuple[str, str]:
     """(what the rule requires, what the part has), as a sheet prints them: "5.7 sq ft min", "5.13 sq ft". Worked out
     from the rule's own formula with the part's values; display only. A check of another shape prints the formula
@@ -303,6 +292,11 @@ def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None)
         except Exception:
             limit = None
         v = values.get(m)
+        # the limit as the law writes it where no decimal says it ("1/3": figures.law_written; an if/else limit's
+        # branch the checker takes), the one Required text on every row, fail, pass or not measured (review round 1
+        # of #427: a failing story read "1/3 min", a passing one "0.333333 min"). In and sq ft keep their own rounding
+        written = (figures.law_written(right, formula.chooser(values, kinds))
+                   if type(limit) in (int, float) and unit not in ("in", "sf") else None)
         pair = None                              # (proposed, limit) for a fail outside in and sq ft (their own rounding)
         if type(limit) in (int, float) and type(v) in (int, float) and type(v) is not bool and unit not in ("in", "sf"):
             try:                                 # the checker's own verdict (compared exactly, never the float limit)
@@ -313,11 +307,13 @@ def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None)
                 # a fail never reads on its passing side: apart the right way round, or both as the limit (a strict
                 # limit failed by equality: never "49.999999" beside "less than 50"); rule_format.figures.failing
                 pair = tuple(t.replace(",", "") for t in figures.failing(float(v), float(limit), FIGURE_SIGN[op],
-                                                                         figures.law_written(right, _chooser(values, kinds))))
+                                                                         written))
             elif holds is True and figures.equal(v, limit):
                 # complies, equal to the checker: both as the limit (skeptic round 5: 50.0000008 read "50.000001"
-                # beside "50 max", a pass read as a fail)
-                said = value(limit, unit, toward(op, False))
+                # beside "50 max", a pass read as a fail); a law-written fraction as itself ("1/3", never "0.333333"
+                # beside "1/3 min": below it). A pass apart from it is written to within half the checker's equality
+                # (figures.exact), so it reads on its passing side of the exact fraction
+                said = written or value(limit, unit, toward(op, False))
                 pair = (said, said)
         elif type(limit) in (int, float) and type(v) in (int, float) and type(v) is not bool and unit in ("in", "sf"):
             try:                                 # the checker's own verdict
@@ -327,7 +323,7 @@ def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None)
             if holds is True:                    # a pass reads as met, never kinder (_meeting_texts)
                 pair = _meeting_texts(float(v), float(limit), unit, op)
         if type(limit) in (int, float):
-            shown = pair[1] if pair else value(limit, unit, toward(op, False))
+            shown = pair[1] if pair else written or value(limit, unit, toward(op, False))
             need.append(f"{label}{shown} {SIGN[op]}" if op in (ast.GtE, ast.LtE) else f"{label}{SIGN[op]} {shown}")
         else:
             text = in_words(ast.unparse(right))

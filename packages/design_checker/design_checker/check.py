@@ -89,7 +89,7 @@ def _first_failing(rule: dict, measured: dict) -> str | None:
             unit = m.get("unit") or ""
             unit = "" if unit == "count" else " " + unit
             got, limit = figures.failing(m["value"], need, signs[type(node.ops[0])],   # never "35 ft, needs ≤ 35 ft" for 35.004
-                                         figures.law_written(node.comparators[0], _chooser(values, MEASURE_KINDS)))
+                                         figures.law_written(node.comparators[0], formula.chooser(values, MEASURE_KINDS)))
             return f"{plain_name(name).capitalize()} {got}{unit}, needs {signs[type(node.ops[0])]} {limit}{unit}"
     return None
 
@@ -133,17 +133,6 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
     return plain or f"{short(row['Requirement'])}: {proposed} (needs {limit})"
 
 
-def _chooser(values: dict, kinds: dict):
-    """The checker's own verdict on an if/else limit's test, for figures.law_written (True, False or None)."""
-    def choose(test):
-        try:
-            got = formula.evaluate(ast.unparse(test), values, kinds)
-        except (formula.EvaluationError, formula.MissingMeasure, ArithmeticError):
-            return None
-        return got if type(got) is bool else None
-    return choose
-
-
 def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
     """(limit, holds, the limit as the law writes it where no decimal says it: figures.law_written) of a rule's one
     comparison whose measure is `proposed`: the limit worked out as the checker does,
@@ -166,7 +155,7 @@ def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
                 return None, None, None
             if type(need) not in (int, float):
                 return None, None, None
-            found.append((need, holds, figures.law_written(node.comparators[0], _chooser(values, kinds))))
+            found.append((need, holds, figures.law_written(node.comparators[0], formula.chooser(values, kinds))))
     return found[0] if len(found) == 1 else (None, None, None)
 
 
