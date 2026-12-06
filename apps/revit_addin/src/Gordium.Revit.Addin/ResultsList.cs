@@ -778,7 +778,7 @@ public sealed class EntryView : C.Border
         return box;
     }
 
-    /// <summary>"Still open: 1 fail, 3 questions", and that moving on never clears them.</summary>
+    /// <summary>"Still open: 1 fail, 18 results in review, 3 questions to answer", and that moving on never clears them.</summary>
     private static W.UIElement StillOpenView(StillOpenItem item)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 12, 0, 8), Tag = StillOpenTag };
