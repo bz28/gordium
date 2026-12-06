@@ -1,0 +1,616 @@
+# Each walkthrough round's inputs, as the requests gave them: r<n> the Setup marks on Project Information sent with
+# round n's check, m<n> the room, door and level marks written into the trial copy before it (eval assumptions
+# standing in for the architect; WALKTHROUGH.md gives each one's reason).
+r0:
+  project_marks:
+    'Gordium: Zone': B-2a
+r1:
+  project_marks:
+    'Gordium: Zone': B-2a
+    'Gordium: Use': restaurant_or_tavern
+    'Gordium: Occupancy groups': A-2, F-1, S-2
+    'Gordium: Sprinkler system': None
+    'Gordium: Project work': Existing building work
+    'Gordium: Existing building method': Work area
+r2:
+  project_marks:
+    'Gordium: Zone': B-2a
+    'Gordium: Use': restaurant_or_tavern
+    'Gordium: Occupancy groups': A-2, F-1, S-2
+    'Gordium: Sprinkler system': None
+    'Gordium: Project work': Existing building work
+    'Gordium: Existing building method': Work area
+    'Gordium: Fixed assembly seating': false
+    'Gordium: High-rise building': false
+    'Gordium: Underground building': false
+    'Gordium: Atrium': false
+    'Gordium: Aircraft-related occupancy': false
+    'Gordium: Ambulatory care facility': false
+    'Gordium: Care facility': false
+    'Gordium: Merchandise pads': false
+    'Gordium: Stages or platforms': false
+    'Gordium: Service corridors': false
+    'Gordium: Egress balcony increase': false
+    'Gordium: Emergency voice/alarm system': false
+    'Gordium: Standpipe system': None
+    'Gordium: Smokeproof enclosures': None
+    'Gordium: These are all the stairs': true
+r3:
+  project_marks:
+    'Gordium: Zone': B-2a
+    'Gordium: Use': restaurant_or_tavern
+    'Gordium: Occupancy groups': A-2, F-1, S-2
+    'Gordium: Sprinkler system': None
+    'Gordium: Project work': Existing building work
+    'Gordium: Existing building method': Work area
+    'Gordium: Fixed assembly seating': false
+    'Gordium: High-rise building': false
+    'Gordium: Underground building': false
+    'Gordium: Atrium': false
+    'Gordium: Aircraft-related occupancy': false
+    'Gordium: Ambulatory care facility': false
+    'Gordium: Care facility': false
+    'Gordium: Merchandise pads': false
+    'Gordium: Stages or platforms': false
+    'Gordium: Service corridors': false
+    'Gordium: Egress balcony increase': false
+    'Gordium: Emergency voice/alarm system': false
+    'Gordium: Standpipe system': None
+    'Gordium: Smokeproof enclosures': None
+    'Gordium: These are all the stairs': true
+r4:
+  project_marks:
+    'Gordium: Zone': B-2a
+    'Gordium: Use': restaurant_or_tavern
+    'Gordium: Occupancy groups': A-2, F-1, S-2
+    'Gordium: Sprinkler system': None
+    'Gordium: Project work': Existing building work
+    'Gordium: Existing building method': Work area
+    'Gordium: Fixed assembly seating': false
+    'Gordium: High-rise building': false
+    'Gordium: Underground building': false
+    'Gordium: Atrium': false
+    'Gordium: Aircraft-related occupancy': false
+    'Gordium: Ambulatory care facility': false
+    'Gordium: Care facility': false
+    'Gordium: Merchandise pads': false
+    'Gordium: Stages or platforms': false
+    'Gordium: Service corridors': false
+    'Gordium: Egress balcony increase': false
+    'Gordium: Emergency voice/alarm system': false
+    'Gordium: Standpipe system': None
+    'Gordium: Smokeproof enclosures': None
+    'Gordium: These are all the stairs': true
+r5:
+  project_marks:
+    'Gordium: Zone': B-2a
+    'Gordium: Use': restaurant_or_tavern
+    'Gordium: Occupancy groups': A-2, F-1, S-2
+    'Gordium: Sprinkler system': None
+    'Gordium: Project work': Existing building work
+    'Gordium: Existing building method': Work area
+    'Gordium: Fixed assembly seating': false
+    'Gordium: High-rise building': false
+    'Gordium: Underground building': false
+    'Gordium: Atrium': false
+    'Gordium: Aircraft-related occupancy': false
+    'Gordium: Ambulatory care facility': false
+    'Gordium: Care facility': false
+    'Gordium: Merchandise pads': false
+    'Gordium: Stages or platforms': false
+    'Gordium: Service corridors': false
+    'Gordium: Egress balcony increase': false
+    'Gordium: Emergency voice/alarm system': false
+    'Gordium: Standpipe system': None
+    'Gordium: Smokeproof enclosures': None
+    'Gordium: These are all the stairs': true
+r6:
+  project_marks:
+    'Gordium: Zone': B-2a
+    'Gordium: Use': restaurant_or_tavern
+    'Gordium: Occupancy groups': A-2, F-1, S-2
+    'Gordium: Sprinkler system': None
+    'Gordium: Project work': Existing building work
+    'Gordium: Existing building method': Work area
+    'Gordium: Fixed assembly seating': false
+    'Gordium: High-rise building': false
+    'Gordium: Underground building': false
+    'Gordium: Atrium': false
+    'Gordium: Aircraft-related occupancy': false
+    'Gordium: Ambulatory care facility': false
+    'Gordium: Care facility': false
+    'Gordium: Merchandise pads': false
+    'Gordium: Stages or platforms': false
+    'Gordium: Service corridors': false
+    'Gordium: Egress balcony increase': false
+    'Gordium: Emergency voice/alarm system': false
+    'Gordium: Standpipe system': None
+    'Gordium: Smokeproof enclosures': None
+    'Gordium: These are all the stairs': true
+m3:
+  element_marks:
+  - room: '19'
+    mark: 'Gordium: Function'
+    value: Assembly unconcentrated (tables and chairs)
+  - room: '11'
+    mark: 'Gordium: Function'
+    value: Assembly unconcentrated (tables and chairs)
+  - room: '18'
+    mark: 'Gordium: Function'
+    value: Assembly standing space
+  - room: '41'
+    mark: 'Gordium: Function'
+    value: Assembly unconcentrated (tables and chairs)
+  - room: '7'
+    mark: 'Gordium: Function'
+    value: Commercial kitchen
+  - room: '8'
+    mark: 'Gordium: Function'
+    value: Accessory storage or mechanical equipment room
+  - room: '12'
+    mark: 'Gordium: Function'
+    value: Accessory storage or mechanical equipment room
+  - room: '13'
+    mark: 'Gordium: Function'
+    value: Accessory storage or mechanical equipment room
+  - room: '14'
+    mark: 'Gordium: Function'
+    value: Accessory storage or mechanical equipment room
+  - room: '30'
+    mark: 'Gordium: Function'
+    value: Accessory storage or mechanical equipment room
+  - room: '26'
+    mark: 'Gordium: Function'
+    value: Accessory storage or mechanical equipment room
+  - room: '9'
+    mark: 'Gordium: Function'
+    value: Business area
+  - room: '28'
+    mark: 'Gordium: Function'
+    value: Storage, stock or shipping area
+  - room: '29'
+    mark: 'Gordium: Function'
+    value: Mercantile
+  - room: '10'
+    mark: 'Gordium: Use'
+    value: Corridor
+  - room: '20'
+    mark: 'Gordium: Use'
+    value: Corridor
+  - room: '35'
+    mark: 'Gordium: Use'
+    value: Lobby
+  - room: '16'
+    mark: 'Gordium: Use'
+    value: Toilet
+  - room: '17'
+    mark: 'Gordium: Use'
+    value: Toilet
+  - room: '36'
+    mark: 'Gordium: Use'
+    value: Closet
+  - room: '24'
+    mark: 'Gordium: Not occupied'
+    value: true
+  - room: '25'
+    mark: 'Gordium: Not occupied'
+    value: true
+  - room: '27'
+    mark: 'Gordium: Not occupied'
+    value: true
+  - door: '3'
+    mark: 'Gordium: Exit'
+    value: Exterior door at discharge
+  - door: '26'
+    mark: 'Gordium: Exit'
+    value: Exterior door at discharge
+  - door: '1'
+    mark: 'Gordium: Exit'
+    value: Exterior door at discharge
+m4:
+  element_marks:
+  - room: '7'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '8'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '9'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '10'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '11'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '12'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '13'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '14'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '16'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '17'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '18'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '19'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '20'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '24'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '25'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '26'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '27'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '28'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '29'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '30'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '35'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '36'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '37'
+    mark: 'Gordium: Sleeping room'
+    value: false
+  - room: '41'
+    mark: 'Gordium: Sleeping room'
+    value: false
+m5:
+  element_marks:
+  - unique_id: e868793d-b6a8-47ef-a74d-5aac6e8dc24d-0002ef1a
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: e868793d-b6a8-47ef-a74d-5aac6e8dc24d-0002ef1a
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 421dd10c-9460-4dab-93ad-7807889b16f0-00032ab2
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 421dd10c-9460-4dab-93ad-7807889b16f0-00032ab2
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 5b4910ee-a366-4839-b563-6da0a01b6f88-000570bf
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 5b4910ee-a366-4839-b563-6da0a01b6f88-000570bf
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 01a1461a-5683-438a-a680-4f4cf614b650-0005e623
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 01a1461a-5683-438a-a680-4f4cf614b650-0005e623
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 1207c522-e445-449b-8609-6935054e242b-0005f952
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 1207c522-e445-449b-8609-6935054e242b-0005f952
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: b3fee5a4-7988-4552-afac-6808e668e022-0006857f
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: b3fee5a4-7988-4552-afac-6808e668e022-0006857f
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 5ad18885-6335-40fc-a449-c2d7c637b962-0006bec0
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 5ad18885-6335-40fc-a449-c2d7c637b962-0006bec0
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 156e3084-6b7a-4051-8678-d8fd3ecd930d-0007485d
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 156e3084-6b7a-4051-8678-d8fd3ecd930d-0007485d
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 86e98b98-7b3c-4cef-9bc1-aa0807297021-00084244
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 86e98b98-7b3c-4cef-9bc1-aa0807297021-00084244
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 2255193e-9203-4dd0-be97-3cf2664b0ba8-000db03a
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 2255193e-9203-4dd0-be97-3cf2664b0ba8-000db03a
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 2255193e-9203-4dd0-be97-3cf2664b0ba8-000db0b4
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 2255193e-9203-4dd0-be97-3cf2664b0ba8-000db0b4
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 3c5fedf3-607d-41d0-af15-d82a0c4de957-000dba65
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 3c5fedf3-607d-41d0-af15-d82a0c4de957-000dba65
+    mark: 'Gordium: No rooms on this level'
+    value: true
+  - unique_id: 98ea241b-f731-4cd5-9089-d875fa72286d-000dbdcf
+    mark: 'Gordium: Not a story'
+    value: true
+  - unique_id: 98ea241b-f731-4cd5-9089-d875fa72286d-000dbdcf
+    mark: 'Gordium: No rooms on this level'
+    value: true
+m6:
+  element_marks:
+  - door: '3'
+    clear:
+      width_in: 34
+      height_in: 95
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '3'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '6'
+    clear:
+      width_in: 34
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '6'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '7'
+    clear:
+      width_in: 34
+      height_in: 80
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '7'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '8'
+    clear:
+      width_in: 28
+      height_in: 80
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '8'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '9'
+    clear:
+      width_in: 30
+      height_in: 80
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '9'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '10'
+    clear:
+      width_in: 22
+      height_in: 80
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '10'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '11'
+    clear:
+      width_in: 34.5
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '11'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '20'
+    clear:
+      width_in: 34
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '20'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '27'
+    clear:
+      width_in: 34
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '27'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '21'
+    clear:
+      width_in: 32
+      height_in: 76
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '21'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '22'
+    clear:
+      width_in: 32
+      height_in: 80
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '22'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '23'
+    clear:
+      width_in: 32
+      height_in: 80
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '23'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '26'
+    clear:
+      width_in: 42
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '26'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '29'
+    clear:
+      width_in: 34
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '29'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '31'
+    clear:
+      width_in: 34
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '31'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '40'
+    clear:
+      width_in: 34
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '40'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '41'
+    clear:
+      width_in: 40
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '41'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '30'
+    clear:
+      width_in: 26
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '30'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '34'
+    clear:
+      width_in: 26
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '34'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - door: '38'
+    clear:
+      width_in: 34
+      height_in: 84
+      operation: Side-hinged door
+      source: 'eval assumption (the permit model eval''s walkthrough): the type''s nominal width less 2 in (stops and the
+        leaf at 90 degrees), its nominal height'
+  - door: '38'
+    mark: 'Gordium: Leaves'
+    value: 1
+  - room: '19'
+    mark: 'Gordium: Use'
+    value: Other
+  - room: '11'
+    mark: 'Gordium: Use'
+    value: Other
+  - room: '18'
+    mark: 'Gordium: Use'
+    value: Other
+  - room: '41'
+    mark: 'Gordium: Use'
+    value: Other
+  - room: '29'
+    mark: 'Gordium: Use'
+    value: Other
+  - room: '7'
+    mark: 'Gordium: Use'
+    value: Kitchen
+  - room: '8'
+    mark: 'Gordium: Use'
+    value: Accessory storage
+  - room: '12'
+    mark: 'Gordium: Use'
+    value: Accessory storage
+  - room: '13'
+    mark: 'Gordium: Use'
+    value: Accessory storage
+  - room: '14'
+    mark: 'Gordium: Use'
+    value: Accessory storage
+  - room: '30'
+    mark: 'Gordium: Use'
+    value: Accessory storage
+  - room: '26'
+    mark: 'Gordium: Use'
+    value: Accessory storage
+  - room: '28'
+    mark: 'Gordium: Use'
+    value: Accessory storage
+  - room: '9'
+    mark: 'Gordium: Use'
+    value: Workroom
+  - room: '24'
+    mark: 'Gordium: Use'
+    value: Other
+  - room: '25'
+    mark: 'Gordium: Use'
+    value: Other
+  - room: '27'
+    mark: 'Gordium: Use'
+    value: Other

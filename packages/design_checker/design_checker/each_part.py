@@ -156,14 +156,64 @@ def _groups_reached(rule: dict, got: list[dict], given, values: dict, allowed: d
                 f"as {set_aside.groups_words(gs, 'and')}: {t}" for t, gs in texts.items())
             row.update(outcome="fail", values=first.get("values") or {}, unknown=first.get("unknown") or [],
                        reason=set_aside.FAILS_EVERY_GROUP.format(groups=set_aside._joined(groups), each=each),
-                       groups_fail=list(groups))
+                       groups_fail=list(groups), **_readings_of(a for _, a, _ in mine))
             continue
         row["outcome"] = "needs_review"
         row["reason"] = set_aside.reached_why(values, groups_here)
         row["groups_reached"] = groups_here
+        # the reading its figures stand on, as the reaching groups' own rows say it (merge train 9, skeptic B)
+        row.update(_readings_of(a for g, a, _ in mine if g in groups_here))
         waits = _applies_waits_on(rule, values, groups_here, allowed)
         if waits:
             row["groups_waits"] = waits
+
+
+READINGS = ("confirm", "architect_stated", "rests_on")   # what a row's figures stand on, said beside its line (line)
+
+
+def _readings_of(rows) -> dict:
+    """The readings and statements the given per-group rows' figures stand on (parts.rows: `confirm`,
+    `architect_stated`, `rests_on`), each said once, in order: a row moved by two or more groups keeps them, so a
+    fail under every group that stands on a reading still says so beside its line, never reads as certain on its own
+    (merge train 9, skeptic B: a room served through another room, Gordium's reading)."""
+    out = {}
+    rows = list(rows)
+    for a in rows:
+        for key in READINGS:
+            for c in a.get(key) or []:
+                if c not in out.setdefault(key, []):
+                    out[key].append(c)
+    # a group's pass that stands on a reading is needs review with the reading in its reason, not in `confirm`
+    # (parts.rows): kept too (round 2, the cold review), whole: a reading's own words may hold "; " (floor.READING,
+    # discharge_level.LOBBY_SHARED), so never split (round 4); only left out where the readings it joins are each said
+    # already (a fail's own list, the same readings)
+    for a in rows:
+        reason = a.get("reason") if a.get("outcome") == "needs_review" else None
+        if isinstance(reason, str) and reason.startswith(ON_A_READING):
+            c = reason[len(ON_A_READING):]
+            said = out.setdefault("confirm", [])
+            if c and c not in said and not all(p in said for p in _outside_brackets(c, "; ")):
+                said.append(c)
+    return {k: v for k, v in out.items() if v}
+
+
+ON_A_READING = "complies only if this reading is confirmed: "     # parts.rows' words for a pass on a reading
+
+
+def _outside_brackets(text: str, sep: str) -> list[str]:
+    """`text` split at `sep` where it stands outside round and square brackets only."""
+    out, depth, start, i = [], 0, 0, 0
+    while i < len(text):
+        if text[i] in "([":
+            depth += 1
+        elif text[i] in ")]":
+            depth = max(0, depth - 1)
+        elif not depth and text.startswith(sep, i):
+            out.append(text[start:i])
+            start = i = i + len(sep)
+            continue
+        i += 1
+    return out + [text[start:]]
 
 
 def _applies_waits_on(rule: dict, values: dict, groups: list, allowed: dict) -> list[str]:

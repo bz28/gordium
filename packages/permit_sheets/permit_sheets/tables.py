@@ -89,7 +89,11 @@ def code_rows(got: dict) -> list[dict]:
             required = proposed = ""
             if row is not None and rule is not None:
                 required, proposed = words.required_and_proposed(rule, row.get("values") or {})
-            why = "" if x["status"] == present.COMPLIES else (item.get("reason") or "")
+            # a pass says no why, unless it stands on a reading or a statement (a Building Code building's rests_on:
+            # a derived door out, a plan-only stair): then its reason says it, as the panel does (merge train 9,
+            # round 2; a house's pass on a reading is needs review, so a house's sheets are unchanged)
+            noted = row is not None and any(row.get(k) for k in ("confirm", "architect_stated", "rests_on"))
+            why = "" if x["status"] == present.COMPLIES and not noted else (item.get("reason") or "")
             part = item.get("part") or {}
             within = part.get("within") or {}
             out.append({
