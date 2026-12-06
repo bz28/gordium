@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading;
 // (result.view.items[].asks, docs/revit/checker_ui_data.md); "By code" places every row in its document's chapters
 // and sections (items[].in_code, view.contents). Revit-free: what each view says is decided here and tested; the
 // Revit layer only draws it. The rules: every row is in both views, never hidden (a row the data can't place goes in a
-// group or node of its own, said so); every count is a count of the checker's rows; nothing here works out a verdict;
+// group or node of its own, said so); every count is of the checker's rows, said by rule (each rule once at its worst place's verdict, its places in brackets where they differ: Ben's decision 5 of 2026-12-06); nothing here works out a verdict;
 // a group or chapter is never green while anything in it fails, needs review or isn't checked yet.
 
 /// <summary>The results views: What to fix and By code (change 17), and the chapters (Ben's GOD-5 and GOD-6,
@@ -107,7 +107,7 @@ public sealed record CodeNode(CodeLevel Level, string? Number, string Title, str
 }
 
 /// <summary>Both views of one answer, and the words at the top of either.</summary>
-/// <param name="Summary">"98 need review · 8 not checked yet · 1 complies" (zero counts left out; change 18).</param>
+/// <param name="Summary">"98 rules need review · 8 not checked yet · 1 complies" (by rule, worst first, zero counts left out; change 18).</param>
 /// <param name="Headline">What the state means (change 19).</param>
 /// <param name="Fix">"What to fix": the groups in their order, only the ones with rows.</param>
 /// <param name="Code">"By code": one node per document.</param>
@@ -170,7 +170,7 @@ public sealed record SetCount(CheckSet Set, bool On, int Fails, int Review, int 
 }
 
 /// <summary>What the check-set choice did to the views (the design's safety rules, each pinned in CheckSetsTests; rule 4's
-/// partial-summary stamp is part 3's): which sets are on, how many results are in sets turned off (always said in the headline), the
+/// partial-summary stamp is part 3's): which sets are on, how many rules are in sets turned off (always said in the headline), the
 /// fails in sets turned off (never hidden: one line with Show), and the next phase to suggest once nothing in this one
 /// needs the architect (suggested, never required).</summary>
 /// <param name="Catalog">The sets and presets.</param>
@@ -186,7 +186,7 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
     /// <summary>Whether every set is on: the permit view.</summary>
     public bool IsAll => Choice.IsAll(Catalog);
 
-    /// <summary>The fails in sets turned off, in words: "2 fail in sets you've turned off", saying where they are when
+    /// <summary>The fails in sets turned off, in words: "2 rules fail in sets you've turned off", saying where they are when
     /// all of them are in an earlier phase than the one shown ("Schematic design has 2 that fail: fix them before
     /// Design development?").</summary>
     public string? OffFailsWords
@@ -266,7 +266,7 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
 
     private int IndexOf(PhasePreset p) => Catalog.Presets.ToList().FindIndex(x => x.Key == p.Key);
 
-    /// <summary>The headline's own sentence for what is off ("410 more results are in sets you haven't turned on."),
+    /// <summary>The headline's own sentence for what is off ("410 more rules are in sets you haven't turned on."),
     /// or null when every set is on or nothing is in the sets off (the fails off are said in the headline itself).</summary>
     public string? OffWords
     {
@@ -592,15 +592,15 @@ public static class ResultViews
     /// <summary>The past-tense line of result rows, by their rules.</summary>
     public static string SummaryPast(IEnumerable<ResultRow> rows) => RuleCounts.Line(RuleCounts.Of(rows), past: true);
 
-    /// <summary>The headline sentence (change 19): what fails first; else that nothing fails yet and how many results
+    /// <summary>The headline sentence (change 19): what fails first; else that nothing fails yet and how many rules
     /// wait on the architect; never that the design complies (a check where everything Gordium checked complies still
-    /// says Gordium doesn't check everything). <paramref name="onQuestions"/>: how many of the results in review wait on
+    /// says Gordium doesn't check everything). <paramref name="onQuestions"/>: how many of the rules in review wait on
     /// a question of the questions card (null: all of them, as the approved words say). Only those are said to wait on
     /// the questions (egress UI audit: "80 results can't be decided until the questions below are answered" with 2
     /// waiting on the one question left, the rest on marks and checks by hand). <paramref name="fromYou"/>: how many of
     /// them need something the architect can do (<see cref="FromYou(FixKind)"/>; null: all of them). The rest are said
     /// apart, so the total is split, never shrunk (Ben, 2026-11-29: "664 need review" read as 664 things to do, when 510
-    /// were the code's words to check or a decision it leaves to judgment): "609 results need review: 99 need something
+    /// were the code's words to check or a decision it leaves to judgment): "609 rules need review: 99 need something
     /// from you and 510 are for you to confirm against the code. 45 of the 99 wait on the questions below."</summary>
     public static string Headline(IEnumerable<(Verdict Verdict, string Rule)> rows, int? onQuestions = null, int? questions = null,
                                   int? fromYou = null)
