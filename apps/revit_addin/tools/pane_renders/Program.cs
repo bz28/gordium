@@ -1349,6 +1349,37 @@ internal static class Program
                 Check(listed.OfType<MoreQuestionsItem>().Any(m => m.Entry.Key == ResultViewList.TopicAskMoreKey(asked))
                       == (TopicAsks.Of(filtered, asked, null, null).More.Count > 0), $"13r {tag}: the rest folded under \"N more questions\"");
             });
+            // one line per rule (Ben's decision 5 of 2026-12-06; PR 6 review round 1: drawn and checked): the first topic on
+            // with a rule in several places, opened; its line drawn by its tag, saying its name and how many places, the
+            // places counted again here from the topic's own results
+            Step(make(theme, []), $"13s_rule_lines_{tag}", 1100, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Settle(p.View);
+                var topics = TopicView.Of(ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog)))!;
+                var box = topics.On.FirstOrDefault(b => b.Rows.GroupBy(r => r.RuleKey).Any(g => g.Count() > 1));
+                Check(box is not null, $"13s {tag}: a topic on has a rule in several places");
+                if (box is null)
+                    return;
+                if (!p.IsOpen(box.Key))
+                    p.Toggle(box.Key);
+                Settle(p.View);
+                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                var item = list.Items.OfType<RuleLineItem>().FirstOrDefault(i => i.Entry.Key.Contains(box.Key, StringComparison.Ordinal));
+                Check(item is not null, $"13s {tag}: the topic lists a rule's line");
+                if (item is null)
+                    return;
+                var places = box.Rows.Count(r => r.RuleKey == item.Entry.Rule);
+                Check(item.Entry.Places.Count == places && places > 1, $"13s {tag}: the line holds the rule's {places} places in the topic ({item.Entry.Places.Count})");
+                list.ScrollIntoView(item);
+                Settle(p.View);
+                var drawn = FindAll<FrameworkElement>(p.View).Where(e => e.IsVisible && Equals(e.Tag, EntryView.RuleLineTag)).ToList();
+                Check(drawn.Any(d => FindAll<TextBlock>(d).Any(t => TextOf(t) == item.Entry.Name)
+                                     && FindAll<TextBlock>(d).Any(t => TextOf(t) == item.Entry.PlacesWords
+                                                                       && t.Text.StartsWith($"{places} places", StringComparison.Ordinal))),
+                      $"13s {tag}: the line drawn says \"{item.Entry.Name}\", \"{item.Entry.PlacesWords}\" ({drawn.Count} lines drawn)");
+            });
             Step(make(theme, []), $"13o_topics_next_topic_{tag}", 1100, dark, p =>
             {
                 p.Show(title, when, rows, labels, chooseFirst: true);
