@@ -30,26 +30,59 @@ NOT_BY_THE_MODEL = {
     ("design_checker.present", "_CELLS"): "a law's chart files (SHA-256)",
     ("rule_format.check_sets", "_KEPT"): "a law's sections files (size and time)",
     ("rule_format.rulebook", "_KEPT"): "a rulebook's bytes (SHA-256)",
+    # functions kept by functools.lru_cache
+    ("model_measurement.interpretations", "_law"): "the place's interpretations file",
+    ("design_checker.code_scope", "use_names"): "the place",
+    ("design_checker.existing_work", "house_tightened"): "nothing (the house code's rules, read once)",
+    ("design_checker.existing_work", "house_own"): "nothing (the house code's rules, read once)",
+    ("design_checker.existing_work", "house_turns_unless"): "nothing (the house code's rules, read once)",
+    ("design_checker.existing_work", "house_turns"): "nothing (the house code's rules, read once)",
+    ("design_checker.existing_work", "chapter_10"): "nothing (the Building Code's chapter 10, read once)",
+    ("design_checker.existing_work", "tightened"): "nothing (the Existing Building Code's rules, read once)",
+    ("design_checker.present", "law_question_keys"): "nothing (the laws' open questions, read once)",
+    ("design_checker.present", "tag_pattern"): "nothing (made from law_question_keys)",
+    ("rule_format.formula", "parse"): "a formula's text",
+    ("rule_format.formula", "_names"): "a formula's text",
+    ("rule_format.place", "_compiled"): "a place's settings",
+    ("rule_format.place", "_read"): "a place's settings file",
 }
 PACKAGES = ["model_measurement", "design_checker", "envelope_builder", "rule_format"]
 
 
 def module_caches() -> set:
-    """Every module-level `_NAME = {}`, `dict()` or `OrderedDict()` in the checker's packages, read from the source
-    (never imported): (module, name)."""
+    """Every module-level cache in the checker's packages, read from the source (never imported): (module, name) of
+    each name holding an empty dict or OrderedDict, and of each function kept by functools' lru_cache or cache."""
     found = set()
     for pkg in PACKAGES:
         top = REPO / "packages" / pkg / pkg
         for f in sorted(top.rglob("*.py")):
             module = ".".join((pkg, *f.relative_to(top).with_suffix("").parts)).removesuffix(".__init__")
-            for node in ast.parse(f.read_text(encoding="utf-8")).body:
-                target, value = ((node.targets[0], node.value) if isinstance(node, ast.Assign) and len(node.targets) == 1
-                                 else (node.target, node.value) if isinstance(node, ast.AnnAssign) else (None, None))
-                if isinstance(target, ast.Name) and re.fullmatch(r"_[A-Z][A-Z_]*", target.id) and value is not None:
-                    text = ast.unparse(value)
-                    if text in ("{}", "dict()") or text.endswith("OrderedDict()"):
-                        found.add((module, target.id))
+            found |= {(module, name) for name in caches_in(f.read_text(encoding="utf-8"))}
     return found
+
+
+def caches_in(source: str) -> set:
+    found = set()
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if any(re.search(r"\b(lru_cache|cache)\b", ast.unparse(d)) for d in node.decorator_list):
+                found.add(node.name)
+            continue
+        target, value = ((node.targets[0], node.value) if isinstance(node, ast.Assign) and len(node.targets) == 1
+                         else (node.target, node.value) if isinstance(node, ast.AnnAssign) else (None, None))
+        if isinstance(target, ast.Name) and value is not None:
+            text = ast.unparse(value)
+            if text in ("{}", "dict()") or text.endswith("OrderedDict()"):
+                found.add(target.id)
+    return found
+
+
+def test_the_scan_finds_each_way_a_cache_is_written():
+    """Review round 3: lru_cache functions, and dicts of any name, are caches too."""
+    source = ("import functools\nfrom functools import lru_cache, cache\n_A = {}\n_seen2: dict = {}\nx = dict()\n"
+              "_K = __import__('collections').OrderedDict()\n@functools.lru_cache(maxsize=4)\ndef f(a): pass\n"
+              "@lru_cache\ndef g(a): pass\n@cache\ndef h(a): pass\ndef plain(a): pass\nFULL = {1: 2}\n")
+    assert caches_in(source) == {"_A", "_seen2", "x", "_K", "f", "g", "h"}
 
 
 def test_every_module_cache_of_the_checker_is_forgotten_or_kept_by_something_else():
