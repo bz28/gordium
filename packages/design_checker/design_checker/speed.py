@@ -47,12 +47,15 @@ MODELS = {
 GROUPS = ["106_ithaca_rd/", "deep_run/", "scenarios/", "stress/"]
 
 
-# every answer kept across checks by a model's geometry: (module, its name for what is kept). Each speed-up PR that
-# keeps something by a model's content adds its own here (test_speed.py fills each and checks forget() empties it)
+# every answer kept across checks by a model's content (its geometry or its values): (module, its name for what is
+# kept). Each speed-up PR that keeps something by a model's content adds its own here; test_speed.py fills each and
+# checks forget() empties it, and finds every module-level cache in the checker's packages, each listed here or in
+# its own list of caches kept by something else (a file, a call)
 GEOMETRY_KEPT = [("model_measurement.places.ithaca_city.measure", "_ENCLOSED"),   # the closed-solid test
                  ("model_measurement.routes.remote", "_H_SEEN"),                    # a triangle's own h
                  ("model_measurement.routes.remote", "_REACH"),                     # a ring set's reach answers
-                 ("model_measurement.routes.paths", "_INDEX")]                      # a ring set's neighbours
+                 ("model_measurement.routes.paths", "_INDEX"),                      # a ring set's neighbours
+                 ("design_checker.panel_data", "_WORKED")]                          # a row's asks, by its values
 
 
 def forget() -> None:
