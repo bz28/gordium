@@ -226,6 +226,10 @@ public sealed class FiveFactsTests
                      "wrong edition: the check waits until you choose the edition in force.", s.Governing!.NotCovered);
         Assert.False(SetupSteps.CanStart(s));
         Assert.False(SetupSteps.ZoningOnly(s));
+        // and with only the district set, where Check zoning only is otherwise offered: never on an earlier edition (the
+        // edition alone hides it: review round 7 of PR 3)
+        Assert.True(SetupSteps.ZoningOnly(Screen(Draft((Marks.Zone, "R-3a")))));
+        Assert.False(SetupSteps.ZoningOnly(Screen(Draft((Marks.Zone, "R-3a")), edition: earlier)));
         Assert.Contains(SetupScreen.EditionKey, s.Needed);
         Assert.Equal(s.Governing.NotCovered, PaneWords.FactsFooter(s, Draft(AllFive)));
         Assert.True(SetupSteps.CanStart(Screen(Draft(AllFive))));
