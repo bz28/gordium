@@ -135,6 +135,8 @@ public sealed class RuleCountsTests
         // settled places d3 (riser), r1 (rail), s2 (sill), n1 and n2 (net): rail and net are settled everywhere
         Assert.Equal("Complies or doesn't apply · 2 rules (3 places), and 2 places of rules listed above",
                      all.Fix.Single(g => g.Kind == FixKind.Done).Title);
+        // its "See" counts as its title does (review round 2)
+        Assert.Equal("See 2 rules (3 places), and 2 places of rules listed above", all.Fix.Single(g => g.Kind == FixKind.Done).SeeWords);
         var topics = TopicView.Of(all)!;
         foreach (var (set, words) in new[] { ("stairs_ramps_and_doors", "+ 1 more rule complies, and 1 place of rules above"),
                                              ("escape_windows", "+ 1 more rule complies, and 1 place of rules above") })
@@ -146,6 +148,20 @@ public sealed class RuleCountsTests
             // every rule of the topic counted once: its fails, its rules in review and its rules settled everywhere
             Assert.Equal(RuleCounts.Rules(box.Rows.Concat(box.SettledRows)), box.Fails + box.Review + more.Count);
         }
+    }
+
+    /// <summary>Review round 2: a topic whose only settled place is of a rule that fails there says that place, never "+ 0
+    /// more", stale or not. By hand: rule "riser" fails at d1 and complies at d2.</summary>
+    [Fact]
+    public void A_fold_of_only_another_rules_places_says_them_never_plus_zero()
+    {
+        var m = ResultViews.Build(Wrap(Of("d1", "does_not_comply", "riser", "stairs_ramps_and_doors"), Of("d2", "complies", "riser", "stairs_ramps_and_doors")),
+                                  CheckSetChoice.All);
+        var box = TopicView.Of(m)!.Topics.Single(b => b.Set?.Key == "stairs_ramps_and_doors");
+        string Words(bool stale) => ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string> { box.Key }, null, null, stale)
+                                                  .OfType<TopicMoreEntry>().Single().Words;
+        Assert.Equal("+ 1 place of rules above", Words(false));
+        Assert.Equal("+ 1 place of rules above, stale: check again", Words(true));
     }
 
     /// <summary>Review round 1: the bar the pane draws (by rule tallies) is never green while a rule is unsettled, and

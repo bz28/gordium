@@ -60,8 +60,13 @@ public sealed record DependsOn(string Field, IReadOnlyList<string> MootIf);
 /// <summary>One group of "What to fix": its kind, title, the cards in it and every row it holds (each once).</summary>
 public sealed record FixGroup(FixKind Kind, string Title, string? Sub, IReadOnlyList<FixCard> Cards, IReadOnlyList<ResultRow> Rows)
 {
-    /// <summary>"See 3 rules (8 places)", "See 1 rule": counted by rule (Ben's decision 5 of 2026-12-06).</summary>
-    public string SeeWords => "See " + RuleCounts.RulesWords(RuleCounts.Rules(Rows)) + RuleCounts.PlacesWords(RuleCounts.Rules(Rows), Rows.Count);
+    /// <summary>"See 3 rules (8 places)", "See 1 rule": counted by rule (Ben's decision 5 of 2026-12-06); what is settled
+    /// says its own split (<see cref="ResultViews.SettledWords"/>: review round 2), never a rule that fails elsewhere.</summary>
+    public string SeeWords => See is { } own ? "See " + own
+        : "See " + RuleCounts.RulesWords(RuleCounts.Rules(Rows)) + RuleCounts.PlacesWords(RuleCounts.Rules(Rows), Rows.Count);
+
+    /// <summary>The count "See" says when it isn't every rule of <see cref="Rows"/> (what is settled), or null.</summary>
+    public string? See { get; init; }
 }
 
 /// <summary>A node's state in "By code", the worst inside it (change 34): fails, then needs review, then not checked
@@ -770,7 +775,8 @@ public static class ResultViews
             var all = rows.Select(r => r.Row).Where(r => list.Any(c => c.Rows.Contains(r))).ToList();
             // the questions card counts the questions it shows: a follow-up held back until its parent is answered isn't one yet
             var (title, sub) = GroupWords(g.Key, g.Key == FixKind.Answer ? ProjectQuestions.Arrange(list, _ => null) : list, all, worst);
-            return new FixGroup(g.Key, title, sub, list, all);
+            // what is settled: "See" counts as its title does (review round 2: "See 4 rules" beside "2 rules")
+            return new FixGroup(g.Key, title, sub, list, all) { See = g.Key == FixKind.Done ? SettledWords(all, worst) : null };
         }).ToList();
     }
 
