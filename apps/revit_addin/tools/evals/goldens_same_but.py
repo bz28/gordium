@@ -3,16 +3,18 @@ answers, design_checker/goldens.py): each case's answer now, with the named top-
 with its answer at another commit, byte for byte (canonical JSON). Used by a PR that adds a part to the checker's
 answer and must show no answer changed (docs/decisions/2026-12-04_check_first_topics.md: setup_fact_sets).
 
-    python apps/revit_addin/tools/evals/goldens_same_but.py origin/main setup_fact_sets
+    git show origin/main:test_data/goldens/outputs.jsonl.xz > /tmp/main_outputs.jsonl.xz
+    python apps/revit_addin/tools/evals/goldens_same_but.py /tmp/main_outputs.jsonl.xz setup_fact_sets
 
-Prints how many answers are byte-identical and how many are once the parts are taken away; exits 1 naming any other.
+(The other commit's goldens are given as a file, taken out by git first: a script under apps/ starts no process, so
+none can open a console window on Windows: test_check.py's rule.) Prints how many answers are byte-identical and how
+many are once the parts are taken away; exits 1 naming any other.
 """
 
 from __future__ import annotations
 
 import json
 import lzma
-import subprocess
 import sys
 from pathlib import Path
 
@@ -31,7 +33,7 @@ def answers(blob: bytes) -> dict[str, str]:
 
 def main(argv: list[str]) -> int:
     ref, added = argv[0], set(argv[1:])
-    before = answers(subprocess.run(["git", "show", f"{ref}:{OUTPUTS}"], cwd=REPO, capture_output=True, check=True).stdout)
+    before = answers(Path(ref).read_bytes())
     now = answers((REPO / OUTPUTS).read_bytes())
     same, but, wrong = 0, [], sorted(set(before) ^ set(now))
     for case in sorted(set(before) & set(now)):
