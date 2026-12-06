@@ -1139,14 +1139,21 @@ internal static class Program
             });
             Step(make(theme, []), $"13p_check_again_lands_on_the_topic_{tag}", 1100, dark, p =>
             {
-                p.Show(title, when, rows, labels, chooseFirst: true);
+                // a project's key, as Revit gives every document one: the view kept for the project is what a check
+                // again shows (eval of 2026-12-06: with no key the check again showed the chapters, and IsOpen passed
+                // on the topic's key alone)
+                var project = $"render:13p_{tag}";
+                p.Show(title, when, rows, labels, key: project, chooseFirst: true);
                 FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Settle(p.View);
+                Check(p.View_ == ResultsViewKind.Topics, $"13p {tag}: Show results opens the Topics view");
                 var topics = TopicView.Of(ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog)))!;
                 var third = topics.On[Math.Min(2, topics.On.Count - 1)];
                 p.Toggle(third.Key);
                 // a check again: the same project, later
-                p.Show(title, when.AddMinutes(5), rows, labels);
+                p.Show(title, when.AddMinutes(5), rows, labels, key: project);
                 Settle(p.View);
+                Check(p.View_ == ResultsViewKind.Topics, $"13p {tag}: a check again stays in the Topics view");
                 Check(p.IsOpen(third.Key), $"13p {tag}: a check again opens the topic the architect was in");
             });
             Step(make(theme, []), $"13q_reorder_again_{tag}", 900, dark, p =>
