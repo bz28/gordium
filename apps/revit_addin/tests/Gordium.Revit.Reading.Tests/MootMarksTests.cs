@@ -110,6 +110,27 @@ public sealed class MootMarksTests
         Assert.True(MootMarks.Escape(Sides("w", "bed", "clo"), rooms));
     }
 
+    /// <summary>An outdoor space drawn as a Room (a window well, an areaway, a bulkhead, an "Ext." stair or landing, a
+    /// walkway, a fire escape) keeps its windows and doors asked; a stairwell or a wellness room doesn't (the labelling
+    /// eval, 2026-12-06).</summary>
+    [Theory]
+    [InlineData("Window Well", true)]
+    [InlineData("Areaway", true)]
+    [InlineData("Bulkhead", true)]
+    [InlineData("Ext. Stair", true)]
+    [InlineData("EXT LANDING", true)]
+    [InlineData("Walkway", true)]
+    [InlineData("Fire-escape", true)]
+    [InlineData("Stairwell", false)]
+    [InlineData("Wellness room", false)]
+    [InlineData("Next room", false)]
+    public void An_outdoor_space_drawn_as_a_room_keeps_its_openings_asked(string name, bool outdoors)
+    {
+        var space = Room("sp", name);
+        Assert.Equal(outdoors, MootMarks.MayBeOutdoors(space));
+        Assert.Equal(!outdoors, MootMarks.Escape(Sides("w", "bed", "sp"), Rooms(Bedroom, space)));
+    }
+
     /// <summary>The C# words for "maybe outdoors" are every word the checker reads as such (routes/outdoor.py's roots,
     /// moot.py's MAY_BE_OUTSIDE), read from Python, never retyped: the add-in never skips a door the checker would ask.</summary>
     [Fact]
