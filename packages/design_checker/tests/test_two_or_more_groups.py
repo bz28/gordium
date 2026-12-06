@@ -345,3 +345,14 @@ def test_a_row_moved_by_two_or_more_groups_keeps_the_reading_its_figures_stand_o
     for rows in ([{"outcome": "fail", "confirm": [lobby]}, {"outcome": "needs_review", "reason": each_part.ON_A_READING + lobby}],
                  [{"outcome": "needs_review", "reason": each_part.ON_A_READING + lobby}]):
         assert each_part._readings_of(rows) == {"confirm": [lobby]}, rows
+    # a pass that joins the lobby reading with another, beside a fail that lists both: each said once, never the
+    # joined text again (round 5, both skeptics)
+    rows = [{"outcome": "fail", "confirm": [lobby, whole]},
+            {"outcome": "needs_review", "reason": each_part.ON_A_READING + f"{lobby}; {whole}"}]
+    assert each_part._readings_of(rows) == {"confirm": [lobby, whole]}, rows
+    # a pass that joins more readings than the fail lists: only the new one is added, whole (round 5)
+    rows = [{"outcome": "fail", "confirm": [whole]},
+            {"outcome": "needs_review", "reason": each_part.ON_A_READING + f"{whole}; {lobby}"}]
+    assert each_part._readings_of(rows) == {"confirm": [whole, lobby]}, rows
+    rows = [{"outcome": "fail", "confirm": ["A"]}, {"outcome": "needs_review", "reason": each_part.ON_A_READING + "A; B"}]
+    assert each_part._readings_of(rows) == {"confirm": ["A", "B"]}, rows
