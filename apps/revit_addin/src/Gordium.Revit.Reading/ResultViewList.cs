@@ -28,6 +28,9 @@ public sealed record QuestionEntry(ProjectQuestion Question, string Key, bool Op
 /// <summary>"+ N more questions" (or "Fewer questions"), after the first <see cref="ProjectQuestions.ShownAtFirst"/>.</summary>
 public sealed record MoreQuestionsEntry(string Key, int Hidden, bool Open) : ListEntry;
 
+/// <summary>The line over a topic's asks: "3 answers settle 14 of 18 rules here" (TopicAsks).</summary>
+public sealed record TopicAskEntry(TopicAskList Asks, string Key) : ListEntry;
+
 /// <summary>"3 more for topics that are off" under the questions (docs/decisions/2026-12-04_check_first_topics.md): the
 /// questions of topics turned off, folded, never dropped; open, they are asked as the others are.</summary>
 public sealed record OffQuestionsEntry(string Key, int Count, bool Open) : ListEntry
@@ -204,6 +207,12 @@ public static class ResultViewList
             _ => null,
         };
 
+    /// <summary>The key of a topic's asks (each ask's key starts with it: the same question in two topics opens apart).</summary>
+    public static string TopicAskKey(TopicBox box) => "topicask:" + (box.Set?.Key ?? "");
+
+    /// <summary>The key of a topic's "N more questions".</summary>
+    public static string TopicAskMoreKey(TopicBox box) => "topicaskmore:" + (box.Set?.Key ?? "");
+
     /// <summary>The key of a topic's "+ N more comply".</summary>
     public static string TopicMoreKey(TopicBox box) => "topicmore:" + (box.Set?.Key ?? "");
 
@@ -304,6 +313,34 @@ public static class ResultViewList
                 entries.Add(new TopicEntry(box, box.Key, boxOpen, box.Status(stale), box.Badge(stale)));
                 if (!boxOpen)
                     continue;
+                // what the topic's results wait on, asked inside it (Ben's decision of 2026-12-06): at most 3, ranked by
+                // the rules each settles, the rest folded under "N more questions" (never dropped)
+                if (box.On && box.Set is not null && TopicAsks.Of(model, box, fields, draft) is { } asks && asks.First.Count > 0)
+                {
+                    entries.Add(new TopicAskEntry(asks, TopicAskKey(box)));
+                    var moreKey = TopicAskMoreKey(box);
+                    var moreOpen = open.Contains(moreKey);
+                    var asking = new List<ProjectQuestion>();
+                    foreach (var a in moreOpen ? [.. asks.First, .. asks.More] : asks.First)
+                    {
+                        var ak = TopicAskKey(box) + "|" + CardKey(a.Card);
+                        var aOpen = open.Contains(ak);
+                        if (a.Question is { } q && fields is not null)
+                        {
+                            asking.Add(q);
+                            entries.Add(new QuestionEntry(q, ak, aOpen, StatusOf(a.Card.Kind, a.Card.Rows, stale)));
+                        }
+                        else
+                            entries.Add(new FixCardEntry(a.Card, ak, aOpen, StatusOf(a.Card.Kind, a.Card.Rows, stale)));
+                        if (aOpen)
+                            Rows(a.Card.Rows);
+                    }
+                    if (asks.More.Count > 0)
+                        entries.Add(new MoreQuestionsEntry(moreKey, asks.More.Count, moreOpen));
+                    // Save and check again, for the questions asked here (the questions card's own foot)
+                    if (asking.Count > 0 && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
+                        entries.Add(new AnswerFootEntry(answers, asking, null));
+                }
                 Rows(box.Rows);
                 if (box.SettledRows.Count > 0)
                 {
@@ -600,6 +637,7 @@ public static class ResultViewList
         QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.Affects(q.Question.Rules)}"
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
+        TopicAskEntry a => a.Asks.Words,
         OffQuestionsEntry o => $"{o.Words}, {(o.Open ? "open" : "folded")}. {ProjectQuestions.OffBlank}",
         AnswerFootEntry f => string.Join(" ", new[] { f.Scope, FootWords }.OfType<string>()),
         CheckSetsEntry s => $"Check sets: {s.Words}" + (s.Open ? ", open" : ", folded") + (s.NextWords is { } next ? ". " + next : ""),

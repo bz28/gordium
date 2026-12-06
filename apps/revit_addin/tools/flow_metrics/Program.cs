@@ -195,9 +195,21 @@ return 0;
     var folded = views.OffAnswers is { } off ? ProjectQuestions.Folded(views.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer), off, screen.Fields).ToList() : [];
     static IEnumerable<string> Keys(IEnumerable<ProjectQuestion> qs) => qs.Select(q => q.Field?.Mark.Name ?? "ask:" + q.Card.Key);
     var distinct = Keys(questions).Concat(Keys(folded)).Concat(setupAsked).ToHashSet(StringComparer.Ordinal).Count;
+    // the questions inside each topic, where the code asks them there (TopicAsks): the most in front of the architect at
+    // once is the most one open topic shows before its "N more questions"
+    var topicAsks = Type.GetType("Gordium.Revit.Reading.TopicAsks, Gordium.Revit.Reading");
+    var atOnce = questions.Count;
+    if (topicAsks is not null && TopicView.Of(views, screen.Fields, draft) is { } tv)
+    {
+        var of = topicAsks.GetMethod("Of")!;
+        var shownPerTopic = tv.On.Select(b => of.Invoke(null, [views, b, screen.Fields, draft])!)
+                                 .Select(l => ((System.Collections.ICollection)l.GetType().GetProperty("First")!.GetValue(l)!).Count).ToList();
+        atOnce = shownPerTopic.Count == 0 ? 0 : shownPerTopic.Max();
+        Console.WriteLine($"   questions inside topics: at most {atOnce} at once ({string.Join(", ", shownPerTopic)})");
+    }
     Console.WriteLine($"   questions: card {questions.Count}, folded {folded.Count}, distinct with Setup's optional facts {distinct}");
     Console.WriteLine($"   rows listed as the results open: {listed.Count} (of {result.Items.Count} results)");
-    return (setupClicks + cardClicks, clicks, steps, setupClicks, distinct, questions.Count, listed.Count);
+    return (setupClicks + cardClicks, clicks, steps, setupClicks, distinct, atOnce, listed.Count);
 }
 
 // every opener the layout lists, by its key (a topic, a group of work, a chapter)

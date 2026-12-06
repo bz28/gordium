@@ -1593,6 +1593,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case MoreQuestionsEntry m:
                     items.Add(new MoreQuestionsItem(this, m));
                     break;
+                case TopicAskEntry a:
+                    items.Add(new TopicAskItem(this, a));
+                    break;
                 case OffQuestionsEntry o:
                     items.Add(new OffQuestionsItem(this, o));
                     break;

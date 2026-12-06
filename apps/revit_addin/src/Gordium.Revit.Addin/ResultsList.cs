@@ -125,6 +125,14 @@ internal sealed class MoreQuestionsItem(IListHost host, MoreQuestionsEntry entry
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>"3 answers settle 14 of 18 rules here" over a topic's asks (TopicAsks; never selected).</summary>
+internal sealed class TopicAskItem(IListHost host, TopicAskEntry entry) : ListItem(host)
+{
+    internal TopicAskEntry Entry { get; } = entry;
+
+    internal override string? Spoken => Entry.Asks.Words;
+}
+
 /// <summary>"3 more for topics that are off" under the questions (docs/decisions/2026-12-04_check_first_topics.md).</summary>
 internal sealed class OffQuestionsItem(IListHost host, OffQuestionsEntry entry) : ListItem(host)
 {
@@ -308,6 +316,7 @@ public sealed class EntryView : C.Border
             CodeNodeItem n => CodeNodeView(n),
             QuestionItem q => QuestionView(q),
             MoreQuestionsItem m => MoreQuestionsView(m),
+            TopicAskItem a => TopicAskView(a),
             OffQuestionsItem o => OffQuestionsView(o),
             TopicsStripItem t => TopicsStripView(t),
             TopicItem t => TopicView_(t),
@@ -791,6 +800,18 @@ public sealed class EntryView : C.Border
 
     /// <summary>The off questions' fold's tag (the renders find it by it).</summary>
     internal const string OffQuestionsTag = "pane.off_questions";
+
+    /// <summary>The tag of a topic's asks line (the renders find it by it).</summary>
+    internal const string TopicAskTag = "pane.topic_asks";
+
+    /// <summary>A topic's asks, said over them: how many rules the ones shown settle here.</summary>
+    private static W.UIElement TopicAskView(TopicAskItem item)
+    {
+        var t = Typed(new C.TextBlock { Text = item.Entry.Asks.Words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold,
+                                        Margin = new W.Thickness(28, 6, 0, 2), Tag = TopicAskTag }, Body);
+        t.MouseLeftButtonDown += (_, e) => e.Handled = true;              // a line of words, never selected
+        return t;
+    }
 
     private static W.UIElement MoreQuestionsView(MoreQuestionsItem item)
     {
