@@ -12,7 +12,7 @@ namespace Gordium.Revit.Reading;
 // Revit-free and tested (CheckFirstTests).
 
 /// <summary>One topic of the card: its set, whether it applies to this building, why (one line), how many of its
-/// rules gave a result other than "doesn't apply" (<see cref="Rules"/>), how many of its results fail, and whether
+/// rules gave a result other than "doesn't apply" (<see cref="Rules"/>), how many of its rules fail, and whether
 /// the choice ticks it.</summary>
 public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Rules, int Fails, bool On)
 {
@@ -214,7 +214,7 @@ public static class CheckFirst
         return false;
     }
 
-    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 results fail, 112 need review" (each book its own, in the code's order).</summary>
+    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 rules fail, 112 need review" (each book its own, in the code's order).</summary>
     internal static string AppliesWhy(IReadOnlyList<CheckItem> live)
     {
         var where = new List<string>();

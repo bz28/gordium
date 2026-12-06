@@ -141,7 +141,7 @@ public sealed class TopicOrderTests
         Assert.Equal("Off: 1 rule fails", v.Topics[3].Badge(false));
         Assert.Equal("Off: 1 not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
         Assert.Empty(v.Topics[5].Rows);
-        Assert.Equal("1 has a fail · 1 fail in a topic turned off · 1 all clear", v.Strip(false));
+        Assert.Equal("1 has a fail · 1 rule fails in a topic turned off · 1 all clear", v.Strip(false));
         Assert.Equal("Still open: 2 failing rules, 2 rules in review, 1 question to answer", v.StillOpen);   // s3 and g1; the questions asked (the folded one is a topic off's)
         Assert.Equal(v.Topics[1].Key, v.Next(v.Topics[0].Key)!.Key);
         Assert.Null(v.Next(v.Topics[1].Key));                                 // the last topic on
@@ -175,8 +175,8 @@ public sealed class TopicOrderTests
         var stairs = v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors");
         Assert.Equal("1 rule fails · 18 in review · 1 to answer", stairs.Badge(false));
         Assert.Equal("1 rule fails", stairs.Badge(true));                                      // stale: the fail stays, nothing else
-        Assert.Equal("1 has a fail · 1 fail in a topic turned off · 1 with no results", v.Strip(false));
-        Assert.Contains("1 fail in a topic turned off", v.Strip(true), StringComparison.Ordinal);
+        Assert.Equal("1 has a fail · 1 rule fails in a topic turned off · 1 with no results", v.Strip(false));
+        Assert.Contains("1 rule fails in a topic turned off", v.Strip(true), StringComparison.Ordinal);
         Assert.Equal("Still open: 2 failing rules, 18 rules in review, 1 question to answer", v.StillOpen);
         // nothing open but a result in review (no question): still open, never silent
         var review = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All))!;
@@ -196,7 +196,29 @@ public sealed class TopicOrderTests
                                                CheckSetChoice.All.Pick("design_development")))!;
         Assert.Equal("1 rule in review · 1 not checked yet", v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors").Badge(false));
         Assert.Equal("Still open: 1 failing rule, 1 rule in review, 1 rule not checked yet", v.StillOpen);
-        Assert.Contains($"1 fail in {ResultViews.Unplaced}", v.Strip(false), StringComparison.Ordinal);
+        Assert.Contains($"1 rule fails in {ResultViews.Unplaced}", v.Strip(false), StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 6 of PR 1: the strip counts a fail in a topic turned off, and one of no topic, by rule with its
+    /// places, as the badges say them (decision 5), never "1 fail" over a rule failing in two places. Counted by hand: rule
+    /// "zr" fails at z1 and z2 in zoning (off in design development); rule "gr" fails at g1 and g2 of no topic.</summary>
+    [Fact]
+    public void The_strip_counts_fails_off_and_of_no_topic_by_rule_with_their_places()
+    {
+        static JsonObject Of(string rule, JsonObject item)
+        {
+            item["rule"] = rule;
+            return item;
+        }
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("zoning", Of("zr", UxAnswers.Item("z1", "does_not_comply"))),
+                                                                    In("zoning", Of("zr", UxAnswers.Item("z2", "does_not_comply"))),
+                                                                    In(null, Of("gr", UxAnswers.Item("g1", "does_not_comply"))),
+                                                                    In(null, Of("gr", UxAnswers.Item("g2", "does_not_comply"))))),
+                                               CheckSetChoice.All.Pick("design_development")))!;
+        Assert.Equal("Off: 1 rule fails (2 places)", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(false));
+        var strip = v.Strip(false);
+        Assert.Contains("1 rule fails (2 places) in a topic turned off", strip, StringComparison.Ordinal);
+        Assert.Contains($"1 rule fails (2 places) in {ResultViews.Unplaced}", strip, StringComparison.Ordinal);
     }
 
     /// <summary>Review round 1 of the eval fixes: the card said Existing building is "Not ruled out yet" while the
