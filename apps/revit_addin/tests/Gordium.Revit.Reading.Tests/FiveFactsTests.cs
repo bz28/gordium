@@ -108,7 +108,7 @@ public sealed class FiveFactsTests
             var s = Screen(Draft([.. AllFive.Where((_, i) => i != left)]));
             Assert.False(SetupSteps.CanStart(s), AllFive[left].Item1.Name);
             Assert.True(SetupSteps.ZoningOnly(s));
-            Assert.Contains("or check zoning only now", PaneWords.FactsFooter(s, Draft([.. AllFive.Where((_, i) => i != left)])), StringComparison.Ordinal);
+            Assert.EndsWith(", or check zoning only.", PaneWords.FactsFooter(s, Draft([.. AllFive.Where((_, i) => i != left)])), StringComparison.Ordinal);
         }
         var all = Screen(Draft(AllFive));
         Assert.True(SetupSteps.CanStart(all));
@@ -271,8 +271,11 @@ public sealed class FiveFactsTests
     {
         var d = Draft((Marks.Zone, "R-3a"));
         var footer = PaneWords.FactsFooter(Screen(d), d);
-        Assert.Contains("the results show Zoning alone (a fail anywhere still shows)", footer, StringComparison.Ordinal);
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer the 4 facts left to start the check, or check zoning only.", footer);
         Assert.DoesNotContain("every other law's rules", footer, StringComparison.Ordinal);
+        // what it does, said where it is clicked
+        Assert.Contains("shows Zoning alone, every other topic off (a fail anywhere still shows); the rules a blank fact decides need review, never a pass",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupView.cs")), StringComparison.Ordinal);
         var work = new SetupField(Marks.ProjectWork, "Work", FieldKind.Choice, SetupFacts.NeededGroup, true, [], "x", "law", "a problem");
         var zone = new SetupField(Marks.Zone, "Zone", FieldKind.Choice, SetupFacts.NeededGroup, true, [new("R-3a", "R-3a")], "R-3a", "law", null);
         var sprinklers = new SetupField(Marks.SprinklerSystem, "Sprinklers", FieldKind.Choice, SetupFacts.NeededGroup, true, [], null, "law", null);

@@ -96,14 +96,14 @@ public sealed class RuleCountsTests
         var topics = TopicView.Of(views)!;
         var stairs = topics.Topics.Single(b => b.Set?.Key == "stairs_ramps_and_doors");
         Assert.Equal((1, 2, 1), (stairs.Fails, stairs.FailPlaces, stairs.Review));
-        Assert.Equal("1 rule fails (2 places)", stairs.Badge(stale: false));
+        Assert.Equal("1 rule fails (2 places) · 1 in review", stairs.Badge(stale: false));   // all that is open, by rule
         var windows = topics.Topics.Single(b => b.Set?.Key == "escape_windows");
         Assert.Equal((0, 1), (windows.Fails, windows.Review));
-        Assert.Equal("1 rule needs review", windows.Badge(stale: false));
+        Assert.Equal("1 rule in review", windows.Badge(stale: false));
         // zoning is off in design development: its one rule failing is listed and counted, the rest not shown by rule
         var zoning = topics.Topics.Single(b => b.Set?.Key == "zoning");
         Assert.Equal("Off: 1 rule fails", zoning.Badge(stale: false));
-        Assert.Equal("Still open: 2 failing rules", topics.StillOpen);
+        Assert.Equal("Still open: 2 failing rules, 2 rules in review", topics.StillOpen);
         // the first card's lines: the same rules
         var card = CheckFirst.Of(Answer(), CheckSetChoice.All.Pick("design_development"))!;
         var line = card.Applying.Single(l => l.Set.Key == "stairs_ramps_and_doors");

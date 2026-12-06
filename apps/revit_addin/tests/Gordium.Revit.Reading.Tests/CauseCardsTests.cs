@@ -436,7 +436,8 @@ public sealed class CauseCardsTests
         Assert.DoesNotContain("group.Elements, ", view, StringComparison.Ordinal);
         Assert.Contains("    public void TickRow(ListRow row, bool ticked)\n    {\n        _looked.SetRow(row, ticked);\n        RefreshTicks();\n    }", view, StringComparison.Ordinal);
         Assert.Contains("    public void TickCard(Fix group, bool ticked)\n    {\n        _looked.SetCard(group.Key, ticked);\n        RefreshTicks();\n    }", view, StringComparison.Ordinal);
-        Assert.Contains("    internal void Show(PanelContent content)\n    {\n        NewCheck(content);", view, StringComparison.Ordinal);
+        // (a topic picked while the check ran is applied first: PR 3 of the redesign, then the check as before)
+        Assert.Contains("            content = content with { ChooseFirst = false, Sets = picked };\n        NewCheck(content);", view, StringComparison.Ordinal);
         // compared and carried by the document's identity (review round 2 of UI changes 13-15: a Save As renames it)
         Assert.Contains("        if (key is not null && model.Stale is null)\n            _compared[key] = (content.When, model, content.Questions);", view, StringComparison.Ordinal);
         Assert.Contains("        if (_shownCheck == (content.Key ?? content.Project, content.When))\n            return;", view, StringComparison.Ordinal);
