@@ -143,6 +143,24 @@ public static class RevitNotes
         return found;
     }
 
+    /// <summary>The first text of the element that mentions an escape or egress word but isn't read whole ("NOT EGRESS",
+    /// "Non-egress", "Egress?", "EGRESS N/A"), or null: the architect's own words say something else of it, so no rule
+    /// suggests it Yes as an escape opening or the exit door (the labelling eval, 2026-12-06: a door noted "NOT EGRESS"
+    /// was still suggested as the exit door, from its being a door to the outside).</summary>
+    public static Note? Contrary(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        foreach (var (where, text, comment) in Texts(e))
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                continue;
+            var t = Tokens(text);
+            if (Enumerable.Range(0, t.Count).Any(i => Keyword(t, i) is not null) && (comment ? CommentKind(text) : NameKind(text)) is null)
+                return new(where, text);
+        }
+        return null;
+    }
+
     /// <summary>A window's note that it is an escape opening (EGRESS, EERO or escape, read whole), or a door's (EERO or
     /// escape: EGRESS on a door is its exit, <see cref="ExitDoor"/>); null for none.</summary>
     public static Note? EscapeOpening(MarkedElement e)
@@ -186,7 +204,10 @@ public static class RevitNotes
     /// "B2"; never a letter alone, "K", or an ordinal, "2nd": plan abbreviations of a room): any word would
     /// name the room itself (a dining room, a garage, a laundry), which a unit-wide field never overrules (the fresh review
     /// of the final commit, 2026-12-06).</summary>
-    private static readonly Regex BareName = new(@"^\s*((room|rm|space|unit)\.?\s*)?[#.\-]?\s*[A-Za-z]?\d+[A-Za-z]?\s*$", Options);
+    // Revit's own default name, "Room" (or "Rm", "Space", "Unit") with no number, says nothing either (the labelling eval,
+    // 2026-12-06: a room left named "Room" with Occupancy "Bedroom" was never suggested); "Room (5)" too
+    private static readonly Regex BareName = new(
+        @"^\s*(?:(?:room|rm|space|unit)\.?\s*(?:[#.\-]?\s*[A-Za-z]?\d+[A-Za-z]?)?(?:\s*\(\s*\d+\s*\))?|[#.\-]?\s*[A-Za-z]?\d+[A-Za-z]?)\s*$", Options);
 
     /// <summary>A room's Occupancy and Department that may be read, in that order: none at all when either mentions a
     /// room word without being one as its whole ("Not a bedroom", "2BR Unit A", "Residence Hall"): it says something

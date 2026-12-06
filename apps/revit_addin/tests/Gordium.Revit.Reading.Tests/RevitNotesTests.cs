@@ -320,6 +320,68 @@ public sealed class RevitNotesTests
         Assert.Null(RevitNotes.ExitDoor(Door("d", type: name)));
     }
 
+    /// <summary>A door to the outside whose own note says "NOT EGRESS" (or doubts it) is never suggested Yes as the exit
+    /// door by the door-to-the-outside rule; the other door to the outside still is, citing RCNYS R318.2 (R311.1 is the
+    /// RCNYS's carbon monoxide alarms). The labelling eval, 2026-12-06, live: D06 "NOT EGRESS" was suggested Yes.</summary>
+    [Theory]
+    [InlineData("NOT EGRESS")]
+    [InlineData("Non-egress")]
+    [InlineData("Egress?")]
+    [InlineData("EGRESS N/A")]
+    public void A_door_noted_not_egress_is_never_suggested_as_the_exit_door(string note)
+    {
+        MarkedElement[] marked = [Room("hall", "Hall"), Door("front"), Door("side", note)];
+        var exit = Suggested(Lines(marked, [Side("front", "hall", null), Side("side", null, "hall")]), "exit_door");
+        Assert.False(exit.TryGetValue("side", out var s) && s.Words == "Yes", note);
+        Assert.Equal("Yes", exit["front"].Words);
+        Assert.EndsWith("Each dwelling unit needs one exit door (R318.2): keep Yes on its main one", exit["front"].Basis);
+        Assert.NotNull(RevitNotes.Contrary(Door("d", note)));
+        Assert.Null(RevitNotes.Contrary(Door("d", "EGRESS")));
+        Assert.Null(RevitNotes.Contrary(Door("d")));
+    }
+
+    /// <summary>In a sleeping room, a window noted "NOT EGRESS" is never the suggested escape opening, even when it is the
+    /// largest operable window: the next largest is.</summary>
+    [Fact]
+    public void A_window_noted_not_egress_is_never_the_largest_window_suggested()
+    {
+        MarkedElement[] marked = [Room("bed", "Bedroom 1", sleeping: true), Window("big", "NOT EGRESS", w: 4, h: 6), Window("small", w: 3, h: 5)];
+        var escape = Suggested(Lines(marked, [Side("big", "bed", null), Side("small", "bed", null)]), "escape_opening");
+        Assert.Equal("Yes", escape["small"].Words);
+        Assert.False(escape.TryGetValue("big", out var s) && s.Words == "Yes");
+    }
+
+    /// <summary>A room left with Revit's default name ("Room", "Room (5)", "Space") says nothing of its own, so its
+    /// Occupancy or Department suggests it a sleeping room (the labelling eval, 2026-12-06, live: "Room (5)" with
+    /// Occupancy "Bedroom" was not ticked).</summary>
+    [Theory]
+    [InlineData("Room", true)]
+    [InlineData("ROOM", true)]
+    [InlineData("Room (5)", true)]
+    [InlineData("Space", true)]
+    [InlineData("Rm", true)]
+    [InlineData("Roomy", false)]
+    [InlineData("Unit A", false)]
+    [InlineData("Living Room", false)]
+    public void A_room_left_with_revits_default_name_is_read_from_its_occupancy(string name, bool read)
+    {
+        Assert.Equal(read, RevitNotes.NameSaysNothing(name));
+        Assert.Equal(read, RevitNotes.Sleeping(Room("r", name, occupancy: "Bedroom")) is not null);
+        var model = new RevitModel { Document = "house.rvt", Marked = [Room("r", name, occupancy: "Bedroom")],
+                                     ProjectMarks = new Dictionary<Guid, MarkValue>() };
+        Assert.Equal(read, SleepingRooms.Rows(model, null).Single().Ticked);
+    }
+
+    /// <summary>The Sleeping rooms tab and Setup's Why? say the Occupancy and Department are read too.</summary>
+    [Fact]
+    public void The_words_say_occupancy_and_department_are_read()
+    {
+        Assert.Contains("Revit Occupancy or Department", SleepingRooms.TabIntro);
+        MarkedElement[] marked = [Room("r1", "Room", occupancy: "Bedroom")];
+        var line = Lines(marked, []).Single(l => l.Key == "sleeping_room");
+        Assert.Contains("Revit Occupancy or Department", SetupSteps.SuggestsLine(line));
+    }
+
     [Fact]
     public void A_window_typed_no_egress_is_never_the_suggested_escape_opening()
     {

@@ -226,5 +226,5 @@ public static class SleepingRooms
     public const string TabSaveLine = "Save marks each ticked room as a sleeping room (Gordium: Sleeping room). A room not ticked is marked not one only when you say so below; otherwise it stays blank and egress waits on it.";
 
     /// <summary>The tab's heading line.</summary>
-    public const string TabIntro = "Tick every room used or meant for sleeping. Gordium ticked the rooms whose name or bed says so: check each.";
+    public const string TabIntro = "Tick every room used or meant for sleeping. Gordium ticked the rooms whose name, bed, or (with no name of their own) Revit Occupancy or Department says so: check each.";
 }

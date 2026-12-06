@@ -934,9 +934,12 @@ public static class SetupChecklist
             var room = roomById[group.Key!];
             var only = Yes(room, Marks.SleepingRoom) is null ? $"; {RoomName(room)} is only suggested as a sleeping room" : "";
             var already = group.FirstOrDefault(w => Yes(w, Marks.EscapeOpening) == true);
-            // never a window the architect marked No (it isn't their escape opening), nor a fixed one
+            // never a window the architect marked No (it isn't their escape opening), nor a fixed one, nor one whose own note
+            // says something else of it ("NOT EGRESS", "Egress?": RevitNotes.Contrary), which is never suggested Yes by any
+            // rule (the labelling eval, 2026-12-06)
             var operable = group.Where(w => Yes(w, Marks.EscapeOpening) != false
-                                            && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)).ToList();
+                                            && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)
+                                            && RevitNotes.Contrary(w) is null).ToList();
             // the architect's own note first ("EGRESS" in its Comments or type name: RevitNotes), else the largest
             var noted = operable.Where(w => Noted(w) is not null)
                                 .OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
@@ -1000,11 +1003,13 @@ public static class SetupChecklist
             }
             if (!side.TryGetValue(d.UniqueId, out var s))
                 continue;
-            if (outside.Contains(d) && entry is not null && s.LevelId == entry.LevelId)
+            // a door whose own note says something else of it ("NOT EGRESS", "Egress?": RevitNotes.Contrary) is never
+            // suggested Yes, whatever else it is: the architect decides it (the labelling eval, 2026-12-06)
+            if (outside.Contains(d) && entry is not null && s.LevelId == entry.LevelId && RevitNotes.Contrary(d) is null)
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 1), "Yes", OpeningName(d),
                     $"a door to the outside on {entry.LevelName ?? "the lowest level"} (one side has no Room: outside, or a space " +
                     $"with no Room such as a garage); {entry.LevelName ?? "that level"} is taken as the entry level, the lowest " +
-                    "with a door to the outside. Each dwelling unit needs one exit door (R311.1): keep Yes on its main one"));
+                    "with a door to the outside. Each dwelling unit needs one exit door (R318.2): keep Yes on its main one"));
             else if (HasRoom(s.FromRoom) && HasRoom(s.ToRoom))
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 0), "No", OpeningName(d),
                     $"it is between two rooms ({RoomName(roomById[s.FromRoom!])} and {RoomName(roomById[s.ToRoom!])}), not a door to the outside"));

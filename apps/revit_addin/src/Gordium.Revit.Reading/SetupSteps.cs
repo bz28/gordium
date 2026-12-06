@@ -285,9 +285,9 @@ public static class SetupSteps
             return null;
         return l.Key switch
         {
-            "exit_door" => "Gordium suggests the doors to the outside.",
-            "escape_opening" => "Gordium suggests each sleeping room's largest operable window.",
-            "sleeping_room" => "Gordium suggests the rooms named as bedrooms.",
+            "exit_door" => "Gordium suggests the doors to the outside, and a door your own note calls EGRESS.",
+            "escape_opening" => "Gordium suggests each sleeping room's largest operable window, or the one your own note calls EGRESS or EERO.",
+            "sleeping_room" => "Gordium suggests the rooms named as bedrooms, and the rooms with no name of their own whose Revit Occupancy or Department says so.",
             // a function comes from a room's name, or from its Use when that is Accessory storage (review round 5)
             "room_function" => $"Gordium suggests {l.Suggestions.Count} from their names or their {Marks.Use.Name}.",
             _ => $"Gordium suggests {l.Suggestions.Count} from their names.",
