@@ -185,14 +185,14 @@ def _readings_of(rows) -> dict:
                     out[key].append(c)
     # a group's pass that stands on a reading is needs review with the reading in its reason, not in `confirm`
     # (parts.rows): kept too (round 2, the cold review), whole: a reading's own words may hold "; " (floor.READING,
-    # discharge_level.LOBBY_SHARED), so never split (round 4); only left out where the readings it joins are each said
-    # already (a fail's own list, the same readings)
+    # discharge_level.LOBBY_SHARED, the level change's rooms), so never split (round 4); only left out where it is the
+    # readings already said, joined (a fail's own list, the same readings: _joins_said)
     for a in rows:
         reason = a.get("reason") if a.get("outcome") == "needs_review" else None
         if isinstance(reason, str) and reason.startswith(ON_A_READING):
             c = reason[len(ON_A_READING):]
             said = out.setdefault("confirm", [])
-            if c and c not in said and not all(p in said for p in _outside_brackets(c, "; ")):
+            if c and c not in said and not _joins_said(c, said):
                 said.append(c)
     return {k: v for k, v in out.items() if v}
 
@@ -200,20 +200,23 @@ def _readings_of(rows) -> dict:
 ON_A_READING = "complies only if this reading is confirmed: "     # parts.rows' words for a pass on a reading
 
 
-def _outside_brackets(text: str, sep: str) -> list[str]:
-    """`text` split at `sep` where it stands outside round and square brackets only."""
-    out, depth, start, i = [], 0, 0, 0
-    while i < len(text):
-        if text[i] in "([":
-            depth += 1
-        elif text[i] in ")]":
-            depth = max(0, depth - 1)
-        elif not depth and text.startswith(sep, i):
-            out.append(text[start:i])
-            start = i = i + len(sep)
+def _joins_said(text: str, said: list[str], sep: str = "; ") -> bool:
+    """Whether `text` is readings already `said`, joined by `sep` (parts.rows joins a pass's readings so). Matched
+    whole, never split at `sep`: a reading's own words may hold it outside brackets (discharge_level.LOBBY_SHARED;
+    the level change's rooms, model_measurement.routes LEVEL_READING: "New Dining (11): …; Kitchen (12): …"), so a
+    split piece would match nothing and the readings be said twice (the merge of train 9 into the quarter-inch PR)."""
+    ends = {0}
+    for i in range(len(text) + 1):              # each place a run of readings said may end, in order
+        if i not in ends:
             continue
-        i += 1
-    return out + [text[start:]]
+        for s in said:
+            if s and text.startswith(s, i):
+                j = i + len(s)
+                if j == len(text):
+                    return True
+                if text.startswith(sep, j):
+                    ends.add(j + len(sep))
+    return False
 
 
 def _applies_waits_on(rule: dict, values: dict, groups: list, allowed: dict) -> list[str]:
