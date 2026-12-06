@@ -110,6 +110,10 @@ public static class CheckFirst
         return from.Pick(catalog.Preset(FirstPreset) is not null ? FirstPreset : CheckSetCatalog.All);
     }
 
+    /// <summary>"Show every topic": every topic on, in the order the architect has on the card (review round 2: picking
+    /// all dropped an order just dragged; only a phase resets the order, to its own).</summary>
+    public static CheckSetChoice Every(TopicsCard card) => card.Choice.Pick(CheckSetCatalog.All) with { Order = card.Choice.Order };
+
     /// <summary>A topic dragged onto another on the card (PR 3): the choice with <paramref name="set"/> just before
     /// <paramref name="target"/> (after it, <paramref name="after"/>) in the order; what is on is unchanged. A set
     /// dropped on itself, or one the catalog doesn't have, changes nothing.</summary>
@@ -173,7 +177,7 @@ public static class CheckFirst
             // when the answer settles it: never a false "doesn't apply")
             // (also when its only results don't apply: whether they do can turn on the same question; review round 1)
             else if (OpenGate(result, set.Key) is { } waits)
-                applying.Add(new TopicLine(set, true, waits, 0, 0, on.Contains(set.Key)));
+                applying.Add(new TopicLine(set, true, waits.Reason, 0, 0, on.Contains(set.Key)));
             else
                 not.Add(new TopicLine(set, false, mine.Count > 0 ? AsideWhy(mine) : NoneRanWhy(result.Raw), 0, 0, on.Contains(set.Key)));
         }
@@ -191,15 +195,37 @@ public static class CheckFirst
          "see Gordium: Project work and its question. Until it is, its results can't be checked."),
     ];
 
-    /// <summary>What the card says of <paramref name="set"/> while the answer still holds an open question (a result in
-    /// review or not checked yet that asks the gate's fact) that decides whether its rules run; null when none does.</summary>
-    internal static string? OpenGate(CheckResult result, string set)
+    /// <summary>Why a topic isn't ruled out though none of its results is live: the card's reason and the Topics view's
+    /// badge.</summary>
+    public sealed record Gate(string Reason, string Badge);
+
+    /// <summary>The badge of a topic waiting on Gordium: Project work.</summary>
+    public const string WaitsOnProjectWork = "Waits on Gordium: Project work";
+
+    /// <summary>The badge of a topic whose law didn't run on this check.</summary>
+    public const string LawDidntRun = "Its rules didn't run";
+
+    /// <summary>Why <paramref name="set"/> isn't ruled out though none of its results is live, or null when the answer
+    /// settles it: a question still open (a result in review or not checked yet that asks the gate's fact) that decides
+    /// whether its rules run; or a law that didn't run on this check (its rules refused, or waiting on the rooms: the
+    /// law's own line, of no rule, id "&lt;law&gt;.rules" or "&lt;law&gt;.waiting", design_checker/egress.py), whose topics
+    /// the catalog doesn't name, so no topic is ruled out while it is open (review round 2: every topic of a law whose
+    /// rules were refused was folded as "doesn't apply").</summary>
+    internal static Gate? OpenGate(CheckResult result, string set)
     {
+        static bool Open(CheckItem i) => i.Status is Verdict.NeedsReview or Verdict.NotChecked;
         foreach (var (key, field, words) in Gates)
-            if (key == set && result.Items.Any(i => (i.Status is Verdict.NeedsReview or Verdict.NotChecked) && Asks(i.Raw, field)))
-                return words;
+            if (key == set && result.Items.Any(i => Open(i) && Asks(i.Raw, field)))
+                return new Gate(words, WaitsOnProjectWork);
+        if (result.Items.FirstOrDefault(i => Open(i) && LawDown(i)) is { } down)
+            return new Gate($"Not ruled out yet: the rules of {Text(down.Raw, "law") ?? "a law"} didn't run on this check (its " +
+                            $"line under Other results says why), so whether this topic applies isn't known.", LawDidntRun);
         return null;
     }
+
+    private static bool LawDown(CheckItem i) =>
+        Text(i.Raw, "rule") is null && Text(i.Raw, "law_key") is not null
+        && (i.Id.EndsWith(".rules", StringComparison.Ordinal) || i.Id.EndsWith(".waiting", StringComparison.Ordinal));
 
     private static readonly string[] AskLists = ["asks", "causes"];
 

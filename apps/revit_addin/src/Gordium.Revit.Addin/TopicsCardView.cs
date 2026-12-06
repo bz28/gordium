@@ -235,7 +235,7 @@ internal static class TopicsCardView
         show.IsEnabled = card.OnCount > 0;
         show.Margin = new W.Thickness(0, 0, 12, 4);
         buttons.Children.Add(show);
-        var all = CauseCardsView.Link(CheckFirst.AllWords, () => on.Confirm(card.Choice.Pick(CheckSetCatalog.All)));
+        var all = CauseCardsView.Link(CheckFirst.AllWords, () => on.Confirm(CheckFirst.Every(card)));
         all.Tag = "all";
         all.VerticalAlignment = W.VerticalAlignment.Center;
         all.Margin = new W.Thickness(0, 0, 0, 4);

@@ -36,14 +36,18 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
     /// <summary>Whether its rules wait on a question still open (the card's <see cref="CheckFirst.Gates"/>: new building
     /// or work on an existing one): never said "No results" nor drawn as not applicable while it is (review round 1 of the
     /// eval fixes: the card said "Not ruled out yet" and the Topics view beside it "No results", grey).</summary>
-    public bool Waits { get; init; }
+    public bool Waits => WaitsOn is not null;
+
+    /// <summary>What a waiting topic's badge says (<see cref="CheckFirst.Gate.Badge"/>): the question it waits on, or that
+    /// its law didn't run on this check (review round 2).</summary>
+    public string? WaitsOn { get; init; }
 
     /// <summary>Waits, and nothing else open or settled says more: none of its results is live (each doesn't apply,
     /// or it has none). Said "Waits on …" and drawn in review, never "No results" or "Doesn't apply".</summary>
     public bool OnlyWaits => Waits && Fails == 0 && Review == 0 && ToAnswer == 0 && SettledRows.All(r => r.Verdict == Verdict.NotApplicable);
 
     /// <summary>Said of a topic whose rules wait on an open question.</summary>
-    public const string WaitsWords = "Waits on Gordium: Project work";
+    public const string WaitsWords = CheckFirst.WaitsOnProjectWork;
     /// <summary>Its key in the list (what is open is kept by it).</summary>
     public string Key => "topic:" + (Set?.Key ?? "");
 
@@ -66,7 +70,7 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
                 Fails == 0 ? null : RuleCounts.FailWords(Fails, FailPlaces),
                 // the first count names rules (review round 9: "Off: 25 not shown" didn't say of what)
                 NotShown == 0 ? null : $"{(Fails == 0 ? RuleCounts.RulesWords(NotShown) : NotShown.ToString(System.Globalization.CultureInfo.InvariantCulture))} not shown",
-            }.OfType<string>().DefaultIfEmpty(Waits ? "waits on Gordium: Project work" : "no results"));
+            }.OfType<string>().DefaultIfEmpty(WaitsOn is { } w ? char.ToLowerInvariant(w[0]) + w[1..] : "no results"));
         // what is open, all of it (eval of 2026-12-06: "1 to answer" stood over 18 results in review): its rules that fail,
         // its rules in review, the questions they wait on, each counted by rule, the first naming "rules" (Ben's decision 5
         // of 2026-12-06); stale, only the fails (what was checked before an edit is never counted as if current, and a
@@ -84,7 +88,7 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
         if (open.Count > 0)
             return string.Join(" · ", open);
         if (OnlyWaits)
-            return WaitsWords;
+            return WaitsOn!;
         if (Rows.Count + SettledRows.Count == 0)
             return "No results";
         if (SettledRows.All(r => r.Verdict == Verdict.NotApplicable))
@@ -127,7 +131,8 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             clear = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.SettledRows.Any(r => r.Verdict == Verdict.Complies)),
             settledOtherwise = on.Count - fails - review - empty - clear;
         var parts = new List<string>();
-        if (review > 0)
+        // stale, a topic in review is said stale as its badge is (review round 2), never counted as if current
+        if (review > 0 && !stale)
             parts.Add(review == 1 ? "1 topic needs review" : $"{review} topics need review");
         if (fails > 0)
             parts.Add(fails == 1 ? "1 has a fail" : $"{fails} have a fail");
@@ -144,7 +149,7 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
         if (otherFailing.Count > 0)
             parts.Add(RuleCounts.FailWords(otherFailing.Sum(t => t.Fails), otherFailing.Sum(t => t.FailPlaces)) + $" in {ResultViews.Unplaced}");
         // stale: every settled topic said once as stale, never what it was (review round 3)
-        if (stale && clear + settledOtherwise > 0)
+        if (stale && clear + settledOtherwise + review > 0)
             parts.Add(PaneWords.StaleTopic);
         else
         {
@@ -177,6 +182,10 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             OpenNotChecked == 0 ? null : OpenNotChecked == 1 ? "1 rule not checked yet" : $"{OpenNotChecked} rules not checked yet",
             OpenQuestions == 0 ? null : OpenQuestions == 1 ? "1 question to answer" : $"{OpenQuestions} questions to answer",
         }.OfType<string>());
+
+    /// <summary><see cref="StillOpen"/>, saying when the model changed since that it counts the check before (review
+    /// round 2: it read as current while every badge said stale).</summary>
+    public string? StillOpenAt(bool stale) => stale && StillOpen is { } s ? s + $" (as of the check {PaneWords.StaleBefore(StaleReason.ModelChanged)})" : StillOpen;
 
     /// <summary>Said under "Still open".</summary>
     public const string StillOpenWords = "Moving on to another topic never clears them, and Gordium never says Complies while any is open.";
@@ -221,7 +230,7 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
                 NotShown = isOn ? 0 : RuleCounts.Rules(mine) - fails,
                 FailPlaces = mine.Count(r => r.Verdict == Verdict.DoesNotComply),
                 NotChecked = Rules(Verdict.NotChecked),
-                Waits = set is not null && CheckFirst.OpenGate(source, set.Key) is not null,
+                WaitsOn = set is null ? null : CheckFirst.OpenGate(source, set.Key)?.Badge,
             };
         }
         var topics = new List<TopicBox>();
