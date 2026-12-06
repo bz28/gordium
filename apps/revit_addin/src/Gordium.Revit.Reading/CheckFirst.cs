@@ -36,6 +36,10 @@ public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, 
     /// <summary>How many of the topics that apply are ticked.</summary>
     public int OnCount => Applying.Count(t => t.On);
 
+    /// <summary>The card's first line: <see cref="CheckFirst.IntroOpen"/> when a topic is listed though none of its rules
+    /// ran (not ruled out yet), else <see cref="CheckFirst.Intro"/>.</summary>
+    public string IntroWords => Applying.Any(t => t.Rules == 0) ? CheckFirst.IntroOpen : CheckFirst.Intro;
+
     /// <summary>The phase the ticks are (a preset's key, or All), or null for the architect's own mix.</summary>
     public string? Preset => Choice.PresetShown(Catalog);
 
@@ -72,6 +76,16 @@ public static class CheckFirst
     /// <summary>The card's first line: what ticking does and doesn't do.</summary>
     public const string Intro = "These topics apply to this building. Tick the ones to see first. Gordium has already " +
                                 "checked every rule: this only chooses what is listed.";
+
+    /// <summary>The card's first line when a topic is listed though not ruled out yet (a gate open, review round 3: "These
+    /// topics apply" and "checked every rule" said of topics whose rules didn't run).</summary>
+    public const string IntroOpen = "These topics apply to this building, or aren't ruled out yet (each says why). Tick " +
+                                    "the ones to see first. Gordium has checked every rule it could run: this only chooses " +
+                                    "what is listed.";
+
+    /// <summary>The topics whose rules are the place's own (check_sets.yaml <c>places: zoning</c>), never a state law's:
+    /// a state law's own line (rules refused, or waiting) never holds them (review round 3).</summary>
+    public static IReadOnlySet<string> PlaceSets { get; } = new HashSet<string>(StringComparer.Ordinal) { "zoning" };
 
     /// <summary>The line at the card's foot (safety rules 3 and 4, said where the choice is made).</summary>
     public const string Foot = "A fail in a topic you leave unticked is always shown, and with any topic off the " +
@@ -112,7 +126,7 @@ public static class CheckFirst
 
     /// <summary>"Show every topic": every topic on, in the order the architect has on the card (review round 2: picking
     /// all dropped an order just dragged; only a phase resets the order, to its own).</summary>
-    public static CheckSetChoice Every(TopicsCard card) => card.Choice.Pick(CheckSetCatalog.All) with { Order = card.Choice.Order };
+    public static CheckSetChoice Every(TopicsCard card) => card.Choice.Pick(CheckSetCatalog.All);
 
     /// <summary>A topic dragged onto another on the card (PR 3): the choice with <paramref name="set"/> just before
     /// <paramref name="target"/> (after it, <paramref name="after"/>) in the order; what is on is unchanged. A set
@@ -217,7 +231,7 @@ public static class CheckFirst
         foreach (var (key, field, words) in Gates)
             if (key == set && result.Items.Any(i => Open(i) && Asks(i.Raw, field)))
                 return new Gate(words, WaitsOnProjectWork);
-        if (result.Items.FirstOrDefault(i => Open(i) && LawDown(i)) is { } down)
+        if (!PlaceSets.Contains(set) && result.Items.FirstOrDefault(i => Open(i) && LawDown(i)) is { } down)
             return new Gate($"Not ruled out yet: the rules of {Text(down.Raw, "law") ?? "a law"} didn't run on this check (its " +
                             $"line under Other results says why), so whether this topic applies isn't known.", LawDidntRun);
         return null;

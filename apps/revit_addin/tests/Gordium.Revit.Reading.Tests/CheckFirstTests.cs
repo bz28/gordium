@@ -239,7 +239,12 @@ public sealed class CheckFirstTests
             var stairs = card.Applying.Single(t => t.Set.Key == "stairs_ramps_and_doors");
             Assert.StartsWith("Not ruled out yet: the rules of Egress (NY State Building Code 2025) didn't run", stairs.Reason, StringComparison.Ordinal);
             Assert.Equal(CheckFirst.LawDidntRun, CheckFirst.OpenGate(With(Law(id, status)), "stairs_ramps_and_doors")!.Badge);
+            // review round 3: zoning's rules are the place's own, never a state law's: no law line holds it
+            Assert.Null(CheckFirst.OpenGate(With(Law(id, status)), "zoning"));
+            // and the card's first line says some topics aren't ruled out yet, never "Gordium has already checked every rule"
+            Assert.Equal(CheckFirst.IntroOpen, card.IntroWords);
         }
+        Assert.Equal(CheckFirst.Intro, CheckFirst.Of(With(), CheckSetChoice.All)!.IntroWords);
         // the law's not-checked-yet line, or no law line at all: none of stairs' rules ran, folded with why
         foreach (var extra in new JsonObject[][] { [Law("egress.not_checked_yet", "needs_review")], [] })
             Assert.Equal(["stairs_ramps_and_doors"], CheckFirst.Of(With(extra), CheckSetChoice.All)!.NotApplying.Select(t => t.Set.Key));

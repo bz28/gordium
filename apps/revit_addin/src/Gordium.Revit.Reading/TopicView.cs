@@ -42,9 +42,10 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
     /// its law didn't run on this check (review round 2).</summary>
     public string? WaitsOn { get; init; }
 
-    /// <summary>Waits, and nothing else open or settled says more: none of its results is live (each doesn't apply,
-    /// or it has none). Said "Waits on …" and drawn in review, never "No results" or "Doesn't apply".</summary>
-    public bool OnlyWaits => Waits && Fails == 0 && Review == 0 && ToAnswer == 0 && SettledRows.All(r => r.Verdict == Verdict.NotApplicable);
+    /// <summary>Waits, and nothing else open says more: said "Waits on …" or "Its rules didn't run" and drawn in review,
+    /// never "No results", "Doesn't apply" nor "All comply" (review round 3: a topic two laws share read "All comply" on
+    /// one law's rows while the other's rules were refused).</summary>
+    public bool OnlyWaits => Waits && Fails == 0 && Review == 0 && ToAnswer == 0;
 
     /// <summary>Said of a topic whose rules wait on an open question.</summary>
     public const string WaitsWords = CheckFirst.WaitsOnProjectWork;
@@ -137,7 +138,7 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             empty = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.Rows.Count + t.SettledRows.Count == 0 && !t.OnlyWaits),
             // clear: nothing left, and something Gordium checked complies (met as stated or doesn't apply alone is said
             // apart: review round 2)
-            clear = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.SettledRule(Verdict.Complies)),
+            clear = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && !t.OnlyWaits && t.SettledRule(Verdict.Complies)),
             settledOtherwise = on.Count - fails - review - empty - clear;
         var parts = new List<string>();
         // stale, a topic in review is said stale as its badge is (review round 2), never counted as if current
