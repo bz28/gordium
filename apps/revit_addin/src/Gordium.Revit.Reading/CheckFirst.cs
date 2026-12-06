@@ -1,0 +1,227 @@
+using System.Text.Json;
+using Gordium.Worker;
+
+namespace Gordium.Revit.Reading;
+
+// "What should Gordium check first?" (docs/decisions/2026-12-04_check_first_topics.md; Ben approved 2026-12-04): on a
+// project's first check, before any result is listed, the pane shows the check sets (topics) that apply to this
+// building, each with a one-line reason and its rule count, ticked by a phase preset, and the topics that don't apply,
+// folded, each with why. Everything here is read from the check's own answer: the checker still ran every rule, and
+// the card only chooses what the pane lists first (the check-sets safety rules, docs/decisions/2026-11-29_check_sets.md,
+// hold as they are: a fail in a topic left off is always shown, and nothing says "complies" with a topic off).
+// Revit-free and tested (CheckFirstTests).
+
+/// <summary>One topic of the card: its set, whether it applies to this building, why (one line), how many of its
+/// rules gave a result other than "doesn't apply" (<see cref="Rules"/>), how many of its results fail, and whether
+/// the choice ticks it.</summary>
+public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Rules, int Fails, bool On)
+{
+    /// <summary>"1 result fails", "2 results fail", or null when none of its results fails (said in the fails' colour).</summary>
+    public string? FailsWords => Fails switch { 0 => null, 1 => "1 result fails", var n => $"{n} results fail" };
+
+    /// <summary>"14 rules", "1 rule".</summary>
+    public string RulesWords => Rules == 1 ? "1 rule" : $"{Rules} rules";
+}
+
+/// <summary>The card: the topics that apply (in the pane's order), those that don't (folded, each with why), the choice
+/// the ticks show, and the fails in topics left unticked (shown all the same once the results are listed).</summary>
+public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, IReadOnlyList<TopicLine> Applying,
+                                IReadOnlyList<TopicLine> NotApplying)
+{
+    /// <summary>How many of the topics that apply are ticked.</summary>
+    public int OnCount => Applying.Count(t => t.On);
+
+    /// <summary>The phase the ticks are (a preset's key, or All), or null for the architect's own mix.</summary>
+    public string? Preset => Choice.PresetShown(Catalog);
+
+    /// <summary>"11 topics don't apply" (the fold's heading), or null when every topic applies.</summary>
+    public string? NotApplyingWords => NotApplying.Count switch
+    {
+        0 => null,
+        1 => "1 topic doesn't apply",
+        var n => $"{n} topics don't apply",
+    };
+
+    /// <summary>The line at the card's top, above every topic, about the fails in topics that apply and aren't ticked: they are shown all
+    /// the same (safety rule 3), so nobody reads an unticked topic as clear; null when none fails there.</summary>
+    public string? OffFailsWords
+    {
+        get
+        {
+            var off = Applying.Where(t => !t.On && t.Fails > 0).ToList();
+            if (off.Count == 0)
+                return null;
+            var n = off.Sum(t => t.Fails);
+            var names = string.Join(", ", off.Select(t => t.Set.Name));
+            return (n == 1 ? "1 result fails" : $"{n} results fail") + $" in {(off.Count == 1 ? "a topic" : "topics")} you haven't ticked ({names}). " +
+                   (n == 1 ? "It is" : "They are") + " listed all the same: a fail always shows.";
+        }
+    }
+}
+
+public static class CheckFirst
+{
+    /// <summary>The card's title.</summary>
+    public const string Title = "What should Gordium check first?";
+
+    /// <summary>The card's first line: what ticking does and doesn't do.</summary>
+    public const string Intro = "These topics apply to this building. Tick the ones to see first. Gordium has already " +
+                                "checked every rule: this only chooses what is listed.";
+
+    /// <summary>The line at the card's foot (safety rules 3 and 4, said where the choice is made).</summary>
+    public const string Foot = "A fail in a topic you leave unticked is always shown, and with any topic off the " +
+                               "results never say the project complies.";
+
+    /// <summary>The card's main button.</summary>
+    public const string ShowWords = "Show results";
+
+    /// <summary>Said under Show results while no topic is ticked.</summary>
+    public const string NoneTicked = "Tick a topic to see first, or show every topic.";
+
+    /// <summary>The card's other way on: every topic ticked (the permit view).</summary>
+    public const string AllWords = "Show every topic";
+
+    /// <summary>The phase the card ticks at first: design development (Ben's brief of 2026-12-04 and the design's own
+    /// worked example, a house in design development). A preset the catalog doesn't have (a later rulebook) is All.</summary>
+    public const string FirstPreset = "design_development";
+
+    /// <summary>How many of a topic's code sections its reason names before "and N more".</summary>
+    public const int SectionsNamed = 3;
+
+    /// <summary>Whether the card is shown for a project: only on its first check, while the words Project Information
+    /// keeps (<c>Gordium: Check sets</c>) are blank or missing, so a choice once made (any choice, every topic
+    /// included) is never asked again; a teammate's choice, kept in the model, counts as made.</summary>
+    public static bool Asks(string? words) => string.IsNullOrWhiteSpace(words);
+
+    /// <summary>The choice the card starts from: <see cref="FirstPreset"/>, the team's phase names kept.</summary>
+    public static CheckSetChoice FirstChoice(CheckSetCatalog catalog, CheckSetChoice? kept = null)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        var from = kept ?? CheckSetChoice.All;
+        return from.Pick(catalog.Preset(FirstPreset) is not null ? FirstPreset : CheckSetCatalog.All);
+    }
+
+    /// <summary>The card for <paramref name="model"/>'s answer and the choice the ticks show, or null when the answer
+    /// sends no check sets (an older worker: nothing to choose) or wasn't kept.</summary>
+    public static TopicsCard? Of(ResultViewsModel model, CheckSetChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(choice);
+        return model.Source is { } source ? Of(source, choice) : null;
+    }
+
+    /// <summary>The card for an answer (<see cref="Of(ResultViewsModel, CheckSetChoice)"/>). A topic applies when any
+    /// of its results is other than "doesn't apply" (a result in review included: Gordium can't yet rule it out). Its
+    /// reason names where its results are in the code (the code sections of its results that apply) and their counts;
+    /// a topic that doesn't apply gives its results' own reason (the commonest), or, with no result at all, that none
+    /// of its rules ran and which code Gordium checks the building under (the answer's code choice).</summary>
+    public static TopicsCard? Of(CheckResult result, CheckSetChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(choice);
+        if (CheckSetCatalog.Of(result.Raw) is not { } catalog)
+            return null;
+        var on = choice.On(catalog).ToHashSet(StringComparer.Ordinal);
+        var applying = new List<TopicLine>();
+        var not = new List<TopicLine>();
+        foreach (var set in catalog.Sets)
+        {
+            var mine = result.Items.Where(i => CheckSetCatalog.SetOf(i.Raw) == set.Key).ToList();
+            var live = mine.Where(i => i.Status != Verdict.NotApplicable).ToList();
+            if (live.Count > 0)
+            {
+                var rules = live.Select(i => Text(i.Raw, "rule") ?? i.Id).Distinct(StringComparer.Ordinal).Count();
+                applying.Add(new TopicLine(set, true, AppliesWhy(live), rules, live.Count(i => i.Status == Verdict.DoesNotComply), on.Contains(set.Key)));
+            }
+            else
+                not.Add(new TopicLine(set, false, mine.Count > 0 ? AsideWhy(mine) : NoneRanWhy(result.Raw), 0, 0, on.Contains(set.Key)));
+        }
+        return new TopicsCard(catalog, choice, applying, not);
+    }
+
+    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 fail, 112 need review" (each book its own, in the code's order).</summary>
+    internal static string AppliesWhy(IReadOnlyList<CheckItem> live)
+    {
+        var where = new List<string>();
+        foreach (var book in live.Select(i => ResultViews.InCodeOf(i.Raw)).OfType<ResultViews.InCode>()
+                                 .Where(c => c.Section is { Length: > 0 }).GroupBy(c => c.Document))
+        {
+            var sections = book.Select(c => c.Section!).Distinct(StringComparer.Ordinal).Order(CodeOrder.Instance).ToList();
+            var named = string.Join(", ", sections.Take(SectionsNamed));
+            where.Add($"{Short(book.Key)} {named}" + (sections.Count > SectionsNamed ? $" and {sections.Count - SectionsNamed} more" : ""));
+        }
+        var counts = Counts(live);
+        return where.Count == 0 ? counts : $"{string.Join("; ", where)}: {counts}";
+    }
+
+    /// <summary>"2 fail, 112 need review, 3 comply" (zero counts left out).</summary>
+    private static string Counts(IReadOnlyList<CheckItem> live)
+    {
+        int Of(Verdict v) => live.Count(i => i.Status == v);
+        var parts = new List<string>();
+        if (Of(Verdict.DoesNotComply) is var f and > 0)
+            parts.Add(f == 1 ? "1 result fails" : $"{f} results fail");
+        if (Of(Verdict.NeedsReview) is var r and > 0)
+            parts.Add(r == 1 ? "1 needs review" : $"{r} need review");
+        if (Of(Verdict.NotChecked) is var n and > 0)
+            parts.Add($"{n} not checked yet");
+        if (Of(Verdict.MetAsStated) is var m and > 0)
+            parts.Add($"{m} met as stated");
+        if (Of(Verdict.Complies) is var c and > 0)
+            parts.Add(c == 1 ? "1 complies" : $"{c} comply");
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>A topic whose every result doesn't apply: the commonest reason its results give (each row's own),
+    /// "and N other reasons" when they differ.</summary>
+    internal static string AsideWhy(IReadOnlyList<CheckItem> rows)
+    {
+        var reasons = rows.Select(i => (i.Reason ?? "").Trim()).Where(r => r.Length > 0)
+                          .GroupBy(r => r, StringComparer.Ordinal).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+                          .Select(g => g.Key).ToList();
+        if (reasons.Count == 0)
+            return rows.Count == 1 ? "Its 1 result doesn't apply to this building." : $"Its {rows.Count} results don't apply to this building.";
+        if (reasons.Count == 1)
+            return Trimmed(reasons[0]);
+        // one sentence: the commonest reason, then how many others, then its full stop (review round 1)
+        // (only the reason is shortened: the count of the others is always said, review round 2)
+        return Trimmed(reasons[0]).TrimEnd('.') + $" (and {reasons.Count - 1} other {(reasons.Count == 2 ? "reason" : "reasons")}).";
+    }
+
+    /// <summary>A topic with no result at all: none of its rules ran, with the code Gordium checks the building under
+    /// when the answer says (its first citation: "RCNYS R101.2").</summary>
+    internal static string NoneRanWhy(JsonElement raw)
+    {
+        const string none = "None of its rules ran for this building";
+        if (raw.ValueKind != JsonValueKind.Object || !raw.TryGetProperty("which_code", out var w) || w.ValueKind != JsonValueKind.Object
+            || Text(w, "title") is not { } title)
+            return none + ".";
+        // the citation from the book that governs (its document is the title), never the other book's
+        var cite = w.TryGetProperty("cites", out var cites) && cites.ValueKind == JsonValueKind.Array
+                   && cites.EnumerateArray().FirstOrDefault(c => c.ValueKind == JsonValueKind.Object && Text(c, "document") == title) is
+                       { ValueKind: JsonValueKind.Object } c && Text(c, "section") is { } s
+            ? $" ({s})" : "";
+        return $"{none}: Gordium checks it under the {title}{cite}.";
+    }
+
+    /// <summary>A book's short name: its own abbreviation where its title gives one ("(BCNYS)"), else the section
+    /// sign ("§ 325-8": a place's own code, whose title is long).</summary>
+    internal static string Short(string document)
+    {
+        var open = document.LastIndexOf('(');
+        if (open > 0 && document.EndsWith(')') && document[(open + 1)..^1] is { Length: > 1 and <= 8 } a && a.All(ch => char.IsUpper(ch) || char.IsDigit(ch)))
+            return a;
+        return "§";
+    }
+
+    private static string Trimmed(string words)
+    {
+        const int max = 160;
+        var s = words.Length <= max ? words : words[..max].TrimEnd() + "…";
+        return s.EndsWith('.') || s.EndsWith('…') ? s : s + ".";
+    }
+
+    private static string? Text(JsonElement o, string name) =>
+        o.ValueKind == JsonValueKind.Object && o.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+        && v.GetString() is { Length: > 0 } s ? s : null;
+}

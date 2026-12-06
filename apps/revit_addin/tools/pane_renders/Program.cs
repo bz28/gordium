@@ -370,8 +370,11 @@ internal static class Program
                             Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("1 result fails in a set you've turned off", StringComparison.Ordinal)),
                                   "13e: the fail in a set turned off is one line, shown");
                             // said apart by its set, never as schematic design's own fail (2026-12-02)
-                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("Also shown, from sets turned off: 1 rule that fails", StringComparison.Ordinal)),
-                                  "13e: the headline says it fails, in a set turned off");
+                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("From a set you've turned off, 1 rule fails", StringComparison.Ordinal)),
+                                  "13e: the headline says first that it fails, in a set turned off");
+                            // UX audit 2026-12-06: never "Does not comply" over "Nothing fails yet"
+                            Check(!FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("Nothing fails", StringComparison.Ordinal)),
+                                  "13e: nothing on screen says nothing fails while a result fails");
                             Check(!FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("Schematic design: 1 rule fails", StringComparison.Ordinal)),
                                   "13e: the headline never counts it as schematic design's");
                         });
@@ -380,6 +383,38 @@ internal static class Program
                             p.Show(title, when, failRows, Labels(failing), view: ResultsViewKind.WhatToFix);
                             p.Sets(sd);
                             p.Toggle(ResultViewList.OffFailsKey);
+                        });
+                        // the project's first check (no choice kept on Project Information): "What should Gordium check
+                        // first?" before any result (CheckFirst; docs/decisions/2026-12-04_check_first_topics.md), the
+                        // topics that apply ticked by design development, those that don't folded with why; then Show results
+                        FirstCardSteps(make, theme, dark, "apartment", title, when, rows, Labels(apartment));
+                        // one result made to fail in a topic the card leaves unticked (outside design development: review
+                        // round 2, 13e's fail sits in a design development topic)
+                        var unticked = LoadFailing(Path.Combine(answers, "four_unit_apartment_check_answer.json"),
+                                                   s => s is not null && !views.Sets!.Catalog.Preset(CheckFirst.FirstPreset)!.Sets.Contains(s));
+                        var failingFirst = ResultRows.Build(unticked, "New Construction", [], null);
+                        Step(make(theme, []), "13j_first_card_fail_unticked_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, failingFirst, Labels(unticked), chooseFirst: true);
+                            Settle(p.View);
+                            Check(p.ShowsFirstCard, "13j: the card is shown");
+                            var card = CheckFirst.Of(failingFirst.Views!, CheckFirst.FirstChoice(failingFirst.Views!.Sets!.Catalog))!;
+                            Check(card.OffFailsWords is not null, "13j: the made fail is in a topic the card leaves unticked");
+                            Check(card.OffFailsWords is { } offFails && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == offFails),
+                                  "13j: a fail in a topic left unticked is said on the card, and that it is listed all the same");
+                            // UX audit 2026-12-06: said above every topic (above the fold), in the fails' colour, and the
+                            // topic's own fail count beside its name in the same colour
+                            var offLine = FindAll<DockPanel>(p.View).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, TopicsCardView.OffFailsTag));
+                            var firstTick = FindAll<CheckBox>(p.View).First(b => b.IsVisible && b.Tag is string tg && tg.StartsWith("set:", StringComparison.Ordinal));
+                            Check(offLine is not null && offLine.TranslatePoint(new Point(0, 0), p.View).Y < firstTick.TranslatePoint(new Point(0, 0), p.View).Y
+                                  && offLine.TranslatePoint(new Point(0, 0), p.View).Y < 400,
+                                  "13j: the fail left unticked is said above every topic, in the first screenful");
+                            var failInk = (Brush)p.View.FindResource(StatusLook.Ink(PanelStatus.Fails));
+                            Check(offLine is not null && FindAll<TextBlock>(offLine).Any(t => TextOf(t) == card.OffFailsWords && SameInk(t.Foreground, failInk)),
+                                  "13j: in the fails' colour");
+                            Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, TopicsCardView.TopicFailsTag)
+                                                                       && FindAll<TextBlock>(d).Any(t => TextOf(t) == "1 result fails" && SameInk(t.Foreground, failInk))),
+                                  "13j: the failing topic's own count, in the fails' colour");
                         });
                     }
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
@@ -576,6 +611,8 @@ internal static class Program
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "twelve-unit: both views have entries");
                     Step(make(theme, []), "30_what_to_fix_twelve_unit", 900, dark, p => p.Show(title, when, rows, Labels(twelve), view: ResultsViewKind.WhatToFix));
+                    if (views.Sets is not null)
+                        FirstCardSteps(make, theme, dark, "twelve_unit", title, when, rows, Labels(twelve));
                     Step(make(theme, []), "31_by_code_twelve_unit", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(twelve));
@@ -943,6 +980,84 @@ internal static class Program
             sv.ScrollToVerticalOffset(sv.VerticalOffset + box.TranslatePoint(new Point(0, 0), sv).Y - 8);
         Settle(view);
     }
+
+    /// <summary>"What should Gordium check first?" on a building's first check: the card (the results wait under it),
+    /// its fold of the topics that don't apply opened, a tick changed (the card drawn again, the results still waiting),
+    /// and Show results (the card gone, the results listed for the choice, the choice kept for the team).</summary>
+    private static void FirstCardSteps(Func<PanelTheme, List<string>, Pane> make, PanelTheme theme, bool dark, string tag, string title,
+                                       DateTime when, ResultModel rows, IReadOnlyDictionary<string, string> labels)
+    {
+        var views = rows.Views!;
+        var card = CheckFirst.Of(views, CheckFirst.FirstChoice(views.Sets!.Catalog))!;
+        Step(make(theme, []), $"13g_first_card_{tag}", 900, dark, p =>
+        {
+            p.Show(title, when, rows, labels, chooseFirst: true);
+            Settle(p.View);
+            Check(p.ShowsFirstCard, $"13g {tag}: the first check opens on the card");
+            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFirst.Title), $"13g {tag}: the card's title");
+            Check(!FindAll<ListBox>(p.View).Any(l => l.IsVisible), $"13g {tag}: no result is listed under the card");
+            var boxes = FindAll<CheckBox>(p.View).Where(b => b.IsVisible && b.Tag is string s && s.StartsWith("set:", StringComparison.Ordinal)).ToList();
+            Check(boxes.Count == card.Applying.Count, $"13g {tag}: one tick per topic that applies ({boxes.Count} of {card.Applying.Count})");
+            Check(boxes.Count(b => b.IsChecked == true) == card.OnCount, $"13g {tag}: design development's topics ticked ({card.OnCount})");
+            Check(FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(b => b.IsVisible && Equals(b.Tag, "preset:design_development") && b.IsChecked == true),
+                  $"13g {tag}: Design development pressed");
+            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFirst.Foot), $"13g {tag}: the safety line");
+            // every reason wraps inside the pane, and every rule count is whole on screen (the first renders cut both)
+            var paneRight = p.View.ActualWidth;
+            Check(card.Applying.All(t => FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == t.Reason
+                                                                             && x.TranslatePoint(new Point(x.ActualWidth, 0), p.View).X <= paneRight + 0.5)),
+                  $"13g {tag}: each topic's reason wraps inside the pane");
+            Check(card.Applying.All(t => FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == t.RulesWords
+                                                                             && x.TranslatePoint(new Point(x.ActualWidth, 0), p.View).X <= paneRight + 0.5)),
+                  $"13g {tag}: each topic's rule count is on screen whole");
+            if (card.NotApplyingWords is { } words)
+                Check(FindAll<Expander>(p.View).Any(x => x.IsVisible && x.IsExpanded == false && Equals(x.Tag, "not_applying")),
+                      $"13g {tag}: {words}, folded");
+            // review round 4: a click on a ticked topic's words unticks it, as a click on its box does
+            var tickedTopic = card.Applying.First(t => t.On);
+            var topicWords = FindAll<StackPanel>(p.View).First(sp => sp.IsVisible && sp.Children.OfType<TextBlock>().Any(x => TextOf(x) == tickedTopic.Reason));
+            topicWords.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+                             { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+            Settle(p.View);
+            Check(FindAll<CheckBox>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "set:" + tickedTopic.Set.Key)).IsChecked == false
+                  && FindAll<CheckBox>(p.View).Count(b => b.IsVisible && b.Tag is string tg && tg.StartsWith("set:", StringComparison.Ordinal) && b.IsChecked == true) == card.OnCount - 1,
+                  $"13g {tag}: a click on a topic's words unticks it");
+            // review round 1: a result opened from elsewhere (the selection strip) never replaces the card
+            p.OpenResult(views.Fix.SelectMany(g => g.Rows).First().Id);
+            p.OpenRow(views.Fix.SelectMany(g => g.Rows).First().Id);
+            Settle(p.View);
+            Check(p.ShowsFirstCard, $"13g {tag}: a result opened while the card is up leaves the card as it is");
+        });
+        if (card.NotApplying.Count > 0)
+            Step(make(theme, []), $"13h_first_card_not_applying_open_{tag}", 900, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                Settle(p.View);
+                FindAll<Expander>(p.View).Single(x => Equals(x.Tag, "not_applying")).IsExpanded = true;
+                Settle(p.View);
+                Check(card.NotApplying.All(t => FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == t.Reason)),
+                      $"13h {tag}: each topic that doesn't apply says why");
+            });
+        var asked = new List<string>();
+        Step(make(theme, asked), $"13i_first_card_shown_{tag}", 900, dark, p =>
+        {
+            p.Show(title, when, rows, labels, chooseFirst: true);
+            Settle(p.View);
+            var show = FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show"));
+            show.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Settle(p.View);
+            Check(!p.ShowsFirstCard, $"13i {tag}: Show results takes the card away");
+            Check(p.ShownSets is { } s && s.Choice.PresetShown(s.Catalog) == "design_development", $"13i {tag}: the results listed for design development");
+            Check(asked.Contains("sets preset=design_development"), $"13i {tag}: the choice kept on Project Information");
+            var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
+            Check(menu.SelectedItem is ComboBoxItem { Content: string picked } && picked == "Design development", $"13i {tag}: the code menu says the phase");
+            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(ResultViews.AllComply, StringComparison.Ordinal)),
+                  $"13i {tag}: never complies with topics off");
+        });
+    }
+
+    /// <summary>Whether two brushes paint the same colour (a resource reference may hand back a copy).</summary>
+    private static bool SameInk(Brush? a, Brush b) => a is SolidColorBrush x && b is SolidColorBrush y && x.Color == y.Color;
 
     internal static void Check(bool ok, string what)
     {

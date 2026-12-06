@@ -233,7 +233,7 @@ internal static class PaneExtras
 
     private static void Draw()
     {
-        if (_view is not { } view || _map is null || view.ShowsSetup)
+        if (_view is not { } view || _map is null || view.ShowsSetup || view.ShowsFirstCard)
             return;
         var answer = _map.Answer(_selected, uid => _names.TryGetValue(uid, out var n) ? n : null);
         view.SelectionSlot.Child = SelectionStrip.Build(answer, id =>
@@ -259,10 +259,11 @@ internal static class PaneExtras
             _view.SelectionSlot.Child = null;
     }
 
-    /// <summary>The Setup form shown in the pane: the strip put away (it is about results).</summary>
+    /// <summary>The Setup form, or "What should Gordium check first?" (no result is listed under it yet), shown in the
+    /// pane: the strip put away (it is about results).</summary>
     private static void HideOverSetup()
     {
-        if (_view is { ShowsSetup: true, SelectionSlot.Child: not null })
+        if (_view is { SelectionSlot.Child: not null } view && (view.ShowsSetup || view.ShowsFirstCard))
             Hide();
     }
 }

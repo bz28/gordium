@@ -12,7 +12,10 @@ internal sealed class Pane
     {
         _view = new ResultsView(r => asked.Add("zoom " + r.Id), r => asked.Add("select " + r.Id), () => asked.Add("check again"),
                                 () => asked.Add("project information"), c => asked.Add($"card {c.Action} {c.Elements.Count}"),
-                                () => asked.Add("set up"), theme);
+                                () => asked.Add("set up"), theme)
+        {
+            SaveSets = w => asked.Add("sets " + w),
+        };
     }
 
     public FrameworkElement View => _view;
@@ -38,10 +41,11 @@ internal sealed class Pane
     /// <summary>A check's results shown, in the pane's first view (the chapters) or in <paramref name="view"/> as the
     /// switch picks it.</summary>
     public void Show(string project, DateTime when, ResultModel model, IReadOnlyDictionary<string, string> labels,
-                     IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null)
+                     IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null,
+                     bool chooseFirst = false)
     {
         _view.EndProgress();
-        _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key));
+        _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key, ChooseFirst: chooseFirst));
         if (view is { } v)
             _view.UseView(v);
     }
@@ -72,6 +76,9 @@ internal sealed class Pane
 
     /// <summary>The check sets chosen, as the phase chips and the set toggles choose them.</summary>
     public void Sets(CheckSetChoice choice) => _view.PickSets(choice);
+
+    /// <summary>Whether the pane shows "What should Gordium check first?" (CheckFirst).</summary>
+    public bool ShowsFirstCard => _view.ShowsFirstCard;
 
     /// <summary>The check sets the pane is showing, or null.</summary>
     public CheckSetsShown? ShownSets => _view.Sets;
