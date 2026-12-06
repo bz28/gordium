@@ -56,7 +56,7 @@ Measured with the states running side by side on a loaded VM, so a single figure
 | twelve_unit | new model | 239.1* | | 143.0 | 131.9 | 129.3 |
 | twelve_unit | again | 163.1* | | 144.3 | 114.9 | 19.5 |
 
-Every answer is byte-identical from state to state: the speed table saved each answer, and the only bytes that differ are the `about` block's fingerprints of the worker's code and its certificates (which name the code that checked them), as they must when the code changes.
+Every answer compared is byte-identical from state to state, but for the `about` block's fingerprints of the worker's code and its certificates (which name the code that checked them), as they must differ when the code changes. The speed table saved each answer: for #429 to #440, every recorded request and every goldens group; for #440 to #441, #442 and #443, every recorded request and the 106 Ithaca Rd and deep-run groups. The scenarios and the stress designs were compared there by the goldens on CI.
 
 The twelve-unit's first check is about 2½ to 4 minutes on #429's branch, depending on the VM's load.
 
@@ -80,10 +80,10 @@ Measured with py-spy (sampling, no slowdown) and cProfile on #429's branch:
 
 | # | Speed-up | Gain (measured) | Risk | State |
 |---|---|---|---|---|
-| 1 | **The closed-solid test once per exact solid** (`measure._unenclosed`, keyed by the name it prints and the faces, pickled) | Europa new model 9 s to about 4 s; every model with solids; on a check again, only edited solids are tested | Low: a pure function of exactly its key; pinned | PR (this stack, 1) |
+| 1 | **The closed-solid test once per exact solid** (`measure._unenclosed`, keyed by the name it prints and the faces, pickled) | Europa (after Setup) new model 16.9 s to 6.7 s, check again 13.3 s to 5.0 s (the quiet table); every model with solids; on a check again, only edited solids are tested | Low: a pure function of exactly its key; pinned | PR (this stack, 1) |
 | 2 | **Rulebooks parsed by libyaml** (C reader, the same Python constructor and duplicate-key refusal) | First check of every model: about 11 s less | Low: every YAML file in the repo pinned as read the same both ways; tabs, other line breaks, a byte-order mark, directives and every error go to the Python loader | PR (2) |
-| 3 | **A route's stretches on a dead end's floor once per piece** (`common_path._stretches`) | Twelve-unit about 150 s to 120 s | Low: the old code copied into the test, set against the new on every point of four layouts | PR (3) |
-| 4 | **Routes kept across checks by their exact inputs** (#429 keeps them for one check) | A check again with the inside unchanged (zoning edits, Check again): twelve-unit's routes (about 100 s) to nothing | Medium: the key is the whole interior, ground, stories and facts; any Setup answer stored in `interior.building` (occupancy groups) changes the key, so most Setup rounds still trace again | Proposed: next PR |
+| 3 | **A route's stretches on a dead end's floor once per piece** (`common_path._stretches`) | Twelve-unit first check 159.7 s to 134.6 s, check again 144.3 s to 114.9 s (the quiet table) | Low: the old code copied into the test, set against the new on every point of four layouts | PR (3) |
+| 4 | **Routes kept across checks by their exact inputs** (#429 keeps them for one check) | A check again with the inside unchanged (zoning edits, Check again): twelve-unit 114.9 s to 19.5 s (the quiet table) | Medium: the key is the whole interior, ground, stories and facts; any Setup answer stored in `interior.building` (occupancy groups) changes the key, so most Setup rounds still trace again | Proposed: next PR |
 | 5 | **The corridor's own common path, shown only as "greatest over the rooms measured; not a verdict"** | Twelve-unit: 58 s of about 120 s is one corridor's figure that only fills that line | None to the verdicts, but the answer changes (a line goes or is worked later) | **Ben decides** (changes what is shown) |
 | 6 | **Stories traced side by side** (a process per story) | Up to the number of cores on the routes part (twelve-unit: 3 stories) | High: the worker runs under Revit on Windows (spawned processes, killed when Revit stops it), memory | Proposed, after 4 and 5 |
 | 7 | **Rulebooks read while Revit reads the model** (after `hello`, on the publish thread) | First check: the 2 s left after 2 | Low; competes with the Setup gate's `options` for Python's lock | Proposed |
