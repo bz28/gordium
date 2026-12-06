@@ -394,7 +394,7 @@ public sealed class RevitNotesTests
         MarkedElement[] marked = [Room("bed", "Bedroom 1", sleeping: true), Window("big", w: 4, h: 6), Window("small", type: "No Egress 2030", w: 2, h: 3)];
         var escape = Suggested(Lines(marked, [Side("big", "bed", null), Side("small", "bed", null)]), "escape_opening");
         Assert.Equal("Yes", escape["big"].Words);
-        Assert.NotEqual("Yes", escape["small"].Words);
+        Assert.False(escape.ContainsKey("small"));   // its note isn't read whole: no suggestion either way, the architect decides (review round)
         Assert.NotNull(RevitNotes.EscapeOpening(Window("ok", type: "CW 3040 EGRESS W 7")));      // codes and a tag still read
     }
 }
