@@ -45,8 +45,13 @@ from model_measurement.interior import has_none as none_of
 # words a room drawn outdoors may be named: routes/outdoor.py's roots (a porch, balcony, deck or terrace) and more, read
 # anywhere in its name or function, in any case, whatever function is stated (outdoors() reads the name only where no
 # function is: a "Back Deck" given Residential is still maybe outside, review round 1); a door into it is asked
+# (the labelling eval, 2026-12-06: outdoor spaces drawn as rooms beside a window or door also read as maybe outside: a
+# window well or areaway, a bulkhead, an exterior stair or landing written "Ext.", a walkway or sidewalk, a fire escape;
+# a basement bedroom's escape window opens into its well, R310.2.3/R319: never set aside. "\bwell\b" is a word of its
+# own, so a "Stairwell" stays indoors)
 MAY_BE_OUTSIDE = re.compile(r"porch|balcon|deck|terrac|patio|lanai|veranda|loggia|breezeway|carport|stoop|court|yard|garden|roof|exterior|"
-                            r"outdoor|outside|gallery|pergola|gazebo|screen", re.IGNORECASE)
+                            r"outdoor|outside|gallery|pergola|gazebo|screen|\bwell\b|areaway|bulkhead|\bext\b|walkway|"
+                            r"sidewalk|fire\W*escape", re.IGNORECASE)
 # the claims a room marked not sleeping needs beside it before its openings' marks are moot (R319.1's other spaces)
 NONE_OF = ("basement", "habitable_attic", "sleeping_loft")
 

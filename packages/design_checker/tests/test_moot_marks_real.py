@@ -107,11 +107,38 @@ def test_the_house_checks_answer_with_a_door_set_aside_is_the_answer_with_it_ans
         house["openings"].append({"id": "d2", "name": "Door 2", "operation": "side_hinged_door",
                                   "between_rooms": ["bed1", "living"], **marks.get("escape", {})})
         items = t.law_items(check_site(t.SITE, dict(t.FACTS), interior=house))
-        return sorted((i.get("rule") or i.get("id"), i.get("status"), i.get("why")) for i in items)
+        # the set-aside items (shown, never counted: the labelling eval, 2026-12-06) apart; every other row as No gives
+        moot = [i for i in items if ".set_aside." in str(i.get("id"))]
+        rows = sorted((i.get("rule") or i.get("id"), i.get("status"), i.get("why")) for i in items if i not in moot)
+        return rows, moot
 
-    blank = answer({})
-    assert blank == answer({"exit": {"exit": False}, "escape": {"escape": False}})
+    blank, moot = answer({})
+    answered, none = answer({"exit": {"exit": False}, "escape": {"escape": False}})
+    assert blank == answered and none == []
     assert not [r for r in blank if "is marked as an escape opening" in str(r[2])]
+    # each set-aside mark reaches the architect, with why, and counts toward nothing (status not applicable)
+    assert sorted(i["set_aside"]["kind"] for i in moot) == ["egress_door", "emergency_escape_opening"]
+    assert all(i["status"] == "not_applicable" for i in moot)
+    exit_item = next(i for i in moot if i["set_aside"]["kind"] == "egress_door")
+    assert exit_item["name"].startswith("1 door not asked as the exit door")
+    assert "Back door: left blank, and not needed: it is between two rooms" in exit_item["reason"]
+    assert "the required egress door opens to the outside (R318.1, R318.2)" in exit_item["reason"]
+
+
+@pytest.mark.parametrize("name", sorted(REQUESTS))
+def test_on_the_real_recordings_every_set_aside_mark_reaches_the_answer_with_why(name):
+    # the labelling eval (2026-12-06): the measuring's set-aside list reached no one. Now the Building Code's check of
+    # each recording lists every opening whose escape mark it set aside, by name and why, in one not-applicable item
+    desc = interior(name)
+    gone, asked = split(desc, desc["openings"], ESCAPE)
+    for o in asked:                                    # the architect answers what is still asked (No)
+        o["escape"] = False
+    items = egress._moot_items({"short": "BCNYS", "title": "t", "key": "k",
+                                "rules": [{"for_each": "emergency_escape_opening"}]},
+                               egress._escape_openings(desc)["set_aside"])
+    assert len(items) == 1 and items[0]["status"] == "not_applicable"
+    assert [e["id"] for e in items[0]["set_aside"]["elements"]] == [o["id"] for o in gone]
+    assert all(f"{e['name']}: left blank, and not needed" in items[0]["reason"] for e in items[0]["set_aside"]["elements"])
 
 
 def test_every_door_set_aside_leaves_r318_2_in_review_never_a_fail():
