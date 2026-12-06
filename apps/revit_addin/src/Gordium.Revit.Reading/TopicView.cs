@@ -1,0 +1,179 @@
+using System.Text.Json;
+using Gordium.Worker;
+
+namespace Gordium.Revit.Reading;
+
+// The results by topic, in the architect's order (docs/decisions/2026-12-04_check_first_topics.md, PR 3; the design's
+// "Results in your order" and "Reorder and move on" boards): each topic turned on, in the order the architect dragged
+// them to (CheckSetChoice.Ordered), with a badge that stays until what it says is fixed ("1 fail", "3 to answer", "All
+// comply"); the results of no topic after them; then each topic turned off, saying it is off, its fails and how many of its results aren't shown (a fail
+// is always listed, check-sets safety rule 3); and what is still open. Topics are never gates: any topic opens, in any
+// order, finished or not; "Next topic" only opens the next one. Display only: the order never changes what is checked or
+// any result. Revit-free and tested (TopicOrderTests).
+
+/// <summary>One topic as the view lists it.</summary>
+/// <param name="Set">Its check set, or null for the results of no topic ("Other results", always listed).</param>
+/// <param name="Number">Its place among the topics turned on (1 first), or 0 for one turned off or "Other results".</param>
+/// <param name="On">Whether it is turned on (off: only its fails are listed under it).</param>
+/// <param name="Rows">Its results the view lists, worst first (a topic off: only what fails).</param>
+/// <param name="SettledRows">Its results that comply, are met as stated or don't apply (listed under "+N more").</param>
+/// <param name="Fails">How many of its results fail.</param>
+/// <param name="Review">How many of its results need review or aren't checked yet.</param>
+/// <param name="ToAnswer">How many questions about the project its results wait on (the questions card's).</param>
+public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<ResultRow> Rows, IReadOnlyList<ResultRow> SettledRows,
+                              int Fails, int Review, int ToAnswer)
+{
+    /// <summary>A topic turned off: how many of its results the view doesn't list (all but its fails, which are always
+    /// listed); 0 for a topic on.</summary>
+    public int NotShown { get; init; }
+    /// <summary>Its key in the list (what is open is kept by it).</summary>
+    public string Key => "topic:" + (Set?.Key ?? "");
+
+    /// <summary>The heading's words: "2 · Escape windows", "Off · Zoning", "Other results".</summary>
+    public string Title => Set is null ? ResultViews.Unplaced : On ? $"{Number} · {Set.Name}" : $"Off · {Set.Name}";
+
+    /// <summary>The badge, kept until what it says is fixed: "1 fail", "3 to answer", "12 need review", "All comply"
+    /// (only when every result complies or doesn't apply, at least one complying), "Met as stated" beside them, "Doesn't
+    /// apply", "No results"; a topic turned off says it is off, its fails and how many of its results aren't shown ("Off: 25
+    /// not shown", "Off: 1 fail, 24 not shown"), never a verdict on what isn't shown.
+    /// Stale: what was checked before an edit is never said to comply.</summary>
+    public string Badge(bool stale)
+    {
+        string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
+        // a topic turned off says it is off and how much of it isn't listed, never a verdict on what isn't (UX audit of
+        // 2026-12-06: "Nothing fails" over Zoning's 25 results in review read as "zoning is fine"); its fails, always
+        // listed, are counted
+        if (!On && Set is not null)
+            return "Off: " + string.Join(", ", new[]
+            {
+                Fails == 0 ? null : Plural(Fails, "fail", "fails"),
+                NotShown == 0 ? null : $"{NotShown} not shown",
+            }.OfType<string>().DefaultIfEmpty("no results"));
+        if (Fails > 0)
+            return Plural(Fails, "fail", "fails");
+        if (stale)
+            return PaneWords.StaleTopic;
+        if (ToAnswer > 0)
+            return $"{ToAnswer} to answer";
+        if (Review > 0)
+            return Plural(Review, "needs review", "need review");
+        if (Rows.Count + SettledRows.Count == 0)
+            return "No results";
+        if (SettledRows.All(r => r.Verdict == Verdict.NotApplicable))
+            return "Doesn't apply";
+        // "complies" only where something complies (review round 2: met as stated alone is the architect's word)
+        if (!SettledRows.Any(r => r.Verdict == Verdict.Complies))
+            return "Met as stated";
+        return SettledRows.Any(r => r.Verdict == Verdict.MetAsStated) ? "Complies or met as stated" : "All comply";
+    }
+
+    /// <summary>The badge's status (its glyph): fails, review, or settled; stale once the model changed.</summary>
+    public PanelStatus Status(bool stale) =>
+        Fails > 0 ? stale ? PanelStatus.Stale : PanelStatus.Fails
+        : stale ? PanelStatus.Stale
+        : !On ? PanelStatus.NotApplicable
+        : Review > 0 ? PanelStatus.Review
+        : SettledRows.Count == 0 ? PanelStatus.NotApplicable
+        : SettledRows.Any(r => r.Verdict == Verdict.MetAsStated) ? PanelStatus.MetAsStated
+        : SettledRows.All(r => r.Verdict == Verdict.NotApplicable) ? PanelStatus.NotApplicable
+        : PanelStatus.Complies;
+}
+
+/// <summary>The view: the topics on in order, "Other results", the topics off, and what is still open.</summary>
+public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, int OpenQuestions)
+{
+    /// <summary>The topics turned on, in the architect's order.</summary>
+    public IReadOnlyList<TopicBox> On => [.. Topics.Where(t => t.On && t.Set is not null)];
+
+    /// <summary>"1 topic needs review · 1 has a fail · 1 all clear": the topics on at a glance. "All clear" only for a
+    /// topic with results, every one settled; a topic with none is said apart ("1 with no results"); stale, no topic is
+    /// said clear (review round 1 of PR 3).</summary>
+    public string Strip(bool stale)
+    {
+        var on = On;
+        int fails = on.Count(t => t.Fails > 0), review = on.Count(t => t.Fails == 0 && (t.Review > 0 || t.ToAnswer > 0)),
+            empty = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.Rows.Count + t.SettledRows.Count == 0),
+            // clear: nothing left, and something Gordium checked complies (met as stated or doesn't apply alone is said
+            // apart: review round 2)
+            clear = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.SettledRows.Any(r => r.Verdict == Verdict.Complies)),
+            settledOtherwise = on.Count - fails - review - empty - clear;
+        var parts = new List<string>();
+        if (review > 0)
+            parts.Add(review == 1 ? "1 topic needs review" : $"{review} topics need review");
+        if (fails > 0)
+            parts.Add(fails == 1 ? "1 has a fail" : $"{fails} have a fail");
+        // stale: every settled topic said once as stale, never what it was (review round 3)
+        if (stale && clear + settledOtherwise > 0)
+            parts.Add(PaneWords.StaleTopic);
+        else
+        {
+            if (clear > 0)
+                parts.Add(clear == 1 ? "1 all clear" : $"{clear} all clear");
+            if (settledOtherwise > 0)
+                parts.Add(settledOtherwise == 1 ? "1 met as stated or doesn't apply" : $"{settledOtherwise} met as stated or don't apply");
+        }
+        if (empty > 0)
+            parts.Add(empty == 1 ? "1 with no results" : $"{empty} with no results");
+        return parts.Count == 0 ? "No topic is turned on." : string.Join(" · ", parts);
+    }
+
+    /// <summary>"Still open: 1 fail, 3 questions", or null when nothing is: moving on never clears them.</summary>
+    public string? StillOpen =>
+        OpenFails == 0 && OpenQuestions == 0 ? null
+        : "Still open: " + string.Join(", ", new[]
+        {
+            OpenFails == 0 ? null : OpenFails == 1 ? "1 fail" : $"{OpenFails} fails",
+            OpenQuestions == 0 ? null : OpenQuestions == 1 ? "1 question" : $"{OpenQuestions} questions",
+        }.OfType<string>());
+
+    /// <summary>Said under "Still open".</summary>
+    public const string StillOpenWords = "Moving on never clears them. The Summary lists both and won't say Complies.";
+
+    /// <summary>The topic after <paramref name="key"/> among the topics on (in order), or null for the last.</summary>
+    public TopicBox? Next(string key)
+    {
+        var on = On;
+        var at = on.ToList().FindIndex(t => t.Key == key);
+        return at >= 0 && at + 1 < on.Count ? on[at + 1] : null;
+    }
+
+    /// <summary>The view of <paramref name="model"/>'s answer for its check-set choice, or null when it has none (an
+    /// older worker, or views not made from an answer kept). <paramref name="fields"/> and <paramref name="draft"/>:
+    /// the questions card as it stands (a follow-up held back isn't one yet).</summary>
+    public static TopicView? Of(ResultViewsModel model, IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (model.Source is not { } source || model.Sets is not { } sets)
+            return null;
+        var rows = source.Items.Select(i => (Item: i, Row: ResultRows.Row(i), Set: CheckSetCatalog.SetOf(i.Raw))).ToList();
+        // the questions the card asks, and those folded for topics off: each topic counts those its results wait on
+        var asked = model.Fix.Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, fields, draft)).Select(q => q.Card).ToList();
+        var folded = model.OffAnswers is { } off
+            ? ProjectQuestions.Folded(model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer), off, fields, draft).Select(q => q.Card).ToList() : [];
+        var on = sets.Choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal);
+        var known = sets.Catalog.Sets.Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
+        TopicBox Box(CheckSet? set, int number, bool isOn, List<ResultRow> mine)
+        {
+            var worst = mine.Where(r => r.Verdict is Verdict.DoesNotComply or Verdict.NeedsReview or Verdict.NotChecked)
+                            .OrderBy(r => r.Verdict switch { Verdict.DoesNotComply => 0, Verdict.NeedsReview => 1, _ => 2 }).ToList();
+            var settled = mine.Where(r => r.Verdict is Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable).ToList();
+            var ids = mine.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+            var questions = (isOn ? asked : folded).Count(c => c.Rows.Any(r => ids.Contains(r.Id)));
+            var fails = mine.Count(r => r.Verdict == Verdict.DoesNotComply);
+            return new TopicBox(set, number, isOn, isOn ? worst : [.. worst.Where(r => r.Verdict == Verdict.DoesNotComply)],
+                                isOn ? settled : [], fails, worst.Count - fails, questions) { NotShown = isOn ? 0 : mine.Count - fails };
+        }
+        var topics = new List<TopicBox>();
+        var n = 0;
+        foreach (var key in sets.Choice.Ordered(sets.Catalog).Where(on.Contains))
+            topics.Add(Box(sets.Catalog.Set(key), ++n, true, [.. rows.Where(r => r.Set == key).Select(r => r.Row)]));
+        // a result of no topic, or of one this add-in doesn't know (a later worker's): always listed
+        var other = rows.Where(r => r.Set is null || !known.Contains(r.Set)).Select(r => r.Row).ToList();
+        if (other.Count > 0)
+            topics.Add(Box(null, 0, true, other));
+        foreach (var key in sets.Choice.Ordered(sets.Catalog).Where(k => !on.Contains(k)))
+            topics.Add(Box(sets.Catalog.Set(key), 0, false, [.. rows.Where(r => r.Set == key).Select(r => r.Row)]));
+        var openFails = rows.Count(r => r.Row.Verdict == Verdict.DoesNotComply);
+        return new TopicView(topics, openFails, asked.Count);
+    }
+}

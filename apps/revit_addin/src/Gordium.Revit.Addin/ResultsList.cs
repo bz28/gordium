@@ -41,6 +41,12 @@ internal interface IListHost
 
     /// <summary>The check sets the list is showing (the toggles read the choice they change from it), or null.</summary>
     CheckSetsShown? Sets { get; }
+
+    /// <summary>"Next topic": the next topic opened (nothing closed, nothing cleared), the keyboard on it.</summary>
+    void NextTopic(string from, string to);
+
+    /// <summary>"Reorder or change topics": "What should Gordium check first?" again, from the choice shown.</summary>
+    void ChooseTopics();
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -123,6 +129,48 @@ internal sealed class MoreQuestionsItem(IListHost host, MoreQuestionsEntry entry
 internal sealed class OffQuestionsItem(IListHost host, OffQuestionsEntry entry) : ListItem(host)
 {
     internal OffQuestionsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>The topics view's first line (PR 3).</summary>
+internal sealed class TopicsStripItem(IListHost host, TopicsStripEntry entry) : ListItem(host)
+{
+    internal TopicsStripEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>One topic's heading in the topics view.</summary>
+internal sealed class TopicItem(IListHost host, TopicEntry entry) : ListItem(host)
+{
+    internal TopicEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+
+    internal override string? Tip => Entry.Box.Set?.Covers;
+}
+
+/// <summary>"+ N more comply" under an open topic.</summary>
+internal sealed class TopicMoreItem(IListHost host, TopicMoreEntry entry) : ListItem(host)
+{
+    internal TopicMoreEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>"Next topic" at the foot of an open topic.</summary>
+internal sealed class TopicNextItem(IListHost host, TopicNextEntry entry) : ListItem(host)
+{
+    internal TopicNextEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>"Still open: …" at the foot of the topics.</summary>
+internal sealed class StillOpenItem(IListHost host, StillOpenEntry entry) : ListItem(host)
+{
+    internal StillOpenEntry Entry { get; } = entry;
 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
@@ -219,6 +267,7 @@ internal sealed class EntryStyles : C.StyleSelector
             CheckSetsItem or OffFailsItem or SetToggleItem => "list.opener",       // the check sets: reached by the keyboard too
             FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
+            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem => "list.opener",   // the topics view's (PR 3)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -260,6 +309,11 @@ public sealed class EntryView : C.Border
             QuestionItem q => QuestionView(q),
             MoreQuestionsItem m => MoreQuestionsView(m),
             OffQuestionsItem o => OffQuestionsView(o),
+            TopicsStripItem t => TopicsStripView(t),
+            TopicItem t => TopicView_(t),
+            TopicMoreItem m => TopicMoreView(m),
+            TopicNextItem n => TopicNextView(n),
+            StillOpenItem o => StillOpenView(o),
             AnswerFootItem f => AnswerFootView(f),
             CheckSetsItem s => CheckSetsView(s),
             SetToggleItem s => SetToggleView(s),
@@ -634,6 +688,104 @@ public sealed class EntryView : C.Border
         blank.Margin = new W.Thickness(56, 2, 0, 0);
         box.Children.Add(blank);
         return box;
+    }
+
+    // ---- the topics, in the architect's order (docs/decisions/2026-12-04_check_first_topics.md, PR 3) --------------
+
+    /// <summary>The topics' tags (the renders find them by them).</summary>
+    internal const string TopicTag = "pane.topic";
+    internal const string TopicOffTag = "pane.topic_off";
+    internal const string TopicNextTag = "pane.topic_next";
+    internal const string StillOpenTag = "pane.still_open";
+    internal const string ChooseTopicsTag = "pane.choose_topics";
+
+    /// <summary>A strip of the topics on (one bar each, coloured by its glyph's status), "1 topic needs review · 1 has a
+    /// fail · 1 all clear", and "Reorder or change topics".</summary>
+    private static W.UIElement TopicsStripView(TopicsStripItem item)
+    {
+        var v = item.Entry.View;
+        var stale = item.Entry.Stale;
+        var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 4) };
+        var bars = new C.Primitives.UniformGrid { Rows = 1, Height = 5, Margin = new W.Thickness(0, 0, 0, 6) };
+        foreach (var t in v.On)
+        {
+            var bar = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(0, 0, 3, 0), ToolTip = $"{t.Title}: {t.Badge(stale)}" };
+            bar.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Colour(t.Status(stale)));
+            bars.Children.Add(bar);
+        }
+        if (v.On.Count > 0)
+            box.Children.Add(bars);
+        box.Children.Add(Muted(v.Strip(stale)));
+        var choose = CauseCardsView.Link("Reorder or change topics", () => item.Host.ChooseTopics());
+        choose.Tag = ChooseTopicsTag;
+        choose.Margin = new W.Thickness(0, 4, 0, 0);
+        box.Children.Add(choose);
+        return box;
+    }
+
+    /// <summary>A topic's heading: open or folded, its status glyph, its number and name, its badge on the right.</summary>
+    private static W.UIElement TopicView_(TopicItem item)
+    {
+        var e = item.Entry;
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14, new W.Thickness(0, 10, 0, 4));
+        line.Tag = TopicTag;
+        // a topic turned off with nothing failing: no status glyph and a plain badge ("Off: 25 not shown"), never drawn
+        // as a verdict (UX audit of 2026-12-06); its fails, when it has some, keep their glyph and colour
+        var plain = !e.Box.On && e.Box.Set is not null && e.Box.Fails == 0;
+        if (plain)
+            line.Children[1].Visibility = W.Visibility.Hidden;
+        var badge = new C.Border { BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(3), Padding = new W.Thickness(6, 0, 6, 1),
+                                   Margin = new W.Thickness(8, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Top, Tag = plain ? TopicOffTag : null };
+        badge.SetResourceReference(C.Border.BorderBrushProperty, plain ? PanelTokens.Line : StatusLook.Colour(e.Status));
+        badge.Child = plain ? Muted(e.Badge) : Typed(new C.TextBlock { Text = e.Badge }, Caption);
+        C.DockPanel.SetDock(badge, C.Dock.Right);
+        line.Children.Add(badge);
+        var title = Typed(new C.TextBlock { Text = e.Box.Title, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body);
+        if (!e.Box.On)
+            Ink(title, PanelTokens.TextMuted);
+        line.Children.Add(title);
+        return line;
+    }
+
+    private static W.UIElement TopicMoreView(TopicMoreItem item)
+    {
+        var e = item.Entry;
+        var t = Typed(new C.TextBlock { Text = e.Words, Margin = new W.Thickness(28, 4, 0, 2), Cursor = I.Cursors.Hand }, Caption);
+        Ink(t, PanelTokens.Accent);
+        t.MouseLeftButtonDown += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ToggleOpen(e.Key);
+        };
+        return t;
+    }
+
+    /// <summary>"Next topic →" (the last topic says so): opens the next, closing nothing; a topic is never a gate.</summary>
+    private static W.UIElement TopicNextView(TopicNextItem item)
+    {
+        var e = item.Entry;
+        var box = new C.StackPanel { Margin = new W.Thickness(28, 6, 0, 6), Tag = TopicNextTag };
+        if (e.Next is { } next)
+        {
+            var go = CauseCardsView.Primary("Next topic →", () => item.Host.NextTopic(e.From.Key, next.Key));
+            go.HorizontalAlignment = W.HorizontalAlignment.Left;
+            go.ToolTip = $"Opens {next.Title}. This topic stays as it is: its badge stays until it is fixed.";
+            box.Children.Add(go);
+        }
+        else
+            box.Children.Add(Muted("The last topic turned on."));
+        return box;
+    }
+
+    /// <summary>"Still open: 1 fail, 3 questions", and that moving on never clears them.</summary>
+    private static W.UIElement StillOpenView(StillOpenItem item)
+    {
+        var box = new C.StackPanel { Margin = new W.Thickness(0, 12, 0, 8), Tag = StillOpenTag };
+        box.Children.Add(Typed(new C.TextBlock { Text = item.Entry.Words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        box.Children.Add(Muted(TopicView.StillOpenWords, top: 2));
+        var frame = new C.Border { Child = box, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 8, 10, 8) };
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.StatusReview);
+        return frame;
     }
 
     /// <summary>The off questions' fold's tag (the renders find it by it).</summary>

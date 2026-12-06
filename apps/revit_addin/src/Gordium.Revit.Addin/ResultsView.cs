@@ -461,6 +461,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             // a new check: what opens at first is what the check sets list (the first group of work, what fails)
             _openView.Clear();
             _openView.UnionWith(ResultViewList.OpenAtFirst(filtered));
+            // and the topic the architect was in, so a check again lands back on it, not at the top (PR 3)
+            if (_topicIn.TryGetValue(content.Key ?? content.Project, out var topic))
+            {
+                _openView.Add(topic);
+                _landOn = topic;
+            }
         }
         _openFiltered = false;
         _content = content;
@@ -526,6 +532,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Relayout();
         if (_detailId is { } open)                               // a detail open: shown again from this answer if its
             OpenDetail(open, keepOffset: true);                  // row is still listed (stale: saying so), else the list
+        else if (_landOn is { } land && _view == ResultsViewKind.Topics
+                 && _items.FindIndex(i => i is TopicItem t && t.Entry.Key == land) is var at and >= 0)
+            _list.ScrollIntoView(_items[at]);
+        _landOn = null;
     }
 
     // ---- "What should Gordium check first?" (CheckFirst; docs/decisions/2026-12-04_check_first_topics.md) -------------
@@ -540,12 +550,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private W.UIElement? FirstCard(PanelContent content)
     {
         var key = content.Key ?? content.Project;
-        if (!content.ChooseFirst || _firstAnswered.Contains(key) || content.Model?.Views is not { Sets: { } sets } views)
+        if (!(content.ChooseFirst && !_firstAnswered.Contains(key) || _choosingAgain == key) || content.Model?.Views is not { Sets: { } sets } views)
             return null;
         if (!_firstDraft.TryGetValue(key, out var choice))
             _firstDraft[key] = choice = CheckFirst.FirstChoice(sets.Catalog, content.Sets);
         return CheckFirst.Of(views, choice) is { } card
-            ? TopicsCardView.Build(card, new TopicsCardHandlers(c => DraftFirst(key, c), ConfirmFirst))
+            ? TopicsCardView.Build(card, new TopicsCardHandlers(c => DraftFirst(key, c), ConfirmFirst,
+                                                                _choosingAgain == key ? () => CancelChoosing(content) : null))
             : null;
     }
 
@@ -570,8 +581,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var key = content.Key ?? content.Project;
         _firstAnswered.Add(key);
         _firstDraft.Remove(key);
+        _choosingAgain = null;
         _chosen[key] = choice;
         _openFiltered = true;
+        // the results in the architect's order of the topics (PR 3), the view kept for the project
+        _view = ResultsViewKind.Topics;
+        if (content.Key is { } doc)
+            Views.Set(doc, ResultsViewKind.Topics);
         Show(content with { Sets = choice, ChooseFirst = false });
         SaveSets(choice.Words());
     }
@@ -597,6 +613,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _openView.UnionWith(ResultViewList.OpenAtFirst(views));
         _openFiltered = true;                                    // Show opens them again from the check sets' views
         _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Chapters;       // the chapters, unless the project was left in another
+        _view = ResultViewList.Shown(_view, content.Model?.Views?.Sets is not null);   // Topics only with check sets
         _allCards = false;
         _groups = null;
         if (content.Model is not { } model)
@@ -1316,7 +1333,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
             // the switch: the chapters (the default), What to fix, By code; filters go (change 20), Search stays
             _filter = ListFilter.All;
-            foreach (var view in ResultViewList.Switch)
+            foreach (var view in ResultViewList.Switch.Where(v => v != ResultsViewKind.Topics || _content.Model.Views.Sets is not null))
             {
                 var b = new C.Primitives.ToggleButton
                 {
@@ -1324,6 +1341,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 0, 4),
                     ToolTip = view switch
                     {
+                        ResultsViewKind.Topics => "The results by topic, in your order of the topics (drag them on Reorder or change topics)",
                         ResultsViewKind.Chapters => "The results by the code's chapters and clauses, in the code's order",
                         ResultsViewKind.WhatToFix => "The results grouped by what you can do next",
                         _ => "Every part of the code, checked or not, in its order",
@@ -1392,15 +1410,77 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Relayout();
     }
 
+    /// <summary>The results view shown (the renders read it).</summary>
+    internal ResultsViewKind ViewShown => _view;
+
     /// <summary>Whether a group, card or fold of the list is open (the renders read it).</summary>
     internal bool IsOpenKey(string key) => _openView.Contains(key);
 
-    /// <summary>A group, card or node opened or folded (UI polish PR 3).</summary>
+    /// <summary>A group, card or node opened or folded (UI polish PR 3); a topic opened is the one the architect is in
+    /// (a check again lands back on it).</summary>
     public void ToggleOpen(string key)
     {
         if (!_openView.Remove(key))
+        {
             _openView.Add(key);
+            if (key.StartsWith("topic:", StringComparison.Ordinal) && _content is { } c)
+                _topicIn[c.Key ?? c.Project] = key;
+        }
         Relayout();
+    }
+
+    // ---- the topics, in the architect's order (docs/decisions/2026-12-04_check_first_topics.md, PR 3) ----------------
+
+    // per project, the topic the architect was last in (a check again lands back on it); and the one to scroll to
+    private readonly Dictionary<string, string> _topicIn = new(StringComparer.Ordinal);
+    private string? _landOn;
+
+    /// <summary>"Next topic": the next topic opened and the keyboard on it; the one left stays open, unfinished as it is
+    /// (topics are never gates: its badge stays until it is fixed).</summary>
+    public void NextTopic(string from, string to)
+    {
+        _openView.Add(to);
+        if (_content is { } c)
+            _topicIn[c.Key ?? c.Project] = to;
+        Relayout();
+        var at = _items.FindIndex(i => i is TopicItem t && t.Entry.Key == to);
+        if (at >= 0)
+        {
+            _list.ScrollIntoView(_items[at]);
+            FocusEntry(at);
+        }
+    }
+
+    /// <summary>"Reorder or change topics": the card again, ticked and ordered as the choice shown.</summary>
+    public void ChooseTopics()
+    {
+        if (_content is not { Model.Views.Sets: { } sets } content)
+            return;
+        var key = content.Key ?? content.Project;
+        _choosingAgain = key;
+        _firstDraft[key] = sets.Choice;
+        Show(content);
+    }
+
+    private string? _choosingAgain;
+
+    /// <summary>A topic dropped on another on the card (the drag's own step; the renders call it as a drop does).</summary>
+    internal void DropTopic(string set, string target, bool after)
+    {
+        if (_content is not { } content || !_firstDraft.TryGetValue(content.Key ?? content.Project, out var choice)
+            || content.Model?.Views is not { } views || CheckFirst.Of(views, choice) is not { } card)
+            return;
+        DraftFirst(content.Key ?? content.Project, CheckFirst.Dropped(card, set, target, after));
+    }
+
+    /// <summary>"Cancel" on the card chosen again: the results as they were, nothing saved.</summary>
+    private void CancelChoosing(PanelContent content)
+    {
+        var key = content.Key ?? content.Project;
+        _choosingAgain = null;
+        _firstDraft.Remove(key);
+        if (_content is { } now)
+            Show(now);
     }
 
     /// <summary>The list again, from the rows placed, the filter, the search and the folds; the selected row kept
@@ -1448,6 +1528,21 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     break;
                 case OffQuestionsEntry o:
                     items.Add(new OffQuestionsItem(this, o));
+                    break;
+                case TopicsStripEntry t:
+                    items.Add(new TopicsStripItem(this, t));
+                    break;
+                case TopicEntry t:
+                    items.Add(new TopicItem(this, t));
+                    break;
+                case TopicMoreEntry m:
+                    items.Add(new TopicMoreItem(this, m));
+                    break;
+                case TopicNextEntry n:
+                    items.Add(new TopicNextItem(this, n));
+                    break;
+                case StillOpenEntry o:
+                    items.Add(new StillOpenItem(this, o));
                     break;
                 case AnswerFootEntry f:
                     items.Add(new AnswerFootItem(this, f));
@@ -1528,7 +1623,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             // a heading is never the selection; an opener of the two views is (the keyboard is on it), sent to Revit never
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
-                && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem))
+                && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
+                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem))
                 _list.SelectedItem = null;
             return;
         }
@@ -1587,7 +1683,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
-                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem,
+                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
+                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -1610,6 +1707,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             SaveAnswers(foot.Questions);
             e.Handled = true;
+            return;
+        }
+        // the topics view's actions (PR 3, review round 1): Enter or Space on Next topic opens the next topic, on the
+        // strip brings back the card to reorder or change the topics
+        if (!ctrl && at >= 0 && at < _entries.Count && ResultViewList.TopicAction(_entries[at], e.Key.ToString()) is { } action)
+        {
+            e.Handled = true;
+            if (action.Next is { } nextKey && action.From is { } fromKey)
+                NextTopic(fromKey, nextKey);
+            else
+                ChooseTopics();
             return;
         }
         // a set's line: Enter or Space turns it on or off, as a click on its box does, the keyboard kept on it

@@ -1080,6 +1080,85 @@ internal static class Program
                 Check(card.NotApplying.All(t => FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == t.Reason)),
                       $"13h {tag}: each topic that doesn't apply says why");
             });
+        // PR 3: drag a topic on the card (escape windows to the top), Show results: the topics in that order, the
+        // order kept with the choice; Next topic; a check again lands back on the topic the architect was in; and
+        // "Reorder or change topics" brings the card back, with Cancel
+        if (card.Applying.Count(t => t.On) >= 2)
+        {
+            var ticked = card.Applying.Where(t => t.On).Select(t => t.Set.Key).ToList();
+            var last = ticked[^1];
+            var sawn = new List<string>();
+            Step(make(theme, sawn), $"13m_first_card_reordered_{tag}", 900, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                p.DropTopic(last, card.Applying[0].Set.Key, after: false);
+                Settle(p.View);
+                var first = FindAll<CheckBox>(p.View).First(b => b.IsVisible && b.Tag is string s && s.StartsWith("set:", StringComparison.Ordinal));
+                Check(Equals(first.Tag, "set:" + last), $"13m {tag}: the topic dragged to the top is listed first");
+                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckFirst.OrderWords), $"13m {tag}: the card says how to reorder");
+            });
+            Step(make(theme, sawn), $"13n_topics_in_your_order_{tag}", 1100, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                p.DropTopic(last, card.Applying[0].Set.Key, after: false);
+                Settle(p.View);
+                FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Settle(p.View);
+                Check(p.View_ == ResultsViewKind.Topics, $"13n {tag}: the results open by topic");
+                Check(sawn.Any(a => a.StartsWith("sets preset=design_development; order=" + last + ",", StringComparison.Ordinal)),
+                      $"13n {tag}: the order kept with the choice on Project Information");
+                var heads = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)).ToList();
+                Check(heads.Count > 0 && FindAll<TextBlock>(heads[0]).Any(t => TextOf(t).StartsWith("1 · ", StringComparison.Ordinal)
+                                                                             && TextOf(t).EndsWith(card.Applying.Single(x => x.Set.Key == last).Set.Name, StringComparison.Ordinal)),
+                      $"13n {tag}: the dragged topic is topic 1");
+                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(ResultViews.AllComply, StringComparison.Ordinal)),
+                      $"13n {tag}: never complies with topics off");
+            });
+            Step(make(theme, []), $"13o_topics_next_topic_{tag}", 1100, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Settle(p.View);
+                var topics = TopicView.Of(ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog)))!;
+                p.NextTopic(topics.On[0].Key, topics.On[1].Key);
+                Settle(p.View);
+                Check(FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, EntryView.TopicNextTag)) >= 1, $"13o {tag}: Next topic at the foot of an open topic");
+                // the foot is the list's last entry: scrolled to, as the architect would (a virtualized list draws only
+                // what is in view: the first CI renders looked for it unscrolled)
+                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                list.ScrollIntoView(list.Items[^1]);
+                Settle(p.View);
+                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && b.Child is StackPanel { Tag: var t } && Equals(t, EntryView.StillOpenTag)) || topics.StillOpen is null,
+                      $"13o {tag}: what is still open, said at the foot");
+                // UX audit 2026-12-06: a topic turned off says it is off and what isn't shown, never "Nothing fails", and
+                // with nothing failing it wears no status glyph
+                Check(!FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == "Nothing fails"), $"13o {tag}: no topic off says nothing fails");
+                Check(topics.Topics.Where(t => !t.On && t.Set is not null && t.Fails == 0).All(t => t.Badge(false).StartsWith("Off: ", StringComparison.Ordinal))
+                      && FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.TopicOffTag)),
+                      $"13o {tag}: each topic off says Off and how many of its results aren't shown");
+            });
+            Step(make(theme, []), $"13p_check_again_lands_on_the_topic_{tag}", 1100, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                var topics = TopicView.Of(ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog)))!;
+                var third = topics.On[Math.Min(2, topics.On.Count - 1)];
+                p.Toggle(third.Key);
+                // a check again: the same project, later
+                p.Show(title, when.AddMinutes(5), rows, labels);
+                Settle(p.View);
+                Check(p.IsOpen(third.Key), $"13p {tag}: a check again opens the topic the architect was in");
+            });
+            Step(make(theme, []), $"13q_reorder_again_{tag}", 900, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                p.ChooseTopics();
+                Settle(p.View);
+                Check(p.ShowsFirstCard, $"13q {tag}: Reorder or change topics brings the card back");
+                Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, "cancel")), $"13q {tag}: with Cancel");
+            });
+        }
         var asked = new List<string>();
         Step(make(theme, asked), $"13i_first_card_shown_{tag}", 900, dark, p =>
         {

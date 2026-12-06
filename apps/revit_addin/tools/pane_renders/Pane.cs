@@ -77,6 +77,18 @@ internal sealed class Pane
     /// <summary>The check sets chosen, as the phase chips and the set toggles choose them.</summary>
     public void Sets(CheckSetChoice choice) => _view.PickSets(choice);
 
+    /// <summary>A topic dragged onto another on the card.</summary>
+    public void DropTopic(string set, string target, bool after) => _view.DropTopic(set, target, after);
+
+    /// <summary>"Next topic" pressed on <paramref name="from"/>.</summary>
+    public void NextTopic(string from, string to) => _view.NextTopic(from, to);
+
+    /// <summary>"Reorder or change topics".</summary>
+    public void ChooseTopics() => _view.ChooseTopics();
+
+    /// <summary>The view shown.</summary>
+    public ResultsViewKind View_ => _view.ViewShown;
+
     /// <summary>Whether the pane shows "What should Gordium check first?" (CheckFirst).</summary>
     public bool ShowsFirstCard => _view.ShowsFirstCard;
 
