@@ -198,6 +198,13 @@ public static class PaneWords
         : sets is { IsAll: false } ? "The Summary says \u201CPartial check\u201D: some topics are off. Excel lists every result."
         : "Summary and Excel list every topic.";
 
+    /// <summary>The foot's Summary button's tooltip, as the summary prints it (review round 2: it promised every result with
+    /// topics off, where the summary lists the topics on and every fail, stamped "Partial check").</summary>
+    public static string SummaryTip(CheckSetsShown? sets) =>
+        sets is { IsAll: false }
+            ? "A printable summary stamped \u201CPartial check\u201D: the topics on and every fail, with the law's words"
+            : "A printable summary of every result, with the law's words";
+
     /// <summary>The five-facts form's footer line (Ben's decisions 1 and 3 of 2026-12-06): what Start does, what waits
     /// for it, or why nothing is checked (an earlier edition Gordium doesn't cover, or edition words it can't read).</summary>
     public static string FactsFooter(SetupScreen screen, SetupDraft draft)

@@ -19,6 +19,12 @@ public sealed class ExportFootTests
         Assert.Contains("File.Copy(written, dialog.FileName, overwrite: true);",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/PaneExtras.cs")), StringComparison.Ordinal);
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: false));
+        // the Summary button's tooltip says what it prints (review round 2): never "every result" with topics off
+        Assert.DoesNotContain("every result", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
+        Assert.StartsWith("A printable summary stamped “Partial check”", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
+        Assert.Equal("A printable summary of every result, with the law's words", PaneWords.SummaryTip(Shown(CheckSetChoice.All)));
+        Assert.Contains("ToolTip = PaneWords.SummaryTip(_content?.Model?.Views?.Sets)",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs")), StringComparison.Ordinal);
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(null, stale: false));
         Assert.Equal("Summary and Excel wait for a fresh check: these results are stale.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: true));
         // the pane's buttons run the ribbon's own actions (one path: a stale check refused as there)

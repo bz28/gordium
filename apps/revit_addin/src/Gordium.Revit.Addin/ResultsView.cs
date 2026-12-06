@@ -88,9 +88,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>Export to Excel, as the ribbon's (ExportExcelCommand.Run).</summary>
     internal Action ExportExcel { get; init; } = () => { };
 
-    /// <summary>The foot drawn for the results shown: "Summary and Excel say Partial check" while any topic is off (or
-    /// "Summary and Excel list every topic"), Summary and Export to Excel; stale, they refuse when clicked (saying why),
-    /// as the ribbon's do.</summary>
+    /// <summary>The foot drawn for the results shown: what each file says of them (PaneWords.ExportWords, and the Summary's
+    /// tooltip PaneWords.SummaryTip), Summary and Export to Excel; stale, they refuse when clicked (saying why), as the
+    /// ribbon's do.</summary>
     private void ExportFoot()
     {
         _exportFoot.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
@@ -100,7 +100,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                    ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result" };
         excel.Click += (_, _) => ExportExcel();
         var summary = new C.Button { Content = "Summary", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
-                                     ToolTip = "A printable summary of every result, with the law's words" };
+                                     ToolTip = PaneWords.SummaryTip(_content?.Model?.Views?.Sets) };
         summary.Click += (_, _) => SaveSummary();
         C.DockPanel.SetDock(excel, C.Dock.Right);
         C.DockPanel.SetDock(summary, C.Dock.Right);
