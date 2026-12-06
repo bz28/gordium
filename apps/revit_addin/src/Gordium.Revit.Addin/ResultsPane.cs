@@ -207,10 +207,11 @@ internal sealed class ResultsPane : IDockablePaneProvider
     }
 
     /// <summary>A check began (Revit's thread, in an API context): the pane brought up, saying "Reading the
-    /// model...", its button Cancel.</summary>
-    internal static void Reading(UIApplication ui)
+    /// model...", its button Cancel. <paramref name="checking"/>: the document checked's key (DocKeys), the project
+    /// whose form shows the topics card while it runs, whatever the pane shows now (review round 3).</summary>
+    internal static void Reading(UIApplication ui, string checking)
     {
-        View().Progress(CheckStage.Reading, DateTime.Now);
+        View().Progress(CheckStage.Reading, DateTime.Now, checking);
         ui.GetDockablePane(Id).Show();
     }
 

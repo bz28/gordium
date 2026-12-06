@@ -290,9 +290,9 @@ public sealed class CheckSetsTests
     public void Each_set_is_counted_and_the_fold_lists_its_toggle()
     {
         var sd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("schematic_design"));
-        Assert.Equal(["zoning on 0/1/2 1 needs review", "travel_distance on 0/1/1 1 needs review",
-                      "stairs_ramps_and_doors off 1/1/2 1 rule fails · 1 needs review", "escape_windows off 0/1/1 1 needs review",
-                      "interior_finishes off 0/1/1 1 needs review"],
+        Assert.Equal(["zoning on 0/1/2 1 rule needs review", "travel_distance on 0/1/1 1 rule needs review",
+                      "stairs_ramps_and_doors off 1/1/2 1 rule fails · 1 needs review", "escape_windows off 0/1/1 1 rule needs review",
+                      "interior_finishes off 0/1/1 1 rule needs review"],
                      sd.Sets!.Counts.Select(c => $"{c.Set.Key} {(c.On ? "on" : "off")} {c.Fails}/{c.Review}/{c.Results} {c.Words}"));
         var placed = ResultList.Place(UxAnswers.Model(Small()));
         var shut = ResultViewList.Layout(sd, placed, ResultsViewKind.WhatToFix, new HashSet<string>(), null, null, false);

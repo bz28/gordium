@@ -353,10 +353,13 @@ public static class ResultViewList
                     var worstHere = RuleCounts.ByRule(box.Rows.Concat(box.SettledRows).Select(r => (r.Verdict, r.RuleKey)));
                     var settledRules = box.SettledRows.Where(r => worstHere[r.RuleKey] is Gordium.Worker.Verdict.Complies
                                                                   or Gordium.Worker.Verdict.MetAsStated or Gordium.Worker.Verdict.NotApplicable).ToList();
+                    // the verbs each rule's worst over the topic, as its count (review round 11: a rule complying here and
+                    // met as stated there is met, never "complies")
+                    bool Named(Gordium.Worker.Verdict v) => settledRules.Any(r => worstHere[r.RuleKey] == v);
                     entries.Add(new TopicMoreEntry(mk, RuleCounts.Rules(settledRules), open.Contains(mk),
-                                                   settledRules.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated), stale,
-                                                   settledRules.Any(r => r.Verdict == Gordium.Worker.Verdict.Complies),
-                                                   settledRules.Any(r => r.Verdict == Gordium.Worker.Verdict.NotApplicable))
+                                                   Named(Gordium.Worker.Verdict.MetAsStated), stale,
+                                                   Named(Gordium.Worker.Verdict.Complies),
+                                                   Named(Gordium.Worker.Verdict.NotApplicable))
                     {
                         AlsoPlaces = box.SettledRows.Count - settledRules.Count,
                     });

@@ -645,7 +645,10 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         var start = Between(run, "    internal static string? Start(", "\n    }\n");
         Assert.Contains("if (Flow.TryStart(ResultsPane.Had()) is not { } ticket)\n            return CheckWords.Refused;", start, StringComparison.Ordinal);
         Assert.Contains("check.Worker = StartWorker();", start, StringComparison.Ordinal);       // Python starts during the read
-        Assert.Contains("ResultsPane.Reading(ui);", start, StringComparison.Ordinal);
+        // the progress told which document is checked (its key), so only that project's form shows the topics card
+        // (PR 3 review round 3: never the form on screen, which can be another project's)
+        Assert.Contains("ResultsPane.Reading(ui, DocKeys.Of(doc));", start, StringComparison.Ordinal);
+        Assert.Contains("View().Progress(CheckStage.Reading, DateTime.Now, checking);", Addin("ResultsPane.cs"), StringComparison.Ordinal);
         // the read queued after the panel has drawn "Reading the model...", through the ExternalEvent (Revit's thread)
         Assert.Contains("ResultsPane.AfterDrawn(() => ResultsPane.Post(\"Read the model\", app => CheckProjectCommand.ReadAndSend(app, doc, check),", start, StringComparison.Ordinal);
         Assert.Contains("System.Windows.Threading.DispatcherPriority.Background, act", Addin("ResultsPane.cs"), StringComparison.Ordinal);

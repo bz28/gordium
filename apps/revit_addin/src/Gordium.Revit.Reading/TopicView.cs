@@ -53,7 +53,7 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
     /// <summary>The badge, kept until what it says is fixed: "1 rule fails · 18 in review · 1 to answer" (all that is open, eval of 2026-12-06), "All comply"
     /// (only when every result complies or doesn't apply, at least one complying), "Met as stated" beside them, "Doesn't
     /// apply", "No results"; a topic turned off says it is off, its failing rules and how many of its rules aren't shown ("Off: 25
-    /// not shown", "Off: 1 rule fails, 24 not shown"), never a verdict on what isn't shown.
+    /// rules not shown", "Off: 1 rule fails, 24 not shown"), never a verdict on what isn't shown.
     /// Stale: what was checked before an edit is never said to comply.</summary>
     public string Badge(bool stale)
     {
@@ -64,7 +64,8 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
             return "Off: " + string.Join(", ", new[]
             {
                 Fails == 0 ? null : RuleCounts.FailWords(Fails, FailPlaces),
-                NotShown == 0 ? null : $"{NotShown} not shown",
+                // the first count names rules (review round 9: "Off: 25 not shown" didn't say of what)
+                NotShown == 0 ? null : $"{(Fails == 0 ? RuleCounts.RulesWords(NotShown) : NotShown.ToString(System.Globalization.CultureInfo.InvariantCulture))} not shown",
             }.OfType<string>().DefaultIfEmpty(Waits ? "waits on Gordium: Project work" : "no results"));
         // what is open, all of it (eval of 2026-12-06: "1 to answer" stood over 18 results in review): its rules that fail,
         // its rules in review, the questions they wait on, each counted by rule, the first naming "rules" (Ben's decision 5

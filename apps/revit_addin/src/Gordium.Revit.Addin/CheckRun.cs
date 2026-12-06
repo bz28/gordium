@@ -87,7 +87,7 @@ internal sealed class CheckRun
         check.Log["anyway"] = anyway;
         // Python started now, on a pool thread, while Revit reads (a start that fails is said when the worker is needed)
         check.Worker = StartWorker();
-        ResultsPane.Reading(ui);
+        ResultsPane.Reading(ui, DocKeys.Of(doc));             // the document checked: its form alone shows the topics card
         check.Clock.Blocked("start", Stopwatch.GetElapsedTime(started).TotalSeconds);
         ResultsPane.AfterDrawn(() => ResultsPane.Post("Read the model", app => CheckProjectCommand.ReadAndSend(app, doc, check),
                                                       refused: () => check.Refused("the model's read")));
