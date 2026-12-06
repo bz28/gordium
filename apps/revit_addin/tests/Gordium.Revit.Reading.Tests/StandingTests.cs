@@ -515,10 +515,12 @@ public sealed class StandingTests
 
         // round 4 (skeptic T2): a round pedestal 40 in across, floor to 7.5 ft, carrying a deck 30 in wide whose part over
         // open floor is 24.04 in long: the pedestal's outline round its arcs stood up to 1/16 in out, so that part read
-        // 23.98 in; now its footprint is read on its material's side, with no allowance. Refused; 23.8 in out, walked round
+        // 23.98 in; now its footprint is read on its material's side. Refused; 23.4 in out, walked round (review round 6:
+        // 23.8 in out was walked round only with no allowance; beside an arc 1/8 in is allowed again, and 23.8 in out, read
+        // where the deck's edges cut the pedestal's arcs on its material's side, comes within it: refused, the safe side)
         var r = 20.0 / 12;
         var reach = Math.Sqrt(r * r - 1.25 * 1.25);
-        foreach (var (open, refused) in new[] { (2.0 + 0.04 / 12, true), (2.0 - 0.2 / 12, false) })
+        foreach (var (open, refused) in new[] { (2.0 + 0.04 / 12, true), (2.0 - 0.6 / 12, false) })
         {
             floor = new FakeFloor();
             var ring = Ring(8, 5, r, r, 128);
@@ -664,6 +666,39 @@ public sealed class StandingTests
                         Assert.True(why?.Contains("a loft or a mezzanine") == true,
                                     $"bite {rbIn} in round, turn {turn}, front delta {delta} ft, shift {shift} ft: {why ?? "walked round"}");
                     }
+
+        // review round 6: beside an arc what is set aside as a top's ring may hold up to 1/16 in of true open floor, so 1/8 in
+        // is allowed there, as on main. A deck on a 4 ft square pedestal (floor to 7.5 ft) overhanging it by 23.88 and 23.95
+        // in, the deck's far corner rounded (an arc sent with points, over the pedestal): refused. With no arc in the deck
+        // or its footprint the overhang is read exactly and walked round
+        SurfaceRecord Overhang(FakeFloor f, double z, bool up, double over, bool rounded)
+        {
+            Xyz P(double x, double y) => f.Fake.Place(x, y, z);
+            const double rc = 0.5;
+            var (x1, sweep) = (10 + over, Math.PI / 2);
+            var step = Math.Min(2 * Math.Acos(1 - 1.0 / 192 / rc), 2 * Math.PI / 3);
+            var n = (int)Math.Clamp(Math.Ceiling(sweep / step), 2, 512);
+            var grow = 1 / Math.Cos(sweep / n / 2);
+            // the corner's arc from (6, 3 + rc) round to (6 + rc, 3), its centre (6 + rc, 3 + rc), the polygon round it
+            var corner = Enumerable.Range(1, n).Select(i => Math.PI + sweep * (i - 0.5) / n)
+                                   .Select(t => P(6 + rc + rc * grow * Math.Cos(t), 3 + rc + rc * grow * Math.Sin(t))).ToList();
+            List<LoopCurve> loop = rounded
+                ? [new(P(6 + rc, 3), true), new(P(x1, 3), true), new(P(x1, 7), true), new(P(6, 7), true), new(P(6, 3 + rc), false, corner)]
+                : [new(P(6, 3), true), new(P(x1, 3), true), new(P(x1, 7), true), new(P(6, 7), true)];
+            return new SurfaceRecord(true, f.Fake.Place(0, 0, up ? 1 : -1) - f.Fake.Place(0, 0, 0), [loop], loop.Select(c => c.Start).ToList());
+        }
+        foreach (var overIn in new[] { 23.88, 23.95 })
+            foreach (var rounded in new[] { true, false })
+            {
+                floor = new FakeFloor();
+                List<SurfaceRecord> overhung = [Overhang(floor, 8, true, overIn / 12, rounded), Overhang(floor, 7.5, false, overIn / 12, rounded),
+                                                .. floor.Prism(Box(6, 3, 10, 7), 0, 7.5)];
+                var why = Loft(floor, overhung, [.. floor.Prism(Box(6, 3, 10, 7), InteriorReader.Sixteenth, RouteReader.Headroom)]);
+                if (rounded)
+                    Assert.True(why?.Contains("a loft or a mezzanine") == true, $"overhang {overIn} in beside an arc: {why ?? "walked round"}");
+                else
+                    Assert.True(why is null, $"overhang {overIn} in, no arc: {why}");
+            }
 
         // its skeptic: a curved base wall 12 in thick (radii 7 and 8 ft, a quarter turn), floor to 7.5 ft, carrying a deck
         // 30 in wide out past its outer arc, 24.001 in of it truly over open floor. A probe in the arc's cap missed the

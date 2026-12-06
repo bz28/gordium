@@ -1778,10 +1778,12 @@ public static class RouteReader
             }
             return true;
         }
-        // a footprint read on its material's side is never larger than it is, so what is left open is never smaller: 24 in
-        // with no allowance (the train 8 to-do: the 1/8 in allowance its arcs stood out by didn't hold where a deck's
-        // edge cuts a round footprint at a slant, 0.4 in short)
-        var reach = Stand;
+        // a footprint read on its material's side is never larger than it is (the train 8 to-do: read by its outline, a
+        // deck's edge cutting a round footprint at a slant left up to 0.4 in less open). But beside an arc, a footprint's
+        // or a top's, what is set aside as its ring may still hold up to 1/16 in of true open floor (the band between a
+        // top's arcs read on its material's side and its outline: review round 6): there 1/8 in is allowed, as on main,
+        // so a deck that may read short beside an arc is refused, never walked round
+        var arcs = footprint.Any(x => x.Arcs.Count > 0);
         // what of its high tops is over floor it doesn't stand on, judged together (round 4, skeptic T1: a loft drawn as
         // three boards, each 16 in, was walked round: its open parts are judged together, as its low tops' are)
         var decks = new List<P2>();
@@ -1851,6 +1853,7 @@ public static class RouteReader
             // but never the ring a round top leaves round itself, every edge of it hugging the top's own arcs (round 4: a
             // round column's ring joined to its bracket shelf, 22 in wide, read it 24.4 in and refused it)
             var ownArcs = Local(ArcLines(f));
+            arcs |= ownArcs.Count > 0;
             bool OwnRing(List<P2> piece)
             {
                 if (ownArcs.Count == 0 || !Banded(piece))
@@ -1887,6 +1890,7 @@ public static class RouteReader
             decks.AddRange(kept);
             deckTop = Math.Min(deckTop, pts.Max(p => p.Z));
         }
+        var reach = arcs ? Stand - CurveSlack : Stand;
         if (decks.Count > 0 && decks.Max(p => p.X) - decks.Min(p => p.X) >= reach - 1e-9 && decks.Max(p => p.Y) - decks.Min(p => p.Y) >= reach - 1e-9)
             return $"{InteriorReader.Named(e)} has a top {ClearStamp.Inches(deckTop - floor)} above its floor over floor it doesn't stand " +
                    "on (a loft or a mezzanine people may stand on?), so where it stands isn't read";
