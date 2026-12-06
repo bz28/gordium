@@ -335,9 +335,6 @@ public static class ResultViewList
 
     public static string CardKey(FixCard c) => "card:" + c.Kind + ":" + c.Key;
 
-    /// <summary>What a group's heading looks like: what fails is fails; a group of questions, marks, fixes, hand checks
-    /// or judgments needs review; not checked yet is its own dashed glyph; only the folded "complies or doesn't apply"
-    /// group may be green, and only when every row in it complies. Stale: never green.</summary>
     /// <summary>A verdict's glyph where no placed row says it (stale: the clock, never a verdict's colour).</summary>
     private static PanelStatus StatusOfVerdict(Gordium.Worker.Verdict v, bool stale) => stale ? PanelStatus.Stale : v switch
     {
@@ -349,6 +346,9 @@ public static class ResultViewList
         _ => PanelStatus.Review,
     };
 
+    /// <summary>What a group's heading looks like: what fails is fails; a group of questions, marks, fixes, hand checks
+    /// or judgments needs review; not checked yet is its own dashed glyph; only the folded "complies or doesn't apply"
+    /// group may be green, and only when every row in it complies. Stale: never green.</summary>
     public static PanelStatus StatusOf(FixKind kind, IReadOnlyCollection<ResultRow> rows, bool stale) => stale ? PanelStatus.Stale : kind switch
     {
         FixKind.Fails => PanelStatus.Fails,
@@ -925,8 +925,7 @@ public static class ResultViewList
         ArgumentNullException.ThrowIfNull(places);
         if (ResultViews.RuleOf(places) is { } rule)
             return rule;
-        var names = places.Select(r => r.Name[(r.Name.LastIndexOf(" \u00B7 ", StringComparison.Ordinal) is var i and >= 0 ? i + 3 : 0)..].Trim())
-                          .Distinct(StringComparer.Ordinal).ToList();
+        var names = ResultViews.RuleNames(places);
         var words = names.Select(n => n.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
         var same = 0;
         while (words.All(w => w.Length > same && w[same] == words[0][same]))
