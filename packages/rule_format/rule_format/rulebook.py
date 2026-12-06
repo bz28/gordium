@@ -217,14 +217,46 @@ def _condition(text: str, values: dict, kinds: dict) -> bool:
     return result
 
 
-class _StrictLoader(yaml.SafeLoader):
-    """YAML loader that rejects duplicate keys instead of silently keeping the last one."""
+class _Strict:
+    """The strict loaders' one difference from PyYAML's safe loader: a duplicate key is refused, never the last one
+    silently kept."""
 
     def construct_mapping(self, node, deep=False):
         keys = [self.construct_object(k, deep=deep) for k, _ in node.value]
         if dup := next((k for k in keys if keys.count(k) > 1), None):
             raise yaml.constructor.ConstructorError(None, None, f"duplicate key {dup!r}", node.start_mark)
         return super().construct_mapping(node, deep)
+
+
+class _StrictLoader(_Strict, yaml.SafeLoader):
+    """YAML loader that rejects duplicate keys instead of silently keeping the last one."""
+
+
+# The same loader with libyaml's scanner and parser (C, about 7 times faster: a worker's first check parses ~13 s of
+# rulebooks in pure Python) under the very same constructor and resolver (Python: what each value becomes, and the
+# duplicate-key refusal). None where PyYAML was built without libyaml: the Python loader alone, the same answers.
+_StrictCLoader = type("_StrictCLoader", (_Strict, yaml.CSafeLoader), {}) \
+    if getattr(yaml, "__with_libyaml__", False) else None
+
+
+# where libyaml and the Python reader are known to part (libyaml takes a tab after a colon, which the Python reader
+# refuses; YAML 1.1's other line breaks, a byte-order mark, a directive): text holding any of them is read by the
+# Python loader alone. None is in any rulebook today (test_kept pins every YAML file either way).
+_PYTHON_READS = re.compile("[\t\x85\u2028\u2029\ufeff]|^%", re.MULTILINE)
+
+
+def _strict_load(text: str):
+    """yaml.load(text, Loader=_StrictLoader), by libyaml where it can be: the same value, of the same types.
+    Wherever the two could part, the Python loader decides: text with a character the Python reader refuses
+    (its NON_PRINTABLE) or one where the two are known to part (_PYTHON_READS), and any text the libyaml loader
+    refuses or fails on (the error is then the Python loader's, word for word).
+    rule_format/tests/test_kept.py pins every YAML file in the repository as read the same both ways."""
+    if _StrictCLoader is None or yaml.reader.Reader.NON_PRINTABLE.search(text) or _PYTHON_READS.search(text):
+        return yaml.load(text, Loader=_StrictLoader)
+    try:
+        return yaml.load(text, Loader=_StrictCLoader)
+    except Exception:                         # noqa: BLE001  (any refusal is the Python loader's to word)
+        return yaml.load(text, Loader=_StrictLoader)
 
 
 def load(path):
@@ -385,7 +417,7 @@ def load_bytes(data: bytes):
     """load(), for a file's bytes already read (check.options reads each file once, and works from those bytes)."""
     def parse(data: bytes):
         text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")   # exactly as read_text() reads it
-        return yaml.load(text, Loader=_StrictLoader)
+        return _strict_load(text)
     return _kept("yaml", data, parse)
 
 
