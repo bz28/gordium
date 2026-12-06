@@ -156,5 +156,7 @@ public sealed class MootMarksTests
             Assert.Equal((2, 0), (line.Total, line.NotAsked));
             Assert.Equal(["kw", "bw"], line.Unset);
         }
+        // and the line's blank words (the mark's own text, its Revit tooltip) never call that window exempt
+        Assert.DoesNotContain("not a sleeping room", Marks.EscapeOpening.Description, StringComparison.Ordinal);
     }
 }
