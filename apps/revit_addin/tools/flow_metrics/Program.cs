@@ -18,13 +18,16 @@ using Gordium.Worker;
 // - Clicks to the first fail on screen: each Setup step still to set (a list to choose from: 2, open and pick; Yes/No or
 //   two buttons: 1; the street edge: 3, Pick on plan, the edge, Use this edge; marks in the model: 3, Select, the value in
 //   Properties, Apply; a suggestion's Accept: 1), Save and check (1), the first card's Show results (1), then the openers
-//   clicked in the default results view until a row that fails is listed (0 when one is listed as the results open).
+//   clicked in the default results view until a fail is listed (0 when one is listed as the results open): a row that
+//   fails, or, where the code lists one line per rule, a rule's line that fails (its failing places folded under it).
 // - Distinct questions: the questions card's and Setup's optional facts not stated, each fact once (question_counts' rule).
 // - Questions at once: where the topics ask their questions (TopicAsks), the most questions about the project inside one
 //   open topic before its "N more questions" (a mark or a survey asked there is not a question, and is not counted; two
 //   topics left open show both topics' at once, and What to fix's card still shows up to ProjectQuestions.ShownAtFirst);
 //   in a checkout without them, the questions card's own (not those folded).
-// - Rows listed: the result rows the default view lists as the results open (nothing clicked).
+// - Lines listed: the result lines the default view lists as the results open (nothing clicked): a row each, or, where
+//   the code lists one line per rule (PR 6), one line for a rule's places. Measured on a parent branch without rule lines
+//   it is its rows, so a comparison across the two sets rows before against lines after, as intended.
 // Reflection reads what one checkout has and another may not, so the same file measures the parent branch too.
 
 var about = new WorkerAbout("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
@@ -34,7 +37,7 @@ var fixtures = Path.Combine(here, "tools/pane_renders/fixtures");
 var options = Options(Path.Combine(fixtures, "setup_options.json"));
 var table = new List<string>
 {
-    "| Building | Clicks to the results | Clicks to first fail | Setup steps (clicks) | Distinct questions | Questions at once | Rows listed |",
+    "| Building | Clicks to the results | Clicks to first fail | Setup steps (clicks) | Distinct questions | Questions at once | Lines listed (rows, or one per rule) |",
     "|---|---|---|---|---|---|---|",
 };
 // the recorded requests (no building fact stated), and the same buildings with the five facts the Setup form now requires
