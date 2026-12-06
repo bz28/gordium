@@ -1,0 +1,27 @@
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>Summary and Export to Excel in the results' foot (PR 7 of the architect-experience redesign, 2026-12-06): the
+/// ribbon's own actions, so a stale check is refused as there; the foot says the stamp they print before the click.</summary>
+public sealed class ExportFootTests
+{
+    [Fact]
+    public void The_foot_says_partial_stale_or_every_topic()
+    {
+        var catalog = new CheckSetCatalog([new CheckSet("zoning", "Zoning", "x"), new CheckSet("escape_windows", "Escape windows", "y")],
+                                          [new PhasePreset("schematic_design", "Schematic design", ["zoning"])]);
+        CheckSetsShown Shown(CheckSetChoice c) => new(catalog, c, [], 0, [], null);
+        Assert.Equal("Summary and Excel say “Partial check”: some topics are off.", PaneWords.ExportWords(Shown(CheckSetChoice.All.Pick("schematic_design")), stale: false));
+        Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: false));
+        Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(null, stale: false));
+        Assert.Equal("Summary and Excel wait for a fresh check: these results are stale.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: true));
+        // the pane's buttons run the ribbon's own actions (one path: a stale check refused as there)
+        var src = Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin");
+        var pane = File.ReadAllText(Path.Combine(src, "ResultsPane.cs"));
+        Assert.Contains("SaveSummary = () => Post(\"Summary\", _ => SaveSummaryCommand.Run())", pane, StringComparison.Ordinal);
+        Assert.Contains("ExportExcel = () => Post(\"Export to Excel\", _ => ExportExcelCommand.Run())", pane, StringComparison.Ordinal);
+        var extras = File.ReadAllText(Path.Combine(src, "PaneExtras.cs"));
+        Assert.Contains("public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);", extras, StringComparison.Ordinal);
+    }
+}

@@ -275,7 +275,19 @@ internal static class PaneExtras
 [Transaction(TransactionMode.ReadOnly)]
 public sealed class SaveSummaryCommand : IExternalCommand
 {
-    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);
+
+    /// <summary>The ribbon's Summary and the pane's foot's (PR 7 of the redesign): one action, reading only the pane's state.</summary>
+    internal static Result Run()
+    {
+        var message = "";
+        var result = Run(ref message);
+        if (result == Result.Failed && message.Length > 0)
+            Autodesk.Revit.UI.TaskDialog.Show("Gordium", message);
+        return result;
+    }
+
+    private static Result Run(ref string message)
     {
         var state = PaneExtras.State;
         if (state.SummaryRefusal is { } why || state.Check is not { } check)
@@ -324,7 +336,20 @@ public sealed class SaveSummaryCommand : IExternalCommand
 [Transaction(TransactionMode.ReadOnly)]
 public sealed class ExportExcelCommand : IExternalCommand
 {
-    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);
+
+    /// <summary>The ribbon's Export to Excel and the pane's foot's (PR 7 of the redesign): one action, reading only the
+    /// pane's state.</summary>
+    internal static Result Run()
+    {
+        var message = "";
+        var result = Run(ref message);
+        if (result == Result.Failed && message.Length > 0)
+            Autodesk.Revit.UI.TaskDialog.Show("Gordium", message);
+        return result;
+    }
+
+    private static Result Run(ref string message)
     {
         var check = PaneExtras.State.Check;
         var folder = ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));

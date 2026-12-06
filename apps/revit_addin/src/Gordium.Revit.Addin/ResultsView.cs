@@ -75,6 +75,44 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly C.StackPanel _missing = new() { Margin = new W.Thickness(12, 4, 12, 12) };
     private readonly C.ScrollViewer _missingScroll;
     private readonly C.Grid _results = new();
+
+    /// <summary>The results' foot: what Summary and Excel say, and the two buttons (<see cref="ExportFoot"/>).</summary>
+    private readonly C.Border _exportFoot = new() { BorderThickness = new W.Thickness(0, 1, 0, 0), Padding = new W.Thickness(12, 5, 12, 6), Tag = ExportTag };
+
+    /// <summary>The results' foot's tag (the renders find it by it).</summary>
+    internal const string ExportTag = "pane.export";
+
+    /// <summary>Summary, as the ribbon's (SaveSummaryCommand.Run): the add-in's own action, queued for Revit's thread.</summary>
+    internal Action SaveSummary { get; init; } = () => { };
+
+    /// <summary>Export to Excel, as the ribbon's (ExportExcelCommand.Run).</summary>
+    internal Action ExportExcel { get; init; } = () => { };
+
+    /// <summary>The foot drawn for the results shown: "Summary and Excel say Partial check" while any topic is off (or
+    /// "Summary and Excel list every topic"), Summary and Export to Excel; stale, they refuse when clicked (saying why),
+    /// as the ribbon's do.</summary>
+    private void ExportFoot()
+    {
+        _exportFoot.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        _exportFoot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        var line = new C.DockPanel();
+        var excel = new C.Button { Content = "Export to Excel", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
+                                   ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result" };
+        excel.Click += (_, _) => ExportExcel();
+        var summary = new C.Button { Content = "Summary", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
+                                     ToolTip = "A printable summary of every result, with the law's words" };
+        summary.Click += (_, _) => SaveSummary();
+        C.DockPanel.SetDock(excel, C.Dock.Right);
+        C.DockPanel.SetDock(summary, C.Dock.Right);
+        line.Children.Add(excel);
+        line.Children.Add(summary);
+        var said = Small(PaneWords.ExportWords(_content?.Model?.Views?.Sets, Stale));
+        said.TextWrapping = W.TextWrapping.Wrap;
+        said.VerticalAlignment = W.VerticalAlignment.Center;
+        line.Children.Add(said);
+        _exportFoot.Child = line;
+        _exportFoot.Visibility = _content?.Model is null ? W.Visibility.Collapsed : W.Visibility.Visible;
+    }
     private Func<W.UIElement>? _summary;                     // the state and the counts: the list's first entry
     private readonly C.WrapPanel _chips = new() { Margin = new W.Thickness(0, 4, 0, 0) };
     private readonly C.TextBox _search = new() { MinWidth = 120, Margin = new W.Thickness(0, 6, 0, 0) };
@@ -230,6 +268,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         W.Automation.AutomationProperties.SetName(_list, "Results");
         C.Grid.SetRow(_list, 1);
         _results.Children.Add(_list);
+        // the results' foot (the architect-experience redesign, PR 7 of 2026-12-06): Summary and Export to Excel where the
+        // results are, as the ribbon has them (each refuses stale results, saying why), with whether they say partial
+        _results.RowDefinitions.Add(new C.RowDefinition { Height = W.GridLength.Auto });
+        C.Grid.SetRow(_exportFoot, 2);
+        _results.Children.Add(_exportFoot);
         PreviewKeyDown += PanelKeys;
 
         var all = new C.DockPanel();
@@ -1554,6 +1597,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// when it is still shown.</summary>
     private void Relayout()
     {
+        ExportFoot();                                            // the foot follows what is shown (partial, stale)
         var labels = _content?.Labels;
         var stale = _content?.Model?.Stale is not null;
         var layout = _content?.Model?.Views is { } views

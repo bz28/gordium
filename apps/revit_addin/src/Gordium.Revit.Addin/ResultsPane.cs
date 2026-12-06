@@ -36,6 +36,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
         SaveSets = SaveSets,
+        // Summary and Export to Excel in the results' foot (PR 7 of the redesign): the ribbon's own, run on Revit's thread
+        SaveSummary = () => Post("Summary", _ => SaveSummaryCommand.Run()),
+        ExportExcel = () => Post("Export to Excel", _ => ExportExcelCommand.Run()),
     };
 
     /// <summary>The check sets chosen in the pane, kept on Project Information (<see cref="CheckSetsMark"/>), so the

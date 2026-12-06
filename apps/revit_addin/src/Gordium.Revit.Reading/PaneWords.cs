@@ -188,6 +188,14 @@ public static class PaneWords
     /// <summary>Check now anyway, as a link beside Save.</summary>
     public const string CheckZoningOnly = "Check zoning only";
 
+    /// <summary>The results' foot (PR 7 of the redesign of 2026-12-06): what Summary and Excel say of the results shown,
+    /// the same stamp they print. Stale: they refuse until the next check (ComplianceSummary.Refusal, ExcelExport.Refusal),
+    /// said here before the click.</summary>
+    public static string ExportWords(CheckSetsShown? sets, bool stale) =>
+        stale ? "Summary and Excel wait for a fresh check: these results are stale."
+        : sets is { IsAll: false } ? "Summary and Excel say \u201CPartial check\u201D: some topics are off."
+        : "Summary and Excel list every topic.";
+
     /// <summary>The five-facts form's footer line (Ben's decisions 1 and 3 of 2026-12-06): what Start does, what waits
     /// for it, or why nothing is checked (an earlier edition Gordium doesn't cover).</summary>
     public static string FactsFooter(SetupScreen screen, SetupDraft draft)

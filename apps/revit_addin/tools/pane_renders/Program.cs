@@ -1173,6 +1173,11 @@ internal static class Program
                       $"13n {tag}: the dragged topic is topic 1");
                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(ResultViews.AllComply, StringComparison.Ordinal)),
                       $"13n {tag}: never complies with topics off");
+                // Summary and Export to Excel in the results' foot (PR 7 of the redesign), saying the stamp they print
+                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ExportTag))
+                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Summary and Excel say", StringComparison.Ordinal))
+                      && FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Content, "Export to Excel")),
+                      $"13n {tag}: Summary and Export to Excel at the results' foot, saying Partial check");
             });
             // the questions inside each topic (Ben's decision of 2026-12-06): the first topic on with asks, opened: at most
             // three asked before its results, the rest folded under "N more questions"
