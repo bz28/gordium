@@ -585,18 +585,12 @@ public static class ResultViews
     /// <summary>The summary line of result rows, by their rules.</summary>
     public static string Summary(IEnumerable<ResultRow> rows) => RuleCounts.Line(RuleCounts.Of(rows));
 
-    /// <summary>The summary line of verdicts with no rule told (each its own rule): "1 rule fails · 2 need review".</summary>
-    public static string Summary(IEnumerable<Verdict> verdicts) => Summary(verdicts.Select((v, i) => (v, "#" + i)));
-
     /// <summary>The summary line in the past tense, for results the model changed after (UI polish change 39: "1 rule
     /// failed · 132 needed review"): what the check said then, never what holds now. Counted by rule.</summary>
     public static string SummaryPast(IEnumerable<(Verdict Verdict, string Rule)> rows) => RuleCounts.Line(RuleCounts.Of(rows), past: true);
 
     /// <summary>The past-tense line of result rows, by their rules.</summary>
     public static string SummaryPast(IEnumerable<ResultRow> rows) => RuleCounts.Line(RuleCounts.Of(rows), past: true);
-
-    /// <summary>The past-tense line of verdicts with no rule told (each its own rule).</summary>
-    public static string SummaryPast(IEnumerable<Verdict> verdicts) => SummaryPast(verdicts.Select((v, i) => (v, "#" + i)));
 
     /// <summary>The headline sentence (change 19): what fails first; else that nothing fails yet and how many results
     /// wait on the architect; never that the design complies (a check where everything Gordium checked complies still

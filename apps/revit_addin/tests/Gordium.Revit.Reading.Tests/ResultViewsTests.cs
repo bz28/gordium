@@ -202,8 +202,8 @@ public sealed class ResultViewsTests
         Assert.Equal("Answer 2 questions about the project", answer.Title);
         Assert.Equal(["r1", "r2", "r3"], answer.Rows.Select(r => r.Id));
         Assert.Equal(["decide:use", "new:x", "row:r5", "row:u1", "row:a2"], m.Fix.Single(g => g.Kind == FixKind.Decide).Cards.Select(c => c.Key));
-        Assert.Equal("No results", ResultViews.Summary(Array.Empty<Verdict>()));
-        Assert.Equal("1 rule needs review · 1 complies", ResultViews.Summary([Verdict.Complies, Verdict.NeedsReview]));
+        Assert.Equal("No results", ResultViews.Summary(UxAnswers.Each()));
+        Assert.Equal("1 rule needs review · 1 complies", ResultViews.Summary(UxAnswers.Each([Verdict.Complies, Verdict.NeedsReview])));
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class ResultViewsTests
                      ResultViews.Headline(eighty, onQuestions: 1, questions: 3));
         Assert.Equal("Nothing fails yet. 2 rules can't be decided until the question below is answered.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.NeedsReview, "b")], onQuestions: 2, questions: 1));
-        Assert.Equal("1 rule fails · 2 need review", ResultViews.Summary([Verdict.NeedsReview, Verdict.DoesNotComply, Verdict.NeedsReview]));
+        Assert.Equal("1 rule fails · 2 need review", ResultViews.Summary(UxAnswers.Each([Verdict.NeedsReview, Verdict.DoesNotComply, Verdict.NeedsReview])));
         Assert.Equal("1 rule fails. Fix it first; 2 rules also need review.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.DoesNotComply, "b"), (Verdict.NeedsReview, "c")]));
         // a rule failing in three spaces is one rule that fails (review round 1), two rules are two

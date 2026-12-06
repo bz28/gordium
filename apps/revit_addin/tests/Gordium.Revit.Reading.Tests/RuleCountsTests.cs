@@ -187,6 +187,23 @@ public sealed class RuleCountsTests
         Assert.Equal([PanelStatus.Complies], ProportionBar.Segments(RuleCounts.Of(settled), stale: false).Select(b => b.Status));
     }
 
+    /// <summary>Review round 4: one counting path. The bar and the summary lines take rules only (no overload counts a
+    /// bare list of verdicts, each as a rule), and the renders' audit says each question's rules, as the pane does.</summary>
+    [Fact]
+    public void There_is_one_way_to_count_and_every_caller_uses_it()
+    {
+        Assert.All(typeof(ProportionBar).GetMethods().Where(m => m.Name == nameof(ProportionBar.Segments)),
+                   m => Assert.Equal(typeof(IReadOnlyList<RuleTally>), m.GetParameters()[0].ParameterType));
+        Assert.DoesNotContain(typeof(ResultViews).GetMethods().Where(m => m.Name is nameof(ResultViews.Summary) or nameof(ResultViews.SummaryPast)),
+                              m => m.GetParameters()[0].ParameterType == typeof(IEnumerable<Verdict>));
+        // one rule in 3 places: one rule that fails, its places in brackets
+        Assert.Equal(["1 rule fails (3 places)"], ProportionBar.Segments(RuleCounts.Of([(Verdict.DoesNotComply, "a"), (Verdict.DoesNotComply, "a"),
+                                                                                         (Verdict.DoesNotComply, "a")]), stale: false).Select(b => b.Words));
+        var audit = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/tools/pane_renders/Audit.cs"));
+        Assert.Contains("ProjectQuestions.Affects(q.Rules)", audit, StringComparison.Ordinal);
+        Assert.DoesNotContain("Affects(q.Affects)", audit, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_rows_section_is_never_said_twice()
     {

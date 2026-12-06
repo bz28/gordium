@@ -49,8 +49,8 @@ public sealed class MetAsStatedTests
     public void It_is_counted_and_placed_apart_from_what_complies()
     {
         Assert.Equal("1 rule needs review · 2 comply · 1 met (as you stated)",
-                     ResultViews.Summary([Verdict.Complies, Verdict.MetAsStated, Verdict.Complies, Verdict.NeedsReview]));
-        Assert.Equal("1 rule was met (as you stated)", ResultViews.SummaryPast([Verdict.MetAsStated]));
+                     ResultViews.Summary(UxAnswers.Each([Verdict.Complies, Verdict.MetAsStated, Verdict.Complies, Verdict.NeedsReview])));
+        Assert.Equal("1 rule was met (as you stated)", ResultViews.SummaryPast(UxAnswers.Each([Verdict.MetAsStated])));
         Assert.Equal(ListSection.Complies, ResultList.SectionOf(Verdict.MetAsStated, inByHandTier: false));
         Assert.Equal("Complies", ResultList.SettledTitle([Verdict.Complies]));
         Assert.Equal("Met (as you stated)", ResultList.SettledTitle([Verdict.MetAsStated]));
@@ -65,7 +65,7 @@ public sealed class MetAsStatedTests
         Assert.Equal(PanelStatus.MetAsStated, ResultViewList.StatusOf(FixKind.Done, [Row("a", Verdict.Complies), Row("b", Verdict.MetAsStated, Said)], false));
         // the count bar: its own segment, never drawn as complies
         Assert.Equal([(PanelStatus.MetAsStated, 1), (PanelStatus.Complies, 1)],
-                     ProportionBar.Segments([Verdict.Complies, Verdict.MetAsStated], stale: false).Select(b => (b.Status, b.Count)));
+                     ProportionBar.Segments(RuleCounts.Of(UxAnswers.Each([Verdict.Complies, Verdict.MetAsStated])), stale: false).Select(b => (b.Status, b.Count)));
     }
 
     [Fact]

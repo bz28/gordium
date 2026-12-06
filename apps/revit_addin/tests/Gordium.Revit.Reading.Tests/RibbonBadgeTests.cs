@@ -22,6 +22,11 @@ internal static class UxAnswers
 
     internal static ResultModel Model(CheckResult r) => ResultRows.Build(r, null, [], null);
 
+    /// <summary>Verdicts each of a rule of its own ("#0", "#1"...): a count by rule (RuleCounts) of results with no rule
+    /// in common.</summary>
+    internal static IReadOnlyList<(Verdict Verdict, string Rule)> Each(params Verdict[] verdicts) =>
+        [.. verdicts.Select((v, i) => (v, "#" + i))];
+
     internal static JsonObject Item(string id, string status, string? name = null, string? reason = "r", string[]? objects = null,
                                     string? proposed = null, string? required = null, string? sign = null, string? quote = null,
                                     string? where = null) => new()

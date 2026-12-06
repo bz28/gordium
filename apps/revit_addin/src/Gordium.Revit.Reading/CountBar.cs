@@ -101,16 +101,4 @@ public static class ProportionBar
         })];
     }
 
-    /// <summary>The segments of <paramref name="verdicts"/>, worst first; every verdict counted once (an unknown one is
-    /// already needs review).</summary>
-    public static IReadOnlyList<BarSegment> Segments(IReadOnlyCollection<Gordium.Worker.Verdict> verdicts, bool stale)
-    {
-        ArgumentNullException.ThrowIfNull(verdicts);
-        var unsettled = verdicts.Any(v => v is Gordium.Worker.Verdict.DoesNotComply or Gordium.Worker.Verdict.NeedsReview or Gordium.Worker.Verdict.NotChecked);
-        return [.. Order.Select(o => (o, n: verdicts.Count(v => v == o.Verdict))).Where(x => x.n > 0).Select(x => new BarSegment(
-            stale ? PanelStatus.Stale : x.o.Status == PanelStatus.Complies && unsettled ? PanelStatus.NotApplicable : x.o.Status, x.n)
-        {
-            Words = (stale ? ResultViews.SummaryPast(Enumerable.Repeat(x.o.Verdict, x.n)) : ResultViews.Summary(Enumerable.Repeat(x.o.Verdict, x.n))),
-        })];
-    }
 }

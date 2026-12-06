@@ -430,7 +430,7 @@ public sealed class PaneTests
     public void The_proportion_bar_is_never_green_while_anything_is_unsettled()
     {
         Verdict[] apartment = [.. Enumerable.Repeat(Verdict.NeedsReview, 98), .. Enumerable.Repeat(Verdict.NotChecked, 8), Verdict.Complies, Verdict.NotApplicable];
-        var bar = ProportionBar.Segments(apartment, stale: false);
+        var bar = ProportionBar.Segments(RuleCounts.Of(UxAnswers.Each(apartment)), stale: false);
         Assert.Equal([(PanelStatus.Review, 98), (PanelStatus.NotChecked, 8), (PanelStatus.NotApplicable, 1), (PanelStatus.NotApplicable, 1)],
                      bar.Select(b => (b.Status, b.Count)));
         // review round 1: each slice says its own verdict on hover, the complying one drawn neutral still "1 complies"
@@ -441,10 +441,10 @@ public sealed class PaneTests
         Assert.Equal(apartment.Length, bar.Sum(b => b.Count));
         Assert.DoesNotContain(bar, b => b.Status == PanelStatus.Complies);
         Assert.Equal([(PanelStatus.Complies, 2), (PanelStatus.NotApplicable, 1)],
-                     ProportionBar.Segments([Verdict.Complies, Verdict.Complies, Verdict.NotApplicable], stale: false).Select(b => (b.Status, b.Count)));
-        Assert.Equal("1 rule complied", ProportionBar.Segments([Verdict.Complies, Verdict.NeedsReview], stale: true)[1].Words);
-        Assert.All(ProportionBar.Segments([Verdict.Complies, Verdict.DoesNotComply], stale: true), b => Assert.Equal(PanelStatus.Stale, b.Status));
-        Assert.Equal(PanelStatus.Fails, ProportionBar.Segments([Verdict.Complies, Verdict.DoesNotComply], stale: false)[0].Status);
+                     ProportionBar.Segments(RuleCounts.Of(UxAnswers.Each([Verdict.Complies, Verdict.Complies, Verdict.NotApplicable])), stale: false).Select(b => (b.Status, b.Count)));
+        Assert.Equal("1 rule complied", ProportionBar.Segments(RuleCounts.Of(UxAnswers.Each([Verdict.Complies, Verdict.NeedsReview])), stale: true)[1].Words);
+        Assert.All(ProportionBar.Segments(RuleCounts.Of(UxAnswers.Each([Verdict.Complies, Verdict.DoesNotComply])), stale: true), b => Assert.Equal(PanelStatus.Stale, b.Status));
+        Assert.Equal(PanelStatus.Fails, ProportionBar.Segments(RuleCounts.Of(UxAnswers.Each([Verdict.Complies, Verdict.DoesNotComply])), stale: false)[0].Status);
     }
 
     /// <summary>Each group of work has its kind's icon (change 46); what fails, isn't checked or is settled has none
