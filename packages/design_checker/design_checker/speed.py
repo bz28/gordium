@@ -59,7 +59,8 @@ GEOMETRY_KEPT = [*{(f"model_measurement.places.{p.adapter('measurement')}.measur
                  ("model_measurement.routes.remote", "_H_SEEN"),                    # a triangle's own h
                  ("model_measurement.routes.remote", "_REACH"),                     # a ring set's reach answers
                  ("model_measurement.routes.paths", "_INDEX"),                      # a ring set's neighbours
-                 ("design_checker.panel_data", "_WORKED")]                          # a row's asks, by its values
+                 ("design_checker.panel_data", "_WORKED"),                          # a row's asks, by its values
+                 ("design_checker.egress", "_ROUTES_KEPT")]                         # a model's routes
 
 
 def forget() -> None:
