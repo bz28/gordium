@@ -47,11 +47,20 @@ MODELS = {
 GROUPS = ["106_ithaca_rd/", "deep_run/", "scenarios/", "stress/"]
 
 
+# every answer kept across checks by a model's geometry: (module, its name for what is kept). Each speed-up PR that
+# keeps something by a model's content adds its own here (test_speed.py fills each and checks forget() empties it)
+GEOMETRY_KEPT = [("model_measurement.places.ithaca_city.measure", "_ENCLOSED"),   # the closed-solid test
+                 ("model_measurement.routes.remote", "_H_SEEN"),                    # a triangle's own h
+                 ("model_measurement.routes.remote", "_REACH"),                     # a ring set's reach answers
+                 ("model_measurement.routes.paths", "_INDEX")]                      # a ring set's neighbours
+
+
 def forget() -> None:
-    """Every answer kept about a model's geometry let go, the rulebooks kept: what a warm worker holds before it
-    first sees a model. Each speed-up PR that keeps something by a model's content adds its own here."""
-    from model_measurement.places.ithaca_city import measure
-    for kept in (getattr(measure, "_ENCLOSED", None),):   # absent on a branch before the speed-up (a baseline)
+    """Every answer kept about a model's geometry let go (GEOMETRY_KEPT), the rulebooks kept: what a warm worker
+    holds before it first sees a model. One absent (a branch before the speed-up that keeps it) is passed over."""
+    import importlib
+    for module, name in GEOMETRY_KEPT:
+        kept = getattr(importlib.import_module(module), name, None)
         if kept is not None:
             kept.clear()
 
