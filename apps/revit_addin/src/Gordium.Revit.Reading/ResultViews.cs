@@ -202,9 +202,9 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
     /// <summary>How many rules fail in sets turned off (a rule failing in 3 places is one, as the headline counts).</summary>
     public int OffFailRules { get; init; }
 
-    /// <summary>The headline's sentence for the fails from sets turned off, shown all the same: "Also shown, from sets
-    /// turned off: 2 rules that fail (Stairs, ramps and doors). A fail always shows."; null when none (or every set is
-    /// on). Named by their sets, the code menu's own names, so a fail is never said to be the chosen sets'.</summary>
+    /// <summary>The headline's sentence for the fails from sets turned off, shown all the same, said after the fails of
+    /// the sets on (where those fail too; else <see cref="OffFailsLead"/> leads): "Also shown, from sets turned off: 2
+    /// rules that fail (Stairs, ramps and doors). A fail always shows."; null when none (or every set is on). Named by their sets, the code menu's own names.</summary>
     public string? AlsoShownWords
     {
         get
@@ -420,10 +420,12 @@ public static class ResultViews
         return more > 0 ? $"{words} · {more} in sets turned off" : words;
     }
 
-    /// <summary>The headline with the phase it is said of first ("Schematic design: …"), what is off after (safety
-    /// rule 2: always counted), and the fails from sets turned off, which are shown all the same, in a sentence of their
-    /// own by their sets ("Also shown, from sets turned off: 2 rules that fail (Stairs, ramps and doors). A fail always
-    /// shows."): the headline before it says only the sets chosen. Unchanged when every set is on.</summary>
+    /// <summary>The headline with the phase it is said of first ("Schematic design: …") and what is off after (safety
+    /// rule 2: always counted). A fail in a set turned off is said by its set, never as the chosen sets' own: where nothing
+    /// fails in the sets on, it is said first ("From a set you've turned off, 1 rule fails (Stairs, ramps and doors), listed
+    /// all the same: fix it first.") and the sentence about the sets on never says "nothing fails" ("In the sets on, …");
+    /// where the sets on fail too, their fails lead and it follows in a sentence of its own ("Also shown, from sets turned
+    /// off: …"). Unchanged when every set is on.</summary>
     public static string WithSets(string headline, CheckSetsShown? sets, bool questions = false)
     {
         if (sets is null || sets.IsAll)
