@@ -22,8 +22,8 @@ After [rooms left out of routes](2026-12-02_rooms_left_out_of_routes.md), Europa
 | What is under or on the floor | How it is read |
 |---|---|
 | Several slabs whose tops are level with the floor | One floor: what they cover together is walked |
-| Slab tops at different heights in one room, where each can be seen from above | A step (BCNYS 1003.5): the room is left out of the routes, the step's height said. No route crosses an unremarked step. A footing or a structural slab wholly under a higher top is hidden there, never a step |
-| Several sloped tops | One surface where every corner of each lying on another is at its height; a step otherwise (a recessed area), left out |
+| Slab tops at different heights in one room, where each can be seen from above | Over 1/4 in apart, a step (BCNYS 1003.5): the room is left out of the routes, the step's height said. No route crosses an unremarked step. 1/4 in or less apart (or a slab 1/4 in or less above the floor), walked as one floor only as Gordium's reading to confirm, said on every route figure of the story ([a change in level of 1/4 in or less](2026-12-06_quarter_inch_change_in_level.md)). A footing or a structural slab wholly under a higher top is hidden there, never a step |
+| Several sloped tops | One surface where every corner of each lying on another is at its height, within 1/8 in (drawing noise: Europa's kitchen slab, 0.066 in; InteriorReader.SlopedStep); a step otherwise (a recessed area), left out |
 | A sloped slab top, 1:20 or less | A walking surface (BCNYS 1012.1: steeper is a ramp). Its slope is sent (`floor_slope`), and every length on its story is lengthened by √(1 + s²), at most 0.125%: the routes measure in plan, a sloped path is longer |
 | A slab top steeper than 1:20 | A ramp, not read as floor yet: the room is left out |
 | A sloped top beside a level one | Where they meet may be a step: the room is left out |
