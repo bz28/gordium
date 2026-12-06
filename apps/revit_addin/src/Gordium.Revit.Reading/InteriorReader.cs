@@ -1223,7 +1223,8 @@ public static class InteriorReader
     /// it). Gordium's reading, never a plain pass: the room is sent with <c>level_change_reading</c> saying where, and its
     /// story's route figures and BCNYS 1003.5's row say it, to confirm (the coordinator, 2026-12-02: New Dining's
     /// foundation slab, 1/4 in up). More is a step: the floor isn't walked. A seam between sloped tops up to
-    /// <see cref="SlopedStep"/> is drawing noise, no change in level at all.</summary>
+    /// <see cref="SlopedStep"/> is drawing noise, no change in level at all. The quotes, why the two are read together,
+    /// Group I-2 and what was searched: docs/decisions/2026-12-06_quarter_inch_change_in_level.md.</summary>
     public const double RaisedStep = 1.0 / 4 / 12;
 
     /// <summary>Where two sloped tops meet at different heights, the step (ft); null where every corner of each lying on
