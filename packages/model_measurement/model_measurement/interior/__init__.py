@@ -27,6 +27,7 @@ import math
 
 from model_measurement.interior.doors import measure_door
 from model_measurement.interior import has_none as none_of
+from model_measurement.interior import moot
 from model_measurement.interior.guards import measure_guard
 from model_measurement.interior.openings import measure_opening
 from model_measurement.interior.read import FORMAT, INCHES, Reader, name_of, tidy, yes_no
@@ -74,8 +75,10 @@ def off_plan(room) -> bool:
     return isinstance(room, dict) and room.get("on_plan") is False
 
 
-def _given(description: dict, kind: str, problems: list):
-    """The description's list for a kind, every entry a mapping carrying its flag; None (with a problem) if not."""
+def _given(description: dict, kind: str, problems: list, scope=None, aside=None):
+    """The description's list for a kind, every entry a mapping carrying its flag; None (with a problem) if not. With
+    `scope` (moot.Scope), an entry whose flag is left blank where the law makes it moot (moot.why_moot) is taken as
+    given (its reason put in `aside`, {id: why}): never read as Yes, never asked."""
     key, words, flag, question = KINDS[kind]
     got = description.get(key)
     if got is None:
@@ -84,6 +87,7 @@ def _given(description: dict, kind: str, problems: list):
     if not isinstance(got, list):
         problems.append(Stop("not_a_list", key=key).reason)
         return None
+    set_aside = []
     for n, item in enumerate(got, 1):
         if not isinstance(item, dict):
             problems.append(Stop("not_a_mapping", what=key[:-1], n=n).reason)
@@ -91,11 +95,25 @@ def _given(description: dict, kind: str, problems: list):
         if key == "rooms" and off_plan(item):
             continue                       # a Room the host says isn't on the plan: whether it sleeps may be unsaid
         if flag:
+            if scope is not None and item.get(flag) is None and (why := moot.why_moot(kind, item, scope)):
+                set_aside.append(id(item))
+                if aside is not None:
+                    aside[id(item)] = why
+                continue
             try:
                 yes_no(item, flag, f"{key[:-1]} {name_of(item)}", f"it is {question}", required=True)
             except Stop as s:
                 problems.append(s.reason)
                 return None
+    if got and len(set_aside) == len(got):
+        # every one set aside: the one to the outside may be drawn some other way (a curtain wall's door), so the
+        # list is unread, never "none" (a fail of R318.2's or R319.1's none row)
+        # a door's exit mark is set aside between two rooms only (moot.why_moot): its words say so (review round 2)
+        problems.append(Stop("all_set_aside", what=words, question=question,
+                             where="between two rooms" if key == "doors"
+                             else "between two rooms or in a room not used for sleeping",
+                             one="door" if key == "doors" else "window or door").reason)
+        return None
     return got
 
 
@@ -434,10 +452,20 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
     from model_measurement.interior import enclosed
     together = {s["id"]: enclosed.part_id(lv) for lv, here in enclosed.by_level(spaces or [], description).items()
                 if len(here) >= enclosed.TOGETHER for s in here}
-    openings = _given(description, "emergency_escape_opening", problems)
+    # a blank escape or exit mark the law makes moot is set aside, never asked (moot.py; the labelling decision)
+    # each set aside in `set_aside` ({kind, id, name, why}), never in `not_checked` (which the check shows as an
+    # element marked an escape opening yet not checked, to check by hand: review round 1); one record per kind, so
+    # an opening set aside never takes a door that is the same object with it (round 1)
+    scope, aside, aside_doors = moot.Scope(description, whole, claims), {}, {}
+    out["set_aside"] = []
+    openings = _given(description, "emergency_escape_opening", problems, scope, aside)
     if openings is not None:
         parts["emergency_escape_opening"] = []
         for o in openings:
+            if id(o) in aside:
+                out["set_aside"].append({"kind": "emergency_escape_opening", "id": o.get("id"),
+                                         "name": name_of(o), "why": aside[id(o)]})
+                continue
             if not o["escape"]:
                 continue
             if not sleeping(o.get("room")):
@@ -475,9 +503,12 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
                 flights[st.get("id")] = (flight, st) if flight is not None else \
                     next(iter(measured[2].values()), "it couldn't be placed")
 
-    doors = _given(description, "egress_door", problems)
+    doors = _given(description, "egress_door", problems, scope, aside_doors)
     if doors is not None:
-        parts["egress_door"] = [_door(d, measure_door(d, reader)) for d in doors if d["exit"]]
+        out["set_aside"] += [{"kind": "egress_door", "id": d.get("id"), "name": name_of(d), "why": aside_doors[id(d)]}
+                             for d in doors if id(d) in aside_doors]
+        parts["egress_door"] = [_door(d, measure_door(d, reader)) for d in doors
+                                if id(d) not in aside_doors and d["exit"]]
 
     guards = _given(description, "guard", problems)
     if guards is not None:

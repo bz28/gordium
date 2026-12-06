@@ -267,6 +267,9 @@ public static class SetupSteps
             return own + ".";
         return l.Key switch
         {
+            // where some need no mark (MootMarks), said short so the line stays one line on its step (pane renders)
+            "escape_opening" when l.NotAsked > 0 => $"{l.Set} of {l.Total} openings marked; {l.NotAsked} not asked.",
+            "exit_door" when l.NotAsked > 0 => $"{l.Set} of {l.Total} doors marked; {l.NotAsked} not asked.",
             "escape_opening" => $"{l.Set} of {l.Total} doors and windows marked Yes or No.",
             "exit_door" => $"{l.Set} of {l.Total} doors marked.",
             "sleeping_room" => $"{l.Set} of {l.Total} rooms marked Yes or No.",

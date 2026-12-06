@@ -470,7 +470,9 @@ def _escape_openings(interior, stated_stories=None) -> dict:
                 if k in interior}
         interior = {**keep, "doors": []}
         left_out = tuple(InteriorStop("not_read", what=k, key=k).reason for k in ("stairs", "guards"))
-    got = measure_interior(interior)
+    # the whole description too: a door's two sides (its `sides`, `between_rooms`) say where its escape mark is moot
+    # (interior/moot.py); its stairs aren't given here, so it is never read against the floors
+    got = measure_interior(interior, whole=whole)
     got["problems"] = [p for p in got["problems"] if p not in left_out]
     parts = {k: got["parts"].get(k) for k in BUILDING_ESCAPE_KINDS}
     # a sleeping room is also a routes' space, and an opening's id may be a door's: each takes its kind into its id
