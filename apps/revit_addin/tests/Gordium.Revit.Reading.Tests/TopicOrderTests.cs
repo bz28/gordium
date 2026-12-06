@@ -189,7 +189,10 @@ public sealed class TopicOrderTests
         var entries = ResultViewList.Layout(m, placed, ResultsViewKind.Topics, new HashSet<string> { stairs.Key }, null, null, false);
         Assert.IsType<TopicsStripEntry>(entries[0]);
         var at = entries.ToList().FindIndex(e => e is TopicEntry t && t.Key == stairs.Key);
-        Assert.Equal(["s1", "s3"], entries.Skip(at + 1).TakeWhile(e => e is ListRowEntry).Cast<ListRowEntry>().Select(e => e.Row.Row.Id));
+        // what its results wait on is asked first, inside the topic (s3's exterior exit stairways: TopicAsks), then its results
+        Assert.IsType<TopicAskEntry>(entries[at + 1]);
+        Assert.Equal(["s1", "s3"], entries.Skip(at + 1).SkipWhile(e => e is TopicAskEntry or QuestionEntry or FixCardEntry or MoreQuestionsEntry or AnswerFootEntry)
+                                          .TakeWhile(e => e is ListRowEntry).Cast<ListRowEntry>().Select(e => e.Row.Row.Id));
         Assert.Contains(entries, e => e is TopicMoreEntry { Count: 1, Open: false });
         var next = Assert.Single(entries.OfType<TopicNextEntry>());
         Assert.Equal("Escape windows", next.Next!.Set!.Name);

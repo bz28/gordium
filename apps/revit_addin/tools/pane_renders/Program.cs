@@ -1174,6 +1174,27 @@ internal static class Program
                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(ResultViews.AllComply, StringComparison.Ordinal)),
                       $"13n {tag}: never complies with topics off");
             });
+            // the questions inside each topic (Ben's decision of 2026-12-06): the first topic on with asks, opened: at most
+            // three asked before its results, the rest folded under "N more questions"
+            Step(make(theme, []), $"13r_topic_asks_{tag}", 1100, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Settle(p.View);
+                var filtered = ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog));
+                var topics = TopicView.Of(filtered)!;
+                if (topics.On.FirstOrDefault(b => TopicAsks.Of(filtered, b, null, null).First.Count > 0) is not { } asked)
+                {
+                    Console.WriteLine($"13r {tag}: no topic on asks anything");
+                    return;
+                }
+                if (!p.IsOpen(asked.Key))
+                    p.Toggle(asked.Key);
+                Settle(p.View);
+                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, EntryView.TopicAskTag)), $"13r {tag}: the topic says what its answers settle");
+                var shown = TopicAsks.Of(filtered, asked, null, null);
+                Check(shown.First.Count <= TopicAsks.Shown, $"13r {tag}: at most {TopicAsks.Shown} asked at once ({shown.First.Count})");
+            });
             Step(make(theme, []), $"13o_topics_next_topic_{tag}", 1100, dark, p =>
             {
                 p.Show(title, when, rows, labels, chooseFirst: true);
