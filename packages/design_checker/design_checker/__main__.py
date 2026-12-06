@@ -47,6 +47,7 @@ from rule_format.rulebook import utf8_console
 from . import protocol, site_json
 from .check import check, check_description, options, sample_site, start, start_description
 from .codes_in_force import codes_answer
+from rule_format.check_sets import catalog as check_sets_catalog
 from .rhino_logic import city_day
 
 
@@ -95,6 +96,8 @@ def answer(request: dict, step=None) -> dict:
             result = options(request["jurisdiction"])
             if request.get("codes") is True:      # the Revit Setup form's Codes view asks for them (codes_in_force)
                 result = {**result, **codes_answer(request["jurisdiction"])}
+            if request.get("check_sets") is True:  # the topics card shown while the first check runs (2026-12-06)
+                result = {**result, "check_sets": check_sets_catalog()}
         elif request.get("cmd") in NEW:
             protocol.speaks(request)
             return {"id": request.get("id"), "ok": True, "result": NEW[request["cmd"]](request, step),
