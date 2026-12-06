@@ -543,8 +543,9 @@ public static class ResultViewList
                     // the rules settled everywhere in the topic (each rule's worst over the topic), and apart the
                     // settled places of rules that fail or need review in it (review round 1: never "comply" for them)
                     var worstHere = RuleCounts.ByRule(box.Rows.Concat(box.SettledRows).Select(r => (r.Verdict, r.RuleKey)));
-                    var settledRules = box.SettledRows.Where(r => worstHere[r.RuleKey] is Gordium.Worker.Verdict.Complies
-                                                                  or Gordium.Worker.Verdict.MetAsStated or Gordium.Worker.Verdict.NotApplicable).ToList();
+                    // one test for the fold's count and the lines drawn under it (review round 3 of PR 6)
+                    var settledEverywhere = SettledEverywhere(box);
+                    var settledRules = box.SettledRows.Where(r => settledEverywhere(r.RuleKey)).ToList();
                     // the verbs each rule's worst over the topic, as its count (review round 11: a rule complying here and
                     // met as stated there is met, never "complies")
                     bool Named(Gordium.Worker.Verdict v) => settledRules.Any(r => worstHere[r.RuleKey] == v);
@@ -558,7 +559,7 @@ public static class ResultViewList
                     // a line only for a rule settled everywhere in the topic; the settled places of a rule that fails or
                     // needs review above are their rows, named by place (review round 1: never "Complies: <rule>")
                     if (open.Contains(mk))
-                        RuleLines(box.SettledRows, mk, SettledEverywhere(box));
+                        RuleLines(box.SettledRows, mk, settledEverywhere);
                 }
                 if (box.On && box.Set is not null)
                     entries.Add(new TopicNextEntry(box, topics.Next(box.Key)));
