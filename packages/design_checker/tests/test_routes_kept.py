@@ -118,3 +118,19 @@ def test_each_test_starts_with_nothing_kept():
 
 def test_and_the_next_test_too():
     assert not egress._ROUTES_KEPT
+
+
+def test_nothing_a_test_kept_outlives_it():
+    """Review round 1: the fixture lets the routes go after each test too, so a module- or session-scoped fixture
+    (set up before any test's own) never reads routes an earlier test kept."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("root_conftest", REPO / "conftest.py")
+    root = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(root)
+    steps = root.routes_afresh()
+    next(steps)                                          # before the test: nothing kept
+    egress._routes_once({}, interior(), *INPUTS)         # the test keeps routes
+    assert egress._ROUTES_KEPT
+    with pytest.raises(StopIteration):
+        next(steps)                                      # after the test
+    assert not egress._ROUTES_KEPT

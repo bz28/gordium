@@ -24,10 +24,21 @@ def _routes_measured_afresh():
     """Each test measures its routes afresh, as before routes were kept across checks (egress._routes_kept): a test
     that stands in for part of the routes code must never be answered from an earlier test's routes. The keeping
     itself is tested in packages/design_checker/tests/test_routes_kept.py."""
-    egress = sys.modules.get("design_checker.egress")
+    yield from routes_afresh()
+
+
+def routes_afresh():
+    """The fixture's own steps (test_routes_kept.py drives them): routes let go before the test, and after it, so
+    nothing a test kept reaches the next module's or session's fixtures."""
+    _let_routes_go()
+    yield
+    _let_routes_go()
+
+
+def _let_routes_go():
+    egress = sys.modules.get("design_checker.egress")     # read each time: a test may import it first
     if egress is not None and hasattr(egress, "_ROUTES_KEPT"):
         egress._ROUTES_KEPT.clear()
-    yield
 
 
 def pytest_addoption(parser):
