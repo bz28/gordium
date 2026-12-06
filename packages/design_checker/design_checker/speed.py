@@ -64,7 +64,9 @@ def forget() -> None:
     import importlib
     for module, name in GEOMETRY_KEPT:
         kept = getattr(importlib.import_module(module), name, None)
-        if kept is not None:
+        if hasattr(kept, "cache_clear"):          # a function kept by functools.lru_cache
+            kept.cache_clear()
+        elif kept is not None:
             kept.clear()
 
 
