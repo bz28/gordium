@@ -411,12 +411,14 @@ public static class ResultViewList
         }
         // the topics view: one line per rule (Ben's decision 5 of 2026-12-06), its places when opened; a rule of one place
         // is its row. Keyed under its list (<paramref name="scope"/>), so the same rule pinned and in its topic opens apart
-        void RuleLines(IEnumerable<ResultRow> rows, string scope)
+        // (<paramref name="asLine"/>: the rules drawn as a line; the others' places stay their rows: review round 1, a rule
+        // failing above in its topic never drawn as one line under the settled fold, whose verdict would be kinder)
+        void RuleLines(IEnumerable<ResultRow> rows, string scope, Func<string, bool>? asLine = null)
         {
             foreach (var rule in rows.GroupBy(r => r.RuleKey, StringComparer.Ordinal))
             {
                 var places = rule.ToList();
-                if (places.Count == 1)
+                if (places.Count == 1 || asLine is not null && !asLine(rule.Key))
                 {
                     Rows(places);
                     continue;
@@ -425,7 +427,7 @@ public static class ResultViewList
                 var key = "rule:" + scope + "|" + rule.Key;
                 var lineOpen = open.Contains(key);
                 var status = places.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var p) ? p.Status : StatusOfVerdict(worst, stale)).First();
-                entries.Add(new RuleLineEntry(key, rule.Key, ResultViews.RuleOf(places) ?? places[0].Name, worst, status, places, lineOpen));
+                entries.Add(new RuleLineEntry(key, rule.Key, RuleLineName(places), worst, status, places, lineOpen));
                 if (lineOpen)
                     Rows(places);
             }
@@ -548,8 +550,11 @@ public static class ResultViewList
                     {
                         AlsoPlaces = box.SettledRows.Count - settledRules.Count,
                     });
+                    // a line only for a rule settled everywhere in the topic; the settled places of a rule that fails or
+                    // needs review above are their rows, named by place (review round 1: never "Complies: <rule>")
                     if (open.Contains(mk))
-                        RuleLines(box.SettledRows, mk);
+                        RuleLines(box.SettledRows, mk, rule => worstHere[rule] is Gordium.Worker.Verdict.Complies
+                                                               or Gordium.Worker.Verdict.MetAsStated or Gordium.Worker.Verdict.NotApplicable);
                 }
                 if (box.On && box.Set is not null)
                     entries.Add(new TopicNextEntry(box, topics.Next(box.Key)));
@@ -879,6 +884,24 @@ public static class ResultViewList
                || answered is not null
                   && after.OfType<QuestionEntry>().Select(q => q.Question.Field)
                           .Count(f => f is { Kind: FieldKind.Choice or FieldKind.YesNo } && f.Mark.Guid == answered.Guid) > 1;
+    }
+
+    /// <summary>A rule line's name: the rule as each place's name says it (<see cref="ResultViews.RuleOf"/>), else the
+    /// words its places' names begin with ("Side yard" for "Side yard, narrower" and "Side yard, wider"), else every
+    /// place's name: never one place's name for the rule (review round 1).</summary>
+    public static string RuleLineName(IReadOnlyList<ResultRow> places)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        if (ResultViews.RuleOf(places) is { } rule)
+            return rule;
+        var names = places.Select(r => r.Name[(r.Name.LastIndexOf(" \u00B7 ", StringComparison.Ordinal) is var i and >= 0 ? i + 3 : 0)..].Trim())
+                          .Distinct(StringComparer.Ordinal).ToList();
+        var words = names.Select(n => n.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
+        var same = 0;
+        while (words.All(w => w.Length > same && w[same] == words[0][same]))
+            same++;
+        var common = string.Join(' ', words[0].Take(same)).TrimEnd(',', ';', ':', '-', '\u2014', ' ');
+        return common.Length > 0 ? common : string.Join(" / ", names);
     }
 
     /// <summary>The cards of the questions card as it shows them (<see cref="ProjectQuestions.Of"/>).</summary>

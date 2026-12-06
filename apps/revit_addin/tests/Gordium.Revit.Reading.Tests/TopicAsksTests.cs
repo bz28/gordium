@@ -210,7 +210,7 @@ public sealed class TopicAsksTests
         Assert.Contains("TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem\n                or RuleLineItem => \"list.opener\"", list, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"));
         var selected = view[view.IndexOf("    private void Selected()", StringComparison.Ordinal)..];
-        Assert.Contains("TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem))", selected[..selected.IndexOf("_select(", StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.Contains("TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))", selected[..selected.IndexOf("_select(", StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 
     [Fact]

@@ -841,7 +841,7 @@ public sealed class EntryView : C.Border
     /// <summary>The off questions' fold's tag (the renders find it by it).</summary>
     internal const string OffQuestionsTag = "pane.off_questions";
 
-    /// <summary>A rule's line tag (the renders count the lines by it).</summary>
+    /// <summary>A rule's line tag (render 13s finds the line drawn by it).</summary>
     internal const string RuleLineTag = "pane.rule_line";
 
     /// <summary>One line per rule: its glyph, its name, how many places (and how many have its verdict); its places under
