@@ -211,7 +211,7 @@ public sealed class OneViewTests
         var sd = ResultViews.Build(Asked(true, law.DeepClone().AsObject()), CheckSetChoice.All.Pick("schematic_design"));
         var three = Assert.Single(ResultViewList.Layout(sd, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, false).OfType<OffTopicsEntry>());
         Assert.Equal("3 topics not shown", three.Words);
-        Assert.Equal("3 topics: its rules didn't run", three.Sub);
+        Assert.Equal("3 topics: their rules didn't run", three.Sub);
     }
 
     /// <summary>Review round 1 of PR 5: the detail's "Answer N questions" opened What to fix, a view the switch no longer

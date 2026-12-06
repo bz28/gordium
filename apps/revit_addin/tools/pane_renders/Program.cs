@@ -462,7 +462,7 @@ internal static class Program
                                     p.Show("Four-unit apartment", DateTime.Now, ResultRows.Build(apartment, "New Construction", [], null), new Dictionary<string, string>(),
                                            key: "doc-q", sets: CheckSetChoice.Read("preset=design_development"));
                                     Settle(p.View);
-                                    Check(p.Phase == "design_development" && p.View_ != ResultsViewKind.Topics,
+                                    Check(p.Phase == "design_development",   // Topics is every check's first view now (decision 4): the phase says the pick was dropped
                                           $"02q: a check that sent nothing leaves no pick for the next one (its results open on what Project Information keeps: {p.Phase})");
                                 });
                             // review rounds 3 and 4 of PR 3: the Codes tab open when the check starts stays in view while it runs
