@@ -29,7 +29,7 @@ A **blank** mark is set aside, never asked, only where the law makes it moot. Ev
 
 "Between two Rooms": Revit's From Room and To Room, both drawn Rooms (placed, on the plan, each once), and different, sent as `between_rooms` (a door's `sides`, where the Building Code's route reader gives them too, must name the same two). "May be outdoors": the route reader's outdoor words (porch, balcony, deck, terrace, by root) or wider ones a Room drawn outside may be named (patio, lanai, veranda, loggia, breezeway, carport, stoop, court, yard, garden, roof, exterior, outdoor, outside, gallery, pergola, gazebo, screen), in its name or its Gordium: Function.
 
-The checker decides this itself, from what the add-in sends (`model_measurement/interior/moot.py`, the one source of truth). The add-in's Setup checklist only chooses what to ask (`MootMarks.cs`), and errs towards asking: if it ever hides a mark the checker still needs, the checker's result still asks for it, as before, never a pass.
+The checker decides this itself, from what the add-in sends (`model_measurement/interior/moot.py`, the one source of truth). The add-in's Setup checklist only chooses what to ask (`MootMarks.cs`: between two rooms only), and errs towards asking: if it ever hides a mark the checker still needs, the checker's result still asks for it, as before, never a pass.
 
 ## The safety rules (for this and every labelling PR)
 
@@ -73,5 +73,5 @@ Not yet: the Revit Ramps category (a reader of its own, with a "these are all th
 
 ## What's open
 
-- Under the Building Code (apartments, or a house designed to it), a window of a room marked not sleeping is still asked: the "no basements, attics or lofts" ticks are the house law's claims, which the Building Code's escape check doesn't read, so the Setup checklist doesn't use them there either.
+- A window of a room marked not sleeping: the checker sets its blank mark aside only where the house law governs and the house is ticked as having no basements, habitable attics or sleeping lofts (the Building Code's escape check doesn't read those ticks). The Setup checklist always asks it: which code governs is the checker's to decide on facts the form doesn't read (3 or more attached units, more than 3 stories), so the form can't know when the ticks count (review of the final commit, 2026-12-06).
 - The Building Code's route exits (Gordium: Exit) were already marked only where they are exits; unchanged.

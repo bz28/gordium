@@ -81,7 +81,7 @@ public sealed class MootMarksTests
     {
         var rooms = Rooms(Bedroom, Room("out", name, sleeping: false, function: function));
         Assert.False(MootMarks.Exit(Sides("d", "bed", "out"), rooms));
-        Assert.False(MootMarks.Escape(Sides("d", "bed", "out"), rooms, noOtherSpaces: true));
+        Assert.False(MootMarks.Escape(Sides("d", "bed", "out"), rooms));
     }
 
     /// <summary>Where the model can't tell, the mark is asked: one side no Room, a Room not drawn, the same Room twice,
@@ -97,25 +97,17 @@ public sealed class MootMarksTests
         Assert.True(MootMarks.Exit(Sides("d", "bed", "clo"), rooms));
     }
 
-    /// <summary>A window of a Room marked not sleeping is moot only where the house has no basements, habitable attics
-    /// or sleeping lofts (R319.1 asks those too); a Room not marked, or marked sleeping, is always asked.</summary>
+    /// <summary>A window or door of a single Room is always asked by the checklist, even one marked not a sleeping room:
+    /// whether the house law governs (where the checker may set it aside) is the checker's to decide (review of the
+    /// final commit, 2026-12-06).</summary>
     [Fact]
-    public void A_window_of_a_room_not_sleeping_is_moot_only_with_no_basement_attic_or_loft()
+    public void A_window_of_one_room_is_always_asked()
     {
         var rooms = Rooms(Bedroom, Closet, Hall);
-        Assert.False(MootMarks.Escape(Sides("w", "clo", null), rooms, noOtherSpaces: false));
-        Assert.True(MootMarks.Escape(Sides("w", "clo", null), rooms, noOtherSpaces: true));
-        Assert.True(MootMarks.Escape(Sides("w", null, "clo"), rooms, noOtherSpaces: true));
-        Assert.False(MootMarks.Escape(Sides("w", "hall", null), rooms, noOtherSpaces: true));   // not marked either way
-        Assert.False(MootMarks.Escape(Sides("w", "bed", null), rooms, noOtherSpaces: true));
-        Assert.False(MootMarks.Exit(Sides("w", "clo", null), rooms));                            // a door to the outside
-    }
-
-    /// <summary>With the model's inside not read, no claim is sent, so no Room marked not sleeping is moot.</summary>
-    [Fact]
-    public void No_other_spaces_needs_every_claim_sent()
-    {
-        Assert.False(MootMarks.NoOtherSpaces(new RevitModel { Document = "house.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }));
+        Assert.False(MootMarks.Escape(Sides("w", "clo", null), rooms));
+        Assert.False(MootMarks.Escape(Sides("w", null, "clo"), rooms));
+        Assert.False(MootMarks.Escape(Sides("w", "bed", null), rooms));
+        Assert.True(MootMarks.Escape(Sides("w", "bed", "clo"), rooms));
     }
 
     /// <summary>The C# words for "maybe outdoors" are every word the checker reads as such (routes/outdoor.py's roots,
@@ -146,24 +138,23 @@ public sealed class MootMarksTests
         Assert.Equal(2, lines.Single(l => l.Key == "escape_opening").Total);
     }
 
-    /// <summary>The house's "no basements, attics or lofts" ticks leave a window of a room marked not sleeping unasked
-    /// under the house law only: the Building Code's escape check never reads them, so there it is asked (review of the
-    /// final commit, 2026-12-06).</summary>
+    /// <summary>With the house's "no basements, attics or lofts" ticks sent, a window of a room marked not sleeping is
+    /// still asked, under either code: the Building Code's check never reads those ticks, and the form can't always
+    /// tell which code governs (3 or more attached units, more than 3 stories: code_scope.decide). Review of the final
+    /// commit, 2026-12-06.</summary>
     [Fact]
-    public void A_room_not_sleeping_keeps_its_window_asked_under_the_building_code()
+    public void A_room_not_sleeping_keeps_its_window_asked_whatever_the_ticks()
     {
         var house = FakeHouse.Draw("1_ranch_compliant");
         foreach (var m in new[] { Marks.NoBasements, Marks.NoHabitableAttics, Marks.NoSleepingLofts })
             house.ProjectMarks[m.Guid] = new(true, 1);
-        var full = house.Model();
-        Assert.True(MootMarks.NoOtherSpaces(full));                       // the three claims are sent
-        // a bedroom's window beside it, asked either way (never every opening moot, which asks them all)
-        var model = full with { Marked = [Room("k", "Kitchen", sleeping: false), Opening("kw", Marks.Windows), Bedroom, Opening("bw", Marks.Windows)] };
+        var model = house.Model() with { Marked = [Room("k", "Kitchen", sleeping: false), Opening("kw", Marks.Windows), Bedroom, Opening("bw", Marks.Windows)] };
         OpeningSides[] sides = [Sides("kw", "k", null), Sides("bw", "bed", null)];
-        var house_ = SetupChecklist.Build(model, sides, "house", routes: false).Single(l => l.Key == "escape_opening");
-        Assert.Equal((1, 1), (house_.Total, house_.NotAsked));          // the house law: the kitchen's moot, not asked
-        var code = SetupChecklist.Build(model, sides, "building", routes: false, buildingCode: true).Single(l => l.Key == "escape_opening");
-        Assert.Equal((2, 0), (code.Total, code.NotAsked));               // the Building Code: asked
-        Assert.Equal(["kw", "bw"], code.Unset);
+        foreach (var code in new[] { false, true })
+        {
+            var line = SetupChecklist.Build(model, sides, "house", routes: false, buildingCode: code).Single(l => l.Key == "escape_opening");
+            Assert.Equal((2, 0), (line.Total, line.NotAsked));
+            Assert.Equal(["kw", "bw"], line.Unset);
+        }
     }
 }

@@ -866,8 +866,7 @@ public static class SetupChecklist
     /// <param name="sides">Each window's and door's rooms and level.</param>
     /// <param name="noun">The building in words.</param>
     /// <param name="routes">Show the escape-route lines (a building that isn't a house, or one already marked).</param>
-    /// <param name="buildingCode">The Building Code governs: show the rooms' functions line (its occupant loads), and never use the
-    /// house's "no basements, attics or lofts" ticks to leave a mark unasked.</param>
+    /// <param name="buildingCode">The Building Code governs: show the rooms' functions line (its occupant loads).</param>
     /// <param name="groupsTyped">The occupancy groups the form holds, chosen and not saved yet (null: as saved).</param>
     /// <param name="projectUse">The project's use the form holds (null: as saved): Residential is offered only for a
     /// building of dwelling units (<see cref="MarkingList.DwellingUses"/>).</param>
@@ -909,11 +908,8 @@ public static class SetupChecklist
             Marks.Text(MarkReading.Value(e, Marks.Operation)) ?? OperationFromName(e.Family, e.Name, MarkReading.KindOf(e) == MarkedKind.Door);
 
         // ---- which blank escape and exit marks the law makes moot: never asked (MootMarks; the checker decides again)
-        // the house's "no basements, attics or lofts" ticks are the house law's claims: the Building Code's escape check
-        // never reads them (egress._escape_openings), so under it a room not sleeping keeps its openings asked (review)
-        var noOtherSpaces = !buildingCode && MootMarks.NoOtherSpaces(model);
         OpeningSides? SideOf(MarkedElement e) => side.TryGetValue(e.UniqueId, out var s) ? s : null;
-        var escapeMoot = openings.Where(o => Yes(o, Marks.EscapeOpening) is null && MootMarks.Escape(SideOf(o), roomById, noOtherSpaces))
+        var escapeMoot = openings.Where(o => Yes(o, Marks.EscapeOpening) is null && MootMarks.Escape(SideOf(o), roomById))
                                  .Select(o => o.UniqueId).ToHashSet(StringComparer.Ordinal);
         var exitMoot = doors.Where(d => Yes(d, Marks.ExitDoor) is null && MootMarks.Exit(SideOf(d), roomById))
                             .Select(d => d.UniqueId).ToHashSet(StringComparer.Ordinal);
