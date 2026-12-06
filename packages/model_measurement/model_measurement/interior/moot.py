@@ -15,7 +15,7 @@ where no answer to it can be an element the law asks about:
      shall open directly into a public way or to a yard or court that opens to a public way, or to an egress balcony
      that leads to a public way."); so one between two rooms, neither of which is or may be outdoors, is none;
   2. a window or door of one room (`room`) the architect marks not a sleeping room, in a house the model says has
-     no basements, no habitable attics and no sleeping lofts (has_none, each claim taken): RCNYS R319.1 asks escape
+     no basements, no habitable attics and no sleeping lofts (has_none, each claim taken and stated as a fact, never a reading to confirm): RCNYS R319.1 asks escape
      openings only of "Basements, habitable attics, the room to which a sleeping loft is open, and every sleeping
      room" (BCNYS 1031.2: "Basements and sleeping rooms"). Without all three claims, a room marked not sleeping may
      still be a basement or an attic, so it is asked.
