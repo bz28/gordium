@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading;
 // (result.view.items[].asks, docs/revit/checker_ui_data.md); "By code" places every row in its document's chapters
 // and sections (items[].in_code, view.contents). Revit-free: what each view says is decided here and tested; the
 // Revit layer only draws it. The rules: every row is in both views, never hidden (a row the data can't place goes in a
-// group or node of its own, said so); every count is a count of the checker's rows; nothing here works out a verdict;
+// group or node of its own, said so); every count is of the checker's rows, said by rule (each rule once at its worst place's verdict, its places in brackets where they differ: Ben's decision 5 of 2026-12-06); nothing here works out a verdict;
 // a group or chapter is never green while anything in it fails, needs review or isn't checked yet.
 
 /// <summary>The results views: What to fix and By code (change 17), and the chapters (Ben's GOD-5 and GOD-6,
