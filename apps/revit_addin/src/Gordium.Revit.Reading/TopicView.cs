@@ -93,10 +93,19 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
             return "No results";
         if (SettledRows.All(r => r.Verdict == Verdict.NotApplicable))
             return "Doesn't apply";
-        // "complies" only where something complies (review round 2: met as stated alone is the architect's word)
-        if (!SettledRows.Any(r => r.Verdict == Verdict.Complies))
+        // "complies" only where some rule complies everywhere in the topic (review round 2: met as stated alone is the
+        // architect's word; review round 13 of PR 1: each rule at its worst place, as the fold under it says them)
+        if (!SettledRule(Verdict.Complies))
             return "Met as stated";
-        return SettledRows.Any(r => r.Verdict == Verdict.MetAsStated) ? "Complies or met as stated" : "All comply";
+        return SettledRule(Verdict.MetAsStated) ? "Complies or met as stated" : "All comply";
+    }
+
+    /// <summary>Whether some settled rule of the topic has <paramref name="verdict"/> as its worst over the topic (each
+    /// rule once at its worst place: Ben's decision 5 of 2026-12-06), as the fold under the topic names them.</summary>
+    public bool SettledRule(Verdict verdict)
+    {
+        var worst = RuleCounts.ByRule(Rows.Concat(SettledRows).Select(r => (r.Verdict, r.RuleKey)));
+        return SettledRows.Any(r => worst[r.RuleKey] == verdict);
     }
 
     /// <summary>The badge's status (its glyph): fails, review, or settled; stale once the model changed.</summary>
@@ -128,7 +137,7 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             empty = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.Rows.Count + t.SettledRows.Count == 0 && !t.OnlyWaits),
             // clear: nothing left, and something Gordium checked complies (met as stated or doesn't apply alone is said
             // apart: review round 2)
-            clear = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.SettledRows.Any(r => r.Verdict == Verdict.Complies)),
+            clear = on.Count(t => t.Fails == 0 && t.Review == 0 && t.ToAnswer == 0 && t.SettledRule(Verdict.Complies)),
             settledOtherwise = on.Count - fails - review - empty - clear;
         var parts = new List<string>();
         // stale, a topic in review is said stale as its badge is (review round 2), never counted as if current

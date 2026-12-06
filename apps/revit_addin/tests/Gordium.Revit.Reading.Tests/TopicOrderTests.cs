@@ -199,6 +199,24 @@ public sealed class TopicOrderTests
         Assert.Contains($"1 rule fails in {ResultViews.Unplaced}", v.Strip(false), StringComparison.Ordinal);
     }
 
+    /// <summary>Review round 13 of PR 1: a topic's badge and the strip name its settled rules each at its worst place, as
+    /// the fold under it does: rule "w" complies at e1 and is met as stated at e2 (counted by hand: 1 rule, met as stated),
+    /// so no rule there complies: never "Complies or met as stated", never "all clear".</summary>
+    [Fact]
+    public void A_rule_met_as_stated_anywhere_never_makes_its_topic_comply()
+    {
+        var e1 = UxAnswers.Item("e1", "complies");
+        e1["rule"] = "w";
+        var e2 = UxAnswers.Item("e2", "met_as_stated");
+        e2["rule"] = "w";
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", e1), In("escape_windows", e2))),
+                                               CheckSetChoice.All.Pick("design_development")))!;
+        var windows = v.Topics.Single(t => t.Set?.Key == "escape_windows");
+        Assert.Equal("Met as stated", windows.Badge(false));
+        Assert.DoesNotContain("all clear", v.Strip(false), StringComparison.Ordinal);
+        Assert.Contains("1 met as stated or doesn't apply", v.Strip(false), StringComparison.Ordinal);
+    }
+
     /// <summary>Review round 6 of PR 1: the strip counts a fail in a topic turned off, and one of no topic, by rule with its
     /// places, as the badges say them (decision 5), never "1 fail" over a rule failing in two places. Counted by hand: rule
     /// "zr" fails at z1 and z2 in zoning (off in design development); rule "gr" fails at g1 and g2 of no topic.</summary>
