@@ -125,6 +125,14 @@ internal sealed class MoreQuestionsItem(IListHost host, MoreQuestionsEntry entry
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>One line per rule (its places when opened: RuleLineEntry).</summary>
+internal sealed class RuleLineItem(IListHost host, RuleLineEntry entry) : ListItem(host)
+{
+    internal RuleLineEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
 /// <summary>"Fails, every topic · 2 rules (3 places)", the head of the fails pinned at the top of Topics (never selected).</summary>
 internal sealed class PinnedFailsItem(IListHost host, PinnedFailsEntry entry) : ListItem(host)
 {
@@ -291,7 +299,7 @@ internal sealed class EntryStyles : C.StyleSelector
             CheckSetsItem or OffFailsItem or SetToggleItem => "list.opener",       // the check sets: reached by the keyboard too
             FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
-            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or OffTopicsItem => "list.opener",   // the topics view's (PR 3)
+            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or OffTopicsItem or RuleLineItem => "list.opener",   // the topics view's (PR 3)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -334,6 +342,7 @@ public sealed class EntryView : C.Border
             MoreQuestionsItem m => MoreQuestionsView(m),
             TopicAskItem a => TopicAskView(a),
             PinnedFailsItem pf => PinnedFailsView(pf),
+            RuleLineItem rl => RuleLineView(rl),
             OffTopicsItem ot => OffTopicsView(ot),
             OffQuestionsItem o => OffQuestionsView(o),
             TopicsStripItem t => TopicsStripView(t),
@@ -818,6 +827,25 @@ public sealed class EntryView : C.Border
 
     /// <summary>The off questions' fold's tag (the renders find it by it).</summary>
     internal const string OffQuestionsTag = "pane.off_questions";
+
+    /// <summary>A rule's line tag (the renders count the lines by it).</summary>
+    internal const string RuleLineTag = "pane.rule_line";
+
+    /// <summary>One line per rule: its glyph, its name, how many places (and how many have its verdict); its places under
+    /// it when opened, each its row as before (Show, Looked at, its detail).</summary>
+    private static W.UIElement RuleLineView(RuleLineItem item)
+    {
+        var e = item.Entry;
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14, new W.Thickness(0, 4, 0, 2));
+        line.Tag = RuleLineTag;
+        var places = Muted(e.PlacesWords);
+        places.Margin = new W.Thickness(8, 1, 0, 0);
+        places.VerticalAlignment = W.VerticalAlignment.Top;
+        C.DockPanel.SetDock(places, C.Dock.Right);
+        line.Children.Add(places);
+        line.Children.Add(Typed(new C.TextBlock { Text = e.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        return line;
+    }
 
     /// <summary>The tags of the pinned fails' head and the topics-off line (the renders find them by them).</summary>
     internal const string PinnedFailsTag = "pane.pinned_fails";

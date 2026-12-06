@@ -1596,6 +1596,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case TopicAskEntry a:
                     items.Add(new TopicAskItem(this, a));
                     break;
+                case RuleLineEntry rl:
+                    items.Add(new RuleLineItem(this, rl));
+                    break;
                 case PinnedFailsEntry pf:
                     items.Add(new PinnedFailsItem(this, pf));
                     break;

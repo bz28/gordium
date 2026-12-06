@@ -47,6 +47,33 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
                          $"{(ReviewRules == 1 ? "1 rule needs review" : $"{ReviewRules} rules need review")}";
 }
 
+/// <summary>One line per rule (Ben's decision 5 of 2026-12-06: "one line per rule, its places listed when opened"): a
+/// rule checked in more than one place, its worst verdict, how many places and how many of them have that verdict; its
+/// places (the rows) under it when opened. A rule of one place is its row, as before.</summary>
+public sealed record RuleLineEntry(string Key, string Rule, string Name, Gordium.Worker.Verdict Verdict, PanelStatus Status,
+                                   IReadOnlyList<ResultRow> Places, bool Open) : ListEntry
+{
+    /// <summary>"3 places, 2 fail", "24 places": the places, and how many have the rule's verdict where it is not all.</summary>
+    public string PlacesWords
+    {
+        get
+        {
+            var worst = Places.Count(r => r.Verdict == Verdict);
+            var places = Places.Count == 1 ? "1 place" : $"{Places.Count} places";
+            if (worst == Places.Count)
+                return places;
+            var said = Verdict switch
+            {
+                Gordium.Worker.Verdict.DoesNotComply => worst == 1 ? "fails" : "fail",
+                Gordium.Worker.Verdict.NeedsReview => worst == 1 ? "needs review" : "need review",
+                Gordium.Worker.Verdict.NotChecked => "not checked yet",
+                _ => "",
+            };
+            return said.Length == 0 ? places : $"{places}, {worst} {said}";
+        }
+    }
+}
+
 /// <summary>The line over a topic's asks: "3 answers settle 14 of 18 rules here" (TopicAsks).</summary>
 public sealed record TopicAskEntry(TopicAskList Asks, string Key) : ListEntry;
 
@@ -269,6 +296,17 @@ public static class ResultViewList
     /// <summary>What a group's heading looks like: what fails is fails; a group of questions, marks, fixes, hand checks
     /// or judgments needs review; not checked yet is its own dashed glyph; only the folded "complies or doesn't apply"
     /// group may be green, and only when every row in it complies. Stale: never green.</summary>
+    /// <summary>A verdict's glyph where no placed row says it (stale: the clock, never a verdict's colour).</summary>
+    private static PanelStatus StatusOfVerdict(Gordium.Worker.Verdict v, bool stale) => stale ? PanelStatus.Stale : v switch
+    {
+        Gordium.Worker.Verdict.DoesNotComply => PanelStatus.Fails,
+        Gordium.Worker.Verdict.Complies => PanelStatus.Complies,
+        Gordium.Worker.Verdict.MetAsStated => PanelStatus.MetAsStated,
+        Gordium.Worker.Verdict.NotApplicable => PanelStatus.NotApplicable,
+        Gordium.Worker.Verdict.NotChecked => PanelStatus.NotChecked,
+        _ => PanelStatus.Review,
+    };
+
     public static PanelStatus StatusOf(FixKind kind, IReadOnlyCollection<ResultRow> rows, bool stale) => stale ? PanelStatus.Stale : kind switch
     {
         FixKind.Fails => PanelStatus.Fails,
@@ -331,6 +369,27 @@ public static class ResultViewList
                 if (byId.TryGetValue(r.Id, out var p))
                     entries.Add(new ListRowEntry(p));
         }
+        // the topics view: one line per rule (Ben's decision 5 of 2026-12-06), its places when opened; a rule of one place
+        // is its row. Keyed under its list (<paramref name="scope"/>), so the same rule pinned and in its topic opens apart
+        void RuleLines(IEnumerable<ResultRow> rows, string scope)
+        {
+            foreach (var rule in rows.GroupBy(r => r.RuleKey, StringComparer.Ordinal))
+            {
+                var places = rule.ToList();
+                if (places.Count == 1)
+                {
+                    Rows(places);
+                    continue;
+                }
+                var worst = RuleCounts.ByRule(places.Select(r => (r.Verdict, r.RuleKey)))[rule.Key];
+                var key = "rule:" + scope + "|" + rule.Key;
+                var lineOpen = open.Contains(key);
+                var status = places.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var p) ? p.Status : StatusOfVerdict(worst, stale)).First();
+                entries.Add(new RuleLineEntry(key, rule.Key, ResultViews.RuleOf(places) ?? places[0].Name, worst, status, places, lineOpen));
+                if (lineOpen)
+                    Rows(places);
+            }
+        }
         if (view == ResultsViewKind.Topics && TopicView.Of(model, fields, draft) is { } topics)
         {
             // the topics in the architect's order (PR 3): a heading each with its badge; open, its results worst first,
@@ -341,7 +400,7 @@ public static class ResultViewList
             if (pinned.Count > 0)
             {
                 entries.Add(new PinnedFailsEntry(RuleCounts.Rules(pinned), pinned.Count, stale));
-                Rows(pinned);
+                RuleLines(pinned, "pinned");
             }
             // the topics turned off, folded into one line (decision 4): opened, each as before
             var offBoxes = topics.Topics.Where(b => !b.On && b.Set is not null).ToList();
@@ -391,7 +450,7 @@ public static class ResultViewList
                     if (asking.Count > 0 && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
                         entries.Add(new AnswerFootEntry(answers, asking, null));
                 }
-                Rows(box.Rows);
+                RuleLines(box.Rows, box.Key);
                 if (box.SettledRows.Count > 0)
                 {
                     var mk = TopicMoreKey(box);
@@ -408,7 +467,7 @@ public static class ResultViewList
                         AlsoPlaces = box.SettledRows.Count - settledRules.Count,
                     });
                     if (open.Contains(mk))
-                        Rows(box.SettledRows);
+                        RuleLines(box.SettledRows, mk);
                 }
                 if (box.On && box.Set is not null)
                     entries.Add(new TopicNextEntry(box, topics.Next(box.Key)));
@@ -588,6 +647,7 @@ public static class ResultViewList
             QuestionEntry q => (q.Key, q.Open, true),
             MoreQuestionsEntry m => (m.Key, m.Open, true),
             OffTopicsEntry o => (o.Key, o.Open, true),
+            RuleLineEntry r => (r.Key, r.Open, true),
             OffQuestionsEntry o => (o.Key, o.Open, true),
             ChapterEntry c => (c.Key, c.Open, true),
             ClauseEntry c => (c.Key, c.Open, true),
@@ -690,6 +750,7 @@ public static class ResultViewList
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
         TopicAskEntry a => a.Asks.Words,
         PinnedFailsEntry p => p.Words,
+        RuleLineEntry r => $"{StatusLook.Word(r.Status)}: {r.Name}, {r.PlacesWords}" + (r.Open ? ", open" : ", folded"),
         OffTopicsEntry o => $"{o.Words}. {o.Sub}" + (o.Open ? ", open" : ", folded"),
         OffQuestionsEntry o => $"{o.Words}, {(o.Open ? "open" : "folded")}. {ProjectQuestions.OffBlank}",
         AnswerFootEntry f => string.Join(" ", new[] { f.Scope, FootWords }.OfType<string>()),
