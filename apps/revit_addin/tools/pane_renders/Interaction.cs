@@ -243,6 +243,8 @@ internal static class Interaction
     internal static void SetupWheelWithGapKept(RevitModel model, List<OpeningSides> sides, PlaceOptions options)
     {
         var (view, window, scroll, _) = Form(model, sides, options, new SetupDraft(), "Gordium couldn't check yet: set what is missing below, then check again.");
+        window.Height = 360;                                                 // a short pane: room below for a full step
+        Program.Settle(view);
         var form = (SetupView)scroll.Content;
         var combos = Program.FindAll<ComboBox>(form).Where(c => c.IsVisible && c.TemplatedParent is null).ToList();
         if (combos.Count < 2)
@@ -258,25 +260,33 @@ internal static class Interaction
         Program.Settle(view);
         var now = (SetupView)scroll.Content;
         var pad = now.Gap;
-        var o0 = Math.Min(scroll.ScrollableHeight, pad + 40);                // scrolled past the gap, not by the wheel
+        var wheel = PaneScroll.WheelPixels(-PaneScroll.Notch, SystemParameters.WheelScrollLines, scroll.ViewportHeight);
+        var o0 = pad + 40;                                                   // scrolled past the gap, not by the wheel
+        // the scenario only shows the jump with room for a whole step and the gap below the released view: without it
+        // the wheel's clamp at the bottom would hide the extra move (review round 3 of #434), so a short form fails here
+        if (pad <= 0 || wheel <= 0 || scroll.ScrollableHeight - o0 < wheel + pad)
+        {
+            Program.Check(false, $"setup wheel with the gap kept: a gap kept ({pad:0} px) and room below it for a whole step and the gap " +
+                                 $"({scroll.ScrollableHeight:0} px scrollable, {o0 + wheel + pad:0} px needed)");
+            window.Close();
+            return;
+        }
         scroll.ScrollToVerticalOffset(o0);
         scroll.UpdateLayout();
         var step = Program.FindAll<DockPanel>(now).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag))
             .OrderBy(d => Math.Abs(Top(d, scroll) - scroll.ViewportHeight / 2)).FirstOrDefault();
-        if (pad <= 0 || o0 < pad || step is null)
+        if (step is null)
         {
-            Program.Check(false, $"setup wheel with the gap kept: a gap kept ({pad:0} px) and the form scrollable past it ({scroll.ScrollableHeight:0} px)");
+            Program.Check(false, "setup wheel with the gap kept: a step in view");
             window.Close();
             return;
         }
         var r0 = Top(step, scroll);
-        var wheel = PaneScroll.WheelPixels(-PaneScroll.Notch, SystemParameters.WheelScrollLines, scroll.ViewportHeight);
         WheelDown(scroll);
         Program.Settle(view);
-        var expected = Math.Min(wheel, scroll.ScrollableHeight - (o0 - pad));   // the released view, one notch on
         var moved = r0 - Top(step, scroll);
-        Program.Check(now.Gap == 0 && Math.Abs(moved - expected) < 1,
-                      $"setup wheel with the gap kept: the gap ({pad:0} px) given back and the rows moved by the wheel's step ({expected:0} px), never the gap too ({moved:0} px)");
+        Program.Check(now.Gap == 0 && Math.Abs(moved - wheel) < 1,
+                      $"setup wheel with the gap kept: the gap ({pad:0} px) given back and the rows moved by the wheel's step ({wheel:0} px), never the gap too ({moved:0} px)");
         window.Close();
     }
 
