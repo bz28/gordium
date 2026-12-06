@@ -106,8 +106,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         C.DockPanel.SetDock(summary, C.Dock.Right);
         line.Children.Add(excel);
         line.Children.Add(summary);
-        var said = Small(PaneWords.ExportWords(_content?.Model?.Views?.Sets, Stale));
-        said.TextWrapping = W.TextWrapping.Wrap;
+        // one line beside the buttons (review round 4: the whole sentence wrapped to four lines under the list at the
+        // pane's width): a short label, the sentence on hover and to a screen reader
+        var words = PaneWords.ExportWords(_content?.Model?.Views?.Sets, Stale);
+        var said = Small(PaneWords.ExportLabel(_content?.Model?.Views?.Sets, Stale));
+        said.TextWrapping = W.TextWrapping.NoWrap;
+        said.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        said.ToolTip = words;
+        W.Automation.AutomationProperties.SetName(said, words);
         said.VerticalAlignment = W.VerticalAlignment.Center;
         line.Children.Add(said);
         _exportFoot.Child = line;

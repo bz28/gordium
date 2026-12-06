@@ -19,6 +19,13 @@ public sealed class ExportFootTests
         Assert.Contains("File.Copy(written, dialog.FileName, overwrite: true);",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/PaneExtras.cs")), StringComparison.Ordinal);
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: false));
+        // one line beside the buttons: a short label, the sentence on hover (review round 4)
+        Assert.Equal("Partial check", PaneWords.ExportLabel(Shown(CheckSetChoice.All.Pick("schematic_design")), stale: false));
+        Assert.Equal("", PaneWords.ExportLabel(Shown(CheckSetChoice.All), stale: false));
+        Assert.Equal("Stale: check again", PaneWords.ExportLabel(Shown(CheckSetChoice.All), stale: true));
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs"));
+        Assert.Contains("said.TextWrapping = W.TextWrapping.NoWrap;", view, StringComparison.Ordinal);
+        Assert.Contains("said.ToolTip = words;", view, StringComparison.Ordinal);
         // the Summary button's tooltip says what it prints (review round 2): never "every result" with topics off
         Assert.DoesNotContain("every result", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
         Assert.StartsWith("A printable summary stamped “Partial check”", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);

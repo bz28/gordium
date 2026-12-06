@@ -198,6 +198,11 @@ public static class PaneWords
         : sets is { IsAll: false } ? "The Summary says \u201CPartial check\u201D: some topics are off. Excel lists every result."
         : "Summary and Excel list every topic.";
 
+    /// <summary>The foot's own short label beside its buttons, one line at any pane width (review round 4 of PR 7): what
+    /// <see cref="ExportWords"/> says in full on hover. Blank when every topic is on and the check is fresh.</summary>
+    public static string ExportLabel(CheckSetsShown? sets, bool stale) =>
+        stale ? "Stale: check again" : sets is { IsAll: false } ? "Partial check" : "";
+
     /// <summary>The foot's Summary button's tooltip, as the summary prints it (review round 2: it promised every result with
     /// topics off, where the summary lists the topics on and every fail, stamped "Partial check").</summary>
     public static string SummaryTip(CheckSetsShown? sets) =>

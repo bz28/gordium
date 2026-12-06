@@ -1370,9 +1370,14 @@ internal static class Program
                       $"13n {tag}: never complies with topics off");
                 // Summary and Export to Excel in the results' foot (PR 7 of the redesign), saying the stamp they print
                 Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ExportTag))
-                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("The Summary says \u201CPartial check\u201D", StringComparison.Ordinal) && TextOf(t).EndsWith("Excel lists every result.", StringComparison.Ordinal))
+                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Partial check" && (t.ToolTip as string ?? "").StartsWith("The Summary says \u201CPartial check\u201D", StringComparison.Ordinal))
                       && FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Content, "Export to Excel")),
                       $"13n {tag}: Summary and Export to Excel at the results' foot, saying Partial check");
+                // one line at the pane's width (review round 4 of PR 7: the sentence wrapped to four lines under the list)
+                var foot = FindAll<Border>(p.View).First(b => b.IsVisible && Equals(b.Tag, ResultsView.ExportTag));
+                var button = FindAll<Button>(foot).First(b => Equals(b.Content, "Export to Excel"));
+                Check(foot.ActualHeight <= button.ActualHeight + foot.Padding.Top + foot.Padding.Bottom + foot.BorderThickness.Top + 2,
+                      $"13n {tag}: the export foot is one line ({foot.ActualHeight:0} px, its button {button.ActualHeight:0} px)");
             });
             // the questions inside each topic (Ben's decision of 2026-12-06): the first topic on with asks, opened: at most
             // three asked before its results, the rest folded under "N more questions"
