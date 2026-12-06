@@ -109,7 +109,7 @@ HAS_NONE_NO_RULES = "none of the rules checked turns on it"
 # decision, 2026-12-05): one item per kind, never hidden, counted toward nothing (as an architect's No gives no row),
 # each element with why (the labelling eval, 2026-12-06: the set-aside list reached no one)
 SET_ASIDE_ID = "set_aside"
-SET_ASIDE_NAME = {"emergency_escape_opening": "{n} {noun} not asked as escape openings: not needed",
+SET_ASIDE_NAME = {"emergency_escape_opening": "{n} {noun} not asked as {an}escape opening{s}: not needed",
                   "egress_door": "{n} {noun} not asked as the exit door: not needed"}
 SET_ASIDE_NOUN = {"emergency_escape_opening": ("window or door", "windows and doors"), "egress_door": ("door", "doors")}
 SET_ASIDE_WHY = ("Not checked as {what}, and not asked, because the law decides it: {each}. Each mark was left blank; "
@@ -1078,7 +1078,8 @@ def _moot_items(law: dict, aside: list) -> list[dict]:
         one, many = SET_ASIDE_NOUN[kind]
         each = "; ".join(f"{a.get('name') or a.get('id')}: {a.get('why')}" for a in mine)
         item = _own_item(law, f"{law['short'].lower()}.{SET_ASIDE_ID}.{kind}",
-                         SET_ASIDE_NAME[kind].format(n=len(mine), noun=one if len(mine) == 1 else many),
+                         SET_ASIDE_NAME[kind].format(n=len(mine), noun=one if len(mine) == 1 else many,
+                                                   an="an " if len(mine) == 1 else "", s="" if len(mine) == 1 else "s"),
                          present.NOT_APPLICABLE, SET_ASIDE_WHY.format(what=SET_ASIDE_WHAT[kind], each=each),
                          set_aside={"kind": kind, "elements": [{k: a.get(k) for k in ("id", "name", "why")}
                                                                for a in mine]})

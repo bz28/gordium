@@ -28,8 +28,11 @@ public static class MootMarks
         "porch", "balcon", "deck", "terrac", "patio", "lanai", "veranda", "loggia", "breezeway", "carport", "stoop", "court",
         "yard", "garden", "roof", "exterior", "outdoor", "outside", "gallery", "pergola", "gazebo", "screen",
         // the labelling eval (2026-12-06): a window well or areaway, a bulkhead, an "Ext." stair or landing, a walkway or
-        // sidewalk, a fire escape; regular expressions as moot.py writes them ("\bwell\b": never a "Stairwell")
-        @"\bwell\b", "areaway", "bulkhead", @"\bext\b", "walkway", "sidewalk", @"fire\W*escape",
+        // sidewalk, a fire escape; regular expressions as moot.py writes them ("well" a word of its own or after window,
+        // light, egress: "Window_Well", "Lightwell", never a "Stairwell")
+        @"(?<![a-z])well(?![a-z])", @"window[\W_]*well", @"light[\W_]*well", @"egress[\W_]*well", @"area[\W_]*way", "bulkhead",
+        @"(?<![a-z])ext(?![a-z])", @"(?<![a-z])ext[\W_]*stair", @"(?<![a-z])ext[\W_]*landing", "walkway", "sidewalk",
+        @"fire[\W_]*escape",
     ];
 
     private static readonly Regex MaybeOutdoors = new(string.Join("|", OutdoorWords), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

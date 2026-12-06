@@ -101,9 +101,11 @@ def test_a_room_that_is_or_may_be_outdoors_keeps_its_doors_asked(name):
 
 @pytest.mark.parametrize("name", ["Window Well", "Light well", "Egress well 2", "Areaway", "Bulkhead", "Ext. Stair",
                                   "EXT LANDING", "Exterior Stair", "Walkway", "Side walkway", "Sidewalk", "Fire escape",
-                                  "Fire-escape", "FIRE ESCAPE L2"])
+                                  "Fire-escape", "FIRE ESCAPE L2", "WindowWell", "Window_Well", "Lightwell", "LightWell",
+                                  "Egress_Well", "Well 2", "Fire_Escape", "FireEscape", "Area way", "Ext_Stair",
+                                  "ExtStair", "Ext.Landing"])
 def test_an_outdoor_space_drawn_as_a_room_keeps_its_doors_and_windows_asked(name):
-    # the labelling eval (2026-12-06): a basement bedroom's escape window opens into its window well (R310.2.3), a
+    # the labelling eval (2026-12-06): a basement bedroom's escape window opens into its window well (RCNYS R319), a
     # bulkhead or an exterior stair or landing is outside too; a window or door between such a space and a room is
     # never set aside
     got = measure(house(closet_name=name))
@@ -111,9 +113,11 @@ def test_an_outdoor_space_drawn_as_a_room_keeps_its_doors_and_windows_asked(name
     assert moot.may_be_outside({"id": "x", "name": name})
 
 
-@pytest.mark.parametrize("name", ["Stairwell", "Next room", "Text library", "Wellness room", "Landing"])
+@pytest.mark.parametrize("name", ["Stairwell", "Next room", "Text library", "Wellness room", "Landing",
+                                  "Extension", "Dwelling"])
 def test_indoor_rooms_with_those_letters_inside_a_word_are_still_indoors(name):
-    # "\bwell\b" and "\bext\b" are words of their own: a stairwell or a wellness room is no window well
+    # "well" and "ext" are words of their own (or after window, light, egress): a stairwell or a wellness room is no
+    # window well, an extension no exterior
     assert not moot.may_be_outside({"id": "x", "name": name})
     assert {n["id"] for n in measure(house(closet_name=name))["set_aside"]} == {"cd"}
 

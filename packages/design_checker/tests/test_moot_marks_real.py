@@ -156,3 +156,12 @@ def test_every_door_set_aside_leaves_r318_2_in_review_never_a_fail():
     r318 = [i for i in items if i.get("rule") == "general.r318_2_egress_door_per_dwelling_unit"]
     assert r318 and all(i["status"] == "needs_review" for i in r318)
     assert any("every one drawn is between two rooms" in repr(i) for i in items)
+
+
+def test_one_opening_set_aside_is_named_in_the_singular():
+    # review of the labelling eval's fixes (2026-12-06): one opening read "1 window or door not asked as escape openings"
+    law = {"short": "RCNYS", "title": "t", "key": "k", "rules": [{"for_each": "emergency_escape_opening"}]}
+    one = [{"kind": "emergency_escape_opening", "id": "w", "name": "Window W1", "why": "left blank, and not needed"}]
+    assert egress._moot_items(law, one)[0]["name"].startswith("1 window or door not asked as an escape opening: ")
+    two = one + [dict(one[0], id="w2", name="Window W2")]
+    assert egress._moot_items(law, two)[0]["name"].startswith("2 windows and doors not asked as escape openings: ")
