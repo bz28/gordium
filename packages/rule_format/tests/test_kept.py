@@ -312,10 +312,23 @@ def test_another_loader_or_pyyaml_never_reads_what_this_one_wrote(on_disk, monke
     assert len(on_disk) == 2 and len(list(rulebook.PARSED.rglob("*.pickle"))) == 2
 
 
-def test_the_fingerprint_is_pyyamls_version_and_the_loaders_code():
+def test_the_fingerprint_is_pyyamls_version_the_loaders_code_and_the_python():
     import inspect
+    import sys
     assert rulebook._LOADER == __import__("hashlib").sha256(
-        f"{yaml.__version__}\0{inspect.getsource(_StrictLoader)}".encode("utf-8")).hexdigest()
+        f"{yaml.__version__}\0{inspect.getsource(_StrictLoader)}\0{sys.implementation.name}\0{sys.version}"
+        .encode("utf-8")).hexdigest()
+
+
+def test_another_python_never_reads_what_this_one_wrote(monkeypatch):
+    """A newer Python may read a text differently (its integer digit limit): its own key, so its own readings."""
+    import sys
+    here = rulebook._loader_fingerprint()
+    monkeypatch.setattr(sys, "version", sys.version + " (another build)")
+    assert rulebook._loader_fingerprint() != here
+    monkeypatch.undo()
+    monkeypatch.setattr(sys.implementation, "name", "another")
+    assert rulebook._loader_fingerprint() != here
 
 
 def test_a_folder_that_cant_be_written_only_parses(on_disk, monkeypatch, tmp_path):
