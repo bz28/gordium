@@ -1181,6 +1181,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setup.Gap = 0;
         _setupScroll.UpdateLayout();
         _setupScroll.ScrollToVerticalOffset(to);
+        // the scroll only queued: laid out now, so a wheel turn that gave the gap back scrolls on from the released
+        // offset, never from the old one (review round 2 of #434: the rows jumped by the gap), as KeepAnchor does
+        _setupScroll.UpdateLayout();
     }
 
     /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether

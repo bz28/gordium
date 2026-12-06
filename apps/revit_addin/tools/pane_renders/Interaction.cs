@@ -237,6 +237,49 @@ internal static class Interaction
         window.Close();
     }
 
+    /// <summary>A wheel turn with the gap under the tabs still kept and the form scrolled some other way (the scrollbar,
+    /// Tab, PageDown): the gap is given back and the rows move by the wheel's own step only, never by the gap too
+    /// (review round 2 of #434: the release's scroll was only queued, so the wheel scrolled on from the old offset).</summary>
+    internal static void SetupWheelWithGapKept(RevitModel model, List<OpeningSides> sides, PlaceOptions options)
+    {
+        var (view, window, scroll, _) = Form(model, sides, options, new SetupDraft(), "Gordium couldn't check yet: set what is missing below, then check again.");
+        var form = (SetupView)scroll.Content;
+        var combos = Program.FindAll<ComboBox>(form).Where(c => c.IsVisible && c.TemplatedParent is null).ToList();
+        if (combos.Count < 2)
+        {
+            Program.Check(false, $"setup wheel with the gap kept: two dropdowns in the steps ({combos.Count} found)");
+            window.Close();
+            return;
+        }
+        var combo = combos[1];
+        combo.IsDropDownOpen = true;
+        Program.Settle(view);
+        combo.SelectedIndex = combo.SelectedIndex == 1 ? 0 : 1;              // the banner goes: a gap is kept
+        Program.Settle(view);
+        var now = (SetupView)scroll.Content;
+        var pad = now.Gap;
+        var o0 = Math.Min(scroll.ScrollableHeight, pad + 40);                // scrolled past the gap, not by the wheel
+        scroll.ScrollToVerticalOffset(o0);
+        scroll.UpdateLayout();
+        var step = Program.FindAll<DockPanel>(now).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag))
+            .OrderBy(d => Math.Abs(Top(d, scroll) - scroll.ViewportHeight / 2)).FirstOrDefault();
+        if (pad <= 0 || o0 < pad || step is null)
+        {
+            Program.Check(false, $"setup wheel with the gap kept: a gap kept ({pad:0} px) and the form scrollable past it ({scroll.ScrollableHeight:0} px)");
+            window.Close();
+            return;
+        }
+        var r0 = Top(step, scroll);
+        var wheel = PaneScroll.WheelPixels(-PaneScroll.Notch, SystemParameters.WheelScrollLines, scroll.ViewportHeight);
+        WheelDown(scroll);
+        Program.Settle(view);
+        var expected = Math.Min(wheel, scroll.ScrollableHeight - (o0 - pad));   // the released view, one notch on
+        var moved = r0 - Top(step, scroll);
+        Program.Check(now.Gap == 0 && Math.Abs(moved - expected) < 1,
+                      $"setup wheel with the gap kept: the gap ({pad:0} px) given back and the rows moved by the wheel's step ({expected:0} px), never the gap too ({moved:0} px)");
+        window.Close();
+    }
+
     /// <summary>The occupancy groups ticked (Europa: a restaurant, A-2, F-1 and S-2): the box opens a list, a tick per
     /// group; ticking draws nothing (the form stays still), and the list closing passes the groups on once, as one text
     /// in the book's order; unticking them all is not stated, never a default group.</summary>

@@ -823,6 +823,7 @@ internal static class Program
             Interaction.SetupClicks(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // Europa's recording (2026-12-02): a dropdown choice at the form's top keeps the rows still; the groups ticked
             Interaction.SetupChoiceAtTop(im, isides, options);
+            Interaction.SetupWheelWithGapKept(im, isides, options);
             Interaction.GroupTicks(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
         }
         File.WriteAllText(Path.Combine(_out, "numbers.tsv"), Numbers.ToString());
