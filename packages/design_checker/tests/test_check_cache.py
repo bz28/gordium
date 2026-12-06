@@ -7,6 +7,7 @@ import sys
 import time
 
 import pytest
+import yaml
 
 from design_checker.check import check_site
 from rule_format import formula, rulebook
@@ -31,14 +32,21 @@ def answer(result) -> str:
 
 
 @pytest.mark.parametrize("city,zone", districts())
-def test_every_district_checks_the_same_on_a_first_check_and_from_the_cache(city, zone):
+def test_every_district_checks_the_same_on_a_first_check_and_from_the_cache(city, zone, monkeypatch):
+    parsed = []
+    real = yaml.load
+    monkeypatch.setattr(yaml, "load", lambda text, Loader: (parsed.append(1), real(text, Loader=Loader))[1])
     for surveyed in (True, False):
         facts = {**FACTS, "jurisdiction": city, "zone": zone, "lot_surveyed": surveyed}
         for house in HOUSES:
             site = {"units": "ft", "lot": PLAIN, "buildings": [house], "problems": []}
             rulebook._KEPT.clear()
             formula._names.cache_clear()
+            monkeypatch.setenv(rulebook.PARSE_ONLY, "1")   # nothing kept on disk either (rulebook._parsed_on_disk)
+            before = len(parsed)
             cold = answer(check_site(site, facts))          # every file parsed fresh, every formula walked
+            assert len(parsed) > before                     # ... really parsed
+            monkeypatch.delenv(rulebook.PARSE_ONLY)
             warm = answer(check_site(site, facts))          # every file from the cache
             assert warm == cold, (zone, surveyed, house["id"] if isinstance(house, dict) else house)
 

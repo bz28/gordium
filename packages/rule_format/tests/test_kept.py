@@ -42,7 +42,7 @@ def empty_cache():
 @pytest.mark.parametrize("path", every_yaml(), ids=lambda p: p.relative_to(REPO).as_posix())
 def test_every_rulebook_and_term_file_reads_the_same_cold_warm_and_fresh(path):
     want = fresh(path)
-    cold = load(path)                       # parsed and kept
+    cold = load(path)                       # parsed (or read back from the disk's kept reading) and kept
     warm = load(path)                       # from the cache
     assert cold == want and warm == want
     assert type(warm) is type(want)
