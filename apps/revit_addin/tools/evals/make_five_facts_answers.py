@@ -7,7 +7,8 @@ Each is the checker's own answer to the building's Revit request (make_apartment
 the add-in sends (ProjectCheck.BuildingFacts' fields) holding the five facts as an architect would state them for that
 model: R-2 (BCNYS 310.3: more than two dwelling units, permanent occupants), its stories above grade plane (the
 four-unit's two levels of rooms, the twelve-unit's request's own three), no sprinkler system stated as "none" (the most
-cautious: a sprinklered building's rules can only ask less), new work. Only the answer is written, never by hand; made,
+cautious: a sprinklered building's rules can only ask less), new work (existing_building_work false). The script refuses an
+answer whose code isn't decided as the Building Code (a fact the checker didn't read). Only the answer is written, never by hand; made,
 never committed (.gitignore). From the repository folder:
 
     python apps/revit_addin/tools/evals/make_five_facts_answers.py
@@ -22,9 +23,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_apartment_answer as base  # noqa: E402
 
+# the keys the add-in sends (ProjectCheck.BuildingFacts: new or existing is existing_building_work, false for new)
 FACTS = {
-    "four_unit": {"occupancy_groups": ["R-2"], "stories_above_grade_plane": 2, "sprinkler_system": "none", "project_work": "new"},
-    "twelve_unit": {"occupancy_groups": ["R-2"], "stories_above_grade_plane": 3, "sprinkler_system": "none", "project_work": "new"},
+    "four_unit": {"occupancy_groups": ["R-2"], "stories_above_grade_plane": 2, "sprinkler_system": "none", "existing_building_work": False},
+    "twelve_unit": {"occupancy_groups": ["R-2"], "stories_above_grade_plane": 3, "sprinkler_system": "none", "existing_building_work": False},
 }
 
 
@@ -40,6 +42,12 @@ def main() -> int:
             made = base.text(req, name=base._named(request))
         except base.CheckerFailed as e:
             print(e, file=sys.stderr)
+            return 1
+        # the facts read as the checker reads them: the code decided (the Building Code, a multiple-family dwelling),
+        # never undecided because a fact wasn't read (review round 1: a key the checker doesn't read left it undecided)
+        decided = (json.loads(made)["result"].get("which_code") or {}).get("code")
+        if decided != "building_code":
+            print(f"{name}: the code wasn't decided as the Building Code ({decided!r}): a fact wasn't read", file=sys.stderr)
             return 1
         target.write_text(made, encoding="utf-8", newline="\n")
         print(f"wrote {target.relative_to(base.REPO).as_posix()}")

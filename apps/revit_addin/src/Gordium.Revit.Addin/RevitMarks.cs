@@ -47,8 +47,9 @@ internal static class RevitMarks
         // Revit's placeholder), and its Sleeping rooms tab pre-ticks a room a bed is drawn in
         ProjectAddress = ReadProjectAddress(doc.ProjectInformation?.Address),
         Beds = ReadBeds(doc),
-        // the levels for the Setup form's stories count (StoryCount): the grade plane isn't read here, so the count is
-        // shown with its working and nothing is suggested (Ben's tweak: only when the ground level is known)
+        // the levels for the Setup form's stories count (StoryCount): the grade plane isn't read here yet, so the stories
+        // step shows the working per level (each level said, none suggested) and asks (Ben's tweak: a suggestion only
+        // when the ground level is known)
         StoryLevels = ReadStoryLevels(doc),
     };
 

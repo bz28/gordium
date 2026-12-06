@@ -37,7 +37,7 @@ internal sealed record PanelContent(string Project, DateTime When, ResultModel? 
                                     string ClearWords, IReadOnlyDictionary<string, long>? Ids = null,
                                     IReadOnlyList<string>? NotStated = null, string? Key = null,
                                     IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null,
-                                    bool ChooseFirst = false);
+                                    bool ChooseFirst = false, bool ZoningOnly = false);
 
 /// <summary>
 /// The results panel itself (a WPF view in Revit's dockable pane, beside Properties), matching the agreed mockup
@@ -2185,7 +2185,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
         Chips(Stale);
         Relayout();
-        SaveSets(choice.Words());
+        // a zoning-only check's choice is forced for it (decision 1): never kept over the project's own (review round 1)
+        if (!_content.ZoningOnly)
+            SaveSets(choice.Words());
     }
 
     private static T? Find<T>(W.DependencyObject root) where T : W.DependencyObject

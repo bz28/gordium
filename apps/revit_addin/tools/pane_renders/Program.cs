@@ -109,7 +109,8 @@ internal static class Program
                         Settle(p.View);
                         var form = FindAll<SetupView>(p.View).Single();
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
-                        var more = FindAll<Expander>(form).Single();
+                        // More facts' fold (Code that governs has its own Why / Change fold above it)
+                        var more = FindAll<Expander>(form).Single(e => e.IsExpanded);
                         scroll.ScrollToVerticalOffset(more.TranslatePoint(new Point(0, 0), form).Y - 8);
                     });
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>

@@ -176,6 +176,10 @@ public sealed class FiveFactsTests
         Assert.Contains("Level 3 (20'-0\"): counted", st.Basis, StringComparison.Ordinal);
         Assert.Contains("STORY ABOVE GRADE PLANE", st.Basis, StringComparison.Ordinal);
         Assert.False(s.Steps.Single(x => x.Field?.Mark == Marks.StoriesAboveGradePlane).Done);
+        // review round 1: with nothing suggested, the form still shows the working per level under the stories (folded)
+        Assert.NotNull(Screen(Draft((Marks.Use, "multiple_family")), Model(levels: [L("Level 1", 0)])).Stories);
+        Assert.Contains("_screen.Stories is { Lines.Count: > 0 } stories && stories.Suggested is null",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupView.cs")), StringComparison.Ordinal);
     }
 
     // ---- Code that governs and its edition ---------------------------------------------------------------------------
@@ -194,7 +198,7 @@ public sealed class FiveFactsTests
         Assert.Null(house.Code);
         Assert.Equal("This building: decided when it is checked", house.Headline);
         Assert.True(house.ExceptionOffered);
-        Assert.Equal([Marks.Use, Marks.StoriesAboveGradePlane, Marks.DwellingUnits, Marks.SeparateMeansOfEgress, Marks.FollowsBuildingCode], house.Deciding);
+        Assert.Equal(GoverningCode.DecidingFacts, house.Deciding);
         // R101.2's exception chosen: the Building Code, said as the architect's choice
         var chosen = Screen(Draft((Marks.Use, "one_family_detached"), (Marks.FollowsBuildingCode, "Yes"))).Governing!;
         Assert.StartsWith("2025 Building Code", chosen.Code!.Title, StringComparison.Ordinal);
@@ -231,6 +235,59 @@ public sealed class FiveFactsTests
         Assert.False(GoverningCode.IsEarlier("20x0", ["2025"]));
         // never sent to the checker
         Assert.DoesNotContain(Marks.CodeEdition, Marks.All);
+    }
+
+    /// <summary>Review round 1: an earlier edition is a hard stop. The gate shows the form even where everything missing
+    /// was checked anyway before; Save and check and Check project never send it; the headline never says all is set.</summary>
+    [Fact]
+    public void An_earlier_edition_is_never_sent_anyway()
+    {
+        Assert.True(SetupGate.NeverSent([SetupScreen.EditionKey]));
+        Assert.Equal(SetupStep.Show, SetupGate.Decide([SetupScreen.EditionKey], [SetupScreen.EditionKey]));
+        Assert.Equal(SetupStep.Show, SetupGate.Decide([SetupScreen.EditionKey, Marks.Use.Name], [SetupScreen.EditionKey, Marks.Use.Name]));
+        Assert.Equal(SetupStep.SendAnyway, SetupGate.Decide([Marks.Use.Name], [Marks.Use.Name]));       // an ordinary gap, as before
+        var s = Screen(Draft(AllFive), edition: EditionChoice.Read("earlier:2020"));
+        Assert.NotEqual("Everything the check needs is set", s.Headline);
+        var src = Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin");
+        Assert.Contains("if (SetupGate.NeverSent(screen.Needed))", File.ReadAllText(Path.Combine(src, "SetupFlow.cs")), StringComparison.Ordinal);
+        Assert.Contains("if (step != SetupStep.Show && CodeEditionMark.Read(doc).Earlier is not null)", File.ReadAllText(Path.Combine(src, "CheckProject.cs")), StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 1: the occupancy group (one of the five) and every Project Information fact the code choice
+    /// reads decide it: a change to any drops the last check's decision.</summary>
+    [Fact]
+    public void Every_fact_the_code_choice_reads_is_a_deciding_fact()
+    {
+        foreach (var m in new[] { Marks.Use, Marks.StoriesAboveGradePlane, Marks.OccupancyGroups, Marks.DwellingUnits, Marks.SeparateMeansOfEgress,
+                                  Marks.TownhouseUnits, Marks.CareFacility, Marks.BedAndBreakfast, Marks.FollowsBuildingCode })
+            Assert.Contains(m, GoverningCode.DecidingFacts);
+    }
+
+    /// <summary>Review round 1: Check zoning only says what it does (Zoning shown alone, a fail anywhere still shown, the
+    /// blank facts' rules in review), never that every other law's rules need review; a problem in the sprinklers' second
+    /// answer holds it back too.</summary>
+    [Fact]
+    public void Check_zoning_only_says_what_it_does()
+    {
+        var d = Draft((Marks.Zone, "R-3a"));
+        var footer = PaneWords.FactsFooter(Screen(d), d);
+        Assert.Contains("the results show Zoning alone (a fail anywhere still shows)", footer, StringComparison.Ordinal);
+        Assert.DoesNotContain("every other law's rules", footer, StringComparison.Ordinal);
+        var work = new SetupField(Marks.ProjectWork, "Work", FieldKind.Choice, SetupFacts.NeededGroup, true, [], "x", "law", "a problem");
+        var zone = new SetupField(Marks.Zone, "Zone", FieldKind.Choice, SetupFacts.NeededGroup, true, [new("R-3a", "R-3a")], "R-3a", "law", null);
+        var sprinklers = new SetupField(Marks.SprinklerSystem, "Sprinklers", FieldKind.Choice, SetupFacts.NeededGroup, true, [], null, "law", null);
+        Assert.False(SetupSteps.ZoningOnly([new SetupTask(Marks.Zone.Name, "Zoning district", SetupSteps.Facts, zone, null, true),
+                                            new SetupTask(Marks.SprinklerSystem.Name, "Sprinklers", SetupSteps.Facts, sprinklers, null, false) { Second = work }]));
+        // a forced zoning-only choice is never kept over the project's own
+        Assert.Contains("if (!_content.ZoningOnly)", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs")), StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 1: the lot's facts left the gate but are still always asked (never folded under topics off).</summary>
+    [Fact]
+    public void The_lot_facts_are_still_always_asked()
+    {
+        Assert.True(ProjectQuestions.AlwaysAsked("facts.lot_surveyed"));
+        Assert.True(ProjectQuestions.AlwaysAsked("facts.street_line"));
     }
 
     [Fact]
