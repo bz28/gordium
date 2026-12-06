@@ -19,8 +19,9 @@ public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Ru
     /// <summary>"1 result fails", "2 results fail", or null when none of its results fails (said in the fails' colour).</summary>
     public string? FailsWords => Fails switch { 0 => null, 1 => "1 result fails", var n => $"{n} results fail" };
 
-    /// <summary>"14 rules", "1 rule".</summary>
-    public string RulesWords => Rules == 1 ? "1 rule" : $"{Rules} rules";
+    /// <summary>"14 rules", "1 rule"; "none ran yet" for a topic not ruled out whose rules wait on an open question
+    /// (<see cref="CheckFirst.Gates"/>).</summary>
+    public string RulesWords => Rules switch { 0 => "none ran yet", 1 => "1 rule", var n => $"{n} rules" };
 }
 
 /// <summary>The card: the topics that apply (in the pane's order), those that don't (folded, each with why), the choice
@@ -161,13 +162,52 @@ public static class CheckFirst
                 var rules = live.Select(i => Text(i.Raw, "rule") ?? i.Id).Distinct(StringComparer.Ordinal).Count();
                 applying.Add(new TopicLine(set, true, AppliesWhy(live), rules, live.Count(i => i.Status == Verdict.DoesNotComply), on.Contains(set.Key)));
             }
+            // none of its rules ran only because a question is still open (new building or work on an existing one):
+            // not ruled out, so listed with the topics that apply, never folded as settled (a topic is ruled out only
+            // when the answer settles it: never a false "doesn't apply")
+            else if (mine.Count == 0 && OpenGate(result, set.Key) is { } waits)
+                applying.Add(new TopicLine(set, true, waits, 0, 0, on.Contains(set.Key)));
             else
                 not.Add(new TopicLine(set, false, mine.Count > 0 ? AsideWhy(mine) : NoneRanWhy(result.Raw), 0, 0, on.Contains(set.Key)));
         }
         return new TopicsCard(catalog, choice, applying, not);
     }
 
-    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 fail, 112 need review" (each book its own, in the code's order).</summary>
+    /// <summary>The topics whose whole book runs only once a project fact is answered, with that fact (the field the
+    /// checker's question asks) and what the card says while it is open: the Existing Building Code (and the Residential
+    /// Code's Appendix BO) run only for work stated on an existing building (design_checker/existing_work.py asks
+    /// <c>building.existing_building_work</c> until it is stated).</summary>
+    public static IReadOnlyList<(string Set, string Field, string Words)> Gates { get; } =
+    [
+        ("existing_building", "building.existing_building_work",
+         "Not ruled out yet: its rules run only for work on an existing building, and whether this is one isn't answered " +
+         "(Gordium: Project work). Until it is, its results can't be checked."),
+    ];
+
+    /// <summary>What the card says of <paramref name="set"/> while the answer still holds an open question (a result in
+    /// review or not checked yet that asks the gate's fact) that decides whether its rules run; null when none does.</summary>
+    internal static string? OpenGate(CheckResult result, string set)
+    {
+        foreach (var (key, field, words) in Gates)
+            if (key == set && result.Items.Any(i => (i.Status is Verdict.NeedsReview or Verdict.NotChecked) && Asks(i.Raw, field)))
+                return words;
+        return null;
+    }
+
+    private static readonly string[] AskLists = ["asks", "causes"];
+
+    private static bool Asks(JsonElement raw, string field)
+    {
+        if (raw.ValueKind != JsonValueKind.Object)
+            return false;
+        foreach (var name in AskLists)
+            if (raw.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array
+                && list.EnumerateArray().Any(a => Text(a, "field") == field))
+                return true;
+        return false;
+    }
+
+    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 results fail, 112 need review" (each book its own, in the code's order).</summary>
     internal static string AppliesWhy(IReadOnlyList<CheckItem> live)
     {
         var where = new List<string>();
@@ -182,21 +222,24 @@ public static class CheckFirst
         return where.Count == 0 ? counts : $"{string.Join("; ", where)}: {counts}";
     }
 
-    /// <summary>"2 fail, 112 need review, 3 comply" (zero counts left out).</summary>
-    private static string Counts(IReadOnlyList<CheckItem> live)
+    /// <summary>"2 results fail, 112 need review, 3 comply" (zero counts left out). The first count says "results":
+    /// the topic's rule count beside it counts rules, and the two differ (a rule gives a result per room, per door…).</summary>
+    internal static string Counts(IReadOnlyList<CheckItem> live)
     {
         int Of(Verdict v) => live.Count(i => i.Status == v);
         var parts = new List<string>();
-        if (Of(Verdict.DoesNotComply) is var f and > 0)
-            parts.Add(f == 1 ? "1 result fails" : $"{f} results fail");
-        if (Of(Verdict.NeedsReview) is var r and > 0)
-            parts.Add(r == 1 ? "1 needs review" : $"{r} need review");
-        if (Of(Verdict.NotChecked) is var n and > 0)
-            parts.Add($"{n} not checked yet");
-        if (Of(Verdict.MetAsStated) is var m and > 0)
-            parts.Add($"{m} met as stated");
-        if (Of(Verdict.Complies) is var c and > 0)
-            parts.Add(c == 1 ? "1 complies" : $"{c} comply");
+        void Add(int n, string one, string many)
+        {
+            if (n <= 0)
+                return;
+            var unit = parts.Count > 0 ? "" : n == 1 ? "result " : "results ";
+            parts.Add($"{n} {unit}{(n == 1 ? one : many)}");
+        }
+        Add(Of(Verdict.DoesNotComply), "fails", "fail");
+        Add(Of(Verdict.NeedsReview), "needs review", "need review");
+        Add(Of(Verdict.NotChecked), "not checked yet", "not checked yet");
+        Add(Of(Verdict.MetAsStated), "met as stated", "met as stated");
+        Add(Of(Verdict.Complies), "complies", "comply");
         return string.Join(", ", parts);
     }
 
