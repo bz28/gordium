@@ -36,6 +36,16 @@ internal sealed record SetupHandlers(
 
     /// <summary>Choose what the lookup found, all at once (the draft only, written on Save).</summary>
     public Action<IReadOnlyList<(MarkDefinition Mark, string Value)>> ChooseAll { get; init; } = _ => { };
+
+    /// <summary>Accept the five facts' suggestions (the draft only, written on Save: never a fact without this click).</summary>
+    public Action<IReadOnlyList<FactSuggestion>> AcceptFacts { get; init; } = _ => { };
+
+    /// <summary>The edition chosen in Code that governs ("" the edition in force, "earlier:2020"), kept on Project
+    /// Information (Gordium: Code edition).</summary>
+    public Action<string> Edition { get; init; } = _ => { };
+
+    /// <summary>"Check zoning only": the check with only the district known, the results shown for Zoning alone.</summary>
+    public Action ZoningOnly { get; init; } = () => { };
 }
 
 /// <summary>
@@ -82,6 +92,7 @@ internal sealed class SetupView : C.StackPanel
         {
             Head();
             Steps();
+            Governing();
             More();
             OffTopicFacts();
         }
@@ -156,6 +167,17 @@ internal sealed class SetupView : C.StackPanel
             bar.VerticalAlignment = W.VerticalAlignment.Center;
             progress.Children.Add(bar);
             card.Children.Add(progress);
+        }
+        // the suggestions together: one Accept (Ben's tweak: only ever a suggestion until the architect accepts it)
+        if (_screen.Suggestions.Count > 1)
+        {
+            var all = Button($"Accept {_screen.Suggestions.Count} suggestions", primary: true,
+                             "Chooses each suggestion here; nothing is written until you click Save");
+            all.HorizontalAlignment = W.HorizontalAlignment.Left;
+            all.Margin = new W.Thickness(0, 8, 0, 0);
+            all.Tag = AcceptAllTag;
+            all.Click += (_, _) => _do.AcceptFacts(_screen.Suggestions);
+            card.Children.Add(all);
         }
         foreach (var p in _screen.FixFirst)
             card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(p, Caption, wrap: true), bottom: 0, top: 8));
@@ -437,7 +459,9 @@ internal sealed class SetupView : C.StackPanel
         body.Children.Add(title);
         if (step.Field is { } f)
             FieldBody(body, f);
-        else if (step.Line is { } l)
+        if (step.Second is { } second)
+            FieldBody(body, second);
+        if (step.Field is null && step.Line is { } l)
             LineBody(body, l);
         var row = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = StepTag };
         var circle = Circle(number, step.Done);
@@ -481,25 +505,23 @@ internal sealed class SetupView : C.StackPanel
         var chosen = _draft.Chosen(f.Mark);
         var shown = chosen ?? f.CurrentChoice?.Value ?? f.Current;
         box.Children.Add(Control(f, shown, chosen));
-        if (f.Mark == Marks.OccupancyGroups && !SetupSteps.Done(f, _draft) && GroupSuggestion.For(_draft.Chosen(Marks.Use) ?? UseHeld()) is { } g)
+        foreach (var g in _screen.Suggestions.Where(x => x.Mark == f.Mark))
             box.Children.Add(Suggested(g));
         if (f.Problem is not null && chosen is null)
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
         box.Children.Add(HelpLine(SetupSteps.Help(f, shown), f.Law));
     }
 
-    private string? UseHeld() => _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Use)?.Current;
-
-    /// <summary>The suggested group, with its basis on hover, chosen only by Accept (still written only on Save).</summary>
-    private W.UIElement Suggested(GroupSuggestion g)
+    /// <summary>A suggestion with its source on hover, chosen only by Accept (still written only on Save).</summary>
+    private W.UIElement Suggested(FactSuggestion g)
     {
-        var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = SuggestionTag };
         var words = Muted(g.Words);
         words.VerticalAlignment = W.VerticalAlignment.Center;
         words.Margin = new W.Thickness(0, 0, 8, 0);
         row.Children.Add(words);
-        var accept = Button($"Accept {g.Group}", primary: false, "Chooses it here; it is written only when you click Save");
-        accept.Click += (_, _) => _do.Choose(Marks.OccupancyGroups, g.Group);
+        var accept = Button($"Accept {g.Value}", primary: false, "Chooses it here; it is written only when you click Save");
+        accept.Click += (_, _) => _do.AcceptFacts([g]);
         row.Children.Add(accept);
         var why = CauseCardsView.Link("Why?", () => { });
         why.ToolTip = Tip(g.Basis);
@@ -507,6 +529,96 @@ internal sealed class SetupView : C.StackPanel
         why.VerticalAlignment = W.VerticalAlignment.Center;
         row.Children.Add(why);
         return row;
+    }
+
+    /// <summary>The suggestions' and Accept all's tags (the renders find them by them).</summary>
+    internal const string SuggestionTag = "setup.suggestion";
+    internal const string AcceptAllTag = "setup.accept_all";
+    internal const string GoverningTag = "setup.governing";
+
+    // ---- Code that governs (Ben's tweak of 2026-12-06: never an unexplained assumption) ---------------------------
+
+    /// <summary>The code, its edition and basis, why, the law's words; under Why / Change the facts that decide it (each a
+    /// field) and the one legal choice, R101.2's exception (offered only where it can only make the code stronger); the
+    /// edition's list (the editions Gordium has here, or an earlier one, which is said plainly not covered).</summary>
+    private void Governing()
+    {
+        if (_screen.Governing is not { } g)
+            return;
+        var card = new C.StackPanel { Tag = GoverningTag };
+        card.Children.Add(Words(g.Headline, Body, semibold: true, wrap: true));
+        card.Children.Add(Muted(g.Why, top: 2, wrap: true));
+        foreach (var law in g.Law)
+            card.Children.Add(Muted(law, top: 2, wrap: true));
+        if (g.Plus is { } plus)
+            card.Children.Add(Muted("Plus " + plus + ".", top: 2, wrap: true));
+        if (g.NotCovered is { } not)
+            card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 6));
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        if (g.Code?.InForce is { } basis)
+            inside.Children.Add(Muted("Edition: " + basis, top: 2, wrap: true));
+        inside.Children.Add(Overline("THE FACTS THAT DECIDE IT", top: 8));
+        foreach (var m in g.Deciding.Where(m => m != Marks.FollowsBuildingCode || g.ExceptionOffered))
+            if (_screen.Fields.FirstOrDefault(f => f.Mark == m) is { } f && !_screen.Steps.Any(s => s.Field?.Mark == m))
+                inside.Children.Add(MoreField(f));
+        if (!g.ExceptionOffered)
+            inside.Children.Add(Muted("The use already puts it under the Building Code: no weaker code can be chosen.", top: 4, wrap: true));
+        inside.Children.Add(Overline("EDITION", top: 8));
+        inside.Children.Add(EditionChoice(g));
+        var head = Words("Why / Change", Caption, semibold: true);
+        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(GoverningKey), Content = inside, Margin = new W.Thickness(0, 4, 0, 0) };
+        fold.Expanded += (_, _) => _open.Add(GoverningKey);
+        fold.Collapsed += (_, _) => _open.Remove(GoverningKey);
+        card.Children.Add(fold);
+        Children.Add(Card(card, top: 12));
+    }
+
+    internal const string GoverningKey = "governing";
+
+    /// <summary>The edition: a searchable list of the editions Gordium has rulebooks for here, and "An earlier edition",
+    /// whose year is typed (said plainly not covered; nothing is checked against the wrong edition).</summary>
+    private W.UIElement EditionChoice(GoverningCode g)
+    {
+        var box = new C.StackPanel();
+        var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), IsEditable = true, IsTextSearchEnabled = true };
+        W.Automation.AutomationProperties.SetName(combo, "Code edition");
+        foreach (var e in g.Editions)
+            combo.Items.Add(new C.ComboBoxItem { Content = e + " (Gordium checks it)", Tag = "" });
+        combo.Items.Add(new C.ComboBoxItem { Content = "An earlier edition (the permit was applied for before)", Tag = "earlier" });
+        combo.SelectedIndex = _screen.Edition.Earlier is null ? (g.Editions.Count > 0 ? 0 : -1) : combo.Items.Count - 1;
+        box.Children.Add(combo);
+        var year = new C.TextBox { Text = _screen.Edition.Earlier ?? "", MaxWidth = 90, HorizontalAlignment = W.HorizontalAlignment.Left,
+                                   Margin = new W.Thickness(0, 4, 0, 0), Visibility = _screen.Edition.Earlier is null ? W.Visibility.Collapsed : W.Visibility.Visible };
+        W.Automation.AutomationProperties.SetName(year, "The earlier edition's year");
+        var problem = Ink(Words("", Caption, wrap: true, top: 2), PanelTokens.StatusReview);
+        void Kept()
+        {
+            var y = year.Text.Trim();
+            if (GoverningCode.IsEarlier(y, g.Editions))
+                _do.Edition("earlier:" + y);
+            else
+                problem.Text = $"Type the year of an edition before {(g.Editions.Count == 0 ? "the current one" : g.Editions[^1])} (four digits).";
+        }
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (combo.SelectedItem is C.ComboBoxItem { Tag: "" })
+                _do.Edition("");
+            else if (combo.SelectedItem is C.ComboBoxItem { Tag: "earlier" })
+                year.Visibility = W.Visibility.Visible;
+        };
+        year.KeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                Kept();
+        };
+        year.LostFocus += (_, _) =>
+        {
+            if (year.Text.Trim().Length > 0)
+                Kept();
+        };
+        box.Children.Add(year);
+        box.Children.Add(problem);
+        return box;
     }
 
     /// <summary>The field's control: a dropdown, a two-way switch (Yes / No, Survey / Tax map), a box, or Pick on plan.</summary>
@@ -704,7 +816,8 @@ internal sealed class SetupView : C.StackPanel
 
     private void More()
     {
-        var fields = SetupSteps.MoreFields(_screen);
+        // the facts that decide the code are in Code that governs, never twice
+        var fields = SetupSteps.MoreFields(_screen).Where(f => !(_screen.Governing?.Deciding.Contains(f.Mark) ?? false)).ToList();
         var lines = SetupSteps.MoreLines(_screen);
         if (fields.Count == 0 && lines.Count == 0)
             return;
@@ -813,6 +926,9 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>The Save button's tag (the renders measure it).</summary>
     internal const string SaveTag = "setup.save";
 
+    /// <summary>"Check zoning only"'s tag.</summary>
+    internal const string ZoningOnlyTag = "setup.zoning_only";
+
     /// <summary>The footer's tag (the renders measure it).</summary>
     internal const string FootTag = "setup.foot";
 
@@ -836,13 +952,16 @@ internal sealed class SetupView : C.StackPanel
         save.Margin = new W.Thickness(0, 0, 12, 2);
         save.Tag = SaveTag;
         line.Children.Add(save);
-        if (!_screen.Ready)                                     // nothing missing: nothing to check without
+        // Ben's decision 1 of 2026-12-06: the five facts before checking ("Check without them" is gone); "Check zoning
+        // only" while only the district is known
+        if (SetupSteps.ZoningOnly(_screen))
         {
-            var anyway = CauseCardsView.Link(PaneWords.CheckWithout, () => _do.Anyway());
-            anyway.ToolTip = "Check with what is set now: each fact still missing makes the rules it decides need review, never a pass";
-            anyway.VerticalAlignment = W.VerticalAlignment.Center;
-            anyway.Margin = new W.Thickness(0, 0, 12, 2);
-            line.Children.Add(anyway);
+            var zoning = CauseCardsView.Link(PaneWords.CheckZoningOnly, () => _do.ZoningOnly());
+            zoning.ToolTip = "Checks with what is set now and shows Zoning only: every other law's rules need review, never a pass";
+            zoning.VerticalAlignment = W.VerticalAlignment.Center;
+            zoning.Margin = new W.Thickness(0, 0, 12, 2);
+            zoning.Tag = ZoningOnlyTag;
+            line.Children.Add(zoning);
         }
         if (Changes() > 0)
         {
@@ -871,11 +990,13 @@ internal sealed class SetupView : C.StackPanel
         if (_save is null)
             return;
         var changes = Changes();
-        _save.Content = PaneWords.SaveAndCheck(changes);
+        // the check starts only with the five facts (decision 1), and never on an edition Gordium doesn't cover
+        var start = SetupSteps.CanStart(_screen);
+        _save.Content = changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
-        _save.IsEnabled = changes > 0;
+        _save.IsEnabled = start;
         if (_footWords is not null)
-            _footWords.Text = PaneWords.SetupFooter(_screen, _draft);
+            _footWords.Text = PaneWords.FactsFooter(_screen, _draft);
     }
 
     // ---- small pieces --------------------------------------------------------------------------------------------

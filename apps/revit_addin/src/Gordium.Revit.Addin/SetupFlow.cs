@@ -60,7 +60,40 @@ internal static class SetupRun
 
     private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot,
                                                              _doc is null ? null : Settled(_doc), _lookup,
-                                                             _doc is null ? null : OffTopic(_doc));
+                                                             _doc is null ? null : OffTopic(_doc),
+                                                             _doc is null ? null : CodeEditionMark.Read(_doc),
+                                                             _doc is null ? null : CheckedUnder(_doc, out _),
+                                                             _doc is not null && CheckedUnder(_doc, out var changed) is not null && changed);
+
+    /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
+    /// form says the check's own decision only while those facts are as they were).</summary>
+    private static readonly Dictionary<string, (WhichCode? Code, string Basis)> Decided = new(StringComparer.Ordinal);
+
+    private static string DecidingBasis(RevitModel model) =>
+        string.Join("|", GoverningCode.DecidingFacts.Select(m => Marks.Text(SetupFacts.Value(model, m)) ?? Marks.Count(SetupFacts.Value(model, m))?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                                                                 ?? (Marks.YesNo(SetupFacts.Value(model, m)) is { } y ? y ? "Yes" : "No" : "")));
+
+    private static WhichCode? CheckedUnder(Document doc, out bool changedSince)
+    {
+        changedSince = false;
+        if (!Decided.TryGetValue(Key(doc), out var d) || _model is null)
+            return null;
+        changedSince = d.Basis != DecidingBasis(_model) || GoverningCode.DecidingFacts.Any(m => Draft.Chosen(m) is not null);
+        return d.Code;
+    }
+
+    /// <summary>Keeps the code a check said governs the project, with the facts it decided on.</summary>
+    internal static void CheckedUnder(Document doc, WhichCode? code)
+    {
+        try
+        {
+            Decided[Key(doc)] = (code, DecidingBasis(RevitMarks.Model(doc)));
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            Decided.Remove(Key(doc));
+        }
+    }
 
     /// <summary>The address lookup of the project shown: none, running, or what it found (kept until another project
     /// is shown or another address is looked up).</summary>
@@ -230,27 +263,11 @@ internal static class SetupRun
         });
     }
 
-    private static readonly SetupHandlers Handlers = new(
-        Choose: (mark, value) =>
-        {
-            Draft.Choose(mark, value);
-            // after "New building or existing" (its last step), the rooms to tick next (GOD-6: "After 'new building',
-            // leads to a new tab to select sleeping rooms"), once, and only when rooms are drawn
-            if (mark == Marks.ProjectWork && !Draft.RoomsSeen && _shown is { Rooms.Count: > 0 })
-                ShowTab(SetupView.RoomsTab);
-            Redraw();
-        },
-        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen
-        Type: (mark, value) =>
-        {
-            if (value.Trim().Length == 0)
-                Draft.Forget(mark);
-            else
-                Draft.Choose(mark, value);
-        },
-        // Save and check: the facts chosen written (one undo), then the check, whatever is still unset (each makes its
-        // rules need review, never a pass: UI polish change 7)
-        Save: () => Write("Save the project facts", SetupWrites.FactsTransaction, () =>
+
+    /// <summary>Save and check: the facts chosen written (one undo), then the check. Start check is offered only with the
+    /// five facts (decision 1); "Check zoning only" saves and checks the same way with some left blank, each making its
+    /// rules need review, never a pass, and the results shown for Zoning alone (CheckProject.Show).</summary>
+    private static void SaveAndCheck() => Write("Save the project facts", SetupWrites.FactsTransaction, () =>
         {
             // the model read now (Revit's thread): a room renamed or drawn since the form last read it is never written
             // under what the tab showed (SleepingRooms.Writes keeps only rooms shown under the names they have now)
@@ -265,7 +282,27 @@ internal static class SetupRun
             // the Sleeping rooms tab's ticks, for the rooms it showed: in the same one undo (forgotten once written)
             var rooms = SleepingRooms.Writes(screen.Rooms, Draft);
             return (writes.Concat(rooms).ToList(), problems);
-        }, checkAfter: true),
+        }, checkAfter: true);
+
+    private static readonly SetupHandlers Handlers = new(
+        Choose: (mark, value) =>
+        {
+            Draft.Choose(mark, value);
+            // the rooms are no longer the step after "New building or existing": they are asked in the topics that use
+            // them (Ben's decision of 2026-12-06), so the form stays on the five facts
+            Redraw();
+        },
+        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen
+        Type: (mark, value) =>
+        {
+            if (value.Trim().Length == 0)
+                Draft.Forget(mark);
+            else
+                Draft.Choose(mark, value);
+        },
+        // Save and check: the facts chosen written (one undo), then the check, whatever is still unset (each makes its
+        // rules need review, never a pass: UI polish change 7)
+        Save: SaveAndCheck,
         // back to the project's facts: the Sleeping rooms tab shown again would take its rooms as seen at once
         Discard: () =>
         {
@@ -293,6 +330,21 @@ internal static class SetupRun
             ShowTab(tab);
             Redraw();
         },
+        // the five facts' suggestions: chosen in the form only by this click, written on Save (Ben's tweak)
+        AcceptFacts = accepted =>
+        {
+            FactSuggestions.Accept(Draft, accepted);
+            Redraw();
+        },
+        Edition = words => ResultsPane.Post("Code edition", ui =>
+        {
+            if (_doc is not { IsValidObject: true } doc)
+                return;
+            if (CodeEditionMark.Write(doc, ui.Application, words) is { } why)
+                ResultsPane.Say(why);
+            Refreshed(ui, doc, "");
+        }),
+        ZoningOnly = SaveAndCheck,
         TickRoom = (room, ticked) =>
         {
             Draft.TickRoom(room, ticked);
