@@ -417,19 +417,18 @@ public static class ResultViewList
         // failing above in its topic never drawn as one line under the settled fold, whose verdict would be kinder)
         void RuleLines(IEnumerable<ResultRow> rows, string scope, Func<string, bool>? asLine = null)
         {
-            foreach (var rule in rows.GroupBy(r => r.RuleKey, StringComparer.Ordinal))
+            foreach (var (rule, places, isLine) in RuleGroups(rows, asLine))
             {
-                var places = rule.ToList();
-                if (places.Count == 1 || asLine is not null && !asLine(rule.Key))
+                if (!isLine)
                 {
                     Rows(places);
                     continue;
                 }
-                var worst = RuleCounts.ByRule(places.Select(r => (r.Verdict, r.RuleKey)))[rule.Key];
-                var key = "rule:" + scope + "|" + rule.Key;
+                var worst = RuleCounts.ByRule(places.Select(r => (r.Verdict, r.RuleKey)))[rule];
+                var key = RuleLineKey(scope, rule);
                 var lineOpen = open.Contains(key);
                 var status = places.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var p) ? p.Status : StatusOfVerdict(worst, stale)).First();
-                entries.Add(new RuleLineEntry(key, rule.Key, RuleLineName(places), worst, status, places, lineOpen));
+                entries.Add(new RuleLineEntry(key, rule, RuleLineName(places), worst, status, places, lineOpen));
                 if (lineOpen)
                     Rows(places);
             }
@@ -440,11 +439,11 @@ public static class ResultViewList
             // "+ N more comply" folded, and Next topic; the topics off after them; what is still open at the foot
             entries.Add(new TopicsStripEntry(topics, stale));
             // every fail first, from every topic, on or off (Ben's decision 4 of 2026-12-06), in the topics' order
-            var pinned = topics.Topics.SelectMany(b => b.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply)).ToList();
+            var pinned = Pinned(topics);
             if (pinned.Count > 0)
             {
                 entries.Add(new PinnedFailsEntry(RuleCounts.Rules(pinned), pinned.Count, stale));
-                RuleLines(pinned, "pinned");
+                RuleLines(pinned, PinnedScope);
             }
             // the topics turned off, folded into one line (decision 4): opened, each as before
             var offBoxes = topics.Topics.Where(b => !b.On && b.Set is not null).ToList();
@@ -544,8 +543,9 @@ public static class ResultViewList
                     // the rules settled everywhere in the topic (each rule's worst over the topic), and apart the
                     // settled places of rules that fail or need review in it (review round 1: never "comply" for them)
                     var worstHere = RuleCounts.ByRule(box.Rows.Concat(box.SettledRows).Select(r => (r.Verdict, r.RuleKey)));
-                    var settledRules = box.SettledRows.Where(r => worstHere[r.RuleKey] is Gordium.Worker.Verdict.Complies
-                                                                  or Gordium.Worker.Verdict.MetAsStated or Gordium.Worker.Verdict.NotApplicable).ToList();
+                    // one test for the fold's count and the lines drawn under it (review round 3 of PR 6)
+                    var settledEverywhere = SettledEverywhere(box);
+                    var settledRules = box.SettledRows.Where(r => settledEverywhere(r.RuleKey)).ToList();
                     // the verbs each rule's worst over the topic, as its count (review round 11: a rule complying here and
                     // met as stated there is met, never "complies")
                     bool Named(Gordium.Worker.Verdict v) => settledRules.Any(r => worstHere[r.RuleKey] == v);
@@ -559,8 +559,7 @@ public static class ResultViewList
                     // a line only for a rule settled everywhere in the topic; the settled places of a rule that fails or
                     // needs review above are their rows, named by place (review round 1: never "Complies: <rule>")
                     if (open.Contains(mk))
-                        RuleLines(box.SettledRows, mk, rule => worstHere[rule] is Gordium.Worker.Verdict.Complies
-                                                               or Gordium.Worker.Verdict.MetAsStated or Gordium.Worker.Verdict.NotApplicable);
+                        RuleLines(box.SettledRows, mk, settledEverywhere);
                 }
                 if (box.On && box.Set is not null)
                     entries.Add(new TopicNextEntry(box, topics.Next(box.Key)));
@@ -892,6 +891,32 @@ public static class ResultViewList
                           .Count(f => f is { Kind: FieldKind.Choice or FieldKind.YesNo } && f.Mark.Guid == answered.Guid) > 1;
     }
 
+    /// <summary>The scope of the rule lines under the pinned fails (<see cref="RuleLineKey"/>).</summary>
+    private const string PinnedScope = "pinned";
+
+    /// <summary>A rule line's key: its list (<paramref name="scope"/>: the pinned fails, a topic, a topic's settled fold)
+    /// and its rule, so the same rule pinned and in its topic opens apart. One key for the list and the way to a result
+    /// (PR 6 review round 2: the way never opened the line).</summary>
+    public static string RuleLineKey(string scope, string rule) => "rule:" + scope + "|" + rule;
+
+    /// <summary>The fails pinned at the top of Topics, from every topic, on or off (Ben's decision 4 of 2026-12-06).</summary>
+    private static List<ResultRow> Pinned(TopicView topics) =>
+        [.. topics.Topics.SelectMany(b => b.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply))];
+
+    /// <summary>Under a topic's settled fold, the rules drawn as a line: those settled everywhere in the topic (each rule's
+    /// worst over the topic); a rule failing or in review above keeps its settled places as rows (review round 1).</summary>
+    private static Func<string, bool> SettledEverywhere(TopicBox box)
+    {
+        var worstHere = RuleCounts.ByRule(box.Rows.Concat(box.SettledRows).Select(r => (r.Verdict, r.RuleKey)));
+        return rule => worstHere[rule] is Gordium.Worker.Verdict.Complies or Gordium.Worker.Verdict.MetAsStated or Gordium.Worker.Verdict.NotApplicable;
+    }
+
+    /// <summary>A list's rows by rule, in order: each rule's places, and whether they are one line (more than one place,
+    /// and a rule <paramref name="asLine"/> allows) or each its row. What the list draws and the way to a result both use it.</summary>
+    private static IEnumerable<(string Rule, List<ResultRow> Places, bool Line)> RuleGroups(IEnumerable<ResultRow> rows, Func<string, bool>? asLine) =>
+        rows.GroupBy(r => r.RuleKey, StringComparer.Ordinal)
+            .Select(g => (g.Key, g.ToList(), g.Count() > 1 && (asLine is null || asLine(g.Key))));
+
     /// <summary>A rule line's name: the rule as each place's name says it (<see cref="ResultViews.RuleOf"/>), else the
     /// words its places' names begin with ("Side yard" for "Side yard, narrower" and "Side yard, wider"), else every
     /// place's name: never one place's name for the rule (review round 1).</summary>
@@ -1005,28 +1030,35 @@ public static class ResultViewList
     /// <see cref="PathTo"/>, else, for a result What to fix doesn't list (one in a check set turned off), in By code,
     /// which lists every result; so every result opens somewhere, whatever the check sets.</summary>
     public static (ResultsViewKind View, IReadOnlyList<string> Keys) WayTo(ResultViewsModel model, ResultsViewKind view, string rowId,
-                                                                          IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+                                                                          IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
+                                                                          TopicView? topics = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var path = PathTo(model, view, rowId, fields, draft);
+        var path = PathTo(model, view, rowId, fields, draft, topics);
         return path.Count > 0 || view == ResultsViewKind.ByCode ? (view, path)
             : (ResultsViewKind.ByCode, PathTo(model, ResultsViewKind.ByCode, rowId, fields, draft));
     }
 
     public static IReadOnlyList<string> PathTo(ResultViewsModel model, ResultsViewKind view, string rowId,
-                                               IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+                                               IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null, TopicView? made = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (view == ResultsViewKind.Topics && TopicView.Of(model, fields, draft) is { } topics)
+        // made: the topics view of this model, fields and draft when the caller has it already (many results' ways at once)
+        if (view == ResultsViewKind.Topics && (made ?? TopicView.Of(model, fields, draft)) is { } topics)
         {
             // its topic, and "+ N more comply" for a settled one; a result the topics don't list (one in review in a
             // topic turned off) has none here, so it opens in By code (review round 1 of PR 3)
+            // and the line of its rule where its places are one line (PR 6 review round 2: the way never opened it), grouped
+            // as the list groups them (RuleGroups): under the pinned fails for a fail, else in its topic or its fold
+            string? Line(IEnumerable<ResultRow> rows, string scope, Func<string, bool>? asLine = null) =>
+                RuleGroups(rows, asLine).FirstOrDefault(g => g.Places.Any(r => r.Id == rowId)) is { Line: true } g ? RuleLineKey(scope, g.Rule) : null;
+            var pinnedLine = Line(Pinned(topics), PinnedScope);
             foreach (var box in topics.Topics)
             {
                 if (box.Rows.Any(r => r.Id == rowId))
-                    return [box.Key];
+                    return [box.Key, .. new[] { pinnedLine ?? Line(box.Rows, box.Key) }.OfType<string>()];
                 if (box.SettledRows.Any(r => r.Id == rowId))
-                    return [box.Key, TopicMoreKey(box)];
+                    return [box.Key, TopicMoreKey(box), .. new[] { Line(box.SettledRows, TopicMoreKey(box), SettledEverywhere(box)) }.OfType<string>()];
             }
             return [];
         }
