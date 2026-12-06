@@ -30,7 +30,9 @@ to the exact code and rules that gave it.
 answers and the recorded session's replay prove it). One addition only when asked: `options` with `"codes": true` (the
 Revit Setup form's Codes view) also gives `codes`, every code in force at the place's addresses and whether Gordium
 checks it (`design_checker/codes_in_force.py`), or `codes: null` with `codes_problem` (why the list couldn't be made);
-without it the answer is as before.
+without it the answer is as before. Each code also says its `edition` and `in_force` (its rulebook source's own edition and
+in-force line, null where the source says none and for a code Gordium doesn't check: the Setup form's "Code that governs",
+2026-12-06); a client reading an older answer without them shows no edition, never a guess.
 
 ## `hello` and the model commands
 
