@@ -936,8 +936,9 @@ public static class SetupChecklist
             var already = group.FirstOrDefault(w => Yes(w, Marks.EscapeOpening) == true);
             // never a window the architect marked No (it isn't their escape opening), nor a fixed one, nor one whose own note
             // says something else of it ("NOT EGRESS", "Egress?": RevitNotes.Contrary), which is never suggested Yes by any
-            // rule (the labelling eval, 2026-12-06)
-            var operable = group.Where(w => Yes(w, Marks.EscapeOpening) != false
+            // rule (the labelling eval, 2026-12-06), nor one not asked (between two rooms: MootMarks), whose suggestion would
+            // be taken away below and leave only the other windows' Nos (review round 2 of the labelling eval, 2026-12-06)
+            var operable = group.Where(w => Yes(w, Marks.EscapeOpening) != false && !escapeMoot.Contains(w.UniqueId)
                                             && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)
                                             && RevitNotes.Contrary(w) is null).ToList();
             // the architect's own note first ("EGRESS" in its Comments or type name: RevitNotes), else the largest
@@ -1012,7 +1013,10 @@ public static class SetupChecklist
                     $"a door to the outside on {entry.LevelName ?? "the lowest level"} (one side has no Room: outside, or a space " +
                     $"with no Room such as a garage); {entry.LevelName ?? "that level"} is taken as the entry level, the lowest " +
                     "with a door to the outside. Each dwelling unit needs one exit door (R318.2): keep Yes on its main one"));
-            else if (HasRoom(s.FromRoom) && HasRoom(s.ToRoom))
+            // a Room that may be outdoors (a porch, a deck: MootMarks) leaves the door asked, as it may be the exit: never
+            // a suggested No (review round 2 of the labelling eval, 2026-12-06)
+            else if (HasRoom(s.FromRoom) && HasRoom(s.ToRoom) && !MootMarks.MayBeOutdoors(roomById[s.FromRoom!])
+                     && !MootMarks.MayBeOutdoors(roomById[s.ToRoom!]))
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 0), "No", OpeningName(d),
                     $"it is between two rooms ({RoomName(roomById[s.FromRoom!])} and {RoomName(roomById[s.ToRoom!])}), not a door to the outside"));
         }

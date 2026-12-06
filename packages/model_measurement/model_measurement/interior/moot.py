@@ -83,7 +83,10 @@ class Scope:
         door_ids = [d.get("id") for d in doors]
         self.doors = {d["id"]: d for d in doors if isinstance(d.get("id"), str) and door_ids.count(d["id"]) == 1}
         claims = claims if claims is not None else none_of.read(own)[0]
-        self.no_other_spaces = all(k in (claims or {}) for k in NONE_OF)
+        # only claims stated as facts: a Gordium reading ("reading": true, shown as one to confirm) never settles them,
+        # as egress._house_windows reads them too (review round 2 of the labelling eval, 2026-12-06)
+        self.no_other_spaces = all(isinstance((claims or {}).get(k), dict) and not claims[k].get("reading")
+                                   for k in NONE_OF)
 
     def room(self, rid):
         """The room drawn once with this id, or None (not text, not drawn, drawn twice, or off the plan)."""

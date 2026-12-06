@@ -138,6 +138,17 @@ public sealed class MootMarksTests
         Assert.Equal(!outdoors, MootMarks.Escape(Sides("w", "bed", "sp"), Rooms(Bedroom, space)));
     }
 
+    /// <summary>A Room's number is read too, as the checker reads "Name (Number)": "Entry" numbered "EXT-1" may be
+    /// outdoors, so its openings stay asked (review round 2 of the labelling eval, 2026-12-06).</summary>
+    [Fact]
+    public void A_room_numbered_as_outdoors_keeps_its_openings_asked()
+    {
+        var entry = Room("EXT-1", "Entry");
+        Assert.True(MootMarks.MayBeOutdoors(entry));
+        Assert.False(MootMarks.Escape(Sides("w", "bed", "EXT-1"), Rooms(Bedroom, entry)));
+        Assert.False(MootMarks.MayBeOutdoors(Room("101", "Entry")));
+    }
+
     /// <summary>The C# words for "maybe outdoors" are every word the checker reads as such (routes/outdoor.py's roots,
     /// moot.py's MAY_BE_OUTSIDE), read from Python, never retyped: the add-in never skips a door the checker would ask.</summary>
     [Fact]
