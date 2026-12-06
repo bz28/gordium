@@ -60,6 +60,13 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     /// sf.", "Enter bedrooms and parking spaces"), or null when it gives none.</summary>
     public string? Hint { get; init; }
 
+    /// <summary>The rule this result is of (the worker's <c>rule</c>), or null when it sends none: then the result is
+    /// its own rule (<see cref="RuleKey"/>). A rule checked in 3 places is 3 results of one rule (RuleCounts).</summary>
+    public string? Rule { get; init; }
+
+    /// <summary>The rule counted for this result: its <see cref="Rule"/>, else its own id.</summary>
+    public string RuleKey => Rule ?? Id;
+
     /// <summary>The worker's links to the law's source at its page (<c>detail.cited</c>), each once.</summary>
     public IReadOnlyList<LawLink> Links { get; init; } = [];
 
@@ -351,7 +358,7 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
         };
     }
 
