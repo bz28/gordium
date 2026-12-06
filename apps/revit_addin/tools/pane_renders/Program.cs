@@ -644,6 +644,26 @@ internal static class Program
                         p.Answer();
                         Settle(p.View);
                         Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible), "18: Answer N questions goes back to the questions card, open");
+                        // review round 1 of PR 5: with check sets the questions are asked inside each topic, so Answer opens
+                        // the result's topic in Topics (never the retired What to fix, no view's button pressed), the
+                        // keyboard on its first question there
+                        var way = ResultViewList.AnswerWay(views, exits.Id, questions, null);
+                        var expected = views.Sets is not null ? ResultsViewKind.Topics : ResultsViewKind.WhatToFix;
+                        Check(way is { } w && w.View == expected && p.View_ == expected,
+                              $"18: Answer opens {ResultViewList.Words(expected)} ({ResultViewList.Words(p.View_)})");
+                        var pressed = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                            .Where(t => t.IsVisible && t.IsChecked == true && ResultViewList.SwitchFor(views.Sets is not null)
+                                        .Any(v => System.Windows.Automation.AutomationProperties.GetName(t) == ResultViewList.Words(v))).ToList();
+                        Check(pressed.Count == 1 && System.Windows.Automation.AutomationProperties.GetName(pressed[0]) == ResultViewList.Words(p.View_),
+                              $"18: the switch presses the view shown ({pressed.Count} pressed)");
+                        if (way is { Focus: { } focus })
+                        {
+                            Check(way.Value.Keys.All(p.IsOpen), "18: the result's topic and its questions are open");
+                            // the list's selected entry is where FocusEntry put the keyboard (a window off screen may hold no focus)
+                            var on = FindAll<ListBox>(p.View).First(l => l.IsVisible).SelectedItem;
+                            Check(on is QuestionItem q && q.Entry.Key == focus || on is FixCardItem c && c.Entry.Key == focus,
+                                  "18: the keyboard on the result's first question in its topic");
+                        }
                     });
                     // the scope note where it shows (the answer changed one way): once under the Building Code in By code, and
                     // in the questions card for the card's own result

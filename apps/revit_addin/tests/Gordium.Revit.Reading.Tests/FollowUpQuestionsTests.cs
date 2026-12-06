@@ -234,7 +234,11 @@ public sealed class FollowUpQuestionsTests
         Assert.Contains("if (ResultViewList.QuestionsDiffer(_entries, after))", view, StringComparison.Ordinal);
         Assert.Contains("ResultViews.CardsOf(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         Assert.Contains("ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
-        Assert.Contains("ResultViewList.AnswerKeys(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
+        Assert.Contains("ResultViewList.AnswerWay(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
+        // review round 1 of PR 5: Answer goes where AnswerWay says (Topics where topics exist), never What to fix forced
+        Assert.Contains("_view = way.View;", view, StringComparison.Ordinal);
+        var answer = view[view.IndexOf("public void Answer()", StringComparison.Ordinal)..view.IndexOf("public SetupDraft Answers", StringComparison.Ordinal)];
+        Assert.DoesNotContain("ResultsViewKind.WhatToFix", answer, StringComparison.Ordinal);
     }
 
     private static ResultRow Row(string id) => new(id, id, Verdict.NeedsReview, "NEEDS REVIEW", Tone.Review, null, null, null, null, [], []);

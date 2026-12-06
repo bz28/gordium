@@ -669,6 +669,45 @@ public static class ResultViewList
         return keys;
     }
 
+    /// <summary>Where the detail's "Answer N questions" goes (review round 1 of PR 5: it still opened What to fix, a view
+    /// the switch no longer offers where topics exist, with no view's button pressed). With check sets: Topics, the first
+    /// topic on that lists the result and asks its questions, opened to them (each of the result's questions there, and
+    /// "N more questions" when one is past the first few), the keyboard on the first (<c>Focus</c>). Without check sets,
+    /// or when no topic asks the result's questions (a result in review in a topic turned off, whose questions are asked
+    /// only in What to fix's fold): What to fix, as before (<see cref="AnswerKeys"/>), <c>Focus</c> null. Null when the
+    /// result asks no question.</summary>
+    public static (ResultsViewKind View, IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
+                                                                                               IReadOnlyList<SetupField>? fields = null,
+                                                                                               SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var keys = AnswerKeys(model, rowId, fields, draft);
+        if (keys.Count == 0)
+            return null;
+        if (model.Sets is not null && TopicView.Of(model, fields, draft) is { } topics)
+            foreach (var box in topics.Topics.Where(b => b.Rows.Any(r => r.Id == rowId)))
+            {
+                var asks = TopicAsks.Of(model, box, fields, draft);
+                var all = asks.First.Concat(asks.More).ToList();
+                // the result's questions as this topic asks them (a held follow-up's result is on its parent's card)
+                var mine = all.Select((a, i) => (a, i))
+                              .Where(x => x.a.Question is { } q && (q.Card.Rows.Any(r => r.Id == rowId) || x.a.Card.Rows.Any(r => r.Id == rowId)))
+                              .ToList();
+                if (mine.Count == 0)
+                    continue;
+                var open = new List<string> { box.Key };
+                open.AddRange(mine.Select(x => TopicAskKey(box) + "|" + CardKey(x.a.Card)));
+                if (mine.Any(x => x.i >= TopicAsks.Shown))
+                    open.Add(TopicAskMoreKey(box));
+                var focus = open[1];
+                // only a way the list draws: the question listed where these keys open (else the next topic, or What to fix)
+                var drawn = Layout(model, [], ResultsViewKind.Topics, open.ToHashSet(StringComparer.Ordinal), null, null, false, fields, draft);
+                if (drawn.Any(e => e is QuestionEntry q && q.Key == focus || e is FixCardEntry c && c.Key == focus))
+                    return (ResultsViewKind.Topics, open, focus);
+            }
+        return (ResultsViewKind.WhatToFix, keys, null);
+    }
+
     /// <summary>Whether an answer chosen in the card changed what the questions card shows (a follow-up brought in or
     /// hidden, so its title's count, its questions or its "+ N more"): only then is the list drawn again, so a box
     /// being typed in keeps its keyboard.</summary>

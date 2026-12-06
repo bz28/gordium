@@ -2118,19 +2118,28 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public void CheckAgain() => _checkAgain();
 
-    /// <summary>The detail's "Answer N questions" (change 28): back to What to fix, its questions card open and the
-    /// keyboard on it (the view chosen for the project is not changed by this).</summary>
+    /// <summary>The detail's "Answer N questions" (change 28): to the result's questions where they are asked
+    /// (<see cref="ResultViewList.AnswerWay"/>): with check sets, inside its topic in Topics (review round 1 of PR 5:
+    /// never the retired What to fix, no view's button pressed); without, What to fix's questions card; the keyboard on
+    /// the first.</summary>
     public void Answer()
     {
-        if (_content?.Model?.Views is not { } views || _detailId is not { } id || ResultViewList.AnswerKeys(views, id, _content?.Questions, _answers) is not { Count: > 0 } keys)
+        if (_content?.Model?.Views is not { } views || _detailId is not { } id
+            || ResultViewList.AnswerWay(views, id, _content?.Questions, _answers) is not { } way)
             return;
         _detailId = null;
         _bodyHost.Child = _results;
-        _view = ResultsViewKind.WhatToFix;
-        _openView.UnionWith(keys);
+        _view = way.View;
+        _openView.UnionWith(way.Keys);
         ShowSearch(false);
         Chips(Stale);
         Relayout();
+        // in a topic, the keyboard on the result's first question asked there
+        if (way.Focus is { } focus)
+        {
+            FocusEntry(_items.FindIndex(i => i is QuestionItem q && q.Entry.Key == focus || i is FixCardItem c && c.Entry.Key == focus));
+            return;
+        }
         // the keyboard on the result's first question (review round 1), else the group
         var first = _items.FindIndex(i => i is QuestionItem q && q.Entry.Question.Card.Rows.Any(r => r.Id == id));
         FocusEntry(first >= 0 ? first : _items.FindIndex(i => i is FixGroupItem g && g.Entry.Group.Kind == FixKind.Answer));

@@ -127,4 +127,84 @@ public sealed class OneViewTests
         }), CheckSetChoice.All);
         Assert.Empty(ResultViewList.Layout(none, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, false).OfType<PinnedFailsEntry>());
     }
+
+    /// <summary>A result in review asking these project questions (each a Setup field), in <paramref name="set"/>.</summary>
+    private static JsonObject Asking(string id, string? set, params string[] fields)
+    {
+        var item = UxAnswers.Item(id, "needs_review");
+        item["rule"] = id;
+        if (set is not null)
+            item["check_set"] = set;
+        item["asks"] = new JsonArray(fields.Select(f => (JsonNode)new JsonObject
+        {
+            ["kind"] = "mark", ["key"] = "field:" + f, ["headline"] = "Say " + f, ["why"] = "w", ["elements"] = new JsonArray(), ["field"] = f,
+        }).ToArray());
+        return item;
+    }
+
+    private static CheckResult Asked(bool sets, params JsonObject[] items)
+    {
+        var view = new JsonObject
+        {
+            ["items"] = new JsonArray(items.Select(i => (JsonNode)i).ToArray()), ["summary"] = "s", ["state"] = "needs_review",
+            ["groups"] = new JsonArray(UxAnswers.Group("review", [.. items.Select(i => (string)i["id"]!)])),
+        };
+        if (sets)
+            view["check_sets"] = Catalog();
+        return UxAnswers.Parse(new JsonObject { ["view"] = view, ["report_error"] = null });
+    }
+
+    /// <summary>Review round 1 of PR 5: the detail's "Answer N questions" opened What to fix, a view the switch no longer
+    /// offers where topics exist (no view's button pressed). Now it opens the result's topic in Topics, at its questions.
+    /// By hand, in design development (stairs and escape windows on, zoning and finishes off): s1 to s4 (stairs) each ask
+    /// one question, one rule each; e1 (escape windows) asks the occupancy groups, as s4 does, so that question affects two
+    /// results and the questions card lists it first (the most results first), the others in the answer's order. Stairs
+    /// ranks its asks by its own rules (one each), ties in the card's order: s4's, s1's, s2's shown, s3's folded under
+    /// "1 more question". i1 (finishes, off) asks the special interior finishes, asked only in What to fix's fold of
+    /// questions for topics off.</summary>
+    [Fact]
+    public void Answer_opens_the_results_questions_inside_its_topic()
+    {
+        var fields = SetupScreen.Build(new RevitModel { Document = "x.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null).Fields;
+        var answer = Asked(true, Asking("s1", "stairs_ramps_and_doors", "building.exterior_exit_stairways"),
+                           Asking("s2", "stairs_ramps_and_doors", "building.mezzanines"),
+                           Asking("s3", "stairs_ramps_and_doors", "building.standpipe_system"),
+                           Asking("s4", "stairs_ramps_and_doors", "building.occupancy_groups"),
+                           Asking("e1", "escape_windows", "building.occupancy_groups"),
+                           Asking("i1", "interior_finishes", "building.special_interior_finishes"));
+        var m = ResultViews.Build(answer, CheckSetChoice.All.Pick("design_development"));
+        // s1: its topic and its question, the keyboard on it, in a view the switch offers
+        var s1 = ResultViewList.AnswerWay(m, "s1", fields)!.Value;
+        Assert.Equal(ResultsViewKind.Topics, s1.View);
+        Assert.Contains(s1.View, ResultViewList.SwitchFor(hasSets: true));
+        Assert.Equal(["topic:stairs_ramps_and_doors", "topicask:stairs_ramps_and_doors|card:Answer:field:building.exterior_exit_stairways"], s1.Keys);
+        Assert.Equal("topicask:stairs_ramps_and_doors|card:Answer:field:building.exterior_exit_stairways", s1.Focus);
+        // s3: its question is the fourth, folded: "1 more question" opened too
+        var s3 = ResultViewList.AnswerWay(m, "s3", fields)!.Value;
+        Assert.Equal(["topic:stairs_ramps_and_doors", "topicask:stairs_ramps_and_doors|card:Answer:field:building.standpipe_system",
+                      "topicaskmore:stairs_ramps_and_doors"], s3.Keys);
+        // the list draws the question where the keys open, s3 listed under it
+        var drawn = ResultViewList.Layout(m, ResultList.Place(UxAnswers.Model(answer)), ResultsViewKind.Topics, s3.Keys.ToHashSet(), null, null, false, fields);
+        var at = drawn.ToList().FindIndex(e => e is QuestionEntry q && q.Key == s3.Focus);
+        Assert.True(at >= 0);
+        Assert.Equal("s3", Assert.IsType<ListRowEntry>(drawn[at + 1]).Row.Row.Id);
+        // s4: its question shown first, nothing folded opened
+        Assert.Equal(["topic:stairs_ramps_and_doors", "topicask:stairs_ramps_and_doors|card:Answer:field:building.occupancy_groups"],
+                     ResultViewList.AnswerWay(m, "s4", fields)!.Value.Keys);
+        // e1: the same question, asked in its own topic
+        Assert.Equal(["topic:escape_windows", "topicask:escape_windows|card:Answer:field:building.occupancy_groups"],
+                     ResultViewList.AnswerWay(m, "e1", fields)!.Value.Keys);
+        // i1, of a topic off: no topic asks it; What to fix's card, its fold of questions for topics off open
+        var i1 = ResultViewList.AnswerWay(m, "i1", fields)!.Value;
+        Assert.Equal(ResultsViewKind.WhatToFix, i1.View);
+        Assert.Null(i1.Focus);
+        Assert.Contains(ResultViewList.OffQuestionsKey, i1.Keys);
+        // without check sets (an older worker): What to fix, as before
+        var plain = ResultViews.Build(Asked(false, Asking("s1", null, "building.exterior_exit_stairways")));
+        var way = ResultViewList.AnswerWay(plain, "s1", fields)!.Value;
+        Assert.Equal(ResultsViewKind.WhatToFix, way.View);
+        Assert.Equal(ResultViewList.AnswerKeys(plain, "s1", fields), way.Keys);
+        // a result asking nothing: no way
+        Assert.Null(ResultViewList.AnswerWay(m, "nobody", fields));
+    }
 }
