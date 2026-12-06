@@ -303,4 +303,30 @@ public sealed class RevitNotesTests
         Assert.Equal("No", escape["fx"].Words);
         Assert.Single(escape.Values, x => x.Words == "Yes");
     }
+
+    /// <summary>A type or family name that negates the word ("No Egress", "Egress NA") reads nothing: only an operation's
+    /// code is a short word the name allowlist takes (the fresh review of the allowlist, 2026-12-06).</summary>
+    [Theory]
+    [InlineData("No Egress")]
+    [InlineData("NO-EGRESS 3040")]
+    [InlineData("Egress NA")]
+    [InlineData("EGRESS - N/A")]
+    [InlineData("Casement No Egress")]
+    [InlineData("Egress XX")]
+    public void A_name_that_negates_the_word_reads_nothing(string name)
+    {
+        Assert.Null(RevitNotes.EscapeOpening(Window("w", type: name)));
+        Assert.Null(RevitNotes.EscapeOpening(Window("w", family: name)));
+        Assert.Null(RevitNotes.ExitDoor(Door("d", type: name)));
+    }
+
+    [Fact]
+    public void A_window_typed_no_egress_is_never_the_suggested_escape_opening()
+    {
+        MarkedElement[] marked = [Room("bed", "Bedroom 1", sleeping: true), Window("big", w: 4, h: 6), Window("small", type: "No Egress 2030", w: 2, h: 3)];
+        var escape = Suggested(Lines(marked, [Side("big", "bed", null), Side("small", "bed", null)]), "escape_opening");
+        Assert.Equal("Yes", escape["big"].Words);
+        Assert.NotEqual("Yes", escape["small"].Words);
+        Assert.NotNull(RevitNotes.EscapeOpening(Window("ok", type: "CW 3040 EGRESS W 7")));      // codes and a tag still read
+    }
 }

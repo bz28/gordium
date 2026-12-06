@@ -29,12 +29,16 @@ public static class RevitNotes
     private static readonly HashSet<string> Nouns = new(StringComparer.Ordinal) { "WINDOW", "WIN", "WDW", "DOOR", "DR", "OPENING" };
 
     /// <summary>The words a type or family name may hold beside the note's word: its operation (Gordium's own list), a
-    /// noun, a code of two letters at most ("CW", "DH") or anything with a digit ("3040", "36X60").</summary>
+    /// noun, an operation code (<see cref="Codes"/>) or anything with a digit ("3040", "36X60").</summary>
     private static readonly HashSet<string> NameWords = new(StringComparer.Ordinal)
     {
         "CASEMENT", "DOUBLE", "SINGLE", "HUNG", "HORIZONTAL", "SLIDER", "SLIDING", "AWNING", "HOPPER", "PIVOT", "TILT", "TURN",
         "SIDE", "HINGED",
     };
+
+    /// <summary>The window and door codes a type name may carry, each an operation's ("CW" casement, "DH" double hung):
+    /// a closed list, so a short word ("NO", "NA") is never read as one (the fresh review of the allowlist).</summary>
+    private static readonly HashSet<string> Codes = new(StringComparer.Ordinal) { "CW", "DH", "SH", "AW", "HP", "SL", "HS", "TT", "SD" };
 
     /// <summary>The note's own word at the start of its words, and how many words it takes: "egress" (EGRESS), or
     /// "escape" (EERO, E E R O, ESCAPE, EMERGENCY ESCAPE, EMERGENCY ESCAPE AND RESCUE); else null.</summary>
@@ -73,7 +77,7 @@ public static class RevitNotes
     }
 
     /// <summary>A type or family name read whole: the note's word once, and every other word one of
-    /// <see cref="NameWords"/>, a noun, a code of two letters at most, or a word with a digit ("CW 3040 EGRESS",
+    /// <see cref="NameWords"/>, a noun, an operation code, or a word with a digit ("CW 3040 EGRESS",
     /// "Egress-Casement", "Casement Egress 24x48"); null for anything else ("Non-egress casement", "Egress check").</summary>
     private static string? NameKind(string text)
     {
@@ -92,14 +96,17 @@ public static class RevitNotes
                 continue;
             }
             var w = t[i++];
-            if (!(NameWords.Contains(w) || Nouns.Contains(w) || w.Length <= 2 || w.Any(char.IsDigit)))
+            // a single letter only as a tag's, before a number ("W 7"): never a short word, "NO", "NA" (fresh review)
+            if (w.Length == 1 && i < t.Count && t[i].All(char.IsDigit))
+                continue;
+            if (!(NameWords.Contains(w) || Nouns.Contains(w) || Codes.Contains(w) || w.Any(char.IsDigit)))
                 return null;
         }
         return kind;
     }
 
     /// <summary>One note read: what it says (as written), and where (in words: "its Comments").</summary>
-    public sealed record Note(string Word, string Where, string Text)
+    public sealed record Note(string Where, string Text)
     {
         /// <summary>The basis words: "its Comments say \"EGRESS WINDOW\"".</summary>
         public string Basis => $"{Where} {(Where.EndsWith("Comments", StringComparison.Ordinal) ? "say" : "is")} \"{Text.Trim()}\"";
@@ -129,7 +136,7 @@ public static class RevitNotes
             if (read is null)
                 return null;                                     // it says something else about it: nothing read
             if (read == kind)
-                found ??= new(t.First(w => w is "EGRESS" or "EERO" or "ESCAPE" or "E" or "EMERGENCY"), where, text);
+                found ??= new(where, text);
             else
                 return null;                                     // another text calls it the other thing
         }
@@ -167,8 +174,8 @@ public static class RevitNotes
         if (!NameSaysNothing(room.Name))
             return null;
         foreach (var (where, text) in ReadableFields(room))
-            if (SleepingRooms.WholeSays(text) is { } word)
-                return new(word, where, text!);
+            if (SleepingRooms.WholeSays(text) is not null)
+                return new(where, text!);
         return null;
     }
 
