@@ -65,7 +65,8 @@ public sealed record CodeEditionLine(string Title, string? Edition, string? Sinc
 /// facts don't already put it there.</param>
 /// <param name="Plus">The place's own law checked too ("City of Ithaca Code, Chapter 325 Zoning"), or null.</param>
 /// <param name="Editions">The editions Gordium has rulebooks for at this place, for the Change list.</param>
-/// <param name="NotCovered">When the architect said an earlier edition: the plain words that it isn't covered.</param>
+/// <param name="NotCovered">When the architect said an earlier edition, or the edition's words can't be read: the plain
+/// words why nothing is checked.</param>
 public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyList<string> Law, IReadOnlyList<MarkDefinition> Deciding,
                                    bool ExceptionOffered, string? Plus, IReadOnlyList<string> Editions, string? NotCovered)
 {

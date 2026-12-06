@@ -304,6 +304,9 @@ public sealed class FiveFactsTests
         Assert.False(EditionChoice.Read("").Blocked);
         Assert.False(EditionChoice.Read("  ").Blocked);
         Assert.Contains("CodeEditionMark.Read(doc).Blocked", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/CheckProject.cs")), StringComparison.Ordinal);
+        // the docs say it too (review round 3): never "unreadable: the edition in force", never "Check now anyway"
+        Assert.DoesNotContain("unreadable: the edition in force", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/CodeEditionMark.cs")), StringComparison.Ordinal);
+        Assert.DoesNotContain("Check now anyway, as a link beside Save", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Reading/PaneWords.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>Review round 2: every Project Information fact code_scope.decide reads (its READS, read here from
