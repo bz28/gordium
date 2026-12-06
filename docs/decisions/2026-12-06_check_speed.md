@@ -1,0 +1,108 @@
+# How long a check takes, and every way to make it shorter (2026-12-06)
+
+**Purpose:** where a check's time goes today, model by model, measured; every way found to make it shorter, ranked by what it saves and what it risks; which are built (each its own PR, every answer byte-identical) and which are proposals for Ben.\
+**For:** Ben (what to merge and what to decide); engineers changing how the checker or the add-in spends its time.\
+**Kept current by:** each PR that makes a check faster or slower on purpose: its row in the ranked list, and the table re-run (`python -m design_checker.speed`).
+
+## The rule every speed-up here keeps
+
+A faster check must give the very same answer, byte for byte. Nothing the architect sees changes. Every speed-up is one of three kinds, each with its own proof:
+
+1. **Work done once, not many times:** an answer that depends only on its inputs, kept and handed out again for the very same inputs. The key is the inputs themselves, every number to the bit (pickled, or `repr`), never a name or an object's address. Kept answers never stale: a different input is a different key. Kept answers never shared: what is kept can't be changed by a caller. This is also how a check after an edit gets cheaper: every part the edit left alone has the same inputs.
+2. **The same work done by faster code:** the same operations, in the same order, on the same numbers (libyaml's C reader for the YAML, under the very same Python constructor).
+3. **Nothing else.** A speed-up that would change a number, a word or an order, or skip work whose result is shown, is a proposal below, for Ben to decide.
+
+How each PR proves it: the goldens (`python -m design_checker.goldens --check`, CI), the answers of every recorded Revit request saved by the speed table on both sides and compared with `cmp`, and pins that set the new code against the old, each failing when its speed-up is broken.
+
+Past caches here went wrong (the validated-laws cache, [2026-11-23](2026-11-23_laws_validation_speed.md): keyed by file names and dates, it answered from stale laws). Nothing below is keyed that way: only by the exact content an answer is worked from.
+
+## The measured baseline
+
+`python -m design_checker.speed` (committed in the first PR): each recorded Revit request, answered by the worker's own `answer()` in a fresh Python, three ways: the worker's **first** check (it reads the rulebooks then; once per Revit session), a **new model** in a warm worker (rulebooks kept, every kept answer about geometry let go), and the same request **again** (Check again). Median of 3 runs, seconds, this Linux VM (4 cores), the five states (#429 and each PR) run two or three side by side. Times on the trial laptop differ; the ratios are what carry over.
+
+| model | first | new model | again |
+|---|---|---|---|
+| four_unit | 30.7 | 16.2 | 13.4 |
+| twelve_unit | 225.6 | 239.1 | 163.1 |
+| europa_as_received | 31.9 | 13.2 | 11.2 |
+| europa_after_setup | 30.6 | 12.6 | 15.3 |
+| 288_linwood | 28.1 | 20.8 | 18.4 |
+| 385_rhode_island | 16.1 | 5.3 | 5.1 |
+| 422_auburn | 33.9 | 12.3 | 11.5 |
+| 106_ithaca_rd | 33.5 | 14.1 | 12.3 |
+| deep_run | 36.6 | 8.7 | 5.7 |
+| scenarios | 49.8 | 31.3 | 22.9 |
+| stress | 194.9 | 180.8 | 163.9 |
+
+Measured with the states running side by side on a loaded VM, so a single figure can be off by ±10 s; the stress group is 206 designs together.
+
+**Each speed-up on its own, measured one at a time on the quiet VM** (median of 3 runs; the twelve-unit 1 run, its #429 figure from the side-by-side run above, marked *):
+
+| model | | #429 | after #440 | after #441 | after #442 | after #443 |
+|---|---|---|---|---|---|---|
+| europa_after_setup | first | 38.5 | 18.2 | 9.2 | | |
+| europa_after_setup | new model | 16.9 | 6.7 | 7.9 | | |
+| europa_after_setup | again | 13.3 | 5.0 | 5.4 | | |
+| europa_as_received | first | 32.0 | 25.2 | 7.1 | | |
+| europa_as_received | new model | 13.2 | 8.4 | 7.2 | | |
+| europa_as_received | again | 11.8 | 5.1 | 4.8 | | |
+| 422_auburn | first | 28.6 | 21.5 | 6.0 | | |
+| 422_auburn | new model | 17.2 | 6.6 | 6.4 | | |
+| 422_auburn | again | 12.8 | 4.7 | 4.2 | | |
+| four_unit | first | 25.9 | 30.4 | 9.8 | | |
+| four_unit | new model | 12.9 | 13.6 | 9.6 | | |
+| four_unit | again | 11.4 | 10.6 | 9.3 | | |
+| twelve_unit | first | 225.6* | | 159.7 | 134.6 | 140.2 |
+| twelve_unit | new model | 239.1* | | 143.0 | 131.9 | 129.3 |
+| twelve_unit | again | 163.1* | | 144.3 | 114.9 | 19.5 |
+
+Every answer compared is byte-identical from state to state, but for the `about` block's fingerprints of the worker's code and its certificates (which name the code that checked them), as they must differ when the code changes. The speed table saved each answer: for #429 to #440, every recorded request and every goldens group; for #440 to #441, #442 and #443, every recorded request and the 106 Ithaca Rd and deep-run groups. The scenarios and the stress designs were compared there by the goldens on CI.
+
+The twelve-unit's first check is about 2½ to 4 minutes on #429's branch, depending on the VM's load.
+
+### Where a check's time goes
+
+Measured with py-spy (sampling, no slowdown) and cProfile on #429's branch:
+
+| Part | Where measured | Time |
+|---|---|---|
+| Add-in reads the model (Revit's thread, sliced) | trial laptop's log, [2026-12-01](2026-12-01_read_without_freezing.md) | 9.6 s twelve-unit, 10.6 s 288 Linwood; re-reads only what changed since GOD-6 PR 3 |
+| Worker start (Python and its imports) | here | 0.9 s import; `hello` answered at 1.8 s; started while Revit reads, so hidden |
+| Request into Python (JSON, 1.8 to 2.7 MB) | here | 0.04 to 0.06 s |
+| First check's rulebook YAML parse | here | about 11 to 13 s, once per worker |
+| Zoning measuring (Europa, warm) | py-spy | 48% of the check; the closed-solid test alone 58% of the whole check (asked three times per solid) |
+| Egress routes (twelve-unit, warm) | py-spy | 77% of the check: the common path's sampling 62%, one corridor's own figure 58 s of about 140 s |
+| Rule rows (each rule against each part, formula evaluation) | py-spy | 8 to 11% |
+| Answer out of Python (10 to 23 MB of JSON) | here | 0.06 to 0.11 s |
+| Answer read by the add-in, and the pane drawn | not measurable here (C#, WPF) | steps for Ben below |
+
+## The ranked list
+
+| # | Speed-up | Gain (measured) | Risk | State |
+|---|---|---|---|---|
+| 1 | **The closed-solid test once per exact solid** (`measure._unenclosed`, keyed by the name it prints and the faces, pickled) | Europa (after Setup) new model 16.9 s to 6.7 s, check again 13.3 s to 5.0 s (the quiet table); every model with solids; on a check again, only edited solids are tested | Low: a pure function of exactly its key; pinned | PR (this stack, 1) |
+| 2 | **Rulebooks parsed by libyaml** (C reader, the same Python constructor and duplicate-key refusal) | First check of every model: about 11 s less | Low: every YAML file in the repo pinned as read the same both ways; tabs, other line breaks, a byte-order mark, directives and every error go to the Python loader | PR (2) |
+| 3 | **A route's stretches on a dead end's floor once per piece** (`common_path._stretches`) | Twelve-unit first check 159.7 s to 134.6 s, check again 144.3 s to 114.9 s (the quiet table) | Low: the old code copied into the test, set against the new on every point of four layouts | PR (3) |
+| 4 | **Routes kept across checks by their exact inputs** (#429 keeps them for one check) | A check again with the inside unchanged (zoning edits, Check again): twelve-unit 114.9 s to 19.5 s (the quiet table) | Medium: the key is the whole interior, ground, stories and facts; any Setup answer stored in `interior.building` (occupancy groups) changes the key, so most Setup rounds still trace again | PR (4) |
+| 5 | **The corridor's own common path, shown only as "greatest over the rooms measured; not a verdict"** | Twelve-unit: 58 s of about 120 s is one corridor's figure that only fills that line | None to the verdicts, but the answer changes (a line goes or is worked later) | **Ben decides** (changes what is shown) |
+| 6 | **Stories traced side by side** (a process per story) | Up to the number of cores on the routes part (twelve-unit: 3 stories) | High: the worker runs under Revit on Windows (spawned processes, killed when Revit stops it), memory | Proposed, after 4 and 5 |
+| 7 | **Rulebooks read while Revit reads the model** (after `hello`, on the publish thread) | First check: the 2 s left after 2 | Low; competes with the Setup gate's `options` for Python's lock | Proposed |
+| 8 | **A formula's fixed facts once per text** (`formula._floats_in` walks the tree each evaluation) | About 3% of a check | Low | Proposed |
+| 9 | **A solid's plan once per exact solid across checks** (`measure._projection`, kept per check today) | A check again: about 14% of Europa's zoning | Low (as 1) | Proposed |
+
+## Checking one level at a time (GOD-6)
+
+The team asked that Gordium check only the level the architect is looking at, one at a time. This was weighed on 2026-12-01 and Ben agreed not to ([read without freezing](2026-12-01_read_without_freezing.md), Rejected): the rules span floors (exits, travel distance through a stair to the level of exit discharge, shafts, occupant loads that add up, the story count), so a level checked alone can't be told to comply, and a partial check that looked like a pass would break principle 4.
+
+What gives the same speed safely is what this stack does: the whole building is always checked, but every part whose inputs an edit didn't touch is answered from what was worked before (speed-ups 1 and 4, and the add-in's re-reading only what changed). An architect editing level 2 pays for level 2. The proof that this equals a full check is the key itself: the same exact inputs, the same pure function, the same answer.
+
+Showing one level's results (a filter in the pane, the check still whole) is a design change and Ben's call. If made, the pane must say it is a filtered view ("Level 2: 14 of 230 results; the whole building was checked") and never show a level's results without the building's.
+
+## Steps for Ben in Revit (what can't be measured here)
+
+On the trial laptop, with each PR's build:
+
+1. Open Europa (speed_europa_r7.rvt) and the twelve-unit apartment. Check project twice, the second with nothing changed.
+2. From the log (`%LOCALAPPDATA%\Gordium\trial\results.jsonl`) read `check_s` (the checker), `read_steps` (the read) and `ui_thread` (the pane) for each check.
+3. Compare with main's build: `check_s` should fall as the table above says; `read_steps` and the pane should not change.
+4. Time the pane's first paint after the answer arrives (a stopwatch is enough): if it is more than a second, the answer's reading (`StrictJson` on 10 to 23 MB) is the next thing to measure.
