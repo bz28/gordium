@@ -792,13 +792,17 @@ public static class ResultViews
         return [.. cards.Select((c, i) => titles[i] is { } t && !shared.Contains(t) ? c with { Title = t } : c)];
     }
 
+    /// <summary>Each distinct rule name of <paramref name="rows"/>, as their names end after the place (" · ").</summary>
+    public static IReadOnlyList<string> RuleNames(IEnumerable<ResultRow> rows) =>
+        [.. rows.Select(r => r.Name[(r.Name.LastIndexOf(" \u00B7 ", StringComparison.Ordinal) is var i and >= 0 ? i + 3 : 0)..].Trim())
+                .Distinct(StringComparer.Ordinal)];
+
     /// <summary>The rule a card's results are about, as their names end ("Egress · Corridor width kept clear (BCNYS
     /// 1020.4)" → "Corridor width kept clear (BCNYS 1020.4)"), when they are all about one; else null.</summary>
     public static string? RuleOf(IReadOnlyList<ResultRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        var rules = rows.Select(r => r.Name[(r.Name.LastIndexOf(" \u00B7 ", StringComparison.Ordinal) is var i and >= 0 ? i + 3 : 0)..].Trim())
-                        .Distinct(StringComparer.Ordinal).ToList();
+        var rules = RuleNames(rows);
         return rules.Count == 1 && rules[0].Length > 0 ? rules[0] : null;
     }
 
