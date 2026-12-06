@@ -183,40 +183,44 @@ def _readings_of(rows) -> dict:
             for c in a.get(key) or []:
                 if c not in out.setdefault(key, []):
                     out[key].append(c)
-    # a group's pass that stands on a reading is needs review with the reading in its reason, not in `confirm`
-    # (parts.rows): kept too (round 2, the cold review), whole: a reading's own words may hold "; " (floor.READING,
-    # discharge_level.LOBBY_SHARED, the level change's rooms), so never split (round 4); only left out where it is the
-    # readings already said, joined (a fail's own list, the same readings: _joins_said)
+    # a group's pass that stands on a reading is needs review with its readings joined by "; " in its reason, not in
+    # `confirm` (parts.rows): kept too (round 2, the cold review). A reading's own words may hold "; " too
+    # (floor.READING, discharge_level.LOBBY_SHARED), so the joined text is taken apart only into readings already
+    # said; what is left between them is kept whole, each piece once (round 4; round 5: a reading never said twice)
     for a in rows:
         reason = a.get("reason") if a.get("outcome") == "needs_review" else None
         if isinstance(reason, str) and reason.startswith(ON_A_READING):
-            c = reason[len(ON_A_READING):]
             said = out.setdefault("confirm", [])
-            if c and c not in said and not _joins_said(c, said):
-                said.append(c)
+            for c in _not_yet_said(reason[len(ON_A_READING):], said):
+                if c not in said:
+                    said.append(c)
     return {k: v for k, v in out.items() if v}
 
 
 ON_A_READING = "complies only if this reading is confirmed: "     # parts.rows' words for a pass on a reading
 
 
-def _joins_said(text: str, said: list[str], sep: str = "; ") -> bool:
-    """Whether `text` is readings already `said`, joined by `sep` (parts.rows joins a pass's readings so). Matched
-    whole, never split at `sep`: a reading's own words may hold it outside brackets (discharge_level.LOBBY_SHARED;
-    the level change's rooms, model_measurement.routes LEVEL_READING: "New Dining (11): …; Kitchen (12): …"), so a
-    split piece would match nothing and the readings be said twice (the merge of train 9 into the quarter-inch PR)."""
-    ends = {0}
-    for i in range(len(text) + 1):              # each place a run of readings said may end, in order
-        if i not in ends:
+def _not_yet_said(joined: str, said: list[str]) -> list[str]:
+    """What of `joined` (readings joined by "; ", parts.rows) isn't in `said` yet: the text is cut at "; " into
+    pieces; from each piece the longest run of pieces that joins back into a reading already said is passed over,
+    and each stretch between such runs is kept whole, joined back as it was written (so a reading holding "; " in
+    its own words is never cut up)."""
+    if not joined:
+        return []
+    pieces, out, left, i = joined.split("; "), [], [], 0
+    while i < len(pieces):
+        known = next((j for j in range(len(pieces), i, -1) if "; ".join(pieces[i:j]) in said), None)
+        if known is None:
+            left.append(pieces[i])
+            i += 1
             continue
-        for s in said:
-            if s and text.startswith(s, i):
-                j = i + len(s)
-                if j == len(text):
-                    return True
-                if text.startswith(sep, j):
-                    ends.add(j + len(sep))
-    return False
+        if left:
+            out.append("; ".join(left))
+            left = []
+        i = known
+    if left:
+        out.append("; ".join(left))
+    return out
 
 
 def _applies_waits_on(rule: dict, values: dict, groups: list, allowed: dict) -> list[str]:

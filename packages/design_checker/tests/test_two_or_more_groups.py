@@ -345,12 +345,23 @@ def test_a_row_moved_by_two_or_more_groups_keeps_the_reading_its_figures_stand_o
     for rows in ([{"outcome": "fail", "confirm": [lobby]}, {"outcome": "needs_review", "reason": each_part.ON_A_READING + lobby}],
                  [{"outcome": "needs_review", "reason": each_part.ON_A_READING + lobby}]):
         assert each_part._readings_of(rows) == {"confirm": [lobby]}, rows
+    # a pass that joins the lobby reading with another, beside a fail that lists both: each said once, never the
+    # joined text again (round 5, both skeptics)
+    rows = [{"outcome": "fail", "confirm": [lobby, whole]},
+            {"outcome": "needs_review", "reason": each_part.ON_A_READING + f"{lobby}; {whole}"}]
+    assert each_part._readings_of(rows) == {"confirm": [lobby, whole]}, rows
+    # a pass that joins more readings than the fail lists: only the new one is added, whole (round 5)
+    rows = [{"outcome": "fail", "confirm": [whole]},
+            {"outcome": "needs_review", "reason": each_part.ON_A_READING + f"{whole}; {lobby}"}]
+    assert each_part._readings_of(rows) == {"confirm": [whole, lobby]}, rows
+    rows = [{"outcome": "fail", "confirm": ["A"]}, {"outcome": "needs_review", "reason": each_part.ON_A_READING + "A; B"}]
+    assert each_part._readings_of(rows) == {"confirm": ["A", "B"]}, rows
 
 
 def test_a_level_change_reading_over_two_rooms_is_said_once_beside_another():
     """#433's level-change reading lists its rooms joined by "; " outside brackets (routes.LEVEL_READING). Joined with
     another reading in a group's pass, beside a fail that says both, it is said once, never twice (the merge of train
-    9 into the quarter-inch PR); a reading in the pass not said elsewhere is still kept, whole."""
+    9 into the quarter-inch PR; train 9's round 5 takes the pass apart only into readings already said); a reading in the pass not said elsewhere is still kept, whole."""
     from design_checker import each_part
     from model_measurement.routes import LEVEL_READING
     from model_measurement.routes.floor import READING
@@ -361,6 +372,6 @@ def test_a_level_change_reading_over_two_rooms_is_said_once_beside_another():
     got = each_part._readings_of([passed, {"outcome": "fail", "confirm": both}])
     assert got == {"confirm": both}, got
     got = each_part._readings_of([passed, {"outcome": "fail", "confirm": [level]}])
-    assert got == {"confirm": [level, "; ".join(both)]}, got          # `other` said nowhere else: kept, never dropped
+    assert got == {"confirm": [level, other]}, got          # `other` said nowhere else: kept, whole, never dropped
     got = each_part._readings_of([{"outcome": "needs_review", "reason": each_part.ON_A_READING + level}])
     assert got == {"confirm": [level]}, got
