@@ -193,9 +193,9 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             OpenQuestions == 0 ? null : OpenQuestions == 1 ? "1 question to answer" : $"{OpenQuestions} questions to answer",
         }.OfType<string>());
 
-    /// <summary><see cref="StillOpen"/>, saying when the model changed since that it counts the check before (review
-    /// round 2: it read as current while every badge said stale).</summary>
-    public string? StillOpenAt(bool stale) => stale && StillOpen is { } s ? s + $" (as of the check {PaneWords.StaleBefore(StaleReason.ModelChanged)})" : StillOpen;
+    /// <summary><see cref="StillOpen"/>, saying once stale that it counts the last check (review round 2: it read as
+    /// current while every badge said stale; the words are PaneWords', whatever made it stale).</summary>
+    public string? StillOpenAt(bool stale) => stale && StillOpen is { } s ? s + PaneWords.StaleStillOpen : StillOpen;
 
     /// <summary>Said under "Still open".</summary>
     public const string StillOpenWords = "Moving on to another topic never clears them, and Gordium never says Complies while any is open.";
