@@ -30,7 +30,7 @@ public static class RevitNotes
         @"n\.?i\.?c|tbd|tbc|under(sized)?|isnt|doesnt|dont|cant|wont|arent|aint|didnt|wasnt|shouldnt|wouldnt|" +
         // and doubt, or too little ("EGRESS?", "Verify egress", "Noncompliant egress", "existing too small": the fresh review
         // of the final commit, 2026-12-06): a note that isn't a plain statement reads nothing
-        @"non[A-Za-z]*|verify|check|confirm|maybe|possibl[ey]|pending|insufficient|inadequate|substandard|small)(?![A-Za-z])|" +
+        @"non[A-Za-z]*|verify|check|confirm|maybe|possibl[ey]|pending|insufficient|inadequate|substandard|small|too|below|short|min(imum)?)(?![A-Za-z])|" +
         @"[A-Za-z]n['\u2019]t(?![A-Za-z])|\?", Options);
 
     /// <summary>One note read: what it says (as written), and where (in words: "its Comments").</summary>
@@ -82,10 +82,10 @@ public static class RevitNotes
         return MarkReading.KindOf(e) == MarkedKind.Door ? First(e, Egress, not: Escape) : null;
     }
 
-    /// <summary>A room's Revit field that says it is for sleeping (<see cref="SleepingRooms.NameSays"/> on its
-    /// Occupancy, then its Department), or null. Read only where its name says nothing of its own: a name with a sleeping
-    /// word is read on its own (<see cref="SleepingRooms"/>), and one that names part of a bedroom ("Bedroom 2 closet")
-    /// or another room (a kitchen, a corridor, a bath: a unit's Occupancy is often the whole unit's) is never overruled.</summary>
+    /// <summary>A room's Revit field that says it is for sleeping as its whole (<see cref="SleepingRooms.WholeSays"/> on
+    /// its Occupancy, then its Department), or null. Read only where the room's name is blank or a bare number or code
+    /// (<see cref="NameSaysNothing"/>): a room named for itself, a kitchen or a garage, is never overruled by a field that is
+    /// often the whole unit's.</summary>
     public static Note? Sleeping(MarkedElement room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -97,14 +97,14 @@ public static class RevitNotes
         return null;
     }
 
-    /// <summary>Whether a room's name says nothing a field could overrule: no sleeping word, no part-of-a-bedroom word,
-    /// no use or function of its own (a kitchen, a corridor, a closet, a bath, a mechanical room).</summary>
+    /// <summary>Whether a room's name says nothing a field could overrule: blank, or only a number or code.</summary>
     public static bool NameSaysNothing(string? name) => string.IsNullOrWhiteSpace(name) || BareName.IsMatch(name);
 
-    /// <summary>A name that is only a number or a code ("101", "Room 101", "Rm 2B", "Space 3", "Unit 4A"): any word would
+    /// <summary>A name that is only a number or a code, a digit in it ("101", "Room 101", "Rm 2B", "Space 3", "Unit 4A",
+    /// "B2"; never a letter alone, "K", or an ordinal, "2nd": plan abbreviations of a room): any word would
     /// name the room itself (a dining room, a garage, a laundry), which a unit-wide field never overrules (the fresh review
     /// of the final commit, 2026-12-06).</summary>
-    private static readonly Regex BareName = new(@"^\s*((room|rm|space|unit)\.?\s*)?[#.\-]?\s*\d+[A-Za-z]?(\s*[#.\-]?\s*\d*[A-Za-z]?)?\s*$|^\s*[A-Za-z]\d*\s*$", Options);
+    private static readonly Regex BareName = new(@"^\s*((room|rm|space|unit)\.?\s*)?[#.\-]?\s*[A-Za-z]?\d+[A-Za-z]?\s*$", Options);
 
     /// <summary>A room's Occupancy and Department that may be read, in that order: none at all when either holds a
     /// negation (review round 2: the one rule for the Sleeping, Function and Use suggestions), else each written one.</summary>

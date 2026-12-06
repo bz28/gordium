@@ -75,6 +75,9 @@ public sealed class RevitNotesTests
     [InlineData("EGRESS?")]
     [InlineData("Verify egress")]
     [InlineData("Egress - existing too small")]
+    [InlineData("Egress - sill too high")]
+    [InlineData("EGRESS (too narrow)")]
+    [InlineData("Egress, below minimum")]
     public void A_note_that_isnt_plainly_one_is_never_read(string? comments) =>
         Assert.Null(RevitNotes.EscapeOpening(Window("w", comments)));
 
@@ -115,6 +118,9 @@ public sealed class RevitNotesTests
     [InlineData("Room 101", "Bedroom 2", null, true)]
     [InlineData("Rm 2B", "Sleeping room", null, true)]
     [InlineData("", "Nursery", null, true)]
+    [InlineData("K", "Bedroom", null, false)]                       // a plan abbreviation is a room's own name
+    [InlineData("2nd", "Bedroom", null, false)]
+    [InlineData("B2", "Bedroom", null, true)]
     public void A_rooms_occupancy_or_department_says_sleeping_only_where_its_name_says_nothing(string name, string? occupancy, string? department, bool read) =>
         Assert.Equal(read, RevitNotes.Sleeping(Room("r", name, occupancy: occupancy, department: department)) is not null);
 

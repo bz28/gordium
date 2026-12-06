@@ -558,9 +558,6 @@ public static class MarkingList
         new(@"\b(corridor|hall\s*way|hall|circulation|passage|closet|janitor|custodial|toilet|restroom|rest\s*room|wc|lavatory|bath\s*room|bath|stair(s|way|well)?)\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    /// <summary>Whether a room's name is one no function is ever suggested for (a corridor, a closet, a toilet, a stair).</summary>
-    internal static bool NamedNoFunction(string? name) => name is { } n && NoFunctionName.IsMatch(n);
-
     /// <summary>The Table 1004.5 function a room's name suggests, as the description's word, or null. <paramref name="use"/>:
     /// the room's use as marked (the description's word): an accessory storage room is Table 1004.5's accessory storage
     /// row whatever its name; a corridor, a closet or a toilet is offered none. <paramref name="groups"/>: the building's
