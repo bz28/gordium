@@ -157,4 +157,32 @@ public sealed class OneLinePerRuleTests
         Assert.Equal("Side yard", line.Name);
         Assert.Equal("2 places", line.PlacesWords);
     }
+
+    [Fact]
+    public void A_result_opened_from_the_selection_opens_its_rules_line_too()
+    {
+        // review round 2 (P1): the riser fails at d1 and d2, one line pinned and one in its topic, both folded: opening d1
+        // (the selection strip, a question's way back) opens its topic and the line it is under, and d1 is listed
+        var r = Answer();
+        var m = ResultViews.Build(r, CheckSetChoice.All);
+        var model = UxAnswers.Model(r) with { Views = m };
+        var (view, keys) = ResultViewList.WayTo(m, ResultsViewKind.Topics, "d1");
+        Assert.Equal(ResultsViewKind.Topics, view);
+        Assert.Contains(keys, k => k.StartsWith("rule:", StringComparison.Ordinal));
+        Assert.Contains(ResultViewList.Layout(m, ResultList.Place(model), ResultsViewKind.Topics, keys.ToHashSet(), null, null, false),
+                        e => e is ListRowEntry { Row.Row.Id: "d1" });
+        // every result of the hand-made answer, the four (the apartment's: ResultViewListTests.Every_result_can_be_reached_in_either_view)
+        Assert.Equal(["d1", "d2", "d3", "w1"], ResultViewListTests.ReachedInTopics(model).Order());
+        // under the settled fold: the handrail complies at h1 and h2 (one line there), the riser fails at d1 and complies at
+        // d3 and d4 (its settled places their rows): each opened from the selection is listed
+        var folded = Answer(
+            Of("d1", "does_not_comply", "riser", "stairs_ramps_and_doors", "Run 1 · Stair riser at most 7 in (BCNYS 1011.5.2)"),
+            Of("d3", "complies", "riser", "stairs_ramps_and_doors", "Run 3 · Stair riser at most 7 in (BCNYS 1011.5.2)"),
+            Of("d4", "complies", "riser", "stairs_ramps_and_doors", "Run 4 · Stair riser at most 7 in (BCNYS 1011.5.2)"),
+            Of("h1", "complies", "handrail", "stairs_ramps_and_doors", "Stair 1 · Handrail height 34 to 38 in"),
+            Of("h2", "complies", "handrail", "stairs_ramps_and_doors", "Stair 2 · Handrail height 34 to 38 in"));
+        var fm = ResultViews.Build(folded, CheckSetChoice.All);
+        Assert.Contains(ResultViewList.WayTo(fm, ResultsViewKind.Topics, "h1").Keys, k => k.StartsWith("rule:", StringComparison.Ordinal));
+        Assert.Equal(["d1", "d3", "d4", "h1", "h2"], ResultViewListTests.ReachedInTopics(UxAnswers.Model(folded) with { Views = fm }).Order());
+    }
 }
