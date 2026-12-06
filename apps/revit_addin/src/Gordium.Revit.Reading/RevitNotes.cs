@@ -143,6 +143,10 @@ public static class RevitNotes
         return found;
     }
 
+    // the note's word run into other letters ("NONEGRESS", "NOEGRESS", "EGRESSNO"): never read, and never a Yes either
+    // (review round 2 of the labelling eval, 2026-12-06)
+    private static readonly Regex RunIn = new("[A-Z](EGRESS|EERO|ESCAPE)|(EGRESS|EERO|ESCAPE)[A-Z]", RegexOptions.CultureInvariant);
+
     /// <summary>The first text of the element that mentions an escape or egress word but isn't read whole ("NOT EGRESS",
     /// "Non-egress", "Egress?", "EGRESS N/A"), or null: the architect's own words say something else of it, so no rule
     /// suggests it Yes as an escape opening or the exit door (the labelling eval, 2026-12-06: a door noted "NOT EGRESS"
@@ -156,6 +160,8 @@ public static class RevitNotes
                 continue;
             var t = Tokens(text);
             if (Enumerable.Range(0, t.Count).Any(i => Keyword(t, i) is not null) && (comment ? CommentKind(text) : NameKind(text)) is null)
+                return new(where, text);
+            if (t.Any(w => RunIn.IsMatch(w)))              // "NONEGRESS", "NOEGRESS": the word run into another
                 return new(where, text);
         }
         return null;

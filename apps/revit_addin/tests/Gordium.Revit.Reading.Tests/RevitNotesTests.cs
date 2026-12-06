@@ -328,6 +328,8 @@ public sealed class RevitNotesTests
     [InlineData("Non-egress")]
     [InlineData("Egress?")]
     [InlineData("EGRESS N/A")]
+    [InlineData("NONEGRESS")]
+    [InlineData("NoEgress")]
     public void A_door_noted_not_egress_is_never_suggested_as_the_exit_door(string note)
     {
         MarkedElement[] marked = [Room("hall", "Hall"), Door("front"), Door("side", note)];
