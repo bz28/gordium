@@ -314,20 +314,21 @@ public static class ResultViewList
                 if (!boxOpen)
                     continue;
                 // what the topic's results wait on, asked inside it (Ben's decision of 2026-12-06): at most 3, ranked by
-                // the rules each settles, the rest folded under "N more questions" (never dropped)
-                if (box.On && box.Set is not null && TopicAsks.Of(model, box, fields, draft) is { } asks && asks.First.Count > 0)
+                // the rules each settles, the rest folded under "N more questions" (never dropped); "Other results" too
+                // (review round 1: its badge counts what its results wait on, so it asks them)
+                if (box.On && TopicAsks.Of(model, box, fields, draft) is { } asks && asks.First.Count > 0)
                 {
                     entries.Add(new TopicAskEntry(asks, TopicAskKey(box)));
                     var moreKey = TopicAskMoreKey(box);
                     var moreOpen = open.Contains(moreKey);
-                    var asking = new List<ProjectQuestion>();
+                    var asking = false;
                     foreach (var a in moreOpen ? [.. asks.First, .. asks.More] : asks.First)
                     {
                         var ak = TopicAskKey(box) + "|" + CardKey(a.Card);
                         var aOpen = open.Contains(ak);
                         if (a.Question is { } q && fields is not null)
                         {
-                            asking.Add(q);
+                            asking = true;
                             entries.Add(new QuestionEntry(q, ak, aOpen, StatusOf(a.Card.Kind, a.Card.Rows, stale)));
                         }
                         else
@@ -337,9 +338,10 @@ public static class ResultViewList
                     }
                     if (asks.More.Count > 0)
                         entries.Add(new MoreQuestionsEntry(moreKey, asks.More.Count, moreOpen));
-                    // Save and check again, for the questions asked here (the questions card's own foot)
-                    if (asking.Count > 0 && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
-                        entries.Add(new AnswerFootEntry(answers, asking, null));
+                    // Save and check again, for every question asked here, those folded under "N more" too (review
+                    // round 1: an answer chosen there and folded away is still saved), as the questions card's own foot
+                    if (asking && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
+                        entries.Add(new AnswerFootEntry(answers, [.. asks.First.Concat(asks.More).Select(a => a.Question).OfType<ProjectQuestion>()], null));
                 }
                 Rows(box.Rows);
                 if (box.SettledRows.Count > 0)
@@ -616,6 +618,21 @@ public static class ResultViewList
             _ => null,
         }).OfType<string>();
         return !Shape(before).SequenceEqual(Shape(after), StringComparer.Ordinal);
+    }
+
+    /// <summary>Whether the list must be drawn again after an answer is chosen (<paramref name="before"/>, the list shown;
+    /// <paramref name="after"/>, the list now): its questions changed (<see cref="QuestionsDiffer"/>), or a question
+    /// answered by a pick (a dropdown, Yes / No) is shown more than once (the same fact asked in two open topics: review
+    /// round 1), so the answer chosen in one shows in every other, never "Choose…" beside a Save that counts it. A typed
+    /// answer shown twice is kept in step in place instead (drawing again on each key would take the box from under the
+    /// typing).</summary>
+    public static bool Redraws(IReadOnlyList<ListEntry> before, IReadOnlyList<ListEntry> after)
+    {
+        ArgumentNullException.ThrowIfNull(after);
+        return QuestionsDiffer(before, after)
+               || after.OfType<QuestionEntry>().Select(q => q.Question.Field).OfType<SetupField>()
+                       .Where(f => f.Kind is FieldKind.Choice or FieldKind.YesNo)
+                       .GroupBy(f => f.Mark.Guid).Any(g => g.Count() > 1);
     }
 
     /// <summary>The cards of the questions card as it shows them (<see cref="ProjectQuestions.Of"/>).</summary>

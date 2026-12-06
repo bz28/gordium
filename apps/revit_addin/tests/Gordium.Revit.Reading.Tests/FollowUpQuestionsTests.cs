@@ -231,7 +231,7 @@ public sealed class FollowUpQuestionsTests
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
         Assert.Contains("Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view)", view, StringComparison.Ordinal);
         Assert.Contains("_headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view);", view, StringComparison.Ordinal);
-        Assert.Contains("if (ResultViewList.QuestionsDiffer(_entries, after))", view, StringComparison.Ordinal);
+        Assert.Contains("if (ResultViewList.Redraws(_entries, after))", view, StringComparison.Ordinal);   // QuestionsDiffer, and a question shown twice (PR 4 review round 1)
         Assert.Contains("ResultViews.CardsOf(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         Assert.Contains("ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         Assert.Contains("ResultViewList.AnswerKeys(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);

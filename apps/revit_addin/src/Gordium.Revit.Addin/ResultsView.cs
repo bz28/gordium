@@ -1737,7 +1737,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
-                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem))
+                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem))
                 _list.SelectedItem = null;
             return;
         }
@@ -1797,7 +1797,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
-                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem,
+                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -2135,8 +2135,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     public SetupDraft Answers => _answers;
 
     /// <summary>A question answered (in the draft only): the card's Save says how many answers it would write; and when
-    /// the answer brings in or hides a follow-up question ("Is the ADU detached?" once "Is there an ADU?" is Yes), the
-    /// list again, the keyboard kept on the question answered.</summary>
+    /// the answer brings in or hides a follow-up question ("Is the ADU detached?" once "Is there an ADU?" is Yes), or the
+    /// same question is shown elsewhere too (two open topics: review round 1), the list again, the keyboard kept on the
+    /// question answered.</summary>
     public void Answered()
     {
         if (_content?.Model?.Views is { } views)
@@ -2145,7 +2146,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                               _content.Questions, _answers);
             if (_headline is not null && _content.Model.Stale is null)
                 _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view);
-            if (ResultViewList.QuestionsDiffer(_entries, after))
+            if (ResultViewList.Redraws(_entries, after))
             {
                 var on = Within<C.ListBoxItem>(I.Keyboard.FocusedElement as W.DependencyObject)?.DataContext is QuestionItem q ? q.Entry.Key : null;
                 Relayout();
@@ -2154,12 +2155,22 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     FocusEntry(at);
             }
         }
-        foreach (var e in Descendants(_list))
+        foreach (var e in Descendants(_list).ToList())
             if (e is C.Button { Tag: AnswerFootItem foot } save)
             {
                 var n = ProjectQuestions.Unsaved(foot.Entry.Questions, _answers);
                 save.Content = ProjectQuestions.SaveWords(n);
                 save.IsEnabled = n > 0;
+            }
+            // the same typed question shown elsewhere (two open topics: review round 1) says what was typed, the box
+            // being typed in left alone; set as the pane's, never as a choice of its own
+            else if (e is C.TextBox { Tag: TypedAnswer typed } box && !box.IsKeyboardFocusWithin
+                     && (_answers.Chosen(typed.Field.Mark) ?? typed.Field.CurrentChoice?.Value ?? typed.Field.Current ?? "") is var said
+                     && box.Text != said)
+            {
+                typed.Syncing = true;
+                box.Text = said;
+                typed.Syncing = false;
             }
     }
 
