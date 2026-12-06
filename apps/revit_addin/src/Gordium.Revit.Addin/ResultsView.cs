@@ -540,7 +540,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private W.UIElement? FirstCard(PanelContent content)
     {
         var key = content.Key ?? content.Project;
-        if (!content.ChooseFirst || _firstAnswered.Contains(key) || content.Model?.Views is not { Sets: { } sets } views)
+        // stale (the model changed since this check): no card, whose counts would read as current (review round 3); the
+        // results show stale as ever, and the next check that isn't stale asks
+        if (!content.ChooseFirst || _firstAnswered.Contains(key) || content.Model?.Stale is not null
+            || content.Model?.Views is not { Sets: { } sets } views)
             return null;
         if (!_firstDraft.TryGetValue(key, out var choice))
             _firstDraft[key] = choice = CheckFirst.FirstChoice(sets.Catalog, content.Sets);

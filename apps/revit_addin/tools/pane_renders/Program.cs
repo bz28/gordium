@@ -1080,6 +1080,20 @@ internal static class Program
                 Check(card.NotApplying.All(t => FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == t.Reason)),
                       $"13h {tag}: each topic that doesn't apply says why");
             });
+        // review round 3: a first check gone stale shows no card (its counts would read as current); checked again, it does
+        Step(make(theme, []), $"13h2_first_card_held_while_stale_{tag}", 900, dark, p =>
+        {
+            p.Show(title, when, rows, labels, chooseFirst: true);
+            Settle(p.View);
+            Check(p.ShowsFirstCard, $"13h2 {tag}: the card, before the model changes");
+            p.Stale();
+            Settle(p.View);
+            Check(!p.ShowsFirstCard, $"13h2 {tag}: stale, no card");
+            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == card.IntroWords) == false, $"13h2 {tag}: stale, no card's words");
+            p.Show(title, when.AddMinutes(5), rows, labels, chooseFirst: true);
+            Settle(p.View);
+            Check(p.ShowsFirstCard, $"13h2 {tag}: checked again, the card");
+        });
         var asked = new List<string>();
         Step(make(theme, asked), $"13i_first_card_shown_{tag}", 900, dark, p =>
         {
