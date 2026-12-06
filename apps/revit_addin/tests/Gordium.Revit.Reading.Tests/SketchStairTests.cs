@@ -715,16 +715,41 @@ public sealed class SketchStairTests
         Assert.Null(Flight(read, id)!["nosings"]);
         Assert.Matches(@"tread 3's front is drawn 0\.06\d* in in front of its riser line", Note(read, id, "nosings"));
         // the landing's edge drawn 1/16 in ahead of the last riser line across its width: not on its line
-        var (house, landing) = TwoRuns();
-        var two = house.StairDrawing("s1");
-        double b2 = D(two["base"]), r2 = D(two["riser"]), t2 = D(two["tread"]), w2 = D(two["width"]);
-        var i = Index(house, landing);
+        Assert.Contains("its own landing's edge isn't drawn on its last riser line", Landing((h, two, b2, r2, t2, w2) =>
+            h.StairBox(two, 7 * t2 - SixteenthAhead, 7 * t2, -w2 / 2, w2 / 2, b2 + 8 * r2 - 1.0 / 12, b2 + 8 * r2)));
+        // only in the middle of its width, on the line at both ends: across it, not on its line either (NotAhead: review
+        // round 6)
+        Assert.Contains("its own landing's edge isn't drawn on its last riser line", Landing((h, two, b2, r2, t2, w2) =>
+            h.StairBox(two, 7 * t2 - SixteenthAhead, 7 * t2, -0.5, 0.5, b2 + 8 * r2 - 1.0 / 12, b2 + 8 * r2)));
+        // only at its right end, a rounded edge's point there on the tread's end (in that end's band alone, none across
+        // it), the rest of the face on the line and reaching past a stringer's 1 1/2 in: that end isn't on its line (On:
+        // review round 6)
+        Assert.Contains("its own landing's edge isn't drawn on its last riser line", Landing((h, two, b2, r2, t2, w2) =>
+        {
+            Xyz At(double s, double a, double z)
+            {
+                var (x, y) = FakeHouse.StairAt(two, s, a);
+                return h.Fake.Place(x, y, z);
+            }
+            double top = b2 + 8 * r2, line = 7 * t2;
+            return [new SurfaceRecord(false, new Xyz(0, 0, 0), [],
+                [At(line - SixteenthAhead, -w2 / 2, top), At(line, -w2 / 2, top - 1.0 / 12), At(line, -w2 / 2 + 0.5, top), At(line, -w2 / 2 + 0.5, top - 1.0 / 12)])];
+        }));
+    }
+
+    /// <summary>The note on the first of <see cref="TwoRuns"/>' runs with <paramref name="faces"/> added to its own
+    /// geometry (given the house, the stair's drawing, and its base, riser, tread and width).</summary>
+    private static string? Landing(Func<FakeHouse, JsonObject, double, double, double, double, IEnumerable<SurfaceRecord>> faces)
+    {
+        var (house, id) = TwoRuns();
+        var st = house.StairDrawing("s1");
+        var i = Index(house, id);
         var run = house.Stairs[i].Runs[0];
         house.Stairs[i] = house.Stairs[i] with
         {
-            Runs = [run with { Faces = [.. run.Faces!, .. house.StairBox(two, 7 * t2 - SixteenthAhead, 7 * t2, -w2 / 2, w2 / 2, b2 + 8 * r2 - 1.0 / 12, b2 + 8 * r2)] }],
+            Runs = [run with { Faces = [.. run.Faces!, .. faces(house, st, D(st["base"]), D(st["riser"]), D(st["tread"]), D(st["width"]))] }],
         };
-        Assert.Contains("its own landing's edge isn't drawn on its last riser line", Note(Read(house), landing, "nosings"));
+        return Note(Read(house), id, "nosings");
     }
 
     [Fact]
