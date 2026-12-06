@@ -189,7 +189,10 @@ public sealed class TopicOrderTests
         var entries = ResultViewList.Layout(m, placed, ResultsViewKind.Topics, new HashSet<string> { stairs.Key }, null, null, false);
         Assert.IsType<TopicsStripEntry>(entries[0]);
         var at = entries.ToList().FindIndex(e => e is TopicEntry t && t.Key == stairs.Key);
-        Assert.Equal(["s1", "s3"], entries.Skip(at + 1).TakeWhile(e => e is ListRowEntry).Cast<ListRowEntry>().Select(e => e.Row.Row.Id));
+        // what its results wait on is asked first, inside the topic (s3's exterior exit stairways: TopicAsks), then its results
+        Assert.IsType<TopicAskEntry>(entries[at + 1]);
+        Assert.Equal(["s1", "s3"], entries.Skip(at + 1).SkipWhile(e => e is TopicAskEntry or QuestionEntry or FixCardEntry or MoreQuestionsEntry or AnswerFootEntry)
+                                          .TakeWhile(e => e is ListRowEntry).Cast<ListRowEntry>().Select(e => e.Row.Row.Id));
         Assert.Contains(entries, e => e is TopicMoreEntry { Count: 1, Open: false });
         var next = Assert.Single(entries.OfType<TopicNextEntry>());
         Assert.Equal("Escape windows", next.Next!.Set!.Name);
@@ -217,8 +220,8 @@ public sealed class TopicOrderTests
         Assert.Equal([stairs.Key, ResultViewList.TopicMoreKey(stairs)], keys);
         // a result the topics don't list (travel distance's, a topic off, not failing): By code
         Assert.Equal(ResultsViewKind.ByCode, ResultViewList.WayTo(m, ResultsViewKind.Topics, "t1").View);
-        // a remembered Topics view with no check sets is the chapters
-        Assert.Equal(ResultsViewKind.Chapters, ResultViewList.Shown(ResultsViewKind.Topics, hasSets: false));
+        // a remembered Topics view with no check sets is What to fix (Chapters retired: Ben's decision 4 of 2026-12-06)
+        Assert.Equal(ResultsViewKind.WhatToFix, ResultViewList.Shown(ResultsViewKind.Topics, hasSets: false));
         Assert.Equal(ResultsViewKind.Topics, ResultViewList.Shown(ResultsViewKind.Topics, hasSets: true));
     }
 
@@ -326,7 +329,9 @@ public sealed class TopicOrderTests
                                             new HashSet<string> { stairs.Key }, null, null, false);
         Assert.All(entries.Where(e => e is TopicsStripEntry or TopicEntry or TopicMoreEntry or TopicNextEntry or StillOpenEntry),
                    e => Assert.True(ResultList.Stops(e), e.GetType().Name));
-        Assert.IsType<TopicEntry>(entries[ResultList.Next(entries, 0, 1)]);
+        // the fails pinned first (decision 4): the keyboard's first stop is the pinned fail's row, then the topics
+        Assert.IsType<ListRowEntry>(entries[ResultList.Next(entries, 0, 1)]);
+        Assert.Contains(entries, e => e is TopicEntry && ResultList.Stops(e));
         var next = entries.OfType<TopicNextEntry>().Single();
         Assert.Equal((stairs.Key, next.Next!.Key), ResultViewList.TopicAction(next, "Enter"));
         Assert.Equal(((string?)null, (string?)null), ResultViewList.TopicAction(entries[0], "Space"));
