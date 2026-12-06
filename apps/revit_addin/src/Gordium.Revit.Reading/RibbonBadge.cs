@@ -21,13 +21,13 @@ public enum BadgeKind
     Stale,
 }
 
-/// <summary>The badge on Check project and its tooltip: counts of the checker's own rows, never a figure of the
-/// add-in's (the UI design pass, change 13).</summary>
+/// <summary>The badge on Check project and its tooltip: counts of the checker's own rows by rule, each rule once at its
+/// worst place (Ben's decision 5 of 2026-12-06), never a figure of the add-in's (the UI design pass, change 13).</summary>
 /// <param name="Kind">What is drawn.</param>
-/// <param name="Fails">Rows that do not comply (0 unless <see cref="BadgeKind.Counts"/>).</param>
-/// <param name="Review">Rows that need review, those to check by hand or not checked included (0 unless
+/// <param name="Fails">Rules that do not comply in some place (0 unless <see cref="BadgeKind.Counts"/>).</param>
+/// <param name="Review">Rules whose worst place needs review, those to check by hand or not checked included (0 unless
 /// <see cref="BadgeKind.Counts"/>).</param>
-/// <param name="ToolTip">The tooltip: the counts in words, or why there are none.</param>
+/// <param name="ToolTip">The tooltip: the counts in words (the failing places in brackets), or why there are none.</param>
 public sealed record BadgeState(BadgeKind Kind, int Fails, int Review, string ToolTip);
 
 /// <summary>
@@ -35,8 +35,8 @@ public sealed record BadgeState(BadgeKind Kind, int Fails, int Review, string To
 /// the Gordium pane shows, what Check project's 32 px icon carries (a red count of what fails and an amber count of
 /// what needs review, a clock once the model changed, the plain icon (never green) when nothing fails or needs review and the
 /// checker says the project complies) and the tooltip saying it in words. The add-in swaps the button's LargeImage
-/// and ToolTip at runtime (BadgeButton). Every count is a count of the checker's rows as the pane places them
-/// (<see cref="ResultList.Place"/>); a stale answer shows only the clock, never its counts as current.
+/// and ToolTip at runtime (BadgeButton). Every count is of the checker's rows as the pane places them
+/// (<see cref="ResultList.Place"/>), said by rule, each rule at its worst place; a stale answer shows only the clock, never its counts as current.
 /// </summary>
 public static class RibbonBadge
 {
@@ -61,8 +61,10 @@ public static class RibbonBadge
         {
             ListSection.Fails => 0,
             ListSection.Review or ListSection.ByHand => 1,
-            ListSection.Complies when r.Row.Tone == Tone.Complies => 2,
-            ListSection.Complies when r.Row.Tone == Tone.Met => 3,
+            // met as stated rests on the architect's word: worse than complies, as the pane ranks it (RuleCounts.Worst;
+            // review round 10: a rule complying here and met as stated there is "met", never "complies")
+            ListSection.Complies when r.Row.Tone == Tone.Met => 2,
+            ListSection.Complies when r.Row.Tone == Tone.Complies => 3,
             _ => 4,
         };
         var worst = placed.GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Min(Kind), StringComparer.Ordinal);
@@ -70,7 +72,7 @@ public static class RibbonBadge
         var fails = Rules(0);
         var failPlaces = placed.Count(r => Kind(r) == 0);
         var review = Rules(1);
-        int complies = Rules(2), met = Rules(3), aside = Rules(4);
+        int met = Rules(2), complies = Rules(3), aside = Rules(4);
         var said = new List<string>();
         // the first count names rules, the rest follow it ("1 rule fails (3 places), 2 need review")
         string First(int n) => said.Count == 0 ? RuleCounts.RulesWords(n) : n.ToString(CultureInfo.InvariantCulture);
