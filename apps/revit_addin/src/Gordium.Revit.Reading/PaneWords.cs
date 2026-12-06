@@ -403,6 +403,10 @@ public static class PaneWords
     /// said to comply, whatever the reason.</summary>
     public const string StaleTopic = "Stale: check again";
 
+    /// <summary>Said after "Still open: …" once the results are stale (model changed, or the check cancelled): the counts
+    /// are the last check's (review round 2 of the check-first stack).</summary>
+    public const string StaleStillOpen = " (from the last check, now stale: check again)";
+
     /// <summary>A stale topic's "+ N more" (the topics view): how many, never what they were.</summary>
     public static string StaleMore(int n) => n == 1 ? "+ 1 more, stale: check again" : $"+ {n} more, stale: check again";
 
