@@ -42,7 +42,7 @@ public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, 
         var n => $"{n} topics don't apply",
     };
 
-    /// <summary>The line under the list about the fails in topics that apply and aren't ticked: they are shown all
+    /// <summary>The line at the card's top, above every topic, about the fails in topics that apply and aren't ticked: they are shown all
     /// the same (safety rule 3), so nobody reads an unticked topic as clear; null when none fails there.</summary>
     public string? OffFailsWords
     {
