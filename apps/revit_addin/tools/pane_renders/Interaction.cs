@@ -243,8 +243,6 @@ internal static class Interaction
     internal static void SetupWheelWithGapKept(RevitModel model, List<OpeningSides> sides, PlaceOptions options)
     {
         var (view, window, scroll, _) = Form(model, sides, options, new SetupDraft(), "Gordium couldn't check yet: set what is missing below, then check again.");
-        window.Height = 360;                                                 // a short pane: room below for a full step
-        Program.Settle(view);
         var form = (SetupView)scroll.Content;
         var combos = Program.FindAll<ComboBox>(form).Where(c => c.IsVisible && c.TemplatedParent is null).ToList();
         if (combos.Count < 2)
@@ -260,6 +258,10 @@ internal static class Interaction
         Program.Settle(view);
         var now = (SetupView)scroll.Content;
         var pad = now.Gap;
+        // the gap kept at the pane's own height (as SetupChoiceAtTop), then the pane made short: room below the released
+        // view for a whole step (a short pane from the start scrolls the dropdown into view, and no gap is kept)
+        window.Height = 360;
+        Program.Settle(view);
         var wheel = PaneScroll.WheelPixels(-PaneScroll.Notch, SystemParameters.WheelScrollLines, scroll.ViewportHeight);
         var o0 = pad + 40;                                                   // scrolled past the gap, not by the wheel
         // the scenario only shows the jump with room for a whole step and the gap below the released view: without it
