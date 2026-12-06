@@ -264,6 +264,36 @@ public sealed class SetupTests
         Assert.False(exit.ContainsKey("upper"));
     }
 
+    /// <summary>A bedroom's largest window between two rooms (a borrowed light into the hall: not asked) is never its
+    /// suggested escape opening, so the window to the outside is, not suggested No (review round 2 of the labelling eval,
+    /// 2026-12-06: the hall window was chosen, its Yes taken away, and only Nos were left).</summary>
+    [Fact]
+    public void A_window_between_two_rooms_is_never_the_suggested_escape_opening()
+    {
+        var model = Model(null, Room("bed1", "Bedroom 1"), Room("hall", "Hall"), Window("big", "60 x 72", "Casement", 5, 6),
+                          Window("out", "36 x 60", "Casement", 3, 5));
+        OpeningSides[] sides = [new("big", "bed1", "hall", "L1", "Level 1", 0), new("out", "bed1", null, "L1", "Level 1", 0)];
+        var escape = Line(SetupScreen.Build(model, sides, Options, null), "escape_opening").Suggestions.ToDictionary(x => x.Element);
+        Assert.Equal("Yes", escape["out"].Words);
+        Assert.False(escape.ContainsKey("big"));
+    }
+
+    /// <summary>A door into a Room that may be outdoors (a porch, a deck) stays asked, as it may be the exit, and is never
+    /// suggested No as "not a door to the outside"; a door between two rooms indoors isn't asked at all (review round 2
+    /// of the labelling eval, 2026-12-06).</summary>
+    [Theory]
+    [InlineData("Front Porch")]
+    [InlineData("Deck")]
+    public void A_door_to_a_porch_is_never_suggested_no_as_the_exit_door(string outdoors)
+    {
+        var model = Model(null, Room("living", "Living"), Room("porch", outdoors), Room("hall", "Hall"), Door("pd"), Door("hd"));
+        OpeningSides[] sides = [new("pd", "living", "porch", "L1", "Level 1", 0), new("hd", "living", "hall", "L1", "Level 1", 0)];
+        var line = Line(SetupScreen.Build(model, sides, Options, null), "exit_door");
+        Assert.DoesNotContain(line.Suggestions, x => x.Element == "pd" && x.Words == "No");
+        Assert.Contains("pd", line.Unset);
+        Assert.DoesNotContain("hd", line.Unset);
+    }
+
     /// <summary>A type's operation is suggested from its family and type name, once per type; a type already set isn't.</summary>
     [Fact]
     public void An_operation_is_suggested_per_type_from_its_name()

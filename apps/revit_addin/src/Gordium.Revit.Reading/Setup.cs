@@ -914,7 +914,9 @@ public static class SetupChecklist
             var only = Yes(room, Marks.SleepingRoom) is null ? $"; {RoomName(room)} is only suggested as a sleeping room" : "";
             var already = group.FirstOrDefault(w => Yes(w, Marks.EscapeOpening) == true);
             // never a window the architect marked No (it isn't their escape opening), nor a fixed one
-            var operable = group.Where(w => Yes(w, Marks.EscapeOpening) != false
+            // never a window not asked (between two rooms: MootMarks), whose suggestion would be taken away below and
+            // leave only the other windows' Nos (review round 2 of the labelling eval, 2026-12-06)
+            var operable = group.Where(w => Yes(w, Marks.EscapeOpening) != false && !escapeMoot.Contains(w.UniqueId)
                                             && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)).ToList();
             var chosen = already ?? operable.OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
                                             .ThenBy(w => w.UniqueId, StringComparer.Ordinal).FirstOrDefault();
@@ -961,7 +963,10 @@ public static class SetupChecklist
                     $"a door to the outside on {entry.LevelName ?? "the lowest level"} (one side has no Room: outside, or a space " +
                     $"with no Room such as a garage); {entry.LevelName ?? "that level"} is taken as the entry level, the lowest " +
                     "with a door to the outside. Each dwelling unit needs one exit door (R311.1): keep Yes on its main one"));
-            else if (HasRoom(s.FromRoom) && HasRoom(s.ToRoom))
+            // a Room that may be outdoors (a porch, a deck: MootMarks) leaves the door asked, as it may be the exit: never
+            // a suggested No (review round 2 of the labelling eval, 2026-12-06)
+            else if (HasRoom(s.FromRoom) && HasRoom(s.ToRoom) && !MootMarks.MayBeOutdoors(roomById[s.FromRoom!])
+                     && !MootMarks.MayBeOutdoors(roomById[s.ToRoom!]))
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 0), "No", OpeningName(d),
                     $"it is between two rooms ({RoomName(roomById[s.FromRoom!])} and {RoomName(roomById[s.ToRoom!])}), not a door to the outside"));
         }
