@@ -36,7 +36,9 @@ internal sealed class Pane
     /// <summary>The street pick waiting for its click (the card over the form).</summary>
     public void Picking(bool on) => _view.Picking(on, () => { });
 
-    public void Progress(CheckStage stage, DateTime since) => _view.Progress(stage, since);
+    /// <summary>A check's progress; <paramref name="checking"/>: the project being checked (its document's key), given when
+    /// it begins, as CheckRun.Start gives the active document's.</summary>
+    public void Progress(CheckStage stage, DateTime since, string? checking = null) => _view.Progress(stage, since, checking);
 
     /// <summary>An answer chosen in the questions card (the draft only), as a click on its control does it.</summary>
     public void Answer(MarkDefinition mark, string value)
