@@ -185,7 +185,8 @@ public static class PaneWords
         return screen.Fields.Count(draft.Changes) + SleepingRooms.Writes(screen.Rooms, draft).Count;
     }
 
-    /// <summary>Check now anyway, as a link beside Save.</summary>
+    /// <summary>Check zoning only: a link beside Start check while only the district is known (Ben's decision 1 of
+    /// 2026-12-06): the results show Zoning alone, a fail anywhere still shown.</summary>
     public const string CheckZoningOnly = "Check zoning only";
 
     /// <summary>The results' foot (PR 7 of the redesign of 2026-12-06): what Summary and Excel say of the results shown,
@@ -197,7 +198,7 @@ public static class PaneWords
         : "Summary and Excel list every topic.";
 
     /// <summary>The five-facts form's footer line (Ben's decisions 1 and 3 of 2026-12-06): what Start does, what waits
-    /// for it, or why nothing is checked (an earlier edition Gordium doesn't cover).</summary>
+    /// for it, or why nothing is checked (an earlier edition Gordium doesn't cover, or edition words it can't read).</summary>
     public static string FactsFooter(SetupScreen screen, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(screen);

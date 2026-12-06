@@ -53,7 +53,8 @@ internal sealed record SetupHandlers(
 /// approved 2026-11-23): only the things the check needs, as numbered steps above the fold ("Set 6 things to check
 /// this project", "0 of 6 set"), each with one help line and the law behind ⓘ; a step's circle turns ✓ once set
 /// (never an amber "needed": status colours are for results); every optional fact in one fold, "More facts
-/// (optional)"; one sticky footer, "Save and check" with "Check without them" and one line on what Save writes. Every
+/// (optional)"; one sticky footer: Start check (enabled only with the five facts: Ben's decision 1 of 2026-12-06), Check zoning only
+/// while only the district is known, and one line on what Save writes. Every
 /// choice stays in the draft (<see cref="SetupDraft"/>) until Save writes them, in one transaction; a suggestion is
 /// written only by its Accept. Drawn from <see cref="SetupScreen"/> and <see cref="SetupSteps"/> (Gordium.Revit.Reading
 /// decides everything); plain WPF in the panel's tokens.
@@ -610,7 +611,9 @@ internal sealed class SetupView : C.StackPanel
         foreach (var e in g.Editions)
             combo.Items.Add(new C.ComboBoxItem { Content = e + " (Gordium checks it)", Tag = "" });
         combo.Items.Add(new C.ComboBoxItem { Content = "An earlier edition (the permit was applied for before)", Tag = "earlier" });
-        combo.SelectedIndex = _screen.Edition.Earlier is null ? (g.Editions.Count > 0 ? 0 : -1) : combo.Items.Count - 1;
+        // words Gordium can't read select nothing (the architect chooses: review round 2)
+        combo.SelectedIndex = _screen.Edition.Earlier is not null ? combo.Items.Count - 1
+            : _screen.Edition.Unreadable is not null || g.Editions.Count == 0 ? -1 : 0;
         box.Children.Add(combo);
         var year = new C.TextBox { Text = _screen.Edition.Earlier ?? "", MaxWidth = 90, HorizontalAlignment = W.HorizontalAlignment.Left,
                                    Margin = new W.Thickness(0, 4, 0, 0), Visibility = _screen.Edition.Earlier is null ? W.Visibility.Collapsed : W.Visibility.Visible };
@@ -961,7 +964,7 @@ internal sealed class SetupView : C.StackPanel
     private C.TextBlock? _footWords;
 
     /// <summary>The form's one action, for the pane to pin at its foot (never scrolled away): Save and check (greyed
-    /// until a choice), Check without them, Undo changes, and one line on what Save writes.</summary>
+    /// until the five facts are set), Check zoning only, Undo changes, and one line on what Save writes.</summary>
     internal C.Border Footer { get; private set; } = new();
 
     private C.Border MakeFooter()
