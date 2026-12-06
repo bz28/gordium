@@ -191,36 +191,13 @@ def _readings_of(rows) -> dict:
         reason = a.get("reason") if a.get("outcome") == "needs_review" else None
         if isinstance(reason, str) and reason.startswith(ON_A_READING):
             said = out.setdefault("confirm", [])
-            for c in _not_yet_said(reason[len(ON_A_READING):], said):
+            for c in parts.not_yet_said(reason[len(ON_A_READING):], said):
                 if c not in said:
                     said.append(c)
     return {k: v for k, v in out.items() if v}
 
 
-ON_A_READING = "complies only if this reading is confirmed: "     # parts.rows' words for a pass on a reading
-
-
-def _not_yet_said(joined: str, said: list[str]) -> list[str]:
-    """What of `joined` (readings joined by "; ", parts.rows) isn't in `said` yet: the text is cut at "; " into
-    pieces; from each piece the longest run of pieces that joins back into a reading already said is passed over,
-    and each stretch between such runs is kept whole, joined back as it was written (so a reading holding "; " in
-    its own words is never cut up)."""
-    if not joined:
-        return []
-    pieces, out, left, i = joined.split("; "), [], [], 0
-    while i < len(pieces):
-        known = next((j for j in range(len(pieces), i, -1) if "; ".join(pieces[i:j]) in said), None)
-        if known is None:
-            left.append(pieces[i])
-            i += 1
-            continue
-        if left:
-            out.append("; ".join(left))
-            left = []
-        i = known
-    if left:
-        out.append("; ".join(left))
-    return out
+ON_A_READING = parts.ON_A_READING                  # parts.rows' words for a pass on a reading
 
 
 def _applies_waits_on(rule: dict, values: dict, groups: list, allowed: dict) -> list[str]:

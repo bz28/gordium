@@ -6,10 +6,11 @@ import pytest
 
 from design_checker import code_scope, egress, present
 from model_measurement.routes import LEVEL_READINGS
-from rule_format.rulebook import REPO
+from rule_format.rulebook import REPO, Context
 
 ITHACA = "regulations/jurisdictions/new_york/ithaca_city"
 RULE = "general.bc_1003_5_elevation_change"
+ALLOWED = Context.for_jurisdiction(REPO / ITHACA).allowed()
 WHERE = ['New Dining (11): StructuralFoundation "4" Foundation Slab" stands 1/4" above its floor']
 
 
@@ -68,3 +69,33 @@ def test_the_figures_the_checker_adds_from_the_routes_hold_the_reading_too(monke
     egress._measured({"scope": code_scope.BUILDING, "folder": str(ny / "new_york_state_building"), "rules": []},
                      interior, {}, None, {})
     assert len(calls) == 1
+
+
+def test_a_space_served_through_a_room_on_a_level_change_story_says_the_level_reading_once(bcnys):
+    """A space served through another room (its exit count and common path stand on that reading, routes.READING)
+    on a story whose floor has a change in level of 1/4 in or less walked (every figure on the story stands on that
+    reading too, routes.confirm_level_changes): routes._say_confirm joins them as "S; L" on those two figures, beside
+    "L" alone on its occupant load. BCNYS 1006.2.1's pass says each reading once, never "S; L; L" (review round 4 of
+    the quarter-inch PR: rule_format.parts.said_once)."""
+    from model_measurement.routes import LEVEL_READING, LEVEL_SAID, confirm_level_changes
+    from model_measurement.routes.floor import READING
+    from rule_format import parts as rule_parts
+    served = READING.format(rooms="Store through Hall")
+    level = LEVEL_READING.format(where=WHERE[0])
+    space = {"id": "s", "within": "L1", "measures": {"space_is_exit": False, "space_exit_count": 2,
+                                                     "space_occupant_load": 5, "space_common_path": 40.0,
+                                                     "space_assembly_seating_possible": False},
+             "confirm": {m: served for m in ("space_exit_count", "space_common_path")}}
+    confirm_level_changes({"space": [space]}, {"more": {LEVEL_SAID: {"L1": level}}})
+    assert space["confirm"]["space_exit_count"] == f"{served}; {level}"       # joined where it is made
+    assert space["confirm"]["space_occupant_load"] == level
+    values = {"occupancy_group": "I-4", "occupancy_group_i4": True, "sprinklered_903_3_1_1": True,
+              "sprinklered_903_3_1_2": False, "special_egress_spaces": False, "assembly_fixed_seating": False,
+              "nfpa_13r_stated": False}
+    rule = next(r for r in bcnys["rules"] if r["id"] == "general.bc_1006_2_1_two_exits")
+    row = rule_parts.rows(rule, {"space": [space]}, values, {**ALLOWED, **bcnys["kinds"]})[0]
+    assert row["outcome"] == "needs_review", row
+    assert row["reason"].startswith(rule_parts.ON_A_READING), row
+    said = row["reason"][len(rule_parts.ON_A_READING):]
+    assert said.count(level) == 1 and said.count(served) == 1, said
+    assert sorted(rule_parts.readings_in(said, [served, level])) == sorted([served, level]), said

@@ -466,3 +466,16 @@ def test_the_question_comes_first_where_two_answers_differ_before_any_fact_even_
     assert parts.is_reading_words(row["reason"]) and row[parts.WAITS_ON] == ["stories"]
     assert row[parts.QUESTION_FIRST] is True
 
+
+
+def test_a_rows_readings_are_each_said_once_and_as_given_otherwise():
+    """parts.said_once (review round 4 of the quarter-inch PR): figures' words joined "S; L" beside "L" alone are said
+    "S", "L", never "S; L; L"; a reading holding "; " in its own words is never cut up; words sharing no reading are
+    said as given, in order (the checker's answers otherwise unchanged)."""
+    from rule_format.parts import said_once
+    s, l = "S (a; b)", "L (c; d)"
+    assert said_once([f"{s}; {l}", f"{s}; {l}", l]) == [s, l]
+    assert said_once([l, f"{s}; {l}"]) == [l, s]
+    assert said_once(["B", "A", "B"]) == ["B", "A"]
+    assert said_once([s]) == [s]
+    assert said_once([]) == []
