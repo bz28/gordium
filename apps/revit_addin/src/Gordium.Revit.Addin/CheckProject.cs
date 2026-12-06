@@ -138,6 +138,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                 var shown = CheckRun.Flow.NothingSent(check.Ticket);
                 if (shown)
                 {
+                    ResultsPane.NothingSent();                  // a phase picked while it read applies to no later check
                     if (clear.Length > 0)
                         ResultsPane.Say(clear.Trim());
                     SetupRun.Show(ui, doc, setup);
@@ -238,6 +239,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                 // no longer on the lot): every way to give the fact is there
                 if (shown)
                 {
+                    ResultsPane.NothingSent();                  // a phase picked while it read applies to no later check
                     // in plain words from what is missing (the old typing instructions stay in the log's "missing")
                     var marks = RevitMarks.Model(doc);
                     var notSet = SetupFacts.NotSent(marks, ProjectFacts.Read(marks));

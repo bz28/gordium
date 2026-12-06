@@ -495,7 +495,7 @@ public static class ResultViewList
                 if (box.On && box.Set is not null)
                     entries.Add(new TopicNextEntry(box, topics.Next(box.Key)));
             }
-            if (topics.StillOpen is { } still)
+            if (topics.StillOpenAt(stale) is { } still)
                 entries.Add(new StillOpenEntry(still));
             return entries;
         }
