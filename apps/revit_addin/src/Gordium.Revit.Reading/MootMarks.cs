@@ -13,7 +13,7 @@ namespace Gordium.Revit.Reading;
 /// where Project Information says the house has no basements, habitable attics or sleeping lofts (R319.1 asks only
 /// those and sleeping rooms).</item>
 /// <item>Exit door: a door between two Rooms, neither of which is or may be outdoors (the required egress door opens to
-/// the outside: R318.2, IRC R311.1).</item>
+/// the outside: RCNYS R318.1, R318.2).</item>
 /// </list>
 /// A Room is "maybe outdoors" when its name or Gordium: Function holds a porch, balcony, deck or terrace root
 /// (routes/outdoor.py) or one of moot.py's wider words (a patio, a lanai, a yard drawn as a Room).</summary>
