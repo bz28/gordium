@@ -2246,6 +2246,9 @@ def verdict(items: list[dict], state: str) -> tuple[str, str]:
     line = verdict_line(c)
     if c["fails"]:
         return "Does not comply", line
+    # the checker's own "does not comply" is never softened, even with no failing row (CalmPane.CheckerFails)
+    if state == FAILS:
+        return "Does not comply", line or "The checker says the design does not comply: see Details."
     if line:
         return "Needs review", line
     if not c["settled"] or state != COMPLIES or not c["complies"]:

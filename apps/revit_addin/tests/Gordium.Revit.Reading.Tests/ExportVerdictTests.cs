@@ -100,6 +100,8 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         Same(Answer("complies", UxAnswers.Item("c1", "complies")));
         Same(Answer("complies", UxAnswers.Item("a1", "not_applicable", reason: "No mezzanine")));
         Same(Answer("needs_review", UxAnswers.Item("c1", "complies")));
+        // the checker's "does not comply" with no failing row: never softened, by either
+        Same(Answer("does_not_comply", UxAnswers.Item("c1", "complies")));
     }
 
     [Fact]

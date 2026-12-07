@@ -2342,6 +2342,9 @@ def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
     assert present.verdict([_item("a1", "not_applicable")], present.COMPLIES)[0] == "Needs review"
     assert present.verdict([_item("c1", "complies")], present.REVIEW)[0] == "Needs review"
     assert present.verdict([], present.COMPLIES)[0] == "Needs review"
+    # the checker's "does not comply" with no failing row: never softened
+    assert present.verdict([_item("c1", "complies")], present.FAILS) == (
+        "Does not comply", "The checker says the design does not comply: see Details.")
 
 
 def test_the_workbook_keeps_every_result_as_a_row(surveyed, tmp_path):
