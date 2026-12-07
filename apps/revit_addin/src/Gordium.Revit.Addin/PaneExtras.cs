@@ -377,7 +377,17 @@ public sealed class ExportExcelCommand : IExternalCommand
         {
             File.Copy(written, dialog.FileName, overwrite: true);
             Trial.Log("export_excel", new Dictionary<string, object?> { ["file"] = dialog.FileName, ["project"] = check.Project });
-            // saved, then offered: never Excel opened over Revit unasked (eval of the UX stack)
+        }
+        catch (Exception x)
+        {
+            Trial.Log("export_excel", new Dictionary<string, object?> { ["error"] = $"{x.GetType().Name}: {x.Message}" });
+            message = $"The workbook couldn't be saved: {x.Message}";
+            return Result.Failed;
+        }
+        // saved, then offered: never Excel opened over Revit unasked (eval of the UX stack); a file that won't open is
+        // said as that, never as a save that failed (review round 1 of the eval fixes)
+        try
+        {
             var (title, where) = ExcelExport.Saved(dialog.FileName);
             var saved = new Autodesk.Revit.UI.TaskDialog("Gordium") { MainInstruction = title, MainContent = where,
                                                                       CommonButtons = TaskDialogCommonButtons.Close };
@@ -388,13 +398,12 @@ public sealed class ExportExcelCommand : IExternalCommand
                 Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
             else if (chose == TaskDialogResult.CommandLink2)
                 Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{dialog.FileName}\"") { UseShellExecute = true });
-            return Result.Succeeded;
         }
         catch (Exception x)
         {
-            Trial.Log("export_excel", new Dictionary<string, object?> { ["error"] = $"{x.GetType().Name}: {x.Message}" });
-            message = $"The workbook couldn't be saved: {x.Message}";
-            return Result.Failed;
+            Trial.Log("export_excel", new Dictionary<string, object?> { ["open_error"] = $"{x.GetType().Name}: {x.Message}" });
+            Autodesk.Revit.UI.TaskDialog.Show("Gordium", ExcelExport.OpenFailed(dialog.FileName, x.Message));
         }
+        return Result.Succeeded;
     }
 }

@@ -116,14 +116,16 @@ public sealed class ExcelExportTests
         Assert.Equal("Saved: 106 Ithaca Rd Gordium zoning and code 2026-12-01 1432.xlsx", title);
         Assert.Equal("In " + Path.Combine("C:", "Jobs"), where);
         Assert.Equal(["Open in Excel", "Show in folder"], ExcelExport.SavedChoices);
+        // the workbook opens only on the architect's choice, after the dialog (review round 1 of the eval fixes: the
+        // check by exact text had line breaks in a plain string); one that won't open is said as saved all the same
         var extras = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "PaneExtras.cs"));
         var command = extras[extras.IndexOf("class ExportExcelCommand", StringComparison.Ordinal)..];
-        Assert.Contains("if (chose == TaskDialogResult.CommandLink1)
-                Process.Start(new ProcessStartInfo(dialog.FileName)", command, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.Copy(written, dialog.FileName, overwrite: true);
-            Trial.Log(\"export_excel\", new Dictionary<string, object?> { [\"file\"] = dialog.FileName, [\"project\"] = check.Project });
-            Process.Start(",
-                              command, StringComparison.Ordinal);
+        var copied = command.IndexOf("File.Copy(written, dialog.FileName", StringComparison.Ordinal);
+        var shown = command.IndexOf("saved.Show()", StringComparison.Ordinal);
+        Assert.True(copied > 0 && shown > copied, "saved, then the dialog");
+        Assert.DoesNotContain("Process.Start", command[..shown], StringComparison.Ordinal);
+        Assert.Contains("if (chose == TaskDialogResult.CommandLink1)", command, StringComparison.Ordinal);
+        Assert.StartsWith("The workbook is saved (C:", ExcelExport.OpenFailed(Path.Combine("C:", "x.xlsx"), "no app"), StringComparison.Ordinal);
     }
 
     [Fact]

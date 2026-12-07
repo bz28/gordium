@@ -114,6 +114,10 @@ public static class ExcelExport
         return ("Saved: " + Path.GetFileName(path), "In " + (Path.GetDirectoryName(path) ?? path));
     }
 
+    /// <summary>What is said when the saved workbook (or its folder) won't open: it is saved all the same.</summary>
+    public static string OpenFailed(string path, string why) =>
+        $"The workbook is saved ({path}), but it couldn't be opened: {why}";
+
     /// <summary>The choices offered once it is saved, in order.</summary>
     public static IReadOnlyList<string> SavedChoices { get; } = ["Open in Excel", "Show in folder"];
 
