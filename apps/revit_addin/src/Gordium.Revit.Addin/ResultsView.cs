@@ -758,7 +758,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// green) and its counts, one wrap line per law. It scrolls away with the rows.</summary>
     private W.UIElement Summary(ResultModel model, IReadOnlyList<PanelPart> parts, bool stale)
     {
-        if (model.Views?.Sets is not null)
+        if (model.Views?.Sets is not null && _view == ResultsViewKind.Topics)
             return CalmSummary(model, parts, stale);
         var summary = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 2) };
         _headline = null;                                        // drawn below only when the state is (not stale)
