@@ -94,6 +94,22 @@ def test_the_rule_line_counts_each_rule_once_at_its_worst_places_alongside():
     assert present.rule_summary(waits) == "1 rule needs review", present.rule_summary(waits)
 
 
+def test_a_law_said_waiting_never_holds_a_fail():
+    """A law is said in words ("Egress waiting: no rooms drawn yet") only while its items are all its not-checked
+    waiting line; an item marked waiting with another status is counted, so a fail is never hidden behind the words
+    (the export's headline and each law's line; leftover of review round 4)."""
+    def law(i, status, **kw):
+        return {"id": i, "rule": None, "status": status, "group": "law", "law_short": "Egress", "law_key": "egress",
+                **kw}
+    zoning = [{"id": "R-1b.height", "status": present.COMPLIES, "group": "building"}]
+    calm = [law("egress.waiting", present.NOT_CHECKED, waiting="no rooms drawn yet")]
+    assert present.rule_summary(zoning + calm) == "Zoning: 1 rule complies · Egress waiting: no rooms drawn yet"
+    hidden = calm + [law("egress.x", present.FAILS, waiting="no rooms drawn yet")]
+    line = present.rule_summary(zoning + hidden)
+    assert "Egress: 1 rule fails" in line and "waiting" not in line, line
+    assert present.law_waits(calm) and not present.law_waits(hidden) and not present.law_waits([])
+
+
 # ---- C2: tax-map lot lines, ±2'-0" worst case ------------------------------------------------------------------
 
 def test_an_at_limit_yard_needs_review_on_a_tax_map_lot_but_complies_on_a_survey(tax_map, surveyed):
