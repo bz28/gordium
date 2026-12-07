@@ -43,7 +43,12 @@ def test_every_decided_row_complies_but_the_parking_waits_on_the_bedrooms_needs_
     assert v["state"] == present.REVIEW
     assert v["summary"] == ("Zoning: needs review · 14 comply · 1 to answer · 1 not checked in this release · "
                             "Egress waiting: no rooms drawn yet")     # no interior drawn: egress waits (egress.py)
-    assert openpyxl.load_workbook(report)["Check"]["A1"].value == "GORDIUM | " + v["summary"]   # the report says it
+    # the report says it counted by rule, as the Revit pane it is exported from does (eval of the UX stack)
+    assert openpyxl.load_workbook(report)["Check"]["A1"].value == "GORDIUM | " + present.rule_summary(v["items"])
+    # every row counted, as the pane counts them (the rules not in Gordium yet too), never a pass (review round 1 of the
+    # eval fixes: this expected the panel's own counts)
+    assert present.rule_summary(v["items"]) == ("Zoning: needs review · 9 rules not checked yet · 13 comply (14 places) · "
+                                                "Egress waiting: no rooms drawn yet")
     s = r["summary"]                                                           # the result's own line too
     assert s["state"] == "review" and s["text"] == v["summary"]               # the panel's own words
     assert s["lines"][0].startswith("Parking · needs input: Needs bedrooms and parking spaces")
