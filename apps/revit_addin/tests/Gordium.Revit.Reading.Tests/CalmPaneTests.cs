@@ -227,6 +227,7 @@ public sealed class CalmPaneTests
         var all = CalmPane.Verdict(Model(whole, CheckSetChoice.All), At);
         Assert.Equal(CalmPane.ComplyTitle, all.Title);
         Assert.Equal(PanelStatus.Complies, all.Status);
+        Assert.EndsWith(CalmPane.ComplyCaveat, all.Line, StringComparison.Ordinal);       // review round 1: the caveat with it
         // a topic off: never complies (what isn't shown isn't said to pass)
         var off = CalmPane.Verdict(Model(whole, DesignDevelopment), At);
         Assert.Equal(CalmPane.NeedsReview, off.Title);
@@ -305,7 +306,18 @@ public sealed class CalmPaneTests
         Assert.Equal(1, entries.OfType<MoreByTopicEntry>().Single().More);
         // the top ask's key is the calm pane's own, never the same key as the same ask inside its topic
         Assert.All(entries.OfType<FixCardEntry>(), c => Assert.StartsWith("you|", c.Key, StringComparison.Ordinal));
+        // review round 1: the rest counted as Details lists them: a mark of a topic turned off (zoning, in design
+        // development) isn't asked there, so it isn't promised
+        var withMark = Answer("needs_review",
+            Asking("escape_windows", "a", "building.one", "A"), Asking("escape_windows", "a2", "building.one", "A2"),
+            Asking("escape_windows", "a3", "building.one", "A3"), Asking("stairs_ramps_and_doors", "b", "building.two", "B"),
+            Asking("stairs_ramps_and_doors", "b2", "building.two", "B2"), Asking("escape_windows", "c", "building.three", "C"),
+            Asking("zoning", "z", "door_hardware", "Z"));
+        var markOff = Model(withMark, DesignDevelopment);
+        Assert.Equal(4, CalmPane.Asks(markOff.Views!, null, null).Count);
+        Assert.DoesNotContain(Layout(markOff), e => e is MoreByTopicEntry);
         // "More questions, by topic" opens Details
+
         Assert.Equal(CalmPane.DetailsKey, ResultViewList.KeyToggles(entries.OfType<MoreByTopicEntry>().Single(), "Enter"));
     }
 

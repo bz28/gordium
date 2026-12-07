@@ -140,7 +140,8 @@ public static class CalmPane
             return new PaneVerdict(NeedsReview, model.Views is null ? model.Headline : ResultViews.NoResults, status);
         if (model.State != Gordium.Worker.Verdict.Complies || work.Complies == 0)
             return new PaneVerdict(NeedsReview, NotWhole, status);
-        return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled), PanelStatus.Complies);
+        // what it rests on said with it (review round 1: the caveat stood only under the folded Details)
+        return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled) + ". " + ComplyCaveat, PanelStatus.Complies);
     }
 
     /// <summary>When stale counts are from ("before the model changed").</summary>
@@ -152,6 +153,10 @@ public static class CalmPane
     public const string DoesNotComply = "Does not comply";
     public const string NeedsReview = "Needs review";
     public const string ComplyTitle = "Complies";
+
+    /// <summary>Said after the counts of a design that complies: what Gordium doesn't check is the architect's.</summary>
+    public const string ComplyCaveat = "Gordium doesn't check every part of the code: By code, under Details, shows what it covers.";
+
 
     /// <summary>Said when nothing is open but the check can't say the design complies (the checker doesn't, or nothing
     /// Gordium checked complies).</summary>
@@ -245,8 +250,12 @@ public static class CalmPane
             var questions = fields is null ? [] : top.Select(a => a.Question).OfType<ProjectQuestion>().Where(q => q.Field is not null).ToList();
             if (questions.Count > 0 && AnswersGroup(model) is { } group)
                 entries.Add(new AnswerFootEntry(group, questions, null) { Elsewhere = ResultViewList.Elsewhere(model, group, questions, fields, draft) });
-            if (asks.Count > TopAsks)
-                entries.Add(new MoreByTopicEntry(asks.Count - TopAsks, open.Contains(DetailsKey)));
+            // the rest, counted as Details lists them (review round 1): a topic turned off asks only its questions there
+            // (its marks and measures wait in By code, counted in the verdict all the same)
+            var off = model.Sets.OffIds;
+            var more = asks.Skip(TopAsks).Count(a => a.Card.Kind == FixKind.Answer || a.Card.Rows.Any(r => !off.Contains(r.Id)));
+            if (more > 0)
+                entries.Add(new MoreByTopicEntry(more, open.Contains(DetailsKey)));
         }
         // 3. the rules to check by hand, folded, grouped by topic when opened
         if (model.Work.ByHand.Count > 0)
