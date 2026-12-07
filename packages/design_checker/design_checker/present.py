@@ -1999,13 +1999,20 @@ def _rule_counts(items: list[dict]) -> str:
 
     def st(i):
         return i["status"] if i["status"] in RULE_WORST else REVIEW
-    gaps = [i for i in items if grouping.tier(i) == grouping.BY_HAND_T]
-    details = [i for i in items if i.get("use_detail") and grouping.tier(i) != grouping.BY_HAND_T]
+    # a rule with any place Gordium checked is counted at its worst over every place, its gaps too (review round 3: a rule
+    # complying at one window and not read at the other was counted "complies"); only a rule all of whose places are
+    # Gordium's gaps is said apart, as those gaps
+    def key(i):
+        return i.get("rule") or i["id"]
+    gap = {id(i) for i in items if grouping.tier(i) == grouping.BY_HAND_T}
+    checked = {key(i) for i in items if id(i) not in gap}
+    gaps = [i for i in items if id(i) in gap and key(i) not in checked]
+    details = [i for i in items if i.get("use_detail") and id(i) not in gap]
     apart = {id(i) for i in gaps + details}
     counted = [i for i in items if id(i) not in apart]
     worst = {}
     for i in counted:
-        k = i.get("rule") or i["id"]
+        k = key(i)
         if k not in worst or RULE_WORST.index(st(i)) < RULE_WORST.index(worst[k]):
             worst[k] = st(i)
     parts = []
@@ -2013,7 +2020,7 @@ def _rule_counts(items: list[dict]) -> str:
         rules = sum(1 for w in worst.values() if w == v)
         if not rules:
             continue
-        places = sum(1 for i in counted if st(i) == v and worst[i.get("rule") or i["id"]] == v)
+        places = sum(1 for i in counted if st(i) == v and worst[key(i)] == v)
         verb = RULE_VERBS[v][0 if rules == 1 else 1]
         head = (f"{rules} rule{'' if rules == 1 else 's'} " if not parts else f"{rules} ") + verb
         parts.append(head + ("" if places == rules else f" ({places} place{'' if places == 1 else 's'})"))
