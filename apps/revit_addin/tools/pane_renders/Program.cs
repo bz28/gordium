@@ -969,22 +969,19 @@ internal static class Program
                         // review round 1 of PR 5: with check sets the questions are asked inside each topic, so Answer opens
                         // the result's topic in Topics (never the retired What to fix, no view's button pressed), the
                         // keyboard on its first question there
-                        var way = ResultViewList.AnswerWay(views, exits.Id, questions, null);
+                        // the calm pane (2026-12-07): its question among the top asks (the keyboard on it), else inside its
+                        // topic under Details; the view switch is under Details, never a line pressed above the list
+                        (IReadOnlyList<string> Keys, string? Focus)? way = CalmPane.AnswerWay(views, exits.Id, questions, null);
+                        if (views.Sets is null)
+                            way = ResultViewList.AnswerWay(views, exits.Id, questions, null) is { } old ? (old.Keys, old.Focus) : null;
                         var expected = views.Sets is not null ? ResultsViewKind.Topics : ResultsViewKind.WhatToFix;
-                        Check(way is { } w && w.View == expected && p.View_ == expected,
-                              $"18: Answer opens {ResultViewList.Words(expected)} ({ResultViewList.Words(p.View_)})");
-                        var pressed = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
-                            .Where(t => t.IsVisible && t.IsChecked == true && ResultViewList.SwitchFor(views.Sets is not null)
-                                        .Any(v => System.Windows.Automation.AutomationProperties.GetName(t) == ResultViewList.Words(v))).ToList();
-                        Check(pressed.Count == 1 && System.Windows.Automation.AutomationProperties.GetName(pressed[0]) == ResultViewList.Words(p.View_),
-                              $"18: the switch presses the view shown ({pressed.Count} pressed)");
+                        Check(way is not null && p.View_ == expected, $"18: Answer opens {ResultViewList.Words(expected)} ({ResultViewList.Words(p.View_)})");
                         if (way is { Focus: { } focus })
                         {
-                            Check(way.Value.Keys.All(p.IsOpen), "18: the result's topic and its questions are open");
-                            // the list's selected entry is where FocusEntry put the keyboard (a window off screen may hold no focus)
+                            Check(way.Value.Keys.All(p.IsOpen), "18: the result's question is open where it is asked");
                             var on = FindAll<ListBox>(p.View).First(l => l.IsVisible).SelectedItem;
                             Check(on is QuestionItem q && q.Entry.Key == focus || on is FixCardItem c && c.Entry.Key == focus,
-                                  "18: the keyboard on the result's first question in its topic");
+                                  "18: the keyboard on the result's first question");
                         }
                     });
                     // the scope note where it shows (the answer changed one way): once under the Building Code in By code, and
@@ -1091,7 +1088,10 @@ internal static class Program
                         Settle(p.View);
                         var banner = FindAll<StackPanel>(p.View).Single(s => s.IsVisible && Equals(s.Tag, ResultsView.StaleTag));
                         Check(!FindAll<Button>(banner).Any(), "27: the stale banner has no button (the header's is the one)");
-                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("needed review", StringComparison.Ordinal)), "27: counts in the past tense");
+                        // the calm pane: the verdict's line says the counts are the last check's
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("needed review", StringComparison.Ordinal)
+                                                                               || TextOf(t).StartsWith("Before the model changed: ", StringComparison.Ordinal))),
+                              "27: counts in the past tense");
                         NoComplies(p.View, "27 stale slim");
                     });
                     Step(make(theme, []), "15_by_code_stale_apartment", 900, dark, p =>
@@ -1229,6 +1229,8 @@ internal static class Program
                             p.Show(title, when, rows, labels);
                             p.Sets(menuSets.Choice.Only("zoning", menuSets.Catalog));
                             Settle(p.View);
+                            OpenDetails(p);                                  // the calm pane: the phase menu under Details
+                            ScrollToItem(p.View, i => i is DetailsTopItem);
                             var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
                             Check(menu.SelectedItem is ComboBoxItem { Content: "Zoning" }, $"43 {tag}: the code menu shows Zoning");
                             var shownRows = p.ShownChapters.SelectMany(b => b.Chapters).SelectMany(c => c.Clauses).SelectMany(c => c.Rows).ToList();
@@ -1636,6 +1638,7 @@ internal static class Program
                 Check(p.View_ == ResultsViewKind.Topics, $"13n {tag}: the results open by topic");
                 Check(sawn.Any(a => a.StartsWith("sets preset=design_development; order=" + last + ",", StringComparison.Ordinal)),
                       $"13n {tag}: the order kept with the choice on Project Information");
+                ScrollToItem(p.View, i => i is TopicItem);       // under Details, past the stacks (the twelve-unit's are long)
                 var heads = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)).ToList();
                 Check(heads.Count > 0 && FindAll<TextBlock>(heads[0]).Any(t => TextOf(t).StartsWith("1 · ", StringComparison.Ordinal)
                                                                              && TextOf(t).EndsWith(card.Applying.Single(x => x.Set.Key == last).Set.Name, StringComparison.Ordinal)),
@@ -1673,6 +1676,7 @@ internal static class Program
                 if (!p.IsOpen(asked.Key))
                     p.Toggle(asked.Key);
                 Settle(p.View);
+                ScrollToItem(p.View, i => i is TopicAskItem);
                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, EntryView.TopicAskTag)), $"13r {tag}: the topic says what its answers settle");
                 // what the pane lists under the topic (its items, drawn or scrolled away), counted, not the model asked again
                 // (review round 1): its asks before "N more questions", at most three, at least one
