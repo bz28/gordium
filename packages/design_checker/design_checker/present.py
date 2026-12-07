@@ -1977,6 +1977,62 @@ def summary(items: list[dict]) -> str:
     return " · ".join(out)
 
 
+# counted by rule, as the Revit pane counts them (Ben's decision 5 of 2026-12-06: "2 rules fail (3 places)";
+# apps/revit_addin/src/Gordium.Revit.Reading/RuleCounts.cs): each rule once, under the worst verdict any of its places
+# has, in this order; said in the pane's order, with the pane's verbs
+RULE_WORST = [FAILS, REVIEW, NOT_CHECKED, MET, COMPLIES, NOT_APPLICABLE]
+RULE_SAID = [FAILS, REVIEW, NOT_CHECKED, COMPLIES, MET, NOT_APPLICABLE]
+RULE_VERBS = {FAILS: ("fails", "fail"), REVIEW: ("needs review", "need review"),
+              NOT_CHECKED: ("not checked yet", "not checked yet"), COMPLIES: ("complies", "comply"),
+              MET: ("met (as you stated)", "met (as you stated)"), NOT_APPLICABLE: ("doesn't apply", "don't apply")}
+
+
+def _rule_counts(items: list[dict]) -> str:
+    """One law's line counted by rule, its places in brackets where they differ: "2 rules fail (3 places) · 600 need
+    review (912 places) · 41 comply". A status the pane doesn't know counts as needs review (never as a pass). When the
+    law needs review though no rule fails or needs review (a use detail waiting, a row not checked), "needs review"
+    comes first, as in _summary: the line never reads as a pass."""
+    def st(i):
+        return i["status"] if i["status"] in RULE_WORST else REVIEW
+    worst = {}
+    for i in items:
+        k = i.get("rule") or i["id"]
+        if k not in worst or RULE_WORST.index(st(i)) < RULE_WORST.index(worst[k]):
+            worst[k] = st(i)
+    parts = []
+    for v in RULE_SAID:
+        rules = sum(1 for w in worst.values() if w == v)
+        if not rules:
+            continue
+        places = sum(1 for i in items if st(i) == v and worst[i.get("rule") or i["id"]] == v)
+        verb = RULE_VERBS[v][0 if rules == 1 else 1]
+        head = (f"{rules} rule{'' if rules == 1 else 's'} " if not parts else f"{rules} ") + verb
+        parts.append(head + ("" if places == rules else f" ({places} place{'' if places == 1 else 's'})"))
+    if parts and state(items) != COMPLIES and not any(w in (FAILS, REVIEW) for w in worst.values()):
+        parts.insert(0, WORDS[REVIEW][0])
+    return " · ".join(parts) or "nothing checked"
+
+
+def rule_summary(items: list[dict]) -> str:
+    """The check's one line counted by rule, as the Revit pane says it, for what is exported from it (the workbook's
+    headline: eval of the UX stack, the export said "626 to review" of places where the pane said rules): grouped by
+    law as summary() is, a law still waiting said in words ("Egress waiting: no rooms drawn yet"), never a count of
+    passes."""
+    laws = {}
+    for i in items:
+        if i["group"] == LAW_GROUP:
+            laws.setdefault(i.get("law_short") or "Building code", []).append(i)
+    zoning = [i for i in items if i["group"] != LAW_GROUP]
+    if not laws:
+        return _rule_counts(zoning)
+    out = ["Zoning: " + _rule_counts(zoning)]
+    for name, mine in laws.items():
+        waiting = [i for i in mine if i.get("waiting")]
+        out.append(f"{name} waiting: {waiting[0]['waiting']}" if waiting and len(waiting) == len(mine)
+                   else f"{name}: " + _rule_counts(mine))
+    return " · ".join(out)
+
+
 def _law_summary(items: list[dict]) -> str:
     from design_checker import grouping
     return grouping.summary(items)
