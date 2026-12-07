@@ -89,7 +89,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         if (!check.Anyway && !SetupRun.HasOptions && !check.Worker.IsCompleted)
         {
             ResultsPane.Step(CheckRead.StartingChecker);
-            // (back on the pane's thread, then behind Revit's queued input, then Revit's own queue)
+            // (back on the pane's thread, then Revit's own queue: its ExternalEvent, raised once Revit is idle, after its queued input)
             check.Worker.ContinueWith(_ => ResultsPane.Ui(() => ResultsPane.AfterInput(() => ResultsPane.Post("Read the model",
                                           app => ReadAndSend(app, doc, check), refused: () => check.Refused("the model's read")))),
                                       CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
@@ -252,11 +252,13 @@ public sealed class CheckProjectCommand : IExternalCommand
                 return;
             }
             Blocked();
-            // the read's end, then the send, queued behind the input Revit queued meanwhile (WPF runs Background work
-            // after pending input): a Cancel clicked during the read is handled first, and then nothing is sent and
-            // the worker keeps running (the edit count was kept when the model's copy ended: CheckFlow.Copied)
+            // the read's end, then the send through the panel's ExternalEvent, which Revit raises only once it is idle,
+            // after the input it queued meanwhile: a Cancel clicked during the read is handled first, and then nothing is
+            // sent and the worker keeps running (the edit count was kept when the model's copy ended: CheckFlow.Copied).
+            // Never sent from the pane's hop itself: that runs at StepPriority, posted at once, ahead of a queued click
             if (check.ReadEnded())
-                ResultsPane.AfterInput(() => check.Send(request));
+                ResultsPane.AfterInput(() => ResultsPane.Post("Send the check", _ => check.Send(request),
+                    refused: () => check.Refused("the check's send")));
         }
         catch (Exception e)
         {

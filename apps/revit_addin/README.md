@@ -571,10 +571,12 @@ the jurisdiction is the City of Ithaca). Why each choice:
     results **marked stale** ("These results are from 14:32, before the check you cancelled"), never shown as the new
     ones; or the empty, the "fill these in first" or the error state; its words say which was restored (never "the
     results below" with none below). Clicked during the read, it stops the read at once, between two of its slices
-    (GOD-6; the read in one go, by file, has no Cancel), and nothing is sent; clicked after the read but before the send: the read's end keeps the edit count at once, and the send is
-    queued behind the input Revit queued during the read (WPF runs Background work only once no input is pending),
-    so the click comes first; nothing is sent, the worker keeps running (never killed and restarted), and the log
-    line says `cancelled_before_send`.
+    (GOD-6; the read in one go, by file, has no Cancel), and nothing is sent; clicked after the read but before the send: the read's end keeps the edit count at once, and the send goes
+    through the panel's ExternalEvent, which Revit raises only once it is idle, after the click, so nothing is sent,
+    the worker keeps running (never killed and restarted), and the log line says `cancelled_before_send`. The hops
+    between the steps are queued on the pane's thread at Loaded priority (`ResultsPane.StepPriority`: never
+    Background, which WPF runs only once it finds no input pending, and inside Revit it could go on finding some, so
+    a check stalled for minutes with Revit idle: Europa, 2026-12-07); each hop only posts to the ExternalEvent.
   - **The street edge is clicked only in the project being checked**, while it is the active one: the read is
     queued after the click, and if the architect switched projects meanwhile, no pick is asked for (a pick, and the
     Street edge mark it writes, would land in the other project); the panel lists "switch to it ... and click Check
