@@ -394,6 +394,14 @@ internal static class Program
                                     Still("the check begun");
                                     p.Step("Measuring the building…");
                                     Still("the checker's stage");
+                                    // a stage longer than the pane is wide stays one line (eval of the UX stack: a message that
+                                    // wrapped to two lines would push the phase buttons down)
+                                    var longSaid = "Checking the rules of Chapter 10 Means of Egress against every room, door, stair and window the model draws, one by one";
+                                    p.Step(longSaid);
+                                    Still("a long stage from the checker");
+                                    var line = FindAll<TextBlock>(p.View).SingleOrDefault(t => t.IsVisible && Equals(t.Tag, ResultsView.StepLineTag));
+                                    Check(line is not null && line.ActualHeight < 2 * line.FontSize * 1.1 && Equals(line.ToolTip, longSaid),
+                                          $"02s: a long stage is one line, its whole words on hover ({line?.ActualHeight:0.#} px)");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-50), "doc-s2");
                                     Still("a long check (its longer note)");
                                     Check(moves.Count == 0, $"02s: the phase buttons never move while the check runs ({string.Join("; ", moves)})");
