@@ -347,6 +347,25 @@ public sealed class CauseCardsTests
         Assert.Empty(onlySaid.Rows);
     }
 
+    /// <summary>A rule leaves the check only when none of its places is left (cold review of PR 1): one door of three
+    /// deleted is a change of the door rule, its other doors still checked, never "1 rule left the check"; a rule whose
+    /// every place went has left.</summary>
+    [Fact]
+    public void A_place_gone_from_a_rule_still_checked_is_never_the_rule_leaving()
+    {
+        JsonObject Of(string id, string rule) { var i = Item(id); i["rule"] = rule; return i; }
+        ResultModel Answer(params JsonObject[] items) =>
+            Model(Parse(Result(new JsonArray(items.Select(i => (JsonNode)i).ToArray()), Group("law:review", items.Select(i => (string)i["id"]!).ToArray()))));
+        var before = Answer(Of("d1", "door"), Of("d2", "door"), Of("d3", "door"), Of("a1", "adu"));
+        var after = Answer(Of("d1", "door"), Of("d2", "door"));
+        var change = CheckChanges.Between(before, At, after)!;
+        Assert.Equal(["d3", "a1"], change.Rows.Select(r => r.Id));
+        Assert.True(change.Rows[0].RuleStays);
+        Assert.False(change.Rows[1].RuleStays);
+        Assert.Equal("Since 14:32 · 1 rule changed · 1 rule left the check", PaneWords.ChangeHeading(change));
+        Assert.Equal("Since 14:32 · 1 rule changed (2 places)", PaneWords.ChangeHeading(CheckChanges.Between(before, At, Answer(Of("d1", "door"), Of("a1", "adu")))!));
+    }
+
     /// <summary>Never a change the worker didn't send: a stale before (only its colours grey) is the same verdicts;
     /// an answer stale when it arrives isn't compared; new and gone rows are said as such; a status word the add-in
     /// doesn't know is said in the row's own words, never "now complies"; past three, "and N more".</summary>
@@ -436,7 +455,8 @@ public sealed class CauseCardsTests
         Assert.DoesNotContain("group.Elements, ", view, StringComparison.Ordinal);
         Assert.Contains("    public void TickRow(ListRow row, bool ticked)\n    {\n        _looked.SetRow(row, ticked);\n        RefreshTicks();\n    }", view, StringComparison.Ordinal);
         Assert.Contains("    public void TickCard(Fix group, bool ticked)\n    {\n        _looked.SetCard(group.Key, ticked);\n        RefreshTicks();\n    }", view, StringComparison.Ordinal);
-        Assert.Contains("    internal void Show(PanelContent content)\n    {\n        NewCheck(content);", view, StringComparison.Ordinal);
+        // (a topic picked while the check ran is applied first: PR 3 of the redesign, then the check as before)
+        Assert.Contains("            content = content with { ChooseFirst = false, Sets = picked };\n        NewCheck(content);", view, StringComparison.Ordinal);
         // compared and carried by the document's identity (review round 2 of UI changes 13-15: a Save As renames it)
         Assert.Contains("        if (key is not null && model.Stale is null)\n            _compared[key] = (content.When, model, content.Questions);", view, StringComparison.Ordinal);
         Assert.Contains("        if (_shownCheck == (content.Key ?? content.Project, content.When))\n            return;", view, StringComparison.Ordinal);

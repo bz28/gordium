@@ -68,18 +68,20 @@ public sealed class PaneReviewTests
         var draft = new SetupDraft();
         draft.Choose(Marks.Stories, "3");
         Assert.Equal("Save 1 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(ready, draft)));
-        Assert.Equal("Saves 1 fact to Project Information (one undo).", PaneWords.SetupFooter(ready with { Steps = SetupSteps.Of(ready, draft) }, draft));
-        // waiting on the zone and the use: the zone chosen, the use still to set
+        // the five facts' footer (Ben's decisions 1 and 3 of 2026-12-06): what Save writes, then that it checks
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Then checks; marks and rooms come later, in their topics.",
+                     PaneWords.SetupFooter(ready with { Steps = SetupSteps.Of(ready, draft) }, draft));
+        // waiting on the zone and the use: nothing chosen, without the zoning district nothing is checked (said first)
         var zone = new SetupField(Marks.Zone, "Zone", FieldKind.Choice, SetupFacts.NeededGroup, true, [new("R-1b", "R-1b")], null, "law", null);
         var use = new SetupField(Marks.Use, "Use", FieldKind.Choice, SetupFacts.NeededGroup, true, [new("one_family_detached", "One-family")], null, "law", null);
         var waiting = new SetupScreen("house", [zone, use], [], [], [Marks.Zone.Name, Marks.Use.Name]);
-        // nothing chosen: without the zoning district nothing is checked (said first), then what a blank does
-        Assert.Equal(PaneWords.NoZone + " " + PaneWords.BlankFact, PaneWords.SetupFooter(waiting, new SetupDraft()));
+        Assert.Equal(PaneWords.NoZone,
+                     PaneWords.SetupFooter(waiting with { Steps = SetupSteps.Of(waiting, new SetupDraft()) }, new SetupDraft()));
         var chosen = new SetupDraft();
         chosen.Choose(Marks.Zone, "R-1b");
-        Assert.Equal("Saves 1 fact to Project Information (one undo). Use isn't set yet: its rules will need review.",
-                     PaneWords.SetupFooter(waiting, chosen));
-        Assert.Contains("PaneWords.SetupFooter(_screen, _draft)", Read("SetupView.cs"), StringComparison.Ordinal);
+        var w2 = waiting with { Steps = SetupSteps.Of(waiting, chosen) };
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer use to start the check, or check zoning only.", PaneWords.SetupFooter(w2, chosen));
+        Assert.Contains("PaneWords.FactsFooter(_screen, _draft)", Read("SetupView.cs"), StringComparison.Ordinal);
     }
 
     /// <summary>P3: the stale banner's title comes from why the results are stale (data in the model, not words

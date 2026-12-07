@@ -109,6 +109,26 @@ public sealed class ExcelExportTests
     }
 
     [Fact]
+    public void Saved_it_is_offered_never_opened_unasked()
+    {
+        // eval of the UX stack: Excel opened over Revit after every export; saved, it says where and offers to open it
+        var (title, where) = ExcelExport.Saved(Path.Combine("C:", "Jobs", "106 Ithaca Rd Gordium zoning and code 2026-12-01 1432.xlsx"));
+        Assert.Equal("Saved: 106 Ithaca Rd Gordium zoning and code 2026-12-01 1432.xlsx", title);
+        Assert.Equal("In " + Path.Combine("C:", "Jobs"), where);
+        Assert.Equal(["Open in Excel", "Show in folder"], ExcelExport.SavedChoices);
+        // the workbook opens only on the architect's choice, after the dialog (review round 1 of the eval fixes: the
+        // check by exact text had line breaks in a plain string); one that won't open is said as saved all the same
+        var extras = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "PaneExtras.cs"));
+        var command = extras[extras.IndexOf("class ExportExcelCommand", StringComparison.Ordinal)..];
+        var copied = command.IndexOf("File.Copy(written, dialog.FileName", StringComparison.Ordinal);
+        var shown = command.IndexOf("saved.Show()", StringComparison.Ordinal);
+        Assert.True(copied > 0 && shown > copied, "saved, then the dialog");
+        Assert.DoesNotContain("Process.Start", command[..shown], StringComparison.Ordinal);
+        Assert.Contains("if (chose == TaskDialogResult.CommandLink1)", command, StringComparison.Ordinal);
+        Assert.StartsWith("The workbook is saved (C:", ExcelExport.OpenFailed(Path.Combine("C:", "x.xlsx"), "no app"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_file_is_named_for_the_project_and_the_check()
     {
         Assert.Equal("106 Ithaca Rd Gordium zoning and code 2026-12-01 1432.xlsx", ExcelExport.FileName("106 Ithaca Rd", At));

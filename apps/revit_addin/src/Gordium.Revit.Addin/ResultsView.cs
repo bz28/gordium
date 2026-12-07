@@ -32,12 +32,15 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// check; null when not read (every set on).</param>
 /// <param name="ChooseFirst">Whether Project Information keeps no check-set choice yet (CheckFirst.Asks: its words blank or
 /// missing), so the pane opens on "What should Gordium check first?" before the results (CheckFirst).</param>
+/// <param name="ZoningOnly">Whether this is a zoning-only check (FiveFacts.ZoningOnly: a fact of the five but the district
+/// left blank): the results shown for Zoning alone, every other topic off, stamped partial (a fail anywhere still shows);
+/// its topic choice is never kept on Project Information (KeepSets).</param>
 internal sealed record PanelContent(string Project, DateTime When, ResultModel? Model, IReadOnlyList<string> Missing,
                                     int MarksAdded, IReadOnlyDictionary<string, string> Labels, string Files,
                                     string ClearWords, IReadOnlyDictionary<string, long>? Ids = null,
                                     IReadOnlyList<string>? NotStated = null, string? Key = null,
                                     IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null,
-                                    bool ChooseFirst = false);
+                                    bool ChooseFirst = false, bool ZoningOnly = false);
 
 /// <summary>
 /// The results panel itself (a WPF view in Revit's dockable pane, beside Properties), matching the agreed mockup
@@ -78,6 +81,50 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly C.StackPanel _missing = new() { Margin = new W.Thickness(12, 4, 12, 12) };
     private readonly C.ScrollViewer _missingScroll;
     private readonly C.Grid _results = new();
+
+    /// <summary>The results' foot: what Summary and Excel say, and the two buttons (<see cref="ExportFoot"/>).</summary>
+    private readonly C.Border _exportFoot = new() { BorderThickness = new W.Thickness(0, 1, 0, 0), Padding = new W.Thickness(12, 5, 12, 6), Tag = ExportTag };
+
+    /// <summary>The results' foot's tag (the renders find it by it).</summary>
+    internal const string ExportTag = "pane.export";
+
+    /// <summary>Summary, as the ribbon's (SaveSummaryCommand.Run): the add-in's own action, queued for Revit's thread.</summary>
+    internal Action SaveSummary { get; init; } = () => { };
+
+    /// <summary>Export to Excel, as the ribbon's (ExportExcelCommand.Run).</summary>
+    internal Action ExportExcel { get; init; } = () => { };
+
+    /// <summary>The foot drawn for the results shown: what each file says of them (PaneWords.ExportWords, and the Summary's
+    /// tooltip PaneWords.SummaryTip), Summary and Export to Excel; stale, they refuse when clicked (saying why), as the
+    /// ribbon's do.</summary>
+    private void ExportFoot()
+    {
+        _exportFoot.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        _exportFoot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        var line = new C.DockPanel();
+        var excel = new C.Button { Content = "Export to Excel", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
+                                   ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result" };
+        excel.Click += (_, _) => ExportExcel();
+        var summary = new C.Button { Content = "Summary", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
+                                     ToolTip = PaneWords.SummaryTip(_content?.Model?.Views?.Sets) };
+        summary.Click += (_, _) => SaveSummary();
+        C.DockPanel.SetDock(excel, C.Dock.Right);
+        C.DockPanel.SetDock(summary, C.Dock.Right);
+        line.Children.Add(excel);
+        line.Children.Add(summary);
+        // one line beside the buttons (review round 4: the whole sentence wrapped to four lines under the list at the
+        // pane's width): a short label, the sentence on hover and to a screen reader
+        var words = PaneWords.ExportWords(_content?.Model?.Views?.Sets, Stale);
+        var said = Small(PaneWords.ExportLabel(_content?.Model?.Views?.Sets, Stale));
+        said.TextWrapping = W.TextWrapping.NoWrap;
+        said.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        said.ToolTip = words;
+        W.Automation.AutomationProperties.SetName(said, words);
+        said.VerticalAlignment = W.VerticalAlignment.Center;
+        line.Children.Add(said);
+        _exportFoot.Child = line;
+        _exportFoot.Visibility = _content?.Model is null ? W.Visibility.Collapsed : W.Visibility.Visible;
+    }
     private Func<W.UIElement>? _summary;                     // the state and the counts: the list's first entry
     private readonly C.WrapPanel _chips = new() { Margin = new W.Thickness(0, 4, 0, 0) };
     private readonly C.TextBox _search = new() { MinWidth = 120, Margin = new W.Thickness(0, 6, 0, 0) };
@@ -233,6 +280,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         W.Automation.AutomationProperties.SetName(_list, "Results");
         C.Grid.SetRow(_list, 1);
         _results.Children.Add(_list);
+        // the results' foot (the architect-experience redesign, PR 7 of 2026-12-06): Summary and Export to Excel where the
+        // results are, as the ribbon has them (each refuses stale results, saying why), with whether they say partial
+        _results.RowDefinitions.Add(new C.RowDefinition { Height = W.GridLength.Auto });
+        C.Grid.SetRow(_exportFoot, 2);
+        _results.Children.Add(_exportFoot);
         PreviewKeyDown += PanelKeys;
 
         var all = new C.DockPanel();
@@ -391,8 +443,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             words.Children.Add(step.State == StepState.Waiting ? Ink(w, PanelTokens.TextMuted) : w);
             // the running stage's own words: the read's slice ("rooms, 12 of 60", GOD-6), the checker's stage ("Measuring
             // the building…")
-            if (step.State == StepState.Running && _checkerStep is { Length: > 0 } said)
-                words.Children.Add(Small(said, top: 1));
+            // its line is kept, blank, while there are none yet: the card is the same height whatever the checker says, so
+            // the topics card under it (decision 3) never moves under the architect's pointer (eval of the UX stack, live
+            // in Revit: the phase buttons jumped ~20 px as "Reading rooms, 57 of 60" came and went)
+            // one line, whatever the checker says: a longer stage is cut with "…", its whole words on hover and to a screen
+            // reader, so a message that would wrap never grows the card (eval of the UX stack)
+            if (step.State == StepState.Running)
+                words.Children.Add(_checkerStep is { Length: > 0 } said ? OneLine(Small(said, top: 1), said)
+                                   : Hidden(Small("·", top: 1)));
             line.Children.Add(words);
             p.Children.Add(line);
         }
@@ -400,7 +458,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         bar.SetResourceReference(C.Control.ForegroundProperty, PanelTokens.Accent);
         bar.SetResourceReference(C.Control.BackgroundProperty, PanelTokens.Line);
         p.Children.Add(bar);
-        p.Children.Add(Small(CheckSteps.Note(_stage, checking), top: 8));
+        // the note in the room of its longest words (reading; checking; checking a long while): it grows by a line after
+        // 40 s, and the topics card under it would move (eval of the UX stack)
+        var note = new C.Grid { Margin = new W.Thickness(0, 8, 0, 0) };
+        foreach (var room in new[] { CheckSteps.Note(CheckStage.Reading, TimeSpan.Zero), CheckSteps.Note(CheckStage.Checking, TimeSpan.Zero),
+                                     CheckSteps.Note(CheckStage.Checking, TimeSpan.FromHours(1)) })
+            note.Children.Add(Hidden(Small(room)));
+        note.Children.Add(Small(CheckSteps.Note(_stage, checking)));
+        p.Children.Add(note);
         W.Automation.AutomationProperties.SetName(p, string.Join(", ", CheckSteps.Of(_stage, _readTook, checking).Select(s => $"{s.Words}: {s.State}")));
         _progressCard.Child = p;
     }
@@ -457,6 +522,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     internal void Show(PanelContent content)
     {
+        // topics picked while the check ran (decision 3): they are the choice, never asked again by the first card, even
+        // if their write to Project Information hasn't reached the model yet
+        // that project's only, and never over a zoning-only check's forced Zoning (decision 1: review round 1)
+        if (_preview.OpensOn(content.Key ?? content.Project, content.Model?.Views?.Sets is not null, content.ZoningOnly) is { } picked)
+            content = content with { ChooseFirst = false, Sets = picked };
         NewCheck(content);
         content = WithSets(content);
         if (_openFiltered && content.Model?.Views is { Sets: not null } filtered)
@@ -595,7 +665,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (content.Key is { } doc)
             Views.Set(doc, ResultsViewKind.Topics);
         Show(content with { Sets = choice, ChooseFirst = false });
-        SaveSets(choice.Words());
+        KeepSets(choice);
     }
 
     /// <summary>Whether the pane shows the card now: the selection strip is put away under it and no result opens over
@@ -618,7 +688,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (content.Model?.Views is { } views)
             _openView.UnionWith(ResultViewList.OpenAtFirst(views));
         _openFiltered = true;                                    // Show opens them again from the check sets' views
-        _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Chapters;       // the chapters, unless the project was left in another
+        _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Topics;         // Topics (decision 4), unless the project was left in By code
+        // topics picked while the check ran (decision 3): the results open on them, in their order
+        if (_preview.WaitsFor(content.Key ?? content.Project))
+        {
+            if (!content.ZoningOnly)
+            {
+                _view = ResultsViewKind.Topics;
+                if (content.Key is { } pk)
+                    Views.Set(pk, ResultsViewKind.Topics);
+            }
+            _preview.Forget();
+        }
         _view = ResultViewList.Shown(_view, content.Model?.Views?.Sets is not null);   // Topics only with check sets
         _allCards = false;
         _groups = null;
@@ -715,7 +796,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     // the headline as the questions card stands (said again when an answer chosen there changes it)
                     _headline = Typed(new C.TextBlock
                     {
-                        Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view) : PaneWords.StartHere(fails, Groups.Count),
+                        Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null) : PaneWords.StartHere(fails, Groups.Count),
                         TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2),
                     }, Body);
                     summary.Children.Add(_headline);
@@ -738,7 +819,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     }, stale ? "type.title" : "type.state"), StatusLook.Colour(state)), size: stale ? 16 : 18));   // stale: smaller, its "(at 14:32)" on one line
                     // the counts in the past tense (change 39): what the check said then, never what holds now
                     if (stale && model.Views is not null)
-                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows).Select(r => r.Verdict)), top: 2, bottom: 2));
+                        summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
                     break;
                 case PanelPart.Counts:
                     // the compact count bar (CountBar): one line per law, its short name and its most important
@@ -830,9 +911,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// is unsettled, the clock once stale), its words for a screen reader the summary line's.</summary>
     private static W.UIElement ProportionBarView(ResultModel model, bool stale)
     {
-        var verdicts = model.Groups.SelectMany(g => g.AllRows).Select(r => r.Verdict).ToList();
+        // counted by rule, as the summary line under it (Ben's decision 5 of 2026-12-06)
         var grid = new C.Grid { Height = 6, Margin = new W.Thickness(0, 4, 0, 4), Tag = BarTag };
-        var segments = ProportionBar.Segments(verdicts, stale);
+        var segments = ProportionBar.Segments(RuleCounts.Of(model.Groups.SelectMany(g => g.AllRows)), stale);
         for (var i = 0; i < segments.Count; i++)
         {
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(segments[i].Count, W.GridUnitType.Star) });
@@ -916,6 +997,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// progress line stays).</summary>
     internal void Failed(CheckFailure? failure)
     {
+        _preview.Forget();                                      // a pick made while it ran applies to no later check
         _failed = true;
         _title.Text = PaneWords.HeaderTitle(null);              // nothing of a project shown: never the last one's name
         _content = null;
@@ -1018,8 +1100,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>A check at <paramref name="stage"/> (CheckFlow), begun at <paramref name="since"/>: its progress line
     /// (CheckWords.Progress), the button Cancel. The earlier results stay as they are until the answer (stale ones
     /// stale, never green; an edit greys them as ever); with none, the header says no results yet. While the checker
-    /// works the line counts its seconds (Revit's thread is free then; during the read nothing is drawn).</summary>
-    internal void Progress(CheckStage stage, DateTime since)
+    /// works the line counts its seconds (Revit's thread is free then; during the read nothing is drawn).
+    /// <paramref name="checking"/>: the project being checked (its document's key), told when the check begins; only its
+    /// form shows the topics card (review round 3: never the form on screen, which can be another project's).</summary>
+    internal void Progress(CheckStage stage, DateTime since, string? checking = null)
     {
         if (stage == CheckStage.Reading && _stage != CheckStage.Reading)
         {
@@ -1035,6 +1119,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (stage == CheckStage.Checking)
             _checkSince = since;
         _stage = stage;
+        if (!_checkAgainState.IsRunning)
+            _preview.Began(checking);                           // the document checked, never the form on screen (review round 3)
         _checkAgainState.Running(CheckWords.Progress(stage, DateTime.Now - since) ?? Checking);
         Say(_checkAgainState.Line);
         _again.Content = CheckWords.Button(stage);
@@ -1082,8 +1168,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void ProgressOverSetup()
     {
         C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
-        if (_setupScroll is not null && _setup?.ShowsCodes != true)
-            _setupScroll.Visibility = W.Visibility.Collapsed;
+        // the topics card while the check runs (Ben's decision 3 of 2026-12-06): which phase, and the topics in the
+        // architect's order, under the progress, instead of an empty pane; on the Codes tab (where Save leaves the form:
+        // GOD-6) the card over the codes, both in view (review round 4)
+        FillSetupScroll();
         if (_setup is not null)
             _setup.IsEnabled = false;
         _again.Content = CheckWords.Button(_stage);
@@ -1103,9 +1191,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.IsEnabled = _checkAgainState.Enabled;
         _progressCard = null;
         _stage = CheckStage.Idle;
+        _preview.Ended();                                       // no check runs: no form shows the topics card
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
-        if (_setupScroll is not null)
-            _setupScroll.Visibility = W.Visibility.Visible;     // the form back as it was
+        FillSetupScroll();                                      // the form back as it was (no check runs)
         if (_setup is not null)
             _setup.IsEnabled = true;
         if (ShowsSetup && _setup is not null)
@@ -1120,6 +1208,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Welcome, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
     }
 
+    /// <summary>A check ended with nothing sent (a fact still missing): the pick made while it read is forgotten, as on a
+    /// cancel or a failure; no results of that check will come to use it (review round 4).</summary>
+    internal void NothingSent() => _preview.Forget();
+
     /// <summary>A cancelled check: back to what the panel showed before it (CheckFlow.Cancel's <paramref name="had"/>):
     /// the earlier results, marked stale (never shown as the new ones: CheckWords.CancelledStale), the earlier list of
     /// what to fill in, or the empty or error state; then why (<paramref name="why"/>, or CheckWords.Cancelled).</summary>
@@ -1127,6 +1219,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         // what is actually restored (CheckFlow.Restored), and its words: never "the results below" with none below
         var restored = CheckFlow.Restored(had, Had);
+        _preview.Forget();                                      // cancelled: the pick made while it ran applies to no later check
         switch (restored)
         {
             case PanelHad.Results when _content is { Model: { } model } content:
@@ -1168,6 +1261,109 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     // ---- the Setup form (SetupView; docs/decisions/2026-11-22_setup_form.md) ---------------------------------
 
     private SetupView? _setup;
+
+    /// <summary>The topics card the form's screen makes for the check it starts (SetupScreen.Preview), or null.</summary>
+    private TopicsCard? _setupPreview;
+
+    /// <summary>The project being checked, and the phase and topics picked on its card while it runs (kept on Project
+    /// Information at once): CheckPreview says which form shows the card and which results open on the pick.</summary>
+    private readonly CheckPreview _preview = new();
+
+    /// <summary>The project shown (its document key, or its title), or null.</summary>
+    private string? ShownKey => _content is { } c ? c.Key ?? c.Project : null;
+
+    /// <summary>The preview card's tag (the renders find it by it).</summary>
+    internal const string PreviewTag = "pane.preview_card";
+
+    /// <summary>The topics card while the check runs, drawn from the form's preview and what was picked on it; a pick is
+    /// kept on Project Information at once (one click: Ben's decision 2) and the card drawn again.</summary>
+    private W.FrameworkElement? PreviewCard()
+    {
+        // the checked document's form only (review round 3: the document the check runs on, not the form on screen when it
+        // began): another project's form keeps its plain form (its phase never shown as picked, nor picked for it: round 2)
+        if (_setupPreview is not { } card || !_preview.ShowsOn(ShownKey))
+            return null;
+        var shown = _preview.PickOn(ShownKey) is { } c ? card with { Choice = c, PhaseAsked = false, Applying = Reordered(card, c) } : card;
+        void Picked(CheckSetChoice choice)
+        {
+            // answered, as the first card's Show results marks it (review round 1: on a read-only model the write is
+            // refused, and the card would have asked again)
+            if (_preview.Pick(choice) is { } k)
+            {
+                _firstAnswered.Add(k);
+                _chosen[k] = choice;
+            }
+            KeepSets(choice);
+            FillSetupScroll();                                  // the card drawn again, the pick pressed, the keyboard kept
+        }
+        var view = TopicsCardView.Build(shown, new TopicsCardHandlers(Picked, Picked));
+        view.Tag = PreviewTag;
+        view.Margin = new W.Thickness(12, 4, 12, 12);
+        return view;
+    }
+
+    /// <summary>The Setup form's scroll filled as CheckPreview.Holds says: the form; nothing (hidden while a check runs
+    /// with no card); the topics card in the form's place; or, on the Codes tab, the card over the codes (review round 4:
+    /// Save opens the Codes tab, GOD-6, and the card is what decision 3 shows after Save, so both).</summary>
+    private void FillSetupScroll()
+    {
+        if (_setupScroll is null)
+            return;
+        // the keyboard on the card shown while the check runs, kept on the same control in the card drawn again, whatever
+        // draws it again: a pick, the read ending, a redraw (independent review of PR 3, rounds 1 to 3)
+        var keyboard = ShownPreview() is { } old ? TopicsCardView.FocusedKey(old) : null;
+        var running = _checkAgainState.IsRunning;
+        var card = running ? PreviewCard() : null;
+        var holds = CheckPreview.Holds(running, card is not null, _setup?.ShowsCodes == true);
+        // the form is in one place at a time: out of the scroll or of the panel it was put in with the card
+        if (_setup is not null)
+        {
+            if (_setup.Parent is C.Panel panel)
+                panel.Children.Remove(_setup);
+            else if (ReferenceEquals(_setupScroll.Content, _setup))
+                _setupScroll.Content = null;
+        }
+        switch (holds)
+        {
+            case SetupHolds.Card:
+                _setupScroll.Content = card;
+                break;
+            case SetupHolds.CardOverCodes:
+                var both = new C.StackPanel();
+                both.Children.Add(card!);
+                if (_setup is not null)
+                    both.Children.Add(_setup);
+                _setupScroll.Content = both;
+                break;
+            default:
+                _setupScroll.Content = _setup;
+                break;
+        }
+        _setupScroll.Visibility = holds == SetupHolds.Hidden ? W.Visibility.Collapsed : W.Visibility.Visible;
+        if (keyboard is not null && card is not null)
+        {
+            // laid out first: WPF gives no focus to an element not yet visible (round 2: the scroll places its new content
+            // only at its next layout pass, and the keyboard fell to the window)
+            _setupScroll.UpdateLayout();
+            TopicsCardView.Focus(card, keyboard);
+        }
+    }
+
+    /// <summary>The topics card the Setup scroll shows while a check runs (alone, or over the codes), or null.</summary>
+    private W.FrameworkElement? ShownPreview() => _setupScroll?.Content switch
+    {
+        W.FrameworkElement { Tag: PreviewTag } alone => alone,
+        C.Panel { Children.Count: > 0 } both when both.Children[0] is W.FrameworkElement { Tag: PreviewTag } first => first,
+        _ => null,
+    };
+
+    /// <summary>The preview's topics in a choice's order, ticked as it ticks them.</summary>
+    private static IReadOnlyList<TopicLine> Reordered(TopicsCard card, CheckSetChoice choice)
+    {
+        var on = choice.On(card.Catalog).ToHashSet(StringComparer.Ordinal);
+        var byKey = card.Applying.ToDictionary(t => t.Set.Key, StringComparer.Ordinal);
+        return [.. choice.Ordered(card.Catalog).Where(byKey.ContainsKey).Select(k => byKey[k] with { On = on.Contains(k) })];
+    }
     private C.ScrollViewer? _setupScroll;
 
     /// <summary>Whether the Setup form is what the pane shows.</summary>
@@ -1183,9 +1379,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The Setup form in place of the results: "what to fill in" for a cancelled check to go back to (its
     /// content has no rows, as the missing state's: CheckFlow.Had says Missing).</summary>
-    internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open)
+    internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open,
+                            string? key = null)
     {
-        _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "");
+        // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
+        _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
         _failed = false;
         _detailId = null;
         _placed = [];
@@ -1249,7 +1447,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
             _setupPad = 0;                                      // another tab: its page starts at the top, no gap
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
-        _setupScroll.Content = _setup;
+        _setupPreview = screen.Preview;
+        // while a check runs, the scroll holds what CheckPreview.Holds says: the topics card in the form's place (decision 3),
+        // or on the Codes tab the card over the codes in force, both in view (GOD-6; review round 4); else the form
+        FillSetupScroll();
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
         _setupScroll.ScrollToVerticalOffset(offset);
@@ -1388,9 +1589,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 _chips.Children.Add(CodeMenuBox(sets));
                 _chips.Children.Add(new C.Border { Width = 4000, Height = 0 });     // the views' switch on a line of its own
             }
-            // the switch: the chapters (the default), What to fix, By code; filters go (change 20), Search stays
+            // the switch: Topics (the default) and By code with check sets, What to fix and By code without; filters go
+            // (change 20), Search stays
             _filter = ListFilter.All;
-            foreach (var view in ResultViewList.Switch.Where(v => v != ResultsViewKind.Topics || _content.Model.Views.Sets is not null))
+            foreach (var view in ResultViewList.SwitchFor(_content.Model.Views.Sets is not null))
             {
                 var b = new C.Primitives.ToggleButton
                 {
@@ -1544,6 +1746,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// when it is still shown.</summary>
     private void Relayout()
     {
+        ExportFoot();                                            // the foot follows what is shown (partial, stale)
         var labels = _content?.Labels;
         var stale = _content?.Model?.Stale is not null;
         var layout = _content?.Model?.Views is { } views
@@ -1582,6 +1785,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     break;
                 case MoreQuestionsEntry m:
                     items.Add(new MoreQuestionsItem(this, m));
+                    break;
+                case TopicAskEntry a:
+                    items.Add(new TopicAskItem(this, a));
+                    break;
+                case RuleLineEntry rl:
+                    items.Add(new RuleLineItem(this, rl));
+                    break;
+                case PinnedFailsEntry pf:
+                    items.Add(new PinnedFailsItem(this, pf));
+                    break;
+                case OffTopicsEntry ot:
+                    items.Add(new OffTopicsItem(this, ot));
                     break;
                 case OffQuestionsEntry o:
                     items.Add(new OffQuestionsItem(this, o));
@@ -1681,7 +1896,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
-                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem))
+                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))
                 _list.SelectedItem = null;
             return;
         }
@@ -1741,7 +1956,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
-                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem,
+                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
+                                            or OffTopicsItem or RuleLineItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -1762,7 +1978,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         if (!ctrl && at >= 0 && at < _entries.Count && ResultViewList.Saves(_entries[at], e.Key.ToString()) && _entries[at] is AnswerFootEntry foot)
         {
-            SaveAnswers(foot.Questions);
+            SaveAnswers(foot.Saving(_answers));
             e.Handled = true;
             return;
         }
@@ -2056,19 +2272,28 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public void CheckAgain() => _checkAgain();
 
-    /// <summary>The detail's "Answer N questions" (change 28): back to What to fix, its questions card open and the
-    /// keyboard on it (the view chosen for the project is not changed by this).</summary>
+    /// <summary>The detail's "Answer N questions" (change 28): to the result's questions where they are asked
+    /// (<see cref="ResultViewList.AnswerWay"/>): with check sets, inside its topic in Topics (review round 1 of PR 5:
+    /// never the retired What to fix, no view's button pressed); without, What to fix's questions card; the keyboard on
+    /// the first.</summary>
     public void Answer()
     {
-        if (_content?.Model?.Views is not { } views || _detailId is not { } id || ResultViewList.AnswerKeys(views, id, _content?.Questions, _answers) is not { Count: > 0 } keys)
+        if (_content?.Model?.Views is not { } views || _detailId is not { } id
+            || ResultViewList.AnswerWay(views, id, _content?.Questions, _answers) is not { } way)
             return;
         _detailId = null;
         _bodyHost.Child = _results;
-        _view = ResultsViewKind.WhatToFix;
-        _openView.UnionWith(keys);
+        _view = way.View;
+        _openView.UnionWith(way.Keys);
         ShowSearch(false);
         Chips(Stale);
         Relayout();
+        // in a topic, the keyboard on the result's first question asked there
+        if (way.Focus is { } focus)
+        {
+            FocusEntry(_items.FindIndex(i => i is QuestionItem q && q.Entry.Key == focus || i is FixCardItem c && c.Entry.Key == focus));
+            return;
+        }
         // the keyboard on the result's first question (review round 1), else the group
         var first = _items.FindIndex(i => i is QuestionItem q && q.Entry.Question.Card.Rows.Any(r => r.Id == id));
         FocusEntry(first >= 0 ? first : _items.FindIndex(i => i is FixGroupItem g && g.Entry.Group.Kind == FixKind.Answer));
@@ -2079,17 +2304,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     public SetupDraft Answers => _answers;
 
     /// <summary>A question answered (in the draft only): the card's Save says how many answers it would write; and when
-    /// the answer brings in or hides a follow-up question ("Is the ADU detached?" once "Is there an ADU?" is Yes), the
-    /// list again, the keyboard kept on the question answered.</summary>
-    public void Answered()
+    /// the answer brings in or hides a follow-up question ("Is the ADU detached?" once "Is there an ADU?" is Yes), or the
+    /// question answered (<paramref name="answered"/>) is a pick shown elsewhere too (two open topics: review rounds 1 and
+    /// 2), the list again, the keyboard kept on the question answered.</summary>
+    public void Answered(MarkDefinition answered)
     {
         if (_content?.Model?.Views is { } views)
         {
             var after = ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, _content.Labels, _content.Model.Stale is not null,
                                               _content.Questions, _answers);
             if (_headline is not null && _content.Model.Stale is null)
-                _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view);
-            if (ResultViewList.QuestionsDiffer(_entries, after))
+                _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view, views.Sets is not null);
+            if (ResultViewList.Redraws(_entries, after, answered))
             {
                 var on = Within<C.ListBoxItem>(I.Keyboard.FocusedElement as W.DependencyObject)?.DataContext is QuestionItem q ? q.Entry.Key : null;
                 Relayout();
@@ -2098,12 +2324,22 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     FocusEntry(at);
             }
         }
-        foreach (var e in Descendants(_list))
+        foreach (var e in Descendants(_list).ToList())
             if (e is C.Button { Tag: AnswerFootItem foot } save)
             {
-                var n = ProjectQuestions.Unsaved(foot.Entry.Questions, _answers);
+                var n = ProjectQuestions.Unsaved(foot.Entry.Saving(_answers), _answers);
                 save.Content = ProjectQuestions.SaveWords(n);
                 save.IsEnabled = n > 0;
+            }
+            // the same typed question shown elsewhere (two open topics: review round 1) says what was typed, the box
+            // being typed in left alone; set as the pane's, never as a choice of its own
+            else if (e is C.TextBox { Tag: TypedAnswer typed } box && !box.IsKeyboardFocusWithin
+                     && (_answers.Chosen(typed.Field.Mark) ?? typed.Field.CurrentChoice?.Value ?? typed.Field.Current ?? "") is var said
+                     && box.Text != said)
+            {
+                typed.Syncing = true;
+                box.Text = said;
+                typed.Syncing = false;
             }
     }
 
@@ -2222,17 +2458,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal const string CodeMenuTag = "pane.code_menu";
 
     /// <summary>The code menu: All codes, each phase, each check set (CodeMenu), the choice shown selected (the
-    /// architect's own mix of sets, from What to fix's toggles, said as its title); a pick filters the Chapters and What to
-    /// fix lists (By code always shows the whole code).</summary>
+    /// architect's own mix of sets, said as its title); a pick sets which topics are shown, the rest folded into one line
+    /// (By code always shows the whole code).</summary>
     private C.ComboBox CodeMenuBox(CheckSetsShown sets)
     {
         var items = CodeMenu.Items(sets);
         var menu = new C.ComboBox
         {
             MinWidth = 200, MaxDropDownHeight = 420, Margin = new W.Thickness(0, 0, 0, 4), Tag = CodeMenuTag,
-            ToolTip = "Codes shown. Gordium checks every code that applies; this only filters the Chapters and What to fix " +
-                      "lists (By code always shows the whole code). Every fail is still shown wherever it is, and the " +
-                      "headline counts what is left out.",
+            ToolTip = PaneWords.CodeMenuTip,
         };
         W.Automation.AutomationProperties.SetName(menu, "Codes shown");
         string? group = null;
@@ -2313,12 +2547,21 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // with the check)
         _content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
         if (_headline is not null && _content.Model.Stale is null)
-            _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(_content.Model.Views!, _content.Questions, _answers), _view);
+            _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(_content.Model.Views!, _content.Questions, _answers), _view, _content.Model.Views!.Sets is not null);
         var model = _content.Model;
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
         Chips(Stale);
         Relayout();
-        SaveSets(choice.Words());
+        KeepSets(choice);
+    }
+
+    /// <summary>Keeps a topic choice on Project Information: every write of it goes here. Never on a zoning-only check,
+    /// whose choice is forced for it (Ben's decision 1 of 2026-12-06): the project's own is kept as it was (review rounds 1
+    /// and 2).</summary>
+    private void KeepSets(CheckSetChoice choice)
+    {
+        if (_content?.ZoningOnly != true)
+            SaveSets(choice.Words());
     }
 
     private static T? Find<T>(W.DependencyObject root) where T : W.DependencyObject
@@ -2553,6 +2796,28 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         b.SetResourceReference(C.Border.BackgroundProperty, StatusLook.ChipBackground(status));
         b.SetResourceReference(C.Border.BorderBrushProperty, StatusLook.Colour(status));
         return b;
+    }
+
+    /// <summary>A text that keeps its room but isn't drawn (WPF marks it off-screen for screen readers): the progress
+    /// card's steady height.</summary>
+    private static C.TextBlock Hidden(C.TextBlock t)
+    {
+        t.Visibility = W.Visibility.Hidden;
+        return t;
+    }
+
+    /// <summary>The tag of the progress card's line of the checker's stage.</summary>
+    internal const string StepLineTag = "progress.step";
+
+    /// <summary>A line held to one line: cut with "…" where it is longer, its whole words on hover and to a screen reader.</summary>
+    private static C.TextBlock OneLine(C.TextBlock t, string whole)
+    {
+        t.TextWrapping = W.TextWrapping.NoWrap;
+        t.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        t.ToolTip = whole;
+        t.Tag = StepLineTag;
+        W.Automation.AutomationProperties.SetName(t, whole);
+        return t;
     }
 
     /// <summary>Small muted words: the caption type in text.muted (a colour token, never a faded opacity, so its

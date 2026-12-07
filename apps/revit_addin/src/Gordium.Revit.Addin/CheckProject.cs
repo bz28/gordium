@@ -123,8 +123,14 @@ public sealed class CheckProjectCommand : IExternalCommand
                 log["setup_options_s"] = Stopwatch.GetElapsedTime(asked).TotalSeconds;
             }
             var (setup, step) = check.Anyway ? (null, SetupStep.SendAnyway) : SetupRun.Needs(doc);
-            // sent anyway: the architect's Check now anyway, or a check whose missing facts were already checked anyway
-            var anyway = step == SetupStep.SendAnyway;
+            // an earlier edition than Gordium has: the form, never a check against the wrong edition, anyway too (review
+            // round 1 of the five facts)
+            if (step != SetupStep.Show && CodeEditionMark.Read(doc).Blocked)
+                (setup, step) = (SetupRun.Needs(doc).Screen, SetupStep.Show);
+            // always sent with what is stated (Ben's decision 1 of 2026-12-06): the five facts are the form's gate, and every
+            // other fact left blank (the property line's source, the street edge) makes the rules it decides need review,
+            // never a pass; it is asked in the topic that uses it, never before the check
+            var anyway = step is SetupStep.SendAnyway or SetupStep.Send;
             log["setup_step"] = step.ToString();
             if (step == SetupStep.Show && setup is not null)
             {
@@ -132,6 +138,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                 var shown = CheckRun.Flow.NothingSent(check.Ticket);
                 if (shown)
                 {
+                    ResultsPane.NothingSent();                  // a phase picked while it read applies to no later check
                     if (clear.Length > 0)
                         ResultsPane.Say(clear.Trim());
                     SetupRun.Show(ui, doc, setup);
@@ -232,6 +239,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                 // no longer on the lot): every way to give the fact is there
                 if (shown)
                 {
+                    ResultsPane.NothingSent();                  // a phase picked while it read applies to no later check
                     // in plain words from what is missing (the old typing instructions stay in the log's "missing")
                     var marks = RevitMarks.Model(doc);
                     var notSet = SetupFacts.NotSent(marks, ProjectFacts.Read(marks));
@@ -500,12 +508,21 @@ public sealed class CheckProjectCommand : IExternalCommand
         // what the Setup form asks from now on (setup_facts); a check gone stale while it ran keeps nothing
         SetupRun.Checked(doc, run.Model is not null && !stale ? run.Model.SetupFacts : null,
                          run.Model is not null && !stale ? run.Model.SetupFactSets : null, run.Model?.Views?.Sets?.Catalog);
+        // the code the check said governs, for the Setup form's Code that governs (while its deciding facts stand)
+        SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null);
+        // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other
+        // topic off (a fail anywhere still shows, and the check is stamped partial); never kept on Project Information
+        var zoningOnly = FiveFacts.ZoningOnly(RevitMarks.Model(doc));
+        var sets = model?.Views?.Sets is { } shownSets ? CheckSetsMark.Read(doc) : null;
+        if (zoningOnly && sets is not null && model?.Views?.Sets?.Catalog is { } cat && cat.Set(FiveFacts.ZoningSet) is not null)
+            sets = sets.Only(FiveFacts.ZoningSet, cat);
         var questions = model?.Views is not null ? SetupRun.Questions(doc) : null;
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,
-                                                   Sets: model?.Views?.Sets is not null ? CheckSetsMark.Read(doc) : null,
-                                                   ChooseFirst: model?.Views?.Sets is not null && CheckSetsMark.AsksFirst(doc),
+                                                   Sets: sets,
+                                                   ChooseFirst: model?.Views?.Sets is not null && !zoningOnly && CheckSetsMark.AsksFirst(doc),
+                                                   ZoningOnly: zoningOnly,
                                                    NotStated: run.Prepared.NotStated.Select(m => SetupWords.SentWithout(m, SetupWords.Noun(
                                                        run.Prepared.Request?.Facts["use"]?.GetValue<string>()), LengthUnits.Of(doc.GetUnits()
                                                        .GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId).Symbol,

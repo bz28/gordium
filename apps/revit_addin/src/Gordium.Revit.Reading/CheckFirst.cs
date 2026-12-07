@@ -12,12 +12,16 @@ namespace Gordium.Revit.Reading;
 // Revit-free and tested (CheckFirstTests).
 
 /// <summary>One topic of the card: its set, whether it applies to this building, why (one line), how many of its
-/// rules gave a result other than "doesn't apply" (<see cref="Rules"/>), how many of its results fail, and whether
+/// rules gave a result other than "doesn't apply" (<see cref="Rules"/>), how many of its rules fail, and whether
 /// the choice ticks it.</summary>
 public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Rules, int Fails, bool On)
 {
-    /// <summary>"1 result fails", "2 results fail", or null when none of its results fails (said in the fails' colour).</summary>
-    public string? FailsWords => Fails switch { 0 => null, 1 => "1 result fails", var n => $"{n} results fail" };
+    /// <summary>How many of its results fail: the places of its <see cref="Fails"/> rules.</summary>
+    public int FailPlaces { get; init; }
+
+    /// <summary>"1 rule fails", "2 rules fail (3 places)", or null when none of its rules fails (said in the fails'
+    /// colour). Counted by rule (Ben's decision 5 of 2026-12-06).</summary>
+    public string? FailsWords => Fails == 0 ? null : RuleCounts.FailWords(Fails, FailPlaces);
 
     /// <summary>"14 rules", "1 rule"; "none ran yet" for a topic not ruled out whose rules wait on an open question
     /// (<see cref="CheckFirst.Gates"/>).</summary>
@@ -29,12 +33,21 @@ public sealed record TopicLine(CheckSet Set, bool Applies, string Reason, int Ru
 public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, IReadOnlyList<TopicLine> Applying,
                                 IReadOnlyList<TopicLine> NotApplying)
 {
+    /// <summary>The card shown while the check runs (Ben's decision 3 of 2026-12-06): every topic, each with a reason from
+    /// the facts stated, "checking" in place of its counts; which topics apply and their results come with the answer.</summary>
+    public bool Checking { get; init; }
+
+    /// <summary>Whether the phase was asked and not yet answered (the project keeps no choice): no phase is pressed until
+    /// the architect picks one (Ben's decision 2 of 2026-12-06: asked once, one click, kept on Project Information).</summary>
+    public bool PhaseAsked { get; init; }
+
     /// <summary>How many of the topics that apply are ticked.</summary>
     public int OnCount => Applying.Count(t => t.On);
 
     /// <summary>The card's first line: <see cref="CheckFirst.IntroOpen"/> when a topic is listed though none of its rules
     /// ran (not ruled out yet), else <see cref="CheckFirst.Intro"/>.</summary>
-    public string IntroWords => LawDidntRunOpen || Applying.Any(t => t.Rules == 0) ? CheckFirst.IntroOpen : CheckFirst.Intro;
+    public string IntroWords => Checking ? CheckFirst.CheckingIntro   // while it checks, no rule has an answer yet (decision 3)
+        : LawDidntRunOpen || Applying.Any(t => t.Rules == 0) ? CheckFirst.IntroOpen : CheckFirst.Intro;
 
     /// <summary>Whether a law's own line is open (its rules refused, or waiting): then not every rule ran, whatever the
     /// topics hold (review round 4: every topic held another law's live results and the card said "checked every rule").</summary>
@@ -62,7 +75,7 @@ public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, 
                 return null;
             var n = off.Sum(t => t.Fails);
             var names = string.Join(", ", off.Select(t => t.Set.Name));
-            return (n == 1 ? "1 result fails" : $"{n} results fail") + $" in {(off.Count == 1 ? "a topic" : "topics")} you haven't ticked ({names}). " +
+            return RuleCounts.FailWords(n, off.Sum(t => t.FailPlaces)) + $" in {(off.Count == 1 ? "a topic" : "topics")} you haven't ticked ({names}). " +
                    (n == 1 ? "It is" : "They are") + " listed all the same: a fail always shows.";
         }
     }
@@ -70,8 +83,17 @@ public sealed record TopicsCard(CheckSetCatalog Catalog, CheckSetChoice Choice, 
 
 public static class CheckFirst
 {
-    /// <summary>The card's title.</summary>
-    public const string Title = "What should Gordium check first?";
+    /// <summary>The card's title (Ben's decision 2 of 2026-12-06: the phase, asked once).</summary>
+    public const string Title = "Which phase are you in?";
+
+    /// <summary>The card's first line while the check runs.</summary>
+    public const string CheckingIntro = "Every rule is checked either way. This only sets the order you see them in.";
+
+    /// <summary>The card's foot while the check runs: the results open on these topics when it ends.</summary>
+    public const string CheckingFoot = "The results open on your topics, in this order, when the check ends. Your phase is kept on Project Information.";
+
+    /// <summary>A topic's state while the check runs.</summary>
+    public const string CheckingWords = "checking";
 
     /// <summary>The card's first line: what ticking does and doesn't do.</summary>
     public const string Intro = "These topics apply to this building. Tick the ones to see first. Gordium has already " +
@@ -182,7 +204,9 @@ public static class CheckFirst
             if (live.Count > 0)
             {
                 var rules = live.Select(i => Text(i.Raw, "rule") ?? i.Id).Distinct(StringComparer.Ordinal).Count();
-                applying.Add(new TopicLine(set, true, AppliesWhy(live), rules, live.Count(i => i.Status == Verdict.DoesNotComply), on.Contains(set.Key)));
+                // counted by rule, each rule once at its worst place (Ben's decision 5 of 2026-12-06)
+                var fails = RuleCounts.Of(live.Select(i => (i.Status, Text(i.Raw, "rule") ?? i.Id))).FirstOrDefault(t => t.Verdict == Verdict.DoesNotComply);
+                applying.Add(new TopicLine(set, true, AppliesWhy(live), rules, fails?.Rules ?? 0, on.Contains(set.Key)) { FailPlaces = fails?.Places ?? 0 });
             }
             // none of its rules ran only because a question is still open (new building or work on an existing one):
             // not ruled out, so listed with the topics that apply, never folded as settled (a topic is ruled out only
@@ -195,6 +219,42 @@ public static class CheckFirst
         }
         return new TopicsCard(catalog, choice, applying, not) { LawDidntRunOpen = result.Items.Any(i => Open(i) && LawDown(i)) };
     }
+
+    /// <summary>The card while the check runs (Ben's decision 3 of 2026-12-06): every topic of <paramref name="catalog"/> in
+    /// the choice's order, ticked as it is, each with a reason from the facts the form holds (<see cref="FactsWhy"/>), or
+    /// what the topic covers; no counts and no "doesn't apply" until the answer says so. <paramref name="asked"/>: the
+    /// project keeps no choice yet, so the phase is asked (none pressed).</summary>
+    public static TopicsCard Preview(CheckSetCatalog catalog, CheckSetChoice choice, SetupScreen? screen, bool asked)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(choice);
+        var on = choice.On(catalog).ToHashSet(StringComparer.Ordinal);
+        var lines = choice.Ordered(catalog).Select(k => catalog.Set(k)!)
+                          .Select(set => new TopicLine(set, true, FactsWhy(set, screen) ?? set.Covers, 0, 0, on.Contains(set.Key))).ToList();
+        return new TopicsCard(catalog, choice, lines, []) { Checking = true, PhaseAsked = asked };
+    }
+
+    /// <summary>A topic's reason from the facts stated, while the check runs ("24 sleeping rooms", "R-3a"), or null when
+    /// the form holds none for it (its covers is said instead). Facts only, never a result.</summary>
+    public static string? FactsWhy(CheckSet set, SetupScreen? screen)
+    {
+        ArgumentNullException.ThrowIfNull(set);
+        if (screen is null)
+            return null;
+        string? Held(MarkDefinition m) => screen.Fields.FirstOrDefault(f => f.Mark == m) is { IsSet: true } f ? f.CurrentLabel : null;
+        return set.Key switch
+        {
+            "zoning" when Held(Marks.Zone) is { } zone => $"{zone}: yards, height, coverage" + (Held(Marks.Use) is { } use ? $" for a {use.ToLowerInvariant()}" : ""),
+            "escape_windows" when screen.Rooms.Count(r => r.Ticked) is var n and > 0 => n == 1 ? "1 sleeping room" : $"{n} sleeping rooms",
+            "sprinklers" when Held(Marks.SprinklerSystem) is { } sprinklers => $"Sprinkler system: {sprinklers}" + (Held(Marks.OccupancyGroups) is { } g ? $", Group {g}" : ""),
+            "occupancy_and_special_uses" when Held(Marks.OccupancyGroups) is { } groups => $"Group {groups}",
+            "stairs_ramps_and_doors" or "occupant_load_and_exits" or "travel_distance" when Held(Marks.StoriesAboveGradePlane) is { } stories =>
+                $"{stories} {(stories == "1" ? "story" : "stories")} above grade plane",
+            "existing_building" when Held(Marks.ProjectWork) is { } work => work,
+            _ => null,
+        };
+    }
+
 
     /// <summary>The topics whose whole book runs only once a project fact is answered, with that fact (the field the
     /// checker's question asks) and what the card says while it is open: the Existing Building Code (and the Residential
@@ -253,7 +313,7 @@ public static class CheckFirst
         return false;
     }
 
-    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 results fail, 112 need review" (each book its own, in the code's order).</summary>
+    /// <summary>"BCNYS 1010, 1011, 1014 and 6 more: 2 rules fail, 112 need review" (each book its own, in the code's order).</summary>
     internal static string AppliesWhy(IReadOnlyList<CheckItem> live)
     {
         var where = new List<string>();
@@ -268,17 +328,18 @@ public static class CheckFirst
         return where.Count == 0 ? counts : $"{string.Join("; ", where)}: {counts}";
     }
 
-    /// <summary>"2 results fail, 112 need review, 3 comply" (zero counts left out). The first count says "results":
-    /// the topic's rule count beside it counts rules, and the two differ (a rule gives a result per room, per door…).</summary>
+    /// <summary>"2 rules fail, 112 need review, 3 comply" (zero counts left out), counted by rule: each rule once, at its
+    /// worst place (Ben's decision 5 of 2026-12-06). The first count says "rules", as the rule count beside it does.</summary>
     internal static string Counts(IReadOnlyList<CheckItem> live)
     {
-        int Of(Verdict v) => live.Count(i => i.Status == v);
+        var tallies = RuleCounts.Of(live.Select(i => (i.Status, Text(i.Raw, "rule") ?? i.Id)));
+        int Of(Verdict v) => tallies.FirstOrDefault(t => t.Verdict == v)?.Rules ?? 0;
         var parts = new List<string>();
         void Add(int n, string one, string many)
         {
             if (n <= 0)
                 return;
-            var unit = parts.Count > 0 ? "" : n == 1 ? "result " : "results ";
+            var unit = parts.Count > 0 ? "" : n == 1 ? "rule " : "rules ";
             parts.Add($"{n} {unit}{(n == 1 ? one : many)}");
         }
         Add(Of(Verdict.DoesNotComply), "fails", "fail");
@@ -297,7 +358,10 @@ public static class CheckFirst
                           .GroupBy(r => r, StringComparer.Ordinal).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
                           .Select(g => g.Key).ToList();
         if (reasons.Count == 0)
-            return rows.Count == 1 ? "Its 1 result doesn't apply to this building." : $"Its {rows.Count} results don't apply to this building.";
+        {
+            var n = rows.Select(i => Text(i.Raw, "rule") ?? i.Id).Distinct(StringComparer.Ordinal).Count();   // by rule (decision 5)
+            return n == 1 ? "Its 1 rule doesn't apply to this building." : $"Its {n} rules don't apply to this building.";
+        }
         if (reasons.Count == 1)
             return Trimmed(reasons[0]);
         // one sentence: the commonest reason, then how many others, then its full stop (review round 1)

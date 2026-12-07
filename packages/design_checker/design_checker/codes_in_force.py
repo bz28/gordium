@@ -2,7 +2,7 @@
 Ben 2026-11-30: "after you click save, it should show all the relevant code books ... at this point just put down what
 we have at the moment"). Plain code over the registry and the law's own lists, no AI; it decides no result.
 
-    codes(jurisdiction) -> [{"title", "by", "part", "covers", "gordium", "checks", "url"}, ...]
+    codes(jurisdiction) -> [{"title", "by", "part", "covers", "gordium", "checks", "url", "edition", "in_force"}, ...]
 
 - The place's own law (its jurisdiction.yaml `law`): the city's zoning code, which Gordium checks in part (the rules
   of the lot's district and its zoning chart, the same law's tables). The place's other local laws aren't listed yet;
@@ -12,6 +12,11 @@ we have at the moment"). Plain code over the registry and the law's own lists, n
   checks when its `folder` is a state law folder the place inherits (jurisdiction.yaml `inherits`); then what Gordium
   checks of it is that law's results title ("Egress (NY State Residential Code 2025)"). Every other book is listed as
   one Gordium doesn't check yet, never left out.
+
+`edition` and `in_force`: for a book Gordium checks, its rulebook's own source's edition (its year, as words) and when and
+by what law it is in force (sources.yaml `edition`, `in_force`, one line), so the Setup form says which edition governs and
+why without a word of its own (Ben, 2026-12-06: "show the edition with its basis ... never hard-coded in the pane"); None
+where the source doesn't say, and for a book Gordium doesn't check. A second edition or state slots in as its data does.
 
 `gordium`: "checks_part" (a law Gordium checks some of: `checks` says which part), or "not_yet" ("checks", a law
 checked whole, is a word the hosts read, given to none yet). Which of the Residential Code and the Building Code governs a building is decided at the check
@@ -45,6 +50,14 @@ def _source(folder: Path, file: str) -> dict:
     return next((d for d in docs if isinstance(d, dict) and d.get("file") == file), {})
 
 
+def _edition(src: dict) -> tuple[str | None, str | None]:
+    """A source's edition (its year as words) and its in-force text on one line, each None where it says none."""
+    edition = src.get("edition")
+    in_force = src.get("in_force")
+    return (str(edition) if edition is not None else None,
+            " ".join(in_force.split()) if isinstance(in_force, str) and in_force.strip() else None)
+
+
 def books(state_folder: Path) -> list[dict]:
     """The state's books as its codes_in_force.yaml lists them, each checked for its fields."""
     data = load(state_folder / FILE) or {}
@@ -73,10 +86,11 @@ def codes(jurisdiction: str) -> list[dict]:
     if zoning:
         src = _source(p.folder, zoning)
         title = src.get("title") or zoning
+        edition, in_force = _edition(src)
         out.append({"title": title.removesuffix(" (full text)"), "by": p.name, "part": None,
                     "covers": f"Every lot in {p.name}: what may be built where, how big, how far from the lot lines",
                     "gordium": "checks_part", "checks": "Zoning: the rules of the lot's district and the zoning charts",
-                    "url": src.get("url")})
+                    "url": src.get("url"), "edition": edition, "in_force": in_force})
     inherited = {f"{f.parent.name}/{f.name}": f for f in p.inherits}
     state = _state_folder(p)
     listed = books(state) if state is not None else []
@@ -89,15 +103,16 @@ def codes(jurisdiction: str) -> list[dict]:
         folder = inherited.get(b.get("folder") or "")
         if folder is None:
             out.append({"title": b["title"], "by": by, "part": b["part"], "covers": b["covers"], "gordium": "not_yet",
-                        "checks": None, "url": None})
+                        "checks": None, "url": None, "edition": None, "in_force": None})
             continue
         settings = load(folder / STATE_SETTINGS) or {}
         law = settings.get("law") or {}
         src = _source(folder, next(iter(law.values()), ""))
+        edition, in_force = _edition(src)
         out.append({"title": b["title"], "by": by, "part": b["part"],
                     "covers": b["covers"], "gordium": "checks_part",
                     "checks": settings.get("results_title") or f"{settings.get('name')} building code",
-                    "url": src.get("url")})
+                    "url": src.get("url"), "edition": edition, "in_force": in_force})
     return out
 
 

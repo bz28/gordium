@@ -28,8 +28,103 @@ public sealed record QuestionEntry(ProjectQuestion Question, string Key, bool Op
 /// <summary>"+ N more questions" (or "Fewer questions"), after the first <see cref="ProjectQuestions.ShownAtFirst"/>.</summary>
 public sealed record MoreQuestionsEntry(string Key, int Hidden, bool Open) : ListEntry;
 
-/// <summary>"3 more for topics that are off" under the questions (docs/decisions/2026-12-04_check_first_topics.md): the
-/// questions of topics turned off, folded, never dropped; open, they are asked as the others are.</summary>
+/// <summary>"FAILS, EVERY TOPIC · 2 rules (3 places)": the head of the fails pinned at the top of Topics (Ben's decision
+/// 4 of 2026-12-06: fails from every topic first, whatever is on), its rows after it.</summary>
+public sealed record PinnedFailsEntry(int Rules, int Places, bool Stale) : ListEntry
+{
+    /// <summary>The heading's words.</summary>
+    public string Words => "Fails, every topic · " + RuleCounts.RulesWords(Rules) + RuleCounts.PlacesWords(Rules, Places);
+}
+
+/// <summary>"10 topics not shown · Not reviewed here: 300 rules need review, 12 not checked yet · 1 rule fails, listed
+/// above", the topics turned off, folded into one line (each topic under it when opened; their fails are pinned at the
+/// top all the same).</summary>
+/// <param name="Key">Its open key (<see cref="ResultViewList.OffTopicsKey"/>).</param>
+/// <param name="Count">How many topics are off.</param>
+/// <param name="FailRules">Their rules that fail (each listed above, pinned with every fail).</param>
+/// <param name="ReviewRules">Their rules in review (not those not checked yet).</param>
+/// <param name="Open">Whether each topic off is listed under it.</param>
+/// <param name="NotCheckedRules">Their rules Gordium hasn't checked yet (a person does), said apart from those in review.</param>
+public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int ReviewRules, bool Open, int NotCheckedRules = 0) : ListEntry
+{
+    public string Words => Count == 1 ? "1 topic not shown" : $"{Count} topics not shown";
+
+    /// <summary>How many of their rules aren't shown and are neither in review nor not checked yet nor failing (said only
+    /// when nothing else is: "5 rules not shown").</summary>
+    public int NotShownRules { get; init; }
+
+    /// <summary>What they wait on, each in its badge's own words with the topics it is said of ("Interior finishes: its
+    /// rules didn't run", "2 topics: waits on Gordium: Project work"), said when nothing else is (review round 3: a law
+    /// that didn't run was said to wait on Project work; round 4: one topic's words read as all of them).</summary>
+    public IReadOnlyList<string> WaitsOn { get; init; } = [];
+
+    /// <summary>Whether the results are stale (the model changed after the check): then only the fails are said.</summary>
+    public bool Stale { get; init; }
+
+    /// <summary>What isn't reviewed here, never a verdict on it: its rules in review and those not checked yet, said apart
+    /// as the badges and the strip say them; its rules that fail, said listed above (they are: review round 1 of PR 5,
+    /// "Not reviewed here: 1 rule fails" stood under the fail pinned at the top). A zero is never said (review round 2:
+    /// "0 rules need review" over topics not shown read as a verdict): with nothing open, how many rules aren't shown,
+    /// else that they wait on Gordium: Project work, else "No results", as the badges say them.</summary>
+    public string Sub
+    {
+        get
+        {
+            var fails = FailRules == 1 ? "1 rule fails, listed above" : $"{FailRules} rules fail, listed above";
+            // stale: only the fails, as a stale badge says them; what was in review before an edit is never counted as if
+            // current (independent review of PR 5: the line still said the old check's review counts)
+            if (Stale)
+                return FailRules > 0 ? fails + " · " + PaneWords.StaleTopic : PaneWords.StaleTopic;
+            var open = new[]
+            {
+                ReviewRules == 0 ? null : ReviewRules == 1 ? "1 rule needs review" : $"{ReviewRules} rules need review",
+                NotCheckedRules == 0 ? null : ReviewRules == 0 ? $"{RuleCounts.RulesWords(NotCheckedRules)} not checked yet" : $"{NotCheckedRules} not checked yet",
+            }.OfType<string>().ToList();
+            var parts = new List<string>();
+            if (open.Count > 0)
+                parts.Add("Not reviewed here: " + string.Join(", ", open));
+            else if (NotShownRules > 0)
+                parts.Add($"{RuleCounts.RulesWords(NotShownRules)} not shown");
+            if (FailRules > 0)
+                parts.Add(fails);
+            return parts.Count > 0 ? string.Join(" · ", parts) : WaitsOn.Count > 0 ? string.Join(" · ", WaitsOn) : "No results";
+        }
+    }
+}
+
+/// <summary>One line per rule (Ben's decision 5 of 2026-12-06: "one line per rule, its places listed when opened"): a
+/// rule checked in more than one place, its worst verdict, how many places and how many of them have that verdict; its
+/// places (the rows) under it when opened. A rule of one place is its row, as before.</summary>
+public sealed record RuleLineEntry(string Key, string Rule, string Name, Gordium.Worker.Verdict Verdict, PanelStatus Status,
+                                   IReadOnlyList<ResultRow> Places, bool Open) : ListEntry
+{
+    /// <summary>"3 places, 2 fail", "24 places": the places, and how many have the rule's verdict where it is not all.</summary>
+    public string PlacesWords
+    {
+        get
+        {
+            var worst = Places.Count(r => r.Verdict == Verdict);
+            var places = Places.Count == 1 ? "1 place" : $"{Places.Count} places";
+            if (worst == Places.Count)
+                return places;
+            var said = Verdict switch
+            {
+                Gordium.Worker.Verdict.DoesNotComply => worst == 1 ? "fails" : "fail",
+                Gordium.Worker.Verdict.NeedsReview => worst == 1 ? "needs review" : "need review",
+                Gordium.Worker.Verdict.NotChecked => "not checked yet",
+                _ => "",
+            };
+            return said.Length == 0 ? places : $"{places}, {worst} {said}";
+        }
+    }
+}
+
+/// <summary>The line over a topic's asks: "3 answers settle 14 of 18 rules here" (TopicAsks).</summary>
+public sealed record TopicAskEntry(TopicAskList Asks, string Key) : ListEntry;
+
+/// <summary>"3 more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md): the questions of topics
+/// turned off, folded, never dropped; open, they are asked as the others are. Under the questions card in What to fix;
+/// in Topics, under the opened "N topics not shown" line (review round 2 of PR 5).</summary>
 public sealed record OffQuestionsEntry(string Key, int Count, bool Open) : ListEntry
 {
     /// <summary>The fold's words.</summary>
@@ -37,7 +132,20 @@ public sealed record OffQuestionsEntry(string Key, int Count, bool Open) : ListE
 }
 
 /// <summary>The questions' foot: the scope note (change 24), Save and check again, Open Project Information.</summary>
-public sealed record AnswerFootEntry(FixGroup Group, IReadOnlyList<ProjectQuestion> Questions, string? Scope) : ListEntry;
+public sealed record AnswerFootEntry(FixGroup Group, IReadOnlyList<ProjectQuestion> Questions, string? Scope) : ListEntry
+{
+    /// <summary>The questions not asked here (another topic's, or a topic's turned off): a topic's Save writes the answers
+    /// chosen for them too (<see cref="Saving"/>), since the check it starts begins a new draft (independent review of PR 4).</summary>
+    public IReadOnlyList<ProjectQuestion> Elsewhere { get; init; } = [];
+
+    /// <summary>What Save writes and counts, read when it is pressed or counted (round 2: an answer chosen after the list
+    /// was drawn, in another open topic, was lost): the questions here, and those elsewhere with an answer chosen.</summary>
+    public IReadOnlyList<ProjectQuestion> Saving(SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        return [.. Questions, .. Elsewhere.Where(q => q.Field is { } f && draft.Changes(f))];
+    }
+}
 
 /// <summary>The check sets' fold at the top of "What to fix": what is chosen ("Schematic design · 6 of 15 sets
 /// on"), opening to each set's toggle.</summary>
@@ -105,6 +213,12 @@ public sealed record TopicEntry(TopicBox Box, string Key, bool Open, PanelStatus
 public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAsStated = false, bool Stale = false,
                                     bool Complies = true, bool NotApplicable = true) : ListEntry
 {
+    /// <summary>The settled places of rules that fail or need review elsewhere in the topic (listed in the fold, never
+    /// counted as rules that comply: review round 1 of the count by rule).</summary>
+    public int AlsoPlaces { get; init; }
+
+    private string Also => AlsoPlaces == 0 ? "" : $", and {(AlsoPlaces == 1 ? "1 place" : $"{AlsoPlaces} places")} of rules above";
+
     /// <summary>"+ 12 more comply or don't apply", naming only the verdicts present (review round 3: never "comply" where
     /// nothing does); met as stated named (never read as Gordium's complies); stale, no verdict at all.</summary>
     public string Words
@@ -113,8 +227,10 @@ public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAs
         {
             if (Open)
                 return "Fewer";
+            // stale: no verdict, but what the fold holds counted as its words say it (review round 2: never "+ 0 more")
             if (Stale)
-                return PaneWords.StaleMore(Count);
+                return Count == 0 ? $"+ {(AlsoPlaces == 1 ? "1 place" : $"{AlsoPlaces} places")} of rules above, stale: check again"
+                    : AlsoPlaces == 0 ? PaneWords.StaleMore(Count) : $"+ {Count} more{Also}, stale: check again";
             var one = Count == 1;
             var said = new List<string>();
             if (Complies)
@@ -123,10 +239,14 @@ public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAs
                 said.Add("met (as you stated)");
             if (NotApplicable)
                 said.Add(one ? "doesn't apply" : "don't apply");
+            // counted by rule (Ben's decision 5 of 2026-12-06)
+            var rules = one ? "rule" : "rules";
+            if (Count == 0)
+                return $"+ {(AlsoPlaces == 1 ? "1 place" : $"{AlsoPlaces} places")} of rules above";
             if (said.Count == 0)
-                said.Add(one ? "result" : "results");
+                return $"+ {Count} more {rules}{Also}";
             var words = said.Count == 1 ? said[0] : string.Join(", ", said.Take(said.Count - 1)) + " or " + said[^1];
-            return $"+ {Count} more {words}";
+            return $"+ {Count} more {rules} {words}{Also}";
         }
     }
 }
@@ -134,7 +254,7 @@ public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAs
 /// <summary>"Next topic" at the foot of an open topic: opens the next topic on, never closing anything unfinished.</summary>
 public sealed record TopicNextEntry(TopicBox From, TopicBox? Next) : ListEntry;
 
-/// <summary>"Still open: 1 fail, 18 results in review, 3 questions to answer" at the foot of the topics: moving on never clears them.</summary>
+/// <summary>"Still open: 1 failing rule, 18 rules in review, 3 questions to answer" at the foot of the topics: moving on never clears them.</summary>
 public sealed record StillOpenEntry(string Words) : ListEntry;
 
 public static class ResultViewList
@@ -171,14 +291,22 @@ public static class ResultViewList
         _ => "By code",
     };
 
-    /// <summary>The views in the switch's order: the chapters (the default), the topics in the architect's order (only
-    /// with check sets; the view a project's first check opens on once its topics are chosen), What to fix, By code.</summary>
-    public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Chapters, ResultsViewKind.Topics, ResultsViewKind.WhatToFix, ResultsViewKind.ByCode];
+    /// <summary>The views in the switch's order where the answer sends check sets: the topics in the architect's order
+    /// (the one default view: Ben's decision 4 of 2026-12-06), By code (<see cref="SwitchFor"/>: What to fix and By code
+    /// without check sets).</summary>
+    public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Topics, ResultsViewKind.ByCode];
 
-    /// <summary>The view a project is shown in: Topics only where the answer sends check sets (else the chapters, which
-    /// its switch then shows selected).</summary>
+    /// <summary>The views offered (Ben's decision 4 of 2026-12-06: one default view, Topics, fails pinned first; By code for
+    /// permit reviewers; Search): Topics and By code where the answer sends check sets; What to fix and By code from an
+    /// older worker that sends none (no topics to show). Chapters and What to fix are retired where topics exist: what to
+    /// fix is asked inside each topic, and By code holds every chapter in the code's order.</summary>
+    public static IReadOnlyList<ResultsViewKind> SwitchFor(bool hasSets) =>
+        hasSets ? Switch : [ResultsViewKind.WhatToFix, ResultsViewKind.ByCode];
+
+    /// <summary>The view a project is shown in: one the switch offers (a view remembered from before, Chapters or What to
+    /// fix, opens in Topics where the answer sends check sets; without them, Topics or Chapters opens in What to fix).</summary>
     public static ResultsViewKind Shown(ResultsViewKind view, bool hasSets) =>
-        view == ResultsViewKind.Topics && !hasSets ? ResultsViewKind.Chapters : view;
+        SwitchFor(hasSets).Contains(view) ? view : hasSets ? ResultsViewKind.Topics : ResultsViewKind.WhatToFix;
 
     /// <summary>What Enter or Space does on a topics view's action line (PR 3, review round 1: the keyboard does what a
     /// click does): Next topic opens the next (<c>From</c>, <c>Next</c>); the strip chooses the topics again (both null);
@@ -191,6 +319,18 @@ public static class ResultViewList
             TopicsStripEntry => (null, null),
             _ => null,
         };
+
+    /// <summary>The key of the folded line of the topics turned off.</summary>
+    public const string OffTopicsKey = "topics:off";
+
+    /// <summary>The key of a topic's asks (each ask's key starts with it: the same question in two topics opens apart).</summary>
+    public static string TopicAskKey(TopicBox box) => "topicask:" + (box.Set?.Key ?? "");
+
+    /// <summary>The key of a topic's "N more questions".</summary>
+    public static string TopicAskMoreKey(TopicBox box) => "topicaskmore:" + (box.Set?.Key ?? "");
+
+    /// <summary>The key of a question of the topics turned off, asked under their line in Topics.</summary>
+    public static string OffAskKey(FixCard c) => "topicsoff|" + CardKey(c);
 
     /// <summary>The key of a topic's "+ N more comply".</summary>
     public static string TopicMoreKey(TopicBox box) => "topicmore:" + (box.Set?.Key ?? "");
@@ -215,6 +355,17 @@ public static class ResultViewList
     };
 
     public static string CardKey(FixCard c) => "card:" + c.Kind + ":" + c.Key;
+
+    /// <summary>A verdict's glyph where no placed row says it (stale: the clock, never a verdict's colour).</summary>
+    private static PanelStatus StatusOfVerdict(Gordium.Worker.Verdict v, bool stale) => stale ? PanelStatus.Stale : v switch
+    {
+        Gordium.Worker.Verdict.DoesNotComply => PanelStatus.Fails,
+        Gordium.Worker.Verdict.Complies => PanelStatus.Complies,
+        Gordium.Worker.Verdict.MetAsStated => PanelStatus.MetAsStated,
+        Gordium.Worker.Verdict.NotApplicable => PanelStatus.NotApplicable,
+        Gordium.Worker.Verdict.NotChecked => PanelStatus.NotChecked,
+        _ => PanelStatus.Review,
+    };
 
     /// <summary>What a group's heading looks like: what fails is fails; a group of questions, marks, fixes, hand checks
     /// or judgments needs review; not checked yet is its own dashed glyph; only the folded "complies or doesn't apply"
@@ -281,27 +432,159 @@ public static class ResultViewList
                 if (byId.TryGetValue(r.Id, out var p))
                     entries.Add(new ListRowEntry(p));
         }
+        // the topics view: one line per rule (Ben's decision 5 of 2026-12-06), its places when opened; a rule of one place
+        // is its row. Keyed under its list (<paramref name="scope"/>), so the same rule pinned and in its topic opens apart
+        // (<paramref name="asLine"/>: the rules drawn as a line; the others' places stay their rows: review round 1, a rule
+        // failing above in its topic never drawn as one line under the settled fold, whose verdict would be kinder)
+        void RuleLines(IEnumerable<ResultRow> rows, string scope, Func<string, bool>? asLine = null)
+        {
+            foreach (var (rule, places, isLine) in RuleGroups(rows, asLine))
+            {
+                if (!isLine)
+                {
+                    Rows(places);
+                    continue;
+                }
+                var worst = RuleCounts.ByRule(places.Select(r => (r.Verdict, r.RuleKey)))[rule];
+                var key = RuleLineKey(scope, rule);
+                var lineOpen = open.Contains(key);
+                var status = places.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var p) ? p.Status : StatusOfVerdict(worst, stale)).First();
+                entries.Add(new RuleLineEntry(key, rule, RuleLineName(places), worst, status, places, lineOpen));
+                if (lineOpen)
+                    Rows(places);
+            }
+        }
         if (view == ResultsViewKind.Topics && TopicView.Of(model, fields, draft) is { } topics)
         {
             // the topics in the architect's order (PR 3): a heading each with its badge; open, its results worst first,
             // "+ N more comply" folded, and Next topic; the topics off after them; what is still open at the foot
             entries.Add(new TopicsStripEntry(topics, stale));
+            // every fail first, from every topic, on or off (Ben's decision 4 of 2026-12-06), in the topics' order
+            var pinned = Pinned(topics);
+            if (pinned.Count > 0)
+            {
+                entries.Add(new PinnedFailsEntry(RuleCounts.Rules(pinned), pinned.Count, stale));
+                RuleLines(pinned, PinnedScope);
+            }
+            // the topics turned off, folded into one line (decision 4): opened, each as before
+            var offBoxes = topics.Topics.Where(b => !b.On && b.Set is not null).ToList();
+            var offOpen = open.Contains(OffTopicsKey);
+            var offSaid = false;
+            // the questions of the topics turned off, under their line when it is open (review round 2 of PR 5: their only
+            // home was What to fix, a view the switch no longer offers): folded under "N more for topics that are off",
+            // asked as the questions card asks them (the same question, the same draft: one answer each), with their Save
+            void OffAsks()
+            {
+                if (model.OffAnswers is not { } offGroup)
+                    return;
+                var onGroup = model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer);
+                var folded = ProjectQuestions.Folded(onGroup, offGroup, fields, draft);
+                if (folded.Count == 0)
+                    return;
+                var foldOpen = open.Contains(OffQuestionsKey);
+                entries.Add(new OffQuestionsEntry(OffQuestionsKey, folded.Count, foldOpen));
+                if (!foldOpen)
+                    return;
+                foreach (var q in folded)
+                {
+                    var qk = OffAskKey(q.Card);
+                    var qOpen = open.Contains(qk);
+                    if (fields is not null)
+                        entries.Add(new QuestionEntry(q, qk, qOpen, StatusOf(FixKind.Answer, q.Card.Rows, stale)));
+                    else
+                        entries.Add(new FixCardEntry(q.Card, qk, qOpen, StatusOf(FixKind.Answer, q.Card.Rows, stale)));
+                    if (qOpen)
+                        Rows(q.Card.Rows);
+                }
+                if (fields is not null && (onGroup ?? offGroup) is { } saveGroup)
+                    entries.Add(new AnswerFootEntry(saveGroup, folded, null));
+            }
             foreach (var box in topics.Topics)
             {
+                if (!box.On && box.Set is not null)
+                {
+                    if (!offSaid)
+                    {
+                        offSaid = true;
+                        entries.Add(new OffTopicsEntry(OffTopicsKey, offBoxes.Count, offBoxes.Sum(b => b.Fails),
+                                                       offBoxes.Sum(b => b.Review - b.NotChecked), offOpen, offBoxes.Sum(b => b.NotChecked))
+                        {
+                            NotShownRules = offBoxes.Sum(b => b.NotShown - b.Review),
+                            Stale = stale,
+                            // each with the topics it is said of (review round 4: "Its rules didn't run" under "2 topics
+                            // not shown" seemed said of both): "Interior finishes: its rules didn't run", "2 topics: …"
+                            WaitsOn = [.. offBoxes.Where(b => b.WaitsOn is not null).GroupBy(b => b.WaitsOn!, StringComparer.Ordinal)
+                                                  .Select(g => g.Count() == 1
+                                                      ? g.First().Set!.Name + ": " + char.ToLowerInvariant(g.Key[0]) + g.Key[1..]
+                                                      // several topics: "their", never one topic's "its" (review round 7)
+                                                      : $"{g.Count()} topics: " + (g.Key.StartsWith("Its ", StringComparison.Ordinal) ? "their " + g.Key[4..]
+                                                                                    : char.ToLowerInvariant(g.Key[0]) + g.Key[1..]))],
+                        });
+                        if (offOpen)
+                            OffAsks();
+                    }
+                    if (!offOpen)
+                        continue;
+                }
                 var boxOpen = open.Contains(box.Key);
                 entries.Add(new TopicEntry(box, box.Key, boxOpen, box.Status(stale), box.Badge(stale)));
                 if (!boxOpen)
                     continue;
-                Rows(box.Rows);
+                // what the topic's results wait on, asked inside it (Ben's decision of 2026-12-06): at most 3, ranked by
+                // the topic's rules each affects, the rest folded under "N more questions" (never dropped); "Other results" too
+                // (review round 1: its badge counts what its results wait on, so it asks them)
+                if (box.On && TopicAsks.Of(model, box, fields, draft) is { } asks && asks.First.Count > 0)
+                {
+                    entries.Add(new TopicAskEntry(asks, TopicAskKey(box)));
+                    var moreKey = TopicAskMoreKey(box);
+                    var moreOpen = open.Contains(moreKey);
+                    foreach (var a in moreOpen ? [.. asks.First, .. asks.More] : asks.First)
+                    {
+                        var ak = TopicAskKey(box) + "|" + CardKey(a.Card);
+                        var aOpen = open.Contains(ak);
+                        if (a.Question is { } q && fields is not null)
+                        {
+                            entries.Add(new QuestionEntry(q, ak, aOpen, StatusOf(a.Card.Kind, a.Card.Rows, stale)));
+                        }
+                        else
+                            entries.Add(new FixCardEntry(a.Card, ak, aOpen, StatusOf(a.Card.Kind, a.Card.Rows, stale)));
+                        if (aOpen)
+                            Rows(a.Card.Rows);
+                    }
+                    if (asks.More.Count > 0)
+                        entries.Add(new MoreQuestionsEntry(moreKey, asks.More.Count, moreOpen));
+                    // Save and check again, for every question asked here, those folded under "N more" too (review
+                    // round 1: an answer chosen there and folded away is still saved), as the questions card's own foot;
+                    // there whenever the topic asks a question, drawn or folded (review round 2: a topic whose questions
+                    // were all folded under its marks lost its Save with an answer chosen)
+                    var questions = fields is null ? new List<ProjectQuestion>() : asks.First.Concat(asks.More).Select(a => a.Question).OfType<ProjectQuestion>().ToList();
+                    if (questions.Count > 0 && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
+                        entries.Add(new AnswerFootEntry(answers, questions, null) { Elsewhere = Elsewhere(model, answers, questions, fields, draft) });
+                }
+                RuleLines(box.Rows, box.Key);
                 if (box.SettledRows.Count > 0)
                 {
                     var mk = TopicMoreKey(box);
-                    entries.Add(new TopicMoreEntry(mk, box.SettledRows.Count, open.Contains(mk),
-                                                   box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated), stale,
-                                                   box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.Complies),
-                                                   box.SettledRows.Any(r => r.Verdict == Gordium.Worker.Verdict.NotApplicable)));
+                    // the rules settled everywhere in the topic (each rule's worst over the topic), and apart the
+                    // settled places of rules that fail or need review in it (review round 1: never "comply" for them)
+                    var worstHere = RuleCounts.ByRule(box.Rows.Concat(box.SettledRows).Select(r => (r.Verdict, r.RuleKey)));
+                    // one test for the fold's count and the lines drawn under it (review round 3 of PR 6)
+                    var settledEverywhere = SettledEverywhere(box);
+                    var settledRules = box.SettledRows.Where(r => settledEverywhere(r.RuleKey)).ToList();
+                    // the verbs each rule's worst over the topic, as its count (review round 11: a rule complying here and
+                    // met as stated there is met, never "complies")
+                    bool Named(Gordium.Worker.Verdict v) => settledRules.Any(r => worstHere[r.RuleKey] == v);
+                    entries.Add(new TopicMoreEntry(mk, RuleCounts.Rules(settledRules), open.Contains(mk),
+                                                   Named(Gordium.Worker.Verdict.MetAsStated), stale,
+                                                   Named(Gordium.Worker.Verdict.Complies),
+                                                   Named(Gordium.Worker.Verdict.NotApplicable))
+                    {
+                        AlsoPlaces = box.SettledRows.Count - settledRules.Count,
+                    });
+                    // a line only for a rule settled everywhere in the topic; the settled places of a rule that fails or
+                    // needs review above are their rows, named by place (review round 1: never "Complies: <rule>")
                     if (open.Contains(mk))
-                        Rows(box.SettledRows);
+                        RuleLines(box.SettledRows, mk, settledEverywhere);
                 }
                 if (box.On && box.Set is not null)
                     entries.Add(new TopicNextEntry(box, topics.Next(box.Key)));
@@ -377,7 +660,7 @@ public static class ResultViewList
                 // its title says how many
                 var questions = g.Kind == FixKind.Answer && fields is not null ? ProjectQuestions.Of(g, fields, draft) : null;
                 if (questions is not null && g.Cards.Count > 0)
-                    g = g with { Title = ResultViews.GroupWords(g.Kind, [.. questions.Select(q => q.Card)], g.Rows.Count).Title };
+                    g = g with { Title = ResultViews.GroupWords(g.Kind, [.. questions.Select(q => q.Card)], g.Rows).Title };
                 // the questions of topics turned off, folded under the card's own (never dropped)
                 var offGroup = g.Kind == FixKind.Answer ? model.OffAnswers : null;
                 var offQuestions = offGroup is not null && fields is not null ? ProjectQuestions.Folded(g, offGroup, fields, draft) : null;
@@ -480,6 +763,8 @@ public static class ResultViewList
             CodeNodeEntry n => (n.Key, n.Open, n.CanOpen),
             QuestionEntry q => (q.Key, q.Open, true),
             MoreQuestionsEntry m => (m.Key, m.Open, true),
+            OffTopicsEntry o => (o.Key, o.Open, true),
+            RuleLineEntry r => (r.Key, r.Open, true),
             OffQuestionsEntry o => (o.Key, o.Open, true),
             ChapterEntry c => (c.Key, c.Open, true),
             ClauseEntry c => (c.Key, c.Open, true),
@@ -510,6 +795,20 @@ public static class ResultViewList
     public static bool EntersControl(ListEntry e, string key) =>
         e is QuestionEntry { Question.Field: not null } && key is "Enter" or "Return" or "Space";
 
+    /// <summary>The questions a topic doesn't ask (another topic's, or a topic's turned off): its Save writes the answers
+    /// chosen for them too (<see cref="AnswerFootEntry.Saving"/>), as What to fix's one Save did, since the check it starts
+    /// begins a new draft (independent review of PR 4: an answer chosen in one topic was lost by another topic's Save).</summary>
+    private static IReadOnlyList<ProjectQuestion> Elsewhere(ResultViewsModel model, FixGroup answers, IReadOnlyList<ProjectQuestion> here,
+                                                            IReadOnlyList<SetupField>? fields, SetupDraft? draft)
+    {
+        if (fields is null)
+            return [];
+        var asked = here.Select(q => q.Field?.Mark.Guid).OfType<Guid>().ToHashSet();
+        var every = ProjectQuestions.Of(answers, fields, draft)
+                                    .Concat(model.OffAnswers is { } off ? ProjectQuestions.Folded(answers, off, fields, draft) : []);
+        return [.. every.Where(q => q.Field is { } f && !asked.Contains(f.Mark.Guid)).DistinctBy(q => q.Field!.Mark.Guid)];
+    }
+
     /// <summary>Whether a key on <paramref name="e"/> presses the questions card's Save and check again (Enter or Space
     /// on its foot, which the keyboard stops on: review round 1).</summary>
     public static bool Saves(ListEntry e, string key) => e is AnswerFootEntry && key is "Enter" or "Return" or "Space";
@@ -527,9 +826,7 @@ public static class ResultViewList
         // where the card shows the result's questions (a follow-up held back: its results are on its parent's), the
         // questions asked and those folded arranged together as the card shows them, so a folded follow-up held on an
         // asked question leads to that question (review round 2)
-        var carriers = (model.OffAnswers is { } o ? ProjectQuestions.Of(group with { Cards = [.. group.Cards, .. o.Cards] }, fields, draft)
-                                                  : ProjectQuestions.Of(group, fields, draft))
-                       .Where(q => q.Card.Rows.Any(r => r.Id == rowId)).Select(q => q.Card.Key).ToHashSet(StringComparer.Ordinal);
+        var carriers = Carriers(model, group, rowId, fields, draft);
         var at = Shown(group, fields, draft).Select((c, i) => (c, i)).Where(x => carriers.Contains(x.c.Key)).Select(x => x.i).ToList();
         // a question of a topic that is off: its fold opened too
         var off = model.OffAnswers is { } folded && folded.Cards.Any(c => carriers.Contains(c.Key));
@@ -541,6 +838,62 @@ public static class ResultViewList
         if (off)
             keys.Add(OffQuestionsKey);
         return keys;
+    }
+
+    /// <summary>The keys of the questions that carry <paramref name="rowId"/> as the card shows them, the questions asked and
+    /// those folded arranged together (a follow-up held back: its results are on its parent's).</summary>
+    private static HashSet<string> Carriers(ResultViewsModel model, FixGroup group, string rowId, IReadOnlyList<SetupField>? fields, SetupDraft? draft) =>
+        (model.OffAnswers is { } o ? ProjectQuestions.Of(group with { Cards = [.. group.Cards, .. o.Cards] }, fields, draft)
+                                   : ProjectQuestions.Of(group, fields, draft))
+        .Where(q => q.Card.Rows.Any(r => r.Id == rowId)).Select(q => q.Card.Key).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>Where the detail's "Answer N questions" goes (review round 1 of PR 5: it opened What to fix, a view the
+    /// switch no longer offers where topics exist, with no view's button pressed). Always a view the switch offers
+    /// (<see cref="SwitchFor"/>). With check sets: Topics, at the result's questions as a topic on asks them (its own
+    /// topic first, then any topic on asking them: a held follow-up is asked on its parent), opened to them ("N more
+    /// questions" too when one is past the first few); else, a question of the topics turned off only, under their line,
+    /// its fold opened (review round 2); the keyboard on the first (<c>Focus</c>). Without check sets: What to fix, as
+    /// before (<see cref="AnswerKeys"/>), <c>Focus</c> null. Null when the result asks no question.</summary>
+    public static (ResultsViewKind View, IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
+                                                                                               IReadOnlyList<SetupField>? fields = null,
+                                                                                               SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var keys = AnswerKeys(model, rowId, fields, draft);
+        if (keys.Count == 0)
+            return null;
+        if (model.Sets is null || TopicView.Of(model, fields, draft) is not { } topics
+            || model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is not { } group)
+            return (ResultsViewKind.WhatToFix, keys, null);
+        var carriers = Carriers(model, group, rowId, fields, draft);
+        (ResultsViewKind, IReadOnlyList<string>, string?)? Drawn(List<string> open)
+        {
+            // only a way the list draws: the question listed where these keys open
+            var focus = open.FirstOrDefault(k => k.Contains('|', StringComparison.Ordinal));
+            var drawn = Layout(model, [], ResultsViewKind.Topics, open.ToHashSet(StringComparer.Ordinal), null, null, false, fields, draft);
+            return focus is not null && drawn.Any(e => e is QuestionEntry q && q.Key == focus || e is FixCardEntry c && c.Key == focus)
+                ? (ResultsViewKind.Topics, open, focus) : null;
+        }
+        foreach (var box in topics.Topics.Where(b => b.On).OrderBy(b => b.Rows.Any(r => r.Id == rowId) ? 0 : 1))
+        {
+            var asks = TopicAsks.Of(model, box, fields, draft);
+            var mine = asks.First.Concat(asks.More).Select((a, i) => (a, i))
+                           .Where(x => x.a.Question is not null && carriers.Contains(x.a.Card.Key)).ToList();
+            if (mine.Count == 0)
+                continue;
+            var open = new List<string> { box.Key };
+            open.AddRange(mine.Select(x => TopicAskKey(box) + "|" + CardKey(x.a.Card)));
+            if (mine.Any(x => x.i >= TopicAsks.Shown))
+                open.Add(TopicAskMoreKey(box));
+            if (Drawn(open) is { } way)
+                return way;
+        }
+        if (model.OffAnswers is { } off
+            && ProjectQuestions.Folded(group, off, fields, draft).Where(q => carriers.Contains(q.Card.Key)).ToList() is { Count: > 0 } offMine
+            && Drawn([OffTopicsKey, OffQuestionsKey, .. offMine.Select(q => OffAskKey(q.Card))]) is { } offWay)
+            return offWay;
+        // nothing draws it (never expected): the result's own place in Topics, never a view the switch doesn't offer
+        return (ResultsViewKind.Topics, PathTo(model, ResultsViewKind.Topics, rowId, fields, draft), null);
     }
 
     /// <summary>Whether an answer chosen in the card changed what the questions card shows (a follow-up brought in or
@@ -561,6 +914,65 @@ public static class ResultViewList
         return !Shape(before).SequenceEqual(Shape(after), StringComparer.Ordinal);
     }
 
+    /// <summary>Whether the list must be drawn again after an answer is chosen for <paramref name="answered"/>
+    /// (<paramref name="before"/>, the list shown; <paramref name="after"/>, the list now): its questions changed
+    /// (<see cref="QuestionsDiffer"/>), or the question just answered is answered by a pick (a dropdown, Yes / No) and shown
+    /// more than once (the same fact asked in two open topics: review round 1), so the answer chosen in one shows in every
+    /// other, never "Choose…" beside a Save that counts it. Only the field answered counts (review round 2: a key typed in
+    /// one box redrew the list for a pick shown twice elsewhere, and took the box from under the typing); a typed answer
+    /// never draws the list again for being shown twice (it is kept in step in place).</summary>
+    public static bool Redraws(IReadOnlyList<ListEntry> before, IReadOnlyList<ListEntry> after, MarkDefinition? answered)
+    {
+        ArgumentNullException.ThrowIfNull(after);
+        return QuestionsDiffer(before, after)
+               || answered is not null
+                  && after.OfType<QuestionEntry>().Select(q => q.Question.Field)
+                          .Count(f => f is { Kind: FieldKind.Choice or FieldKind.YesNo } && f.Mark.Guid == answered.Guid) > 1;
+    }
+
+    /// <summary>The scope of the rule lines under the pinned fails (<see cref="RuleLineKey"/>).</summary>
+    private const string PinnedScope = "pinned";
+
+    /// <summary>A rule line's key: its list (<paramref name="scope"/>: the pinned fails, a topic, a topic's settled fold)
+    /// and its rule, so the same rule pinned and in its topic opens apart. One key for the list and the way to a result
+    /// (PR 6 review round 2: the way never opened the line).</summary>
+    public static string RuleLineKey(string scope, string rule) => "rule:" + scope + "|" + rule;
+
+    /// <summary>The fails pinned at the top of Topics, from every topic, on or off (Ben's decision 4 of 2026-12-06).</summary>
+    private static List<ResultRow> Pinned(TopicView topics) =>
+        [.. topics.Topics.SelectMany(b => b.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply))];
+
+    /// <summary>Under a topic's settled fold, the rules drawn as a line: those settled everywhere in the topic (each rule's
+    /// worst over the topic); a rule failing or in review above keeps its settled places as rows (review round 1).</summary>
+    private static Func<string, bool> SettledEverywhere(TopicBox box)
+    {
+        var worstHere = RuleCounts.ByRule(box.Rows.Concat(box.SettledRows).Select(r => (r.Verdict, r.RuleKey)));
+        return rule => worstHere[rule] is Gordium.Worker.Verdict.Complies or Gordium.Worker.Verdict.MetAsStated or Gordium.Worker.Verdict.NotApplicable;
+    }
+
+    /// <summary>A list's rows by rule, in order: each rule's places, and whether they are one line (more than one place,
+    /// and a rule <paramref name="asLine"/> allows) or each its row. What the list draws and the way to a result both use it.</summary>
+    private static IEnumerable<(string Rule, List<ResultRow> Places, bool Line)> RuleGroups(IEnumerable<ResultRow> rows, Func<string, bool>? asLine) =>
+        rows.GroupBy(r => r.RuleKey, StringComparer.Ordinal)
+            .Select(g => (g.Key, g.ToList(), g.Count() > 1 && (asLine is null || asLine(g.Key))));
+
+    /// <summary>A rule line's name: the rule as each place's name says it (<see cref="ResultViews.RuleOf"/>), else the
+    /// words its places' names begin with ("Side yard" for "Side yard, narrower" and "Side yard, wider"), else every
+    /// place's name: never one place's name for the rule (review round 1).</summary>
+    public static string RuleLineName(IReadOnlyList<ResultRow> places)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        if (ResultViews.RuleOf(places) is { } rule)
+            return rule;
+        var names = ResultViews.RuleNames(places);
+        var words = names.Select(n => n.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
+        var same = 0;
+        while (words.All(w => w.Length > same && w[same] == words[0][same]))
+            same++;
+        var common = string.Join(' ', words[0].Take(same)).TrimEnd(',', ';', ':', '-', '\u2014', ' ');
+        return common.Length > 0 ? common : string.Join(" / ", names);
+    }
+
     /// <summary>The cards of the questions card as it shows them (<see cref="ProjectQuestions.Of"/>).</summary>
     private static IReadOnlyList<FixCard> Shown(FixGroup group, IReadOnlyList<SetupField>? fields, SetupDraft? draft) =>
         [.. ProjectQuestions.Of(group, fields, draft).Select(q => q.Card)];
@@ -574,12 +986,16 @@ public static class ResultViewList
     public static string? Spoken(ListEntry e) => e switch
     {
         FixGroupEntry g => $"{g.Group.Title}, {StatusLook.Word(g.Status)}, {g.Group.SeeWords}" + (g.Open ? ", open" : ", folded"),
-        FixCardEntry c => $"{c.Card.Title}, {(c.Card.Rows.Count == 1 ? "1 result" : $"{c.Card.Rows.Count} results")}" + (c.Open ? ", open" : ", folded"),
+        FixCardEntry c => $"{c.Card.Title}, {PaneWords.RulesAndPlaces(c.Card.Rows)}" + (c.Open ? ", open" : ", folded"),
         CodeNodeEntry n => string.Join(", ", new[] { Title(n.Node), n.Node.Note, StatusLook.Word(n.Status), n.Node.Line, n.Node.Scope }.OfType<string>())
                            + (n.CanOpen ? n.Open ? ", open" : ", folded" : ""),
-        QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.Affects(q.Question.Affects)}"
+        QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.Affects(q.Question.Rules)}"
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
+        TopicAskEntry a => a.Asks.Words,
+        PinnedFailsEntry p => p.Words,
+        RuleLineEntry r => $"{StatusLook.Word(r.Status)}: {r.Name}, {r.PlacesWords}" + (r.Open ? ", open" : ", folded"),
+        OffTopicsEntry o => $"{o.Words}. {o.Sub}" + (o.Open ? ", open" : ", folded"),
         OffQuestionsEntry o => $"{o.Words}, {(o.Open ? "open" : "folded")}. {ProjectQuestions.OffBlank}",
         AnswerFootEntry f => string.Join(" ", new[] { f.Scope, FootWords }.OfType<string>()),
         CheckSetsEntry s => $"Check sets: {s.Words}" + (s.Open ? ", open" : ", folded") + (s.NextWords is { } next ? ". " + next : ""),
@@ -652,28 +1068,35 @@ public static class ResultViewList
     /// <see cref="PathTo"/>, else, for a result What to fix doesn't list (one in a check set turned off), in By code,
     /// which lists every result; so every result opens somewhere, whatever the check sets.</summary>
     public static (ResultsViewKind View, IReadOnlyList<string> Keys) WayTo(ResultViewsModel model, ResultsViewKind view, string rowId,
-                                                                          IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+                                                                          IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
+                                                                          TopicView? topics = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var path = PathTo(model, view, rowId, fields, draft);
+        var path = PathTo(model, view, rowId, fields, draft, topics);
         return path.Count > 0 || view == ResultsViewKind.ByCode ? (view, path)
             : (ResultsViewKind.ByCode, PathTo(model, ResultsViewKind.ByCode, rowId, fields, draft));
     }
 
     public static IReadOnlyList<string> PathTo(ResultViewsModel model, ResultsViewKind view, string rowId,
-                                               IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+                                               IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null, TopicView? made = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        if (view == ResultsViewKind.Topics && TopicView.Of(model, fields, draft) is { } topics)
+        // made: the topics view of this model, fields and draft when the caller has it already (many results' ways at once)
+        if (view == ResultsViewKind.Topics && (made ?? TopicView.Of(model, fields, draft)) is { } topics)
         {
             // its topic, and "+ N more comply" for a settled one; a result the topics don't list (one in review in a
             // topic turned off) has none here, so it opens in By code (review round 1 of PR 3)
+            // and the line of its rule where its places are one line (PR 6 review round 2: the way never opened it), grouped
+            // as the list groups them (RuleGroups): under the pinned fails for a fail, else in its topic or its fold
+            string? Line(IEnumerable<ResultRow> rows, string scope, Func<string, bool>? asLine = null) =>
+                RuleGroups(rows, asLine).FirstOrDefault(g => g.Places.Any(r => r.Id == rowId)) is { Line: true } g ? RuleLineKey(scope, g.Rule) : null;
+            var pinnedLine = Line(Pinned(topics), PinnedScope);
             foreach (var box in topics.Topics)
             {
                 if (box.Rows.Any(r => r.Id == rowId))
-                    return [box.Key];
+                    return [box.Key, .. new[] { pinnedLine ?? Line(box.Rows, box.Key) }.OfType<string>()];
                 if (box.SettledRows.Any(r => r.Id == rowId))
-                    return [box.Key, TopicMoreKey(box)];
+                    return [box.Key, TopicMoreKey(box), .. new[] { Line(box.SettledRows, TopicMoreKey(box), SettledEverywhere(box)) }.OfType<string>()];
             }
             return [];
         }

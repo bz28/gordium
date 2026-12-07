@@ -9,7 +9,16 @@ namespace Gordium.Revit.Reading;
 /// <param name="Before">Its verdict in the check before, or null when it is new.</param>
 /// <param name="After">Its verdict now, or null when it is gone.</param>
 /// <param name="Words">"Travel distance now complies", "Dead end: needs review → does not comply".</param>
-public sealed record RowChange(string Id, string Name, Verdict? Before, Verdict? After, string Words);
+public sealed record RowChange(string Id, string Name, Verdict? Before, Verdict? After, string Words)
+{
+    /// <summary>The rule the row is of (<see cref="ResultRow.RuleKey"/>): what changed is counted by rule (Ben's decision 5
+    /// of 2026-12-06).</summary>
+    public string Rule { get; init; } = Id;
+
+    /// <summary>For a row no longer in the check: whether its rule still has a place in the newer check (one door of 24
+    /// deleted: the door rule is still checked on 23), so the rule hasn't left the check, only this place has.</summary>
+    public bool RuleStays { get; init; }
+}
 
 /// <summary>What changed between two checks of one project, by row id.</summary>
 /// <param name="Words">One line: "2 rows changed since 14:32: Travel distance now complies; Dead end: needs review → does
@@ -55,17 +64,20 @@ public static class CheckChanges
         {
             n++;
             if (!old.TryGetValue(id, out var o))
-                changes.Add((new RowChange(id, r.Name, null, r.Verdict, $"{r.Name}: new, {Word(r)}"), Rank(r.Verdict), n));
+                changes.Add((new RowChange(id, r.Name, null, r.Verdict, $"{r.Name}: new, {Word(r)}") { Rule = r.RuleKey }, Rank(r.Verdict), n));
             else if (o.Verdict != r.Verdict || o.VerdictWords != r.VerdictWords)
                 changes.Add((new RowChange(id, r.Name, o.Verdict, r.Verdict,
-                                           r.Verdict == Verdict.Complies && Known(r) ? $"{r.Name} now complies" : $"{r.Name}: {Word(o)} → {Word(r)}"),
+                                           r.Verdict == Verdict.Complies && Known(r) ? $"{r.Name} now complies" : $"{r.Name}: {Word(o)} → {Word(r)}") { Rule = r.RuleKey },
                              Rank(r.Verdict), n));
             else if (o.Reason != r.Reason || o.Figures != r.Figures || o.HowFar != r.HowFar)
                 said++;
         }
+        // the rules the newer check still has a place of: a row gone from one of them is a place gone, not its rule
+        var rulesNow = now.Values.Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
         foreach (var (id, o) in old)
             if (!now.ContainsKey(id))
-                changes.Add((new RowChange(id, o.Name, o.Verdict, null, $"{o.Name}: no longer in the check (it was {Word(o)})"), 5, ++n));
+                changes.Add((new RowChange(id, o.Name, o.Verdict, null, $"{o.Name}: no longer in the check (it was {Word(o)})")
+                             { Rule = o.RuleKey, RuleStays = rulesNow.Contains(o.RuleKey) }, 5, ++n));
         var rows = changes.OrderBy(c => c.Rank).ThenBy(c => c.Order).Select(c => c.Change).ToList();
         if (rows.Count == 0 && said == 0)
             return new CheckChange($"Nothing changed since the check at {at}.", rows, 0, Compared: true) { Since = beforeAt };

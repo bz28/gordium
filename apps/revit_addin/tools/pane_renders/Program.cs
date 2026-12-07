@@ -90,7 +90,7 @@ internal static class Program
                         p.Setup(title, blank, new SetupDraft());
                         StepsAboveFold(p.View, "02 apartment", 740);
                         HelpLinesOneLine(p.View, "02 apartment");
-                        CountsOneLine(p.View, "02 apartment", blank.Steps.Select(st => st.Line).OfType<ChecklistLine>());
+                        Check(blank.Steps.All(st => st.Line is null), "02 apartment: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, "02 apartment");
                     });
                     var draft = Filled(blank, "apartment");
@@ -109,7 +109,8 @@ internal static class Program
                         Settle(p.View);
                         var form = FindAll<SetupView>(p.View).Single();
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
-                        var more = FindAll<Expander>(form).Single();
+                        // More facts' fold (Code that governs has its own Why / Change fold above it)
+                        var more = FindAll<Expander>(form).Single(e => e.IsExpanded);
                         scroll.ScrollToVerticalOffset(more.TranslatePoint(new Point(0, 0), form).Y - 8);
                     });
                     // a mixed building's groups (Europa, a restaurant: A-2, F-1 and S-2; 2026-12-02): one box says them all
@@ -185,7 +186,13 @@ internal static class Program
                             Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Use ", StringComparison.Ordinal)),
                                   "02e: nothing left to use");
                             var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
-                            Check((save.Content as string) == "Save 3 and check", $"02e: Save writes the address, the district and the corner lot ({save.Content})");
+                            // Save writes 3 facts (the footer says so); waiting on the facts left, Start says so, never a greyed
+                            // "Save 3 and check" (eval of the UX stack)
+                            var left = chosen.Steps.Count(st => !st.Done);
+                            Check(!save.IsEnabled && left > 0 && (save.Content as string) == (left == 1 ? "1 step left to set" : $"{left} steps left to set"),
+                                  $"02e: Start says what it waits for ({save.Content})");
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Saves 3 facts to Project Information", StringComparison.Ordinal)),
+                                  "02e: Save writes the address, the district and the corner lot");
                         });
                     }
                     // the address changed after the lookup: what was found is said as another address's, nothing offered
@@ -291,6 +298,422 @@ internal static class Program
                             Check(said.Contains("Gordium checks: Egress (NY State Residential Code 2025)"), "06: what Gordium checks of a code is said");
                             Check(said.Contains("Codes in force in City of Ithaca"), "06: with no lookup of the address, the list is the place's, never said to be the address's");
                         });
+                        // the five facts (Ben's decisions of 2026-12-06), on the apartment's records with the real worker's
+                        // options: the group suggested from the use with its source, Code that governs with its edition and
+                        // basis from the worker's list, Why / Change open; then an earlier edition, said plainly not covered
+                        {
+                            var (_, am, asides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
+                            var five = new SetupDraft();
+                            five.Choose(Marks.Zone, "R-3a");
+                            five.Choose(Marks.Use, "multiple_family");
+                            var fiveScreen = SetupScreen.Build(am, asides, real, five);
+                            Step(make(theme, []), "02j_setup_five_facts_apartment", 900, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", fiveScreen, five, [SetupView.GoverningKey]);
+                                Settle(p.View);
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(said.Contains("5 facts decide which laws apply"), "02j: the five facts' heading, never a count that grows");
+                                Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)) == 5, "02j: five steps");
+                                Check(FindAll<WrapPanel>(p.View).Any(w => w.IsVisible && Equals(w.Tag, SetupView.SuggestionTag)), "02j: the group is suggested, with Accept");
+                                Check(said.Any(t => t.StartsWith("This building: 2025 Building Code of New York State (BCNYS) · in force since 2025-12-31", StringComparison.Ordinal)),
+                                      "02j: Code that governs says the code, its edition and since when, from the worker's list");
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Check without them"), "02j: Check without them is gone");
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02j: Check zoning only, the district known");
+                                var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                                Check(!start.IsEnabled, "02j: Start waits for the five facts");
+                                // eval of the UX stack (live, Revit 2027): the edition box was editable, and the pane's
+                                // dropdown template draws SelectionBoxItem, which WPF fills only for a box that isn't, so
+                                // "2025 (Gordium checks it)" was chosen but never drawn: every chosen dropdown shows it
+                                var edition = FindAll<ComboBox>(p.View).SingleOrDefault(c => c.IsVisible
+                                    && System.Windows.Automation.AutomationProperties.GetName(c) == "Code edition");
+                                Check(edition is { SelectedIndex: >= 0 } && edition.SelectionBoxItem is string { Length: > 0 },
+                                      "02j: the edition chosen is drawn in its box (Why / Change open)");
+                                Check(FindAll<ComboBox>(p.View).Where(c => c.IsVisible && c.SelectedIndex >= 0)
+                                          .All(c => c.SelectionBoxItem is string { Length: > 0 } || c.SelectionBoxItem is not (null or string)),
+                                      "02j: every chosen dropdown draws its choice");
+                                // eval of the UX stack: Why / Change said the edition in the source's maintainers' words
+                                // (the real worker's list: "sibling folder new_york_state/", "README"); the architect's now
+                                var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(shown.Any(t => t.StartsWith("Edition: 2025, in force since 2025-12-31 under 19 NYCRR Part", StringComparison.Ordinal))
+                                      && !shown.Any(t => t.Contains("sibling folder", StringComparison.Ordinal) || t.Contains("README", StringComparison.Ordinal)),
+                                      "02j: the edition said in the architect's words, never the source's notes");
+                            });
+                            // a check started from the form on its Project tab (Check project from the ribbon; Save opens the
+                            // Codes tab first: render 07d): the topics card holds the form's place while it runs (decision 3),
+                            // the phase asked once (decision 2), each topic "checking" with a reason from the facts
+                            // all five facts chosen, as Save starts the full check (the card shows only for it: review round 2
+                            // of PR 3; with two facts the card was rightly absent and every step below was skipped)
+                            var all5 = new SetupDraft();
+                            all5.Choose(Marks.Zone, "R-3a");
+                            all5.Choose(Marks.Use, "multiple_family");
+                            all5.Choose(Marks.OccupancyGroups, "R-2");
+                            all5.Choose(Marks.StoriesAboveGradePlane, "3");
+                            all5.Choose(Marks.SprinklerSystem, "None");
+                            all5.Choose(Marks.ProjectWork, "New building");
+                            var started = SetupScreen.Build(am, asides, real, all5, setsAsked: true);
+                            Check(SetupSteps.CanStart(started),
+                                  $"02l: the five facts chosen start the full check (left: {string.Join(", ", started.Steps.Where(st => !st.Done).Select(st => st.Key))})");
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02l_checking_topics_apartment", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-l");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-l");
+                                    Settle(p.View);
+                                    Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag)), "02l: the topics card shows while the check runs");
+                                    Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "02l: with the check's progress and Cancel above it");
+                                    var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(said.Contains(CheckFirst.Title) && said.Contains(CheckFirst.CheckingIntro), "02l: Which phase are you in?, every rule checked either way");
+                                    Check(said.Count(t => t == CheckFirst.CheckingWords) >= 5, "02l: each topic says checking, never a count it doesn't have");
+                                    Check(!FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(t => t.IsVisible && (t.Tag as string)?.StartsWith("preset:", StringComparison.Ordinal) == true && t.IsChecked == true),
+                                          "02l: no phase pressed until the architect picks one");
+                                    // independent review of PR 3: a phase picked by keyboard keeps the keyboard on that phase
+                                    // in the card drawn again (the next key goes on from it)
+                                    var phase = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                        .First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design");
+                                    phase.Focus();
+                                    phase.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    var focused = System.Windows.Input.Keyboard.FocusedElement as FrameworkElement;
+                                    Check(focused is not null && !ReferenceEquals(focused, phase) && (focused.Tag as string) == "preset:schematic_design"
+                                          && FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag)
+                                                                                    && FindAll<FrameworkElement>(e).Contains(focused)),
+                                          $"02l: a phase picked by keyboard keeps the keyboard in the card drawn again (on {(focused?.Tag as string) ?? focused?.GetType().Name ?? "nothing"})");
+                                });
+                            else
+                                Check(false, "02l: the real worker sent no topics with its options");
+                            // eval of the UX stack (live, Revit 2027): the phase buttons jumped ~20 px under the pointer as
+                            // the progress card above them gained and lost its stage line ("Reading rooms, 57 of 60"); the
+                            // topics card stays put through the read, its slices, the check, its stage and its long wait
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02s_topics_card_stays_put", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-s2");
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-s2");
+                                    Settle(p.View);
+                                    double PhaseTop() => FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                        .Where(t => t.IsVisible && (t.Tag as string)?.StartsWith("preset:", StringComparison.Ordinal) == true)
+                                        .Select(t => t.TranslatePoint(new Point(0, 0), p.View).Y).DefaultIfEmpty(double.NaN).Min();
+                                    var first = PhaseTop();
+                                    Check(!double.IsNaN(first), "02s: the phase buttons show while the read runs");
+                                    var moves = new List<string>();
+                                    void Still(string when)
+                                    {
+                                        Settle(p.View);
+                                        var now = PhaseTop();
+                                        if (double.IsNaN(now) || Math.Abs(now - first) > 0.5)
+                                            moves.Add($"{when}: {first:0.#} to {now:0.#} px");
+                                    }
+                                    p.Step("Reading rooms, 57 of 60");
+                                    Still("a slice of the read");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-s2");
+                                    Still("the check begun");
+                                    p.Step("Measuring the building…");
+                                    Still("the checker's stage");
+                                    // a stage longer than the pane is wide stays one line (eval of the UX stack: a message that
+                                    // wrapped to two lines would push the phase buttons down)
+                                    var longSaid = "Checking the rules of Chapter 10 Means of Egress against every room, door, stair and window the model draws, one by one";
+                                    p.Step(longSaid);
+                                    Still("a long stage from the checker");
+                                    var line = FindAll<TextBlock>(p.View).SingleOrDefault(t => t.IsVisible && Equals(t.Tag, ResultsView.StepLineTag));
+                                    Check(line is not null && line.ActualHeight < 2 * line.FontSize * 1.1 && Equals(line.ToolTip, longSaid),
+                                          $"02s: a long stage is one line, its whole words on hover ({line?.ActualHeight:0.#} px)");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-50), "doc-s2");
+                                    Still("a long check (its longer note)");
+                                    Check(moves.Count == 0, $"02s: the phase buttons never move while the check runs ({string.Join("; ", moves)})");
+                                });
+                            // independent review round 3 of PR 3: the card drawn again when the read ends (Reading to
+                            // Checking) keeps the keyboard where it was on the card
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02r_keyboard_kept_when_the_read_ends", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-r");
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-2), "doc-r");
+                                    Settle(p.View);
+                                    var held = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                        .First(t => t.IsVisible && (t.Tag as string) == "preset:design_development");
+                                    held.Focus();
+                                    Check(ReferenceEquals(System.Windows.Input.Keyboard.FocusedElement, held), "02r: the keyboard on a phase while the model is read");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-1), "doc-r");
+                                    Settle(p.View);
+                                    var kept = System.Windows.Input.Keyboard.FocusedElement as FrameworkElement;
+                                    Check(kept is not null && !ReferenceEquals(kept, held) && (kept.Tag as string) == "preset:design_development",
+                                          $"02r: the card drawn again when the read ends keeps the keyboard (on {(kept?.Tag as string) ?? kept?.GetType().Name ?? "nothing"})");
+                                });
+                            // review round 1 of PR 3: a phase picked while a check ran that was then cancelled applies to no
+                            // later check: another project's first results still ask which phase
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02n_pick_cancelled_then_another_project", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-a");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-a");
+                                    Settle(p.View);
+                                    var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                        .First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design");
+                                    chip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Cancelled(PanelHad.Missing);
+                                    p.Show("Twelve-unit apartment", DateTime.Now, ResultRows.Build(apartment, "New Construction", [], null), new Dictionary<string, string>(), key: "doc-b", chooseFirst: true);
+                                    Settle(p.View);
+                                    Check(p.ShowsFirstCard, "02n: another project's first results still ask which phase (a cancelled check's pick applies to none)");
+                                });
+                            // review round 2 of PR 3, each fix drawn on its own: the card is the running check's project's only
+                            // (another project's form opened while it runs keeps its plain form, nothing picked for it), a pick
+                            // is forgotten when that check is cancelled, never laid over a zoning-only answer, marks the first
+                            // card answered (the write refused on a read-only model: these renders keep nothing), and a screen
+                            // reader hears "checking", never "0 rules"
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02o_pick_is_that_checks_project_only", 900, dark, p =>
+                                {
+                                    static System.Windows.Controls.Primitives.ToggleButton Chip(FrameworkElement v) =>
+                                        FindAll<System.Windows.Controls.Primitives.ToggleButton>(v).First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design");
+                                    bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    var results = ResultRows.Build(apartment, "New Construction", [], null);
+                                    // (1) A checks; its phase picked; B's form opened while A runs: no card on B, A's pick kept for A
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o1");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o1");
+                                    Settle(p.View);
+                                    Check(FindAll<CheckBox>(p.View).Any(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b).Contains(", " + CheckFirst.CheckingWords + ".", StringComparison.Ordinal)),
+                                          "02o: a screen reader hears each topic checking, never a count it doesn't have");
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Setup("Twelve-unit apartment", started, all5, key: "doc-o2");
+                                    Settle(p.View);
+                                    Check(!Card(), "02o: another project's form opened while a check runs shows no topics card (its phase never picked for it)");
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o1", chooseFirst: true);
+                                    Settle(p.View);
+                                    Check(p.View_ == ResultsViewKind.Topics && p.Phase == "schematic_design" && !p.ShowsFirstCard, "02o: A's results open on the topics picked for A, the card answered");
+                                    // (1b) A's next check on a read-only model (the pick's write refused: Project Information still
+                                    // blank, so it reads every topic and asks first): the card was answered, never asked again
+                                    p.Show("Four-unit apartment", DateTime.Now.AddSeconds(1), results, new Dictionary<string, string>(), key: "doc-o1", chooseFirst: true, sets: CheckSetChoice.All);
+                                    Settle(p.View);
+                                    Check(!p.ShowsFirstCard, "02o: a phase picked while the check ran answers the card for good (a read-only model keeps no choice to say so)");
+                                    // (2) the same project, its check cancelled: its pick applies to no later check
+                                    // (Project Information read with the next check as a read-only model leaves it: every topic, so the
+                                    // filter applied is what the pane laid over it, never a choice kept from the pick)
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o3");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o3");
+                                    Settle(p.View);
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Cancelled(PanelHad.Missing);
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o3", sets: CheckSetChoice.All);
+                                    Settle(p.View);
+                                    Check(p.Phase != "schematic_design", "02o: a cancelled check's pick doesn't open its project's next results");
+                                    // (3) a pick, then a zoning-only answer: Zoning alone, as forced, never the pick
+                                    // (the answer's topics are Zoning alone, as CheckProject forces them for a zoning-only check)
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o4");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o4");
+                                    Settle(p.View);
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    var zoningAlone = CheckSetChoice.All.Only(FiveFacts.ZoningSet, results.Views!.Sets!.Catalog);
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o4", zoningOnly: true, sets: zoningAlone);
+                                    Settle(p.View);
+                                    Check(p.Phase != "schematic_design", "02o: a zoning-only answer is never opened on a phase picked while it ran (Topics is every check's first view now: decision 4)");
+                                    // (4) a pick waiting for A's results; another project's results shown first (B's stale redraw): B's
+                                    // own, its card still asked; then A's open on A's pick
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o5");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o5");
+                                    Settle(p.View);
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Show("Twelve-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o6", chooseFirst: true, sets: CheckSetChoice.All);
+                                    Settle(p.View);
+                                    Check(p.ShowsFirstCard && p.Phase != "schematic_design",
+                                          "02o: another project's results never open on a phase picked for the one being checked");
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o5", chooseFirst: true, sets: CheckSetChoice.All);
+                                    Settle(p.View);
+                                    Check(p.View_ == ResultsViewKind.Topics && p.Phase == "schematic_design" && !p.ShowsFirstCard,
+                                          "02o: the checked project's results still open on its pick (another's shown meanwhile never used it up)");
+                                    // (5) a pick, then the check failed: its project's next results don't open on it
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-o7");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-o7");
+                                    Settle(p.View);
+                                    Chip(p.View).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.Failed(CheckFailures.Of(new WorkerExitedException("exited", 1, ""), CheckWords.CheckerStopped("the worker exited with code 1")));
+                                    p.Show("Four-unit apartment", DateTime.Now, results, new Dictionary<string, string>(), key: "doc-o7", sets: CheckSetChoice.All);
+                                    Settle(p.View);
+                                    Check(p.Phase != "schematic_design", "02o: a failed check's pick doesn't open its project's next results");
+                                });
+                            // review round 3 of PR 3: the card is the checked document's, given when the check begins (Check
+                            // project runs on Revit's active document), never the form on screen: B's form shown while A is
+                            // checked has none; A's own form shown later in the same check has it
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02p_card_is_the_checked_documents", 900, dark, p =>
+                                {
+                                    bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    p.Setup("Twelve-unit apartment", started, all5, key: "doc-p2");
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-2), "doc-p1");
+                                    Settle(p.View);
+                                    Check(!Card(), "02p: a check of another project never shows this form's topics card");
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-p1");
+                                    Settle(p.View);
+                                    Check(Card(), "02p: the checked project's own form, shown while it runs, has its topics card");
+                                });
+                            // review round 4 of PR 3: a check that ends with nothing sent (a fact still missing) shows no
+                            // results, so a phase picked while it read applies to no later check: the project's next results
+                            // open on what Project Information keeps then
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02q_pick_then_nothing_sent", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-q");
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-q");
+                                    Settle(p.View);
+                                    FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design")
+                                        .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    p.NothingSent();
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-q");
+                                    Settle(p.View);
+                                    p.Show("Four-unit apartment", DateTime.Now, ResultRows.Build(apartment, "New Construction", [], null), new Dictionary<string, string>(),
+                                           key: "doc-q", sets: CheckSetChoice.Read("preset=design_development"));
+                                    Settle(p.View);
+                                    Check(p.Phase == "design_development",   // Topics is every check's first view now (decision 4): the phase says the pick was dropped
+                                          $"02q: a check that sent nothing leaves no pick for the next one (its results open on what Project Information keeps: {p.Phase})");
+                                });
+                            // review rounds 3 and 4 of PR 3: the Codes tab open when the check starts stays in view while it runs
+                            // (GOD-6), with the topics card over it (decision 3), and so when the form is shown anew during it
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "07c_codes_kept_while_checking_apartment", 900, dark, p =>
+                                {
+                                    bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    bool Codes() => FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
+                                    p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-c");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-c");
+                                    Settle(p.View);
+                                    Check(Codes() && Card(), "07c: the Codes tab stays in view when the check starts, the topics card over it");
+                                    p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-c");
+                                    Settle(p.View);
+                                    Check(Codes() && Card(), "07c: and both when the form is shown anew while it runs");
+                                });
+                            // review round 4 of PR 3: the check started on Save, in the state Save leaves (SetupFlow.SaveAndCheck:
+                            // the Codes tab opened, GOD-6, then the check begun for this document; Save's own write shows the form
+                            // again with the same tabs): the topics card (decision 3) over the codes, both in view, a pick kept so
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "07d_check_started_on_save_apartment", 900, dark, p =>
+                                {
+                                    bool Card() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    bool Codes() => FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
+                                    double Top(FrameworkElement e) => e.TranslatePoint(new Point(0, 0), p.View).Y;
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-s");                       // the Project tab, before Save
+                                    p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-s"); // Save: the Codes tab
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-s");               // and the check begun
+                                    Settle(p.View);
+                                    Check(Card() && Codes(), "07d: after Save, the topics card and the codes in force, both in view");
+                                    p.Progress(CheckStage.Checking, DateTime.Now);
+                                    p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-s"); // Save's write read again
+                                    Settle(p.View);
+                                    Check(Card() && Codes(), "07d: and both when Save's own write shows the form again");
+                                    var card = FindAll<FrameworkElement>(p.View).FirstOrDefault(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag));
+                                    var code = FindAll<StackPanel>(p.View).FirstOrDefault(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
+                                    Check(card is not null && code is not null && Top(card) < Top(code), "07d: the card first, the codes under it");
+                                    FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design")
+                                        .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    Check(Card() && Codes() && FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                              .Any(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design" && t.IsChecked == true),
+                                          "07d: a phase picked there is pressed, the codes still under it");
+                                });
+                            // the two-fact draft (only zone and use): there only the edition hides Check zoning only (review round 7)
+                            // eval of the UX stack (live, Revit 2027): the last of the five typed into its box, then Tab
+                            // (no Enter, no redraw), Start wakes as the footer says "Then checks"; it stayed grey
+                            {
+                                var four = new SetupDraft();
+                                four.Choose(Marks.Zone, "R-3a");
+                                four.Choose(Marks.Use, "multiple_family");
+                                four.Choose(Marks.OccupancyGroups, "R-2");
+                                four.Choose(Marks.SprinklerSystem, "None");
+                                four.Choose(Marks.ProjectWork, "New building");
+                                var fourScreen = SetupScreen.Build(am, asides, real, four);
+                                Step(make(theme, []), "02j2_last_fact_typed_starts", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", fourScreen, four);
+                                    Settle(p.View);
+                                    var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                                    Check(!start.IsEnabled, "02j2: Start waits while the stories are blank");
+                                    var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                        && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                    stories.Text = "2";                     // a keystroke: the draft follows, no redraw
+                                    Settle(p.View);
+                                    var foot = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(foot.Any(t => t.Contains("Then checks;", StringComparison.Ordinal)), "02j2: the footer says the check starts");
+                                    Check(start.IsEnabled, "02j2: Start wakes with the last fact typed, as the footer says, without Enter");
+                                    // eval of the UX stack: the count, the step's circle and "Set" follow the typing too
+                                    var saidNow = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(saidNow.Contains("5 of 5 set") && saidNow.Contains("Everything the check needs is set"),
+                                          "02j2: the count and the headline follow the typing (5 of 5 set)");
+                                    Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)
+                                              && System.Windows.Automation.AutomationProperties.GetName(d).EndsWith(", set", StringComparison.Ordinal)) == 5,
+                                          "02j2: every step's circle says set, the typed one too");
+                                    bool ZoningLink() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag));
+                                    Check(!ZoningLink(), "02j2: Check zoning only goes as Start wakes (never both)");
+                                    stories.Text = "";
+                                    Settle(p.View);
+                                    Check(!start.IsEnabled, "02j2: emptied again, Start waits again");
+                                    Check((start.Content as string) == "1 step left to set", $"02j2: waiting, Start says what for ({start.Content})");
+                                    Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j2: emptied, the count goes back");
+                                    Check(ZoningLink(), "02j2: emptied again, Check zoning only is back");
+                                });
+                                // eval of the UX stack: drawn with nothing chosen, a typed fact brings Undo changes (and an emptied
+                                // box takes it away), the step's circle and "1 of 5 set", without a redraw
+                                var nothing = new SetupDraft();
+                                var nothingScreen = SetupScreen.Build(am, asides, real, nothing);
+                                Step(make(theme, []), "02j4_typing_updates_the_form", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", nothingScreen, nothing);
+                                    Settle(p.View);
+                                    bool Undo() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.UndoTag));
+                                    bool Said(string w) => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == w);
+                                    Check(!Undo() && Said("0 of 5 set"), "02j4: nothing chosen, no Undo, 0 of 5 set");
+                                    var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                        && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                    stories.Text = "2";
+                                    Settle(p.View);
+                                    Check(Undo(), "02j4: a typed fact brings Undo changes");
+                                    Check(Said("1 of 5 set"), "02j4: the count follows the typing");
+                                    Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)
+                                              && System.Windows.Automation.AutomationProperties.GetName(d).StartsWith("Step 4: Stories above grade plane, set", StringComparison.Ordinal)),
+                                          "02j4: the typed step's circle says set");
+                                    stories.Text = "";
+                                    Settle(p.View);
+                                    Check(!Undo() && Said("0 of 5 set"), "02j4: emptied, Undo and the count go back");
+                                });
+                                // review round 2 of the eval fixes: drawn with all five chosen (no link offered then), a box
+                                // emptied after brings Check zoning only, as Start greys
+                                var allFive = new SetupDraft();
+                                allFive.Choose(Marks.Zone, "R-3a");
+                                allFive.Choose(Marks.Use, "multiple_family");
+                                allFive.Choose(Marks.OccupancyGroups, "R-2");
+                                allFive.Choose(Marks.StoriesAboveGradePlane, "2");
+                                allFive.Choose(Marks.SprinklerSystem, "None");
+                                allFive.Choose(Marks.ProjectWork, "New building");
+                                var allScreen = SetupScreen.Build(am, asides, real, allFive);
+                                Step(make(theme, []), "02j3_a_fact_emptied_offers_zoning_only", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", allScreen, allFive);
+                                    Settle(p.View);
+                                    bool ZoningLink() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag));
+                                    var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                                    Check(start.IsEnabled && !ZoningLink(), "02j3: all five chosen, Start and no zoning-only link");
+                                    var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                        && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                    stories.Text = "";
+                                    Settle(p.View);
+                                    Check(!start.IsEnabled && ZoningLink(), "02j3: a fact emptied, Start greys and Check zoning only is offered");
+                                });
+                            }
+                            var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
+                            Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", earlier, five, [SetupView.GoverningKey]);
+                                Settle(p.View);
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Gordium checks the 2025 codes only; this project's 2020 code isn't covered yet", StringComparison.Ordinal)),
+                                      "02k: an earlier edition is said plainly not covered");
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02k: nothing is checked, zoning only included");
+                                Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02k: Start never runs on an edition Gordium doesn't cover");
+                            });
+                        }
                         Step(make(theme, []), "07_setup_codes_while_checking_house", 740, dark, p =>
                         {
                             p.Setup(title, codes, typed, [SetupView.CodesTab]);
@@ -357,7 +780,7 @@ internal static class Program
                             p.Sets(sd);
                             Settle(p.View);
                             var shown = p.ShownSets!;
-                            Check(shown.Off > 0 && FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("more results are in sets you haven't turned on", StringComparison.Ordinal)),
+                            Check(shown.Off > 0 && FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("more rules are in sets you haven't turned on", StringComparison.Ordinal)),
                                   "13c: the headline counts what is off");
                             var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
                             Check(menu.Items.OfType<ComboBoxItem>().Count(i => i.Tag is CheckSetChoice) == 1 + shown.Catalog.Presets.Count + shown.Catalog.Sets.Count,
@@ -382,7 +805,7 @@ internal static class Program
                             p.Sets(sd);
                             Settle(p.View);
                             Check(p.ShownSets!.OffFails.Count == 1, "13e: the one fail made is in a set turned off");
-                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("1 result fails in a set you've turned off", StringComparison.Ordinal)),
+                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("1 rule fails in a set you've turned off", StringComparison.Ordinal)),
                                   "13e: the fail in a set turned off is one line, shown");
                             // said apart by its set, never as schematic design's own fail (2026-12-02)
                             Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("From a set you've turned off, 1 rule fails", StringComparison.Ordinal)),
@@ -428,7 +851,7 @@ internal static class Program
                             Check(offLine is not null && FindAll<TextBlock>(offLine).Any(t => TextOf(t) == card.OffFailsWords && SameInk(t.Foreground, failInk)),
                                   "13j: in the fails' colour");
                             Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, TopicsCardView.TopicFailsTag)
-                                                                       && FindAll<TextBlock>(d).Any(t => TextOf(t) == "1 result fails" && SameInk(t.Foreground, failInk))),
+                                                                       && FindAll<TextBlock>(d).Any(t => TextOf(t) == "1 rule fails" && SameInk(t.Foreground, failInk))),
                                   "13j: the failing topic's own count, in the fails' colour");
                         });
                     }
@@ -543,6 +966,26 @@ internal static class Program
                         p.Answer();
                         Settle(p.View);
                         Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible), "18: Answer N questions goes back to the questions card, open");
+                        // review round 1 of PR 5: with check sets the questions are asked inside each topic, so Answer opens
+                        // the result's topic in Topics (never the retired What to fix, no view's button pressed), the
+                        // keyboard on its first question there
+                        var way = ResultViewList.AnswerWay(views, exits.Id, questions, null);
+                        var expected = views.Sets is not null ? ResultsViewKind.Topics : ResultsViewKind.WhatToFix;
+                        Check(way is { } w && w.View == expected && p.View_ == expected,
+                              $"18: Answer opens {ResultViewList.Words(expected)} ({ResultViewList.Words(p.View_)})");
+                        var pressed = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                            .Where(t => t.IsVisible && t.IsChecked == true && ResultViewList.SwitchFor(views.Sets is not null)
+                                        .Any(v => System.Windows.Automation.AutomationProperties.GetName(t) == ResultViewList.Words(v))).ToList();
+                        Check(pressed.Count == 1 && System.Windows.Automation.AutomationProperties.GetName(pressed[0]) == ResultViewList.Words(p.View_),
+                              $"18: the switch presses the view shown ({pressed.Count} pressed)");
+                        if (way is { Focus: { } focus })
+                        {
+                            Check(way.Value.Keys.All(p.IsOpen), "18: the result's topic and its questions are open");
+                            // the list's selected entry is where FocusEntry put the keyboard (a window off screen may hold no focus)
+                            var on = FindAll<ListBox>(p.View).First(l => l.IsVisible).SelectedItem;
+                            Check(on is QuestionItem q && q.Entry.Key == focus || on is FixCardItem c && c.Entry.Key == focus,
+                                  "18: the keyboard on the result's first question in its topic");
+                        }
                     });
                     // the scope note where it shows (the answer changed one way): once under the Building Code in By code, and
                     // in the questions card for the card's own result
@@ -692,9 +1135,10 @@ internal static class Program
                     else
                         Console.WriteLine("twelve-unit: no result fails, so no detail of one is drawn");
                 }
-                // the results by chapter (Ben's GOD-5 and GOD-6, the pane's first view since 2026-12-01), the four-unit and
-                // twelve-unit buildings: the first screen, a chapter open, a clause open, the code menu's pick of one set,
-                // stale, and the foot (the chapters not checked, the logo)
+                // the first view (Topics since Ben's decision 4 of 2026-12-06), then the results by chapter (GOD-5 and GOD-6,
+                // the first view from 2026-12-01; retired from the switch where topics exist), the four-unit and twelve-unit
+                // buildings: a chapter open, a clause open, the code menu's pick of one set, stale, and the foot (the
+                // chapters not checked, the logo)
                 foreach (var (tag, title, answer) in new[] { ("apartment", "Four-unit apartment", (CheckResult?)apartment), ("twelve_unit", "Twelve-unit apartment", twelve) })
                 {
                     if (answer is null)
@@ -718,17 +1162,28 @@ internal static class Program
                         if (!firstOpen.Contains(chapter.Key))
                             pane.Toggle(chapter.Key);
                     }
-                    Step(make(theme, []), $"40_chapters_{tag}", 900, dark, p =>
+                    // the one default view (Ben's decision 4 of 2026-12-06; review round 1 of PR 5: this step still looked
+                    // for the chapters first): Topics where the answer sends check sets, its fails from every topic pinned
+                    // first under their head, found by its tag
+                    Step(make(theme, []), $"40_first_view_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
                         Settle(p.View);
-                        Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ChapterEntries.ChapterTag)), $"40 {tag}: the chapters are the first view");
-                        Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"40 {tag}: the code menu at the top");
-                        ClausesSayTheirState(p.View, $"40 {tag}");
+                        var first = views.Sets is not null ? ResultsViewKind.Topics : ResultsViewKind.WhatToFix;
+                        Check(p.View_ == first, $"40 {tag}: {ResultViewList.Words(first)} is the first view ({ResultViewList.Words(p.View_)})");
+                        Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)) || views.Sets is null,
+                              $"40 {tag}: the code menu at the top");
+                        var failing = rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply);
+                        if (views.Sets is not null)
+                            Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.PinnedFailsTag)) == failing,
+                                  $"40 {tag}: the fails pinned first under their head exactly when something fails ({failing})");
                     });
+                    // the chapters (retired from the switch where topics exist: decision 4); drawn here while their code
+                    // stays, opened as UseView opens them
                     Step(make(theme, []), $"41_chapter_open_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
+                        p.UseView(ResultsViewKind.Chapters);
                         OpenChapter(p);
                         ScrollToItem(p.View, i => i is ChapterItem c && c.Entry.Key == chapter.Key);
                         Check(FindAll<FrameworkElement>(p.View).Count(e => e.IsVisible && Equals(e.Tag, ChapterEntries.ClauseTag)) > 0, $"41 {tag}: {chapter.Name}'s clauses listed");
@@ -737,6 +1192,7 @@ internal static class Program
                     Step(make(theme, []), $"42_clause_open_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
+                        p.UseView(ResultsViewKind.Chapters);
                         OpenChapter(p);
                         p.Toggle(clause.Key);
                         ScrollToItem(p.View, i => i is ClauseItem c && c.Entry.Key == clause.Key);
@@ -760,6 +1216,7 @@ internal static class Program
                     Step(make(theme, []), $"44_chapters_stale_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
+                        p.UseView(ResultsViewKind.Chapters);
                         OpenChapter(p);
                         p.Toggle(clause.Key);
                         p.Stale();
@@ -768,6 +1225,7 @@ internal static class Program
                     Step(make(theme, []), $"45_chapters_foot_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
+                        p.UseView(ResultsViewKind.Chapters);
                         Settle(p.View);
                         var list = FindAll<ListBox>(p.View).First();
                         FindAll<ScrollViewer>(list).First().ScrollToBottom();
@@ -790,16 +1248,15 @@ internal static class Program
                         p.Setup(title, blank, new SetupDraft());
                         StepsAboveFold(p.View, $"02 {tag}", 740);
                         HelpLinesOneLine(p.View, $"02 {tag}");
-                        if (tag == "childcare")         // the house has nothing drawn to mark yet
-                            CountsOneLine(p.View, $"02 {tag}", blank.Steps.Select(st => st.Line).OfType<ChecklistLine>());
+                        Check(blank.Steps.All(st => st.Line is null), $"02 {tag}: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, $"02 {tag}");
                     });
-                    // what Gordium suggests for a step drawn in the model: under its Why?, never on the count's line
-                    // (one line, so the steps after it stay above the fold)
+                    // what Gordium suggests for a line drawn in the model: under its Why?, never on the count's line (the
+                    // marks are in More facts now, no step of the form (decision 1), so the count may wrap)
                     if (blank.Lines.FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
                         Step(make(theme, []), $"02b_setup_why_open_{tag}", 1000, dark, p =>
                         {
-                            p.Setup(title, blank, new SetupDraft(), ["why:" + suggested.Key]);
+                            p.Setup(title, blank, new SetupDraft(), [SetupView.MoreKey, "why:" + suggested.Key]);   // the marks are in More (decision 1)
                             SuggestionsUnderWhy(p.View, $"02b {tag}", suggested);
                         });
                     // c: the form filled in, then the check running
@@ -920,6 +1377,11 @@ internal static class Program
             var pick = f.Mark == Marks.Zone ? (tag == "house" ? "R-1b" : tag == "apartment" ? "R-3a" : f.Choices.FirstOrDefault()?.Value)
                 : f.Mark == Marks.Use ? (tag == "house" ? "one_family_detached" : tag == "apartment" ? "multiple_family" : f.Choices.FirstOrDefault(c => c.Value.Contains("day_care"))?.Value ?? f.Choices.FirstOrDefault()?.Value)
                 : f.Mark == Marks.LotSurveyed ? "No"
+                // the five facts (Ben's decision 1 of 2026-12-06): a house is R-3, a two-story building, no sprinklers, new
+                : f.Mark == Marks.OccupancyGroups ? (tag == "apartment" ? "R-2" : tag == "house" ? "R-3" : f.Choices.FirstOrDefault()?.Value)
+                : f.Mark == Marks.StoriesAboveGradePlane ? "2"
+                : f.Mark == Marks.SprinklerSystem ? "None"
+                : f.Mark == Marks.ProjectWork ? "New building"
                 : f.Kind == FieldKind.YesNo ? "Yes" : null;
             if (pick is not null && f.Kind != FieldKind.StreetPick)
                 draft.Choose(f.Mark, pick);
@@ -953,8 +1415,8 @@ internal static class Program
         Check(rows.Count > 0 && wrapped.Count == 0, $"{what}: {rows.Count} help lines, each one line ({string.Join(" | ", wrapped)})");
     }
 
-    /// <summary>A step's suggestions are said under its Why? (opened), once, and its count stays one line: what Gordium
-    /// suggests never rides on the count's line, where it wrapped to three lines and pushed the last step below the fold.</summary>
+    /// <summary>A line's suggestions are said under its Why? (opened), once: what Gordium suggests never rides on the
+    /// count's line (where it once wrapped the count to three lines).</summary>
     private static void SuggestionsUnderWhy(FrameworkElement view, string what, ChecklistLine line)
     {
         Settle(view);
@@ -965,22 +1427,6 @@ internal static class Program
         var under = texts.Count(t => TextOf(t) == said);
         Check(under == 1 && !TextOf(count).Contains(said, StringComparison.Ordinal),
               $"{what}: \"{said}\" said {under} time(s), under Why?, not on the count's line (\"{TextOf(count)}\")");
-    }
-
-    /// <summary>Each numbered step drawn in the model has its count and "Why?" on one line (as tall as a help line's ⓘ),
-    /// so the steps after it stay above the fold.</summary>
-    private static void CountsOneLine(FrameworkElement view, string what, IEnumerable<ChecklistLine> lines)
-    {
-        Settle(view);
-        var form = FindAll<SetupView>(view).Single();
-        var texts = FindAll<TextBlock>(form).Where(t => t.IsVisible).ToList();
-        var one = texts.First(t => TextOf(t) == "ⓘ").ActualHeight;
-        var want = lines.ToList();
-        var found = want.Select(l => (l, t: texts.FirstOrDefault(t => TextOf(t).StartsWith(SetupSteps.LineCount(l), StringComparison.Ordinal)))).ToList();
-        var missing = found.Where(x => x.t is null).Select(x => x.l.Title).ToList();
-        var tall = found.Where(x => x.t is { } t && t.ActualHeight > one * 1.5).Select(x => TextOf(x.t!)).ToList();
-        Check(want.Count > 0 && missing.Count == 0 && tall.Count == 0,
-              $"{what}: {want.Count} counts, each found ({string.Join(", ", missing)}) and one line ({string.Join(" | ", tall)})");
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for
@@ -1134,6 +1580,77 @@ internal static class Program
                       $"13n {tag}: the dragged topic is topic 1");
                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(ResultViews.AllComply, StringComparison.Ordinal)),
                       $"13n {tag}: never complies with topics off");
+                // Summary and Export to Excel in the results' foot (PR 7 of the redesign), saying the stamp they print
+                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ExportTag))
+                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Partial check" && (t.ToolTip as string ?? "").StartsWith("The Summary says \u201CPartial check\u201D", StringComparison.Ordinal))
+                      && FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Content, "Export to Excel")),
+                      $"13n {tag}: Summary and Export to Excel at the results' foot, saying Partial check");
+                // one line at the pane's width (review round 4 of PR 7: the sentence wrapped to four lines under the list)
+                var foot = FindAll<Border>(p.View).First(b => b.IsVisible && Equals(b.Tag, ResultsView.ExportTag));
+                var button = FindAll<Button>(foot).First(b => Equals(b.Content, "Export to Excel"));
+                Check(foot.ActualHeight <= button.ActualHeight + foot.Padding.Top + foot.Padding.Bottom + foot.BorderThickness.Top + 2,
+                      $"13n {tag}: the export foot is one line ({foot.ActualHeight:0} px, its button {button.ActualHeight:0} px)");
+            });
+            // the questions inside each topic (Ben's decision of 2026-12-06): the first topic on with asks, opened: at most
+            // three asked before its results, the rest folded under "N more questions"
+            Step(make(theme, []), $"13r_topic_asks_{tag}", 1100, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Settle(p.View);
+                var filtered = ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog));
+                var topics = TopicView.Of(filtered)!;
+                // both apartments have topics whose results wait on a question or a mark: none asking is a fail (review
+                // round 1), never a step passed without checking anything
+                var asked = topics.On.FirstOrDefault(b => TopicAsks.Of(filtered, b, null, null).More.Count > 0)
+                            ?? topics.On.FirstOrDefault(b => TopicAsks.Of(filtered, b, null, null).First.Count > 0);
+                Check(asked is not null, $"13r {tag}: a topic on asks what its results wait on");
+                if (asked is null)
+                    return;
+                if (!p.IsOpen(asked.Key))
+                    p.Toggle(asked.Key);
+                Settle(p.View);
+                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, EntryView.TopicAskTag)), $"13r {tag}: the topic says what its answers settle");
+                // what the pane lists under the topic (its items, drawn or scrolled away), counted, not the model asked again
+                // (review round 1): its asks before "N more questions", at most three, at least one
+                var prefix = ResultViewList.TopicAskKey(asked) + "|";
+                var listed = FindAll<ListBox>(p.View).Where(l => l.IsVisible).SelectMany(l => l.Items.Cast<object>()).ToList();
+                var drawn = listed.Count(i => i is QuestionItem q && q.Entry.Key.StartsWith(prefix, StringComparison.Ordinal)
+                                              || i is FixCardItem c && c.Entry.Key.StartsWith(prefix, StringComparison.Ordinal));
+                Check(drawn is >= 1 and <= TopicAsks.Shown, $"13r {tag}: at most {TopicAsks.Shown} asked at once ({drawn} listed)");
+                Check(listed.OfType<MoreQuestionsItem>().Any(m => m.Entry.Key == ResultViewList.TopicAskMoreKey(asked))
+                      == (TopicAsks.Of(filtered, asked, null, null).More.Count > 0), $"13r {tag}: the rest folded under \"N more questions\"");
+            });
+            // one line per rule (Ben's decision 5 of 2026-12-06; PR 6 review round 1: drawn and checked): the first topic on
+            // with a rule in several places, opened; its line drawn by its tag, saying its name and how many places, the
+            // places counted again here from the topic's own results
+            Step(make(theme, []), $"13s_rule_lines_{tag}", 1100, dark, p =>
+            {
+                p.Show(title, when, rows, labels, chooseFirst: true);
+                FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Settle(p.View);
+                var topics = TopicView.Of(ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog)))!;
+                var box = topics.On.FirstOrDefault(b => b.Rows.GroupBy(r => r.RuleKey).Any(g => g.Count() > 1));
+                Check(box is not null, $"13s {tag}: a topic on has a rule in several places");
+                if (box is null)
+                    return;
+                if (!p.IsOpen(box.Key))
+                    p.Toggle(box.Key);
+                Settle(p.View);
+                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                var item = list.Items.OfType<RuleLineItem>().FirstOrDefault(i => i.Entry.Key.Contains(box.Key, StringComparison.Ordinal));
+                Check(item is not null, $"13s {tag}: the topic lists a rule's line");
+                if (item is null)
+                    return;
+                var places = box.Rows.Count(r => r.RuleKey == item.Entry.Rule);
+                Check(item.Entry.Places.Count == places && places > 1, $"13s {tag}: the line holds the rule's {places} places in the topic ({item.Entry.Places.Count})");
+                list.ScrollIntoView(item);
+                Settle(p.View);
+                var drawn = FindAll<FrameworkElement>(p.View).Where(e => e.IsVisible && Equals(e.Tag, EntryView.RuleLineTag)).ToList();
+                Check(drawn.Any(d => FindAll<TextBlock>(d).Any(t => TextOf(t) == item.Entry.Name)
+                                     && FindAll<TextBlock>(d).Any(t => TextOf(t) == item.Entry.PlacesWords
+                                                                       && t.Text.StartsWith($"{places} places", StringComparison.Ordinal))),
+                      $"13s {tag}: the line drawn says \"{item.Entry.Name}\", \"{item.Entry.PlacesWords}\" ({drawn.Count} lines drawn)");
             });
             Step(make(theme, []), $"13o_topics_next_topic_{tag}", 1100, dark, p =>
             {
@@ -1154,9 +1671,21 @@ internal static class Program
                 // UX audit 2026-12-06: a topic turned off says it is off and what isn't shown, never "Nothing fails", and
                 // with nothing failing it wears no status glyph
                 Check(!FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x) == "Nothing fails"), $"13o {tag}: no topic off says nothing fails");
-                Check(topics.Topics.Where(t => !t.On && t.Set is not null && t.Fails == 0).All(t => t.Badge(false).StartsWith("Off: ", StringComparison.Ordinal))
-                      && FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.TopicOffTag)),
-                      $"13o {tag}: each topic off says Off and how many of its results aren't shown");
+                // the topics off folded into one line (Ben's decision 4 of 2026-12-06), saying what isn't reviewed there;
+                // opened, each topic off says Off and how many of its results aren't shown (review round 1 of PR 5: this
+                // looked for the topics off unfolded)
+                var offBoxes = topics.Topics.Where(t => !t.On && t.Set is not null).ToList();
+                if (offBoxes.Count > 0)
+                {
+                    ScrollToItem(p.View, i => i is OffTopicsItem);
+                    Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.OffTopicsTag)),
+                          $"13o {tag}: the topics off folded into one line");
+                    p.Toggle(ResultViewList.OffTopicsKey);
+                    ScrollToItem(p.View, i => i is TopicItem t && t.Entry.Key == offBoxes[0].Key);
+                    Check(offBoxes.Where(t => t.Fails == 0).All(t => t.Badge(false).StartsWith("Off: ", StringComparison.Ordinal))
+                          && FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.TopicOffTag)),
+                          $"13o {tag}: opened, each topic off says Off and how many of its results aren't shown");
+                }
             });
             Step(make(theme, []), $"13p_check_again_lands_on_the_topic_{tag}", 1100, dark, p =>
             {

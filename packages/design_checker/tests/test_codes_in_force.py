@@ -95,3 +95,24 @@ def test_options_adds_the_codes_only_when_asked():
     assert "codes" not in plain["result"] and "codes_problem" not in plain["result"]
     assert asked["result"]["codes"] == codes_in_force.codes(ITHACA)
     assert {k: v for k, v in asked["result"].items() if k != "codes"} == plain["result"]
+
+
+def test_each_book_gordium_checks_says_its_edition_and_why_it_is_in_force_from_its_source():
+    """The Setup form's "Code that governs" says the edition and its basis from the data, never words of its own (Ben,
+    2026-12-06): each book Gordium checks carries its source's edition and in-force line; a book it doesn't check carries
+    neither. Expected values typed from the law (19 NYCRR 1220.2 and 1221.1 as amended, DOS notice of 2025-12-02: the
+    2025 books in force since 2025-12-31), never read from the data file."""
+    got = {c["title"]: c for c in codes_in_force.codes(ITHACA)}
+    for title in ("2025 Residential Code of New York State (RCNYS)", "2025 Building Code of New York State (BCNYS)",
+                  "2025 Existing Building Code of New York State (EBCNYS)"):
+        assert got[title]["edition"] == "2025", title
+        assert "2025-12-31" in got[title]["in_force"], title
+        assert "\n" not in got[title]["in_force"] and "  " not in got[title]["in_force"]
+    assert "19 NYCRR §1220.2" in got["2025 Residential Code of New York State (RCNYS)"]["in_force"]
+    assert all(c["edition"] is None and c["in_force"] is None for c in got.values() if c["gordium"] == "not_yet")
+
+
+def test_a_source_with_no_edition_or_in_force_gives_none_never_words_of_its_own():
+    assert codes_in_force._edition({}) == (None, None)
+    assert codes_in_force._edition({"edition": 2009, "in_force": "  In force\n  since then.  "}) == ("2009", "In force since then.")
+    assert codes_in_force._edition({"edition": "2012", "in_force": "   "}) == ("2012", None)

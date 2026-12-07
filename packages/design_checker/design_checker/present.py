@@ -2060,6 +2060,119 @@ def summary(items: list[dict]) -> str:
     return " · ".join(out)
 
 
+# counted by rule, as the Revit pane counts them (Ben's decision 5 of 2026-12-06: "2 rules fail (3 places)";
+# apps/revit_addin/src/Gordium.Revit.Reading/RuleCounts.cs): each rule once, under the worst verdict any of its places
+# has, in this order; said in the pane's order, with the pane's verbs
+RULE_WORST = [FAILS, REVIEW, NOT_CHECKED, MET, COMPLIES, NOT_APPLICABLE]
+RULE_SAID = [FAILS, REVIEW, NOT_CHECKED, COMPLIES, MET, NOT_APPLICABLE]
+RULE_VERBS = {FAILS: ("fails", "fail"), REVIEW: ("needs review", "need review"),
+              NOT_CHECKED: ("not checked yet", "not checked yet"), COMPLIES: ("complies", "comply"),
+              MET: ("met (as you stated)", "met (as you stated)"), NOT_APPLICABLE: ("doesn't apply", "don't apply")}
+
+
+def _rule_counts(items: list[dict]) -> str:
+    """A line counted by rule, its places in brackets where they differ: "2 rules fail (3 places) · 600 need review
+    (912 places) · 41 comply". A status the pane doesn't know counts as needs review (never as a pass). What isn't a
+    rule's result is said apart in its own words, never counted again among the rules (review round 2 of the eval
+    fixes: counted twice, a house's line said "105 need review" and then the same parts as "13 parts not read yet"):
+    Gordium's own gaps ("13 parts not read yet · 109 sections not checked yet", grouping.counts) and the use details
+    still to answer ("2 use details to answer", as _summary). When the check needs review though no rule fails or needs
+    review, "needs review" comes first, as in _summary: the line never reads as a pass."""
+    from design_checker import grouping
+
+    def st(i):
+        return i["status"] if i["status"] in RULE_WORST else REVIEW
+    # a rule with any place Gordium checked is counted at its worst over every place, its gaps too (review round 3: a rule
+    # complying at one window and not read at the other was counted "complies"); only a rule all of whose places are
+    # Gordium's gaps is said apart, as those gaps
+    def key(i):
+        return i.get("rule") or i["id"]
+    gap = {id(i) for i in items if grouping.tier(i) == grouping.BY_HAND_T}
+    checked = {key(i) for i in items if id(i) not in gap}
+    gaps = [i for i in items if id(i) in gap and key(i) not in checked]
+    # the same for the use details still to answer (review round 4): said apart only for a rule that is all use details
+    ruled = {key(i) for i in items if id(i) not in gap and not i.get("use_detail")}
+    details = [i for i in items if i.get("use_detail") and id(i) not in gap and key(i) not in ruled]
+    apart = {id(i) for i in gaps + details}
+    counted = [i for i in items if id(i) not in apart]
+    worst = {}
+    for i in counted:
+        k = key(i)
+        if k not in worst or RULE_WORST.index(st(i)) < RULE_WORST.index(worst[k]):
+            worst[k] = st(i)
+    parts = []
+    for v in RULE_SAID:
+        rules = sum(1 for w in worst.values() if w == v)
+        if not rules:
+            continue
+        places = sum(1 for i in counted if st(i) == v and worst[key(i)] == v)
+        verb = RULE_VERBS[v][0 if rules == 1 else 1]
+        head = (f"{rules} rule{'' if rules == 1 else 's'} " if not parts else f"{rules} ") + verb
+        parts.append(head + ("" if places == rules else f" ({places} place{'' if places == 1 else 's'})"))
+    if gaps:
+        c = grouping.counts(gaps)
+        if c["not_read"]:
+            parts.append(grouping._plural(c["not_read"], "part", "parts") + " not read yet")
+        if c["sections"]:
+            parts.append(grouping._plural(c["sections"], "section", "sections") + " not checked yet")
+        if c["sections_unknown"]:
+            parts.append("sections not checked yet: can't tell which")
+    if details:
+        parts.append(f"{len(details)} use detail{'s' if len(details) != 1 else ''} to answer")
+    if parts and state(items) != COMPLIES and not any(w in (FAILS, REVIEW) for w in worst.values()):
+        parts.insert(0, WORDS[REVIEW][0])
+    return " · ".join(parts) or "nothing checked"
+
+
+def law_waits(items: list[dict]) -> bool:
+    """Whether a law only waits, so its line is said in words ("Egress waiting: no rooms drawn yet", as its section):
+    its waiting line (egress._waiting_item: not checked, "no rooms drawn yet") and at most lines that don't apply (the
+    Building Code's "This building is under …" note, counted toward nothing: egress._scope_items). An item marked
+    waiting with any other status, or any item that fails, needs review or complies, means the law is counted, never
+    folded into "waiting": a fail is never hidden behind the words (the checker sends no such waiting item today)."""
+    def calm(i):
+        return i.get("waiting") and i.get("status") == NOT_CHECKED
+    return any(calm(i) for i in items) and all(calm(i) or (i.get("status") == NOT_APPLICABLE and not i.get("waiting"))
+                                               for i in items)
+
+
+def export_view(view: dict) -> dict:
+    """The view as the export says it (check._report's workbook): its line and each law's line on the codes summary
+    counted by rule (rule_summary, law_rule_summary), a law that only waits keeping its section's words (law_waits)."""
+    by_law = {}
+    for i in view["items"]:
+        if i.get("law_key"):
+            by_law.setdefault(i["law_key"], []).append(i)
+    return {**view, "summary": rule_summary(view["items"]), "sections": [
+        {**sc, "summary": law_rule_summary(by_law[sc["key"]])}
+        if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
+        for sc in view.get("sections") or []]}
+
+
+def law_rule_summary(items: list[dict]) -> str:
+    """An inherited law's line for the export (_rule_counts: its rules, then what Gordium can't read or check yet)."""
+    return _rule_counts(items)
+
+
+def rule_summary(items: list[dict]) -> str:
+    """The check's one line counted by rule, as the Revit pane says it, for what is exported from it (the workbook's
+    headline: eval of the UX stack, the export said "626 to review" of places where the pane said rules): grouped by
+    law as summary() is, a law still waiting said in words ("Egress waiting: no rooms drawn yet"), never a count of
+    passes."""
+    laws = {}
+    for i in items:
+        if i["group"] == LAW_GROUP:
+            laws.setdefault(i.get("law_short") or "Building code", []).append(i)
+    zoning = [i for i in items if i["group"] != LAW_GROUP]
+    if not laws:
+        return _rule_counts(zoning)
+    out = ["Zoning: " + _rule_counts(zoning)]
+    for name, mine in laws.items():
+        out.append(f"{name} waiting: {next(i['waiting'] for i in mine if i.get('waiting'))}" if law_waits(mine)
+                   else f"{name}: " + law_rule_summary(mine))
+    return " · ".join(out)
+
+
 def _law_summary(items: list[dict]) -> str:
     from design_checker import grouping
     return grouping.summary(items)

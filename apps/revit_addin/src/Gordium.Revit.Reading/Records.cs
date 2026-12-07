@@ -86,6 +86,15 @@ public sealed record RevitModel
     /// what the Sleeping rooms tab pre-ticks a room by besides its name. Empty when none, or not read.</summary>
     public IReadOnlyList<BedInRoom> Beds { get; init; } = [];
 
+    /// <summary>The levels as the Setup form's stories count reads them (<see cref="StoryCount"/>): each level's name,
+    /// elevation, whether rooms are drawn on it and whether it is marked Not a story; null when the Revit layer didn't
+    /// read them (then nothing is counted or suggested).</summary>
+    public IReadOnlyList<StoryLevel>? StoryLevels { get; init; }
+
+    /// <summary>The grade plane's elevation (feet, the levels' datum) when the model states it, or null: the stories are
+    /// then never suggested (Ben's tweak of 2026-12-06: only when the ground level is known). Not read from Revit yet.</summary>
+    public double? GradePlane { get; init; }
+
     /// <summary>The house's inside beyond the marks (rooms' geometry, windows' placement, enclosed areas, links), for the
     /// interior reader (<see cref="InteriorReader"/>); null when the Revit layer didn't read it (the marking list alone).</summary>
     public InteriorRecords? Interior { get; init; }

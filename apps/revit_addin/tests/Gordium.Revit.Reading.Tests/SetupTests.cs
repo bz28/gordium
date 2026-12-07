@@ -67,6 +67,9 @@ public sealed class SetupTests
         [Marks.Zone.Guid] = new(true, Text: "R-1b"), [Marks.Use.Guid] = new(true, Text: "one_family_detached"),
         [Marks.LotSurveyed.Guid] = new(true, 1), [Marks.StreetEdge.Guid] = new(true, Text: StreetEdges.Format([(new Xyz(0, 0, 0), new Xyz(60, 0, 0))])),
         [Marks.ProjectWork.Guid] = new(true, Text: "New building"),
+        // the five facts (Ben's decision 1 of 2026-12-06)
+        [Marks.OccupancyGroups.Guid] = new(true, Text: "R-3"), [Marks.StoriesAboveGradePlane.Guid] = new(true, 2),
+        [Marks.SprinklerSystem.Guid] = new(true, Text: "None"),
     };
 
     private static SetupScreen Screen(RevitModel model, SetupDraft? draft = null, PlaceOptions? options = null) =>
@@ -82,11 +85,10 @@ public sealed class SetupTests
         var fields = Screen(Model()).Fields;
         var want = Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)).Select(m => m.Guid).Order().ToList();
         Assert.Equal(want, fields.Select(f => f.Mark.Guid).Order().ToList());
-        Assert.Equal([Marks.Zone, Marks.Use, Marks.LotSurveyed, Marks.StreetEdge, Marks.ProjectWork],
+        // the five facts (Ben's decision 1 of 2026-12-06), in Marks.All's order; the lot's facts are optional now
+        Assert.Equal([Marks.Zone, Marks.Use, Marks.StoriesAboveGradePlane, Marks.OccupancyGroups, Marks.SprinklerSystem, Marks.ProjectWork],
                      fields.Where(f => f.Group == SetupFacts.NeededGroup).Select(f => f.Mark));
-        // the lot's required facts, and the one question asked of every project (new building or existing: part b)
-        Assert.All(fields, f => Assert.Equal(f.Required, SetupFacts.Required.Contains(f.Mark)
-                                                         || SetupSteps.AskedOfEveryProject.Contains(f.Mark)));
+        Assert.All(fields, f => Assert.Equal(f.Required, SetupFacts.Required.Contains(f.Mark)));
         // a new mark's heading from its Feeds: building.* is which code, facts.* the lot, has_none what it has none of
         var code = new MarkDefinition("Gordium: Sprinkler system", Guid.NewGuid(), MarkValueKind.Text, MarkBinding.Instance,
                                       [Marks.ProjectInformation], "building.sprinkler_system", "x");
@@ -171,7 +173,8 @@ public sealed class SetupTests
         var screen = Screen(model, draft);
         var street = screen.Fields.Single(f => f.Mark == Marks.StreetEdge);
         Assert.Null(street.Current);
-        Assert.Contains(Marks.StreetEdge.Name, screen.Needed);          // not saved: still needed, the check doesn't run
+        Assert.Null(street.Current);                                    // not saved: the mark still blank (no longer a gate: decision 1)
+        Assert.DoesNotContain(Marks.StreetEdge.Name, screen.Needed);
         var kept = "";
         StreetEdges.Keep([edge], t => { kept = t; return true; }, new Dictionary<string, object?>());
         Assert.Equal(kept, text);
@@ -329,7 +332,8 @@ public sealed class SetupTests
     public void The_form_shows_while_a_needed_fact_is_missing_and_the_check_runs_once_none_is()
     {
         var s = Screen(Model());
-        Assert.Equal([Marks.Zone.Name, Marks.Use.Name, Marks.LotSurveyed.Name, Marks.StreetEdge.Name, Marks.ProjectWork.Name, "sleeping_room", "escape_opening", "exit_door"], s.Needed);
+        // the five facts only (Ben's decision 1 of 2026-12-06): the lot's facts and the marks are asked in their topics
+        Assert.Equal([Marks.Zone.Name, Marks.Use.Name, Marks.StoriesAboveGradePlane.Name, Marks.OccupancyGroups.Name, Marks.SprinklerSystem.Name, Marks.ProjectWork.Name], s.Needed);
         Assert.True(SetupGate.ShowSetup(s.Needed, null));
         Assert.False(SetupGate.RunsByItself(s, s));
         // everything needed set: the form doesn't show, the check runs
@@ -455,7 +459,8 @@ public sealed class SetupTests
         Assert.Equal(SetupStep.Send, SetupGate.Decide([], anyway));
         // the add-in sends it as anyway: no street pick, read with anyway, the results' "Checked without"
         var check = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
-        Assert.Contains("var anyway = step == SetupStep.SendAnyway;", check, StringComparison.Ordinal);
+        // always sent with what is stated once the form's gate passes (decision 1): each blank fact's rules need review
+        Assert.Contains("var anyway = step is SetupStep.SendAnyway or SetupStep.Send;", check, StringComparison.Ordinal);
         Assert.Contains("var ask = anyway ? StreetAsk.NotNeeded :", check, StringComparison.Ordinal);
         Assert.Contains("CheckRead.Begin(doc, check, new CheckRead.Before(added.Count, clear, view, ask, anyway, Again: false));", check, StringComparison.Ordinal);
         Assert.Contains("CheckProjectCommand.Prepare(outside, inside, worker, anyway)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckRead.cs")), StringComparison.Ordinal);

@@ -21,6 +21,14 @@ public static class PaneWords
     /// <summary>"1 result", "130 results".</summary>
     public static string Results(int n) => $"{n} result{(n == 1 ? "" : "s")}";
 
+    /// <summary>"3 rules (8 places)", "1 rule": result rows counted by rule (Ben's decision 5 of 2026-12-06).</summary>
+    public static string RulesAndPlaces(IReadOnlyCollection<ResultRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var n = RuleCounts.Rules(rows);
+        return RuleCounts.RulesWords(n) + RuleCounts.PlacesWords(n, rows.Count);
+    }
+
     /// <summary>The first letter in capitals (the worker's reasons start lower case: they are written to follow a name).</summary>
     public static string Capital(string s)
     {
@@ -272,37 +280,16 @@ public static class PaneWords
     /// Save writes the facts chosen, then checks (anything still unset makes its rules need review, never a pass).</summary>
     public static string SaveAndCheck(int chosen) => chosen == 0 ? "Save and check" : $"Save {chosen} and check";
 
+    /// <summary>Start's words while it waits (eval of the UX stack: a greyed "Save 2 and check" read as an action
+    /// refused): what the architect still sets, "3 steps left to set" or "1 step left to set" (the numbered steps, as the
+    /// count above says them; review round 1 of the eval fixes: "facts left to check" read as Gordium's), or the edition to choose.</summary>
+    public static string StartWaits(int left, bool editionBlocked) =>
+        editionBlocked ? "Choose the edition in force" : left == 1 ? "1 step left to set" : $"{left} steps left to set";
+
     /// <summary>The footer's words for a form and its draft: what Save writes (<see cref="Unsaved"/>: the same count
     /// the button says), and each numbered step still not set once it has, by its title (a fact to set, a mark to set
     /// on elements).</summary>
-    public static string SetupFooter(SetupScreen screen, SetupDraft draft)
-    {
-        ArgumentNullException.ThrowIfNull(screen);
-        ArgumentNullException.ThrowIfNull(draft);
-        var open = SetupSteps.Of(screen, draft).Where(s => !s.Done).ToList();
-        // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so, never
-        // that only its rules will need review (review rounds 1 and 2)
-        var blockers = SetupSteps.Blockers(open);
-        open = open.Where(s => blockers.All(b => b.Step != s)).ToList();
-        // the address is never needed by the check: never named as a fact whose rules will need review
-        var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
-        return SetupFooter(screen.Fields.Count(draft.Changes),
-                           open.Where(s => s.Field is not null && s.Field.Mark != Marks.Address).Select(s => s.Title.ToLowerInvariant()).ToList(),
-                           open.Where(s => s.Line is not null).Select(s => LineWords(s, rooms)).ToList(),
-                           blockers.Select(b => b.Words).ToList(), rooms);
-    }
-
-    /// <summary>The rooms Save leaves blank, as the footer names them once Save marks some, in the tab's own words ("Left
-    /// blank after Save: ..."): never "sleeping rooms still need marking" beside "Marks 4 rooms as sleeping rooms"
-    /// (2026-12-02: the two read as a contradiction), and never "not ticked" (review round 1: a room not ticked may be
-    /// marked No by an untick or the "not sleeping rooms" statement, and a room shown ticked may still be blank).</summary>
-    public const string RoomsLeftBlank = "the rooms left blank";
-
-    /// <summary>An open checklist step as the footer names it: its title, or, for the sleeping rooms once Save marks some
-    /// (<paramref name="rooms"/>: SleepingRooms.SaveWords), <see cref="RoomsLeftBlank"/> (the step stays open only while
-    /// a room is left blank: SetupSteps.Of).</summary>
-    private static string LineWords(SetupTask step, string? rooms) =>
-        step.Key == SetupSteps.SleepingRoomsKey && rooms is not null ? RoomsLeftBlank : step.Title.ToLowerInvariant();
+    public static string SetupFooter(SetupScreen screen, SetupDraft draft) => FactsFooter(screen, draft);
 
     /// <summary>The fields the draft changes (a choice that differs from what the model holds): what Save writes and
     /// counts ("Save 3 facts"), and what the footer calls chosen, not saved yet.</summary>
@@ -313,8 +300,55 @@ public static class PaneWords
         return screen.Fields.Count(draft.Changes) + SleepingRooms.Writes(screen.Rooms, draft).Count;
     }
 
-    /// <summary>Check now anyway, as a link beside Save.</summary>
-    public const string CheckWithout = "Check without them";
+    /// <summary>Check zoning only: a link beside Start check while only the district is known (Ben's decision 1 of
+    /// 2026-12-06): the results show Zoning alone, a fail anywhere still shown.</summary>
+    public const string CheckZoningOnly = "Check zoning only";
+
+    /// <summary>The results' foot (PR 7 of the redesign of 2026-12-06): what Summary and Excel say of the results shown,
+    /// each as it prints it: the Summary stamps "Partial check" with topics off; the Excel workbook is the checker's own,
+    /// every result whatever the topics (review round 1: the foot said Excel was stamped partial too). Stale: they refuse until the next check (ComplianceSummary.Refusal, ExcelExport.Refusal),
+    /// said here before the click.</summary>
+    public static string ExportWords(CheckSetsShown? sets, bool stale) =>
+        stale ? "Summary and Excel wait for a fresh check: these results are stale."
+        : sets is { IsAll: false } ? "The Summary says \u201CPartial check\u201D: some topics are off. Excel lists every result."
+        : "Summary and Excel list every topic.";
+
+    /// <summary>The foot's own short label beside its buttons, one line at any pane width (review round 4 of PR 7): what
+    /// <see cref="ExportWords"/> says in full on hover. Blank when every topic is on and the check is fresh.</summary>
+    public static string ExportLabel(CheckSetsShown? sets, bool stale) =>
+        stale ? StaleTopic : sets is { IsAll: false } ? "Partial check" : "";   // the topics' own stale words
+
+    /// <summary>The foot's Summary button's tooltip, as the summary prints it (review round 2: it promised every result with
+    /// topics off, where the summary lists the topics on and every fail, stamped "Partial check").</summary>
+    public static string SummaryTip(CheckSetsShown? sets) =>
+        sets is { IsAll: false }
+            ? "A printable summary stamped \u201CPartial check\u201D: the topics on and every fail, with the law's words"
+            : "A printable summary of every result, with the law's words";
+
+    /// <summary>The five-facts form's footer line (Ben's decisions 1 and 3 of 2026-12-06): what Start does, what waits
+    /// for it, or why nothing is checked (an earlier edition Gordium doesn't cover, or edition words it can't read).</summary>
+    public static string FactsFooter(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (screen.Governing?.NotCovered is { } not)
+            return not;
+        // what Save writes (the same count the button says), then what the check waits for
+        var chosen = screen.Fields.Count(draft.Changes);
+        var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
+        var save = chosen > 0 || rooms is not null ? SetupFooter(chosen, [], [], [], rooms) + " " : "";
+        var open = SetupSteps.Of(screen, draft).Where(s => !s.Done).ToList();
+        // short, so the foot stays slim (the pane renders' 02g: at most 70 px); the zoning-only link's tooltip says what it does
+        if (open.Count == 0)
+            return save + (save.Length > 0 ? "Then checks;" : "Checks;") + " marks and rooms come later, in their topics.";
+        // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so, alone
+        var blocking = SetupSteps.Blockers(open);
+        if (blocking.Count > 0)
+            return save + string.Join(" ", blocking.Select(b => b.Words));
+        var rest = open.Select(s => s.Title.ToLowerInvariant()).ToList();
+        return save + (rest.Count <= 2 ? $"Answer {And(rest)}" : $"Answer the {rest.Count} facts left") + " to start the check" +
+               (SetupSteps.ZoningOnly(screen) ? ", or check zoning only." : ".");
+    }
 
     /// <summary>A requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its
     /// status word, never "Complies" (Gordium didn't verify it); its row's reason quotes the statement.</summary>
@@ -364,20 +398,26 @@ public static class PaneWords
         return change.Rows.Count > 0;
     }
 
-    /// <summary>"Since 14:32 · 9 results changed" (UI polish change 40: results, the pane's one word; the time of the
-    /// check before, when known).</summary>
+    /// <summary>"Since 14:32 · 3 rules changed (9 places)": counted by rule (Ben's decision 5 of 2026-12-06), the time of
+    /// the check before when known.</summary>
     public static string ChangeHeading(CheckChange change)
     {
         ArgumentNullException.ThrowIfNull(change);
         // the results no longer in the check counted apart from those that changed (egress UI audit, finding 4: setting
         // the occupancy group took 148 rules for other groups out, and the heading said "196 results changed")
-        var gone = change.Rows.Count(r => r.After is null);
-        var n = change.Rows.Count - gone;
+        // counted by rule, the places in brackets where they differ (Ben's decision 5 of 2026-12-06)
+        // a rule left the check only when none of its places is in the newer check; a place gone from a rule still
+        // checked elsewhere is a change of that rule (one door of 24 deleted: "1 rule changed", never "1 rule left")
+        var goneRows = change.Rows.Where(r => r.After is null && !r.RuleStays).ToList();
+        var changedRows = change.Rows.Where(r => r.After is not null || r.RuleStays).ToList();
+        int gone = goneRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count(),
+            n = changedRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count();
         var since = change.Since is { } at ? $"Since {at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · " : "";
-        var left = $"{gone} {(gone == 1 ? "result" : "results")} left the check";
-        return gone == 0 ? $"{since}{n} result{(n == 1 ? "" : "s")} changed"
+        var changed = $"{RuleCounts.RulesWords(n)} changed{RuleCounts.PlacesWords(n, changedRows.Count)}";
+        var left = $"{RuleCounts.RulesWords(gone)} left the check{RuleCounts.PlacesWords(gone, goneRows.Count)}";
+        return gone == 0 ? since + changed
             : n == 0 ? since + left
-            : $"{since}{n} result{(n == 1 ? "" : "s")} changed · {gone} left the check";
+            : $"{since}{changed} · {left}";
     }
 
     /// <summary>The changed results listed: the first <see cref="ChangesListed"/>, or every one once "Show all" is
@@ -502,6 +542,16 @@ public static class PaneWords
     /// <summary>A topic's badge once its results are stale (the topics view, PR 3): what was checked before is never
     /// said to comply, whatever the reason.</summary>
     public const string StaleTopic = "Stale: check again";
+
+    /// <summary>The code menu's tooltip (independent review of PR 5: it named the Chapters and What to fix lists, retired
+    /// where topics exist): the menu sets which topics are shown.</summary>
+    public const string CodeMenuTip = "Codes shown. Gordium checks every code that applies; this only sets which topics are shown, the rest " +
+                                      "folded into one line (By code always shows the whole code). Every fail is still shown at the top, and " +
+                                      "the headline counts what is left out.";
+
+    /// <summary>The detail's "Answer N questions" tooltip (independent review of PR 5: it sent the architect to What to fix,
+    /// which Topics replaces): the questions are asked where the button opens them.</summary>
+    public const string AnswerTip = "Opens the questions where they are asked: answer them there, then Save and check again";
 
     /// <summary>Said after "Still open: …" once the results are stale (model changed, or the check cancelled): the counts
     /// are the last check's (review round 2 of the check-first stack).</summary>

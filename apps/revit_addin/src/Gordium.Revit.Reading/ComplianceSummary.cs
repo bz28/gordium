@@ -203,9 +203,9 @@ public static class ComplianceSummary
     public static string PartialWords(CheckSetsShown sets)
     {
         ArgumentNullException.ThrowIfNull(sets);
-        var more = sets.Off - sets.OffFails.Count;
+        var more = sets.OffRules - sets.OffFailRules;      // counted by rule (Ben's decision 5 of 2026-12-06)
         return "Gordium checked every rule, but this summary lists only the check sets turned on in the pane, and every " +
-               "fail wherever it is. " + (more == 1 ? "1 result" : $"{more} results") + " in the sets turned off " +
+               "fail wherever it is. " + (more == 1 ? "1 more rule" : $"{more} more rules") + " in the sets turned off " +
                (more == 1 ? "isn't" : "aren't") + " listed. It doesn't say the design complies: choose All codes in the " +
                "pane's code menu and save the summary again for the whole check. Turned off:";
     }

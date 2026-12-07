@@ -61,7 +61,8 @@ internal static class TopicsCardView
             var chip = new C.Primitives.ToggleButton
             {
                 Content = EntryView.Typed(new C.TextBlock { Text = key == CheckSetCatalog.All ? "All" : words }, Caption),
-                IsChecked = card.Preset == key, Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 4, 4),
+                // asked once (Ben's decision 2): no phase pressed until the architect picks one
+                IsChecked = !card.PhaseAsked && card.Preset == key, Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 4, 4),
                 Tag = "preset:" + key,
                 ToolTip = key == CheckSetCatalog.All ? "Every topic: the permit view" : $"Tick the topics usually settled in {words}",
             };
@@ -90,7 +91,9 @@ internal static class TopicsCardView
             IsChecked = t.On, VerticalAlignment = W.VerticalAlignment.Top, Margin = new W.Thickness(0, 2, 6, 0),
             Tag = "set:" + t.Set.Key, ToolTip = t.Set.Covers,
         };
-        W.Automation.AutomationProperties.SetName(box, $"{t.Set.Name}, {t.RulesWords}. {t.Reason}");
+        // one words source for what is shown and what a screen reader says: "checking" while it runs (review round 1)
+        var count = card.Checking ? CheckFirst.CheckingWords : t.RulesWords;
+        W.Automation.AutomationProperties.SetName(box, $"{t.Set.Name}, {count}. {t.Reason}");
         // one way to tick, whichever is clicked: the box flips, then the choice follows it (review round 4: the words'
         // own handler worked out the new state apart from the box's)
         void Ticked() => on.Draft(card.Choice.Toggle(t.Set.Key, box.IsChecked == true, card.Catalog));
@@ -114,7 +117,8 @@ internal static class TopicsCardView
         };
         C.Grid.SetColumn(name, 1);
         line.Children.Add(name);
-        var rules = EntryView.Muted(t.RulesWords);
+        // while the check runs: "checking", never a count it doesn't have yet (decision 3)
+        var rules = EntryView.Muted(count);
         rules.TextWrapping = W.TextWrapping.NoWrap;
         rules.Margin = new W.Thickness(8, 1, 0, 0);
         rules.VerticalAlignment = W.VerticalAlignment.Top;
@@ -229,6 +233,13 @@ internal static class TopicsCardView
     private static C.StackPanel Foot(TopicsCard card, TopicsCardHandlers on)
     {
         var foot = new C.StackPanel { Margin = new W.Thickness(0, 12, 0, 0) };
+        // while the check runs there are no results to show yet: what a pick does, and the safety line
+        if (card.Checking)
+        {
+            foot.Children.Add(EntryView.Muted(CheckFirst.CheckingFoot, top: 0));
+            foot.Children.Add(EntryView.Muted(CheckFirst.Foot, top: 4));
+            return foot;
+        }
         var buttons = new C.WrapPanel();
         var show = CauseCardsView.Primary(CheckFirst.ShowWords, () => on.Confirm(card.Choice));
         show.Tag = "show";

@@ -32,6 +32,15 @@ public sealed record CheckSetCatalog(IReadOnlyList<CheckSet> Sets, IReadOnlyList
             || view.ValueKind != JsonValueKind.Object || !view.TryGetProperty("check_sets", out var cs)
             || cs.ValueKind != JsonValueKind.Object)
             return null;
+        return OfCatalog(cs);
+    }
+
+    /// <summary>The catalog itself (an answer's <c>view.check_sets</c>, or the options answer's <c>check_sets</c>: the same
+    /// data), read as <see cref="Of"/> reads it; null when it isn't one.</summary>
+    public static CheckSetCatalog? OfCatalog(JsonElement cs)
+    {
+        if (cs.ValueKind != JsonValueKind.Object)
+            return null;
         if (!cs.TryGetProperty("sets", out var sets) || sets.ValueKind != JsonValueKind.Array
             || !cs.TryGetProperty("presets", out var presets) || presets.ValueKind != JsonValueKind.Array)
             return null;

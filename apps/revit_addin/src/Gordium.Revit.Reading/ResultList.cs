@@ -370,8 +370,37 @@ public static class ResultList
     public static bool Stops(ListEntry e) => e is ListRowEntry or FixGroupEntry or FixCardEntry or CodeNodeEntry or QuestionEntry or MoreQuestionsEntry or OffQuestionsEntry or AnswerFootEntry
                                              or ChapterEntry or ClauseEntry or ClauseMoreEntry or ClauseDetailEntry or ChapterEndEntry { Gaps: not null }
                                              or NotCheckedEntry or CodeBookEntry
-                                             // the topics view's (PR 3, review round 1: the keyboard reaches every one)
-                                             or TopicsStripEntry or TopicEntry or TopicMoreEntry or TopicNextEntry or StillOpenEntry;
+                                             // the topics view's (PR 3, review round 1: the keyboard reaches every one;
+                                             // PR 5, review round 1: the fold of the topics turned off too, else only a
+                                             // mouse could open them)
+                                             or TopicsStripEntry or TopicEntry or TopicMoreEntry or TopicNextEntry or StillOpenEntry
+                                             or OffTopicsEntry
+                                             // and a topic's asks line (PR 4 review round 1: its words were never heard)
+                                             or TopicAskEntry
+                                             // and a rule's line (PR 6 review round 1: its places, fails included, are
+                                             // under it, so the keyboard must reach and open it)
+                                             or RuleLineEntry;
+
+    /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over
+    /// "1031.2": the UX audit of 2026-12-06 found each row naming its section twice). The section stays in the row's
+    /// detail and its tooltip; only the repeat is left off.</summary>
+    public static string? SectionShown(ResultRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (row.Section is not { Length: > 0 } s)
+            return null;
+        var at = row.Name.IndexOf(s, StringComparison.Ordinal);
+        while (at >= 0)
+        {
+            // a whole token: not part of a longer number ("1031.2" in "1031.2.1" or "11031.2")
+            var before = at == 0 ? ' ' : row.Name[at - 1];
+            var after = at + s.Length >= row.Name.Length ? ' ' : row.Name[at + s.Length];
+            if (!char.IsLetterOrDigit(before) && before != '.' && !char.IsLetterOrDigit(after) && !(after == '.' && at + s.Length + 1 < row.Name.Length && char.IsDigit(row.Name[at + s.Length + 1])))
+                return null;
+            at = row.Name.IndexOf(s, at + 1, StringComparison.Ordinal);
+        }
+        return s;
+    }
 
     /// <summary>A row's second line in the list (its first is its glyph, name and section): its verdict's words when its
     /// place's heading doesn't already say them ("not checked", "not applicable", a word the add-in doesn't know: "needs

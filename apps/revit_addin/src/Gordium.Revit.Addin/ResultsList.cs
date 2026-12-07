@@ -26,8 +26,8 @@ internal interface IListHost
     /// <summary>The questions card's answers, chosen and not saved (UI polish changes 22, 23).</summary>
     SetupDraft Answers { get; }
 
-    /// <summary>A question answered in the draft: the card's Save words follow.</summary>
-    void Answered();
+    /// <summary>A question answered in the draft (<paramref name="answered"/>, its mark): the card's Save words follow.</summary>
+    void Answered(MarkDefinition answered);
 
     /// <summary>Save and check again.</summary>
     void SaveAnswers(IReadOnlyList<ProjectQuestion> questions);
@@ -124,12 +124,54 @@ internal sealed class QuestionItem(IListHost host, QuestionEntry entry) : ListIt
     internal override string? Tip => Entry.Question.Card.Why is { } why ? $"{Entry.Question.Card.Headline}\n\nWhy: {why}" : null;
 }
 
+/// <summary>A typed answer's box (its Tag): the field it answers, and whether the pane is setting it to the answer typed
+/// in the same question shown elsewhere (two open topics: review round 1), which is never the architect's own choice.</summary>
+internal sealed class TypedAnswer(SetupField field)
+{
+    internal SetupField Field { get; } = field;
+
+    internal bool Syncing { get; set; }
+}
+
 /// <summary>"+ N more questions".</summary>
 internal sealed class MoreQuestionsItem(IListHost host, MoreQuestionsEntry entry) : ListItem(host)
 {
     internal MoreQuestionsEntry Entry { get; } = entry;
 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>One line per rule (its places when opened: RuleLineEntry).</summary>
+internal sealed class RuleLineItem(IListHost host, RuleLineEntry entry) : ListItem(host)
+{
+    internal RuleLineEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>"Fails, every topic · 2 rules (3 places)", the head of the fails pinned at the top of Topics (never selected).</summary>
+internal sealed class PinnedFailsItem(IListHost host, PinnedFailsEntry entry) : ListItem(host)
+{
+    internal PinnedFailsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => Entry.Words;
+}
+
+/// <summary>"10 topics not shown": the topics turned off, folded into one line (opened by click or the keyboard).</summary>
+internal sealed class OffTopicsItem(IListHost host, OffTopicsEntry entry) : ListItem(host)
+{
+    internal OffTopicsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>"3 answers settle 14 of 18 rules here" over a topic's asks (TopicAsks): reached by the keyboard, as the topics
+/// view's other lines of words are (review round 1).</summary>
+internal sealed class TopicAskItem(IListHost host, TopicAskEntry entry) : ListItem(host)
+{
+    internal TopicAskEntry Entry { get; } = entry;
+
+    internal override string? Spoken => Entry.Asks.Words;
 }
 
 /// <summary>"3 more for topics that are off" under the questions (docs/decisions/2026-12-04_check_first_topics.md).</summary>
@@ -274,7 +316,8 @@ internal sealed class EntryStyles : C.StyleSelector
             CheckSetsItem or OffFailsItem or SetToggleItem => "list.opener",       // the check sets: reached by the keyboard too
             FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
-            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem => "list.opener",   // the topics view's (PR 3)
+            TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem
+                or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -315,6 +358,10 @@ public sealed class EntryView : C.Border
             CodeNodeItem n => CodeNodeView(n),
             QuestionItem q => QuestionView(q),
             MoreQuestionsItem m => MoreQuestionsView(m),
+            TopicAskItem a => TopicAskView(a),
+            PinnedFailsItem pf => PinnedFailsView(pf),
+            RuleLineItem rl => RuleLineView(rl),
+            OffTopicsItem ot => OffTopicsView(ot),
             OffQuestionsItem o => OffQuestionsView(o),
             TopicsStripItem t => TopicsStripView(t),
             TopicItem t => TopicView_(t),
@@ -406,7 +453,7 @@ public sealed class EntryView : C.Border
     {
         var e = item.Entry;
         var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 11, new W.Thickness(14, 2, 0, 2));
-        var count = Typed(new C.TextBlock { Text = PaneWords.Results(e.Card.Rows.Count), Margin = new W.Thickness(8, 0, 0, 0) }, "type.caption");
+        var count = Typed(new C.TextBlock { Text = PaneWords.RulesAndPlaces(e.Card.Rows), Margin = new W.Thickness(8, 0, 0, 0) }, "type.caption");   // by rule (decision 5)
         Ink(count, PanelTokens.TextMuted);
         C.DockPanel.SetDock(count, C.Dock.Right);
         line.Children.Add(count);
@@ -478,8 +525,9 @@ public sealed class EntryView : C.Border
         var head = new C.DockPanel();
         var count = Typed(new C.TextBlock
         {
-            Text = PaneWords.Results(q.Affects), Margin = new W.Thickness(8, 0, 0, 0), Cursor = I.Cursors.Hand,
-            ToolTip = e.Open ? "Hide the results waiting on it" : $"See the {PaneWords.Results(q.Affects)} waiting on it ({ProjectQuestions.Affects(q.Affects)})",
+            // counted by rule, the places in brackets (Ben's decision 5 of 2026-12-06)
+            Text = PaneWords.RulesAndPlaces(q.Card.Rows), Margin = new W.Thickness(8, 0, 0, 0), Cursor = I.Cursors.Hand,
+            ToolTip = e.Open ? "Hide the results waiting on it" : $"See the {PaneWords.RulesAndPlaces(q.Card.Rows)} waiting on it ({ProjectQuestions.Affects(q.Rules)})",
         }, "type.caption");
         Ink(count, PanelTokens.Accent);
         count.MouseLeftButtonDown += (_, a) =>
@@ -536,7 +584,7 @@ public sealed class EntryView : C.Border
                         return;
                     host.Answers.Choose(f.Mark, value);
                     hint.Visibility = W.Visibility.Collapsed;
-                    host.Answered();
+                    host.Answered(f.Mark);
                 };
                 var grid = new C.Grid();
                 grid.Children.Add(combo);
@@ -561,7 +609,7 @@ public sealed class EntryView : C.Border
                         host.Answers.Choose(f.Mark, value);
                         foreach (var b in buttons)
                             b.IsChecked = ReferenceEquals(b, t);
-                        host.Answered();
+                        host.Answered(f.Mark);
                     };
                     buttons.Add(t);
                     row.Children.Add(t);
@@ -573,7 +621,7 @@ public sealed class EntryView : C.Border
                 var number = f.Kind is FieldKind.Number or FieldKind.Feet;
                 var text = new C.TextBox
                 {
-                    Text = shown ?? "", Margin = new W.Thickness(0, 4, 0, 0), MinWidth = number ? 90 : 0, MaxWidth = number ? 120 : double.PositiveInfinity,
+                    Text = shown ?? "", Tag = new TypedAnswer(f), Margin = new W.Thickness(0, 4, 0, 0), MinWidth = number ? 90 : 0, MaxWidth = number ? 120 : double.PositiveInfinity,
                     HorizontalAlignment = number ? W.HorizontalAlignment.Left : W.HorizontalAlignment.Stretch,
                 };
                 // a length (or an area, #193) is typed in the project's unit, said beside the box as the Setup form's label
@@ -583,11 +631,13 @@ public sealed class EntryView : C.Border
                 // the draft follows every keystroke (an emptied box chooses nothing), Save's words with it
                 text.TextChanged += (_, _) =>
                 {
+                    if (text.Tag is TypedAnswer { Syncing: true })
+                        return;                                  // kept in step with the same question elsewhere: no choice
                     if (text.Text.Trim().Length == 0)
                         host.Answers.Forget(f.Mark);
                     else
                         host.Answers.Choose(f.Mark, text.Text);
-                    host.Answered();
+                    host.Answered(f.Mark);
                 };
                 if (unit is null)
                     return text;
@@ -685,7 +735,7 @@ public sealed class EntryView : C.Border
         return box;
     }
 
-    /// <summary>"2 results fail in sets you've turned off" with the fails' glyph, and Show (Hide).</summary>
+    /// <summary>"2 rules fail in sets you've turned off" with the fails' glyph, and Show (Hide).</summary>
     private static W.UIElement OffFailsView(OffFailsItem item)
     {
         var e = item.Entry;
@@ -809,7 +859,7 @@ public sealed class EntryView : C.Border
         return box;
     }
 
-    /// <summary>"Still open: 1 fail, 18 results in review, 3 questions to answer", and that moving on never clears them.</summary>
+    /// <summary>"Still open: 1 failing rule, 18 rules in review, 3 questions to answer", and that moving on never clears them.</summary>
     private static W.UIElement StillOpenView(StillOpenItem item)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 12, 0, 8), Tag = StillOpenTag };
@@ -822,6 +872,78 @@ public sealed class EntryView : C.Border
 
     /// <summary>The off questions' fold's tag (the renders find it by it).</summary>
     internal const string OffQuestionsTag = "pane.off_questions";
+
+    /// <summary>A rule's line tag (render 13s finds the line drawn by it).</summary>
+    internal const string RuleLineTag = "pane.rule_line";
+
+    /// <summary>One line per rule: its glyph, its name, how many places (and how many have its verdict); its places under
+    /// it when opened, each its row as before (Show, Looked at, its detail).</summary>
+    private static W.UIElement RuleLineView(RuleLineItem item)
+    {
+        var e = item.Entry;
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14, new W.Thickness(0, 4, 0, 2));
+        line.Tag = RuleLineTag;
+        var places = Muted(e.PlacesWords);
+        places.Margin = new W.Thickness(8, 1, 0, 0);
+        places.VerticalAlignment = W.VerticalAlignment.Top;
+        C.DockPanel.SetDock(places, C.Dock.Right);
+        line.Children.Add(places);
+        line.Children.Add(Typed(new C.TextBlock { Text = e.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        return line;
+    }
+
+    /// <summary>The tags of the pinned fails' head and the topics-off line (renders 40 and 13o find them by them).</summary>
+    internal const string PinnedFailsTag = "pane.pinned_fails";
+    internal const string OffTopicsTag = "pane.topics_off";
+
+    /// <summary>The head of the fails pinned at the top (decision 4): an overline with the fails' glyph, never a pill.</summary>
+    private static W.UIElement PinnedFailsView(PinnedFailsItem item)
+    {
+        var e = item.Entry;
+        var t = Typed(new C.TextBlock { Text = e.Words.ToUpperInvariant(), TextWrapping = W.TextWrapping.Wrap }, "type.overline");
+        Ink(t, e.Stale ? PanelTokens.TextMuted : PanelTokens.StatusFail);
+        var line = new C.DockPanel { Margin = new W.Thickness(0, 10, 0, 4) };
+        var glyph = PanelLook.Glyph(e.Stale ? PanelStatus.Stale : PanelStatus.Fails, 12);
+        glyph.Margin = new W.Thickness(0, 1, 6, 0);
+        glyph.VerticalAlignment = W.VerticalAlignment.Top;
+        C.DockPanel.SetDock(glyph, C.Dock.Left);
+        line.Children.Add(glyph);
+        line.Children.Add(t);
+        line.Tag = PinnedFailsTag;
+        line.MouseLeftButtonDown += (_, a) => a.Handled = true;          // a heading, never selected
+        return line;
+    }
+
+    /// <summary>"10 topics not shown" with "Not reviewed here: …" under it, muted, never a status pill (UX audit
+    /// of 2026-12-06: "Off · Nothing fails" read as "zoning is fine"); a click opens the topics, each as before.</summary>
+    private static W.UIElement OffTopicsView(OffTopicsItem item)
+    {
+        var e = item.Entry;
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.NotApplicable, 12, new W.Thickness(0, 12, 0, 4));
+        line.Children[1].Visibility = W.Visibility.Hidden;               // no status glyph: nothing is said of what isn't shown
+        var words = new C.StackPanel();
+        var title = Typed(new C.TextBlock { Text = e.Words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body);
+        Ink(title, PanelTokens.TextMuted);
+        words.Children.Add(title);
+        words.Children.Add(Muted(e.Sub));
+        var frame = new C.Border { Child = words, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4),
+                                   Padding = new W.Thickness(8, 4, 8, 4), Tag = OffTopicsTag };
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        line.Children.Add(frame);
+        return line;
+    }
+
+    /// <summary>The tag of a topic's asks line (the renders find it by it).</summary>
+    internal const string TopicAskTag = "pane.topic_asks";
+
+    /// <summary>A topic's asks, said over them: how many rules the ones shown settle here.</summary>
+    private static W.UIElement TopicAskView(TopicAskItem item)
+    {
+        var t = Typed(new C.TextBlock { Text = item.Entry.Asks.Words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold,
+                                        Margin = new W.Thickness(28, 6, 0, 2), Tag = TopicAskTag }, Body);
+        t.MouseLeftButtonDown += (_, e) => e.Handled = true;              // a line of words, never selected
+        return t;
+    }
 
     private static W.UIElement MoreQuestionsView(MoreQuestionsItem item)
     {
@@ -844,7 +966,7 @@ public sealed class EntryView : C.Border
         if (e.Scope is { } scope)
             box.Children.Add(ScopeNote(scope));
         box.Children.Add(Muted(ProjectQuestions.NothingSaved, top: e.Scope is null ? 0 : 8));
-        var n = ProjectQuestions.Unsaved(e.Questions, item.Host.Answers);
+        var n = ProjectQuestions.Unsaved(e.Saving(item.Host.Answers), item.Host.Answers);
         var save = new C.Button
         {
             Content = ProjectQuestions.SaveWords(n), IsEnabled = n > 0, Tag = item, Padding = new W.Thickness(12, 3, 12, 3),
@@ -855,7 +977,7 @@ public sealed class EntryView : C.Border
         save.Click += (_, a) =>
         {
             a.Handled = true;
-            item.Host.SaveAnswers(e.Questions);
+            item.Host.SaveAnswers(e.Saving(item.Host.Answers));
         };
         box.Children.Add(save);
         var pi = CauseCardsView.Link("Open Project Information", item.Host.OpenProjectInformation);
@@ -978,7 +1100,8 @@ public sealed class EntryView : C.Border
         // line 3: the section on its own line (muted, trimmed, the whole on hover), Show at its right, and before it
         // the "looked at" tick of a row in review or to check by hand (the architect's note: never a verdict)
         var tickable = LookedAt.Tickable(p);
-        if (r.Section is not null || r.Elements.Count > 0 || tickable)
+        var section = ResultList.SectionShown(r);                  // never the section the name already says
+        if (section is not null || r.Elements.Count > 0 || tickable)
         {
             var third = new C.DockPanel { Margin = new W.Thickness(20, 3, 0, 0) };
             if (r.Elements.Count > 0)
@@ -1006,7 +1129,7 @@ public sealed class EntryView : C.Border
                 C.DockPanel.SetDock(tick, C.Dock.Right);
                 third.Children.Add(tick);
             }
-            var sec = Muted(r.Section ?? "");
+            var sec = Muted(section ?? "");
             sec.TextWrapping = W.TextWrapping.NoWrap;
             sec.TextTrimming = W.TextTrimming.CharacterEllipsis;
             sec.VerticalAlignment = W.VerticalAlignment.Center;

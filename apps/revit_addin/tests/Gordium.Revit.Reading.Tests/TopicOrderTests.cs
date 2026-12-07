@@ -135,14 +135,14 @@ public sealed class TopicOrderTests
         Assert.Equal("All comply", v.Topics[0].Badge(false));
         Assert.Equal(["s1", "s3"], v.Topics[1].Rows.Select(r => r.Id));
         Assert.Equal(["s2"], v.Topics[1].SettledRows.Select(r => r.Id));
-        Assert.Equal("1 fail · 1 in review · 1 to answer", v.Topics[1].Badge(false));   // all that is open
+        Assert.Equal("1 rule fails · 1 in review · 1 to answer", v.Topics[1].Badge(false));   // all that is open, by rule
         // a topic off lists only what fails there, and says whether anything does
         Assert.Equal(["z1"], v.Topics[3].Rows.Select(r => r.Id));
-        Assert.Equal("Off: 1 fail", v.Topics[3].Badge(false));
-        Assert.Equal("Off: 1 not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
+        Assert.Equal("Off: 1 rule fails", v.Topics[3].Badge(false));
+        Assert.Equal("Off: 1 rule not shown", v.Topics[5].Badge(false));          // i1 in review: off, never "Nothing fails"
         Assert.Empty(v.Topics[5].Rows);
-        Assert.Equal("1 has a fail · 1 fail in a topic turned off · 1 all clear", v.Strip(false));
-        Assert.Equal("Still open: 2 fails, 2 results in review, 1 question to answer", v.StillOpen);   // s3 and g1; the questions asked (the folded one is a topic off's)
+        Assert.Equal("1 has a fail · 1 rule fails in a topic turned off · 1 all clear", v.Strip(false));
+        Assert.Equal("Still open: 2 failing rules, 2 rules in review, 1 question to answer", v.StillOpen);   // s3 and g1; the questions asked (the folded one is a topic off's)
         Assert.Equal(v.Topics[1].Key, v.Next(v.Topics[0].Key)!.Key);
         Assert.Null(v.Next(v.Topics[1].Key));                                 // the last topic on
     }
@@ -156,9 +156,9 @@ public sealed class TopicOrderTests
         Assert.Equal(PaneWords.StaleTopic, windows.Badge(true));
         Assert.Equal(PanelStatus.Stale, windows.Status(true));
         Assert.Equal("Doesn't apply", v.Topics.Single(t => t.Set?.Key == "travel_distance").Badge(false));
-        Assert.Equal("1 in review · 1 to answer", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(false));
+        Assert.Equal("1 rule in review · 1 to answer", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(false));
         // a fail keeps its badge stale or not (never hidden behind the clock)
-        Assert.Equal("1 fail", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));
+        Assert.Equal("1 rule fails", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));
     }
 
     /// <summary>Eval of 2026-12-06: a badge read "1 to answer" over 18 results in review, the footer "Still open: 23
@@ -173,15 +173,15 @@ public sealed class TopicOrderTests
         items.AddRange(Enumerable.Range(2, 17).Select(i => In("stairs_ramps_and_doors", UxAnswers.Item($"r{i}", "needs_review"))));
         var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap([.. items])), CheckSetChoice.All.Pick("design_development")))!;
         var stairs = v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors");
-        Assert.Equal("1 fail · 18 in review · 1 to answer", stairs.Badge(false));
-        Assert.Equal("1 fail", stairs.Badge(true));                                      // stale: the fail stays, nothing else
-        Assert.Equal("1 has a fail · 1 fail in a topic turned off · 1 with no results", v.Strip(false));
-        Assert.Contains("1 fail in a topic turned off", v.Strip(true), StringComparison.Ordinal);
-        Assert.Equal("Still open: 2 fails, 18 results in review, 1 question to answer", v.StillOpen);
+        Assert.Equal("1 rule fails · 18 in review · 1 to answer", stairs.Badge(false));
+        Assert.Equal("1 rule fails", stairs.Badge(true));                                      // stale: the fail stays, nothing else
+        Assert.Equal("1 has a fail · 1 rule fails in a topic turned off · 1 with no results", v.Strip(false));
+        Assert.Contains("1 rule fails in a topic turned off", v.Strip(true), StringComparison.Ordinal);
+        Assert.Equal("Still open: 2 failing rules, 18 rules in review, 1 question to answer", v.StillOpen);
         // nothing open but a result in review (no question): still open, never silent
         var review = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All))!;
-        Assert.Equal("Still open: 1 result in review", review.StillOpen);
-        Assert.Equal("1 in review", review.Topics.Single(t => t.Set?.Key == "escape_windows").Badge(false));
+        Assert.Equal("Still open: 1 rule in review", review.StillOpen);
+        Assert.Equal("1 rule in review", review.Topics.Single(t => t.Set?.Key == "escape_windows").Badge(false));
     }
 
     /// <summary>Review round 1 of the eval fixes: a result not checked yet is said apart from those in review (as the
@@ -194,9 +194,49 @@ public sealed class TopicOrderTests
                                                                     In("stairs_ramps_and_doors", UxAnswers.Item("s2", "not_checked")),
                                                                     In(null, UxAnswers.Item("g1", "does_not_comply")))),
                                                CheckSetChoice.All.Pick("design_development")))!;
-        Assert.Equal("1 in review · 1 not checked yet", v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors").Badge(false));
-        Assert.Equal("Still open: 1 fail, 1 result in review, 1 not checked yet", v.StillOpen);
-        Assert.Contains($"1 fail in {ResultViews.Unplaced}", v.Strip(false), StringComparison.Ordinal);
+        Assert.Equal("1 rule in review · 1 not checked yet", v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors").Badge(false));
+        Assert.Equal("Still open: 1 failing rule, 1 rule in review, 1 rule not checked yet", v.StillOpen);
+        Assert.Contains($"1 rule fails in {ResultViews.Unplaced}", v.Strip(false), StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 13 of PR 1: a topic's badge and the strip name its settled rules each at its worst place, as
+    /// the fold under it does: rule "w" complies at e1 and is met as stated at e2 (counted by hand: 1 rule, met as stated),
+    /// so no rule there complies: never "Complies or met as stated", never "all clear".</summary>
+    [Fact]
+    public void A_rule_met_as_stated_anywhere_never_makes_its_topic_comply()
+    {
+        var e1 = UxAnswers.Item("e1", "complies");
+        e1["rule"] = "w";
+        var e2 = UxAnswers.Item("e2", "met_as_stated");
+        e2["rule"] = "w";
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", e1), In("escape_windows", e2))),
+                                               CheckSetChoice.All.Pick("design_development")))!;
+        var windows = v.Topics.Single(t => t.Set?.Key == "escape_windows");
+        Assert.Equal("Met as stated", windows.Badge(false));
+        Assert.DoesNotContain("all clear", v.Strip(false), StringComparison.Ordinal);
+        Assert.Contains("1 met as stated or doesn't apply", v.Strip(false), StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 6 of PR 1: the strip counts a fail in a topic turned off, and one of no topic, by rule with its
+    /// places, as the badges say them (decision 5), never "1 fail" over a rule failing in two places. Counted by hand: rule
+    /// "zr" fails at z1 and z2 in zoning (off in design development); rule "gr" fails at g1 and g2 of no topic.</summary>
+    [Fact]
+    public void The_strip_counts_fails_off_and_of_no_topic_by_rule_with_their_places()
+    {
+        static JsonObject Of(string rule, JsonObject item)
+        {
+            item["rule"] = rule;
+            return item;
+        }
+        var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(Wrap(In("zoning", Of("zr", UxAnswers.Item("z1", "does_not_comply"))),
+                                                                    In("zoning", Of("zr", UxAnswers.Item("z2", "does_not_comply"))),
+                                                                    In(null, Of("gr", UxAnswers.Item("g1", "does_not_comply"))),
+                                                                    In(null, Of("gr", UxAnswers.Item("g2", "does_not_comply"))))),
+                                               CheckSetChoice.All.Pick("design_development")))!;
+        Assert.Equal("Off: 1 rule fails (2 places)", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(false));
+        var strip = v.Strip(false);
+        Assert.Contains("1 rule fails (2 places) in a topic turned off", strip, StringComparison.Ordinal);
+        Assert.Contains($"1 rule fails (2 places) in {ResultViews.Unplaced}", strip, StringComparison.Ordinal);
     }
 
     /// <summary>Review round 1 of the eval fixes: the card said Existing building is "Not ruled out yet" while the
@@ -253,8 +293,8 @@ public sealed class TopicOrderTests
         Assert.StartsWith("1 topic needs review", review.Strip(false), StringComparison.Ordinal);
         Assert.DoesNotContain("need", review.Strip(true), StringComparison.Ordinal);
         Assert.Contains(PaneWords.StaleTopic, review.Strip(true), StringComparison.Ordinal);
-        Assert.Equal("Still open: 1 result in review", review.StillOpenAt(false));
-        Assert.Equal("Still open: 1 result in review" + PaneWords.StaleStillOpen, review.StillOpenAt(true));
+        Assert.Equal("Still open: 1 rule in review", review.StillOpenAt(false));
+        Assert.Equal("Still open: 1 rule in review" + PaneWords.StaleStillOpen, review.StillOpenAt(true));
         var m = ResultViews.Build(UxAnswers.Parse(Wrap(In("escape_windows", UxAnswers.Item("e1", "needs_review")))), CheckSetChoice.All);
         Assert.EndsWith(PaneWords.StaleStillOpen,
                         ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, stale: true).OfType<StillOpenEntry>().Single().Words,
@@ -313,7 +353,10 @@ public sealed class TopicOrderTests
         var entries = ResultViewList.Layout(m, placed, ResultsViewKind.Topics, new HashSet<string> { stairs.Key }, null, null, false);
         Assert.IsType<TopicsStripEntry>(entries[0]);
         var at = entries.ToList().FindIndex(e => e is TopicEntry t && t.Key == stairs.Key);
-        Assert.Equal(["s1", "s3"], entries.Skip(at + 1).TakeWhile(e => e is ListRowEntry).Cast<ListRowEntry>().Select(e => e.Row.Row.Id));
+        // what its results wait on is asked first, inside the topic (s3's exterior exit stairways: TopicAsks), then its results
+        Assert.IsType<TopicAskEntry>(entries[at + 1]);
+        Assert.Equal(["s1", "s3"], entries.Skip(at + 1).SkipWhile(e => e is TopicAskEntry or QuestionEntry or FixCardEntry or MoreQuestionsEntry or AnswerFootEntry)
+                                          .TakeWhile(e => e is ListRowEntry).Cast<ListRowEntry>().Select(e => e.Row.Row.Id));
         Assert.Contains(entries, e => e is TopicMoreEntry { Count: 1, Open: false });
         var next = Assert.Single(entries.OfType<TopicNextEntry>());
         Assert.Equal("Escape windows", next.Next!.Set!.Name);
@@ -341,8 +384,8 @@ public sealed class TopicOrderTests
         Assert.Equal([stairs.Key, ResultViewList.TopicMoreKey(stairs)], keys);
         // a result the topics don't list (travel distance's, a topic off, not failing): By code
         Assert.Equal(ResultsViewKind.ByCode, ResultViewList.WayTo(m, ResultsViewKind.Topics, "t1").View);
-        // a remembered Topics view with no check sets is the chapters
-        Assert.Equal(ResultsViewKind.Chapters, ResultViewList.Shown(ResultsViewKind.Topics, hasSets: false));
+        // a remembered Topics view with no check sets is What to fix (Chapters retired: Ben's decision 4 of 2026-12-06)
+        Assert.Equal(ResultsViewKind.WhatToFix, ResultViewList.Shown(ResultsViewKind.Topics, hasSets: false));
         Assert.Equal(ResultsViewKind.Topics, ResultViewList.Shown(ResultsViewKind.Topics, hasSets: true));
     }
 
@@ -353,8 +396,8 @@ public sealed class TopicOrderTests
         var v = TopicView.Of(m)!;
         Assert.DoesNotContain("all clear", v.Strip(true), StringComparison.Ordinal);
         Assert.Contains(PaneWords.StaleTopic, v.Strip(true), StringComparison.Ordinal);
-        Assert.Equal("Off: 1 not shown", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(true));   // off: no verdict, stale or not
-        Assert.Equal("Off: 1 fail", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));                   // a fail stays said
+        Assert.Equal("Off: 1 rule not shown", v.Topics.Single(t => t.Set?.Key == "interior_finishes").Badge(true));   // off: no verdict, stale or not
+        Assert.Equal("Off: 1 rule fails", v.Topics.Single(t => t.Set?.Key == "zoning").Badge(true));                   // a fail stays said
         var entries = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string>(), null, null, stale: true);
         var strip = Assert.IsType<TopicsStripEntry>(entries[0]);
         Assert.True(strip.Stale);
@@ -370,7 +413,7 @@ public sealed class TopicOrderTests
                         In("zoning", UxAnswers.Item("z3", "complies")), In("escape_windows", UxAnswers.Item("e1", "complies")));
         var v = TopicView.Of(ResultViews.Build(UxAnswers.Parse(json), CheckSetChoice.All.Pick("design_development")))!;
         var zoning = v.Topics.Single(t => t.Set?.Key == "zoning");
-        Assert.Equal("Off: 1 fail, 2 not shown", zoning.Badge(false));
+        Assert.Equal("Off: 1 rule fails, 2 not shown", zoning.Badge(false));
         Assert.Equal(["z1"], zoning.Rows.Select(r => r.Id));                 // the fail, listed all the same
         Assert.Equal("Off: no results", v.Topics.Single(t => t.Set?.Key == "travel_distance").Badge(false));
         Assert.All(v.Topics, t => Assert.DoesNotContain("Nothing fails", t.Badge(false), StringComparison.Ordinal));
@@ -399,7 +442,7 @@ public sealed class TopicOrderTests
         var windows = TopicView.Of(m)!.Topics.Single(t => t.Set?.Key == "escape_windows");
         var more = ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string> { windows.Key }, null, null, false)
                                  .OfType<TopicMoreEntry>().Single();
-        Assert.Equal("+ 2 more comply or met (as you stated)", more.Words);
+        Assert.Equal("+ 2 more rules comply or met (as you stated)", more.Words);
         Assert.Equal("Complies or met as stated", windows.Badge(false));
     }
 
@@ -434,8 +477,8 @@ public sealed class TopicOrderTests
         string More(string set, bool stale) => ResultViewList.Layout(m, [], ResultsViewKind.Topics,
                                                    new HashSet<string> { v.Topics.Single(t => t.Set?.Key == set).Key }, null, null, stale)
                                                .OfType<TopicMoreEntry>().Single().Words;
-        Assert.Equal("+ 2 more comply", More("escape_windows", false));
-        Assert.Equal("+ 1 more met (as you stated)", More("travel_distance", false));
+        Assert.Equal("+ 2 more rules comply", More("escape_windows", false));
+        Assert.Equal("+ 1 more rule met (as you stated)", More("travel_distance", false));
         Assert.DoesNotContain("compl", More("escape_windows", true), StringComparison.Ordinal);
         Assert.Equal(PaneWords.StaleMore(2), More("escape_windows", true));
     }
@@ -450,7 +493,9 @@ public sealed class TopicOrderTests
                                             new HashSet<string> { stairs.Key }, null, null, false);
         Assert.All(entries.Where(e => e is TopicsStripEntry or TopicEntry or TopicMoreEntry or TopicNextEntry or StillOpenEntry),
                    e => Assert.True(ResultList.Stops(e), e.GetType().Name));
-        Assert.IsType<TopicEntry>(entries[ResultList.Next(entries, 0, 1)]);
+        // the fails pinned first (decision 4): the keyboard's first stop is the pinned fail's row, then the topics
+        Assert.IsType<ListRowEntry>(entries[ResultList.Next(entries, 0, 1)]);
+        Assert.Contains(entries, e => e is TopicEntry && ResultList.Stops(e));
         var next = entries.OfType<TopicNextEntry>().Single();
         Assert.Equal((stairs.Key, next.Next!.Key), ResultViewList.TopicAction(next, "Enter"));
         Assert.Equal(((string?)null, (string?)null), ResultViewList.TopicAction(entries[0], "Space"));

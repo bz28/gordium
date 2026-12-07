@@ -1211,6 +1211,17 @@ public static class Marks
         "fail is still shown, and the pane's headline and the printed summary never say complies unless every set is on (a summary of part of " +
         "the check is stamped Partial check; the state at the top of the pane is the whole check's). Blank, or words Gordium can't read: every set is on.");
 
+    /// <summary>The code edition the project is checked under (<see cref="EditionChoice"/>; the architect-experience
+    /// redesign, Ben 2026-12-06): blank is the edition Gordium has in force; "earlier:2020" says the permit was applied for
+    /// under an earlier edition, which Gordium doesn't cover, so nothing is checked. Never a fact sent to the checker: it
+    /// is not in <see cref="All"/>; the pane adds it the first time an edition is changed.</summary>
+    public static readonly MarkDefinition CodeEdition = new(
+        "Gordium: Code edition", new("0a7cc589-84a2-4dba-a275-e40add971d12"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "",
+        "The code edition this project is checked under, as chosen in Gordium's Setup form: blank is the edition in force (the " +
+        "one Gordium has rulebooks for); earlier:YYYY says the permit was applied for under an earlier edition, which Gordium " +
+        "doesn't check yet: then nothing is checked against the wrong edition.");
+
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =
     [

@@ -275,7 +275,19 @@ internal static class PaneExtras
 [Transaction(TransactionMode.ReadOnly)]
 public sealed class SaveSummaryCommand : IExternalCommand
 {
-    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);
+
+    /// <summary>The ribbon's Summary and the pane's foot's (PR 7 of the redesign): one action, reading only the pane's state.</summary>
+    internal static Result Run()
+    {
+        var message = "";
+        var result = Run(ref message);
+        if (result == Result.Failed && message.Length > 0)
+            Autodesk.Revit.UI.TaskDialog.Show("Gordium", message);
+        return result;
+    }
+
+    private static Result Run(ref string message)
     {
         var state = PaneExtras.State;
         if (state.SummaryRefusal is { } why || state.Check is not { } check)
@@ -319,12 +331,25 @@ public sealed class SaveSummaryCommand : IExternalCommand
 
 /// <summary>"Export to Excel" (Linear GOD-5): the workbook of the last check the pane shows, as the checker wrote it
 /// when it checked (<see cref="ExcelExport"/>: the City's zoning worksheet filled in, one tab per building code chapter,
-/// then the full check), copied to where the architect saves it and opened. Refused, saying why, when nothing was
+/// then the full check), copied to where the architect saves it, then offered (Open in Excel, Show in folder). Refused, saying why, when nothing was
 /// checked, the model changed after the check, or the checker couldn't write the workbook. Writes nothing to the model.</summary>
 [Transaction(TransactionMode.ReadOnly)]
 public sealed class ExportExcelCommand : IExternalCommand
 {
-    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);
+
+    /// <summary>The ribbon's Export to Excel and the pane's foot's (PR 7 of the redesign): one action, reading only the
+    /// pane's state.</summary>
+    internal static Result Run()
+    {
+        var message = "";
+        var result = Run(ref message);
+        if (result == Result.Failed && message.Length > 0)
+            Autodesk.Revit.UI.TaskDialog.Show("Gordium", message);
+        return result;
+    }
+
+    private static Result Run(ref string message)
     {
         var check = PaneExtras.State.Check;
         var folder = ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
@@ -352,8 +377,6 @@ public sealed class ExportExcelCommand : IExternalCommand
         {
             File.Copy(written, dialog.FileName, overwrite: true);
             Trial.Log("export_excel", new Dictionary<string, object?> { ["file"] = dialog.FileName, ["project"] = check.Project });
-            Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
-            return Result.Succeeded;
         }
         catch (Exception x)
         {
@@ -361,5 +384,26 @@ public sealed class ExportExcelCommand : IExternalCommand
             message = $"The workbook couldn't be saved: {x.Message}";
             return Result.Failed;
         }
+        // saved, then offered: never Excel opened over Revit unasked (eval of the UX stack); a file that won't open is
+        // said as that, never as a save that failed (review round 1 of the eval fixes)
+        try
+        {
+            var (title, where) = ExcelExport.Saved(dialog.FileName);
+            var saved = new Autodesk.Revit.UI.TaskDialog("Gordium") { MainInstruction = title, MainContent = where,
+                                                                      CommonButtons = TaskDialogCommonButtons.Close };
+            saved.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, ExcelExport.SavedChoices[0]);
+            saved.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, ExcelExport.SavedChoices[1]);
+            var chose = saved.Show();
+            if (chose == TaskDialogResult.CommandLink1)
+                Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            else if (chose == TaskDialogResult.CommandLink2)
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{dialog.FileName}\"") { UseShellExecute = true });
+        }
+        catch (Exception x)
+        {
+            Trial.Log("export_excel", new Dictionary<string, object?> { ["open_error"] = $"{x.GetType().Name}: {x.Message}" });
+            Autodesk.Revit.UI.TaskDialog.Show("Gordium", ExcelExport.OpenFailed(dialog.FileName, x.Message));
+        }
+        return Result.Succeeded;
     }
 }

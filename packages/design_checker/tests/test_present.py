@@ -53,11 +53,71 @@ def test_the_summary_counts_every_row_bad_news_first_and_never_shows_a_check_mar
     assert "✓" not in present.summary(rows) and "0 " not in present.summary(rows)
 
 
-def test_the_same_summary_is_used_for_the_panel_and_the_report(tax_map, surveyed, tmp_path):
+def test_the_report_counts_rules_as_the_pane_it_is_exported_from(tax_map, surveyed, tmp_path):
+    # eval of the UX stack: the workbook said "626 to review" of places beside the Revit pane's count of rules; it
+    # counts rules now, the pane's words (RuleCounts.cs), the panel's own line unchanged
     report = tmp_path / "r.xlsx"
     result = check(MODEL, {**surveyed, "lot_surveyed": False}, report)
     title = openpyxl.load_workbook(report)["Check"]["A1"].value
-    assert title == "GORDIUM | " + result["view"]["summary"]
+    assert title == "GORDIUM | " + present.rule_summary(result["view"]["items"])
+
+
+def test_the_rule_line_counts_each_rule_once_at_its_worst_places_alongside():
+    rows = [{"id": f"x{n}", "rule": r, "status": s, "group": "law", "law_short": "Egress"} for n, (r, s) in enumerate([
+        ("a", present.FAILS), ("a", present.FAILS), ("a", present.COMPLIES), ("b", present.FAILS),
+        ("c", present.REVIEW), ("c", present.REVIEW), ("d", present.COMPLIES), ("e", present.MET)])]
+    zoning = [{"id": "R-1b.height", "status": present.COMPLIES, "group": "building"}]
+    assert present.rule_summary(zoning + rows) == ("Zoning: 1 rule complies · Egress: 2 rules fail (3 places) · "
+                                                   "1 needs review (2 places) · 1 complies · 1 met (as you stated)")
+    assert present.rule_summary(zoning) == "1 rule complies"
+    # a status it doesn't know counts as needs review; never a line of passes on a check that needs review
+    assert present.rule_summary([{"id": "q", "status": "odd", "group": "building"}]) == "1 rule needs review"
+    waiting = [{"id": "u", "status": present.COMPLIES, "group": "building"},
+               {"id": "w", "status": present.NOT_CHECKED, "group": "building"}]
+    assert present.rule_summary(waiting) == "needs review · 1 rule not checked yet · 1 complies"
+    # a use detail still to answer is said apart, as the panel says it, never among the rules (review round 2)
+    details = [{"id": "u", "status": present.COMPLIES, "group": "building"},
+               {"id": "d", "status": present.REVIEW, "group": "use_details", "use_detail": True}]
+    assert present.rule_summary(details) == "needs review · 1 rule complies · 1 use detail to answer"
+    # a rule that complies at one window and isn't read at the other is never counted as complying (review round 3)
+    from design_checker import grouping
+    gap = {"id": "w2", "rule": "a", "status": present.REVIEW, "group": "law", "law_short": "Egress",
+           "open": {"gordium": grouping.NOT_MEASURED}}
+    assert grouping.tier(gap) == grouping.BY_HAND_T
+    mixed = [{"id": "w1", "rule": "a", "status": present.COMPLIES, "group": "law", "law_short": "Egress"}, gap,
+             {"id": "s1", "rule": "b", "status": present.REVIEW, "group": "law", "law_short": "Egress"}]
+    line = present.law_rule_summary(mixed)
+    assert line.startswith("2 rules need review") and "compl" not in line, line
+    # nor one that complies in one place and waits on a use detail in another (review round 4)
+    waits = [{"id": "w1", "rule": "a", "status": present.COMPLIES, "group": "building"},
+             {"id": "w2", "rule": "a", "status": present.REVIEW, "group": "use_details", "use_detail": True}]
+    assert present.rule_summary(waits) == "1 rule needs review", present.rule_summary(waits)
+
+
+def test_a_law_said_waiting_never_holds_a_fail():
+    """A law is said in words ("Egress waiting: no rooms drawn yet") only while its items are all its not-checked
+    waiting line; an item marked waiting with another status is counted, so a fail is never hidden behind the words
+    (the export's headline and each law's line; leftover of review round 4)."""
+    def law(i, status, **kw):
+        return {"id": i, "rule": None, "status": status, "group": "law", "law_short": "Egress", "law_key": "egress",
+                **kw}
+    zoning = [{"id": "R-1b.height", "status": present.COMPLIES, "group": "building"}]
+    calm = [law("egress.waiting", present.NOT_CHECKED, waiting="no rooms drawn yet")]
+    assert present.rule_summary(zoning + calm) == "Zoning: 1 rule complies · Egress waiting: no rooms drawn yet"
+    hidden = calm + [law("egress.x", present.FAILS, waiting="no rooms drawn yet")]
+    line = present.rule_summary(zoning + hidden)
+    assert "Egress: 1 rule fails" in line and "waiting" not in line, line
+    assert present.law_waits(calm) and not present.law_waits(hidden) and not present.law_waits([])
+    # the codes summary's law line (check._report's export_view) counts it too, never keeping "waiting"
+    section = {"key": "egress", "title": "Egress", "state": "waiting", "summary": "waiting, no rooms drawn yet"}
+    said = present.export_view({"items": zoning + hidden, "sections": [section]})
+    assert said["sections"][0]["summary"].startswith("1 rule fails"), said["sections"][0]
+    assert present.export_view({"items": zoning + calm, "sections": [section]})["sections"][0] == section
+    # a note that doesn't apply beside the waiting line still waits; one that complies or needs review is counted
+    note = law("egress.code_scope", present.NOT_APPLICABLE)
+    assert present.rule_summary(zoning + [note] + calm).endswith("Egress waiting: no rooms drawn yet")
+    for status in (present.COMPLIES, present.REVIEW, present.FAILS):
+        assert not present.law_waits(calm + [law("egress.y", status)]), status
 
 
 # ---- C2: tax-map lot lines, ±2'-0" worst case ------------------------------------------------------------------

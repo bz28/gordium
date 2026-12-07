@@ -76,6 +76,23 @@ def test_the_headline_reads_zoning_complies_egress_waiting_no_rooms_drawn_yet():
     assert view["waiting_only"] is True and view["state"] == present.REVIEW
 
 
+@pytest.mark.parametrize("values", [dict(egress_house.HOUSE), {"use": "multiple_family"}, {"use": "one_family_detached"},
+                                    {}])
+def test_every_waiting_item_the_check_sends_is_not_checked(values):
+    """The only item marked waiting is a law's own waiting line, not checked: a fail or a review is never marked
+    waiting, so no line said "waiting" holds one (whichever laws run: one, or both while it can't tell which)."""
+    got = egress.check(LAWS, None, values, {})
+    waiting = [i for i in got["items"] if i.get("waiting")]
+    assert waiting and {i["status"] for i in waiting} == {present.NOT_CHECKED}
+    for sc in got["sections"]:
+        mine = [i for i in got["items"] if i["law_key"] == sc["key"]]
+        # the export says a law waiting exactly when its section does (the Building Code's "under this code" note,
+        # which doesn't apply, beside its waiting line too: cold review of the waiting-law fix)
+        assert present.law_waits(mine) == (sc["state"] == egress.WAITING), (sc, mine)
+        said = present.export_view({"items": got["items"], "sections": [sc]})["sections"][0]["summary"]
+        assert (said == sc["summary"] == egress.WAITING_WORDS) == (sc["state"] == egress.WAITING), (said, sc)
+
+
 def test_the_waiting_words_are_the_waiting_items_own_reason():
     """Another reason a law waits is said as the item gives it, never "no rooms drawn yet" by default."""
     items, _ = waiting_law(reason="the interior is being read")

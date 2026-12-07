@@ -90,11 +90,13 @@ public sealed class CheckFirstTests
     public void Each_reason_says_where_in_the_code_and_what_came_of_it()
     {
         var card = CheckFirst.Of(Small(), CheckSetChoice.All)!;
-        Assert.Equal("BCNYS 1010, 1011, 1014: 1 result fails, 3 need review", card.Applying[1].Reason);
-        Assert.Equal("1 result fails", card.Applying[1].FailsWords);          // said apart, in the fails' colour
+        // counted by rule (decision 5): s.door fails at s1 (and needs review at s3: its worst is the fail), s.stair and
+        // s.rail need review
+        Assert.Equal("BCNYS 1010, 1011, 1014: 1 rule fails, 2 need review", card.Applying[1].Reason);
+        Assert.Equal("1 rule fails", card.Applying[1].FailsWords);          // said apart, in the fails' colour
         Assert.Null(card.Applying[0].FailsWords);
-        Assert.Equal("BCNYS 803: 1 result needs review", card.Applying[2].Reason);
-        Assert.Equal("1 result needs review, 1 complies", card.Applying[0].Reason);         // no place in a code sent: the counts
+        Assert.Equal("BCNYS 803: 1 rule needs review", card.Applying[2].Reason);
+        Assert.Equal("1 rule needs review, 1 complies", card.Applying[0].Reason);         // no place in a code sent: the counts
         // doesn't apply: the commonest of its results' own reasons
         Assert.Equal("Group R-3 only (and 1 other reason).", card.NotApplying[0].Reason);
         // no result at all, no code choice sent
@@ -255,11 +257,14 @@ public sealed class CheckFirstTests
     /// <summary>A topic's reason counts results, the count beside it rules (eval of 2026-12-06: "36 rules … 139 need
     /// review" read as 139 of 36): the first count says "results".</summary>
     [Fact]
-    public void A_reason_says_results_beside_the_rule_count()
+    public void A_reason_says_rules_as_the_rule_count_beside_it_does()
     {
+        // counted by rule (Ben's decision 5 of 2026-12-06): the reason's counts and the rule count beside it are one unit
+        // (by hand: s.door fails at s1 and needs review at s3, s.stair and s.rail need review: 3 rules)
         var card = CheckFirst.Of(Small(), CheckSetChoice.All)!;
-        Assert.All(card.Applying, t => Assert.Matches(@":? ?\d+ results? ", t.Reason));
-        Assert.EndsWith("1 result fails, 3 need review", card.Applying[1].Reason, StringComparison.Ordinal);
+        Assert.All(card.Applying, t => Assert.Matches(@":? ?\d+ rules? ", t.Reason));
+        Assert.EndsWith("1 rule fails, 2 need review", card.Applying[1].Reason, StringComparison.Ordinal);
+        Assert.Equal("3 rules", card.Applying[1].RulesWords);
     }
 
     [Fact]
@@ -274,7 +279,7 @@ public sealed class CheckFirstTests
             },
             ["report_error"] = null,
         }).Items[0]).ToList();
-        Assert.Equal("BCNYS 1005, 1006, 1007 and 2 more: 5 results need review", CheckFirst.AppliesWhy(live));
+        Assert.Equal("BCNYS 1005, 1006, 1007 and 2 more: 5 rules need review", CheckFirst.AppliesWhy(live));
     }
 
     [Fact]
@@ -319,7 +324,7 @@ public sealed class CheckFirstTests
         var cat = CheckSetCatalog.Of(r.Raw)!;
         Assert.Null(CheckFirst.Of(r, CheckFirst.FirstChoice(cat))!.OffFailsWords);      // the stairs' fail is ticked
         var off = CheckFirst.Of(r, CheckSetChoice.All.Pick("schematic_design"))!;
-        Assert.Equal("1 result fails in a topic you haven't ticked (Stairs, ramps and doors). It is listed all the same: a fail always shows.",
+        Assert.Equal("1 rule fails in a topic you haven't ticked (Stairs, ramps and doors). It is listed all the same: a fail always shows.",
                      off.OffFailsWords);
         // and the results' own safety rule holds for the same choice: the fail is listed, the headline never says complies
         var views = ResultViews.Build(r, CheckSetChoice.All.Pick("schematic_design"));

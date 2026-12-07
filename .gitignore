@@ -39,3 +39,5 @@ regulations/jurisdictions/.publishing.lock
 
 # Made, never committed: each YAML text's reading, kept by its exact text (rule_format/rulebook.py, _parsed_on_disk)
 .cache/
+# and the two apartments with the five facts stated (make_five_facts_answers.py; the flow metrics)
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/*_five_facts_check_answer.json

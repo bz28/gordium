@@ -400,7 +400,9 @@ public sealed class ChapterViewTests
         Assert.Equal(2, entries.OfType<NotCheckedEntry>().Count());
         Assert.IsType<LogoEntry>(entries[^1]);
         Assert.Equal("Chapters", ResultViewList.Words(ResultsViewKind.Chapters));
-        Assert.Equal(ResultsViewKind.Chapters, ResultViewList.Switch[0]);
+        // retired where topics exist (Ben's decision 4 of 2026-12-06): Topics first, then By code
+        Assert.Equal(ResultsViewKind.Topics, ResultViewList.Switch[0]);
+        Assert.DoesNotContain(ResultsViewKind.Chapters, ResultViewList.Switch);
     }
 
     [Fact]
@@ -506,7 +508,7 @@ public sealed class ChapterViewTests
         Assert.Equal("Nothing fails yet. 12 results can't be decided until the questions in What to fix are answered.",
                      ResultViews.InView(said, ResultsViewKind.Chapters));
         Assert.Equal("It waits on the question in What to fix.", ResultViews.InView("It waits on the question below.", ResultsViewKind.ByCode));
-        Assert.Equal("Nothing fails yet. 3 results need review: each says what it needs where it is listed.",
+        Assert.Equal("Nothing fails yet. 3 rules need review: each says what it needs where it is listed.",
                      ResultViews.InView(ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.NeedsReview, "b"), (Verdict.NeedsReview, "c")], 0), ResultsViewKind.Chapters));
         Assert.Contains("choose All codes", ResultViews.ShownSettled, StringComparison.Ordinal);
         Assert.StartsWith("Only the questions about the project, in What to fix, are listed:", ResultViews.InView(ResultViews.OnlyQuestions, ResultsViewKind.Chapters), StringComparison.Ordinal);

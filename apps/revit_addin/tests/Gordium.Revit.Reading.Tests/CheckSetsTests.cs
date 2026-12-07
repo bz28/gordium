@@ -200,7 +200,7 @@ public sealed class CheckSetsTests
             Assert.Equal(0, m.Sets.Off);
             Assert.Null(m.Sets.OffWords);
         }
-        Assert.Equal("1 fails · 5 need review · 1 not checked yet · 1 complies", before.Summary);
+        Assert.Equal("1 rule fails · 5 need review · 1 not checked yet · 1 complies", before.Summary);
     }
 
     [Fact]
@@ -234,18 +234,18 @@ public sealed class CheckSetsTests
         Assert.Equal(4, sd.Sets!.Off);
         // the fail first, by its set; the sets on never said to have "nothing failing" while it does (UX audit 2026-12-06)
         Assert.StartsWith("Schematic design: From a set you've turned off, 1 rule fails (Stairs, ramps and doors), listed all the " +
-                          "same: fix it first. In the sets on, 2 results need review", sd.Headline, StringComparison.Ordinal);
-        Assert.EndsWith("3 more results are in sets you haven't turned on.", sd.Headline, StringComparison.Ordinal);
+                          "same: fix it first. In the sets on, 2 rules need review", sd.Headline, StringComparison.Ordinal);
+        Assert.EndsWith("3 more rules are in sets you haven't turned on.", sd.Headline, StringComparison.Ordinal);
         Assert.DoesNotContain("Nothing fails", sd.Headline, StringComparison.Ordinal);
-        Assert.Equal("1 fails · 2 need review · 1 not checked yet · 1 complies · 3 in sets turned off", sd.Summary);
+        Assert.Equal("1 rule fails · 2 need review · 1 not checked yet · 1 complies · 3 in sets turned off", sd.Summary);
         Assert.Equal(sd.Headline, ResultViews.HeadlineOf(sd, null, null));    // said again as the questions card stands
         // with the team's name for the phase
         var named = ResultViews.Build(Small(), CheckSetChoice.All.Pick("schematic_design").Rename("schematic_design", "SD"));
         Assert.StartsWith("SD: ", named.Headline, StringComparison.Ordinal);
         var cd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("construction_documents"));
-        Assert.EndsWith("5 more results are in sets you haven't turned on.", cd.Headline, StringComparison.Ordinal);
+        Assert.EndsWith("5 more rules are in sets you haven't turned on.", cd.Headline, StringComparison.Ordinal);
         Assert.StartsWith("Construction documents: From a set you've turned off, 1 rule fails (Stairs, ramps and doors)", cd.Headline, StringComparison.Ordinal);
-        Assert.Equal("1 more result is in a set you haven't turned on.",
+        Assert.Equal("1 more rule is in a set you haven't turned on.",
                      (ResultViews.Build(Small(), CheckSetChoice.All.Toggle("interior_finishes", false, Cat(Small()))).Sets!).OffWords);
     }
 
@@ -256,7 +256,7 @@ public sealed class CheckSetsTests
         Assert.Equal(["s1"], cd.Sets!.OffFails.Select(r => r.Id));
         Assert.StartsWith("From a set you've turned off, 1 rule fails (Stairs, ramps and doors), listed all the same: fix it first. In the sets on, ",
                           cd.Headline[(cd.Headline.IndexOf(": ", StringComparison.Ordinal) + 2)..], StringComparison.Ordinal);
-        Assert.Equal("1 result fails in a set you've turned off: Design development has 1 that fails. Fix it before Construction documents?",
+        Assert.Equal("1 rule fails in a set you've turned off: Design development has 1 that fails. Fix it before Construction documents?",
                      cd.Sets.OffFailsWords);
         var placed = ResultList.Place(UxAnswers.Model(Small()));
         var shut = ResultViewList.Layout(cd, placed, ResultsViewKind.WhatToFix, new HashSet<string>(), null, null, false);
@@ -269,7 +269,7 @@ public sealed class CheckSetsTests
         Assert.Equal(ResultViewList.OffFailsKey, ResultViewList.KeyToggles(line, "Enter"));
         // in a later or the same phase it isn't said to be an earlier one's
         var sd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("schematic_design"));
-        Assert.Equal("1 result fails in a set you've turned off.", sd.Sets!.OffFailsWords);
+        Assert.Equal("1 rule fails in a set you've turned off.", sd.Sets!.OffFailsWords);
         // nothing fails off: no line
         Assert.Null(ResultViews.Build(Small(), CheckSetChoice.All.Pick("design_development")).Sets!.OffFailsWords);
     }
@@ -290,9 +290,9 @@ public sealed class CheckSetsTests
     public void Each_set_is_counted_and_the_fold_lists_its_toggle()
     {
         var sd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("schematic_design"));
-        Assert.Equal(["zoning on 0/1/2 1 needs review", "travel_distance on 0/1/1 1 needs review",
-                      "stairs_ramps_and_doors off 1/1/2 1 fails · 1 needs review", "escape_windows off 0/1/1 1 needs review",
-                      "interior_finishes off 0/1/1 1 needs review"],
+        Assert.Equal(["zoning on 0/1/2 1 rule needs review", "travel_distance on 0/1/1 1 rule needs review",
+                      "stairs_ramps_and_doors off 1/1/2 1 rule fails · 1 needs review", "escape_windows off 0/1/1 1 rule needs review",
+                      "interior_finishes off 0/1/1 1 rule needs review"],
                      sd.Sets!.Counts.Select(c => $"{c.Set.Key} {(c.On ? "on" : "off")} {c.Fails}/{c.Review}/{c.Results} {c.Words}"));
         var placed = ResultList.Place(UxAnswers.Model(Small()));
         var shut = ResultViewList.Layout(sd, placed, ResultsViewKind.WhatToFix, new HashSet<string>(), null, null, false);
@@ -357,7 +357,7 @@ public sealed class CheckSetsTests
         Assert.Contains("<h1>Compliance summary: Partial check: SD</h1>", html, StringComparison.Ordinal);
         foreach (var off in new[] { "Stairs, ramps and doors", "Escape windows", "Interior finishes" })
             Assert.Contains($"<li>{off}</li>", html, StringComparison.Ordinal);
-        Assert.Contains(System.Net.WebUtility.HtmlEncode("2 results in the sets turned off aren't listed"), html, StringComparison.Ordinal);
+        Assert.Contains(System.Net.WebUtility.HtmlEncode("2 more rules in the sets turned off aren't listed"), html, StringComparison.Ordinal);
         Assert.DoesNotContain(ResultViews.AllComply, html, StringComparison.Ordinal);
         Assert.Contains("<p id=\"headline\">SD: " + System.Net.WebUtility.HtmlEncode(ResultViews.ShownSettled), html, StringComparison.Ordinal);
         Assert.Contains("in sets turned off", html, StringComparison.Ordinal);
@@ -524,7 +524,7 @@ public sealed class CheckSetsTests
         var everyRowInASet = Parse(Answer(Catalog(), In("zoning", UxAnswers.Item("z2", "complies")),
             In("travel_distance", Doing(UxAnswers.Item("t2", "needs_review"), "fix_model"))));
         var none = ResultViews.Build(everyRowInASet, CheckSetChoice.Read("off=zoning,travel_distance,stairs_ramps_and_doors,escape_windows,interior_finishes"));
-        Assert.Equal("Your own mix (0 of 5 sets): " + ResultViews.NoneShown + " 2 more results are in sets you haven't turned on.", none.Headline);
+        Assert.Equal("Your own mix (0 of 5 sets): " + ResultViews.NoneShown + " 2 more rules are in sets you haven't turned on.", none.Headline);
         Assert.DoesNotContain(ResultViews.NoResults, none.Headline, StringComparison.Ordinal);
         Assert.Equal(ResultViews.NoResults, ResultViews.Headline([]));                              // a check with none: as before
         // the questions are still listed (always asked): the headline says so, never "nothing is listed" above them
@@ -597,9 +597,13 @@ public sealed class CheckSetsTests
             var fails = items.Where(i => (string)i["status"]! == "does_not_comply").Select(i => (string)i["id"]!).ToList();
             Assert.All(fails, id => Assert.True(WhatToFixRows(m).Contains(id) || m.Sets.OffFails.Any(r => r.Id == id), id));
             Assert.Equal(ByCodeRows(all), ByCodeRows(m));
-            var more = offIds.Count - m.Sets.OffFails.Count;
+            // counted by rule (decision 5), from the JSON: the rules off, less those failing there
+            var offSet = offIds.ToHashSet();
+            var offItems = items.Where(i => offSet.Contains((string)i["id"]!)).ToList();
+            string RuleOf(JsonObject i) => (string?)i["rule"] ?? (string)i["id"]!;
+            var more = offItems.Select(RuleOf).Distinct().Count() - offItems.Where(i => (string)i["status"]! == "does_not_comply").Select(RuleOf).Distinct().Count();
             if (more > 0)
-                Assert.Contains($"{more} more results are in sets you haven't turned on.", m.Headline, StringComparison.Ordinal);
+                Assert.Contains($"{more} more rules are in sets you haven't turned on.", m.Headline, StringComparison.Ordinal);
         }
     }
 }

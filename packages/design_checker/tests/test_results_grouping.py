@@ -160,6 +160,15 @@ def test_the_headline_counts_what_an_architect_counts(checked):
     # window whose sill above its floor isn't known, or whose fall protection isn't stated, is a person's check)
     assert grouping.summary(items) == ("1 does not comply · 7 to review · 10 comply · 13 parts not read yet · "
                                        "109 sections not checked yet")
+    # the export's line (counted by rule, as the Revit pane) still says what is left to read and check by hand (review
+    # round 1 of the eval fixes)
+    # and counts them once (review round 2: "105 need review (123 places)" counted the parts not read yet among the
+    # rules, then said them again): the rules are those the architect counts, Gordium's gaps said apart
+    said = present.law_rule_summary(items)
+    assert said.endswith(" · 13 parts not read yet · 109 sections not checked yet") and said.startswith("1 rule fails"), said
+    gaps = [i for i in items if grouping.tier(i) == grouping.BY_HAND_T]
+    rest = [i for i in items if grouping.tier(i) != grouping.BY_HAND_T]
+    assert said == present._rule_counts(rest) + " · 13 parts not read yet · 109 sections not checked yet" and gaps
     got = grouping.lines(items)
     assert [ln["title"] for ln in got[grouping.FAILS_T]] == [
         "Bedroom 3 › Window 5: 1 does not comply (net clear area 5.12 sq ft, needs ≥ 5.7 sq ft: R319.2.1)"]
