@@ -300,6 +300,16 @@ internal static class Program
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02j: Check zoning only, the district known");
                                 var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
                                 Check(!start.IsEnabled, "02j: Start waits for the five facts");
+                                // eval of the UX stack (live, Revit 2027): the edition box was editable, and the pane's
+                                // dropdown template draws SelectionBoxItem, which WPF fills only for a box that isn't, so
+                                // "2025 (Gordium checks it)" was chosen but never drawn: every chosen dropdown shows it
+                                var edition = FindAll<ComboBox>(p.View).SingleOrDefault(c => c.IsVisible
+                                    && System.Windows.Automation.AutomationProperties.GetName(c) == "Code edition");
+                                Check(edition is { SelectedIndex: >= 0 } && edition.SelectionBoxItem is string { Length: > 0 },
+                                      "02j: the edition chosen is drawn in its box (Why / Change open)");
+                                Check(FindAll<ComboBox>(p.View).Where(c => c.IsVisible && c.SelectedIndex >= 0)
+                                          .All(c => c.SelectionBoxItem is string { Length: > 0 } || c.SelectionBoxItem is not (null or string)),
+                                      "02j: every chosen dropdown draws its choice");
                             });
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
