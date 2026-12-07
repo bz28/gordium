@@ -12,7 +12,7 @@ namespace Gordium.Revit.Reading;
 // offered only where the facts don't already put the building under the Building Code, and it can only choose the
 // Building Code. The edition: Gordium checks only the editions it has rulebooks for at this place (from the data: today
 // New York's 2025 books); a project whose permit was applied for under an earlier edition is said plainly not covered,
-// and never checked against the wrong edition (the check doesn't start). Revit-free and tested (GoverningCodeTests).
+// and never checked against the wrong edition (the check doesn't start). Revit-free and tested (FiveFactsTests).
 
 /// <summary>The edition the project is checked under, as kept on Project Information (<see cref="Marks.CodeEdition"/>):
 /// blank is the edition Gordium has in force; "earlier:2020" an earlier one the architect said the permit was applied
@@ -104,7 +104,9 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
     /// <summary>Whether <paramref name="year"/> is an edition the Change list may take as earlier: four digits before every
     /// edition Gordium has.</summary>
     public static bool IsEarlier(string year, IReadOnlyList<string> editions) =>
-        Regex.IsMatch(year, @"^\d{4}$", RegexOptions.CultureInvariant)
+        // no editions known (the worker sent no codes list): no year is known to be earlier (independent review of PR 2:
+        // any year, 2025 and 2030 included, was taken as earlier and blocked the check)
+        editions.Count > 0 && Regex.IsMatch(year, @"^\d{4}$", RegexOptions.CultureInvariant)
         && editions.All(e => string.CompareOrdinal(year, e) < 0);
 
     /// <summary>The code line for a code title: its entry in the worker's list (the list's title starts with the
@@ -129,6 +131,21 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
                                    EditionChoice edition)
     {
         ArgumentNullException.ThrowIfNull(edition);
+        var g = OfEdition(options, checkedUnder, decidingChangedSince, use, follows, edition);
+        // an edition Gordium doesn't cover, or words it can't read: no code of the editions Gordium has is said to govern
+        // this building (independent review of PR 2: "This building: 2025 Building Code" over "its 2020 code isn't covered")
+        return edition.Blocked
+            ? g with { Code = null, BlockedHeadline = edition.Earlier is { } y ? $"This building: its {y} code, which Gordium doesn't check yet"
+                                                                               : "This building: the edition isn't known yet" }
+            : g;
+    }
+
+    /// <summary>The headline when the edition is blocked (<see cref="EditionChoice.Blocked"/>), or null.</summary>
+    public string? BlockedHeadline { get; init; }
+
+    private static GoverningCode OfEdition(PlaceOptions? options, WhichCode? checkedUnder, bool decidingChangedSince, string? use, bool? follows,
+                                           EditionChoice edition)
+    {
         var codes = options?.Codes;
         var editions = EditionsOf(codes);
         var plus = codes?.FirstOrDefault(c => c.Part is null && c.Checks)?.Title;
@@ -161,5 +178,5 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
 
     /// <summary>The card's first line: "This building: 2025 Building Code of New York State (BCNYS) · in force since
     /// 2025-12-31", or that the check decides it.</summary>
-    public string Headline => Code is { } c ? "This building: " + c.Words : "This building: decided when it is checked";
+    public string Headline => BlockedHeadline ?? (Code is { } c ? "This building: " + c.Words : "This building: decided when it is checked");
 }

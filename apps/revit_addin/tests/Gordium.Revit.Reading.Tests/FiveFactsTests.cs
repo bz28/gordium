@@ -237,6 +237,17 @@ public sealed class FiveFactsTests
         Assert.True(GoverningCode.IsEarlier("2020", ["2025"]));
         Assert.False(GoverningCode.IsEarlier("2025", ["2025"]));
         Assert.False(GoverningCode.IsEarlier("20x0", ["2025"]));
+        // independent review of PR 2: with no editions known (no codes list), no year is taken as earlier
+        Assert.False(GoverningCode.IsEarlier("2020", []));
+        Assert.False(GoverningCode.IsEarlier("2030", []));
+        // and no edition Gordium has is said to govern a project on an earlier edition, or one whose edition can't be read
+        // (independent review of PR 2: "This building: 2025 Building Code …" over "its 2020 code isn't covered")
+        Assert.StartsWith("This building: 2025 ", Screen(Draft(AllFive)).Governing!.Headline, StringComparison.Ordinal);
+        Assert.Null(s.Governing.Code);
+        Assert.Equal("This building: its 2020 code, which Gordium doesn't check yet", s.Governing.Headline);
+        var unreadable = Screen(Draft(AllFive), edition: EditionChoice.Read("2020 IRC")).Governing!;
+        Assert.Null(unreadable.Code);
+        Assert.Equal("This building: the edition isn't known yet", unreadable.Headline);
         // never sent to the checker
         Assert.DoesNotContain(Marks.CodeEdition, Marks.All);
     }

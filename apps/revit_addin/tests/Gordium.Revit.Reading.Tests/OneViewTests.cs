@@ -96,6 +96,14 @@ public sealed class OneViewTests
         // review"), and yard's fail said as listed above (it is, pinned), never "not reviewed here"
         Assert.Equal("Not reviewed here: 2 rules need review, 1 not checked yet · 1 rule fails, listed above", off.Sub);
         Assert.Equal("Not reviewed here: 3 rules need review", (off with { FailRules = 0, ReviewRules = 3, NotCheckedRules = 0 }).Sub);
+        // independent review of PR 5: stale, only the fails, as a stale badge says them; the old check's review counts are
+        // never said as if current
+        Assert.False(off.Stale);
+        var stale = Assert.Single(ResultViewList.Layout(m, ResultList.Place(UxAnswers.Model(Answer())), ResultsViewKind.Topics, new HashSet<string>(),
+                                                        null, null, true).OfType<OffTopicsEntry>());
+        Assert.True(stale.Stale);
+        Assert.Equal("1 rule fails, listed above · " + PaneWords.StaleTopic, stale.Sub);
+        Assert.Equal(PaneWords.StaleTopic, (stale with { FailRules = 0 }).Sub);
         // review round 2 of PR 5: a zero is never said, as the badges leave theirs out; with nothing open, what isn't
         // shown, else what they wait on, else "No results", never a verdict (counted by hand)
         var none = off with { FailRules = 0, ReviewRules = 0, NotCheckedRules = 0, NotShownRules = 0, WaitsOn = [] };
@@ -290,5 +298,21 @@ public sealed class OneViewTests
         Assert.Equal(ResultViewList.AnswerKeys(plain, "s1", fields), way.Keys);
         // a result asking nothing: no way
         Assert.Null(ResultViewList.AnswerWay(m, "nobody", fields));
+    }
+
+    /// <summary>Independent review of PR 5: the code menu's and the detail's Answer tooltips never send the architect to
+    /// the Chapters or What to fix lists, which Topics replaces where topics exist; the pane draws these words.</summary>
+    [Fact]
+    public void The_tooltips_never_name_a_retired_view()
+    {
+        foreach (var words in new[] { PaneWords.CodeMenuTip, PaneWords.AnswerTip })
+        {
+            Assert.DoesNotContain("What to fix", words, StringComparison.Ordinal);
+            Assert.DoesNotContain("Chapters", words, StringComparison.Ordinal);
+        }
+        var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        Assert.Contains("ToolTip = PaneWords.CodeMenuTip", File.ReadAllText(Path.Combine(addin, "ResultsView.cs")), StringComparison.Ordinal);
+        Assert.Contains("? PaneWords.AnswerTip", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
+        Assert.DoesNotContain("asked in What to fix", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
     }
 }

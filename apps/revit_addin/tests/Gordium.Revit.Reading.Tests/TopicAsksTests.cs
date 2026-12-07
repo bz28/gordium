@@ -95,7 +95,33 @@ public sealed class TopicAsksTests
         Assert.Equal(["a", "b"], ask.Card.Rows.Select(r => r.Id).Order());
         Assert.Equal(2, ask.Rules);                             // two results, each its own rule
         Assert.Equal("field:facts.x", ask.Question!.Card.Key);
-        Assert.Equal("1 answer settles 2 of 2 rules here", asks.Words);
+        // independent review of PR 4: answering the parent settles A's rule only; B still waits on the follow-up
+        Assert.Equal("1 answer settles 1 of 2 rules here", asks.Words);
+    }
+
+    private static ResultRow RowOf(string id, string rule, Verdict verdict = Verdict.NeedsReview) =>
+        new(id, id, verdict, "W", Tone.Review, null, null, null, null, [], []) { Rule = rule };
+
+    /// <summary>Independent review of PR 4: the shown asks settle a rule only when every one of its places in review here
+    /// waits on nothing but them, and a rule that fails here is never one an answer settles (nor counted as in review).</summary>
+    [Fact]
+    public void An_answer_settles_only_rules_whose_every_place_waits_on_nothing_else()
+    {
+        var p1 = RowOf("p1", "r1");                                 // on Q and on a code check: not settled by Q
+        var p2a = RowOf("p2a", "r2");                               // on Q ...
+        var p2b = RowOf("p2b", "r2");                               // ... and its other place on the code check: not settled
+        var p3 = RowOf("p3", "r3");                                 // on Q alone: settled
+        var p4 = RowOf("p4", "r4");                                 // on Q, its rule failing at f4: never settled by an answer
+        var f4 = RowOf("f4", "r4", Verdict.DoesNotComply);
+        var q = new FixCard("field:facts.q", FixKind.Answer, "Q?", null, "facts.q", [], [p1, p2a, p3, p4]);
+        var c = new FixCard("confirm:c", FixKind.Confirm, "Check the code's words", null, null, [], [p1, p2b]);
+        var model = new ResultViewsModel("", "", [new FixGroup(FixKind.Answer, "Answer 1 question", null, [q], [p1, p2a, p3, p4]),
+                                                  new FixGroup(FixKind.Confirm, "Confirm 1", null, [c], [p1, p2b])], []);
+        var box = new TopicBox(null, 1, true, [f4, p1, p2a, p2b, p3, p4], [], 1, 3, 1);
+        var asks = TopicAsks.Of(model, box, null, null);
+        Assert.Single(asks.First);
+        Assert.Equal((1, 3), (asks.RulesSettled, asks.RulesInTopic));
+        Assert.Equal("1 answer settles 1 of 3 rules here", asks.Words);
     }
 
     [Fact]
@@ -117,6 +143,33 @@ public sealed class TopicAsksTests
                      asked.OfType<FixCardEntry>().Where(c => c.Card.Kind == FixKind.Mark).Select(c => c.Card.Field!).Order());
         Assert.Equal(["egress.interior#1", "egress.interior#2", "egress.interior#3", "existing_building.question"],
                      asked.SelectMany(e => e is QuestionEntry q ? q.Question.Card.Rows : ((FixCardEntry)e).Card.Rows).Select(r => r.Id).Order());
+    }
+
+    /// <summary>Independent review of PR 4: an answer chosen in one topic and not saved is written by another topic's Save
+    /// too (the check it starts begins a new draft, so it would be lost), as What to fix's one Save wrote every answer.</summary>
+    [Fact]
+    public void A_topics_save_also_writes_an_answer_chosen_in_another_topic()
+    {
+        var (_, views) = Load(CheckSetCatalog.All);
+        var fields = Fields();
+        var boxes = TopicView.Of(views, fields)!.On.ToList();
+        List<ProjectQuestion> Asked(TopicBox b) =>
+            [.. TopicAsks.Of(views, b, fields, null) is var a ? a.First.Concat(a.More).Select(x => x.Question).OfType<ProjectQuestion>() : []];
+        var pair = (from a in boxes
+                    from b in boxes
+                    where a.Key != b.Key && Asked(a).Count > 0
+                    let q = Asked(b).FirstOrDefault(x => x.Field is { } f && !Asked(a).Any(y => y.Field?.Mark.Guid == f.Mark.Guid))
+                    where q is not null
+                    select (A: a, Q: q)).FirstOrDefault();
+        Assert.NotNull(pair.Q);                                 // the apartment has a question one topic asks and another doesn't
+        var mark = pair.Q!.Field!.Mark;
+        var draft = new SetupDraft();
+        draft.Choose(mark, "chosen in another topic");
+        var entries = ResultViewList.Layout(views, [], ResultsViewKind.Topics, new HashSet<string> { pair.A.Key }, null, null, false, fields, draft);
+        var at = entries.ToList().FindIndex(e => e is TopicEntry t && t.Key == pair.A.Key);
+        var foot = entries.Skip(at + 1).TakeWhile(e => e is not TopicEntry).OfType<AnswerFootEntry>().Single();
+        Assert.Contains(foot.Questions, x => x.Field?.Mark.Guid == mark.Guid);
+        Assert.Equal(1, ProjectQuestions.Unsaved(foot.Questions, draft));
     }
 
     [Fact]
