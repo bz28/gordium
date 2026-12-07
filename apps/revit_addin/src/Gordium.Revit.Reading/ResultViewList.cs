@@ -785,7 +785,8 @@ public static class ResultViewList
     /// Yes / No or box: review round 1, the keyboard could reach a question but never answer it): Enter or Space on a
     /// question Gordium has a field for.</summary>
     public static bool EntersControl(ListEntry e, string key) =>
-        e is QuestionEntry { Question.Field: not null } && key is "Enter" or "Return" or "Space";
+        // and the calm pane's Details top: its phase menu, By code and Search (review round 1: reached by the keyboard)
+        e is QuestionEntry { Question.Field: not null } or DetailsTopEntry && key is "Enter" or "Return" or "Space";
 
     /// <summary>The questions a topic doesn't ask (another topic's, or a topic's turned off): its Save writes the answers
     /// chosen for them too (<see cref="AnswerFootEntry.Saving"/>), as What to fix's one Save did, since the check it starts
@@ -1046,6 +1047,8 @@ public static class ResultViewList
         MoreByTopicEntry m => $"{MoreByTopicEntry.Words.TrimEnd('›', ' ')}: {m.More} more",
         ByHandEntry b => $"{b.Words}, {(b.Open ? "open" : "folded")}. {ByHandEntry.Means}",
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
+        DetailsTopEntry => DetailsTopEntry.Spoken,
+
         _ => null,
     };
 
