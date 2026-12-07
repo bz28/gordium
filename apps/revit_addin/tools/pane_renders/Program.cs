@@ -344,6 +344,38 @@ internal static class Program
                                 });
                             else
                                 Check(false, "02l: the real worker sent no topics with its options");
+                            // eval of the UX stack (live, Revit 2027): the phase buttons jumped ~20 px under the pointer as
+                            // the progress card above them gained and lost its stage line ("Reading rooms, 57 of 60"); the
+                            // topics card stays put through the read, its slices, the check, its stage and its long wait
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02s_topics_card_stays_put", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-s2");
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-s2");
+                                    Settle(p.View);
+                                    double PhaseTop() => FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                        .Where(t => t.IsVisible && (t.Tag as string)?.StartsWith("preset:", StringComparison.Ordinal) == true)
+                                        .Select(t => t.TranslatePoint(new Point(0, 0), p.View).Y).DefaultIfEmpty(double.NaN).Min();
+                                    var first = PhaseTop();
+                                    Check(!double.IsNaN(first), "02s: the phase buttons show while the read runs");
+                                    var moves = new List<string>();
+                                    void Still(string when)
+                                    {
+                                        Settle(p.View);
+                                        var now = PhaseTop();
+                                        if (double.IsNaN(now) || Math.Abs(now - first) > 0.5)
+                                            moves.Add($"{when}: {first:0.#} to {now:0.#} px");
+                                    }
+                                    p.Step("Reading rooms, 57 of 60");
+                                    Still("a slice of the read");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-4), "doc-s2");
+                                    Still("the check begun");
+                                    p.Step("Measuring the building…");
+                                    Still("the checker's stage");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-50), "doc-s2");
+                                    Still("a long check (its longer note)");
+                                    Check(moves.Count == 0, $"02s: the phase buttons never move while the check runs ({string.Join("; ", moves)})");
+                                });
                             // independent review round 3 of PR 3: the card drawn again when the read ends (Reading to
                             // Checking) keeps the keyboard where it was on the card
                             if (started.Preview is not null)
