@@ -89,7 +89,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         if (!check.Anyway && !SetupRun.HasOptions && !check.Worker.IsCompleted)
         {
             ResultsPane.Step(CheckRead.StartingChecker);
-            // (back on the pane's thread, then behind Revit's queued input, then Revit's own queue)
+            // (back on the pane's thread, then Revit's own queue: its ExternalEvent, raised once Revit is idle, after its queued input)
             check.Worker.ContinueWith(_ => ResultsPane.Ui(() => ResultsPane.AfterInput(() => ResultsPane.Post("Read the model",
                                           app => ReadAndSend(app, doc, check), refused: () => check.Refused("the model's read")))),
                                       CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);

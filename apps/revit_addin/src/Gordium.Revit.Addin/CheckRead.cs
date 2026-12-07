@@ -237,7 +237,7 @@ internal sealed class CheckRead
                 using (ReadSteps.Begin(steps))
                     return (Prepared: CheckProjectCommand.Prepare(outside, inside, worker, anyway), Seconds: took.Elapsed.TotalSeconds);
             })
-            // (back on the pane's thread, then behind Revit's queued input, then Revit's own queue)
+            // (back on the pane's thread, then Revit's own queue: its ExternalEvent, raised once Revit is idle, after its queued input)
             .ContinueWith(made => ResultsPane.Ui(() => ResultsPane.AfterInput(() => ResultsPane.Post("Read the model",
                               app => Made(app, outside, made), refused: () => _check.Refused("the model's read")))),
                           CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
