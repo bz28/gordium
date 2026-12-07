@@ -2670,7 +2670,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
 endobj
 17 0 obj
-<< /Length 10676 >>
+<< /Length 10657 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: BANQUET) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2724,9 +2724,9 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 534.4 Td (Results: COMPLIES · DOES NOT COMPLY
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 525.9 Td (printed\)) Tj ET
 BT /F2 7 Tf 0 0 0 rg 766.4 509.4 Td (EXITS AND ROUTES) Tj ET
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 499.4 Td (Routes not measured on this story, so no route, travel distance or exit count) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 490.9 Td (is drawn: the story's routes aren't measured: the room future banquet \(41\)) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 482.4 Td (has no floor outline \(a curved wall is never read as its chord, which would) Tj ET
-BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 473.9 Td (shorten routes\) \(the whole reason: workbook line 245\)) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 490.9 Td (is drawn: the story's routes aren't measured: the floor outline of the room) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 482.4 Td (future banquet \(41\) isn't read: the model gives none, and doesn't say why) Tj ET
+BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 473.9 Td (\(the whole reason: workbook line 245\)) Tj ET
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 463.4 Td (Exits: not measured \(NEEDS REVIEW: Exits per story by occupant load, one) Tj ET
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 454.9 Td (where 1006.3.4 allows \(BCNYS 1006.3.3\) and 15 more\)) Tj ET
 BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 444.4 Td (Travel distance: not measured \(NEEDS REVIEW: Exit access travel distance,) Tj ET
@@ -3069,14 +3069,14 @@ xref
 0000140189 00000 n 
 0000148301 00000 n 
 0000148440 00000 n 
-0000159169 00000 n 
-0000159308 00000 n 
-0000167395 00000 n 
-0000167534 00000 n 
-0000177014 00000 n 
-0000177153 00000 n 
+0000159150 00000 n 
+0000159289 00000 n 
+0000167376 00000 n 
+0000167515 00000 n 
+0000176995 00000 n 
+0000177134 00000 n 
 trailer
 << /Size 24 /Root 1 0 R /Info 23 0 R >>
 startxref
-177311
+177292
 %%EOF
