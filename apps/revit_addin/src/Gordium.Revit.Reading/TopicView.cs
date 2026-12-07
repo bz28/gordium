@@ -19,7 +19,10 @@ namespace Gordium.Revit.Reading;
 /// <param name="SettledRows">Its results that comply, are met as stated or don't apply (listed under "+N more").</param>
 /// <param name="Fails">How many of its rules fail (each rule once, at its worst place: Ben's decision 5 of 2026-12-06).</param>
 /// <param name="Review">How many of its rules need review or aren't checked yet (none of their places failing).</param>
-/// <param name="ToAnswer">How many questions about the project its results wait on (the questions card's).</param>
+/// <param name="ToAnswer">How many questions its results wait on: for a topic on, the asks it lists (TopicAsks: the
+/// questions about the project, the marks, the surveys, shown and under "N more questions"), so its badge and its list
+/// agree (eval of the UX stack: "4 to answer" over 3 asks and "12 more questions"); for a topic off, the questions
+/// folded for it.</param>
 public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<ResultRow> Rows, IReadOnlyList<ResultRow> SettledRows,
                               int Fails, int Review, int ToAnswer)
 {
@@ -223,6 +226,7 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             ? ProjectQuestions.Folded(model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer), off, fields, draft).Select(q => q.Card).ToList() : [];
         var on = sets.Choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal);
         var known = sets.Catalog.Sets.Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
+        var asksOn = new HashSet<(FixKind, string)>();
         TopicBox Box(CheckSet? set, int number, bool isOn, List<ResultRow> mine)
         {
             var worst = mine.Where(r => r.Verdict is Verdict.DoesNotComply or Verdict.NeedsReview or Verdict.NotChecked)
@@ -234,14 +238,22 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
             var tallies = RuleCounts.Of(mine);
             int Rules(params Verdict[] vs) => tallies.Where(t => vs.Contains(t.Verdict)).Sum(t => t.Rules);
             var fails = Rules(Verdict.DoesNotComply);
-            return new TopicBox(set, number, isOn, isOn ? worst : [.. worst.Where(r => r.Verdict == Verdict.DoesNotComply)],
-                                isOn ? settled : [], fails, Rules(Verdict.NeedsReview, Verdict.NotChecked), questions)
+            var box = new TopicBox(set, number, isOn, isOn ? worst : [.. worst.Where(r => r.Verdict == Verdict.DoesNotComply)],
+                                   isOn ? settled : [], fails, Rules(Verdict.NeedsReview, Verdict.NotChecked), questions)
             {
                 NotShown = isOn ? 0 : RuleCounts.Rules(mine) - fails,
                 FailPlaces = mine.Count(r => r.Verdict == Verdict.DoesNotComply),
                 NotChecked = Rules(Verdict.NotChecked),
                 WaitsOn = set is null ? null : CheckFirst.OpenGate(source, set.Key)?.Badge,
             };
+            if (!isOn)
+                return box;
+            // a topic on counts what it asks (eval of the UX stack: its badge said "4 to answer", the questions card's only,
+            // over 3 asks shown and "12 more questions", the marks among them), and "Still open" counts each ask once
+            var listed = TopicAsks.Of(model, box, fields, draft);
+            var all = listed.First.Concat(listed.More).Select(a => (a.Card.Kind, a.Card.Key)).ToList();
+            asksOn.UnionWith(all);
+            return box with { ToAnswer = all.Count };
         }
         var topics = new List<TopicBox>();
         var n = 0;
@@ -254,6 +266,8 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
         foreach (var key in sets.Choice.Ordered(sets.Catalog).Where(k => !on.Contains(k)))
             topics.Add(Box(sets.Catalog.Set(key), 0, false, [.. rows.Where(r => r.Set == key).Select(r => r.Row)]));
         var openFails = RuleCounts.Rules(rows.Select(r => r.Row), Verdict.DoesNotComply);
-        return new TopicView(topics, openFails, asked.Count);
+        // every question the card asks and every ask a topic on lists, each once
+        asksOn.UnionWith(asked.Select(c => (c.Kind, c.Key)));
+        return new TopicView(topics, openFails, asksOn.Count);
     }
 }
