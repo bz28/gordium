@@ -2007,7 +2007,9 @@ def _rule_counts(items: list[dict]) -> str:
     gap = {id(i) for i in items if grouping.tier(i) == grouping.BY_HAND_T}
     checked = {key(i) for i in items if id(i) not in gap}
     gaps = [i for i in items if id(i) in gap and key(i) not in checked]
-    details = [i for i in items if i.get("use_detail") and id(i) not in gap]
+    # the same for the use details still to answer (review round 4): said apart only for a rule that is all use details
+    ruled = {key(i) for i in items if id(i) not in gap and not i.get("use_detail")}
+    details = [i for i in items if i.get("use_detail") and id(i) not in gap and key(i) not in ruled]
     apart = {id(i) for i in gaps + details}
     counted = [i for i in items if id(i) not in apart]
     worst = {}
