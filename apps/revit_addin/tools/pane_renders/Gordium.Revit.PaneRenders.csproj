@@ -21,6 +21,13 @@
     <RevitDir>$(ProgramW6432)\Autodesk\Revit 2027</RevitDir>
     <DefineConstants>$(DefineConstants);REVIT2027</DefineConstants>
     <NoWarn>$(NoWarn);CS1591;MSB3277</NoWarn>
+    <!-- the add-in's view files are compiled here with the add-in's own doc-comment checks (its csproj generates the
+         documentation file, so a <param> tag missing from a record such as PanelContent is an error there): without
+         this, CI compiled them with the checks off and a missing tag (ZoningOnly, #445) only failed the install build
+         on the laptop. CS1574 (a cref to an add-in class not linked here, e.g. PanelActions) is the add-in build's to
+         check, not this tool's -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1574</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Gordium.Worker/Gordium.Worker.csproj" />
