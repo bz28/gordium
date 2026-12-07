@@ -2584,15 +2584,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         return b;
     }
 
-    /// <summary>Small muted words: the caption type in text.muted (a colour token, never a faded opacity, so its
-    /// contrast is the one tested).</summary>
-    /// <summary>A text that keeps its room and is never seen nor read out (the progress card's steady height).</summary>
+    /// <summary>A text that keeps its room but isn't drawn (WPF marks it off-screen for screen readers): the progress
+    /// card's steady height.</summary>
     private static C.TextBlock Hidden(C.TextBlock t)
     {
         t.Visibility = W.Visibility.Hidden;
         return t;
     }
 
+    /// <summary>Small muted words: the caption type in text.muted (a colour token, never a faded opacity, so its
+    /// contrast is the one tested).</summary>
     private static C.TextBlock Small(string text, double top = 0, double right = 0, double bottom = 0) =>
         Ink(Typed(new C.TextBlock { Text = text, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, top, right, bottom) }, Caption),
             PanelTokens.TextMuted);
