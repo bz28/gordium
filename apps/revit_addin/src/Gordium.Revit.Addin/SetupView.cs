@@ -481,6 +481,14 @@ internal sealed class SetupView : C.StackPanel
         set.Visibility = step.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
         C.DockPanel.SetDock(set, C.Dock.Right);
         title.Children.Add(set);
+        // the calm Setup (docs/decisions/2026-12-07_calm_pane.md): each fact's help sentence in its ⓘ, beside its title
+        var helps = new[] { step.Field, step.Second }.OfType<SetupField>().ToList();
+        if (helps.Count > 0)
+        {
+            var info = Info(string.Join("\n\n", helps.Select(f => HelpOf(f))));
+            C.DockPanel.SetDock(info, C.Dock.Right);
+            title.Children.Add(info);
+        }
         title.Children.Add(Words(step.Title, Body, semibold: true));
         body.Children.Add(title);
         if (step.Field is { } f)
@@ -540,8 +548,29 @@ internal sealed class SetupView : C.StackPanel
             box.Children.Add(StoriesWorking(stories));
         if (f.Problem is not null && (chosen is null || !_draft.Changes(f)))      // shown until a choice writes over it
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
-        box.Children.Add(HelpLine(SetupSteps.Help(f, shown), f.Law));
     }
+
+    /// <summary>A fact's help as its ⓘ says it: the one help sentence, then the law's whole words.</summary>
+    private string HelpOf(SetupField f)
+    {
+        var shown = _draft.Chosen(f.Mark) ?? f.CurrentChoice?.Value ?? f.Current;
+        return SetupSteps.Help(f, shown) is { Length: > 0 } help ? help + "\n\n" + f.Law : f.Law;
+    }
+
+    /// <summary>The ⓘ beside a fact's title: its help and the law's words on hover (and to a screen reader).</summary>
+    private static C.TextBlock Info(string words)
+    {
+        var info = Muted("ⓘ", wrap: false);
+        info.ToolTip = Tip(words);
+        info.Margin = new W.Thickness(6, 0, 0, 0);
+        info.VerticalAlignment = W.VerticalAlignment.Top;
+        info.Tag = InfoTag;
+        W.Automation.AutomationProperties.SetName(info, "Help: " + words);
+        return info;
+    }
+
+    /// <summary>A fact's ⓘ's tag (the renders find it by it).</summary>
+    internal const string InfoTag = "setup.info";
 
     /// <summary>A suggestion with its source on hover, chosen only by Accept (still written only on Save).</summary>
     private W.UIElement Suggested(FactSuggestion g)
@@ -597,13 +626,23 @@ internal sealed class SetupView : C.StackPanel
     {
         if (_screen.Governing is not { } g)
             return;
+        // the calm Setup (docs/decisions/2026-12-07_calm_pane.md): one line naming the code, "Checks against: 2025 Building
+        // Code of New York State (BCNYS) ›", opening the card as it was; an edition Gordium doesn't cover is said always
         var card = new C.StackPanel { Tag = GoverningTag };
-        card.Children.Add(Words(g.Headline, Body, semibold: true, wrap: true));
-        card.Children.Add(Muted(g.Why, top: 2, wrap: true));
+        var whole = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        whole.Children.Add(Words(g.Headline, Body, semibold: true, wrap: true));
+        whole.Children.Add(Muted(g.Why, top: 2, wrap: true));
         foreach (var law in g.Law)
-            card.Children.Add(Muted(law, top: 2, wrap: true));
+            whole.Children.Add(Muted(law, top: 2, wrap: true));
         if (g.Plus is { } plus)
-            card.Children.Add(Muted("Plus " + plus + ".", top: 2, wrap: true));
+            whole.Children.Add(Muted("Plus " + plus + ".", top: 2, wrap: true));
+        var line = new C.Expander
+        {
+            Header = Words(g.ChecksAgainst, Body, wrap: true), IsExpanded = _open.Contains(ChecksAgainstKey), Content = whole, Tag = ChecksAgainstTag,
+        };
+        line.Expanded += (_, _) => _open.Add(ChecksAgainstKey);
+        line.Collapsed += (_, _) => _open.Remove(ChecksAgainstKey);
+        card.Children.Add(line);
         if (g.NotCovered is { } not)
             card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 6));
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
@@ -623,11 +662,15 @@ internal sealed class SetupView : C.StackPanel
         var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(GoverningKey), Content = inside, Margin = new W.Thickness(0, 4, 0, 0) };
         fold.Expanded += (_, _) => _open.Add(GoverningKey);
         fold.Collapsed += (_, _) => _open.Remove(GoverningKey);
-        card.Children.Add(fold);
+        whole.Children.Add(fold);
         Children.Add(Card(card, top: 12));
     }
 
     internal const string GoverningKey = "governing";
+
+    /// <summary>The "Checks against" line's open key and tag.</summary>
+    internal const string ChecksAgainstKey = "checks_against";
+    internal const string ChecksAgainstTag = "setup.checks_against";
 
     /// <summary>The edition: a list of the editions Gordium has rulebooks for here (typing a letter jumps to it), and "An
     /// earlier edition", whose year is typed (said plainly not covered; nothing is checked against the wrong edition).
@@ -888,21 +931,6 @@ internal sealed class SetupView : C.StackPanel
         return grid;
     }
 
-    /// <summary>One short help line (≤ 1 line at 340 px), the law's whole words behind ⓘ on hover.</summary>
-    private static W.UIElement HelpLine(string? help, string law)
-    {
-        var row = new C.DockPanel { Margin = new W.Thickness(0, 3, 0, 0) };
-        var info = Muted("ⓘ");
-        info.ToolTip = Tip(law);
-        info.Margin = new W.Thickness(6, 0, 0, 0);
-        info.VerticalAlignment = W.VerticalAlignment.Top;
-        W.Automation.AutomationProperties.SetName(info, "The law behind it");
-        C.DockPanel.SetDock(info, C.Dock.Right);
-        row.Children.Add(info);
-        row.Children.Add(Muted(help ?? "", wrap: true));
-        return row;
-    }
-
     // ---- a fact inside the building ------------------------------------------------------------------------------
 
     private void LineBody(C.StackPanel box, ChecklistLine l)
@@ -1014,10 +1042,9 @@ internal sealed class SetupView : C.StackPanel
         info.HorizontalAlignment = W.HorizontalAlignment.Left;
         inside.Children.Add(info);
         inside.Children.Add(Muted("Each answer is saved to Project Information when you click Save. Blank is fine: Gordium says what it couldn't decide.", top: 6, wrap: true));
-        var head = new C.StackPanel();
-        head.Children.Add(Words(SetupSteps.MoreTitle, Body, semibold: true));
-        if (!_open.Contains(MoreKey))
-            head.Children.Add(Muted(SetupSteps.MoreSummary(_screen), top: 2, wrap: true));
+        // one line folded (the calm Setup): what it holds on hover
+        var head = Words(SetupSteps.MoreTitle, Body, semibold: true);
+        head.ToolTip = Tip(SetupSteps.MoreSummary(_screen));
         var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(MoreKey), Content = inside };
         fold.Expanded += (_, _) => _open.Add(MoreKey);
         fold.Collapsed += (_, _) => _open.Remove(MoreKey);
@@ -1038,10 +1065,8 @@ internal sealed class SetupView : C.StackPanel
         inside.Children.Add(Muted(ProjectQuestions.OffBlank, top: 2, wrap: true));
         foreach (var f in fields)
             inside.Children.Add(MoreField(f));
-        var head = new C.StackPanel();
-        head.Children.Add(Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true));
-        if (!_open.Contains(OffTopicKey))
-            head.Children.Add(Muted("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank, top: 2, wrap: true));
+        var head = Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true);
+        head.ToolTip = Tip("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank);
         var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(OffTopicKey), Content = inside, Tag = OffTopicTag };
         fold.Expanded += (_, _) => _open.Add(OffTopicKey);
         fold.Collapsed += (_, _) => _open.Remove(OffTopicKey);
@@ -1134,8 +1159,7 @@ internal sealed class SetupView : C.StackPanel
     {
         var p = new C.StackPanel();
         var line = new C.WrapPanel();                           // the links under Save in a narrow pane
-        var save = Button(PaneWords.SaveAndCheck(0), primary: true,
-                          $"Writes what you chose to Project Information as one undo step ({SetupWrites.FactsTransaction}), then checks");
+        var save = Button(PaneWords.SaveAndCheck(0), primary: true, SaveTip);
         _save = save;
         save.Click += (_, _) => _do.Save();
         // a slim button (GOD-6: "a lot smaller in vertical size"): the foot keeps more of the form in view
@@ -1167,6 +1191,8 @@ internal sealed class SetupView : C.StackPanel
             _undo = undo;
         }
         p.Children.Add(line);
+        // the calm Setup: one button, its sentence (what Save writes, what the check waits for) on its hover, and said
+        // under it only when something blocks the check (a fact missing, an edition Gordium doesn't cover)
         _footWords = Muted("", top: 0, wrap: true);
         p.Children.Add(_footWords);
         SaveWords();
@@ -1175,6 +1201,9 @@ internal sealed class SetupView : C.StackPanel
         foot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         return foot;
     }
+
+    private static readonly string SaveTip =
+        $"Writes what you chose to Project Information as one undo step ({SetupWrites.FactsTransaction}), then checks";
 
     private int Changes() => PaneWords.Unsaved(_screen, _draft);      // the footer's count too
 
@@ -1218,7 +1247,14 @@ internal sealed class SetupView : C.StackPanel
         if (_zoningOnly is not null)
             _zoningOnly.Visibility = SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         if (_footWords is not null)
-            _footWords.Text = PaneWords.FactsFooter(_screen, _draft);
+        {
+            var said = PaneWords.FactsFooter(_screen, _draft);
+            _footWords.Text = said;
+            _footWords.Visibility = start ? W.Visibility.Collapsed : W.Visibility.Visible;
+            _save.ToolTip = said + "
+
+" + SaveTip;
+        }
     }
 
     // ---- small pieces --------------------------------------------------------------------------------------------

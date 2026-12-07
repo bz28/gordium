@@ -219,4 +219,11 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
     /// <summary>The card's first line: "This building: 2025 Building Code of New York State (BCNYS) · in force since
     /// 2025-12-31", or that the check decides it.</summary>
     public string Headline => BlockedHeadline ?? (Code is { } c ? "This building: " + c.Words : "This building: decided when it is checked");
+
+    /// <summary>Setup's one line naming the code (the calm Setup, docs/decisions/2026-12-07_calm_pane.md): "Checks against:
+    /// 2025 Building Code of New York State (BCNYS) ›", or that the check decides it, or that the edition isn't one
+    /// Gordium checks; the card's whole words (<see cref="Headline"/>, why, the law) open under it.</summary>
+    public string ChecksAgainst => "Checks against: " +
+        (BlockedHeadline is { } blocked ? blocked[(blocked.IndexOf(": ", StringComparison.Ordinal) + 2)..]
+         : Code is { } c ? c.Title : "decided when it is checked") + " ›";
 }

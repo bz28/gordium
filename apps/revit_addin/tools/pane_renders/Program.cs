@@ -1428,16 +1428,21 @@ internal static class Program
               $"{what}: {steps.Count} steps, the last one's title at {bottom:0} px of a {scroll.ViewportHeight:0} px view (pane {fold} px)");
     }
 
-    /// <summary>Each step's help line is one line at the pane's width (SetupSteps.Help: "≤ 1 line at 340 px", the law's
-    /// whole words behind ⓘ), measured as drawn: a help line that wraps pushes the later steps below the fold.</summary>
+    /// <summary>The calm Setup (docs/decisions/2026-12-07_calm_pane.md): each fact's help sentence is in the ⓘ beside its
+    /// title, never a line under its box; the code is one line ("Checks against: … ›"), its card folded under it.</summary>
     private static void HelpLinesOneLine(FrameworkElement view, string what)
     {
         Settle(view);
         var form = FindAll<SetupView>(view).Single();
-        var rows = FindAll<DockPanel>(form).Where(d => d.IsVisible && d.Children.Count == 2 && d.Children[0] is TextBlock i && TextOf(i) == "ⓘ").ToList();
-        var wrapped = rows.Select(d => ((TextBlock)d.Children[0], (TextBlock)d.Children[1]))
-                          .Where(x => x.Item2.ActualHeight > x.Item1.ActualHeight * 1.5).Select(x => TextOf(x.Item2)).ToList();
-        Check(rows.Count > 0 && wrapped.Count == 0, $"{what}: {rows.Count} help lines, each one line ({string.Join(" | ", wrapped)})");
+        var infos = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, SetupView.InfoTag)).ToList();
+        var steps = FindAll<DockPanel>(form).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag));
+        Check(infos.Count > 0 && infos.All(i => i.ToolTip is TextBlock tip && TextOf(tip).Length > 0),
+              $"{what}: {infos.Count} facts' help in their ⓘ ({steps} steps)");
+        Check(!FindAll<TextBlock>(form).Any(t => t.IsVisible && TextOf(t) == "ⓘ" && !Equals(t.Tag, SetupView.InfoTag)),
+              $"{what}: no help line under a box");
+        var code = FindAll<Expander>(form).FirstOrDefault(x => Equals(x.Tag, SetupView.ChecksAgainstTag));
+        Check(code is null || code.IsVisible && !code.IsExpanded && code.Header is TextBlock h && TextOf(h).StartsWith("Checks against: ", StringComparison.Ordinal),
+              $"{what}: the code is one line, folded");
     }
 
     /// <summary>A line's suggestions are said under its Why? (opened), once: what Gordium suggests never rides on the
