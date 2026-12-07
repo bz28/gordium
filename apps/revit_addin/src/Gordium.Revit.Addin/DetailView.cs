@@ -78,7 +78,7 @@ internal static class DetailView
             if (p.ActionWords is { } words)
             {
                 var act = Primary(Button(words, p.Action == CalloutAction.Answer
-                    ? "The questions are asked in What to fix: answer them there, then Save and check again"
+                    ? PaneWords.AnswerTip
                     : "Zoom to them in the model (Space)", p.Action == CalloutAction.Answer ? host.Answer : () => host.ShowElements(null)));
                 act.Padding = new W.Thickness(12, 3, 12, 3);
                 act.Margin = new W.Thickness(0, 0, 10, 0);

@@ -1226,7 +1226,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 _chosen[k] = choice;
             }
             KeepSets(choice);
-            FillSetupScroll();                                  // the card drawn again, the pick pressed
+            // the card drawn again, the pick pressed; the keyboard back on the control it was on, as the first card's
+            // DraftFirst does (independent review of PR 3: a keyboard pick or move dropped the focus out of the card)
+            var keyboard = _setupScroll is null ? null : TopicsCardView.FocusedKey(_setupScroll);
+            FillSetupScroll();
+            if (_setupScroll?.Content is W.DependencyObject drawn)
+                TopicsCardView.Focus(drawn, keyboard);
         }
         var view = TopicsCardView.Build(shown, new TopicsCardHandlers(Picked, Picked));
         view.Tag = PreviewTag;
@@ -2247,17 +2252,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal const string CodeMenuTag = "pane.code_menu";
 
     /// <summary>The code menu: All codes, each phase, each check set (CodeMenu), the choice shown selected (the
-    /// architect's own mix of sets, from What to fix's toggles, said as its title); a pick filters the Chapters and What to
-    /// fix lists (By code always shows the whole code).</summary>
+    /// architect's own mix of sets, said as its title); a pick sets which topics are shown, the rest folded into one line
+    /// (By code always shows the whole code).</summary>
     private C.ComboBox CodeMenuBox(CheckSetsShown sets)
     {
         var items = CodeMenu.Items(sets);
         var menu = new C.ComboBox
         {
             MinWidth = 200, MaxDropDownHeight = 420, Margin = new W.Thickness(0, 0, 0, 4), Tag = CodeMenuTag,
-            ToolTip = "Codes shown. Gordium checks every code that applies; this only filters the Chapters and What to fix " +
-                      "lists (By code always shows the whole code). Every fail is still shown wherever it is, and the " +
-                      "headline counts what is left out.",
+            ToolTip = PaneWords.CodeMenuTip,
         };
         W.Automation.AutomationProperties.SetName(menu, "Codes shown");
         string? group = null;

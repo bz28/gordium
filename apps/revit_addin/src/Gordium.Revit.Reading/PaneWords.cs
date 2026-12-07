@@ -270,8 +270,10 @@ public static class PaneWords
         // the results no longer in the check counted apart from those that changed (egress UI audit, finding 4: setting
         // the occupancy group took 148 rules for other groups out, and the heading said "196 results changed")
         // counted by rule, the places in brackets where they differ (Ben's decision 5 of 2026-12-06)
-        var goneRows = change.Rows.Where(r => r.After is null).ToList();
-        var changedRows = change.Rows.Where(r => r.After is not null).ToList();
+        // a rule left the check only when none of its places is in the newer check; a place gone from a rule still
+        // checked elsewhere is a change of that rule (one door of 24 deleted: "1 rule changed", never "1 rule left")
+        var goneRows = change.Rows.Where(r => r.After is null && !r.RuleStays).ToList();
+        var changedRows = change.Rows.Where(r => r.After is not null || r.RuleStays).ToList();
         int gone = goneRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count(),
             n = changedRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count();
         var since = change.Since is { } at ? $"Since {at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · " : "";
@@ -401,6 +403,16 @@ public static class PaneWords
     /// <summary>A topic's badge once its results are stale (the topics view, PR 3): what was checked before is never
     /// said to comply, whatever the reason.</summary>
     public const string StaleTopic = "Stale: check again";
+
+    /// <summary>The code menu's tooltip (independent review of PR 5: it named the Chapters and What to fix lists, retired
+    /// where topics exist): the menu sets which topics are shown.</summary>
+    public const string CodeMenuTip = "Codes shown. Gordium checks every code that applies; this only sets which topics are shown, the rest " +
+                                      "folded into one line (By code always shows the whole code). Every fail is still shown at the top, and " +
+                                      "the headline counts what is left out.";
+
+    /// <summary>The detail's "Answer N questions" tooltip (independent review of PR 5: it sent the architect to What to fix,
+    /// which Topics replaces): the questions are asked where the button opens them.</summary>
+    public const string AnswerTip = "Opens the questions where they are asked: answer them there, then Save and check again";
 
     /// <summary>Said after "Still open: …" once the results are stale (model changed, or the check cancelled): the counts
     /// are the last check's (review round 2 of the check-first stack).</summary>
