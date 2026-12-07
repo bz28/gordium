@@ -88,6 +88,10 @@ def test_the_rule_line_counts_each_rule_once_at_its_worst_places_alongside():
              {"id": "s1", "rule": "b", "status": present.REVIEW, "group": "law", "law_short": "Egress"}]
     line = present.law_rule_summary(mixed)
     assert line.startswith("2 rules need review") and "compl" not in line, line
+    # nor one that complies in one place and waits on a use detail in another (review round 4)
+    waits = [{"id": "w1", "rule": "a", "status": present.COMPLIES, "group": "building"},
+             {"id": "w2", "rule": "a", "status": present.REVIEW, "group": "use_details", "use_detail": True}]
+    assert present.rule_summary(waits) == "1 rule needs review", present.rule_summary(waits)
 
 
 # ---- C2: tax-map lot lines, ±2'-0" worst case ------------------------------------------------------------------
