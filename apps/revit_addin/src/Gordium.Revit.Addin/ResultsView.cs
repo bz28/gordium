@@ -1970,8 +1970,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                                 Margin = new W.Thickness(0, boxes.Count == 0 ? 0 : 10, 0, 4) });
             foreach (var r in group)
             {
-                var b = new C.CheckBox { Content = Reading.UseReadings.Line(r), IsChecked = true, Tag = r.Id,
-                                         Margin = new W.Thickness(0, 2, 0, 2) };
+                // the line wraps (Europa's live check, 2026-12-07: a string as Content is one line, and "Accessory
+                // storage or mechanical equipment room" was cut off at the dialog's edge, unread)
+                var b = new C.CheckBox { Content = new C.TextBlock { Text = Reading.UseReadings.Line(r), TextWrapping = W.TextWrapping.Wrap },
+                                         IsChecked = true, Tag = r.Id, Margin = new W.Thickness(0, 2, 0, 2) };
                 boxes.Add(b);
                 list.Children.Add(b);
             }
