@@ -809,7 +809,7 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
         if i.get("law_key"):
             by_law.setdefault(i["law_key"], []).append(i)
     said = {**view, "summary": present.rule_summary(view["items"]), "sections": [
-        {**sc, "summary": present._rule_counts(by_law[sc["key"]])}
+        {**sc, "summary": present.law_rule_summary(by_law[sc["key"]])}
         if by_law.get(sc["key"]) and not all(i.get("waiting") for i in by_law[sc["key"]]) else sc
         for sc in view.get("sections") or []]}
     excel_export.add_to(wb, said, facts or {}, rule_ids,
