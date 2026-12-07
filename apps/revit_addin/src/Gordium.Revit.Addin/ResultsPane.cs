@@ -232,6 +232,24 @@ internal sealed class ResultsPane : IDockablePaneProvider
         }
     }
 
+    /// <summary>The pane made the front tab of its dock again after another pane was shown in front of it (Properties,
+    /// by Setup's "Select N"). Show alone does nothing to a pane already in a tab (Revit's API: it shows a pane only
+    /// when it isn't visible or in a tab), and Europa's live check (2026-12-07) left the Setup form behind Properties'
+    /// tab; hidden and shown again, the pane comes back at its last docked place, in front.</summary>
+    internal static void BringToFront(UIApplication ui)
+    {
+        try
+        {
+            var pane = ui.GetDockablePane(Id);
+            pane.Hide();
+            pane.Show();
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException)
+        {
+            // the card is still drawn in the pane; the architect opens it from the ribbon
+        }
+    }
+
     /// <summary>A check began (Revit's thread, in an API context): the pane brought up, saying "Reading the
     /// model...", its button Cancel.</summary>
     internal static void Reading(UIApplication ui)

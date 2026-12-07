@@ -458,9 +458,12 @@ internal static class SetupRun
     /// <summary>Selects the elements in Revit (no zoom) so the architect sets them together in Properties, and keeps
     /// the Setup form in view (Europa's recording, 2026-12-02: "Select 23" brought Properties to the front of the dock
     /// the form shares with it, and the architect had to click back to Gordium's tab). Properties is opened only when
-    /// it is closed (one already open shows the selection by itself); then the Gordium pane is brought to the front
-    /// again: where Properties docks apart from it, both show; where they share one dock, Revit shows one tab at a time
-    /// (its API can't show two), so the form stays and the line says Properties is the tab beside it.</summary>
+    /// it is reported closed (one already open shows the selection by itself); then the Gordium pane is brought to the
+    /// front again: where Properties docks apart from it, both show; where they share one dock, Revit shows one tab at
+    /// a time (its API can't show two), so the form stays and the line says Properties is the tab beside it. Revit
+    /// reported Properties in a tab of the form's own dock as not shown (Europa's live check, 2026-12-07), so it was
+    /// put in front, and the pane's own Show does nothing to a pane in a tab: it is hidden and shown again
+    /// (BringToFront), and the form came back in front.</summary>
     private static void Select(IReadOnlyList<string> uids) => ResultsPane.Post("Select them", ui =>
     {
         if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
@@ -481,7 +484,10 @@ internal static class SetupRun
             }
         }
         catch (Autodesk.Revit.Exceptions.ApplicationException) { }       // Properties can't be shown: the selection stands
-        ResultsPane.Reveal(ui);                                            // the Setup form back in front, never left behind Properties
+        if (opened)
+            ResultsPane.BringToFront(ui);                                  // Properties shown in front of it: the form back in front
+        else
+            ResultsPane.Reveal(ui);
         ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
     });
 

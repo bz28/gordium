@@ -208,9 +208,17 @@ public sealed class EuropaSetupTests
         var select = Method(Read("SetupFlow.cs"), "private static void Select(IReadOnlyList<string> uids)");
         var shown = select.IndexOf("if (!properties.IsShown())", StringComparison.Ordinal);
         var show = select.IndexOf("properties.Show();", StringComparison.Ordinal);
-        var back = select.IndexOf("ResultsPane.Reveal(ui);", StringComparison.Ordinal);
+        var back = select.IndexOf("ResultsPane.BringToFront(ui);", StringComparison.Ordinal);
         Assert.True(shown >= 0 && show > shown, "Properties is shown only when it isn't");
         Assert.True(back > show, "the Gordium pane is brought back after Properties");
+        Assert.Contains("if (opened)", select[show..back], StringComparison.Ordinal);
+        // Europa's live check (2026-12-07): Properties in a tab of the form's own dock was reported not shown, Show put
+        // it in front, and the pane's Show did nothing (Revit shows a pane only when it isn't visible or in a tab), so
+        // the form stayed behind Properties. Hidden and shown again, the pane comes back in front.
+        var front = Method(Read("ResultsPane.cs"), "internal static void BringToFront(UIApplication ui)");
+        var hide = front.IndexOf("pane.Hide();", StringComparison.Ordinal);
+        Assert.True(hide >= 0 && front.IndexOf("pane.Show();", StringComparison.Ordinal) > hide,
+                    "the pane is hidden and shown again, so it comes back as the front tab");
         Assert.Contains("SetupSteps.SelectedWords(ids.Count, opened)", select, StringComparison.Ordinal);
         Assert.StartsWith("Selected 23: set them together in Properties", SetupSteps.SelectedWords(23, opened: false), StringComparison.Ordinal);
         Assert.StartsWith("Selected 23 and opened Properties", SetupSteps.SelectedWords(23, opened: true), StringComparison.Ordinal);
