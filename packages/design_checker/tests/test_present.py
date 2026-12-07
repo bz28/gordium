@@ -53,11 +53,28 @@ def test_the_summary_counts_every_row_bad_news_first_and_never_shows_a_check_mar
     assert "✓" not in present.summary(rows) and "0 " not in present.summary(rows)
 
 
-def test_the_same_summary_is_used_for_the_panel_and_the_report(tax_map, surveyed, tmp_path):
+def test_the_report_counts_rules_as_the_pane_it_is_exported_from(tax_map, surveyed, tmp_path):
+    # eval of the UX stack: the workbook said "626 to review" of places beside the Revit pane's count of rules; it
+    # counts rules now, the pane's words (RuleCounts.cs), the panel's own line unchanged
     report = tmp_path / "r.xlsx"
     result = check(MODEL, {**surveyed, "lot_surveyed": False}, report)
     title = openpyxl.load_workbook(report)["Check"]["A1"].value
-    assert title == "GORDIUM | " + result["view"]["summary"]
+    assert title == "GORDIUM | " + present.rule_summary(result["view"]["items"])
+
+
+def test_the_rule_line_counts_each_rule_once_at_its_worst_places_alongside():
+    rows = [{"id": f"x{n}", "rule": r, "status": s, "group": "law", "law_short": "Egress"} for n, (r, s) in enumerate([
+        ("a", present.FAILS), ("a", present.FAILS), ("a", present.COMPLIES), ("b", present.FAILS),
+        ("c", present.REVIEW), ("c", present.REVIEW), ("d", present.COMPLIES), ("e", present.MET)])]
+    zoning = [{"id": "R-1b.height", "status": present.COMPLIES, "group": "building"}]
+    assert present.rule_summary(zoning + rows) == ("Zoning: 1 rule complies · Egress: 2 rules fail (3 places) · "
+                                                   "1 needs review (2 places) · 1 complies · 1 met (as you stated)")
+    assert present.rule_summary(zoning) == "1 rule complies"
+    # a status it doesn't know counts as needs review; never a line of passes on a check that needs review
+    assert present.rule_summary([{"id": "q", "status": "odd", "group": "building"}]) == "1 rule needs review"
+    waiting = [{"id": "u", "status": present.COMPLIES, "group": "building"},
+               {"id": "w", "status": present.NOT_CHECKED, "group": "building"}]
+    assert present.rule_summary(waiting) == "needs review · 1 rule not checked yet · 1 complies"
 
 
 # ---- C2: tax-map lot lines, ±2'-0" worst case ------------------------------------------------------------------

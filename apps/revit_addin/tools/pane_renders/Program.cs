@@ -171,7 +171,13 @@ internal static class Program
                             Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Use ", StringComparison.Ordinal)),
                                   "02e: nothing left to use");
                             var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
-                            Check((save.Content as string) == "Save 3 and check", $"02e: Save writes the address, the district and the corner lot ({save.Content})");
+                            // Save writes 3 facts (the footer says so); waiting on the facts left, Start says so, never a greyed
+                            // "Save 3 and check" (eval of the UX stack)
+                            var left = chosen.Steps.Count(st => !st.Done);
+                            Check(!save.IsEnabled && left > 0 && (save.Content as string) == (left == 1 ? "1 step left to set" : $"{left} steps left to set"),
+                                  $"02e: Start says what it waits for ({save.Content})");
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Saves 3 facts to Project Information", StringComparison.Ordinal)),
+                                  "02e: Save writes the address, the district and the corner lot");
                         });
                     }
                     // the address changed after the lookup: what was found is said as another address's, nothing offered
@@ -310,6 +316,12 @@ internal static class Program
                                 Check(FindAll<ComboBox>(p.View).Where(c => c.IsVisible && c.SelectedIndex >= 0)
                                           .All(c => c.SelectionBoxItem is string { Length: > 0 } || c.SelectionBoxItem is not (null or string)),
                                       "02j: every chosen dropdown draws its choice");
+                                // eval of the UX stack: Why / Change said the edition in the source's maintainers' words
+                                // (the real worker's list: "sibling folder new_york_state/", "README"); the architect's now
+                                var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(shown.Any(t => t.StartsWith("Edition: 2025, in force since 2025-12-31 under 19 NYCRR Part", StringComparison.Ordinal))
+                                      && !shown.Any(t => t.Contains("sibling folder", StringComparison.Ordinal) || t.Contains("README", StringComparison.Ordinal)),
+                                      "02j: the edition said in the architect's words, never the source's notes");
                             });
                             // a check started from the form on its Project tab (Check project from the ribbon; Save opens the
                             // Codes tab first: render 07d): the topics card holds the form's place while it runs (decision 3),
@@ -382,6 +394,14 @@ internal static class Program
                                     Still("the check begun");
                                     p.Step("Measuring the building…");
                                     Still("the checker's stage");
+                                    // a stage longer than the pane is wide stays one line (eval of the UX stack: a message that
+                                    // wrapped to two lines would push the phase buttons down)
+                                    var longSaid = "Checking the rules of Chapter 10 Means of Egress against every room, door, stair and window the model draws, one by one";
+                                    p.Step(longSaid);
+                                    Still("a long stage from the checker");
+                                    var line = FindAll<TextBlock>(p.View).SingleOrDefault(t => t.IsVisible && Equals(t.Tag, ResultsView.StepLineTag));
+                                    Check(line is not null && line.ActualHeight < 2 * line.FontSize * 1.1 && Equals(line.ToolTip, longSaid),
+                                          $"02s: a long stage is one line, its whole words on hover ({line?.ActualHeight:0.#} px)");
                                     p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-50), "doc-s2");
                                     Still("a long check (its longer note)");
                                     Check(moves.Count == 0, $"02s: the phase buttons never move while the check runs ({string.Join("; ", moves)})");
@@ -604,12 +624,45 @@ internal static class Program
                                     var foot = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                     Check(foot.Any(t => t.Contains("Then checks;", StringComparison.Ordinal)), "02j2: the footer says the check starts");
                                     Check(start.IsEnabled, "02j2: Start wakes with the last fact typed, as the footer says, without Enter");
+                                    // eval of the UX stack: the count, the step's circle and "Set" follow the typing too
+                                    var saidNow = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(saidNow.Contains("5 of 5 set") && saidNow.Contains("Everything the check needs is set"),
+                                          "02j2: the count and the headline follow the typing (5 of 5 set)");
+                                    Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)
+                                              && System.Windows.Automation.AutomationProperties.GetName(d).EndsWith(", set", StringComparison.Ordinal)) == 5,
+                                          "02j2: every step's circle says set, the typed one too");
                                     bool ZoningLink() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag));
                                     Check(!ZoningLink(), "02j2: Check zoning only goes as Start wakes (never both)");
                                     stories.Text = "";
                                     Settle(p.View);
                                     Check(!start.IsEnabled, "02j2: emptied again, Start waits again");
+                                    Check((start.Content as string) == "1 step left to set", $"02j2: waiting, Start says what for ({start.Content})");
+                                    Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j2: emptied, the count goes back");
                                     Check(ZoningLink(), "02j2: emptied again, Check zoning only is back");
+                                });
+                                // eval of the UX stack: drawn with nothing chosen, a typed fact brings Undo changes (and an emptied
+                                // box takes it away), the step's circle and "1 of 5 set", without a redraw
+                                var nothing = new SetupDraft();
+                                var nothingScreen = SetupScreen.Build(am, asides, real, nothing);
+                                Step(make(theme, []), "02j4_typing_updates_the_form", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", nothingScreen, nothing);
+                                    Settle(p.View);
+                                    bool Undo() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.UndoTag));
+                                    bool Said(string w) => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == w);
+                                    Check(!Undo() && Said("0 of 5 set"), "02j4: nothing chosen, no Undo, 0 of 5 set");
+                                    var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                        && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                    stories.Text = "2";
+                                    Settle(p.View);
+                                    Check(Undo(), "02j4: a typed fact brings Undo changes");
+                                    Check(Said("1 of 5 set"), "02j4: the count follows the typing");
+                                    Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)
+                                              && System.Windows.Automation.AutomationProperties.GetName(d).StartsWith("Step 4: Stories above grade plane, set", StringComparison.Ordinal)),
+                                          "02j4: the typed step's circle says set");
+                                    stories.Text = "";
+                                    Settle(p.View);
+                                    Check(!Undo() && Said("0 of 5 set"), "02j4: emptied, Undo and the count go back");
                                 });
                                 // review round 2 of the eval fixes: drawn with all five chosen (no link offered then), a box
                                 // emptied after brings Check zoning only, as Start greys
