@@ -300,6 +300,16 @@ internal static class Program
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02j: Check zoning only, the district known");
                                 var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
                                 Check(!start.IsEnabled, "02j: Start waits for the five facts");
+                                // eval of the UX stack (live, Revit 2027): the edition box was editable, and the pane's
+                                // dropdown template draws SelectionBoxItem, which WPF fills only for a box that isn't, so
+                                // "2025 (Gordium checks it)" was chosen but never drawn: every chosen dropdown shows it
+                                var edition = FindAll<ComboBox>(p.View).SingleOrDefault(c => c.IsVisible
+                                    && System.Windows.Automation.AutomationProperties.GetName(c) == "Code edition");
+                                Check(edition is { SelectedIndex: >= 0 } && edition.SelectionBoxItem is string { Length: > 0 },
+                                      "02j: the edition chosen is drawn in its box (Why / Change open)");
+                                Check(FindAll<ComboBox>(p.View).Where(c => c.IsVisible && c.SelectedIndex >= 0)
+                                          .All(c => c.SelectionBoxItem is string { Length: > 0 } || c.SelectionBoxItem is not (null or string)),
+                                      "02j: every chosen dropdown draws its choice");
                             });
                             // a check started from the form on its Project tab (Check project from the ribbon; Save opens the
                             // Codes tab first: render 07d): the topics card holds the form's place while it runs (decision 3),
@@ -571,6 +581,34 @@ internal static class Program
                                           "07d: a phase picked there is pressed, the codes still under it");
                                 });
                             // the two-fact draft (only zone and use): there only the edition hides Check zoning only (review round 7)
+                            // eval of the UX stack (live, Revit 2027): the last of the five typed into its box, then Tab
+                            // (no Enter, no redraw), Start wakes as the footer says "Then checks"; it stayed grey
+                            {
+                                var four = new SetupDraft();
+                                four.Choose(Marks.Zone, "R-3a");
+                                four.Choose(Marks.Use, "multiple_family");
+                                four.Choose(Marks.OccupancyGroups, "R-2");
+                                four.Choose(Marks.SprinklerSystem, "None");
+                                four.Choose(Marks.ProjectWork, "New building");
+                                var fourScreen = SetupScreen.Build(am, asides, real, four);
+                                Step(make(theme, []), "02j2_last_fact_typed_starts", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", fourScreen, four);
+                                    Settle(p.View);
+                                    var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                                    Check(!start.IsEnabled, "02j2: Start waits while the stories are blank");
+                                    var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                        && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                    stories.Text = "2";                     // a keystroke: the draft follows, no redraw
+                                    Settle(p.View);
+                                    var foot = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(foot.Any(t => t.Contains("Then checks;", StringComparison.Ordinal)), "02j2: the footer says the check starts");
+                                    Check(start.IsEnabled, "02j2: Start wakes with the last fact typed, as the footer says, without Enter");
+                                    stories.Text = "";
+                                    Settle(p.View);
+                                    Check(!start.IsEnabled, "02j2: emptied again, Start waits again");
+                                });
+                            }
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
                             {

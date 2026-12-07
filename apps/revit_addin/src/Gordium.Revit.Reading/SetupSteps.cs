@@ -186,6 +186,13 @@ public static class SetupSteps
     public static bool CanStart(SetupScreen screen) =>
         CanStart((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked;
 
+    /// <summary>Whether the check can start with the form as it holds now: the screen's steps with what has been typed
+    /// since it was drawn (<paramref name="draft"/>: a box follows every keystroke with no redraw), as the footer counts
+    /// them. Eval of the UX stack (live in Revit): the last fact typed, with Tab or a click away, the footer said "Then
+    /// checks" while Start stayed grey, read from the screen as drawn before the typing; only Enter woke it.</summary>
+    public static bool CanStart(SetupScreen screen, SetupDraft? draft) =>
+        CanStart(Of(screen ?? throw new ArgumentNullException(nameof(screen)), draft)) && !screen.Edition.Blocked;
+
     /// <summary>Whether "Check zoning only" is offered on this screen (an earlier edition: never; nothing is checked).</summary>
     public static bool ZoningOnly(SetupScreen screen) =>
         ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked;
