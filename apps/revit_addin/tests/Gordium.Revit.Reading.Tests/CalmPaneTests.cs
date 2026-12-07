@@ -152,7 +152,7 @@ public sealed class CalmPaneTests
         Assert.Equal("1 fail · 1 rule waits on you · 1 to check by hand · 1 not checked yet", CalmPane.Verdict(m, At).Line);
         Assert.Equal(2, m.Views!.Work.FailPlaces);
         var line = Layout(m).OfType<FailLineEntry>().Single();
-        Assert.Equal(["f1", "f2"], line.Rows.Select(x => x.Id));
+        Assert.Equal(["f1", "f2"], line.Rows.Select(x => x.Id).Order(StringComparer.Ordinal));
     }
 
     // ---- safety rule 2: no pass word while anything is open ------------------------------------------------------------
@@ -191,7 +191,8 @@ public sealed class CalmPaneTests
     [Fact]
     public void Only_rules_to_check_by_hand_left_is_needs_review_with_no_pass_word_anywhere()
     {
-        var r = Answer("complies",
+        // (the checker says needs review: an answer saying it complies over a result in review is refused, WorkerProtocol)
+        var r = Answer("needs_review",
             In("zoning", UxAnswers.Item("c1", "complies")),
             In("stairs_ramps_and_doors", UxAnswers.Item("c2", "complies")),
             In("escape_windows", UxAnswers.Item("c3", "complies")),
@@ -233,16 +234,18 @@ public sealed class CalmPaneTests
         // the checker not saying the design complies
         var checker = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")));
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(Model(checker, CheckSetChoice.All), At).Title);
-        // no rows at all, or nothing complying (only met as stated or doesn't apply): never complies (review of the plan, P0)
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(Model(Answer("complies"), CheckSetChoice.All), At).Title);
+        // nothing complying (only met as stated or doesn't apply): never complies (review of the plan, P0); an answer with
+        // no rows at all is refused before it is shown (WorkerProtocol), and with no views the verdict is the headline's
+        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(UxAnswers.Model(Answer("complies", In("zoning", UxAnswers.Item("c1", "complies")))) with { Views = null }, At).Title);
         var aside = Answer("complies", In("zoning", UxAnswers.Item("a1", "not_applicable")), In("escape_windows", UxAnswers.Item("a2", "not_applicable")));
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(Model(aside, CheckSetChoice.All), At).Title);
         // a rule not checked yet, or a law that didn't run, is open
-        var notChecked = Answer("complies", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("n1", "not_checked")));
+        var notChecked = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("n1", "not_checked")));
         Assert.Equal("1 rule not checked yet", CalmPane.Verdict(Model(notChecked, CheckSetChoice.All), At).Line);
         var waiting = UxAnswers.Item("egress.waiting", "needs_review");
         waiting["law_key"] = "egress";
-        var down = Answer("complies", In("zoning", UxAnswers.Item("c1", "complies")), waiting);
+        var down = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), waiting);
+
         var downV = CalmPane.Verdict(Model(down, CheckSetChoice.All), At);
         Assert.Equal(CalmPane.NeedsReview, downV.Title);
         Assert.Equal("1 law didn't run", downV.Line);

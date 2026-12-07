@@ -2079,8 +2079,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
-                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem)
-                && _list.SelectedItem is not (FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem))
+                && _list.SelectedItem is not (FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem)      // the calm pane's openers
+                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))
+
                 _list.SelectedItem = null;
             return;
         }

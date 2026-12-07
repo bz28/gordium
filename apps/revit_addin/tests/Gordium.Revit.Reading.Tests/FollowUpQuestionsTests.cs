@@ -230,7 +230,10 @@ public sealed class FollowUpQuestionsTests
         // the pane draws the sentence from it and says it again on each answer chosen; the page and list use the card's questions
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
         Assert.Contains("Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null)", view, StringComparison.Ordinal);
-        Assert.Contains("_headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view, views.Sets is not null);", view, StringComparison.Ordinal);
+        // said again on each answer (HeadlineWords: the calm pane's Details says it in its words, CalmPane.DetailsSentence)
+        Assert.Contains("_headline.Text = HeadlineWords(_content.Model);", view, StringComparison.Ordinal);
+        Assert.Contains(": ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null);", view, StringComparison.Ordinal);
+
         Assert.Contains("if (ResultViewList.Redraws(_entries, after, answered))", view, StringComparison.Ordinal);   // QuestionsDiffer, and a question shown twice (PR 4 review round 1)
         Assert.Contains("ResultViews.CardsOf(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         Assert.Contains("ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);

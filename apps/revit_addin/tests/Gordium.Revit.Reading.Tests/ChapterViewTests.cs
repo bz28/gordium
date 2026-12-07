@@ -518,7 +518,9 @@ public sealed class ChapterViewTests
         Assert.Contains("choose All codes in the ", summary, StringComparison.Ordinal);
         Assert.DoesNotContain("turn on All sets", summary + ResultViews.ShownSettled, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"ResultViews\.InView\(ResultViews\.HeadlineOf\(").Count);
+        // the pane's top and its words said again (HeadlineWords, which the calm pane's Details says in its words)
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"ResultViews\.InView\(ResultViews\.HeadlineOf\(").Count);
+
         Assert.DoesNotContain("= ResultViews.HeadlineOf(", view, StringComparison.Ordinal);
     }
 
