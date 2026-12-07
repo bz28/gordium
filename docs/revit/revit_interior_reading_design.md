@@ -59,7 +59,7 @@ exactly:
   found and another missed would let the missed one go unchecked (its rules run once per part found). So rooms,
   stairs and guards are sent only when (a) the reader finds nothing that could be one of them outside what it reads:
   no in-place or generic family in the Stairs, Railings or Generic Models categories (unless the architect marks it
-  `Gordium: Not a stair` Yes: section 3), no sketched stair, no
+  `Gordium: Not a stair` Yes: section 3), no stair neither made of components nor read as sketched, no
   multistory stair (`MultistoryStairs`, or a `Stairs` with a `MultistoryStairsId`: its copies on other levels are
   not runs of any stair the reader walks, so reading them is designed and tested first), no closed workset, no
   unloaded link, no coordination model (for rooms: the completeness rule below); and (b) for stairs and
@@ -69,7 +69,8 @@ exactly:
 - **A part found is never dropped.** The format has no place for a reader to report a problem, so the only safe ways
   to say "can't read this" are the format's own: a part found but not readable exactly is sent **with only the
   values it can't read left out** (a winder flight with no `nosings`), so those measures get no value and their rules
-  need review; and where a whole kind can't be read (a sketched stair), that kind's list is left out. Dropping a part
+  need review; a stair sketched the old way is sent as a flight too, its fields left out where its own geometry isn't
+  one straight flight; and where a whole kind can't be read, that kind's list is left out. Dropping a part
   would make the house look like it has fewer of them, with nothing to say so. The format carries no reason for a
   value left out (the checker shows the measuring code's own words, such as "not given"), so the add-in shows its own
   reason beside the row ("this window's Clear width was entered for a 34 x 48 type"), never in the description.
@@ -326,7 +327,7 @@ a drawn ceiling.
 
 | Field | From Revit | To check |
 |---|---|---|
-| a flight | Each `StairsRun` of a component `Stairs`, every one sent (the list only as section 2's "all the stairs" allows). A winder or spiral run (the format measures only straight flights) is sent with no `nosings` and no `spiral`, so its measures have no value and its rules need review | A sketched (non-component) stair: the whole `stairs` list left out (not read) |
+| a flight | Each `StairsRun` of a component `Stairs`, every one sent (the list only as section 2's "all the stairs" allows). A winder or spiral run (the format measures only straight flights) is sent with no `nosings` and no `spiral`, so its measures have no value and its rules need review | A stair sketched the old way (Revit's legacy Stair by Sketch): one flight per run of its sketch, each checked against Revit's numbers and its own geometry (step 4); one that doesn't read exactly (winders, a curved or tapered run): sent with every field left out and its reason; one repeated up the building (its Multistory Top Level): the whole list left out, as a multistory stair's |
 | `spiral` | Whether the flight is a spiral stairway (R202: "a plan view of closed circular form and uniform section-shaped treads, attached to and radiating from a minimum-diameter supporting column"). `false` only for a run whose `StairsRun.StairsRunStyle` is `Straight` (the Revit 2027 API's members: Straight, Winder, Spiral, Sketched) and whose nosings are sent (its drawn treads read straight and rectangular, square to the run); the measuring code takes it only for a flight it measures straight. **Never `true`** (review round 1, 2026-11-20): Revit's `Spiral` style is every arc run, any sweep and radius, a curved stair too, and `stair_spiral` true sets every R318.7 rule with `applies_when: not stair_spiral` aside (width, headroom, risers, treads, the open-riser sphere): a false-pass path. Every other run, or a straight run whose nosings are left out: not sent, with its reason (the spiral rules and those turning on it need review) | Telling R202's spiral (a column, closed circular form) from the run's geometry, before `true` is ever sent |
 | `bottom_elevation` | The top face of the floor or landing drawn in front of the first riser, in the same shared coordinates as the nosings, **as drawn** (Ben, 2026-11-20, Q1: R318.7.5.1 measures a riser "vertically between leading edges of the adjacent treads", so a floor standing off the run's own base makes the first riser taller or shorter, and that is what is checked). No floor or landing face found whole there, or one at or above the first tread: not sent (the flight's measures need review). **And a landing's depth (36 in, R311.7.6) in front of the first nosing** (Gordium's reading: from the nosing, the farther, so a landing just 36 in from the riser may need review, never pass short) must be that floor at its height all over, with nothing standing on it from 1/16 in to a foot up, whatever its category (a step drawn as casework, furniture, specialty equipment or a generic model; this stair's own railings, doors and windows aside): a drop or a step there is a riser the flight doesn't count, so `bottom_elevation` isn't sent (whatever stands there, a baseboard proud of a side wall too: a person checks; 1/16 in at the sides and the riser aside) (PR: the foot's landing; a run's surroundings are gathered 4 ft round it for this). The top nosing is the edge of the floor or landing at the head, as drawn, the same way: none found whole there, one at or under the top tread, one over the last tread short of the riser line, or **any of the run's own geometry above it** (a riser board standing proud of a lower floor, a lip that would be the real top nosing): no `nosings` | Finding the floor face under the first riser |
 | `nosings` | From the run's drawn geometry: the front edge of each tread's top face, bottom to top, then the landing or floor edge at the top | That tread top faces are separate planar faces in the run's solid; nosing profiles (a rounded nosing) |
@@ -366,6 +367,35 @@ table above needed settling:
 - *Generic Models*: under section 2's rule any Generic Model anywhere in a project stops stairs being read, unless it
   is nested inside a window or door, or the architect marks it `Gordium: Not a stair` (section 3); each one cleared
   is listed with its id.
+- *A stair sketched the old way* (Revit's legacy Stair by Sketch, the real permit models' 8 stairs; the live probe,
+  Revit 2027.4, 2026-12-02): the API gives it as a plain element in Stairs, not a `Stairs`, so it has no
+  `GetStairsRuns`; its treads, risers, stringers and landings are one fused solid (5 of the 8 with rounded nosings, so
+  curved faces), and its sketch is readable: the model lines depending on it (`GetDependentElements`) in the stair
+  sketch's categories, its run lines (one per run, drawn from its foot up), riser lines and landing center lines. The
+  add-in records its sketch, its levels and offsets, Revit's `STAIRS_ACTUAL_NUM_RISERS`, `STAIRS_ACTUAL_RISER_HEIGHT`
+  and `STAIRS_ACTUAL_TREAD_DEPTH`, its type's `STAIRS_ATTR_NOSING_LENGTH`, its Multistory Top Level, its geometry and
+  what is around it. The reader reads one flight per run, nothing taken on trust: Revit's risers times its riser
+  height must be the height between its levels (Europa's "existing stair", 21 risers of 8.875 in between levels 11.8
+  ft apart, isn't); every sketch line straight; the riser lines number Revit's risers, each square to the run line it
+  crosses (carried past its ends: Europa's L stair's top riser lies a tread past its run line); the runs chain from
+  the foot through the landing center lines; in each run the riser lines stand Revit's tread depth apart at the same
+  ends (a tapered run isn't read). A legacy riser line is the tread's nosing (the riser's face the nosing length
+  behind it: Europa's basement stair), each at the base plus Revit's riser height per riser. Its own geometry must
+  show each: the tread's front on the line at both its ends, exactly, and nothing across it ahead of the line (a
+  rounded nosing by its curved face's points, which Revit gives at the tread's ends; a face wholly within 1 1/2 in of
+  a tread end is a stringer, never its front), a flat top at its height from the riser's face to the next nosing, each
+  landing a flat top at its height at the run's head and the next run's foot (its edge read on the line, or on the
+  riser's face where that edge is flat). Then each flight is read as any run (foot and head floors, sides, handrails,
+  overhead), a run starting on its own landing taking that landing as its floor, and the stair's own stringers and
+  other runs judged where they could matter: nothing of it over the treads above the line of nosings (a rounded nosing
+  and its returns let be), nothing of it standing on a tread (a block, a step) but a stringer wholly within 1 1/2 in
+  of one end, whose inner face is then that side's tread end (the width at the treads read to it: Linwood's 3/4 in
+  carriages), nothing in front of the first nosing as far as the headroom past the bottom riser can reach higher than
+  the first tread (and nothing of it standing on the floor or landing there), nothing beside the treads within 6 in
+  more than 34 in over the nosings (else that side isn't read). Anything that doesn't hold (winders, a curved or
+  tapered run, numbers or geometry that disagree) sends the stair as one flight with every field left out and its
+  reason. Either way it is a stair Gordium knows: it no longer stops the other stairs being read, and its footprint
+  stands in its room as a stair's (a fixed obstruction, never floor), so a room holding one is read.
 - *Foot and head*: the floor or landing top is looked for in a 1 in strip in front of the first nosing and past the
   last riser, across the stair's width: one flat top within a foot covering the whole strip, else not found.
 - *The cross-check*: the run's own risers (its base to its top through its treads: equal by construction) against
@@ -420,7 +450,8 @@ table above needed settling:
   out. Overhead is read over 1011.3's stretch one tread depth past the bottom riser too, against the line of nosings
   carried down at its first slope, never below the floor at the foot; the ground, and another stair's railing wholly
   more than 80 in over the line, are read as solids.
-- *Nothing that could be a stair unread* (section 2): no stair not made of components (`Stairs.IsByComponent`), no
+- *Nothing that could be a stair unread* (section 2): no stair neither made of components (`Stairs.IsByComponent`) nor
+  read as sketched (below), no
   multistory stair (`MultistoryStairsId`, or any `MultistoryStairs`), nothing else in Stairs, Railings or Generic
   Models (an in-place or loadable family, a DirectShape), no closed workset, no unloaded link, no link holding links,
   stairs, railings or generic models, no coordination model (`CoordinationModelLinkUtils`); each is listed first in
@@ -513,7 +544,7 @@ get no tick (`rooms: []` is a house not drawn; a missed escape opening or door c
   element in Ramps for "no ramps". The other kinds have nothing the reader can find (a basement, a patio cover): the
   checker's own refusals still apply (a room within another's height refuses "no sleeping lofts");
 - **nothing could hide one**, each kind's list's own blockers: for stairs, ramps, ship ladders and alternating tread
-  devices the stairs' (a generic or in-place family, a sketched or multistory stair, a closed workset, an unloaded or
+  devices the stairs' (a generic or in-place family, a stair neither made of components nor read as sketched, a multistory stair, a closed workset, an unloaded or
   nested link, a link holding stairs, railings or generic models, a coordination model), with a link holding ramps
   and Ramps not read for ramps; for guards the guards' (every railing on a stair read as a handrail beside a wall,
   which needs the stairs read); for doors a link holding windows or doors; for basements, habitable attics and sleeping

@@ -160,8 +160,9 @@ public static class ResultText
         if (raw.TryGetProperty("objects", out var o) && o.ValueKind == JsonValueKind.Array)
             ids.AddRange(o.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!));
         if (raw.TryGetProperty("part", out var p) && p.ValueKind == JsonValueKind.Object
-            && p.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String && !ids.Contains(id.GetString()!))
-            ids.Add(id.GetString()!);
+            && p.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
+            && StairReader.ElementOf(id.GetString()!) is var element && !ids.Contains(element))
+            ids.Add(element);           // a sketched stair's run: the stair element it is one run of
         return ids;
     }
 
