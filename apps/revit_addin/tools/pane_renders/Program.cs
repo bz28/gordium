@@ -174,7 +174,7 @@ internal static class Program
                             // Save writes 3 facts (the footer says so); waiting on the facts left, Start says so, never a greyed
                             // "Save 3 and check" (eval of the UX stack)
                             var left = chosen.Steps.Count(st => !st.Done);
-                            Check(!save.IsEnabled && left > 0 && (save.Content as string) == (left == 1 ? "1 fact left to check" : $"{left} facts left to check"),
+                            Check(!save.IsEnabled && left > 0 && (save.Content as string) == (left == 1 ? "1 step left to set" : $"{left} steps left to set"),
                                   $"02e: Start says what it waits for ({save.Content})");
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Saves 3 facts to Project Information", StringComparison.Ordinal)),
                                   "02e: Save writes the address, the district and the corner lot");
@@ -636,7 +636,7 @@ internal static class Program
                                     stories.Text = "";
                                     Settle(p.View);
                                     Check(!start.IsEnabled, "02j2: emptied again, Start waits again");
-                                    Check((start.Content as string) == "1 fact left to check", $"02j2: waiting, Start says what for ({start.Content})");
+                                    Check((start.Content as string) == "1 step left to set", $"02j2: waiting, Start says what for ({start.Content})");
                                     Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j2: emptied, the count goes back");
                                     Check(ZoningLink(), "02j2: emptied again, Check zoning only is back");
                                 });

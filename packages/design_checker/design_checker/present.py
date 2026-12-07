@@ -2013,6 +2013,22 @@ def _rule_counts(items: list[dict]) -> str:
     return " · ".join(parts) or "nothing checked"
 
 
+def law_rule_summary(items: list[dict]) -> str:
+    """An inherited law's line counted by rule (_rule_counts), then what of it Gordium can't read or check yet, in the
+    law's own words (grouping.counts: "13 parts not read yet · 86 sections not checked yet"), so the export still says
+    how much is left to check by hand (review round 1 of the eval fixes: counted by rule, those counts were lost)."""
+    from design_checker import grouping
+    c = grouping.counts(items)
+    parts = [_rule_counts(items)]
+    if c["not_read"]:
+        parts.append(grouping._plural(c["not_read"], "part", "parts") + " not read yet")
+    if c["sections"]:
+        parts.append(grouping._plural(c["sections"], "section", "sections") + " not checked yet")
+    if c["sections_unknown"]:
+        parts.append("sections not checked yet: can't tell which")
+    return " · ".join(parts)
+
+
 def rule_summary(items: list[dict]) -> str:
     """The check's one line counted by rule, as the Revit pane says it, for what is exported from it (the workbook's
     headline: eval of the UX stack, the export said "626 to review" of places where the pane said rules): grouped by
@@ -2029,7 +2045,7 @@ def rule_summary(items: list[dict]) -> str:
     for name, mine in laws.items():
         waiting = [i for i in mine if i.get("waiting")]
         out.append(f"{name} waiting: {waiting[0]['waiting']}" if waiting and len(waiting) == len(mine)
-                   else f"{name}: " + _rule_counts(mine))
+                   else f"{name}: " + law_rule_summary(mine))
     return " · ".join(out)
 
 

@@ -113,8 +113,8 @@ public sealed class FiveFactsTests
         // the card under the five facts points up to them; Start waiting says what for (eval of the UX stack: a greyed
         // "Save 2 and check", and "from the facts below" with the facts above)
         Assert.StartsWith("Decided when it is checked, from the facts above", Screen().Governing!.Why, StringComparison.Ordinal);
-        Assert.Equal("3 facts left to check", PaneWords.StartWaits(3, false));
-        Assert.Equal("1 fact left to check", PaneWords.StartWaits(1, false));
+        Assert.Equal("3 steps left to set", PaneWords.StartWaits(3, false));
+        Assert.Equal("1 step left to set", PaneWords.StartWaits(1, false));
         Assert.Equal("Choose the edition in force", PaneWords.StartWaits(0, true));
         var all = Screen(Draft(AllFive));
         // Why / Change's edition in the architect's words, from the list's fields (eval of the UX stack: the source's
