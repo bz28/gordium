@@ -6,7 +6,7 @@ using Xunit;
 namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>The questions inside each topic (Ben's decision of 2026-12-06): what a topic's results wait on (a question
-/// about the project, a mark, a survey) asked inside it, at most 3 shown, ranked by the topic's rules each settles, the rest
+/// about the project, a mark, a survey) asked inside it, at most 3 shown, ranked by the topic's rules each affects, the rest
 /// under "N more questions", never dropped; their rules stay in review, counted. Pinned on the four-unit apartment's real
 /// answer, each topic's asks worked out here from the answer's JSON (each item's asks and check set), independently of the
 /// pane's code.</summary>

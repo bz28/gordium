@@ -531,7 +531,7 @@ public static class ResultViewList
                 if (!boxOpen)
                     continue;
                 // what the topic's results wait on, asked inside it (Ben's decision of 2026-12-06): at most 3, ranked by
-                // the rules each settles, the rest folded under "N more questions" (never dropped); "Other results" too
+                // the topic's rules each affects, the rest folded under "N more questions" (never dropped); "Other results" too
                 // (review round 1: its badge counts what its results wait on, so it asks them)
                 if (box.On && TopicAsks.Of(model, box, fields, draft) is { } asks && asks.First.Count > 0)
                 {
