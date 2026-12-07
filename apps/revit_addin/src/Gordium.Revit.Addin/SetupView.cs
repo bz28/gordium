@@ -546,6 +546,10 @@ internal sealed class SetupView : C.StackPanel
         // level is told and the ground is known: Ben's tweak), folded under the field
         if (f.Mark == Marks.StoriesAboveGradePlane && _screen.Stories is { Lines.Count: > 0 } stories && stories.Suggested is null)
             box.Children.Add(StoriesWorking(stories));
+        // a consequence that weakens the check is never only in the ⓘ: traced from the tax map, lot area and coverage need
+        // review (review round 1 of PR B)
+        if (f.Mark == Marks.LotSurveyed && shown == "No" && SetupSteps.Help(f, shown) is { } weaker)
+            box.Children.Add(Muted(weaker, top: 3, wrap: true));
         if (f.Problem is not null && (chosen is null || !_draft.Changes(f)))      // shown until a choice writes over it
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
     }
@@ -565,6 +569,9 @@ internal sealed class SetupView : C.StackPanel
         info.Margin = new W.Thickness(6, 0, 0, 0);
         info.VerticalAlignment = W.VerticalAlignment.Top;
         info.Tag = InfoTag;
+        // reached by Tab too: WPF shows a focused element's tooltip (review round 1 of PR B)
+        info.Focusable = true;
+        info.Cursor = W.Input.Cursors.Help;
         W.Automation.AutomationProperties.SetName(info, "Help: " + words);
         return info;
     }
@@ -638,8 +645,10 @@ internal sealed class SetupView : C.StackPanel
             whole.Children.Add(Muted("Plus " + plus + ".", top: 2, wrap: true));
         var line = new C.Expander
         {
-            Header = Words(g.ChecksAgainst, Body, wrap: true), IsExpanded = _open.Contains(ChecksAgainstKey), Content = whole, Tag = ChecksAgainstTag,
+            Header = Words(g.ChecksAgainst, Body, wrap: true), IsExpanded = _open.Contains(ChecksAgainstKey) || _screen.Edition.Blocked, Content = whole, Tag = ChecksAgainstTag,
         };
+        // an edition Gordium doesn't check opens it, so the edition's list (under Why / Change) is in sight to take it back
+        // (review round 1 of PR B)
         line.Expanded += (_, _) => _open.Add(ChecksAgainstKey);
         line.Collapsed += (_, _) => _open.Remove(ChecksAgainstKey);
         card.Children.Add(line);
@@ -1251,7 +1260,9 @@ internal sealed class SetupView : C.StackPanel
             var said = PaneWords.FactsFooter(_screen, _draft);
             _footWords.Text = said;
             _footWords.Visibility = start ? W.Visibility.Collapsed : W.Visibility.Visible;
-            _save.ToolTip = said + "\n\n" + SaveTip;
+            // ready, the sentence already says what Save writes and that it checks; waiting, it says why, then what Save does
+            // (review round 1 of PR B: "then checks" was said twice, and the tooltip didn't wrap)
+            _save.ToolTip = Tip(start ? said : said + "\n\n" + SaveTip);
         }
     }
 
