@@ -210,6 +210,12 @@ public sealed class FiveFactsTests
         Assert.Equal("This building: 2025 Residential Code of New York State (RCNYS) · in force since 2025-12-31", checkedUnder.Headline);
         Assert.Equal(["R101.2, p.24: “not more than three stories above grade plane”"], checkedUnder.Law);
         Assert.Null(GoverningCode.Of(Options, w, true, "one_family_detached", null, EditionChoice.InForce).Code);   // a fact changed since
+        // independent review rounds 2 and 3 of PR 2: that check's reason and law's words are never shown under an earlier
+        // edition's headline
+        var blocked = GoverningCode.Of(Options, w, false, "one_family_detached", null, EditionChoice.Read("earlier:2020"));
+        Assert.Null(blocked.Code);
+        Assert.Equal(GoverningCode.BlockedWhy, blocked.Why);
+        Assert.Empty(blocked.Law);
     }
 
     [Fact]
