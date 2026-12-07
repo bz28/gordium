@@ -79,6 +79,15 @@ def test_the_rule_line_counts_each_rule_once_at_its_worst_places_alongside():
     details = [{"id": "u", "status": present.COMPLIES, "group": "building"},
                {"id": "d", "status": present.REVIEW, "group": "use_details", "use_detail": True}]
     assert present.rule_summary(details) == "needs review · 1 rule complies · 1 use detail to answer"
+    # a rule that complies at one window and isn't read at the other is never counted as complying (review round 3)
+    from design_checker import grouping
+    gap = {"id": "w2", "rule": "a", "status": present.REVIEW, "group": "law", "law_short": "Egress",
+           "open": {"gordium": grouping.NOT_MEASURED}}
+    assert grouping.tier(gap) == grouping.BY_HAND_T
+    mixed = [{"id": "w1", "rule": "a", "status": present.COMPLIES, "group": "law", "law_short": "Egress"}, gap,
+             {"id": "s1", "rule": "b", "status": present.REVIEW, "group": "law", "law_short": "Egress"}]
+    line = present.law_rule_summary(mixed)
+    assert line.startswith("2 rules need review") and "compl" not in line, line
 
 
 # ---- C2: tax-map lot lines, ±2'-0" worst case ------------------------------------------------------------------
