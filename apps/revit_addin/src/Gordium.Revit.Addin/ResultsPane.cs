@@ -232,6 +232,44 @@ internal sealed class ResultsPane : IDockablePaneProvider
         }
     }
 
+    /// <summary>The pane made the front tab of its dock again after another pane was shown in front of it (Properties,
+    /// by Setup's "Select N"). Show alone does nothing to a pane already in a tab (Revit's API: it shows a pane only
+    /// when it isn't visible or in a tab), and Europa's live check (2026-12-07) left the Setup form behind Properties'
+    /// tab; hidden and shown again, the pane comes back at its last docked place, in front.
+    /// <para>It is hidden and shown again also where Properties docks apart (a brief flicker; a floating pane closes and
+    /// opens where it was): Revit's API doesn't say where a pane docks, and the form's own visibility doesn't either.
+    /// Behind Properties' tab it still reads as visible, read at once, after drawing, and once Revit is idle (Europa's
+    /// live recheck, 2026-12-07: each left the form behind Properties).</para></summary>
+    internal static void BringToFront(UIApplication ui) => HideAndShow(ui);
+
+    /// <summary>The pane hidden and shown again (Revit's thread, in an API context). A Show refused after the Hide is
+    /// tried once more, so the pane isn't left closed by a passing refusal.</summary>
+    private static void HideAndShow(UIApplication ui)
+    {
+        DockablePane pane;
+        try
+        {
+            pane = ui.GetDockablePane(Id);
+            pane.Hide();
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException)
+        {
+            return;                                                      // nothing hidden: the pane is as it was
+        }
+        for (var tries = 2; tries > 0; tries--)
+        {
+            try
+            {
+                pane.Show();
+                return;
+            }
+            catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException)
+            {
+                // tried again once; then the card is still drawn in the pane and the architect opens it from the ribbon
+            }
+        }
+    }
+
     /// <summary>A check began (Revit's thread, in an API context): the pane brought up, saying "Reading the
     /// model...", its button Cancel.</summary>
     internal static void Reading(UIApplication ui)

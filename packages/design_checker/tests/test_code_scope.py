@@ -179,6 +179,28 @@ def test_the_one_occupancy_group_or_mixed_for_two_and_the_seating_fact():
     assert code_scope.building_measures({"assembly_fixed_seating": False}) == {"assembly_fixed_seating": False}
 
 
+def test_a_mixed_buildings_groups_sent_as_a_list_are_mixed_and_never_one_group():
+    """Europa (a restaurant: A-2, F-1 and S-2 on its permit set; Revit recording 2026-12-02): the Setup form ticks each
+    group and the add-in sends the list ["A-2", "F-1", "S-2"] (Gordium: Occupancy groups "A-2, F-1, S-2"). The
+    request's building block keeps all three, occupancy_group is "mixed" (never one of them), and the groups' own
+    measures read every group. The same groups sent as one string are refused, never read as a group."""
+    block = {"occupancy_groups": ["A-2", "F-1", "S-2"]}
+    got, bad = code_scope._given(block)
+    assert bad == [] and got == {"occupancy_groups": ["A-2", "F-1", "S-2"]}
+    m = code_scope.building_measures(block)
+    assert m["occupancy_group"] == code_scope.MIXED == "mixed"
+    assert m["occupancy_group_i4"] is False and m["other_occupancy_present"] is True
+    assert m["group_r_present"] is False and m["group_r_alone"] is False
+    # one group, as a single-group mark sends it: that group
+    assert code_scope.building_measures({"occupancy_groups": ["A-2"]})["occupancy_group"] == "A-2"
+    # the list typed as one string is not a list of groups: refused and said, never read as "A-2, F-1, S-2" the group
+    got, bad = code_scope._given({"occupancy_groups": "A-2, F-1, S-2"})
+    assert got == {} and len(bad) == 1 and "Gordium: Occupancy groups" in bad[0]
+    assert "occupancy_group" not in code_scope.building_measures({"occupancy_groups": "A-2, F-1, S-2"})
+    # none: not stated (never a default group)
+    assert "occupancy_group" not in code_scope.building_measures({"occupancy_groups": []})
+
+
 # ---- section group 9h: assembly spaces, from the rooms' functions and the architect's statement -----------------------
 
 FACTORS = REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/records/occupant_load_factors.yaml"

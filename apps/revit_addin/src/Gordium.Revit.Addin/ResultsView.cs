@@ -632,10 +632,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                         TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2),
                     }, Body);
                     summary.Children.Add(_headline);
-                    if (model.Views is { } sv)
+                    if (model.Views is not null)
                     {
                         summary.Children.Add(ProportionBarView(model, stale));
-                        summary.Children.Add(Small(sv.Summary, bottom: 2));
+                        // the counts as the check log says them, what each counts on hover (Europa's recording, 2026-12-02)
+                        var counted = Small(PaneWords.SummaryLine(model), bottom: 2);
+                        counted.ToolTip = PaneWords.CountsMean;
+                        summary.Children.Add(counted);
                     }
                     break;
                 case PanelPart.State:
@@ -1086,6 +1089,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private C.DockPanel? _setupPage;
     private readonly C.Border _setupFoot = new();
 
+    /// <summary>The gap kept under the Setup form's tabs (<see cref="SetupView.Gap"/>) so the control just used, and the
+    /// rows above it, never move when what was above them went away at the top of the view (<see cref="PaneScroll.Keep"/>);
+    /// none when the form is shown anew.</summary>
+    private double _setupPad;
+
     /// <summary>The Setup form in place of the results: "what to fill in" for a cancelled check to go back to (its
     /// content has no rows, as the missing state's: CheckFlow.Had says Missing).</summary>
     internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open)
@@ -1106,6 +1114,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled,
         };
         var setupScroll = _setupScroll;
+        // the gap a choice kept (PaneScroll.Keep) given back once no click is pending: the pointer gone from the form, or
+        // the wheel turned (review round 1: at the top of a form that fits, it was never given back)
+        setupScroll.MouseLeave += (_, _) => ReleaseGap();
+        setupScroll.PreviewMouseWheel += (_, _) => ReleaseGap();
         setupScroll.PreviewMouseWheel += (_, e) => Wheel(setupScroll, e);
         // the form scrolls; its one action (SetupView.Footer) is pinned at the pane's foot (the intuitive pane, change 3)
         var page = new C.DockPanel();
@@ -1116,6 +1128,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         page.Children.Add(_setupScroll);
         _setupPage = page;
         _bodyHost.Child = page;
+        _setupPad = 0;                                          // shown anew: no gap kept from an earlier form
         RedrawSetup(screen, draft, handlers, notice, open, force: true);
         if (_checkAgainState.IsRunning)
         {
@@ -1144,13 +1157,33 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
+        (bool Rooms, bool Codes)? tab = _setup is null ? null : (_setup.ShowsRooms, _setup.ShowsCodes);
         _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
+        if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
+            _setupPad = 0;                                      // another tab: its page starts at the top, no gap
+        _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
         _setupScroll.Content = _setup;
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
         _setupScroll.ScrollToVerticalOffset(offset);
         if (anchor is { } a)
-            KeepAnchor(_setup, _setupScroll, a);
+            _setupPad = KeepAnchor(_setup, _setupScroll, a, _setupPad);
+    }
+
+    /// <summary>The gap under the Setup form's tabs taken away, the view scrolled up by as much so the rows stay where
+    /// they are (PaneScroll.Release); at the form's top they move up once, with the pointer away from them.</summary>
+    internal void ReleaseGap()
+    {
+        if (_setup is null || _setupScroll is null || _setupPad <= 0)
+            return;
+        var to = PaneScroll.Release(_setupScroll.VerticalOffset, _setupPad);
+        _setupPad = 0;
+        _setup.Gap = 0;
+        _setupScroll.UpdateLayout();
+        _setupScroll.ScrollToVerticalOffset(to);
+        // the scroll only queued: laid out now, so a wheel turn that gave the gap back scrolls on from the released
+        // offset, never from the old one (review round 2 of #434: the rows jumped by the gap), as KeepAnchor does
+        _setupScroll.UpdateLayout();
     }
 
     /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether
@@ -1166,6 +1199,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (form is null || !form.IsVisible)
             return null;
+        // the control whose choice drew the form again, first: a dropdown's choice leaves the keyboard and the pointer
+        // in its list, outside the form (Europa's recording, 2026-12-02: the form moved under the next click)
+        if (form.Used is C.Control used && used.IsVisible && IsWithin(used, form)
+            && W.Automation.AutomationProperties.GetName(used) is { Length: > 0 } usedName)
+        {
+            var at = used.TranslatePoint(new W.Point(0, 0), scroll).Y;
+            if (PaneScroll.OnScreen(at, used.ActualHeight, scroll.ViewportHeight))
+                return new SetupAnchorAt(usedName, used.GetType(), at, used.IsKeyboardFocusWithin,
+                                         (used as C.TextBox)?.SelectionStart ?? 0, (used as C.TextBox)?.SelectionLength ?? 0);
+        }
         foreach (var (start, focused) in new[] { (I.Keyboard.FocusedElement as W.DependencyObject, true), (I.Mouse.DirectlyOver as W.DependencyObject, false) })
             for (var d = start; d is not null && !ReferenceEquals(d, form); d = d is W.Media.Visual ? M.VisualTreeHelper.GetParent(d) : W.LogicalTreeHelper.GetParent(d))
                 if (d is C.Control c && c.TemplatedParent is null && W.Automation.AutomationProperties.GetName(c) is { Length: > 0 } name && c.IsVisible
@@ -1184,22 +1227,29 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The same control in the form drawn again put back where it was on screen (and given the keyboard, if
     /// it had it, a box its cursor and selection too: a new box's cursor is at its start, and the next key typed went
-    /// in front of the value, review round 1); nothing moves when the form has no such control now.</summary>
-    internal static void KeepAnchor(SetupView form, C.ScrollViewer scroll, SetupAnchorAt anchor)
+    /// in front of the value, review round 1); nothing moves when the form has no such control now. When more went away
+    /// above it than the view was scrolled, a gap under the form's tabs holds it (and the rows above it) where it was
+    /// (<see cref="PaneScroll.Keep"/>); returns the gap now kept (<paramref name="pad"/>: the one the form was made with).</summary>
+    internal static double KeepAnchor(SetupView form, C.ScrollViewer scroll, SetupAnchorAt anchor, double pad = 0)
     {
         scroll.UpdateLayout();
         var same = Descendants(form).OfType<C.Control>().FirstOrDefault(c => c.GetType() == anchor.Kind && c.TemplatedParent is null && c.IsVisible
                                                                             && W.Automation.AutomationProperties.GetName(c) == anchor.Name);
         if (same is null)
-            return;
-        var to = PaneScroll.KeepAt(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ScrollableHeight);
+            return pad;
+        var (to, kept) = PaneScroll.Keep(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ScrollableHeight, pad);
+        if (Math.Abs(kept - form.Gap) > 0.5)
+        {
+            form.Gap = kept;
+            scroll.UpdateLayout();
+        }
         if (Math.Abs(to - scroll.VerticalOffset) > 0.5)
         {
             scroll.ScrollToVerticalOffset(to);
             scroll.UpdateLayout();
         }
         if (!anchor.Focused)
-            return;
+            return kept;
         same.Focus();
         if (same is C.TextBox box)
         {
@@ -1210,6 +1260,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // which would undo the place just kept: the kept offset again, after it (review round 3)
         scroll.ScrollToVerticalOffset(to);
         scroll.UpdateLayout();
+        return kept;
     }
 
     private static bool IsWithin(W.DependencyObject d, W.DependencyObject root)

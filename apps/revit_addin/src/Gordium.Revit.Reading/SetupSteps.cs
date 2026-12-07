@@ -84,6 +84,14 @@ public static class SetupSteps
                    .Where(x => x.Words is not null).Select(x => (x.Step, x.Words!)).ToList();
     }
 
+    /// <summary>The line after a step's "Select N": the elements are selected for Properties, and the Setup form stays
+    /// in view (Europa's recording, 2026-12-02: it was left behind Properties' tab). <paramref name="opened"/>: Properties
+    /// was closed and Gordium opened it.</summary>
+    public static string SelectedWords(int count, bool opened) =>
+        (opened ? $"Selected {count} and opened Properties: set them together there"
+                : $"Selected {count}: set them together in Properties")
+        + " (a type's mark: Edit Type). Setup stays open here; where Properties shares its dock, it is the tab beside it.";
+
     /// <summary>A step's title: the architect's name for the fact.</summary>
     public static string Title(MarkDefinition m, string fallback) =>
         m == Marks.Address ? "Address"
@@ -91,7 +99,7 @@ public static class SetupSteps
         : m == Marks.Use ? "Use"
         : m == Marks.LotSurveyed ? "Property line drawn from"
         : m == Marks.StreetEdge ? "Street edge"
-        : m == Marks.OccupancyGroups ? "Occupancy group"
+        : m == Marks.OccupancyGroups ? "Occupancy groups"
         : m == Marks.SprinklerSystem ? "Sprinkler system"
         : m == Marks.ProjectWork ? "New building or existing"
         : fallback;
@@ -126,7 +134,7 @@ public static class SetupSteps
         if (f.Mark == Marks.StreetEdge)
             return "Click the lot edge along the street in a plan.";
         if (f.Mark == Marks.OccupancyGroups)
-            return "As the Building Code's Chapter 3 classifies it.";
+            return "Tick every group the building has (Chapter 3).";
         if (f.Mark == Marks.SprinklerSystem)
             return "The system the whole building is equipped with.";
         if (f.Mark == Marks.ProjectWork)
@@ -185,6 +193,10 @@ public static class SetupSteps
     public static bool Done(SetupField f, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(f);
+        // the groups: set once at least one is ticked (every one unticked is not stated, never the groups held before)
+        if (f.Many && draft?.Chosen(f.Mark) is { } ticked)
+            return OccupancyGroupWords.Normal(ticked) == OccupancyGroupWords.Normal(f.Current) ? f.IsSet
+                : OccupancyGroupWords.Parse(ticked) is not null && draft.Writes([f]).Problems.Count == 0;
         if (draft?.Chosen(f.Mark) is not { } raw || raw.Trim().Length == 0)
             return f.IsSet;
         var (writes, problems) = draft.Writes([f]);

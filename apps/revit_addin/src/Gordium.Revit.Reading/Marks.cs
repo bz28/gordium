@@ -1415,12 +1415,45 @@ public static class OccupancyGroupWords
 
     public static string Listed => string.Join(", ", Words);
 
-    /// <summary>The groups typed, each as the book writes it, or null when any word isn't a group (nothing sent).</summary>
+    /// <summary>The groups typed, each as the book writes it, each once, in the book's order (a list, never one group:
+    /// "A-2, F-1, S-2" is three), or null when any word isn't a group or none is typed (nothing sent).</summary>
     public static IReadOnlyList<string>? Parse(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         var got = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(p => Words.FirstOrDefault(w => string.Equals(w, p, StringComparison.OrdinalIgnoreCase))).ToList();
-        return got.Count > 0 && got.All(g => g is not null) ? got.Select(g => g!).Distinct().ToList() : null;
+        return got.Count > 0 && got.All(g => g is not null) ? Words.Where(w => got.Contains(w)).ToList() : null;
+    }
+
+    /// <summary>The mark's text for these groups: each once, in the book's order, separated by commas ("A-2, F-1, S-2");
+    /// "" for none (not stated: never a default group). A word that isn't a group is never written.</summary>
+    public static string Join(IEnumerable<string> groups)
+    {
+        ArgumentNullException.ThrowIfNull(groups);
+        var set = groups.Select(g => Words.FirstOrDefault(w => string.Equals(w, g?.Trim(), StringComparison.OrdinalIgnoreCase)))
+                        .OfType<string>().ToHashSet(StringComparer.Ordinal);
+        return string.Join(", ", Words.Where(set.Contains));
+    }
+
+    /// <summary>What a text says, normalised: "" for blank (not stated), the groups joined in the book's order when it
+    /// reads as groups, else the text as typed (unreadable: kept, so it is never taken for blank or for a group).</summary>
+    public static string Normal(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? "" : Parse(text) is { } groups ? Join(groups) : text.Trim();
+
+    /// <summary>The groups a text holds, each once (none for blank or unreadable text).</summary>
+    public static IReadOnlySet<string> Set(string? text) =>
+        (string.IsNullOrWhiteSpace(text) ? null : Parse(text))?.ToHashSet(StringComparer.Ordinal) ?? new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The text with <paramref name="group"/> ticked or unticked (the Setup form's tick list): the others kept.</summary>
+    public static string Tick(string? text, string group, bool ticked)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        var set = new HashSet<string>(Set(text), StringComparer.Ordinal);
+        if (ticked)
+            set.Add(group);
+        else
+            set.Remove(group);
+        return Join(set);
     }
 }
 

@@ -142,6 +142,10 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// or null: the Setup form then asks every one.</summary>
     public IReadOnlySet<string>? SetupFacts { get; init; }
 
+    /// <summary>The check's counts as the pane and the check log both say them (PaneWords.CountsSaid: every result once,
+    /// then the checker's parts to review), the same words in both places; "" for a model made without them.</summary>
+    public string CountsSaid { get; init; } = "";
+
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
@@ -215,6 +219,7 @@ public static class ResultRows
         {
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
             SetupFacts = SetupSettles.Read(result.Raw), UseReadings = Reading.UseReadings.Read(result.Raw),
+            CountsSaid = PaneWords.CountsSaid(rows.Values.Select(r => r.Verdict).ToList(), result.Summary),
         };
     }
 

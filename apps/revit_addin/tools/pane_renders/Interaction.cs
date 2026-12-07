@@ -169,4 +169,185 @@ internal static class Interaction
         }
         window.Close();
     }
+
+    /// <summary>The Setup form as SetupFlow drives it: a choice goes into the draft and the form is made again; the
+    /// banner of a check refused goes with the first redraw (as when the facts it named are set).</summary>
+    private static (ResultsView View, Window Window, ScrollViewer Scroll, SetupHandlers Handlers) Form(
+        RevitModel model, List<OpeningSides> sides, PlaceOptions options, SetupDraft draft, string? notice)
+    {
+        var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
+        var window = Host(view, 740);
+        var open = new HashSet<string>();
+        SetupHandlers? h = null;
+        void Redraw() => view.RedrawSetup(SetupScreen.Build(model, sides, options, draft), draft, h!, null, open);
+        h = new SetupHandlers((m, v) => { draft.Choose(m, v); Redraw(); }, (m, v) => draft.Choose(m, v), () => { }, () => { },
+                              _ => { }, _ => { }, () => { }, () => { }, () => { }, Redraw);
+        view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h, notice, open);
+        Program.Settle(view);
+        return (view, window, Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView), h);
+    }
+
+    private static double Top(FrameworkElement e, ScrollViewer scroll) => e.TranslatePoint(new Point(0, 0), scroll).Y;
+
+    /// <summary>A dropdown choice at the very top of the form (Europa's recording, 2026-12-02): the banner above goes
+    /// with the redraw, and the view can't scroll above its top, so every row moved up under the pointer and the
+    /// second click landed on another row. Now the dropdown chosen in, and each step above it, stay where they were
+    /// (a gap under the tabs holds them), and the next step is still under the pointer.</summary>
+    internal static void SetupChoiceAtTop(RevitModel model, List<OpeningSides> sides, PlaceOptions options)
+    {
+        var draft = new SetupDraft();
+        var (view, window, scroll, _) = Form(model, sides, options, draft, "Gordium couldn't check yet: set what is missing below, then check again.");
+        var form = (SetupView)scroll.Content;
+        Program.Check(scroll.VerticalOffset < 1, "setup dropdown at the top: the view is at its top");
+        // the second step's dropdown (the use, under the zone), with a step above it
+        var combos = Program.FindAll<ComboBox>(form).Where(c => c.IsVisible && c.TemplatedParent is null).ToList();
+        if (combos.Count < 2)
+        {
+            Program.Check(false, $"setup dropdown at the top: two dropdowns in the steps ({combos.Count} found)");
+            window.Close();
+            return;
+        }
+        var combo = combos[1];
+        var name = System.Windows.Automation.AutomationProperties.GetName(combo);
+        var top = Top(combo, scroll);
+        var steps = Program.FindAll<DockPanel>(form).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).ToList();
+        var above = steps.Where(d => Top(d, scroll) < top - 1).Select(d => (Name: System.Windows.Automation.AutomationProperties.GetName(d), Top: Top(d, scroll))).ToList();
+        var below = steps.Where(d => Top(d, scroll) > top + combo.ActualHeight).Select(d => (Name: System.Windows.Automation.AutomationProperties.GetName(d), Top: Top(d, scroll))).FirstOrDefault();
+        combo.IsDropDownOpen = true;                                          // the list open, as the architect has it
+        Program.Settle(view);
+        combo.SelectedIndex = combo.SelectedIndex == 1 ? 0 : 1;              // the pick: the form is made again in its handler
+        Program.Settle(view);
+        var now = (SetupView)scroll.Content;
+        var same = Program.FindAll<ComboBox>(now).FirstOrDefault(c => c.IsVisible && System.Windows.Automation.AutomationProperties.GetName(c) == name);
+        var nowSteps = Program.FindAll<DockPanel>(now).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).ToList();
+        double? At(string? step) => nowSteps.FirstOrDefault(d => (System.Windows.Automation.AutomationProperties.GetName(d) ?? "").Split(',')[0] == (step ?? "").Split(',')[0]) is { } d ? Top(d, scroll) : null;
+        var moved = above.Where(a => At(a.Name) is not { } y || Math.Abs(y - a.Top) > 1).Select(a => a.Name).ToList();
+        Program.Check(!ReferenceEquals(now, form) && same is not null && Math.Abs(Top(same, scroll) - top) < 1 && moved.Count == 0,
+                      $"setup dropdown at the top: “{name}” stays at {top:0} px ({(same is null ? "gone" : $"{Top(same, scroll):0}")}) and the " +
+                      $"{above.Count} step(s) above it stay too ({(moved.Count == 0 ? "none moved" : "moved: " + string.Join("; ", moved))}), the banner gone");
+        if (below.Name is { } next)
+            Program.Check(At(next) is { } y && Math.Abs(y - below.Top) < 1,
+                          $"setup dropdown at the top: the next step (“{next}”) is still where the pointer goes ({below.Top:0} → {At(next):0})");
+        // the pointer leaves the form: the gap is given back (review round 1: it stayed for the whole session)
+        var gap = now.Gap;
+        scroll.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseLeaveEvent });
+        Program.Settle(view);
+        Program.Check(gap > 0 && ((SetupView)scroll.Content).Gap == 0,
+                      $"setup dropdown at the top: the gap under the tabs ({gap:0} px) is given back once the pointer leaves the form ({((SetupView)scroll.Content).Gap:0} px)");
+        window.Close();
+    }
+
+    /// <summary>A wheel turn with the gap under the tabs still kept and the form scrolled some other way (the scrollbar,
+    /// Tab, PageDown): the gap is given back and the rows move by the wheel's own step only, never by the gap too
+    /// (review round 2 of #434: the release's scroll was only queued, so the wheel scrolled on from the old offset).</summary>
+    internal static void SetupWheelWithGapKept(RevitModel model, List<OpeningSides> sides, PlaceOptions options)
+    {
+        var (view, window, scroll, _) = Form(model, sides, options, new SetupDraft(), "Gordium couldn't check yet: set what is missing below, then check again.");
+        var form = (SetupView)scroll.Content;
+        var combos = Program.FindAll<ComboBox>(form).Where(c => c.IsVisible && c.TemplatedParent is null).ToList();
+        if (combos.Count < 2)
+        {
+            Program.Check(false, $"setup wheel with the gap kept: two dropdowns in the steps ({combos.Count} found)");
+            window.Close();
+            return;
+        }
+        var combo = combos[1];
+        combo.IsDropDownOpen = true;
+        Program.Settle(view);
+        combo.SelectedIndex = combo.SelectedIndex == 1 ? 0 : 1;              // the banner goes: a gap is kept
+        Program.Settle(view);
+        var now = (SetupView)scroll.Content;
+        var pad = now.Gap;
+        // the gap kept at the pane's own height (as SetupChoiceAtTop), then the pane made short: room below the released
+        // view for a whole step (a short pane from the start scrolls the dropdown into view, and no gap is kept)
+        window.Height = 360;
+        Program.Settle(view);
+        var wheel = PaneScroll.WheelPixels(-PaneScroll.Notch, SystemParameters.WheelScrollLines, scroll.ViewportHeight);
+        var o0 = pad + 40;                                                   // scrolled past the gap, not by the wheel
+        // the scenario only shows the jump with room for a whole step and the gap below the released view: without it
+        // the wheel's clamp at the bottom would hide the extra move (review round 3 of #434), so a short form fails here
+        if (pad <= 0 || wheel <= 0 || scroll.ScrollableHeight - o0 < wheel + pad)
+        {
+            Program.Check(false, $"setup wheel with the gap kept: a gap kept ({pad:0} px) and room below it for a whole step and the gap " +
+                                 $"({scroll.ScrollableHeight:0} px scrollable, {o0 + wheel + pad:0} px needed)");
+            window.Close();
+            return;
+        }
+        scroll.ScrollToVerticalOffset(o0);
+        scroll.UpdateLayout();
+        var step = Program.FindAll<DockPanel>(now).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag))
+            .OrderBy(d => Math.Abs(Top(d, scroll) - scroll.ViewportHeight / 2)).FirstOrDefault();
+        if (step is null)
+        {
+            Program.Check(false, "setup wheel with the gap kept: a step in view");
+            window.Close();
+            return;
+        }
+        var r0 = Top(step, scroll);
+        WheelDown(scroll);
+        Program.Settle(view);
+        var moved = r0 - Top(step, scroll);
+        Program.Check(now.Gap == 0 && Math.Abs(moved - wheel) < 1,
+                      $"setup wheel with the gap kept: the gap ({pad:0} px) given back and the rows moved by the wheel's step ({wheel:0} px), never the gap too ({moved:0} px)");
+        window.Close();
+    }
+
+    /// <summary>The occupancy groups ticked (Europa: a restaurant, A-2, F-1 and S-2): the box opens a list, a tick per
+    /// group; ticking draws nothing (the form stays still), and the list closing passes the groups on once, as one text
+    /// in the book's order; unticking them all is not stated, never a default group.</summary>
+    internal static void GroupTicks(RevitModel model, List<OpeningSides> sides, PlaceOptions options, SetupDraft draft)
+    {
+        var (view, window, scroll, _) = Form(model, sides, options, draft, null);
+        var form = (SetupView)scroll.Content;
+        var box = Program.FindAll<ToggleButton>(form).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+        if (box is null)
+        {
+            Program.Check(false, "groups: the occupancy groups' box is in the form");
+            window.Close();
+            return;
+        }
+        scroll.ScrollToVerticalOffset(Math.Max(0, Top(box, scroll) - 200));
+        Program.Settle(view);
+        var top = Top(box, scroll);
+        void Tick(ToggleButton b, string[] groups, bool on)
+        {
+            b.IsChecked = true;
+            b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, b));       // the box clicked: its list opens
+            Program.Settle(view);
+            var popup = Program.FindAll<Popup>((SetupView)scroll.Content).Single(p => ReferenceEquals(p.PlacementTarget, b));
+            Program.Check(popup.IsOpen, "groups: the box opens the list of groups");
+            var ticks = ((UniformGrid)((Border)popup.Child).Child).Children.OfType<CheckBox>().ToList();
+            Program.Check(ticks.Count == OccupancyGroupWords.Words.Count && ticks.All(t => Equals(t.Tag, SetupView.GroupTag)),
+                          $"groups: a tick for each of the book's {OccupancyGroupWords.Words.Count} groups ({ticks.Count})");
+            var before = scroll.Content;
+            foreach (var g in groups)
+            {
+                var t = ticks.Single(c => Equals(c.Content, g));
+                t.IsChecked = on;
+                t.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, t));
+            }
+            Program.Settle(view);
+            Program.Check(ReferenceEquals(scroll.Content, before), "groups: ticking draws nothing (the form stays still under the list)");
+            popup.IsOpen = false;                                             // the list closed: the ticks passed on, once
+            Program.Settle(view);
+        }
+        Tick(box, ["S-2", "A-2", "F-1"], on: true);
+        var shown = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+        var words = Program.FindAll<TextBlock>(shown).Select(t => t.Text).FirstOrDefault(t => t.Contains('-', StringComparison.Ordinal) || t == SetupView.NoGroups);
+        var field = SetupScreen.Build(model, sides, options, draft).Fields.Single(f => f.Mark == Marks.OccupancyGroups);
+        var (writes, problems) = draft.Writes([field]);
+        Program.Check(draft.Chosen(Marks.OccupancyGroups) == "A-2, F-1, S-2" && words == "A-2, F-1, S-2"
+                      && problems.Count == 0 && writes.SingleOrDefault()?.Value.Text == "A-2, F-1, S-2" && SetupSteps.Done(field, draft),
+                      $"groups: A-2, F-1 and S-2 ticked are chosen as one list (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{words}”), " +
+                      "written as the checker reads three groups, the step set");
+        Program.Check(Math.Abs(Top(shown, scroll) - top) < 1, $"groups: the box stays where it was after the form is made again ({top:0} → {Top(shown, scroll):0})");
+        Tick(shown, ["A-2", "F-1", "S-2"], on: false);
+        var cleared = Program.FindAll<ToggleButton>((SetupView)scroll.Content).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+        var said = Program.FindAll<TextBlock>(cleared).Select(t => t.Text).FirstOrDefault(t => t == SetupView.NoGroups);
+        field = SetupScreen.Build(model, sides, options, draft).Fields.Single(f => f.Mark == Marks.OccupancyGroups);
+        Program.Check(draft.Chosen(Marks.OccupancyGroups) == "" && said == SetupView.NoGroups && !SetupSteps.Done(field, draft)
+                      && (field.Current is not null || draft.Writes([field]).Writes.Count == 0),
+                      $"groups: all unticked is not stated (“{draft.Chosen(Marks.OccupancyGroups)}”, the box says “{said}”), never a default group");
+        window.Close();
+    }
 }

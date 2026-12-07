@@ -59,16 +59,17 @@ public sealed class PaneScrollTests
         var redraw = view[view.IndexOf("internal void RedrawSetup(", StringComparison.Ordinal)..];
         redraw = redraw[..redraw.IndexOf("\n    }\n", StringComparison.Ordinal)];
         Assert.Contains("var anchor = SetupAnchor(_setup, _setupScroll);", redraw, StringComparison.Ordinal);
-        Assert.Contains("KeepAnchor(_setup, _setupScroll, a);", redraw, StringComparison.Ordinal);
+        Assert.Contains("KeepAnchor(_setup, _setupScroll, a, _setupPad);", redraw, StringComparison.Ordinal);
         Assert.True(redraw.IndexOf("SetupAnchor(", StringComparison.Ordinal) < redraw.IndexOf("new SetupView(", StringComparison.Ordinal),
                     "the control is found in the form before it is made again");
-        // put back by KeepAt (its arithmetic pinned above); a box gets its cursor back; only a control on screen anchors
-        Assert.Contains("PaneScroll.KeepAt(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ScrollableHeight)",
+        // put back by Keep (KeepAt's arithmetic pinned above, a gap's in EuropaSetupTests); a box gets its cursor back;
+        // only a control on screen anchors
+        Assert.Contains("PaneScroll.Keep(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ScrollableHeight, pad)",
                         view, StringComparison.Ordinal);
         Assert.Contains("box.Select(start, Math.Min(anchor.SelectionLength, box.Text.Length - start));", view, StringComparison.Ordinal);
         Assert.Contains("if (!PaneScroll.OnScreen(top, c.ActualHeight, scroll.ViewportHeight))", view, StringComparison.Ordinal);
         // the kept offset again after the keyboard is given back (focus brings a control partly out of view into it)
-        var keep = view[view.IndexOf("internal static void KeepAnchor(", StringComparison.Ordinal)..];
+        var keep = view[view.IndexOf("internal static double KeepAnchor(", StringComparison.Ordinal)..];
         keep = keep[..keep.IndexOf("\n    }\n", StringComparison.Ordinal)];
         Assert.True(keep.LastIndexOf("scroll.ScrollToVerticalOffset(to);", StringComparison.Ordinal) > keep.IndexOf("same.Focus();", StringComparison.Ordinal),
                     "the kept offset is put back after the focus");
