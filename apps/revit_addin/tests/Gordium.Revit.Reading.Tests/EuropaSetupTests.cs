@@ -219,6 +219,13 @@ public sealed class EuropaSetupTests
         var hide = front.IndexOf("pane.Hide();", StringComparison.Ordinal);
         Assert.True(hide >= 0 && front.IndexOf("pane.Show();", StringComparison.Ordinal) > hide,
                     "the pane is hidden and shown again, so it comes back as the front tab");
+        // the cold review (P3s): nothing hidden while the form still shows (Properties docked apart, a floating pane:
+        // no flicker), and a Show refused after the Hide tried once more, never the pane left closed at the first refusal
+        var visible = front.IndexOf("if (view.IsVisible)", StringComparison.Ordinal);
+        Assert.True(visible >= 0 && visible < hide, "the form's own visibility is read before anything is hidden");
+        Assert.Contains("return;", front[visible..hide], StringComparison.Ordinal);
+        Assert.True(front.IndexOf("for (var tries = 2; tries > 0; tries--)", StringComparison.Ordinal) is var loop && loop > hide
+                    && front.IndexOf("pane.Show();", loop, StringComparison.Ordinal) > loop, "the Show after the Hide is tried twice");
         Assert.Contains("SetupSteps.SelectedWords(ids.Count, opened)", select, StringComparison.Ordinal);
         Assert.StartsWith("Selected 23: set them together in Properties", SetupSteps.SelectedWords(23, opened: false), StringComparison.Ordinal);
         Assert.StartsWith("Selected 23 and opened Properties", SetupSteps.SelectedWords(23, opened: true), StringComparison.Ordinal);

@@ -235,18 +235,40 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>The pane made the front tab of its dock again after another pane was shown in front of it (Properties,
     /// by Setup's "Select N"). Show alone does nothing to a pane already in a tab (Revit's API: it shows a pane only
     /// when it isn't visible or in a tab), and Europa's live check (2026-12-07) left the Setup form behind Properties'
-    /// tab; hidden and shown again, the pane comes back at its last docked place, in front.</summary>
+    /// tab; hidden and shown again, the pane comes back at its last docked place, in front.
+    /// <para>Only when Properties took the form's place: Revit's API doesn't say where a pane docks, so the form's own
+    /// visibility, once drawn, says it. Where Properties docks apart (or the pane floats), the form still shows and
+    /// nothing is hidden (no flicker, a floating pane left where it is). A Show refused after the Hide is tried once
+    /// more, so the pane isn't left closed by a passing refusal.</para></summary>
     internal static void BringToFront(UIApplication ui)
     {
+        if (_view is { } view)
+        {
+            view.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+            if (view.IsVisible)
+                return;                                                  // Properties docks apart: the form still shows
+        }
+        DockablePane pane;
         try
         {
-            var pane = ui.GetDockablePane(Id);
+            pane = ui.GetDockablePane(Id);
             pane.Hide();
-            pane.Show();
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException)
         {
-            // the card is still drawn in the pane; the architect opens it from the ribbon
+            return;                                                      // nothing hidden: the pane is as it was
+        }
+        for (var tries = 2; tries > 0; tries--)
+        {
+            try
+            {
+                pane.Show();
+                return;
+            }
+            catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException)
+            {
+                // tried again once; then the card is still drawn in the pane and the architect opens it from the ribbon
+            }
         }
     }
 
