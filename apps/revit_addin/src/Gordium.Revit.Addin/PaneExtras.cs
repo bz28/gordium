@@ -331,7 +331,7 @@ public sealed class SaveSummaryCommand : IExternalCommand
 
 /// <summary>"Export to Excel" (Linear GOD-5): the workbook of the last check the pane shows, as the checker wrote it
 /// when it checked (<see cref="ExcelExport"/>: the City's zoning worksheet filled in, one tab per building code chapter,
-/// then the full check), copied to where the architect saves it and opened. Refused, saying why, when nothing was
+/// then the full check), copied to where the architect saves it, then offered (Open in Excel, Show in folder). Refused, saying why, when nothing was
 /// checked, the model changed after the check, or the checker couldn't write the workbook. Writes nothing to the model.</summary>
 [Transaction(TransactionMode.ReadOnly)]
 public sealed class ExportExcelCommand : IExternalCommand
