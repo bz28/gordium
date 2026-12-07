@@ -47,7 +47,30 @@ internal static class RevitMarks
         // Revit's placeholder), and its Sleeping rooms tab pre-ticks a room a bed is drawn in
         ProjectAddress = ReadProjectAddress(doc.ProjectInformation?.Address),
         Beds = ReadBeds(doc),
+        // the levels for the Setup form's stories count (StoryCount): the grade plane isn't read here yet, so the stories
+        // step shows the working per level (each level said, none suggested) and asks (Ben's tweak: a suggestion only
+        // when the ground level is known)
+        StoryLevels = ReadStoryLevels(doc),
     };
+
+    /// <summary>Each level with its elevation (project datum, feet), whether a placed room is on it, and its Not a story
+    /// mark (Yes); a level that can't be read is left out (the count then can't be told: never a suggestion).</summary>
+    private static List<StoryLevel>? ReadStoryLevels(Document doc)
+    {
+        try
+        {
+            var roomLevels = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType()
+                                 .OfType<Autodesk.Revit.DB.Architecture.Room>().Where(r => r.Area > 0 && r.LevelId != ElementId.InvalidElementId)
+                                 .Select(r => r.LevelId).ToHashSet();
+            return [.. new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Select(l =>
+                new StoryLevel(l.Name, l.ProjectElevation, roomLevels.Contains(l.Id),
+                               l.get_Parameter(Marks.NotAStory.Guid) is { StorageType: StorageType.Integer } p && p.HasValue && p.AsInteger() == 1))];
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>What Revit's Project Address holds in a new project until someone types one.</summary>
     private const string RevitPlaceholderAddress = "Enter address here";
@@ -104,6 +127,11 @@ internal static class RevitMarks
             TypeWidth = size.Width,
             TypeHeight = size.Height,
             TypeShared = type is null ? new Dictionary<Guid, MarkValue>() : Shared(type),
+            // what the architect already writes, read for suggestions only (RevitNotes)
+            Comments = e.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)?.AsString(),
+            TypeComments = e is Room ? null : type?.get_Parameter(BuiltInParameter.ALL_MODEL_TYPE_COMMENTS)?.AsString(),
+            Occupancy = e is Room ? e.get_Parameter(BuiltInParameter.ROOM_OCCUPANCY)?.AsString() : null,
+            Department = e is Room ? e.get_Parameter(BuiltInParameter.ROOM_DEPARTMENT)?.AsString() : null,
         };
     }
 
@@ -198,7 +226,7 @@ internal static class RevitMarks
                 _ => p.Set(w.Value.Text!),
             });
             (done ? applied : refused).Add($"{w.Label}: {w.Mark.Name} = {w.Value.Text ?? w.Value.Integer?.ToString(CultureInfo.InvariantCulture) ?? w.Value.Number?.ToString(CultureInfo.InvariantCulture)}" +
-                                           (done ? "" : p is null ? " (the element has no such parameter)" : " (Revit refused it)"));
+                                           (done ? "" : p is null ? " " + UseReadings.NoParameter : " (Revit refused it)"));
         }
         if (applied.Count == 0)
         {

@@ -86,7 +86,7 @@ def main(argv: list[str]) -> int:
         if args.house or args.check == args.write:
             parser.error("--check or --write, alone")
         failed = 0
-        for name in goldens.names():
+        for name in goldens.all_names():
             try:
                 if args.write:
                     goldens.write(name)

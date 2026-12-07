@@ -14,6 +14,9 @@ public sealed record ProjectQuestion(FixCard Card, SetupField? Field)
 {
     /// <summary>How many of the checker's results wait on it.</summary>
     public int Affects => Card.Rows.Count;
+
+    /// <summary>How many rules wait on it, each once (Ben's decision 5 of 2026-12-06: what the card says).</summary>
+    public int Rules => RuleCounts.Rules(Card.Rows);
 }
 
 public static class ProjectQuestions
@@ -144,8 +147,77 @@ public static class ProjectQuestions
         return f is { Kind: FieldKind.StreetPick } ? null : f;
     }
 
+    // ---- questions for the topics turned on (docs/decisions/2026-12-04_check_first_topics.md, PR 2) ---------------
+
+    /// <summary>Whether a question about <paramref name="field"/> is asked whatever topics are on: the facts the check
+    /// sends nothing without (zone, use, lot surveyed, street edge) and the core building facts (occupancy groups,
+    /// stories above grade plane, sprinkler system, new or existing), which decide which code governs (check-sets safety
+    /// rule 5).</summary>
+    public static bool AlwaysAsked(string? field) =>
+        // the lot's facts too: no longer the form's gate (Ben's decision 1 of 2026-12-06), still never folded away (review round 1)
+        field is { Length: > 0 } f && SetupFacts.Required.Concat(SetupFacts.AlwaysAsked).Concat(SetupSteps.AskedOfEveryProject)
+            .Concat([Marks.LotSurveyed, Marks.StreetEdge])
+            .Any(m => m.Feeds == f || m.Feeds.StartsWith(f + " ", StringComparison.Ordinal));
+
+    /// <summary>The questions split by topic: those asked (always asked, <see cref="AlwaysAsked"/>, or any of whose results
+    /// is listed for the topics turned on: <paramref name="listed"/>), with every question they hang on
+    /// (<see cref="FixCard.DependsOn"/>: a follow-up is never asked without its parent); and the rest, for topics that
+    /// are off: folded, never dropped. Each in the cards' order.</summary>
+    public static (IReadOnlyList<FixCard> On, IReadOnlyList<FixCard> Off) ByTopic(IReadOnlyList<FixCard> cards, Func<ResultRow, bool> listed)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        ArgumentNullException.ThrowIfNull(listed);
+        var on = cards.Where(c => AlwaysAsked(c.Field) || c.Rows.Any(listed)).ToHashSet(ReferenceEqualityComparer.Instance);
+        var byField = new Dictionary<string, FixCard>(StringComparer.Ordinal);
+        foreach (var c in cards)
+            if (c.Field is { Length: > 0 } f)
+                byField.TryAdd(f, c);
+        for (var grew = true; grew;)
+        {
+            grew = false;
+            foreach (var c in cards.Where(on.Contains).ToList())
+                if (c.DependsOn is { } d && byField.TryGetValue(d.Field, out var parent) && on.Add(parent))
+                    grew = true;
+        }
+        return ([.. cards.Where(on.Contains)], [.. cards.Where(c => !on.Contains(c))]);
+    }
+
+    /// <summary>The questions folded for topics that are off (<paramref name="off"/>), as the card shows them: arranged
+    /// beside the questions asked (<paramref name="on"/>), so a folded follow-up whose question is asked waits for its
+    /// answer and goes once that answer makes it moot, as it would in one card (review round 1); only the folded ones
+    /// are given back.</summary>
+    public static IReadOnlyList<ProjectQuestion> Folded(FixGroup? on, FixGroup off, IReadOnlyList<SetupField>? fields, SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(off);
+        var mine = off.Cards.Select(c => c.Key).ToHashSet(StringComparer.Ordinal);
+        var both = off with { Cards = [.. on?.Cards ?? [], .. off.Cards] };
+        return [.. Of(both, fields, draft).Where(q => mine.Contains(q.Card.Key))];
+    }
+
+    /// <summary>The questions in the architect's order of the topics (PR 3: <paramref name="order"/>, set keys first
+    /// first): the always-asked facts first, then each question by the earliest topic of its results (a result of no
+    /// topic after every topic), ties as they were (the most results first). Order only: no question added or left out.</summary>
+    public static IReadOnlyList<FixCard> InTopicOrder(IReadOnlyList<FixCard> cards, IReadOnlyList<string> order, Func<ResultRow, string?> setOf)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(setOf);
+        int Rank(FixCard c) => AlwaysAsked(c.Field) ? -1
+            : c.Rows.Select(r => setOf(r) is { } s && order.ToList().IndexOf(s) is var i and >= 0 ? i : order.Count).DefaultIfEmpty(order.Count).Min();
+        return [.. cards.Select((c, i) => (c, i)).OrderBy(x => Rank(x.c)).ThenBy(x => x.i).Select(x => x.c)];
+    }
+
+    /// <summary>"3 more for topics that are off" (the fold under the questions).</summary>
+    public static string OffWords(int n) => n == 1 ? "1 more for a topic that is off" : $"{n} more for topics that are off";
+
+    /// <summary>The questions card's title when every question is for a topic that is off.</summary>
+    public const string OnlyOffTitle = "Questions for topics that are off";
+
+    /// <summary>Said under the fold: what leaving them blank does.</summary>
+    public const string OffBlank = "Left blank, their results stay Needs review, never a pass.";
+
     /// <summary>"affects 28 results".</summary>
-    public static string Affects(int n) => n == 1 ? "affects 1 result" : $"affects {n} results";
+    public static string Affects(int n) => n == 1 ? "affects 1 rule" : $"affects {n} rules";
 
     /// <summary>The fields the questions answer, each once.</summary>
     public static IReadOnlyList<SetupField> Fields(IReadOnlyList<ProjectQuestion> questions)

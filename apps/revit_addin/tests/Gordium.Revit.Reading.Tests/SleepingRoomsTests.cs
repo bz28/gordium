@@ -132,13 +132,14 @@ public sealed class SleepingRoomsTests
         var model = Model([new BedInRoom("den", "Bed", "Queen")], Room("bed1", "Bedroom 1"), Room("den", "Den"), Room("living", "Living"));
         var draft = new SetupDraft();
         var before = PaneWords.SetupFooter(SetupScreen.Build(model, [], null, draft), draft);
-        Assert.DoesNotContain(PaneWords.RoomsLeftBlank, before, StringComparison.OrdinalIgnoreCase);    // nothing shown yet
+        Assert.DoesNotContain("Marks", before, StringComparison.Ordinal);                               // nothing shown yet
         draft.SeeRooms(SleepingRooms.Rows(model, draft));
         var screen = SetupScreen.Build(model, [], null, draft);
-        Assert.Contains(SetupSteps.Of(screen, draft), s => s.Key == SetupSteps.SleepingRoomsKey && !s.Done);   // "living" is blank
+        // the rooms are no step and no gate (Ben's decision 1 of 2026-12-06): asked in the topics that use them
+        Assert.DoesNotContain(SetupSteps.Of(screen, draft), s => s.Key == SetupSteps.SleepingRoomsKey);
         var footer = PaneWords.SetupFooter(screen, draft);
         Assert.Contains("Marks 2 rooms as sleeping rooms.", footer, StringComparison.Ordinal);
-        Assert.Contains("The rooms left blank still need marking: their rules will need review.", footer, StringComparison.Ordinal);
+        Assert.DoesNotContain("still need marking", footer, StringComparison.Ordinal);
         Assert.DoesNotContain("Sleeping rooms still need marking", footer, StringComparison.Ordinal);
         Assert.Equal("Saves 1 fact to Project Information (one undo). Sleeping rooms still need marking: their rules will need review.",
                      PaneWords.SetupFooter(1, [], ["sleeping rooms"]));
@@ -150,14 +151,14 @@ public sealed class SleepingRoomsTests
         stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(closet, stated), stated));
         var said = PaneWords.SetupFooter(SetupScreen.Build(closet, [], null, stated), stated);
         Assert.Contains("Marks 1 room as a sleeping room and 1 as not.", said, StringComparison.Ordinal);   // never "1 room as sleeping rooms"
-        Assert.Contains("The rooms left blank still need marking", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("still need marking", said, StringComparison.Ordinal);
         Assert.DoesNotContain("not ticked", said, StringComparison.OrdinalIgnoreCase);
         // an untick marks the room No: the room left blank is the other one
         var unticked = new SetupDraft();
         unticked.SeeRooms(SleepingRooms.Rows(closet, unticked));
         unticked.TickRoom("bed1", false);
         var words = PaneWords.SetupFooter(SetupScreen.Build(closet, [], null, unticked), unticked);
-        Assert.Contains("The rooms left blank still need marking", words, StringComparison.Ordinal);
+        Assert.DoesNotContain("still need marking", words, StringComparison.Ordinal);
         Assert.DoesNotContain("not ticked", words, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -300,24 +301,17 @@ public sealed class SleepingRoomsTests
     /// architect, or stated not one), never by the tab merely being shown; the gate still waits on the marks themselves
     /// (nothing is checked on a draft).</summary>
     [Fact]
-    public void The_sleeping_rooms_step_is_set_once_no_room_would_be_left_blank()
+    public void The_sleeping_rooms_are_no_step_and_never_hold_the_check_back()
     {
+        // Ben's decision 1 of 2026-12-06: the five facts are the gate; the rooms are asked in the topics that use them,
+        // and a room left blank makes its rules need review, never a pass
         var model = Model(null, Room("bed1", "Bedroom 1"), Room("living", "Living"));
         var draft = new SetupDraft();
-        Step(draft, false);
         draft.SeeRooms(SleepingRooms.Rows(model, draft));
-        Step(draft, false);                                // "Living" would stay blank
-        draft.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(model, draft), draft));
-        var after = Step(draft, true);
-        Assert.Contains(SetupSteps.SleepingRoomsKey, after.Needed);       // the model's marks: still not set
-        Assert.Equal(2, after.Rooms.Count);
-
-        SetupScreen Step(SetupDraft d, bool done)
-        {
-            var screen = SetupScreen.Build(model, [], null, d);
-            Assert.Equal(done, screen.Steps.Single(s => s.Key == SetupSteps.SleepingRoomsKey).Done);
-            return screen;
-        }
+        var screen = SetupScreen.Build(model, [], null, draft);
+        Assert.DoesNotContain(screen.Steps, s => s.Key == SetupSteps.SleepingRoomsKey);
+        Assert.DoesNotContain(SetupSteps.SleepingRoomsKey, screen.Needed);
+        Assert.Equal(2, screen.Rooms.Count);                                              // the tab still lists them
     }
 
     /// <summary>The Setup checklist suggests a sleeping room by the same test the tab ticks by, so the two never

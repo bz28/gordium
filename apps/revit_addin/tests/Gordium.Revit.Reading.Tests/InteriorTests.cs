@@ -263,6 +263,9 @@ public sealed class InteriorTests
         var read = InteriorReader.Read(house.Model());
         Assert.Null(Room(read, "bed1")!["floor"]);
         Assert.Contains("curved segment", Note(read, "bed1", "floor"));
+        // the reason is sent with the room too (`floor_not_read`), the note's own words; a room whose floor is sent has none
+        Assert.Equal(Note(read, "bed1", "floor"), Room(read, "bed1")!["floor_not_read"]!.GetValue<string>());
+        Assert.All(read.Interior["rooms"]!.AsArray().Where(x => x!["floor"] is not null), x => Assert.Null(x!["floor_not_read"]));
 
         house = FakeHouse.Draw("1_ranch_compliant");
         house.Rooms[i] = house.Rooms[i] with
@@ -310,6 +313,34 @@ public sealed class InteriorTests
                      new NearbyElement("b", "OST_Floors", "B", Faces: house.Prism([(6, -1), (30, -1), (30, 30), (6, 30)], -1, 0.5))],
         };
         Assert.Contains("different heights", Elevation(house));
+
+        // two slab tops 1/4 in apart, the floor's at its level: one floor, walked (ICC A117.1 303.2), Gordium's reading
+        // said with the room (RaisedStep); 0.26 in apart is a step, as before
+        foreach (var (apart, walked) in new[] { (0.25, true), (0.26, false) })
+        {
+            house = FakeHouse.Draw("1_ranch_compliant");
+            house.Rooms[i] = house.Rooms[i] with
+            {
+                Under = [new NearbyElement("a", "OST_Floors", "A", Faces: house.Prism([(-1, -1), (6, -1), (6, 30), (-1, 30)], -1, 0)),
+                         new NearbyElement("b", "OST_StructuralFoundation", "B", Faces: house.Prism([(6, -1), (30, -1), (30, 30), (6, 30)], -1, apart / 12))],
+            };
+            var read = InteriorReader.Read(house.Model());
+            if (walked)
+            {
+                // walked (its floor sent), but its one elevation isn't confirmed: a ceiling or a sill measured from it
+                // could be off by the step, so neither is (the quarter-inch PR's cold reviewer)
+                Assert.NotNull(Room(read, "bed1")!["floor"]);
+                Assert.Empty(Room(read, "bed1")!["floor_unconfirmed"]!.AsArray());     // walked: none of it on no slab
+                Assert.Null(Room(read, "bed1")!["floor_elevation"]);
+                Assert.Contains("walked as one floor", Note(read, "bed1", "floor_elevation"));
+                Assert.Contains("0.25 in apart", Room(read, "bed1")!["level_change_reading"]!.GetValue<string>());
+            }
+            else
+            {
+                Assert.Contains("different heights", Note(read, "bed1", "floor_elevation"));
+                Assert.Null(Room(read, "bed1")!["level_change_reading"]);
+            }
+        }
 
         house = FakeHouse.Draw("1_ranch_compliant");      // a slab under part of it only
         house.Rooms[i] = house.Rooms[i] with
@@ -537,5 +568,51 @@ public sealed class InteriorTests
         Assert.Equal("side_hinged", asDoor["operation"]!.GetValue<string>());
         Assert.Null(asDoor["stated_clear"]);
         Assert.Contains(read.Notes, n => n.Part == "door-1" && n.Field == "doors.stated_clear" && n.Why.Contains("isn't confirmed"));
+    }
+
+    // ---- the pieces of floor on no slab, as sent (review round 4 of #433) ------------------------------------------
+
+    private static List<P2> Ring(params (double X, double Y)[] p) => p.Select(q => new P2(q.X, q.Y)).ToList();
+
+    [Fact]
+    public void A_piece_of_floor_on_no_slab_that_crosses_itself_is_sent_as_its_hull_a_simple_outline()
+    {
+        // a bowtie with lobes of unequal size (Europa round 7's New Dining: the cut's corners meeting)
+        var bowtie = Ring((0, 0), (2, 2), (2, 0), (0, 1));
+        Assert.False(PlanGeometry.IsSimple(bowtie));
+        var sent = Assert.Single(InteriorReader.UncoveredPieces([bowtie]));
+        Assert.True(PlanGeometry.IsSimple(sent));
+        Assert.Equal(PlanGeometry.Area(RouteReader.Hull(bowtie)!), PlanGeometry.Area(sent), 9);
+        Assert.Equal(3.0, PlanGeometry.Area(sent), 9);                // the hull (0,0) (2,0) (2,2) (0,1): holds the whole piece
+    }
+
+    [Fact]
+    public void A_piece_of_floor_on_no_slab_with_no_area_is_left_out()
+    {
+        Assert.Empty(InteriorReader.UncoveredPieces([Ring((0, 0), (1, 0), (2, 0))]));             // a seam cut to a line
+        Assert.Empty(InteriorReader.UncoveredPieces([Ring((0, 0), (1, 0), (2, 0), (3, 0))]));     // one that also crosses itself
+        Assert.Empty(InteriorReader.UncoveredPieces([Ring((0, 0), (1, 0))]));
+    }
+
+    [Fact]
+    public void A_simple_piece_of_floor_on_no_slab_is_sent_unchanged()
+    {
+        var square = Ring((0, 0), (1, 0), (1, 1), (0, 1));
+        var tiny = Ring((5, 5), (5.001, 5), (5.001, 5.001));
+        var sent = InteriorReader.UncoveredPieces([square, tiny]);
+        Assert.Equal(2, sent.Count);
+        Assert.Same(square, sent[0]);
+        Assert.Same(tiny, sent[1]);
+    }
+
+    [Fact]
+    public void A_bowtie_whose_lobes_cancel_is_sent_as_its_hull_never_left_out()
+    {
+        // two equal lobes winding opposite ways: its signed area is 0, yet it holds 2 sq ft of floor on no slab
+        var bowtie = Ring((0, 0), (2, 2), (2, 0), (0, 2));
+        Assert.Equal(0.0, PlanGeometry.Area(bowtie), 12);
+        var sent = Assert.Single(InteriorReader.UncoveredPieces([bowtie]));
+        Assert.True(PlanGeometry.IsSimple(sent));
+        Assert.Equal(4.0, PlanGeometry.Area(sent), 9);
     }
 }

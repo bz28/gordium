@@ -21,6 +21,14 @@ public static class PaneWords
     /// <summary>"1 result", "130 results".</summary>
     public static string Results(int n) => $"{n} result{(n == 1 ? "" : "s")}";
 
+    /// <summary>"3 rules (8 places)", "1 rule": result rows counted by rule (Ben's decision 5 of 2026-12-06).</summary>
+    public static string RulesAndPlaces(IReadOnlyCollection<ResultRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var n = RuleCounts.Rules(rows);
+        return RuleCounts.RulesWords(n) + RuleCounts.PlacesWords(n, rows.Count);
+    }
+
     /// <summary>The first letter in capitals (the worker's reasons start lower case: they are written to follow a name).</summary>
     public static string Capital(string s)
     {
@@ -54,13 +62,126 @@ public static class PaneWords
         };
     }
 
-    /// <summary>A count chip's words in the pane's vocabulary: the worker's "8 to review" is "8 need review" (the same
-    /// count, the same status; one word for it everywhere).</summary>
+    /// <summary>A count chip's words in the pane's vocabulary: the worker's "8 to review" counts parts of the building
+    /// (each part with any result to review, once), never results, so it is "8 parts need review" (Europa's recording,
+    /// 2026-12-02: "822 to review" beside "1,837 results" read as two answers to one question; <see cref="CountsMean"/>).</summary>
     public static string Count(string words)
     {
         ArgumentNullException.ThrowIfNull(words);
-        return words.Replace(" to review", " need review", StringComparison.Ordinal);
+        return ToReviewWords.Replace(words, m => Parts(int.Parse(m.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture)));
     }
+
+    private static readonly System.Text.RegularExpressions.Regex ToReviewWords =
+        new(@"\b([0-9]+) to review\b", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>"1 part needs review", "822 parts need review": the checker's "to review" in the pane's words.</summary>
+    public static string Parts(int n) => n == 1 ? "1 part needs review" : $"{n} parts need review";
+
+    /// <summary>One law's parts in the checker's summary line: those to review ("819 to review", grouping.summary: each
+    /// part once, however many of its results) and those Gordium can't read yet ("13 parts not read yet"). Law is the
+    /// law's short name ("Egress"), or null for a line of one law.</summary>
+    public sealed record LawParts(string? Law, int Review, int NotRead);
+
+    private static readonly System.Text.RegularExpressions.Regex LawStart =
+        new(@"^([A-Z][^:]*): (.*)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex ReviewChunk =
+        new(@"^([0-9]+) to review$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex NotReadChunk =
+        new(@"^([0-9]+) parts? not read yet$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>The parts the checker's summary line counts, law by law, each law named as the line names it: "Zoning: 1
+    /// does not comply · 9 need review · Egress: 819 to review · 13 parts not read yet" gives Egress 819 to review, 13
+    /// not read (zoning's line counts results, "need review", never parts: it is in the results' count, not here). Only
+    /// a law with parts to review or not read; none for a line that counts no parts (or null).</summary>
+    public static IReadOnlyList<LawParts> PartsByLaw(string? summary)
+    {
+        if (summary is null)
+            return [];
+        var laws = new List<LawParts>();
+        string? law = null;
+        int review = 0, notRead = 0;
+        void Close()
+        {
+            if (review > 0 || notRead > 0)
+                laws.Add(new LawParts(law, review, notRead));
+            review = notRead = 0;
+        }
+        foreach (var raw in summary.Split(" · "))
+        {
+            var chunk = raw.Trim();
+            // a law's first count after its name ("Egress: 819 to review"); a chunk of a law's own words that holds a
+            // colon ("sections not checked yet: can't tell which") starts lower case or with a digit, never a law
+            if (LawStart.Match(chunk) is { Success: true } m)
+            {
+                Close();
+                law = m.Groups[1].Value;
+                chunk = m.Groups[2].Value;
+            }
+            else if (chunk.Length > 0 && char.IsUpper(chunk[0]) && !chunk.Contains(':', StringComparison.Ordinal))
+            {
+                Close();                                  // "Zoning complies": a law with no counts
+                law = null;
+                continue;
+            }
+            if (ReviewChunk.Match(chunk) is { Success: true } r)
+                review += int.Parse(r.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture);
+            else if (NotReadChunk.Match(chunk) is { Success: true } n)
+                notRead += int.Parse(n.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture);
+        }
+        Close();
+        return laws;
+    }
+
+    /// <summary>One law's parts in words: "Egress: 819 parts need review, 13 not read yet" (no law named for a line
+    /// of one law).</summary>
+    public static string PartsWords(LawParts p)
+    {
+        ArgumentNullException.ThrowIfNull(p);
+        var said = new List<string>();
+        if (p.Review > 0)
+            said.Add(Parts(p.Review));
+        if (p.NotRead > 0)
+            said.Add(p.Review > 0 ? $"{p.NotRead} not read yet" : p.NotRead == 1 ? "1 part not read yet" : $"{p.NotRead} parts not read yet");
+        return (p.Law is { } law ? law + ": " : "") + string.Join(", ", said);
+    }
+
+    /// <summary>The check's counts in one line, the same words in the pane (its summary line, every check set on) and
+    /// in the check log (check_project_result.txt and the Gordium log), so the two never seem to disagree (Europa's
+    /// recording, 2026-12-02: the pane said 1,837 results, the log 822 to review): every rule once at its worst result,
+    /// as the pane's summary line counts them (ResultViews.Summary,
+    /// the redesign's count by rule), with the results they are; then each law's parts, the checker's own count, under the
+    /// law's name ("2 rules fail · 600 need review · 41 comply (1,837 results); Egress: 819 parts need review, 13 not
+    /// read yet"). Zoning's line counts results, not parts, so it adds no parts figure (review round 1 of #434: a total of
+    /// parts dropped it silently). <see cref="CountsMean"/> says what each counts. Merge train 10 joined #434's one way
+    /// of counting with #444's count by rule (#434 had counted results by verdict).</summary>
+    public static string CountsSaid(IEnumerable<(Verdict Verdict, string Rule)> results, string? workerSummary)
+    {
+        ArgumentNullException.ThrowIfNull(results);
+        var list = results.ToList();
+        var words = list.Count == 0 ? ResultViews.Summary(list) : $"{ResultViews.Summary(list)} ({Results(list.Count)})";
+        var parts = PartsByLaw(workerSummary);
+        return parts.Count == 0 ? words : $"{words}; {string.Join("; ", parts.Select(PartsWords))}";
+    }
+
+    /// <summary>The pane's summary line under the headline: the counts as the log says them (<see cref="CountsSaid"/>)
+    /// while every check set is on (the whole check, as the log counts it); with sets turned off, the sets' own counts
+    /// (the log's whole-check counts would say more than is listed).</summary>
+    public static string SummaryLine(ResultModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.Views is not { } v ? model.CountsSaid
+            : v.Sets is { IsAll: false } || model.CountsSaid.Length == 0 ? v.Summary : model.CountsSaid;
+    }
+
+    /// <summary>What the log says before the counts: the whole check, every check set, which the pane's line shows only
+    /// while every set is on (with sets off it shows the sets' own counts; review round 1).</summary>
+    public const string WholeCheck = "Whole check, every check set: ";
+
+    /// <summary>What the counts count, said beside them wherever both are.</summary>
+    public const string CountsMean = "A result is one rule checked on one part of the building (a room, a door, the lot). " +
+                                     "Each rule is counted once, at its worst result. " +
+                                     "A part that needs review is one part, or one rule about no single part, with results for you to review, " +
+                                     "counted once however many it has (the checker's “to review”); the parts Gordium can't read yet are counted apart.";
 
     // ---- the first-run welcome (change 1) and the header (change 2) -------------------------------------------
 
@@ -163,37 +284,16 @@ public static class PaneWords
     /// Save writes the facts chosen, then checks (anything still unset makes its rules need review, never a pass).</summary>
     public static string SaveAndCheck(int chosen) => chosen == 0 ? "Save and check" : $"Save {chosen} and check";
 
+    /// <summary>Start's words while it waits (eval of the UX stack: a greyed "Save 2 and check" read as an action
+    /// refused): what the architect still sets, "3 steps left to set" or "1 step left to set" (the numbered steps, as the
+    /// count above says them; review round 1 of the eval fixes: "facts left to check" read as Gordium's), or the edition to choose.</summary>
+    public static string StartWaits(int left, bool editionBlocked) =>
+        editionBlocked ? "Choose the edition in force" : left == 1 ? "1 step left to set" : $"{left} steps left to set";
+
     /// <summary>The footer's words for a form and its draft: what Save writes (<see cref="Unsaved"/>: the same count
     /// the button says), and each numbered step still not set once it has, by its title (a fact to set, a mark to set
     /// on elements).</summary>
-    public static string SetupFooter(SetupScreen screen, SetupDraft draft)
-    {
-        ArgumentNullException.ThrowIfNull(screen);
-        ArgumentNullException.ThrowIfNull(draft);
-        var open = SetupSteps.Of(screen, draft).Where(s => !s.Done).ToList();
-        // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so, never
-        // that only its rules will need review (review rounds 1 and 2)
-        var blockers = SetupSteps.Blockers(open);
-        open = open.Where(s => blockers.All(b => b.Step != s)).ToList();
-        // the address is never needed by the check: never named as a fact whose rules will need review
-        var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
-        return SetupFooter(screen.Fields.Count(draft.Changes),
-                           open.Where(s => s.Field is not null && s.Field.Mark != Marks.Address).Select(s => s.Title.ToLowerInvariant()).ToList(),
-                           open.Where(s => s.Line is not null).Select(s => LineWords(s, rooms)).ToList(),
-                           blockers.Select(b => b.Words).ToList(), rooms);
-    }
-
-    /// <summary>The rooms Save leaves blank, as the footer names them once Save marks some, in the tab's own words ("Left
-    /// blank after Save: ..."): never "sleeping rooms still need marking" beside "Marks 4 rooms as sleeping rooms"
-    /// (2026-12-02: the two read as a contradiction), and never "not ticked" (review round 1: a room not ticked may be
-    /// marked No by an untick or the "not sleeping rooms" statement, and a room shown ticked may still be blank).</summary>
-    public const string RoomsLeftBlank = "the rooms left blank";
-
-    /// <summary>An open checklist step as the footer names it: its title, or, for the sleeping rooms once Save marks some
-    /// (<paramref name="rooms"/>: SleepingRooms.SaveWords), <see cref="RoomsLeftBlank"/> (the step stays open only while
-    /// a room is left blank: SetupSteps.Of).</summary>
-    private static string LineWords(SetupTask step, string? rooms) =>
-        step.Key == SetupSteps.SleepingRoomsKey && rooms is not null ? RoomsLeftBlank : step.Title.ToLowerInvariant();
+    public static string SetupFooter(SetupScreen screen, SetupDraft draft) => FactsFooter(screen, draft);
 
     /// <summary>The fields the draft changes (a choice that differs from what the model holds): what Save writes and
     /// counts ("Save 3 facts"), and what the footer calls chosen, not saved yet.</summary>
@@ -204,8 +304,55 @@ public static class PaneWords
         return screen.Fields.Count(draft.Changes) + SleepingRooms.Writes(screen.Rooms, draft).Count;
     }
 
-    /// <summary>Check now anyway, as a link beside Save.</summary>
-    public const string CheckWithout = "Check without them";
+    /// <summary>Check zoning only: a link beside Start check while only the district is known (Ben's decision 1 of
+    /// 2026-12-06): the results show Zoning alone, a fail anywhere still shown.</summary>
+    public const string CheckZoningOnly = "Check zoning only";
+
+    /// <summary>The results' foot (PR 7 of the redesign of 2026-12-06): what Summary and Excel say of the results shown,
+    /// each as it prints it: the Summary stamps "Partial check" with topics off; the Excel workbook is the checker's own,
+    /// every result whatever the topics (review round 1: the foot said Excel was stamped partial too). Stale: they refuse until the next check (ComplianceSummary.Refusal, ExcelExport.Refusal),
+    /// said here before the click.</summary>
+    public static string ExportWords(CheckSetsShown? sets, bool stale) =>
+        stale ? "Summary and Excel wait for a fresh check: these results are stale."
+        : sets is { IsAll: false } ? "The Summary says \u201CPartial check\u201D: some topics are off. Excel lists every result."
+        : "Summary and Excel list every topic.";
+
+    /// <summary>The foot's own short label beside its buttons, one line at any pane width (review round 4 of PR 7): what
+    /// <see cref="ExportWords"/> says in full on hover. Blank when every topic is on and the check is fresh.</summary>
+    public static string ExportLabel(CheckSetsShown? sets, bool stale) =>
+        stale ? StaleTopic : sets is { IsAll: false } ? "Partial check" : "";   // the topics' own stale words
+
+    /// <summary>The foot's Summary button's tooltip, as the summary prints it (review round 2: it promised every result with
+    /// topics off, where the summary lists the topics on and every fail, stamped "Partial check").</summary>
+    public static string SummaryTip(CheckSetsShown? sets) =>
+        sets is { IsAll: false }
+            ? "A printable summary stamped \u201CPartial check\u201D: the topics on and every fail, with the law's words"
+            : "A printable summary of every result, with the law's words";
+
+    /// <summary>The five-facts form's footer line (Ben's decisions 1 and 3 of 2026-12-06): what Start does, what waits
+    /// for it, or why nothing is checked (an earlier edition Gordium doesn't cover, or edition words it can't read).</summary>
+    public static string FactsFooter(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (screen.Governing?.NotCovered is { } not)
+            return not;
+        // what Save writes (the same count the button says), then what the check waits for
+        var chosen = screen.Fields.Count(draft.Changes);
+        var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
+        var save = chosen > 0 || rooms is not null ? SetupFooter(chosen, [], [], [], rooms) + " " : "";
+        var open = SetupSteps.Of(screen, draft).Where(s => !s.Done).ToList();
+        // short, so the foot stays slim (the pane renders' 02g: at most 70 px); the zoning-only link's tooltip says what it does
+        if (open.Count == 0)
+            return save + (save.Length > 0 ? "Then checks;" : "Checks;") + " marks and rooms come later, in their topics.";
+        // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so, alone
+        var blocking = SetupSteps.Blockers(open);
+        if (blocking.Count > 0)
+            return save + string.Join(" ", blocking.Select(b => b.Words));
+        var rest = open.Select(s => s.Title.ToLowerInvariant()).ToList();
+        return save + (rest.Count <= 2 ? $"Answer {And(rest)}" : $"Answer the {rest.Count} facts left") + " to start the check" +
+               (SetupSteps.ZoningOnly(screen) ? ", or check zoning only." : ".");
+    }
 
     /// <summary>A requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its
     /// status word, never "Complies" (Gordium didn't verify it); its row's reason quotes the statement.</summary>
@@ -255,20 +402,26 @@ public static class PaneWords
         return change.Rows.Count > 0;
     }
 
-    /// <summary>"Since 14:32 · 9 results changed" (UI polish change 40: results, the pane's one word; the time of the
-    /// check before, when known).</summary>
+    /// <summary>"Since 14:32 · 3 rules changed (9 places)": counted by rule (Ben's decision 5 of 2026-12-06), the time of
+    /// the check before when known.</summary>
     public static string ChangeHeading(CheckChange change)
     {
         ArgumentNullException.ThrowIfNull(change);
         // the results no longer in the check counted apart from those that changed (egress UI audit, finding 4: setting
         // the occupancy group took 148 rules for other groups out, and the heading said "196 results changed")
-        var gone = change.Rows.Count(r => r.After is null);
-        var n = change.Rows.Count - gone;
+        // counted by rule, the places in brackets where they differ (Ben's decision 5 of 2026-12-06)
+        // a rule left the check only when none of its places is in the newer check; a place gone from a rule still
+        // checked elsewhere is a change of that rule (one door of 24 deleted: "1 rule changed", never "1 rule left")
+        var goneRows = change.Rows.Where(r => r.After is null && !r.RuleStays).ToList();
+        var changedRows = change.Rows.Where(r => r.After is not null || r.RuleStays).ToList();
+        int gone = goneRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count(),
+            n = changedRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count();
         var since = change.Since is { } at ? $"Since {at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · " : "";
-        var left = $"{gone} {(gone == 1 ? "result" : "results")} left the check";
-        return gone == 0 ? $"{since}{n} result{(n == 1 ? "" : "s")} changed"
+        var changed = $"{RuleCounts.RulesWords(n)} changed{RuleCounts.PlacesWords(n, changedRows.Count)}";
+        var left = $"{RuleCounts.RulesWords(gone)} left the check{RuleCounts.PlacesWords(gone, goneRows.Count)}";
+        return gone == 0 ? since + changed
             : n == 0 ? since + left
-            : $"{since}{n} result{(n == 1 ? "" : "s")} changed · {gone} left the check";
+            : $"{since}{changed} · {left}";
     }
 
     /// <summary>The changed results listed: the first <see cref="ChangesListed"/>, or every one once "Show all" is
@@ -309,6 +462,9 @@ public static class PaneWords
 
     private static bool Same(SetupField a, SetupField b) =>
         a.Current == b.Current
+        // the groups as lists ("B, R-2" is "R-2, B"), never one held group taken for another
+        || a.Many && b.Many && a.Problem is null && b.Problem is null
+           && OccupancyGroupWords.Normal(a.Current) == OccupancyGroupWords.Normal(b.Current)
         || a.Kind == b.Kind && a.Problem is null && b.Problem is null
            && (a.Kind == FieldKind.Feet ? a.HeldFeet is { } x && b.HeldFeet is { } y && x == y
                : a.CurrentChoice is { } c && b.CurrentChoice is { } d && c.Value == d.Value);
@@ -386,6 +542,27 @@ public static class PaneWords
     public const string TryAgain = "Try again";
 
     public const string CopyDetails = "Copy details for support";
+
+    /// <summary>A topic's badge once its results are stale (the topics view, PR 3): what was checked before is never
+    /// said to comply, whatever the reason.</summary>
+    public const string StaleTopic = "Stale: check again";
+
+    /// <summary>The code menu's tooltip (independent review of PR 5: it named the Chapters and What to fix lists, retired
+    /// where topics exist): the menu sets which topics are shown.</summary>
+    public const string CodeMenuTip = "Codes shown. Gordium checks every code that applies; this only sets which topics are shown, the rest " +
+                                      "folded into one line (By code always shows the whole code). Every fail is still shown at the top, and " +
+                                      "the headline counts what is left out.";
+
+    /// <summary>The detail's "Answer N questions" tooltip (independent review of PR 5: it sent the architect to What to fix,
+    /// which Topics replaces): the questions are asked where the button opens them.</summary>
+    public const string AnswerTip = "Opens the questions where they are asked: answer them there, then Save and check again";
+
+    /// <summary>Said after "Still open: …" once the results are stale (model changed, or the check cancelled): the counts
+    /// are the last check's (review round 2 of the check-first stack).</summary>
+    public const string StaleStillOpen = " (from the last check, now stale: check again)";
+
+    /// <summary>A stale topic's "+ N more" (the topics view): how many, never what they were.</summary>
+    public static string StaleMore(int n) => n == 1 ? "+ 1 more, stale: check again" : $"+ {n} more, stale: check again";
 
     /// <summary>When stale results are from, by why: "before the model changed", "before the check you cancelled".
     /// Every stale wording of the pane (the banner, the state line, a copied row, a result's detail) says it from here.</summary>

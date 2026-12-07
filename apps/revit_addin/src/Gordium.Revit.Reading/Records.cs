@@ -86,6 +86,15 @@ public sealed record RevitModel
     /// what the Sleeping rooms tab pre-ticks a room by besides its name. Empty when none, or not read.</summary>
     public IReadOnlyList<BedInRoom> Beds { get; init; } = [];
 
+    /// <summary>The levels as the Setup form's stories count reads them (<see cref="StoryCount"/>): each level's name,
+    /// elevation, whether rooms are drawn on it and whether it is marked Not a story; null when the Revit layer didn't
+    /// read them (then nothing is counted or suggested).</summary>
+    public IReadOnlyList<StoryLevel>? StoryLevels { get; init; }
+
+    /// <summary>The grade plane's elevation (feet, the levels' datum) when the model states it, or null: the stories are
+    /// then never suggested (Ben's tweak of 2026-12-06: only when the ground level is known). Not read from Revit yet.</summary>
+    public double? GradePlane { get; init; }
+
     /// <summary>The house's inside beyond the marks (rooms' geometry, windows' placement, enclosed areas, links), for the
     /// interior reader (<see cref="InteriorReader"/>); null when the Revit layer didn't read it (the marking list alone).</summary>
     public InteriorRecords? Interior { get; init; }
@@ -163,6 +172,20 @@ public sealed record MarkedElement
     /// Marvin's Window Type and Vent Area), by GUID (<c>Element.get_Parameter(Guid)</c> on the type, never by name);
     /// an Area as Revit gives it (internal: sq ft).</summary>
     public IReadOnlyDictionary<Guid, MarkValue> TypeShared { get; init; } = new Dictionary<Guid, MarkValue>();
+
+    /// <summary>What the architect already writes in Revit, read only for suggestions (RevitNotes: never a fact until they
+    /// accept it; the labelling decision, 2026-12-05). Its instance Comments (<c>ALL_MODEL_INSTANCE_COMMENTS</c>), as
+    /// typed; null when not set.</summary>
+    public string? Comments { get; init; }
+
+    /// <summary>Its type's Comments (<c>ALL_MODEL_TYPE_COMMENTS</c>), as typed; null when not set or a room.</summary>
+    public string? TypeComments { get; init; }
+
+    /// <summary>A room's Occupancy (<c>ROOM_OCCUPANCY</c>), as typed; null when not set or not a room.</summary>
+    public string? Occupancy { get; init; }
+
+    /// <summary>A room's Department (<c>ROOM_DEPARTMENT</c>), as typed; null when not set or not a room.</summary>
+    public string? Department { get; init; }
 }
 
 /// <summary>Whether a Room is a room on the plan (Revit's own words for the others).</summary>

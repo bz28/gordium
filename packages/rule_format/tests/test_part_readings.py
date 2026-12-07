@@ -164,12 +164,53 @@ def test_a_reading_to_confirm_is_said_only_for_the_measures_a_rule_reads_and_has
     assert (row["outcome"], row["reason"]) == ("pass", None) and "confirm" not in row
 
 
+def test_a_reading_to_confirm_holds_a_pass_under_every_named_reading(maine):
+    """A measure given as named readings (a dead end's length, question 7) on a part whose figures stand on a reading to
+    confirm (a change in level of 1/4 in or less walked): a pass under both readings is never a plain pass (the
+    quarter-inch PR's round 2)."""
+    rules, allowed = maine
+    rule = rules["general.nfpa_16_2_5_2_dead_end"]
+    given = dead_end(18.0, 5.0)
+    given["corridor"][0]["confirm"] = {"corridor_dead_end_length": WORDS}
+    row = row_of(rule, given, NEW_DAY_CARE, allowed)
+    assert row["outcome"] == "needs_review"
+    assert row["reason"] == "complies only if this reading is confirmed: " + WORDS
+    # both failing: a fail, the reading said beside it
+    given = dead_end(30.0, 25.0)
+    given["corridor"][0]["confirm"] = {"corridor_dead_end_length": WORDS}
+    row = row_of(rule, given, NEW_DAY_CARE, allowed)
+    assert row["outcome"] == "fail" and row["confirm"] == [WORDS]
+
+
 def test_a_rule_that_doesnt_apply_says_no_reading(maine):
     rules, allowed = maine
     rule = rules["general.nfpa_16_2_5_3_1_common_path_sprinklered"]
     row = row_of(rule, story_with({"common_path_of_travel_occupied": WORDS}, common_path_of_travel_occupied=40.0),
                  NEW_DAY_CARE, allowed)
     assert row["outcome"] == "not_applicable" and "confirm" not in row   # unsprinklered: the 100-ft rule doesn't apply
+
+
+def test_a_figure_given_as_readings_standing_on_a_reading_to_confirm_is_never_a_pass(maine):
+    """A story's storage area counting a room by the use Gordium read from its function (model_measurement/routes/
+    room_use.py) is given as two readings (inside its walls, to their outer faces): the reading to confirm reaches it
+    as it reaches a plain figure. All four pairs pass: held for the reading, said; all four fail: a fail, the reading
+    said beside it; the words for another measure: not said, the pass stands (before, a figure given as readings never
+    showed its reading and passed on it)."""
+    rules, allowed = maine
+    rule = copy.deepcopy(rules["general.ibc_508_2_1_accessory_area"])
+    rule["kind"] = "rule"
+    said = "the room uses read from their Functions (s, Use: Accessory storage ...)"
+    given = areas(5000, 5151, 490, 500)
+    given["story"][0]["confirm"] = {"story_accessory_area": said}
+    row = row_of(rule, given, {}, allowed)
+    assert (row["outcome"], row["reason"]) == ("needs_review", "complies only if this reading is confirmed: " + said)
+    given = areas(5000, 5151, 520, 540)
+    given["story"][0]["confirm"] = {"story_accessory_area": said}
+    row = row_of(rule, given, {}, allowed)
+    assert (row["outcome"], row["confirm"]) == ("fail", [said])
+    given = areas(5000, 5151, 490, 500)
+    given["story"][0]["confirm"] = {"story_building_area_not_read_here": said}
+    assert row_of(rule, given, {}, allowed)["outcome"] == "pass"
 
 
 # --- a figure standing on the architect's statement (route note decision 1b: `architect_stated`) ----------------
@@ -425,3 +466,16 @@ def test_the_question_comes_first_where_two_answers_differ_before_any_fact_even_
     assert parts.is_reading_words(row["reason"]) and row[parts.WAITS_ON] == ["stories"]
     assert row[parts.QUESTION_FIRST] is True
 
+
+
+def test_a_rows_readings_are_each_said_once_and_as_given_otherwise():
+    """parts.said_once (review round 4 of the quarter-inch PR): figures' words joined "S; L" beside "L" alone are said
+    "S", "L", never "S; L; L"; a reading holding "; " in its own words is never cut up; words sharing no reading are
+    said as given, in order (the checker's answers otherwise unchanged)."""
+    from rule_format.parts import said_once
+    s, l = "S (a; b)", "L (c; d)"
+    assert said_once([f"{s}; {l}", f"{s}; {l}", l]) == [s, l]
+    assert said_once([l, f"{s}; {l}"]) == [l, s]
+    assert said_once(["B", "A", "B"]) == ["B", "A"]
+    assert said_once([s]) == [s]
+    assert said_once([]) == []

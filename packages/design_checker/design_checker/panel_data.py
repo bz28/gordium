@@ -38,8 +38,8 @@ from rule_format import formula, parts
 from rule_format.rulebook import _kinds
 
 from model_measurement.interior.openings import WELL_FIELDS
-from model_measurement.routes import discharge_level
-from model_measurement.routes.work_area import PERSON_CHECK_MARK
+from model_measurement.routes import discharge_level, room_use
+from model_measurement.routes.work_area import PERSON_CHECK_MARK, UNMARKED
 
 from design_checker import present
 
@@ -81,6 +81,9 @@ MEASURE_FIELDS = {"moe_door_leaves": "doors[].leaves",
 # well's floor isn't given): what latches or locks a door (1010.2.8, group 6e: Revit's Gordium: Hardware), and what the
 # architect states of an escape opening and its area well (model_measurement.interior.openings.stated_well: the
 # window's or door's own marks)
+# a room's use (Revit's room mark Gordium: Use): asked where a figure waits on a use Gordium read from the room's
+# function (model_measurement/routes/room_use.py), its reason ending in room_use.MARK_USE
+USE_FIELD = "rooms[].use"
 STATED_FIELDS = {**{m: ("doors[].hardware", "a door's hardware mark")
                     for m in ("moe_door_latched", "moe_door_panic_hardware", "moe_door_electric_lock")},
                  **WELL_FIELDS}
@@ -114,11 +117,29 @@ def discharge_facts(why) -> list:
         DISCHARGE_FACT_SAID[f]))
 
 
+# a building fact a rule reads that no host's mark or Setup question states (host_states): its cause's words after the
+# fact's name, a person's check by hand (never a card naming a field no pane has)
+NO_MARK_STATES = "no mark in the model or Setup answer states this yet: check it by hand"
+# the building facts a rule reads that are no project's to state: each a part's own geometry the rulebook asks as one
+# yes/no (R318.7.2 exception 1: whether a stair's tread nosings run under a floor opening's edge), which no mark, Setup
+# question or facts file is meant to answer; listed by name, so a fact a facts file states (Maine's NFPA 101 facts,
+# answered in the project's facts) keeps its card
+NOT_A_PROJECT_FACT = ("stair_nosings_under_floor_opening",)
+
+
+def host_states(measure: str) -> bool:
+    """Whether the project states this building fact (a mark, a Setup question or the facts file): every one but
+    NOT_A_PROJECT_FACT's."""
+    return measure not in NOT_A_PROJECT_FACT
+
+
 def field_of_why(measure: str, why: str) -> str | None:
     """The description's field a host's mark answers for this measure's reason, or None (MEASURE_FIELDS always;
     STATED_FIELDS only where the reason names its mark)."""
     if measure in MEASURE_FIELDS:
         return MEASURE_FIELDS[measure]
+    if isinstance(why, str) and room_use.MARK_USE in why:   # a room's use read from its function: its own mark,
+        return USE_FIELD                                   # Gordium: Use on the rooms the reason names
     field, mark = STATED_FIELDS.get(measure, (None, None))
     return field if field and isinstance(why, str) and mark in why else None
 
@@ -823,6 +844,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         # the building's, asked on the building's other rows
         return [{"kind": FIX_MODEL, "key": ENCLOSED_KEY, "words": ENCLOSED_WORDS, "elements": []}]
     own_id = [row["id"]] if isinstance(row.get("id"), str) else []
+    if isinstance(part, dict) and isinstance(part.get("maybe"), str) and room_use.MARK_USE in part["maybe"]:
+        # a room that may be a corridor, its use only read from its function (room_use.py): the room's own mark,
+        # Gordium: Use, settles whether it is one, so that is the card, on the room (never a person's decision alone)
+        rooms = (part.get("more") or {}).get(UNMARKED)
+        add({"kind": MARK, "key": f"field:{USE_FIELD}", "words": part["maybe"], "field": USE_FIELD,
+             "elements": list(rooms) if isinstance(rooms, list) and rooms else own_id})
     o = open_ or {}
     flag = rule.get("kind") == "flag"
     if o.get("gordium") == "not_read":
@@ -910,6 +937,11 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             # area's line, review round 2 of 804.8): a person's check, never a card to mark rooms already marked
             add({"kind": DECIDE, "key": f"decide:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                  "elements": own_id})
+        elif m not in own and not host_states(m):
+            # the building's, but no host's mark or Setup question states it (R318.7.2's nosings under a floor
+            # opening): a person checks it by hand, never a card for a field no pane has (Europa, #409)
+            add({"kind": BY_HAND, "key": f"gap:{kind}:{m}", "words": f"{_words(rule, m)}: {NO_MARK_STATES}",
+                 "elements": own_id, "measure": m})
         elif m not in own:                            # the building's: a fact the architect states for the project
             add({"kind": MARK, "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
                  "elements": [], "measure": m, "field": f"facts.{m}"})

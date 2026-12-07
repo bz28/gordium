@@ -19,9 +19,19 @@ Two parts, the figure the greater:
   edge meeting the ring passes through its corner), else the greatest sampled walk on the floor (no clearance) out
   to its edge samples, over the corners of 3-in triangles covering it, plus 3 in.
 
+- **The pieces drawn in plan alone** (a fixture with no 3D body, its outline worked out from its plan lines: walked
+  round, but maybe floor a person stands on, a rug or a curbless shower: round 4 of the plan-symbol PR). Where they
+  are cut into faces by each other's edges, each set of pieces over a face is taken as floor, every other piece solid,
+  and that room's figure worked the same way in that world (`floor.with_floor`): a part of the figure. A route with
+  more floor is never longer (floor.region rings every corner under a piece, so a route with a piece solid keeps clear
+  of every corner it would have as floor), so for a point of that face, in any world where it is floor, that figure
+  bounds its route. Common path isn't so (more floor may join two ways out later): a room with such a piece stops it
+  (`plan_piece_common_path`).
 - **The pockets** (clear floor shut in by rings: a route there exists only with no clearance). Their samples are
   left out of the two parts above and bounded through the clusters round them: those clusters' greatest routed
-  edge sample, plus 1.5 in, plus the greatest sampled walk out of the pocket and the rings, plus 3 in.
+  edge sample, plus 1.5 in, plus the greatest sampled walk out of the pocket and the rings, plus 3 in. Not so with a
+  piece drawn in plan alone anywhere on the story, or in a world's own call: there any pocket stops the figure
+  (`plan_piece_pocket`), since that piece taken as floor may open the pocket onto a longer route.
 
 Any other sample with no route, or a pocket or cluster with no routed clear edge round it, stops the figure (needs
 review), the reason named; every edge arc is sampled at its ends at least, so a pocket shut in by rings is found from
@@ -39,8 +49,9 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-from model_measurement.routes.floor import _reflex
-from model_measurement.routes.paths import EPS, StoryRoutes, _circle_walls, _Leg, _show, exact
+from model_measurement.routes.floor import _reflex, with_floor
+from model_measurement.routes.paths import (BINS, EPS, NEIGHBOUR_SLACK, StoryRoutes, _circle_walls, _Leg, _show, exact,
+                                           ring_index)
 from model_measurement.routes.stops import Stop
 
 START = 24.0          # in: the triangles' longest side to begin with
@@ -48,6 +59,8 @@ FINE = 3.0            # in: the longest side they are cut to
 SPACING = 3.0         # in: the most between E's samples along an arc
 NEAR = FINE + SPACING / 2     # in: a clear point of a triangle a ring reaches, to E and along it
 SIDES = 64            # the polygons that cover a cluster's rings for its walk-out samples
+PLAN_WORLDS_MOST = 6  # sets of pieces drawn in plan alone a room is measured again with, taken as floor: more needs
+                      # review (each is a measure of its own: a check stays within seconds)
 SHUT = "too_narrow"   # a point with a route only with no clearance: in a pocket shut in by rings
 
 
@@ -250,28 +263,52 @@ def _triangles(region, longest) -> list:
 
 
 def _clear_arcs(floor, rings, r, walls):
-    """Each ring's circle on the floor and clear of every other ring: [(ring index, start angle, sweep)]."""
+    """Each ring's circle on the floor and clear of every other ring: [(ring index, start angle, sweep)]. Only the
+    rings near each (`neighbours`) are read: one farther can't meet its circle nor reach a point on it, so the same
+    cuts and the same answers as reading every ring (a dining room's 1,416 rings: 26 s to about 2). Each arc's
+    middle is first asked of the ring `witnesses` names for its stretch of the circle: inside that one, it is in a
+    ring, as the loop over every ring would find. A ring whose centre is more than r + 1 in from the floor (a zone's
+    ring beyond this room) has no point of its circle within EPS of the floor (its points are r from its centre, to
+    a few of their last bits, as shapely's distance is): none of its arcs is on the floor, so it is passed over."""
     cover = floor.buffer(EPS)
     shapely.prepare(cover)
     out = []
+    if not rings:
+        return out
+    centres = np.asarray(rings, dtype=float).reshape(-1, 2)
+    onto = {int(k) for k in np.flatnonzero(~(shapely.distance(floor, shapely.points(centres)) > r + NEIGHBOUR_SLACK))}
+    near, first, buried = ring_index(rings, r)
+    stretch = 2 * math.pi / BINS
     for k, c in enumerate(rings):
+        if k not in onto or buried[k]:               # beyond the floor, or every point of it inside another ring
+            continue
         cuts = [x for x in _circle_walls(walls, c, r, 0.0)]
-        for j, o in enumerate(rings):
+        others = [rings[j] for j in near[k]]
+        for o in others:
             d = math.dist(c, o)
-            if j != k and 0 < d < 2 * r:
+            if 0 < d < 2 * r:
                 phi, beta = math.atan2(o[1] - c[1], o[0] - c[0]), math.acos(d / (2 * r))
                 cuts += [(phi - beta) % (2 * math.pi), (phi + beta) % (2 * math.pi)]
-        cuts = sorted(set(round(x, 12) for x in cuts)) or [0.0]
+        cuts = sorted(set(round(x, 12) % round(2 * math.pi, 12) for x in cuts)) or [0.0]   # 2 pi is 0 (a full
+                                                     # arc cut at both, inside another ring: its skeptic)
         for i, a0 in enumerate(cuts):
             sweep = (cuts[(i + 1) % len(cuts)] - a0) % (2 * math.pi) or 2 * math.pi
             mid = a0 + sweep / 2
             q = (c[0] + r * math.cos(mid), c[1] + r * math.sin(mid))
-            if all(math.dist(q, o) >= r - EPS for j, o in enumerate(rings) if j != k) and cover.covers(Point(q)):
+            # the ring covering that stretch of the circle asked first: inside it, the arc is in a ring (the same
+            # test, the same floats, as the loop over every ring below, which settles every other arc)
+            w = int(first[k, int((mid % (2 * math.pi)) // stretch) % BINS])
+            if w >= 0 and math.dist(q, rings[w]) < r - EPS:
+                continue
+            if all(math.dist(q, o) >= r - EPS for o in others) and cover.covers(Point(q)):
                 out.append((k, a0, sweep))
     return out
 
 
 def _groups(rings, r) -> list[list[int]]:
+    """The rings that overlap (closer than 2r - EPS by math.dist), joined in clusters: each cluster its rings in order,
+    the clusters in the order of their first ring (as the old loop over every pair gave them). Only each ring's
+    neighbours (paths.neighbours: every ring within 2r + 1 in) are asked: a ring farther can't overlap it."""
     top = list(range(len(rings)))
 
     def find(i):
@@ -279,9 +316,10 @@ def _groups(rings, r) -> list[list[int]]:
             i = top[i]
         return i
 
+    near = ring_index(rings, r)[0] if len(rings) else []
     for i in range(len(rings)):
-        for j in range(i + 1, len(rings)):
-            if math.dist(rings[i], rings[j]) < 2 * r - EPS:
+        for j in near[i]:
+            if j > i and math.dist(rings[i], rings[j]) < 2 * r - EPS:
                 top[find(i)] = find(j)
     out = {}
     for i in range(len(rings)):
@@ -342,10 +380,23 @@ class _Walk:
         return min((math.dist(p, n) + d for (n, d), ok in zip(reach, clear) if ok), default=math.inf)
 
 
-def farthest(routes: StoryRoutes, exit_ids=None) -> Remote:
+def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True, focus=None) -> Remote:
     """The story's travel figure (decision 3). A sample with a route only with no clearance is in a pocket, bounded
-    through its clusters; Stop when any other sample has no route, or a pocket or cluster has no routed edge."""
+    through its clusters; Stop when any other sample has no route, or a pocket or cluster has no routed edge, or there
+    is any pocket at all with a piece drawn in plan alone on the story or in a world's own call (`plan_piece_pocket`:
+    the piece taken as floor may open it onto a longer route). Each
+    piece drawn in plan alone is bounded taken as floor too (`worlds`, the module's docstring); `at_least`: a figure
+    already found, a triangle that can't beat it dropped, and `focus`: the floor sampled only there (such a world's
+    own call: elsewhere its floor is the solid world's, and more floor never lengthens a route)."""
     r = routes.r
+    whole = _story_of(routes)
+    plan_on = any(x is not None and getattr(x, "plan_pieces", None)
+                  for x in (whole.story if whole is not None else routes.story).rooms.values())
+    if worlds:                                       # too many sets of pieces drawn in plan alone: before any work
+        for room in [x for x in routes.story.rooms.values() if x is not None and getattr(x, "plan_pieces", None)]:
+            n = len(_cover_sets(room))
+            if n > PLAN_WORLDS_MOST:
+                raise Stop("plan_piece_many", name=room.name, n=n, most=PLAN_WORLDS_MOST)
     cache = {}
     found = {"best": -math.inf, "at": None}
 
@@ -370,11 +421,11 @@ def farthest(routes: StoryRoutes, exit_ids=None) -> Remote:
     floor_bound, near, clusters, shut = -math.inf, None, [], []
     shapes = _shapes_memo(routes)
     for room in [x for x in routes.story.rooms.values() if x is not None]:
-        got = shapes.get(room.id) if shapes is not None else None
+        got = shapes.get((room.id, focus is not None)) if shapes is not None else None
         if got is None:
-            got = _room_shapes(routes, room, r)
+            got = _room_shapes(routes, room, r, focus)
             if shapes is not None:
-                shapes[room.id] = got
+                shapes[(room.id, focus is not None)] = got
         floor, rings, centres, ring_points, walls, arcs = got
         if floor is None:
             continue
@@ -422,7 +473,7 @@ def farthest(routes: StoryRoutes, exit_ids=None) -> Remote:
             push(tri)
         while heap:
             _, _, tri, values = heapq.heappop(heap)
-            if droppable(tri, values, found["best"]):
+            if droppable(tri, values, max(found["best"], at_least)):
                 continue
             if _longest(tri) <= FINE:
                 kept.append(max(values) + own_h(tri))
@@ -434,6 +485,11 @@ def farthest(routes: StoryRoutes, exit_ids=None) -> Remote:
             near = max(near if near is not None else -math.inf, edge_best + NEAR)
 
         # the pockets: clear floor shut in by rings, each bounded through the clusters round it
+        if len(shut) > shut_before and (not worlds or plan_on):
+            # a pocket (a way out only through a gap too narrow for the clearance) is bounded by its walk out, which a
+            # piece drawn in plan alone taken as floor may open onto a longer route (its skeptic: a rug closing a
+            # partition's end, 10.6 ft short): with such a piece on the story, needs review
+            raise Stop("plan_piece_pocket")
         pockets = _pockets(floor, rings, r, [p for p, _ in shut[shut_before:]]) if len(shut) > shut_before else []
         # the clusters
         for group in _groups(rings, r):
@@ -461,8 +517,96 @@ def farthest(routes: StoryRoutes, exit_ids=None) -> Remote:
         parts.append(("the clear floor next to the rings", near))
     parts += [(f"the ring cluster at {_show(c.rings[0])}", c.bound) for c in clusters]
     part, figure = max(parts, key=lambda x: x[1])
+    if worlds:
+        for name, got in _plan_worlds(routes, exit_ids, figure):
+            parts.append((name, got))
+        part, figure = max(parts, key=lambda x: x[1])
     return Remote(figure, found["best"], found["at"], max(floor_bound, found["best"]), near, clusters, part,
                   len(cache))
+
+
+def _plan_worlds(routes, exit_ids, figure) -> list:
+    """[(part, figure)]: each set of pieces drawn in plan alone over some face of a room sampled, taken as floor (the
+    module's docstring)."""
+    out = []
+    for room in [x for x in routes.story.rooms.values() if x is not None and getattr(x, "plan_pieces", None)]:
+        for names, pieces in _cover_sets(room):
+            world = _world(routes, room.id, pieces)
+            best = max([figure] + [f for _, f in out])
+            out.append((f"the {names} drawn in plan alone, taken as floor", _world_figure(world, room.id, pieces,
+                                                                                         exit_ids, best, routes.r)))
+    return out
+
+
+def _world_figure(world, rid, pieces, exit_ids, best, r) -> float:
+    """farthest() over that world near those pieces (worlds=False), remembered on the world's routes: a figure worked
+    with a lower `at_least` (pruned less) serves any call with a higher one."""
+    base = _story_of(world)
+    memo = base.__dict__.setdefault("_world_figures", {}) if base is not None else {}
+    key = (type(world).__name__, rid, None if exit_ids is None else tuple(sorted(exit_ids)))
+    for at, figure in memo.get(key, []):
+        if at <= best:
+            return figure
+    near = unary_union(pieces).buffer(3 * r) if r > 0 else unary_union(pieces).buffer(SPACING)
+    figure = farthest(world, exit_ids, at_least=best, worlds=False, focus=near).figure
+    memo.setdefault(key, []).append((best, figure))
+    return figure
+
+
+def _cover_sets(room) -> list:
+    """[(names, pieces)]: each set of the room's pieces drawn in plan alone over some face they cut each other into
+    (a 2D chair under a 2D table: the chair and the table, and the table alone), once."""
+    pieces = room.plan_pieces
+    if len(pieces) == 1:
+        faces = [pieces[0][1]]
+    else:
+        noded = unary_union([p.exterior for _, p in pieces])
+        faces = list(shapely.polygonize(list(getattr(noded, "geoms", [noded]))).geoms)
+    out, seen = [], set()
+    for face in faces:
+        if face.area <= EPS:
+            continue
+        inside = face.representative_point()
+        over = [(n, p) for n, p in pieces if p.covers(inside)]
+        key = frozenset(id(p) for _, p in over)
+        if over and key not in seen:
+            seen.add(key)
+            out.append((" and the ".join(dict.fromkeys(n for n, _ in over)), [p for _, p in over]))
+    return out
+
+
+class _OneRoom:
+    """What farthest() reads, sampling one room of these routes."""
+
+    def __init__(self, routes, rid):
+        self.r, self._routes = routes.r, routes
+        self.story = type("rooms", (), {"rooms": {rid: routes.story.rooms[rid]}})
+
+    def rings_for(self, room):
+        return self._routes.rings_for(room)
+
+    def travel(self, point, exit_ids=None):
+        return self._routes.travel(point, exit_ids)
+
+
+def plan_routes(base: StoryRoutes, rid, pieces) -> StoryRoutes:
+    """The story's routes with these pieces of the room drawn in plan alone taken as floor, made once."""
+    memo = base.__dict__.setdefault("_plan_worlds", {})
+    key = (rid, frozenset(id(p) for p in pieces))
+    if key not in memo:
+        memo[key] = StoryRoutes(with_floor(base.story, rid, pieces), base.r)
+    return memo[key]
+
+
+def _world(routes, rid, pieces):
+    """The sampler of that room with those pieces taken as floor, for this sampler (the story's routes, a room's or
+    the occupied rooms', a sleeping room's own: `plan_world`); Stop for any other (the common path's)."""
+    if isinstance(routes, StoryRoutes):
+        return _OneRoom(plan_routes(routes, rid, pieces), rid)
+    hook = getattr(routes, "plan_world", None)
+    if hook is None:
+        raise Stop("plan_piece_unbounded")
+    return hook(rid, pieces)
 
 
 def _story_of(routes):
@@ -480,11 +624,15 @@ def _shapes_memo(routes) -> dict | None:
     return None if base is None else base.__dict__.setdefault("_farthest_shapes", {})
 
 
-def _room_shapes(routes, room, r) -> tuple:
+def _room_shapes(routes, room, r, focus=None) -> tuple:
     """(floor, rings, centres, ring points, walls, clear arcs) for one room, as farthest() works them; floor None
     where the room has no floor left."""
     cut = room.holes + room.obstructions
     floor = room.outline.difference(unary_union(cut)) if cut else room.outline
+    if focus is not None:
+        floor = floor.intersection(focus)
+        polys = [g for g in getattr(floor, "geoms", [floor]) if g.geom_type == "Polygon" and g.area > 0]
+        floor = unary_union(polys) if polys else Polygon()
     if floor.is_empty:
         return (None,) * 6
     rings = [tuple(map(float, c)) for c in routes.rings_for(room)] if r > 0 else []

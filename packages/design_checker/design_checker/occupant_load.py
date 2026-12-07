@@ -46,8 +46,9 @@ import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
 from model_measurement.routes import ROUTES_NOT_MEASURED
+from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
-from rule_format import parts as part_rules
+from rule_format import figures, parts as part_rules
 from rule_format.rulebook import load
 
 SUPPORT_USES = ("corridor", "closet", "toilet")   # no load of their own unless a function says (202 NET FLOOR AREA)
@@ -115,14 +116,14 @@ CORRIDOR_NO_STORY = "the story's occupant load isn't worked out, so the corridor
 # room mark Gordium: Function on the rooms that lack one (its `more`: FUNCTION_ROOMS), never a load worked out by hand
 CORRIDOR_NO_FUNCTION = ("the story's occupant load isn't worked out until its rooms' functions are set, so the "
                         "corridor's isn't either" + STORY_FUNCTION)
-CORRIDOR_READINGS = ("given as two readings (none, the least it can serve; {load:.1f}, the whole story's, the most it "
+CORRIDOR_READINGS = ("given as two readings (none, the least it can serve; {load}, the whole story's, the most it "
                      "can serve): the routes don't split a story's occupants between its corridors, so a rule "
                      "reading it complies only if it complies at the whole story's load, fails only if it fails at "
                      "none")
 # a door's load (1004.2, 1010.1.2.1): the rooms whose egress passes through it (model_measurement/routes/serves.py)
 DOOR_QUESTION, DOOR_MUST, DOOR_MAY = "door_occupants_served", "rooms_that_must_pass", "rooms_that_may_pass"
-DOOR_READINGS = ("given as two readings ({low:.1f}, the rooms whose every way out passes through it, at their least; "
-                 "{high:.1f}, every room whose way out may, at their most): a rule reading it complies only if it "
+DOOR_READINGS = ("given as two readings ({low}, the rooms whose every way out passes through it, at their least; "
+                 "{high}, every room whose way out may, at their most): a rule reading it complies only if it "
                  "complies at the most, fails only if it fails at the least")
 DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
                    "door's isn't either")
@@ -143,7 +144,7 @@ VESTIBULE_CLASH = ("{name} states the function vestibule (Gordium: Function Vest
 # space's: said, and kept in `more` (OWN_LOAD)
 AREA_OPEN = "the room's floor area isn't measured"   # (and the measuring's why, where it gives one)
 OWN_LOAD = "own_occupant_load"
-OWN_ONLY = ("its own occupant load is {own} ({area:,.1f} sq ft / {factor:g} {basis}, Table 1004.5), but whose egress "
+OWN_ONLY = ("its own occupant load is {own} ({area} sq ft / {factor:g} {basis}, Table 1004.5), but whose egress "
             "passes through it (1004.2: their occupant loads add to its own) isn't known, so its load as a space isn't "
             "worked out: {why}")
 # a room with no function stated whose routes aren't measured: it may itself be an exit (no load of its own), which only
@@ -161,7 +162,7 @@ def _vestibule_clash(room, rid=None, description=None, area=None) -> str:
     a kitchen, a sleeping room and a unit's room marked vestibule each holding no load); with the description (a
     skeptic: a 2,085 sq ft lobby marked vestibule, off a corridor, held none), no exterior exit door of its own, no door
     from an exit stair or passageway into it, or over 300 sq ft (2.2's 10 by 30 ft)."""
-    if not isinstance(room, dict) or room.get("function") != _vestibule:
+    if not isinstance(room, dict) or function_of(room) != _vestibule:
         return ""
     if room.get("use") not in (None, "lobby"):
         return f"its use is {room.get('use')}"
@@ -194,7 +195,7 @@ def _vestibule_clash(room, rid=None, description=None, area=None) -> str:
 
 def _vestibule_only(room, rid=None, description=None, area=None) -> bool:
     """A room marked vestibule shown to be only a way out behind an exit (_vestibule_clash)."""
-    return isinstance(room, dict) and room.get("function") == _vestibule and not _vestibule_clash(
+    return isinstance(room, dict) and function_of(room) == _vestibule and not _vestibule_clash(
         room, rid, description, area)
 
 
@@ -257,7 +258,7 @@ def _bounds(story: dict, mine: list, rooms: dict, factors: dict, building: dict 
     if d is None or gross is None or any(a is None for a in areas):
         return
     for rid in [p["id"] for p in mine] + list(corridor_ids):    # a function stated on a corridor counts too
-        fn = (rooms.get(rid) or {}).get("function")
+        fn = function_of(rooms.get(rid))
         if fn is None or _vestibule_only(rooms.get(rid)):   # (a vestibule, a way out only: none of its own, as a
             continue                                        # corridor; one whose marks clash bars the ceiling)
         f = ((factors["functions"].get(fn) if isinstance(fn, str) else None) or {}).get("factor")
@@ -324,7 +325,7 @@ def _may_seat(room: dict, functions: dict, is_exit=None, vestibule=False) -> boo
     exit with none), or a function that is none of the table's. Only a room stating another of the table's functions
     is ruled out (a residential, business or mercantile room). A room that is itself an exit yet states a function is
     one whose use isn't known (EXIT_FUNCTION), so it may seat people (review round 3)."""
-    fn = room.get("function")
+    fn = function_of(room)
     if is_exit is True:
         return fn is not None
     if fn == _vestibule:                               # a way out only: no seating, as a corridor (a skeptic);
@@ -360,10 +361,10 @@ def assembly_seating(parts: dict, description: dict, factors: dict, building: di
     # an exit or a corridor stating a function: its use isn't known, and it shows no assembly room
     aside = ({p.get("id") for p in spaces if p["measures"].get("space_is_exit") is True}
              | {c.get("id") for c in corridors})
-    clash = {i for i in aside if (rooms.get(i) or {}).get("function") is not None}
+    clash = {i for i in aside if function_of(rooms.get(i)) is not None}
     groups = building.get("occupancy_groups") if isinstance(building, dict) else None
-    shown = any(r.get("function") in ASSEMBLY_FUNCTIONS + ASSEMBLY_LIKE_FUNCTIONS for i, r in rooms.items()
-                if isinstance(r.get("function"), str) and i not in clash)
+    shown = any(function_of(r) in ASSEMBLY_FUNCTIONS + ASSEMBLY_LIKE_FUNCTIONS for i, r in rooms.items()
+                if isinstance(function_of(r), str) and i not in clash)
     group_a = isinstance(groups, list) and any(isinstance(g, str) and g.startswith("A-") for g in groups)
     spaces_stated = isinstance(building, dict) and building.get("assembly_spaces") is True
     if (group_a or spaces_stated) and not shown:
@@ -423,14 +424,14 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         raw = {}                  # room id -> (its area, its factor, whether the factor is gross)
         odd = [CORRIDOR_FUNCTION.format(name=c.get("name") or cid, f=rooms[cid]["function"])   # never dropped
                for cid, c in corridors.items() if c.get("within") == story["id"]
-               and (rooms.get(cid) or {}).get("function") is not None]
+               and function_of(rooms.get(cid)) is not None]
         for p in mine:
             if p.get(part_rules.UNREAD):          # rooms not read on the story (routes.unread_parts): its load isn't
                 p["not_measured"]["space_occupant_load"] = p[part_rules.UNREAD]   # known, in their words, never 0
                 unread.append(p[part_rules.UNREAD])
                 continue
             room = rooms.get(p["id"]) or {}
-            fn = room.get("function")
+            fn = function_of(room)
             area = p["measures"].get("space_floor_area")
             clash = _vestibule_clash(room, p["id"], description, area)          # marked vestibule, not shown
             if clash:                                                           # one: its load isn't known
@@ -462,7 +463,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 why = (AREA_OPEN + (f": {said}" if isinstance(said, str) and said and said != STOPS["not_measured_yet"]
                                     else "") if area is None else
                        NOT_GIVEN if fn is None else
-                       UNKNOWN.format(f=fn) if entry is None else ELSEWHERE.format(f=fn, where=entry["elsewhere"]))
+                       UNKNOWN.format(f=room.get("function")) if entry is None    # (as typed: it is none of them)
+                       else ELSEWHERE.format(f=fn, where=entry["elsewhere"]))
                 p["not_measured"]["space_occupant_load"] = why
                 open_.append((p.get("name") or p["id"], why))
                 if why == NOT_GIVEN:                      # the rooms the story's function ask is set on (round 14)
@@ -531,7 +533,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 high = max(high, gross / cap)
             _give(story, "story_occupant_load", low, high, no_share)
             if high is None:                          # the lower reading said, never given as a value
-                story["not_measured"]["story_occupant_load"] += LOWER_ONLY.format(low=low, whose="its rooms' own areas alone give")
+                story["not_measured"]["story_occupant_load"] += LOWER_ONLY.format(low=_tenth(low, "down"), whose="its rooms' own areas alone give")
         else:
             here = mine or [c for c in corridors.values() if c.get("within") == story["id"]]
             story["not_measured"]["story_occupant_load"] = STORY_NONE if here else STORY_EMPTY
@@ -539,7 +541,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 [cid for cid, c in corridors.items() if c.get("within") == story["id"]])
         _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)
         for cid, c in corridors.items():               # a corridor holds none of its own (a function on one: unknown)
-            if c.get("within") == story["id"] and (rooms.get(cid) or {}).get("function") is None:
+            if c.get("within") == story["id"] and function_of(rooms.get(cid)) is None:
                 own[cid] = (0.0, 0.0)
         names = {x["id"]: x.get("name") or x["id"] for x in mine + list(corridors.values())}
         why_of = {x["id"]: (x.get("not_measured") or {}).get("space_occupant_load") for x in mine}
@@ -614,7 +616,7 @@ def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: di
             continue
         d.setdefault("readings", {})[name] = [{"value": low, "named": {DOOR_QUESTION: DOOR_MUST}},
                                               {"value": high, "named": {DOOR_QUESTION: DOOR_MAY}}]
-        d["not_measured"][name] = DOOR_READINGS.format(low=low, high=high)
+        d["not_measured"][name] = DOOR_READINGS.format(low=_tenth(low, "down"), high=_tenth(high, "up"))
 
 
 def _corridor_loads(story: dict, mine: list, building: dict | None) -> None:
@@ -652,17 +654,30 @@ def _corridor_loads(story: dict, mine: list, building: dict | None) -> None:
             c.setdefault("readings", {})["corridor_occupant_load"] = [
                 {"value": 0, "named": {CORRIDOR_QUESTION: CORRIDOR_NONE}},
                 {"value": load, "named": {CORRIDOR_QUESTION: CORRIDOR_STORY}}]
-            c["not_measured"]["corridor_occupant_load"] = CORRIDOR_READINGS.format(load=load)
+            c["not_measured"]["corridor_occupant_load"] = CORRIDOR_READINGS.format(load=_tenth(load, "up"))
+
+
+def _tenth(x: float, direction: str, grouping: bool = False) -> str:
+    """An occupant load (or the area it is worked from) said in words, never kinder: a load, or the upper of two
+    readings, up to a tenth (more occupants is the stricter side), so a load of 49.04 never reads "49.0" beside a
+    limit of 49 (merge train 9's cold review: the one formatter's rule, figures.py, for the loads train 8 says in
+    words). The lower of two readings ("down") is written exactly (figures.exact: 49.04, never "49.0"): rounded down
+    it could read as meeting a limit it exceeds, and rounded up it would claim more than the reading is (skeptic A)."""
+    if direction == "down":
+        return figures.exact(float(x), grouping)
+    # snapped first (within the checker's equality of a tenth, that tenth: 49.0000004 reads 49.0, round 3)
+    x = figures._snapped(float(x), 0.1)
+    return f"{figures.rounded(x, 0.1, direction):{',' if grouping else ''}.1f}"
 
 
 def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None, no_share: str, why: str) -> None:
     """A space whose story's routes aren't measured: its own load is said (OWN_ONLY) and kept in `more` (OWN_LOAD),
     never given as `space_occupant_load`, whose 1004.2 load adds the loads of the rooms whose egress passes through
     it, which only the routes tell."""
-    own = f"{low:.1f}" if high is not None and abs(high - low) < 1e-9 else \
-        f"{low:.1f} from its own area" + (f", up to {high:.1f} grossed up or at one occupant per 7 sq ft (1004.5.1)"
+    own = _tenth(low, "up") if high is not None and abs(high - low) < 1e-9 else \
+        f"{_tenth(low, 'down')} from its own area" + (f", up to {_tenth(high, 'up')} grossed up or at one occupant per 7 sq ft (1004.5.1)"
                                           if high is not None else f" (the lower reading: {no_share})")
-    p["not_measured"]["space_occupant_load"] = OWN_ONLY.format(own=own, area=area, factor=entry["factor"],
+    p["not_measured"]["space_occupant_load"] = OWN_ONLY.format(own=own, area=_tenth(area, "up", True), factor=entry["factor"],
                                                                basis=entry["area"], why=why)
     p.setdefault("more", {})[OWN_LOAD] = {"area_sf": area, "factor": entry["factor"], "area_basis": entry["area"],
                            "lower": low, "upper": high}
@@ -670,7 +685,7 @@ def _own_only(p: dict, area: float, entry: dict, low: float, high: float | None,
 
 # where a gross-function room's share of the story isn't known, the lower reading is said (never a value: the upper one
 # decides a rule that more occupants make stricter)
-LOWER_ONLY = " ({whose} {low:.1f}, the lower reading)"
+LOWER_ONLY = " ({whose} {low}, the lower reading)"
 
 
 def _give(part: dict, name: str, low: float, high: float | None, no_share: str) -> None:
@@ -685,7 +700,7 @@ def _give(part: dict, name: str, low: float, high: float | None, no_share: str) 
         return
     part.setdefault("readings", {})[name] = [{"value": low, "named": {QUESTION: LOWER}},
                                              {"value": high, "named": {QUESTION: UPPER}}]
-    part["not_measured"][name] = (f"given as two readings ({low:.1f} from the room's own area; {high:.1f} grossed "
+    part["not_measured"][name] = (f"given as two readings ({_tenth(low, 'down')} from the room's own area; {_tenth(high, 'up')} grossed "
                                   f"up by the story's corridors, stairs and walls, or at one occupant per 7 sq ft "
                                   f"where 1004.5.1's increase isn't ruled out): a rule reading it complies only if it "
                                   f"complies under both, fails only if it fails under both")
@@ -785,17 +800,24 @@ def greatest_story_load(parts: dict, levels: dict | None, building: dict | None)
     return out
 
 
+def _beside_persons(v: float) -> str:
+    """A story's load said beside the greatest story load's whole persons (math.ceil(most - 1e-9)), up to a tenth
+    with the same margin, so the words never read a tenth below the count (49.0000004 and 49.00000005 are 50
+    persons: "49.1"; round 4)."""
+    return f"{math.ceil(v * 10 - 1e-8) / 10:,.1f}"
+
+
 def _story_most(story: dict) -> tuple:
     """(the most occupants the story can hold, how that is known) or (None, None): its load, its upper reading, or its
     proven floor-area ceiling."""
     ok = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and 0 <= v < float("inf")
     v = (story.get("measures") or {}).get("story_occupant_load")
     if ok(v) and "story_occupant_load" not in (story.get("not_measured") or {}):
-        return v, f"{v:,.1f} from its rooms' functions"
+        return v, f"{_beside_persons(v)} from its rooms' functions"
     readings = (story.get("readings") or {}).get("story_occupant_load")
     if isinstance(readings, list) and readings and all(isinstance(r, dict) and ok(r.get("value")) for r in readings):
         top = max(r["value"] for r in readings)
-        return top, f"at most {top:,.1f} from its rooms' functions and areas (the larger of its readings)"
+        return top, f"at most {_beside_persons(top)} from its rooms' functions and areas (the larger of its readings)"
     bound = ((story.get("bounds") or {}).get("story_occupant_load") or {}).get(BOUND)
     if ok(bound) and not isinstance(bound, bool):
         return bound, f"at most {bound:,} by its floor area (one occupant per 5 sq ft, Table 1004.5's densest)"

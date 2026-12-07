@@ -47,8 +47,7 @@ STOPS = {
     "id_twice": "{count} {what}s have the id {id!r}",
     # a story (its route measures need review)
     "room_not_read": "the room {name} isn't read: {reason}",
-    "room_no_floor": "the room {name} has no floor outline (a curved wall is never read as its chord, which would "
-                     "shorten routes): {reason}",
+    "room_no_floor": "the floor outline of the room {name} isn't read: {reason}",
     "room_not_on_plan": "the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), "
                         "so its floor isn't known",
     "pass_through_refused": "the room {name} is marked as a room an exit route may pass through, but {why}: a route never crosses it, "
@@ -61,6 +60,19 @@ STOPS = {
     "floor_unconfirmed": "no slab top was found under part of the floor of {rooms} (an opening in the floor, or a "
                          "floor not read), where a route may walk: no route is worked out over it",
     "floor_not_walked": "the floor of {name} isn't walked: {reason}",
+    # a fixture drawn in plan alone (floor._symbol)
+    "symbol_pattern_unread": "{name}, drawn in plan alone in {room}: a line's pattern couldn't be read, so which of its "
+                             "lines show what stands there isn't known",
+    "symbol_not_closed": "{name}, drawn in plan alone in {room}: its solid lines don't close into an outline, so what of "
+                         "the floor it stands on isn't known (draw it in 3D, or close its outline)",
+    "symbol_unseen_outside": "{name}, drawn in plan alone in {room}: a dashed, hidden or overhead line of it reaches "
+                             "past its outline, and what it shows (upper cabinets, a shelf) stands at a height that isn't "
+                             "known, so whether a person passes under it isn't known (draw it in 3D)",
+    "symbol_fill_outside": "{name}, drawn in plan alone in {room}: a filled region of it reaches outside its lines, and "
+                           "whether it is material or marks floor isn't known (draw it in 3D, or outline it)",
+    "symbol_face_may_be_floor": "{name}, drawn in plan alone in {room}: a part of its drawing 24 in or more across, "
+                                "with a line or a fill inside it, may be floor a person stands on (a U counter's inside, a "
+                                "ring counter's well), so what stands there isn't known (draw it in 3D)",
     "floor_slope_ramp": "the room {name} isn't read: its floor's slope is given as {value}, not 0 to 1/20 (steeper is a "
                         "ramp, BCNYS 1012.1, which isn't read as floor)",
     "rooms_overlap": "the rooms {a} and {b} overlap ({area} sq in): which floor is which is unclear",
@@ -126,6 +138,18 @@ STOPS = {
                     "opening too narrow for NFPA 7.6.1's 12-in clearance from both sides)",
     "nothing_to_sample": "the story has no clear floor to sample (every room's floor is under obstructions or "
                          "within 12 in of a corner): its travel figure isn't measured",
+    "plan_piece_common_path": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands "
+                              "on (a rug, a curbless shower): taken as floor, two ways out may part later, so the "
+                              "common path isn't bounded with it either way (needs review)",
+    "plan_piece_many": "{name} holds fixtures drawn in plan alone that may be floor a person stands on (a rug, a "
+                       "curbless shower) in {n} sets over one another, more than the {most} it is measured again with, "
+                       "taken as floor: its travel figure isn't measured (draw them in 3D)",
+    "plan_piece_pocket": "part of the floor is reached only through a gap too narrow for the 12-in clearance, and a "
+                         "fixture drawn in plan alone on this story may be floor a person stands on (a rug): taken as "
+                         "floor it may open that part onto a longer route, so the travel figure isn't measured (draw it "
+                         "in 3D)",
+    "plan_piece_unbounded": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands on "
+                            "(a rug, a curbless shower), and this figure isn't worked with it taken as floor",
     "walk_shut": "a point within 12 in of a corner has no walk on the floor out to its rings' clear "
                  "edge",
     # dead ends and corridor widths (dead_ends.py)
@@ -222,6 +246,9 @@ STOPS = {
                           "aren't known",
     "passed_function_on_the_way": "a room on {name}'s way out states the function of a kitchen, store room or bedroom "
                                   "({rooms}): which it is isn't known",
+    "passed_function_unknown": "a room on {name}'s way out states a function that is none of Table 1004.5's rows as "
+                               "written ({rooms}): whether it is a kitchen, store room or bedroom isn't known (state "
+                               "its function as one of the list's words)",
     "passed_unit_inside": "{name} may be a dwelling or sleeping unit drawn as one room (its function is residential, "
                           "dormitory or institutional sleeping, or isn't stated as one that is no dwelling's): its "
                           "bedrooms, bathrooms and closets aren't drawn, so what its egress passes through isn't known",
@@ -241,6 +268,21 @@ STOPS = {
     "area_room_not_read": "the room {name} isn't read, so what it adds to the story's areas isn't known",
     "area_no_rooms": "no indoor room is drawn on {name}, so the areas its rooms count in aren't known",
     "area_no_use": "the room {name} has no use given: which of the story's areas it counts in isn't known",
+    # a room's use read from its function (room_use.py): where a corridor or a lobby, which no function rules out,
+    # could make a figure kinder, the figure waits on the mark, its reason naming the reading
+    "corridor_use_read": "the room {name} may be a corridor: no use is marked on it, and a use read from its Function "
+                         "doesn't rule one out. {reading}",
+    "area_use_read_mechanical": "the room {name} has no use marked on it, and its Function, Accessory storage or "
+                                "mechanical equipment room, doesn't say whether it is a storeroom or a mechanical "
+                                "room: whether it counts in the story's storage area isn't known (mark a storeroom's "
+                                "Gordium: Use Accessory storage, a mechanical room's Workroom). {reading}",
+    "pass_through_function_differ": "the room {name} is marked Gordium: Pass through Yes, but its Gordium: Function, "
+                                    "{function}, names a storeroom or a mechanical room, and no exit route passes "
+                                    "through a storage room (BCNYS 1016.2 item 6): a person checks whether a route may "
+                                    "cross it (or correct the marks)",
+    "use_function_differ": "the room {name} is marked Gordium: Use {use} beside Gordium: Function {function}, a room "
+                           "whose use is {read}: the two disagree, so Gordium reads the room by its Use as marked and a "
+                           "person checks which is right (or correct one of the two marks)",
     "area_unknown_space": "the story has an enclosed space with no room drawn in it ({name}): which area it counts in "
                           "isn't known",
     "area_rooms_overlap": "the rooms {a} and {b} overlap: an area counted twice",
@@ -360,6 +402,9 @@ STOPS = {
     # the dwelling units on a story (Table 1006.3.4(1): dwelling_units.py)
     "units_use_unknown": "the room {name} has no use given: whether it is a corridor (shared) or part of a dwelling "
                          "unit isn't known",
+    "units_use_read": "the room {name} has no use marked on it: a use read from its Function doesn't rule out a "
+                      "corridor or lobby shared between dwelling units, so whether it is shared or part of a dwelling "
+                      "unit isn't known. {reading}",
     "units_function_unknown": "a room of the space of {name} states no function, or one that doesn't settle it (not "
                               "on Table 1004.5's list, or a sleeping use; Revit's room mark for it): whether it is a "
                               "dwelling unit, or a room shared between units, isn't known",
@@ -418,6 +463,12 @@ STOPS = {
     "door_sides_not_read": "the door {name}'s sides (the two rooms, or a room and outside, it joins) aren't read",
     "door_side_no_use": "a side of the door {name} is the room {room}, which has no use given: whether it is a "
                         "corridor isn't known",
+    "door_side_use_not_read": "a side of the door {name} is the room {room}, whose use is given as {got!r}, none of "
+                              "the listed uses as written: whether it is a corridor isn't known",
+    "door_sides_no_use": "neither side of the door {name} has a use marked ({a} and {b}), so whether either is a "
+                         "corridor isn't known: {each}",
+    "door_side_use_read": "a side of the door {name} is the room {room}, which has no use marked on it: a use read "
+                          "from its Function doesn't rule a corridor out, so whether it is one isn't known. {reading}",
     "egress_side_unclear": "which way egress travel goes through the door {name} isn't worked out: travel may cross it "
                            "both ways (two rooms that both lead out through it, a room others' routes cross, an exit "
                            "stair that may discharge through it, an outdoor area whose way out is back inside)",

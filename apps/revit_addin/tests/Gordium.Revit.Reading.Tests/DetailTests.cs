@@ -281,6 +281,17 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
     }
 
     [Fact]
+    public void A_measure_named_with_its_words_in_brackets_keeps_its_figures_in_the_detail()
+    {
+        // 1007.1.1's remoteness, as the worker writes it, with the law's own fraction (cold review round 3: the list
+        // showed the figures, the detail neither them nor the reason)
+        var r = One("{\"id\":\"r\",\"name\":\"Story 1 · Exit remoteness\",\"group\":\"law\",\"status\":\"does_not_comply\"," +
+                    "\"reason\":\"Story 1: exit remoteness (the exits' distance apart over the diagonal) 0.3, needs ≥ 1/3\"}");
+        Assert.Equal([new FigureLine("exit remoteness (the exits' distance apart over the diagonal)", "0.3", "measured", "≥ 1/3")],
+                     r.FigureLines);
+    }
+
+    [Fact]
     public void A_zoning_rows_figures_are_its_proposed_and_required_with_its_sign()
     {
         var r = One("{\"id\":\"r\",\"name\":\"Lot coverage\",\"group\":\"building\",\"reason\":null,\"status\":\"needs_review\",\"proposed\":\"28.3%\"," +

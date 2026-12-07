@@ -62,11 +62,12 @@ from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, intervening, spaces, story_place, straight
 from model_measurement.routes.common_path import UNREACHED, _TravelOnly, at_point, corridors_of, story_figure
 from model_measurement import fire_rating
-from model_measurement.routes import discharge_level, outdoor, stair_rooms, work_area
+from model_measurement.routes import discharge_level, outdoor, room_use, stair_rooms, work_area
 from model_measurement.routes.doors import door_parts, enclosure_sides
-from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, USES, read, region, without_left_out
+from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, USES, function_of, read, region, \
+    without_left_out
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
-from model_measurement.routes.remote import farthest
+from model_measurement.routes.remote import farthest, plan_routes
 from model_measurement.routes.serves import door_serves
 from model_measurement.routes.stops import Stop
 from rule_format.parts import UNREAD
@@ -124,6 +125,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
             story.stops = [w for w in story.stops if w != Stop("story_no_rooms", name=story.name).reason]
             story.roomless_stated = True
     out["problems"] = list(floor.stops)
+    # a stated use its function really contradicts (Other beside Commercial kitchen): the stated use is read, the
+    # disagreement said, a person's check (room_use.py), never settled in silence
+    out["problems"] += [w for w in (room_use.differ(r) for r in _listed(description, "rooms")) if w]
     for levels, why in beyond:                          # what can't be told about one: its story needs review
         if levels is None:                              # a door wholly outdoors: said, and read by no door rule
             out["problems"].append(why)
@@ -244,6 +248,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     work_area.annotate(parts, whole)
     _withhold_ceilings(parts, floor, description)
     _not_measured_yet(parts)
+    _confirm_level_changes(parts, floor, out)
     out["parts"] = parts
     return out
 
@@ -409,7 +414,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             words = READING.format(rooms="; ".join(
                 f"{story.rooms[k].name} through {story.rooms[h].name}" for k, h in sorted(story.served_by.items())))
             sp["confirm"] = {m: words for m in READ_THROUGH}
-    _story_areas(sp, story, uses, [name_of(u) for u in unknown])
+    _story_areas(sp, story, uses, [name_of(u) for u in unknown], items)
     try:
         sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(story, items, building, stairs, listed)
     except Stop as s:
@@ -424,6 +429,9 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             sp.setdefault("rests_on", {})[UNITS_FACT] = dwelling_units.RESTS_ON
     except Stop as s:
         sp["not_measured"][UNITS_FACT] = s.reason
+        if s.key == "units_use_read":                    # the rooms whose Gordium: Use its card asks (panel_data)
+            sp["more"][UNITS_FACT] = {work_area.UNMARKED: sorted(
+                rid for rid in story.rooms if uses.get(rid) is None and room_use.read_use(items.get(rid)))}
     for m in ("story_occupant_load",):
         sp["not_measured"][m] = Stop("stated_not_given", what=STATED[m]).reason
     # the common path read them already (a dead end is one path): worked once, from the same rooms' uses, where every
@@ -454,7 +462,12 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             parts["space"][-1]["more"][work_area.SEPARATE] = _separate(story, reached, discharging)
         if use is None:                                   # it may be a corridor: never "no corridors" on its say
             cp = _part(f"{rid} (as a corridor)", name, story.level)
-            cp["maybe"] = Stop("area_no_use", name=name).reason
+            # a use read from its function (room_use.py) never rules a corridor out (a gross factor takes in the
+            # halls): still a corridor maybe, its reason naming the reading and the mark that settles it
+            cp["maybe"] = (Stop("corridor_use_read", name=name, reading=room_use.reading(item)).reason
+                           if room_use.read_use(item) else Stop("area_no_use", name=name).reason)
+            if room_use.read_use(item):                   # the room whose Gordium: Use its card asks (panel_data)
+                cp["more"][work_area.UNMARKED] = [rid]
             parts["corridor"].append(cp)
     from model_measurement.interior import enclosed
     # an id a room or another area shares anywhere in the building (enclosed.alone, as the floor's stops and the house
@@ -659,6 +672,74 @@ def _without_left_out(sp, story, r, named) -> None:
             if isinstance(r["travel"], float):
                 r["travel"] *= k
         out["lengthened_for_slope"] = SLOPE_WORDS.format(pct=f"{(k - 1) * 100:.3f}%", slope=f"1:{1 / math.sqrt(k * k - 1):.1f}")
+
+
+LEVEL_READING = ("Gordium's reading, to confirm: a change in level of 1/4 in or less is walked as the same floor "
+                 "(ICC A117.1 303.2 lets it be vertical; BCNYS 1003.5): {where}")
+LEVEL_READINGS = "level_change_readings"   # the building's `more`: each room's change in level walked, by name
+
+
+# a story's figures a change in level of 1/4 in or less walked never changes: the floor area (its outline's) and what
+# the architect states (ratings, smoke partitions), each read whatever is walked
+LEVEL_UNTOUCHED = ("space_floor_area", "space_holds_stairs", "space_is_exit", "space_enclosure_rating_hours",
+                   "space_enclosure_rating_most_hours", *CORRIDOR_STATED, "moe_door_fire_rating_hours",
+                   "moe_door_wall_rating_hours")
+
+
+def _confirm_level_changes(parts, floor, out) -> None:
+    """Where a story's routes walk a change in level of 1/4 in or less as one floor (a room's `level_change_reading`),
+    every figure measured on that story (the story's own, each space's, corridor's and door's on it; LEVEL_UNTOUCHED
+    aside) stands on that reading: said beside it, to confirm (a pass on it needs review until it is confirmed:
+    rule_format.parts). Worked last, so a figure added after the routes (the work area's exits reached, EBCNYS
+    804.5.1.1) is held too (the cold reviewer of the quarter-inch PR). The building's `more` lists where, for BCNYS
+    1003.5's flag; only stories whose routes are traced (elsewhere nothing is walked)."""
+    said, where = {}, []
+    for lv, st in sorted(floor.stories.items()):
+        levels = _level_readings(st)
+        if levels and not st.stops:
+            said[lv] = LEVEL_READING.format(where="; ".join(levels))
+            where += levels
+    if not said:
+        return
+    more = out["building"].setdefault("more", {})
+    more[LEVEL_READINGS], more[LEVEL_SAID] = where, said
+    confirm_level_changes(parts, out["building"])
+
+
+LEVEL_SAID = "level_change_said"          # the building's `more`: {story level: the reading's words}
+
+
+def confirm_level_changes(parts, building) -> None:
+    """The level-change reading (`building`'s more LEVEL_SAID: {level: words}) said, to confirm, on every figure of
+    every part on those stories (LEVEL_UNTOUCHED aside). measure() works it last; the checker works it again after it
+    adds the figures it works from the routes (design_checker/egress.py: the doors' occupant loads, from whose egress
+    passes through them, round 2 of the quarter-inch PR). Saying it twice adds nothing (_say_confirm)."""
+    said = ((building or {}).get("more") or {}).get(LEVEL_SAID) if isinstance(building, dict) else None
+    if not said:
+        return
+    for kind in KINDS:
+        for part in parts.get(kind) or []:
+            words = said.get(part["id"] if kind == "story" else part.get("within"))
+            if words is None:
+                continue
+            for m in sorted({*part["measures"], *(part.get("readings") or {})}):
+                if m not in LEVEL_UNTOUCHED:
+                    _say_confirm(part, m, words)
+
+
+def _level_readings(story) -> list:
+    """Each room of the story whose floor has a change in level of 1/4 in or less walked as one floor, in the reader's
+    words: ["Room (1): words"]."""
+    return [f"{r.name}: {r.level_reading}" for _, r in sorted(story.rooms.items())
+            if r is not None and r.level_reading]
+
+
+def _say_confirm(part, m, said) -> None:
+    """Say a reading figure `m` stands on, to confirm, beside any already said for it (rule_format.parts.rows: a pass on
+    it needs review until confirmed)."""
+    got = part.setdefault("confirm", {})
+    old = got.get(m)
+    got[m] = said if not old else old if said in old else f"{old}; {said}"
 
 
 def _say_rests(part, m, said) -> None:
@@ -1110,7 +1191,7 @@ def _over_rooms_measured(story, by_room: dict, names: dict | None = None) -> dic
     return out
 
 
-def _story_areas(sp, story, uses, unknown) -> None:
+def _story_areas(sp, story, uses, unknown, items=None) -> None:
     if story.inner is not None:                 # 202 FLOOR AREA, GROSS: within the inside perimeter of the exterior
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
     else:
@@ -1120,14 +1201,39 @@ def _story_areas(sp, story, uses, unknown) -> None:
     if got is not None:
         _readings(sp, "story_building_area", [(x.value / SF, x.question, x.answer) for x in got],
                   "; ".join(f"{x.value / SF:.1f} sf {_words(x.answer, 'the exterior walls')}" for x in got))
-    got = _try(sp, "story_accessory_area", lambda: areas.accessory_area(story, uses, unknown))
+    # a room with no use marked whose function settles one (room_use.py) counts in the areas by that reading, and
+    # every row reading an area it reaches shows the reading beside it and never passes on it (`confirm`: a pass
+    # waits on the reading, a fail stands with the reading said). Never kinder than no use (needs review): the areas
+    # are read only by limits on them (BCNYS 508.2.3, the storage area at most 10% of the story; Maine's day care
+    # load at least the area / 35), so the reading can only hold a pass or show a fail (the coordinator's check of
+    # every reader of a room's use, 2026-12-02)
+    items = items or {}
+    read = {rid: room_use.read_use(items.get(rid)) for rid in story.rooms if uses.get(rid) is None}
+    read = {rid: u for rid, u in read.items() if u}
+    told = {**uses, **read}
+    said = room_use.readings([items[rid] for rid in sorted(read)]) if read else None
+    got = _try(sp, "story_accessory_area", lambda: areas.accessory_area(story, told, unknown))
+    # a room read Accessory storage from Accessory storage or mechanical equipment room may be a mechanical room,
+    # no storage (the cold review's finding 4, 2026-12-02: Europa's Furnace (30)): counted, the storage area could fail
+    # on a reading; left out, it could pass on one. Neither: the storage area waits on its Gordium: Use
+    machine = sorted(rid for rid in read if room_use.function_of(items.get(rid)) == room_use.MECHANICAL)
+    if got is not None and machine:
+        got = None
+        first = items[machine[0]]
+        sp["not_measured"]["story_accessory_area"] = Stop("area_use_read_mechanical", name=name_of(first),
+                                                          reading=room_use.reading(first)).reason
+        sp["more"]["story_accessory_area"] = {work_area.UNMARKED: machine}
     if got is not None:
         _readings(sp, "story_accessory_area", [(x.value / SF, x.question, x.answer) for x in got],
                   "; ".join(f"{x.value / SF:.1f} sf {_words(x.answer, 'their walls')}" for x in got))
-    got = _try(sp, "story_day_care_net_area", lambda: areas.day_care_net_area(story, uses, unknown))
+        if said:
+            sp.setdefault("confirm", {})["story_accessory_area"] = said
+    got = _try(sp, "story_day_care_net_area", lambda: areas.day_care_net_area(story, told, unknown))
     if got is not None:
         sp["measures"]["story_day_care_net_area"] = got / SF
         sp["more"]["computed_day_care_occupant_load"] = got / SF / areas.DAY_CARE_FACTOR
+        if said:
+            sp.setdefault("confirm", {})["story_day_care_net_area"] = said
 
 
 def _words(answer, walls) -> str:
@@ -1164,6 +1270,7 @@ def _room_access(story, routes, room, chain) -> dict:
         sub._engines = routes._engines                       # the zones' graphs, built once
         chain = sub._chain(frozenset(sub.exits))[0]
     got = {}
+    plan = any(x is not None and x.plan_pieces for x in story.rooms.values())
     for d in story.doors.values():
         if room.id not in d.face:
             continue
@@ -1175,6 +1282,8 @@ def _room_access(story, routes, room, chain) -> dict:
             onward = routes.tied_onward(room, d.id, frozenset(routes.exits), _xy(d.centre), frozenset())
             if onward is not None:
                 got[d.id] = onward.length
+        if d.id not in got and plan:                         # a door only a piece drawn in plan alone may shut (a rug:
+            raise Stop("plan_piece_unbounded")           # its skeptic): never left out of the greatest
     if zone is None:                                         # an end-only room: its passages into the floor beyond
         for n, (a, b, seg) in enumerate(story.passages):
             if room.id not in (a, b):
@@ -1195,6 +1304,12 @@ def _room_access(story, routes, room, chain) -> dict:
 
 def _in_room(story, routes, rid, doors) -> float:
     """The greatest route within a sleeping room to the nearest of its exit access doors (decision 3's bound)."""
+    return farthest(_within(story, routes, rid, doors)).figure
+
+
+def _within(story, routes, rid, doors):
+    """What farthest() reads for a sleeping room's own figure (_in_room); with a piece drawn in plan alone taken as
+    floor, the same over that world (`plan_world`, remote.py)."""
     centres = [story.doors[d].centre for d in doors if d in story.doors]
     if not centres:
         raise Stop("no_exit_access", name=story.rooms[rid].name)
@@ -1221,7 +1336,14 @@ def _in_room(story, routes, rid, doors) -> float:
                 raise Stop("no_route", x=round(p[0] / FOOT, 3), y=round(p[1] / FOOT, 3), exits="its exit access doors")
             return best
 
-    return farthest(_Within).figure
+        @staticmethod
+        def plan_world(room_id, pieces):
+            if room_id != rid or not isinstance(routes, StoryRoutes):
+                raise Stop("plan_piece_unbounded")
+            world = plan_routes(routes, room_id, pieces)
+            return _within(world.story, world, rid, doors)
+
+    return _Within
 
 
 EXITS_REACHED = "exits_reached"
@@ -2154,7 +2276,7 @@ def rooms_exit_outside(story, items: dict | None = None, building: dict | None =
     items = items or {}
     found, halls = spaces.spaces(story, _is_exit)
     groups = [set(g) for g in found]
-    residential = {i for i, g in enumerate(found) if any((items.get(r) or {}).get("function") == "residential" for r in g)}
+    residential = {i for i, g in enumerate(found) if any(function_of(items.get(r)) == "residential" for r in g)}
     within_units = (building or {}).get("corridors_within_dwelling_units") if isinstance(building, dict) else None
     shared_rooms = {}                                    # each common space: the rooms of the shared corridor it opens into
     common, private = set(), set()                       # spaces opening into a corridor shared between dwelling units

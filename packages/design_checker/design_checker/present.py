@@ -20,7 +20,7 @@ import urllib.parse
 from pathlib import Path
 
 from rule_export.workbook import citer, page_link, sections_lookup
-from rule_format import formula
+from rule_format import figures, formula
 from rule_format.place import places as _places
 from rule_format.rulebook import (MEASURE_KINDS, REPO, _jsonl_rows, cited_folders, load, open_question_tags, outcome,
                                   research_entries)
@@ -918,16 +918,93 @@ def _numbers(node, values: dict, measured: dict, name: str):
     return proposed, required, margin, unit, sign
 
 
-def _display(proposed, required, margin, unit, sign):
+def _pair(node, trial: dict, measured: dict, label: str):
+    """_display of one comparison for one set of values, told whether it holds there (the checker's own verdict)."""
+    return _display(*_numbers(node, trial, measured, label), holds=_evaluate(ast.unparse(node), trial))
+
+
+def _display(proposed, required, margin, unit, sign, holds=None):
+    """(proposed, required, margin text, margin) as a row shows them: each rounded the cautious way (the figure
+    toward failing, the limit toward strict). `holds`: the checker's verdict on the comparison; a pass rounded to
+    look like it misses its limit is written with the precision that reads it as met (_meeting_cells)."""
     if unit == "%" and not isinstance(proposed, (int, float)):
         return "—", _pct(required, _toward(sign, False), 1), "", None
     if unit == "%":
         margin = formula.margin(proposed, required, sign not in ("≤", "<"))
+        if holds is True and margin < 0:
+            margin = 0.0                             # a pass is never short (the float limit can part from the exact)
         places = 2 if abs(margin) < 0.5 else 1
-        return (_pct(proposed, _toward(sign, True), places), _pct(required, _toward(sign, False), places),
+        cells = _meeting_cells(proposed, required, unit, sign, places) if holds is True else None
+        return (*(cells or (_pct(proposed, _toward(sign, True), places), _pct(required, _toward(sign, False), places))),
                 margin_text(margin, "%"), margin)
-    return (value_text(proposed, unit, sign, True), value_text(required, unit, sign, False),
+    if holds is True and margin is not None and margin < 0:
+        margin = 0.0                                 # a pass is never short or over (skeptic: "over by" on a pass)
+    cells = _meeting_cells(proposed, required, unit, sign) if holds is True else None
+    return (*(cells or (value_text(proposed, unit, sign, True), value_text(required, unit, sign, False))),
             margin_text(margin, unit) if margin is not None else "", margin)
+
+
+def _steps(unit: str, places: int = 1) -> list | None:
+    """The grids a unit is shown on, coarsest first: 1/8 in to 1/64 in; whole sq ft to a thousandth; % from its
+    places to six."""
+    return ([EIGHTH / 2 ** k for k in range(4)] if unit == "ft" else [1, 0.1, 0.01, 0.001] if unit == "sf"
+            else [10 ** -p for p in range(places, 7)] if unit == "%" else None)
+
+
+def _meeting_cells(proposed, required, unit: str, sign: str, places: int = 1) -> tuple | None:
+    """For a comparison that holds, (proposed, required) when the cautious rounding (_display's) reads it as missing
+    its limit, else None (as rounded). Never rounded kinder: the coarsest finer grid where, still rounded the cautious
+    way, it reads as met (22'-6 3/16" beside ≥ 22'-6 3/16"); equal to the checker, both as the limit (15'-0 1/4"
+    beside ≥ 15'-0 1/4"); else the exact decimals (figures.apart). 2026-12-02, the coordinator: no pass may read as a
+    fail."""
+    steps = _steps(unit, places)
+    if steps is None or not isinstance(proposed, (int, float)) or not isinstance(required, (int, float))             or sign not in figures.TOWARD_FAILING:
+        return None
+    rnd = _writer_rounding(unit)                     # the cells' own rounding (skeptics: _area has no snap, _pct 1e-9)
+    base = (rnd(float(proposed), steps[0], figures.TOWARD_FAILING[sign]),
+            rnd(float(required), steps[0], figures.TOWARD_STRICT[sign]))
+    if figures.meets(*base, sign):
+        return None                                  # reads as met already: the cells as they are
+    got = figures.meeting(proposed, required, sign, steps, rnd)
+    if got is not None:
+        v, l, step = got
+        return _on_grid(v, unit, step), _on_grid(l, unit, step)
+    unit_words = {"ft": " ft", "sf": " sf", "%": "%"}[unit]
+    v, l = figures.meeting_decimals(proposed, required, sign)     # still never kinder; else as the limit
+    return v + unit_words, l + unit_words
+
+
+def _writer_rounding(unit: str):
+    """x on a grid, rounded as the cells are written: feet as _eighths (a millionth of a step snaps), sq ft as _area
+    (none), % as _pct (1e-9)."""
+    def rnd(x: float, step: float, direction: str) -> float:
+        if unit == "%":                              # exactly as _pct: x times the places, a billionth either way
+            k = round(1 / step)
+            q = x * k
+            return (math.floor(q + 1e-9) if direction == "down" else math.ceil(q - 1e-9) if direction == "up"
+                    else round(q)) / k
+        if unit == "sf" and step == 1:               # exactly as _area: no snap
+            return float(math.floor(x) if direction == "down" else math.ceil(x) if direction == "up" else round(x))
+        return figures.rounded(x, step, direction)   # feet as _eighths (a millionth of a step snaps); finer sq ft the
+    return rnd                                       # same, so float noise is never a digit (skeptic: 512.29 for 512.3)
+
+
+def _on_grid(x: float, unit: str, step: float) -> str:
+    """A number already on a grid of `step`, as the unit writes it: 22'-6 3/16", 2,100.4 sf, 28.35%."""
+    if unit == "ft":
+        den = round(8 * EIGHTH / step)               # parts of an inch: 8, 16, 32, 64
+        n = round(abs(x) / (1 / 12 / den))
+        ft, rest = divmod(n, 12 * den)
+        inch, part = divmod(rest, den)
+        frac = ""
+        if part:
+            g = math.gcd(part, den)
+            frac = f" {part // g}/{den // g}"
+        return ("-" if x < 0 and n else "") + f"{ft}'-{inch}{frac}\""
+    decimals = max(0, round(-math.log10(step)))
+    if unit == "sf":
+        return f"{x:,.{decimals}f} sf"
+    return f"{x:.{decimals}f}".rstrip("0").rstrip(".") + "%"
 
 
 LEAST = {"ft": EIGHTH, "sf": 1.0, "%": 0.01}     # the smallest step each unit is shown in
@@ -949,7 +1026,10 @@ def _margin_of(node, trial: dict, measured: dict):
     proposed, required, margin, unit, sign = _numbers(node, trial, measured, "")
     if unit == "%" and isinstance(proposed, (int, float)) and isinstance(required, (int, float)):
         margin = formula.margin(proposed, required, sign not in ("≤", "<"))
-    if margin == 0.0 and unit in LEAST and sign in ("≤", "≥") and _evaluate(ast.unparse(node), trial) is False:
+    verdict = _evaluate(ast.unparse(node), trial)
+    if isinstance(margin, (int, float)) and margin < 0 and verdict is True:
+        margin = 0.0                                 # a pass is never short or over, whatever the float limit says
+    if margin == 0.0 and unit in LEAST and sign in ("≤", "≥") and verdict is False:
         # the checker's own verdict says it fails (compared exactly; the margin is worked out from a float limit, or
         # in %, which can count them equal): never "at limit" (skeptic rounds 3, 4)
         margin = -LEAST[unit]
@@ -1106,8 +1186,11 @@ def _tightest(item: dict, rs: list[dict], unit: str) -> None:
     if not isinstance(r.get("value"), (int, float)) or not isinstance(r.get("limit"), (int, float)):
         return
     sign = item.get("sign") or ""
-    item["cells"] = {"proposed": value_text(r["value"], unit, sign) + VARIES,
-                     "required": value_text(r["limit"], unit, sign, for_proposed=False) + VARIES}
+    # that reading's own pair: a pass with the precision that reads it as met (its margin, worked out exactly)
+    meets_it = r["margin"] > 0 or (r["margin"] == 0 and sign in ("≥", "≤"))
+    cells = _meeting_cells(r["value"], r["limit"], unit, sign) if meets_it else None
+    p_text, r_text = cells or (value_text(r["value"], unit, sign), value_text(r["limit"], unit, sign, for_proposed=False))
+    item["cells"] = {"proposed": p_text + VARIES, "required": r_text + VARIES}
 
 
 def _worst_case(expr: str, values: dict, names: set, measured: dict, facts: dict) -> dict | None:
@@ -1374,7 +1457,7 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
         if node is not None and not splits and not raised and check:
             node = _law_limit_way(check, values, node) or node     # the limit the law sets here (owner-occupied: 2)
         numbers = _numbers(node, values, measured, label) if node is not None else (None, None, None, "", "")
-        proposed, required, margin_t, margin = (*_display(*numbers),) if node is not None else ("—", "—", "", None)
+        proposed, required, margin_t, margin = (*_display(*numbers, holds=_evaluate(ast.unparse(node), values)),)             if node is not None else ("—", "—", "", None)
         if node is not None:
             margin_t, margin = _never_at_limit_failing(st, margin_t, margin, node, numbers, values)
         if name == "Use":
@@ -1385,11 +1468,11 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             if worst is not None:
                 bad = next((c for c in ([node] + raised if raised else _compares(expr))     # the way it uses
                             if _evaluate(ast.unparse(c), worst) is False), node)
-                w = _numbers(bad, worst, measured, label)
+                w = _pair(bad, worst, measured, label)
                 what = "" if bad.left.id == node.left.id else NAMES.get(bad.left.id, bad.left.id.replace("_", " ")) + " "
                 st = REVIEW
                 why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): at worst "
-                       f"{what}{_display(*w)[0]} against {_display(*w)[1]} · Pick survey lot lines…")
+                       f"{what}{w[0]} against {w[1]} · Pick survey lot lines…")
         own_named = (side_row or row).get("Named")
         if st == REVIEW and tax and node is not None and (own_named or {}).get("result") == "pass" and \
                 formula.names(expr) & LOT_LENGTHS:
@@ -1397,9 +1480,9 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             # and how (never "confirm with the zoning office": a survey settles it; review round 20)
             worst = _worst_case(expr, values, formula.names(expr), measured, facts)
             if worst is not None:
-                w = _numbers(node, worst, measured, label)
+                w = _pair(node, worst, measured, label)
                 why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): as drawn it complies under "
-                       f"every reading; at worst {_display(*w)[0]} against {_display(*w)[1]} · Pick survey lot lines…")
+                       f"every reading; at worst {w[0]} against {w[1]} · Pick survey lot lines…")
         tol = (measured.get("lot_area") or {}).get("tolerance")
         every = reading_set.rule_names(rule)
         survey_only = "lot_area" in every and (measured.get("lot_area") or {}).get("value") is None and all(
@@ -1413,21 +1496,21 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             if bad is None:
                 pass
             elif _evaluate(expr, values) is False and _best_case(expr, values, names, measured, facts) is not None:
-                w = _numbers(node, _best_case(expr, values, names, measured, facts), measured, label)
+                w = _pair(node, _best_case(expr, values, names, measured, facts), measured, label)
                 why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): as drawn it does not comply, "
-                       f"but at best {_display(*w)[0]} against {_display(*w)[1]} · Pick survey lot lines…")
+                       f"but at best {w[0]} against {w[1]} · Pick survey lot lines…")
             else:
-                w = _numbers(node, bad, measured, label)
-                why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): at worst {_display(*w)[0]} "
-                       f"against {_display(*w)[1]} · Pick survey lot lines…")
+                w = _pair(node, bad, measured, label)
+                why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): at worst {w[0]} "
+                       f"against {w[1]} · Pick survey lot lines…")
         as_drawn_fails = (drawn is False and clean) or (not side_row and (row.get("Readings") or {}).get("result") == "fail")
         if st == REVIEW and as_drawn_fails and tax and node is not None and (names & LOT_LENGTHS or tol):
             # fails as drawn, but the checker found a reading of the tax-map lines under which it complies: say how
             best = _best_case(expr, values, names, measured, facts)
             if best is not None:
                 if _evaluate(ast.unparse(node), best) is True:      # its own comparison holds at best: say how
-                    w = _numbers(node, best, measured, label)
-                    could = f"at best {_display(*w)[0]} against {_display(*w)[1]}"
+                    w = _pair(node, best, measured, label)
+                    could = f"at best {w[0]} against {w[1]}"
                 else:                                               # it holds the rule's other way at best
                     could = "it could comply the rule's other way if the lines are off in its favour"
                 why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): as drawn it does not comply, "
@@ -1977,6 +2060,119 @@ def summary(items: list[dict]) -> str:
     return " · ".join(out)
 
 
+# counted by rule, as the Revit pane counts them (Ben's decision 5 of 2026-12-06: "2 rules fail (3 places)";
+# apps/revit_addin/src/Gordium.Revit.Reading/RuleCounts.cs): each rule once, under the worst verdict any of its places
+# has, in this order; said in the pane's order, with the pane's verbs
+RULE_WORST = [FAILS, REVIEW, NOT_CHECKED, MET, COMPLIES, NOT_APPLICABLE]
+RULE_SAID = [FAILS, REVIEW, NOT_CHECKED, COMPLIES, MET, NOT_APPLICABLE]
+RULE_VERBS = {FAILS: ("fails", "fail"), REVIEW: ("needs review", "need review"),
+              NOT_CHECKED: ("not checked yet", "not checked yet"), COMPLIES: ("complies", "comply"),
+              MET: ("met (as you stated)", "met (as you stated)"), NOT_APPLICABLE: ("doesn't apply", "don't apply")}
+
+
+def _rule_counts(items: list[dict]) -> str:
+    """A line counted by rule, its places in brackets where they differ: "2 rules fail (3 places) · 600 need review
+    (912 places) · 41 comply". A status the pane doesn't know counts as needs review (never as a pass). What isn't a
+    rule's result is said apart in its own words, never counted again among the rules (review round 2 of the eval
+    fixes: counted twice, a house's line said "105 need review" and then the same parts as "13 parts not read yet"):
+    Gordium's own gaps ("13 parts not read yet · 109 sections not checked yet", grouping.counts) and the use details
+    still to answer ("2 use details to answer", as _summary). When the check needs review though no rule fails or needs
+    review, "needs review" comes first, as in _summary: the line never reads as a pass."""
+    from design_checker import grouping
+
+    def st(i):
+        return i["status"] if i["status"] in RULE_WORST else REVIEW
+    # a rule with any place Gordium checked is counted at its worst over every place, its gaps too (review round 3: a rule
+    # complying at one window and not read at the other was counted "complies"); only a rule all of whose places are
+    # Gordium's gaps is said apart, as those gaps
+    def key(i):
+        return i.get("rule") or i["id"]
+    gap = {id(i) for i in items if grouping.tier(i) == grouping.BY_HAND_T}
+    checked = {key(i) for i in items if id(i) not in gap}
+    gaps = [i for i in items if id(i) in gap and key(i) not in checked]
+    # the same for the use details still to answer (review round 4): said apart only for a rule that is all use details
+    ruled = {key(i) for i in items if id(i) not in gap and not i.get("use_detail")}
+    details = [i for i in items if i.get("use_detail") and id(i) not in gap and key(i) not in ruled]
+    apart = {id(i) for i in gaps + details}
+    counted = [i for i in items if id(i) not in apart]
+    worst = {}
+    for i in counted:
+        k = key(i)
+        if k not in worst or RULE_WORST.index(st(i)) < RULE_WORST.index(worst[k]):
+            worst[k] = st(i)
+    parts = []
+    for v in RULE_SAID:
+        rules = sum(1 for w in worst.values() if w == v)
+        if not rules:
+            continue
+        places = sum(1 for i in counted if st(i) == v and worst[key(i)] == v)
+        verb = RULE_VERBS[v][0 if rules == 1 else 1]
+        head = (f"{rules} rule{'' if rules == 1 else 's'} " if not parts else f"{rules} ") + verb
+        parts.append(head + ("" if places == rules else f" ({places} place{'' if places == 1 else 's'})"))
+    if gaps:
+        c = grouping.counts(gaps)
+        if c["not_read"]:
+            parts.append(grouping._plural(c["not_read"], "part", "parts") + " not read yet")
+        if c["sections"]:
+            parts.append(grouping._plural(c["sections"], "section", "sections") + " not checked yet")
+        if c["sections_unknown"]:
+            parts.append("sections not checked yet: can't tell which")
+    if details:
+        parts.append(f"{len(details)} use detail{'s' if len(details) != 1 else ''} to answer")
+    if parts and state(items) != COMPLIES and not any(w in (FAILS, REVIEW) for w in worst.values()):
+        parts.insert(0, WORDS[REVIEW][0])
+    return " · ".join(parts) or "nothing checked"
+
+
+def law_waits(items: list[dict]) -> bool:
+    """Whether a law only waits, so its line is said in words ("Egress waiting: no rooms drawn yet", as its section):
+    its waiting line (egress._waiting_item: not checked, "no rooms drawn yet") and at most lines that don't apply (the
+    Building Code's "This building is under …" note, counted toward nothing: egress._scope_items). An item marked
+    waiting with any other status, or any item that fails, needs review or complies, means the law is counted, never
+    folded into "waiting": a fail is never hidden behind the words (the checker sends no such waiting item today)."""
+    def calm(i):
+        return i.get("waiting") and i.get("status") == NOT_CHECKED
+    return any(calm(i) for i in items) and all(calm(i) or (i.get("status") == NOT_APPLICABLE and not i.get("waiting"))
+                                               for i in items)
+
+
+def export_view(view: dict) -> dict:
+    """The view as the export says it (check._report's workbook): its line and each law's line on the codes summary
+    counted by rule (rule_summary, law_rule_summary), a law that only waits keeping its section's words (law_waits)."""
+    by_law = {}
+    for i in view["items"]:
+        if i.get("law_key"):
+            by_law.setdefault(i["law_key"], []).append(i)
+    return {**view, "summary": rule_summary(view["items"]), "sections": [
+        {**sc, "summary": law_rule_summary(by_law[sc["key"]])}
+        if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
+        for sc in view.get("sections") or []]}
+
+
+def law_rule_summary(items: list[dict]) -> str:
+    """An inherited law's line for the export (_rule_counts: its rules, then what Gordium can't read or check yet)."""
+    return _rule_counts(items)
+
+
+def rule_summary(items: list[dict]) -> str:
+    """The check's one line counted by rule, as the Revit pane says it, for what is exported from it (the workbook's
+    headline: eval of the UX stack, the export said "626 to review" of places where the pane said rules): grouped by
+    law as summary() is, a law still waiting said in words ("Egress waiting: no rooms drawn yet"), never a count of
+    passes."""
+    laws = {}
+    for i in items:
+        if i["group"] == LAW_GROUP:
+            laws.setdefault(i.get("law_short") or "Building code", []).append(i)
+    zoning = [i for i in items if i["group"] != LAW_GROUP]
+    if not laws:
+        return _rule_counts(zoning)
+    out = ["Zoning: " + _rule_counts(zoning)]
+    for name, mine in laws.items():
+        out.append(f"{name} waiting: {next(i['waiting'] for i in mine if i.get('waiting'))}" if law_waits(mine)
+                   else f"{name}: " + law_rule_summary(mine))
+    return " · ".join(out)
+
+
 def _law_summary(items: list[dict]) -> str:
     from design_checker import grouping
     return grouping.summary(items)
@@ -2056,20 +2252,22 @@ def _raise_yards(items, measured, values, facts):
             if not isinstance(req, (int, float)) or not isinstance(v, (int, float)):
                 continue
             unit = (measured.get(m) or {}).get("unit") or ""
-            margin = v - req if sign in ("≥", ">") else req - v
+            margin = formula.margin(v, req, sign in ("≥", ">"))   # exact, as the comparison (skeptic: "short" at 0)
             expr = ast.unparse(c)
             worst = _worst_case(expr, values, formula.names(expr), measured, facts) if not facts.get("lot_surveyed") else None
             for t in items:
                 if t is i or t.get("measure") != m or t["status"] == FAILS:
                     continue
-                t["required"], t["margin"], t["hint"] = value_text(req, unit, sign, False), margin_text(margin, unit), None
+                shown = _display(v, req, margin, unit, sign, holds=_evaluate(expr, values))
+                margin = shown[3]                        # a pass is never short (the guarded margin, skeptic round 3)
+                t["proposed"], t["required"], t["margin"], t["hint"] = shown[0], shown[1], shown[2], None
                 t["_node"] = c                           # its Delta and colours are the raised minimum's
                 if unit == "ft":                         # the plan's faint required line too (review round 1, F1)
                     t["limit_ft"] = req
                 t["_raised"] = (i["rule"], expr)         # (and its "To comply", confirmed against it: settle)
                 t["_expr"] = f"({t['_expr']}) and ({expr})" if t.get("_expr") else expr
                 if worst is not None:                    # the raised minimum fails at the tax-map worst case
-                    w = _display(*_numbers(c, worst, measured, t["name"]))
+                    w = _pair(c, worst, measured, t["name"])
                     t.update(status=REVIEW, mark=MARK[REVIEW], reason=reason_part("tax_map",
                         f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): at worst {w[0]} against "
                         f"{w[1]}, the minimum {i['name'].lower()}'s other way needs · Pick survey lot lines…"))
@@ -2454,6 +2652,18 @@ def zoning_causes(item: dict) -> list[dict]:
              "elements": objects}]
 
 
+# the interior description's whole lists that no host states with a tick (the stairs and the guards each have one,
+# "these are all the stairs"): a list not sent is the model's to fix, each with its card's headline (ui_data)
+LISTS_PLACED = {"rooms": "Place a Room in every space of the model, so Gordium can read the interior"}
+
+
+def _rooms_left_out() -> str:
+    """The Building Code routes' words where the description sends no rooms list (model_measurement.routes.floor)."""
+    from model_measurement.routes.floor import NO_ROOM_READ
+    from model_measurement.routes.stops import Stop
+    return Stop("key_left_out", key="rooms", words=NO_ROOM_READ).reason
+
+
 def law_causes(item: dict) -> list[dict]:
     """An inherited law's own row in review that is no part's (egress._own_item's: the interior drawing's problems,
     an escape opening not checked, a rule not written for each part, the sections not checked yet, a has-none
@@ -2480,6 +2690,13 @@ def law_causes(item: dict) -> list[dict]:
         before = egress.INTERIOR_PROBLEM.split("{why}")[0]
         drawing = reason.startswith(before) and tail.startswith("interior#")
         field = asked_field(reason[len(before):]) if drawing else None
+        if drawing and reason[len(before):] == _rooms_left_out():     # the routes' words for the same list
+            field = "rooms"
+        if field in LISTS_PLACED:
+            # a whole list no host's tick states (the rooms: Revit sends the Rooms placed, and has no "these are all
+            # the rooms" tick): the model's to fix, said as the fix, never a field to answer (Europa's rooms, #409)
+            return [{"kind": panel_data.FIX_MODEL, "key": f"drawing:{reason}", "words": reason, "elements": elements,
+                     "headline": LISTS_PLACED[field]}]
         return [{"kind": panel_data.MARK if field else panel_data.FIX_MODEL, "key": f"drawing:{reason}",
                  "words": reason, "elements": elements, **({"field": field} if field else {})}]
     if tail.startswith(egress.HAS_NONE_ID):

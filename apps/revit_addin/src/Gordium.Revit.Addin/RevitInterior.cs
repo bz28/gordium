@@ -156,6 +156,8 @@ internal static class RevitInterior
         // geometry is let go: this changes the model for the moment)
         var swings = ReadSteps.Time("inside.door_swings", () => SwingsOf(doc, diagnostics));
         openings = openings.Select(o => swings.TryGetValue(o.UniqueId, out var sw) ? o with { Swing = sw } : o).ToList();
+        // each fixture drawn in plan alone: its plan lines, read the same way (the plan-symbol PR)
+        var symbols = ReadSteps.Time("inside.plan_symbols", () => PlanSymbolsOf(doc, diagnostics));
         yield return "door swings";
         var areas = phase is null ? null : ReadSteps.Time("inside.enclosed_areas", () => Areas(doc, phase, diagnostics));
         yield return "enclosed areas";
@@ -188,6 +190,7 @@ internal static class RevitInterior
             HasDesignOptions = options,
             GrossAreas = gross,
             Grounds = grounds,
+            PlanSymbols = symbols,
             Diagnostics = diagnostics,
         });
     }
@@ -378,6 +381,195 @@ internal static class RevitInterior
         }
         diagnostics.Add($"door swings: {result.Values.Count(r => r.NotRead is null && r.Arcs.Count > 0)} of {doors.Count} doors draw an arc in plan");
         return result;
+    }
+
+    /// <summary>Each casework, furniture, equipment or fixture instance (food service and medical equipment too) with no
+    /// 3D geometry (a plan symbol), by
+    /// <c>UniqueId</c>, with its plan drawing (<see cref="PlanSymbol"/>): read as <see cref="SwingsOf"/> reads door swings,
+    /// in a floor plan made for the read on its level (Fine, no template or filters, its categories and their
+    /// subcategories and every user workset shown), inside a transaction always rolled back. Never null: an element whose
+    /// drawing couldn't be read carries why (<see cref="PlanSymbol.NotRead"/>), and the route reader refuses its room.</summary>
+    internal static Dictionary<string, PlanSymbol>? PlanSymbolsOf(Document doc, List<string> diagnostics)
+    {
+        var categories = RouteReader.ObstructionKinds.Keys.Concat(RouteReader.PlanStanding).Select(k => Enum.TryParse<BuiltInCategory>(k, out var c) ? c : (BuiltInCategory?)null)
+            .OfType<BuiltInCategory>().ToList();
+        var fine = new Options { DetailLevel = ViewDetailLevel.Fine, IncludeNonVisibleObjects = false };
+        var symbols = new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(categories)).WhereElementIsNotElementType()
+            .OfType<FamilyInstance>().Where(e => !e.ViewSpecific && !HasBody(e, fine)).ToList();
+        var result = new Dictionary<string, PlanSymbol>(StringComparer.Ordinal);
+        if (symbols.Count == 0)
+            return result;
+        void All(string why)
+        {
+            foreach (var e in symbols)
+                result[e.UniqueId] = new PlanSymbol([], [], why);
+        }
+        if (doc.IsReadOnly || doc.IsModifiable)
+        {
+            All("the model couldn't be changed for the moment, so no plan view could be made to read its plan symbol");
+            return result;
+        }
+        var planType = new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>()
+            .FirstOrDefault(v => v.ViewFamily == ViewFamily.FloorPlan);
+        if (planType is null)
+        {
+            All("the model has no floor plan view type, so no plan view could be made to read its plan symbol");
+            return result;
+        }
+        var worksets = doc.IsWorkshared
+            ? new FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset).Select(w => w.Id).ToList()
+            : new List<WorksetId>();
+        using var t = new Transaction(doc, ResultRows.SwingsTransaction);
+        Quiet(t);
+        try
+        {
+            t.Start();
+            foreach (var level in symbols.GroupBy(e => e.LevelId))
+            {
+                if (doc.GetElement(level.Key) is not Level)
+                {
+                    foreach (var e in level)
+                        result[e.UniqueId] = new PlanSymbol([], [], "it has no level, so no plan view could be made to read its plan symbol");
+                    continue;
+                }
+                ViewPlan view;
+                try
+                {
+                    view = ViewPlan.Create(doc, planType.Id, level.Key);
+                    view.ViewTemplateId = ElementId.InvalidElementId;
+                    view.DetailLevel = ViewDetailLevel.Fine;
+                    view.CropBoxActive = false;
+                    foreach (var f in view.GetFilters().ToList())
+                        view.RemoveFilter(f);
+                    foreach (var bic in categories)
+                        if (Autodesk.Revit.DB.Category.GetCategory(doc, bic) is { } category)
+                            foreach (var c in new[] { category }.Concat(category.SubCategories.Cast<Autodesk.Revit.DB.Category>()))
+                                if (view.CanCategoryBeHidden(c.Id))
+                                    view.SetCategoryHidden(c.Id, false);
+                    foreach (var w in worksets)
+                        view.SetWorksetVisibility(w, WorksetVisibility.Visible);
+                    doc.Regenerate();
+                }
+                catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                               or Autodesk.Revit.Exceptions.ArgumentException)
+                {
+                    foreach (var e in level)
+                        result[e.UniqueId] = new PlanSymbol([], [], $"no plan view could be made on its level to read its plan symbol ({x.GetType().Name}: {x.Message})");
+                    continue;
+                }
+                var options = new Options { View = view, IncludeNonVisibleObjects = false };
+                foreach (var e in level)
+                    result[e.UniqueId] = SymbolOf(doc, e, options);
+            }
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                       or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            diagnostics.Add($"plan symbols couldn't be read ({x.GetType().Name}: {x.Message})");
+            All($"its plan symbol couldn't be read ({x.GetType().Name}: {x.Message})");
+        }
+        finally
+        {
+            if (t.HasStarted() && !t.HasEnded())
+                t.RollBack();                                // the views made for the read taken back: the model as it was
+        }
+        diagnostics.Add($"plan symbols: {result.Values.Count(r => r.NotRead is null && r.Lines.Count > 0)} of {symbols.Count} plan-only fixtures read");
+        return result;
+    }
+
+    /// <summary>Whether an element has any 3D body at Fine detail (a solid with faces, a mesh); one whose geometry can't be
+    /// read counts as having one (it is read, and refused, as any other element).</summary>
+    private static bool HasBody(Element e, Options options)
+    {
+        bool Any(GeometryElement g)
+        {
+            foreach (var o in g)
+                switch (o)
+                {
+                    case Solid { Faces.Size: > 0 }:
+                    case Mesh { NumTriangles: > 0 }:
+                        return true;
+                    case GeometryInstance gi when gi.GetInstanceGeometry() is { } inner && Any(inner):
+                        return true;
+                }
+            return false;
+        }
+        try
+        {
+            return e.get_Geometry(options) is { } g && Any(g);
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>An element's plan drawing in a view (<see cref="PlanSymbolsOf"/>), nested families' included: each curve
+    /// lying level (its points within 1e-6 ft of one height) as its points (a line's ends; any other curve tessellated),
+    /// with its subcategory's name and whether its line pattern is solid; each level face of a solid in the view (a
+    /// filled or masking region) as all its loops (its outline and its holes).</summary>
+    private static PlanSymbol SymbolOf(Document doc, Element e, Options options)
+    {
+        var lines = new List<PlanLine>();
+        var fills = new List<IReadOnlyList<IReadOnlyList<Xyz>>>();
+        var solidPattern = LinePatternElement.GetSolidPatternId();
+        PlanLine Line(IList<XYZ> points, ElementId styleId)
+        {
+            string? style = null;
+            bool? solid = null;
+            if (doc.GetElement(styleId) is GraphicsStyle gs && gs.GraphicsStyleCategory is { } cat)
+            {
+                style = cat.Name;
+                try
+                {
+                    solid = cat.GetLinePatternId(gs.GraphicsStyleType) == solidPattern;
+                }
+                catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.ArgumentException)
+                {
+                    solid = null;
+                }
+            }
+            return new PlanLine(points.Select(P).ToList(), style, solid);
+        }
+        static bool Level(IList<XYZ> points) => points.Count > 1 && points.All(p => Math.Abs(p.Z - points[0].Z) <= 1e-6);
+        void Walk(GeometryElement g)
+        {
+            foreach (var o in g)
+                switch (o)
+                {
+                    case GeometryInstance gi when gi.GetInstanceGeometry() is { } inner:
+                        Walk(inner);
+                        break;
+                    case Line l when Level([l.GetEndPoint(0), l.GetEndPoint(1)]):
+                        lines.Add(Line([l.GetEndPoint(0), l.GetEndPoint(1)], l.GraphicsStyleId));
+                        break;
+                    case Curve c when c.Tessellate() is { } pts && Level(pts):
+                        lines.Add(Line(pts, c.GraphicsStyleId));
+                        break;
+                    case PolyLine pl when pl.GetCoordinates() is { } pts && Level(pts):
+                        lines.Add(Line(pts, pl.GraphicsStyleId));
+                        break;
+                    case Solid s:
+                        foreach (Face f in s.Faces)
+                            if (f is PlanarFace pf && Math.Abs(Math.Abs(pf.FaceNormal.Z) - 1) < 1e-6)
+                                // every loop (its outline and its holes: a skeptic, a ring counter's masking region)
+                                fills.Add(pf.GetEdgesAsCurveLoops().Select(loop => (IReadOnlyList<Xyz>)loop
+                                    .SelectMany(c => c is Line ? new[] { c.GetEndPoint(0) } : c.Tessellate().Take(Math.Max(1, c.Tessellate().Count - 1)))
+                                    .Select(P).ToList()).ToList());
+                        break;
+                }
+        }
+        try
+        {
+            if (e.get_Geometry(options) is not { } g)
+                return new PlanSymbol([], [], "Revit gave no plan geometry for it");
+            Walk(g);
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            return new PlanSymbol([], [], $"its plan geometry couldn't be read ({x.GetType().Name}: {x.Message})");
+        }
+        return new PlanSymbol(lines, fills) { Family = (e as FamilyInstance)?.Symbol?.FamilyName };
     }
 
     /// <summary>The arcs in a horizontal plane a door's geometry gives in a view (<see cref="SwingsOf"/>), nested
@@ -700,6 +892,8 @@ internal static class RevitInterior
             {
                 if (e is Stairs s)
                     stairs.Add(StairOf(doc, s, diagnostics));
+                else if (LegacySketched(doc, e))
+                    stairs.Add(SketchedStairOf(doc, e, diagnostics));
                 else
                     candidates.Add(Candidate(e));
             }
@@ -717,7 +911,8 @@ internal static class RevitInterior
             diagnostics.Add($"the stairs couldn't be read ({x.GetType().Name}: {x.Message})");
             return (null, candidates);
         }
-        diagnostics.Add($"stairs: {stairs.Count} component stairs ({stairs.Sum(s => s.Runs.Count)} runs), {candidates.Count} other elements that could be one " +
+        diagnostics.Add($"stairs: {stairs.Count(s => !s.Sketched)} component stairs ({stairs.Where(s => !s.Sketched).Sum(s => s.Runs.Count)} runs), " +
+                        $"{stairs.Count(s => s.Sketched)} sketched the old way, {candidates.Count} other elements that could be one " +
                         $"({candidates.Count(StairReader.InsideWindowOrDoor)} of them generic models nested inside a window or door, not a stair); " +
                         "nested and not inside their window or door: " + string.Join(", ", candidates
                             .Where(c => c.NestedIn is { Count: > 0 } && !StairReader.InsideWindowOrDoor(c)).Take(10)
@@ -807,6 +1002,120 @@ internal static class RevitInterior
             Landings = Uids(s.GetStairsLandings()),
             Supports = Uids(s.GetStairsSupports()),
             Railings = Uids(s.GetAssociatedRailings()),
+        };
+    }
+
+    /// <summary>A stair sketched the old way (Revit's legacy Stair by Sketch, before Revit 2013): an element in Stairs
+    /// that isn't a <c>Stairs</c> (the API's class for component stairs only), nor a family or a DirectShape, and that
+    /// Revit says isn't made of components (<c>Stairs.IsByComponent</c> false). Its runs, landings and stringers are
+    /// one element's geometry; its numbers are its own parameters (the permit models' 8 sketched stairs, Revit 2027.4:
+    /// each a plain <c>Element</c>).</summary>
+    private static bool LegacySketched(Document doc, Element e)
+    {
+        if (e.GetType() != typeof(Element))
+            return false;
+        try
+        {
+            return !Stairs.IsByComponent(doc, e.Id);
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            return false;                                       // not one Revit knows as a stair: a candidate, as before
+        }
+    }
+
+    /// <summary>A sketched stair as Revit gives it, deciding nothing (<see cref="StairReader"/> reads it): its levels and
+    /// offsets, its actual riser count, riser height and tread depth (Revit's own, worked out from its sketch), its own
+    /// geometry as one flight's (faces and solids), and everything round it as a component run's
+    /// (<see cref="RunOf"/>). Logged enough that a stair not read explains itself.</summary>
+    private static StairRecord SketchedStairOf(Document doc, Element e, List<string> diagnostics)
+    {
+        var words = new List<string>();
+        var type = doc.GetElement(e.GetTypeId());
+        var mark = e.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString();
+        var name = string.Join(" ", new[] { type?.Name, mark }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        double? Length(BuiltInParameter p) =>
+            e.get_Parameter(p) is { HasValue: true, StorageType: StorageType.Double } x ? x.AsDouble() : null;
+        int? Count(BuiltInParameter p) =>
+            e.get_Parameter(p) is { HasValue: true, StorageType: StorageType.Integer } x ? x.AsInteger() : null;
+        ElementId? IdOf(BuiltInParameter p) =>
+            e.get_Parameter(p) is { HasValue: true, StorageType: StorageType.ElementId } x && x.AsElementId() is { } id
+            && id != ElementId.InvalidElementId ? id : null;
+        var baseLevel = IdOf(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM) is { } b ? doc.GetElement(b) as Level : null;
+        var topLevel = IdOf(BuiltInParameter.STAIRS_TOP_LEVEL_PARAM) is { } t ? doc.GetElement(t) as Level : null;
+        var baseOffset = Length(BuiltInParameter.STAIRS_BASE_OFFSET);
+        var topOffset = Length(BuiltInParameter.STAIRS_TOP_OFFSET);
+        double? baseZ = baseLevel is not null && baseOffset is { } bo ? baseLevel.ProjectElevation + bo : null;
+        double? topZ = topLevel is not null && topOffset is { } to ? topLevel.ProjectElevation + to : null;
+        var risers = Count(BuiltInParameter.STAIRS_ACTUAL_NUM_RISERS);
+        var multistory = IdOf(BuiltInParameter.STAIRS_MULTISTORY_TOP_LEVEL_PARAM) is { } m && doc.GetElement(m) is Level ml ? ml : null;
+        var (faces, failed) = Faces(e, Fine);
+        var box = e.get_BoundingBox(null);
+        List<NearbyElement>? near = null;
+        if (box is not null)
+            near = Near("inside.stair_run.near", doc, e.Id, new Outline(new XYZ(box.Min.X - StairReader.Around, box.Min.Y - StairReader.Around, box.Min.Z - 2),
+                                                new XYZ(box.Max.X + StairReader.Around, box.Max.Y + StairReader.Around, box.Max.Z + 1000)), null);
+
+        // its sketch: the model lines depending on it in the stair sketch's categories (the live probe, 2026-12-02: every
+        // sketched stair of the permit models gives its run, riser, boundary and landing center lines so)
+        var kinds = new Dictionary<BuiltInCategory, string>
+        {
+            [BuiltInCategory.OST_StairsSketchRunLines] = SketchLine.Run,
+            [BuiltInCategory.OST_StairsSketchRiserLines] = SketchLine.Riser,
+            [BuiltInCategory.OST_StairsSketchBoundaryLines] = SketchLine.Boundary,
+            [BuiltInCategory.OST_StairsSketchLandingCenterLines] = SketchLine.Landing,
+        };
+        List<SketchLine>? sketch = [];
+        try
+        {
+            foreach (var c in e.GetDependentElements(null).Select(doc.GetElement).OfType<CurveElement>())
+                if (c.Category is { } cat && kinds.TryGetValue(cat.BuiltInCategory, out var kind) && c.GeometryCurve is { } curve)
+                    sketch.Add(new SketchLine(kind, P(curve.GetEndPoint(0)), P(curve.GetEndPoint(1)), curve is Line));
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                       or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            words.Add($"its sketch couldn't be listed ({x.GetType().Name}: {x.Message})");
+            sketch = null;
+        }
+        var nosing = type?.get_Parameter(BuiltInParameter.STAIRS_ATTR_NOSING_LENGTH) is { HasValue: true, StorageType: StorageType.Double } np
+            ? np.AsDouble() : (double?)null;
+        words.Add($"sketched stair {e.Id.Value} \"{name}\": base {baseLevel?.Name} {baseLevel?.ProjectElevation:0.######} + {baseOffset:0.######}, " +
+                  $"top {topLevel?.Name} {topLevel?.ProjectElevation:0.######} + {topOffset:0.######}, multistory top {multistory?.Name ?? "none"}; " +
+                  $"risers {risers}, riser {Length(BuiltInParameter.STAIRS_ACTUAL_RISER_HEIGHT) * 12:0.######} in, " +
+                  $"tread {Length(BuiltInParameter.STAIRS_ACTUAL_TREAD_DEPTH) * 12:0.######} in, nosing {nosing * 12:0.######} in; its sketch: " +
+                  (sketch is null ? "not listed" : string.Join(", ", sketch.GroupBy(l => l.Kind).Select(g => $"{g.Count()} {g.Key}"))) +
+                  $"; its geometry: {faces?.Count ?? -1} faces ({faces?.Count(f => !f.Planar) ?? -1} curved), failed {failed}");
+        diagnostics.AddRange(words);
+        var run = new RunRecord
+        {
+            UniqueId = e.UniqueId,
+            Style = StairReader.LegacySketch,
+            BaseElevation = baseZ is null ? null : 0,
+            TopElevation = baseZ is { } bz && topZ is { } tz ? tz - bz : null,
+            RisersNumber = risers,
+            Faces = failed ? null : faces,
+            GeometryFailed = failed || faces is null,
+            Near = near,
+            Diagnostics = words,
+        };
+        return new StairRecord
+        {
+            UniqueId = e.UniqueId,
+            Name = name.Length > 0 ? name : null,
+            IsByComponent = false,
+            Sketched = true,
+            MultistoryTopLevel = multistory?.Name,
+            InstanceMarks = RevitMarks.Values(e),
+            PhaseCreated = Id(e.CreatedPhaseId),
+            PhaseDemolished = Id(e.DemolishedPhaseId),
+            DesignOption = Id(e.DesignOption?.Id),
+            BaseElevation = baseZ,
+            ActualRiserHeight = Length(BuiltInParameter.STAIRS_ACTUAL_RISER_HEIGHT),
+            ActualTreadDepth = Length(BuiltInParameter.STAIRS_ACTUAL_TREAD_DEPTH),
+            Runs = [run],
+            SketchLines = sketch,
+            NosingLength = nosing,
         };
     }
 

@@ -31,12 +31,13 @@ public sealed class ViewChoices
         }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException or JsonException)
         {
-            _views.Clear();                                       // unreadable: every project starts on the chapters
+            _views.Clear();                                       // unreadable: every project starts on Topics
         }
     }
 
-    /// <summary>The view a project was last shown in, or the chapters (the default since 2026-12-01).</summary>
-    public ResultsViewKind Of(string project) => _views.TryGetValue(project, out var v) ? v : ResultsViewKind.Chapters;
+    /// <summary>The view a project was last shown in, or Topics (the one default since Ben's decision 4 of 2026-12-06;
+    /// the pane shows a view the switch doesn't offer in one it does: <see cref="ResultViewList.Shown(ResultsViewKind, bool)"/>).</summary>
+    public ResultsViewKind Of(string project) => _views.TryGetValue(project, out var v) ? v : ResultsViewKind.Topics;   // Topics, the one default (decision 4)
 
     /// <summary>Remembers a project's view, and writes the file (a failed write is ignored).</summary>
     public void Set(string project, ResultsViewKind view)

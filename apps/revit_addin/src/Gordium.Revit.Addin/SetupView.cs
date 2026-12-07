@@ -36,6 +36,16 @@ internal sealed record SetupHandlers(
 
     /// <summary>Choose what the lookup found, all at once (the draft only, written on Save).</summary>
     public Action<IReadOnlyList<(MarkDefinition Mark, string Value)>> ChooseAll { get; init; } = _ => { };
+
+    /// <summary>Accept the five facts' suggestions (the draft only, written on Save: never a fact without this click).</summary>
+    public Action<IReadOnlyList<FactSuggestion>> AcceptFacts { get; init; } = _ => { };
+
+    /// <summary>The edition chosen in Code that governs ("" the edition in force, "earlier:2020"), kept on Project
+    /// Information (Gordium: Code edition).</summary>
+    public Action<string> Edition { get; init; } = _ => { };
+
+    /// <summary>"Check zoning only": the check with only the district known, the results shown for Zoning alone.</summary>
+    public Action ZoningOnly { get; init; } = () => { };
 }
 
 /// <summary>
@@ -43,7 +53,8 @@ internal sealed record SetupHandlers(
 /// approved 2026-11-23): only the things the check needs, as numbered steps above the fold ("Set 6 things to check
 /// this project", "0 of 6 set"), each with one help line and the law behind ⓘ; a step's circle turns ✓ once set
 /// (never an amber "needed": status colours are for results); every optional fact in one fold, "More facts
-/// (optional)"; one sticky footer, "Save and check" with "Check without them" and one line on what Save writes. Every
+/// (optional)"; one sticky footer: Start check (enabled only with the five facts: Ben's decision 1 of 2026-12-06), Check zoning only
+/// while only the district is known, and one line on what Save writes. Every
 /// choice stays in the draft (<see cref="SetupDraft"/>) until Save writes them, in one transaction; a suggestion is
 /// written only by its Accept. Drawn from <see cref="SetupScreen"/> and <see cref="SetupSteps"/> (Gordium.Revit.Reading
 /// decides everything); plain WPF in the panel's tokens.
@@ -71,6 +82,7 @@ internal sealed class SetupView : C.StackPanel
         _open = open;
         Margin = new W.Thickness(12, 4, 12, 16);
         Tabs();
+        Children.Add(_gap);
         if (notice is { Length: > 0 })
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(notice, Body, wrap: true), bottom: 4, top: 6));
@@ -82,7 +94,9 @@ internal sealed class SetupView : C.StackPanel
         {
             Head();
             Steps();
+            Governing();
             More();
+            OffTopicFacts();
         }
         Footer = MakeFooter();
     }
@@ -129,8 +143,32 @@ internal sealed class SetupView : C.StackPanel
         Children.Add(grid);
     }
 
+    private readonly C.Border _gap = new() { Height = 0 };
+
+    /// <summary>A gap under the tabs, where a banner that went away was: the pane keeps the control just used, and the
+    /// rows above it, where they were on screen when more went away above them than the view was scrolled
+    /// (PaneScroll.Keep; Europa's recording, 2026-12-02). 0 unless the pane sets it.</summary>
+    internal double Gap
+    {
+        get => _gap.Height;
+        set => _gap.Height = Math.Max(0, value);
+    }
+
     /// <summary>The steps as drawn (the tests and the renders read them).</summary>
     internal IReadOnlyList<SetupTask> Shown => _screen.Steps;
+
+    /// <summary>The control whose choice is drawing the form again (a dropdown, a Yes / No, a box's Enter, the groups'
+    /// ticks), set just before the choice is passed on: the pane keeps it, and every row above it, where it was on
+    /// screen (ResultsView.SetupAnchor). A dropdown's choice leaves the keyboard and the pointer in its list, outside the
+    /// form, so the form can't find it by them (Europa's recording, 2026-12-02: a second click landed on another row).</summary>
+    internal W.FrameworkElement? Used { get; private set; }
+
+    /// <summary>The choice passed on, with the control it came from kept first (<see cref="Used"/>).</summary>
+    private void ChooseFrom(W.FrameworkElement control, MarkDefinition mark, string value)
+    {
+        Used = control;
+        _do.Choose(mark, value);
+    }
 
     // ---- the head: what is left, as a task (never a warning) -------------------------------------------------------
 
@@ -139,6 +177,7 @@ internal sealed class SetupView : C.StackPanel
         var card = new C.StackPanel();
         Address(card);
         var headline = Words(_screen.Headline, "type.title", wrap: true, top: 6);
+        _headline = headline;
         headline.ToolTip = PaneWords.SetupWhy;            // the why on hover: every numbered step stays above the fold
         card.Children.Add(headline);
         var steps = _screen.Steps;
@@ -147,14 +186,25 @@ internal sealed class SetupView : C.StackPanel
             // "0 of 7 set" and its bar on one line, so every numbered step fits above the fold of a docked pane
             var progress = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0) };
             var count = Words(SetupSteps.Progress(steps), Caption, semibold: true);
+            _count = count;
             count.Margin = new W.Thickness(0, 0, 8, 0);
             count.VerticalAlignment = W.VerticalAlignment.Center;
             C.DockPanel.SetDock(count, C.Dock.Left);
             progress.Children.Add(count);
-            var bar = ProgressBar(steps.Count(s => s.Done), steps.Count);
-            bar.VerticalAlignment = W.VerticalAlignment.Center;
-            progress.Children.Add(bar);
+            _bar = new C.Border { VerticalAlignment = W.VerticalAlignment.Center, Child = ProgressBar(steps.Count(s => s.Done), steps.Count) };
+            progress.Children.Add(_bar);
             card.Children.Add(progress);
+        }
+        // the suggestions together: one Accept (Ben's tweak: only ever a suggestion until the architect accepts it)
+        if (_screen.Suggestions.Count > 1)
+        {
+            var all = Button($"Accept {_screen.Suggestions.Count} suggestions", primary: true,
+                             "Chooses each suggestion here; nothing is written until you click Save");
+            all.HorizontalAlignment = W.HorizontalAlignment.Left;
+            all.Margin = new W.Thickness(0, 8, 0, 0);
+            all.Tag = AcceptAllTag;
+            all.Click += (_, _) => _do.AcceptFacts(_screen.Suggestions);
+            card.Children.Add(all);
         }
         foreach (var p in _screen.FixFirst)
             card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(p, Caption, wrap: true), bottom: 0, top: 8));
@@ -426,24 +476,26 @@ internal sealed class SetupView : C.StackPanel
     {
         var body = new C.StackPanel();
         var title = new C.DockPanel();
-        if (step.Done)
-        {
-            var set = Muted("Set");
-            C.DockPanel.SetDock(set, C.Dock.Right);
-            title.Children.Add(set);
-        }
+        // "Set" and the circle follow what is typed (SaveWords): made always, shown as the step stands
+        var set = Muted("Set");
+        set.Visibility = step.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
+        C.DockPanel.SetDock(set, C.Dock.Right);
+        title.Children.Add(set);
         title.Children.Add(Words(step.Title, Body, semibold: true));
         body.Children.Add(title);
         if (step.Field is { } f)
             FieldBody(body, f);
-        else if (step.Line is { } l)
+        if (step.Second is { } second)
+            FieldBody(body, second);
+        if (step.Field is null && step.Line is { } l)
             LineBody(body, l);
         var row = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = StepTag };
-        var circle = Circle(number, step.Done);
-        C.DockPanel.SetDock(circle, C.Dock.Left);
-        row.Children.Add(circle);
+        var slot = new C.Border { Child = Circle(number, step.Done), VerticalAlignment = W.VerticalAlignment.Top };
+        C.DockPanel.SetDock(slot, C.Dock.Left);
+        row.Children.Add(slot);
         row.Children.Add(body);
         W.Automation.AutomationProperties.SetName(row, $"Step {number}: {step.Title}{(step.Done ? ", set" : "")}");
+        _stepParts.Add(new StepParts(step.Key, step.Title, number, row, slot, set, step.Done));
         return row;
     }
 
@@ -480,25 +532,27 @@ internal sealed class SetupView : C.StackPanel
         var chosen = _draft.Chosen(f.Mark);
         var shown = chosen ?? f.CurrentChoice?.Value ?? f.Current;
         box.Children.Add(Control(f, shown, chosen));
-        if (f.Mark == Marks.OccupancyGroups && !SetupSteps.Done(f, _draft) && GroupSuggestion.For(_draft.Chosen(Marks.Use) ?? UseHeld()) is { } g)
+        foreach (var g in _screen.Suggestions.Where(x => x.Mark == f.Mark))
             box.Children.Add(Suggested(g));
-        if (f.Problem is not null && chosen is null)
+        // the stories: how Gordium counts them from the levels, each level said against R202 (a suggestion only when every
+        // level is told and the ground is known: Ben's tweak), folded under the field
+        if (f.Mark == Marks.StoriesAboveGradePlane && _screen.Stories is { Lines.Count: > 0 } stories && stories.Suggested is null)
+            box.Children.Add(StoriesWorking(stories));
+        if (f.Problem is not null && (chosen is null || !_draft.Changes(f)))      // shown until a choice writes over it
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
         box.Children.Add(HelpLine(SetupSteps.Help(f, shown), f.Law));
     }
 
-    private string? UseHeld() => _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Use)?.Current;
-
-    /// <summary>The suggested group, with its basis on hover, chosen only by Accept (still written only on Save).</summary>
-    private W.UIElement Suggested(GroupSuggestion g)
+    /// <summary>A suggestion with its source on hover, chosen only by Accept (still written only on Save).</summary>
+    private W.UIElement Suggested(FactSuggestion g)
     {
-        var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = SuggestionTag };
         var words = Muted(g.Words);
         words.VerticalAlignment = W.VerticalAlignment.Center;
         words.Margin = new W.Thickness(0, 0, 8, 0);
         row.Children.Add(words);
-        var accept = Button($"Accept {g.Group}", primary: false, "Chooses it here; it is written only when you click Save");
-        accept.Click += (_, _) => _do.Choose(Marks.OccupancyGroups, g.Group);
+        var accept = Button($"Accept {g.Value}", primary: false, "Chooses it here; it is written only when you click Save");
+        accept.Click += (_, _) => _do.AcceptFacts([g]);
         row.Children.Add(accept);
         var why = CauseCardsView.Link("Why?", () => { });
         why.ToolTip = Tip(g.Basis);
@@ -508,11 +562,134 @@ internal sealed class SetupView : C.StackPanel
         return row;
     }
 
+    /// <summary>The stories' working, folded: each level counted, not counted or not told, and why; what is asked.</summary>
+    private W.UIElement StoriesWorking(StoryCount stories)
+    {
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 0) };
+        foreach (var l in stories.Lines)
+            inside.Children.Add(Muted("• " + l.Words, top: 1, wrap: true));
+        if (stories.Ask is { } ask)
+            inside.Children.Add(Muted(ask, top: 4, wrap: true));
+        var fold = new C.Expander
+        {
+            Header = Words("How Gordium counts them", Caption, semibold: true), Content = inside, IsExpanded = _open.Contains(StoriesKey),
+            Margin = new W.Thickness(0, 4, 0, 0), ToolTip = Tip(StoryCount.Law), Tag = StoriesTag,
+        };
+        fold.Expanded += (_, _) => _open.Add(StoriesKey);
+        fold.Collapsed += (_, _) => _open.Remove(StoriesKey);
+        return fold;
+    }
+
+    internal const string StoriesKey = "stories";
+    internal const string StoriesTag = "setup.stories";
+
+    /// <summary>The suggestions' and Accept all's tags (the renders find them by them).</summary>
+    internal const string SuggestionTag = "setup.suggestion";
+    internal const string AcceptAllTag = "setup.accept_all";
+    internal const string GoverningTag = "setup.governing";
+
+    // ---- Code that governs (Ben's tweak of 2026-12-06: never an unexplained assumption) ---------------------------
+
+    /// <summary>The code, its edition and basis, why, the law's words; under Why / Change the facts that decide it (each a
+    /// field) and the one legal choice, R101.2's exception (offered only where it can only make the code stronger); the
+    /// edition's list (the editions Gordium has here, or an earlier one, which is said plainly not covered).</summary>
+    private void Governing()
+    {
+        if (_screen.Governing is not { } g)
+            return;
+        var card = new C.StackPanel { Tag = GoverningTag };
+        card.Children.Add(Words(g.Headline, Body, semibold: true, wrap: true));
+        card.Children.Add(Muted(g.Why, top: 2, wrap: true));
+        foreach (var law in g.Law)
+            card.Children.Add(Muted(law, top: 2, wrap: true));
+        if (g.Plus is { } plus)
+            card.Children.Add(Muted("Plus " + plus + ".", top: 2, wrap: true));
+        if (g.NotCovered is { } not)
+            card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 6));
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        // the edition in the architect's words, from the list's fields; never the source's provenance note (eval of the
+        // UX stack: it read "sibling folder new_york_state/" and "README")
+        if (g.Code?.Said is { } said)
+            inside.Children.Add(Muted("Edition: " + said, top: 2, wrap: true));
+        inside.Children.Add(Overline("THE FACTS THAT DECIDE IT", top: 8));
+        foreach (var m in g.Deciding.Where(m => m != Marks.FollowsBuildingCode || g.ExceptionOffered))
+            if (_screen.Fields.FirstOrDefault(f => f.Mark == m) is { } f && !_screen.Steps.Any(s => s.Field?.Mark == m))
+                inside.Children.Add(MoreField(f));
+        if (!g.ExceptionOffered)
+            inside.Children.Add(Muted("The use already puts it under the Building Code: no weaker code can be chosen.", top: 4, wrap: true));
+        inside.Children.Add(Overline("EDITION", top: 8));
+        inside.Children.Add(EditionChoice(g));
+        var head = Words("Why / Change", Caption, semibold: true);
+        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(GoverningKey), Content = inside, Margin = new W.Thickness(0, 4, 0, 0) };
+        fold.Expanded += (_, _) => _open.Add(GoverningKey);
+        fold.Collapsed += (_, _) => _open.Remove(GoverningKey);
+        card.Children.Add(fold);
+        Children.Add(Card(card, top: 12));
+    }
+
+    internal const string GoverningKey = "governing";
+
+    /// <summary>The edition: a list of the editions Gordium has rulebooks for here (typing a letter jumps to it), and "An
+    /// earlier edition", whose year is typed (said plainly not covered; nothing is checked against the wrong edition).
+    /// Never an editable box: the pane's dropdown draws the choice WPF puts in SelectionBoxItem, which it fills only for a
+    /// box that isn't editable, so an editable one showed blank with 2025 chosen (eval of the UX stack, live in Revit).</summary>
+    private W.UIElement EditionChoice(GoverningCode g)
+    {
+        var box = new C.StackPanel();
+        var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), IsEditable = false, IsTextSearchEnabled = true };
+        W.Automation.AutomationProperties.SetName(combo, "Code edition");
+        foreach (var (words, tag) in GoverningCode.EditionItems(g.Editions))
+            combo.Items.Add(new C.ComboBoxItem { Content = words, Tag = tag });
+        // words Gordium can't read select nothing (the architect chooses: review round 2)
+        combo.SelectedIndex = _screen.Edition.Earlier is not null ? combo.Items.Count - 1
+            : _screen.Edition.Unreadable is not null ? -1 : 0;
+        box.Children.Add(combo);
+        var year = new C.TextBox { Text = _screen.Edition.Earlier ?? "", MaxWidth = 90, HorizontalAlignment = W.HorizontalAlignment.Left,
+                                   Margin = new W.Thickness(0, 4, 0, 0), Visibility = _screen.Edition.Earlier is null ? W.Visibility.Collapsed : W.Visibility.Visible };
+        W.Automation.AutomationProperties.SetName(year, "The earlier edition's year");
+        var problem = Ink(Words("", Caption, wrap: true, top: 2), PanelTokens.StatusReview);
+        void Kept()
+        {
+            var y = year.Text.Trim();
+            if (y == _screen.Edition.Earlier)
+                return;                                     // the year kept already (round 2: no codes list said it can't be set)
+            if (GoverningCode.IsEarlier(y, g.Editions))
+                _do.Edition("earlier:" + y);
+            else
+                problem.Text = g.Editions.Count == 0
+                    ? "Gordium couldn't list the editions it checks here, so an earlier one can't be set: check again once the codes list loads."
+                    : $"Type the year of an edition before {g.Editions[^1]} (four digits).";
+        }
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (combo.SelectedItem is C.ComboBoxItem { Tag: "" })
+                _do.Edition("");
+            else if (combo.SelectedItem is C.ComboBoxItem { Tag: "earlier" })
+                year.Visibility = W.Visibility.Visible;
+        };
+        year.KeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                Kept();
+        };
+        year.LostFocus += (_, _) =>
+        {
+            if (year.Text.Trim().Length > 0)
+                Kept();
+        };
+        box.Children.Add(year);
+        box.Children.Add(problem);
+        return box;
+    }
+
     /// <summary>The field's control: a dropdown, a two-way switch (Yes / No, Survey / Tax map), a box, or Pick on plan.</summary>
     private W.UIElement Control(SetupField f, string? shown, string? chosen)
     {
         switch (f.Kind)
         {
+            case FieldKind.Choice when f.Many:
+                // the occupancy groups: one tick each, a mixed building ticking several (Europa: A-2, F-1 and S-2)
+                return GroupTicks(SetupSteps.Title(f.Mark, f.Label), f.Choices, shown, (box, value) => ChooseFrom(box, f.Mark, value));
             case FieldKind.Choice:
             {
                 var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), MaxDropDownHeight = 280, IsEditable = false };
@@ -525,11 +702,11 @@ internal sealed class SetupView : C.StackPanel
                 combo.SelectionChanged += (_, _) =>
                 {
                     if (combo.SelectedItem is C.ComboBoxItem { Tag: string value })
-                        _do.Choose(f.Mark, value);
+                        ChooseFrom(combo, f.Mark, value);
                 };
                 // nothing chosen: says so in the box (never a value shown that isn't the mark's or the architect's)
                 var hint = Muted(f.Mark == Marks.Zone ? "Choose the district" : f.Mark == Marks.Use ? "Choose the use"
-                                 : f.Mark == Marks.OccupancyGroups ? "Choose the group" : f.Mark == Marks.SprinklerSystem ? "Choose the system" : "Choose one");
+                                 : f.Mark == Marks.SprinklerSystem ? "Choose the system" : "Choose one");
                 hint.IsHitTestVisible = false;
                 hint.Margin = new W.Thickness(8, 9, 24, 0);
                 hint.Visibility = at < 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
@@ -575,11 +752,117 @@ internal sealed class SetupView : C.StackPanel
                 text.KeyDown += (_, e) =>
                 {
                     if (e.Key == System.Windows.Input.Key.Enter && text.Text.Trim().Length > 0)
-                        _do.Choose(f.Mark, text.Text);
+                        ChooseFrom(text, f.Mark, text.Text);
                 };
                 return text;
             }
         }
+    }
+
+    /// <summary>The groups' box's tag, and each group's tick's (the renders find them).</summary>
+    internal const string GroupsTag = "setup.groups";
+    internal const string GroupTag = "setup.group";
+
+    /// <summary>What the groups' box says with none ticked: not stated (never a default group).</summary>
+    internal const string NoGroups = "Tick the groups";
+
+    /// <summary>The occupancy groups as ticks (a mixed building has several: Europa, a restaurant, is A-2, F-1 and S-2;
+    /// 2026-12-02): a box the width of a dropdown saying the groups ticked ("A-2, F-1, S-2") that opens a list of every
+    /// group, a tick each. The ticks are passed on once the list closes (<paramref name="choose"/>: the mark's whole
+    /// text, the groups in the book's order, OccupancyGroupWords.Join; "" for none ticked, not stated), only when they
+    /// changed; so ticking three groups draws the form again once, and nothing moves while ticking. The same control in
+    /// the Setup form and on the results' questions card (the same field, the same values).</summary>
+    internal static C.Grid GroupTicks(string name, IReadOnlyList<FieldChoice> choices, string? shown, Action<C.Control, string> choose)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        ArgumentNullException.ThrowIfNull(choose);
+        var ticked = new HashSet<string>(OccupancyGroupWords.Set(shown), StringComparer.Ordinal);
+        var start = OccupancyGroupWords.Join(ticked);
+        var said = new C.TextBlock { TextTrimming = W.TextTrimming.CharacterEllipsis, VerticalAlignment = W.VerticalAlignment.Center };
+        var arrow = new C.TextBlock { Text = "▾", Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center };
+        C.DockPanel.SetDock(arrow, C.Dock.Right);
+        var inside = new C.DockPanel { LastChildFill = true };
+        inside.Children.Add(arrow);
+        inside.Children.Add(said);
+        var box = new C.Primitives.ToggleButton
+        {
+            Content = inside, HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Padding = new W.Thickness(8, 3, 6, 3),
+            Margin = new W.Thickness(0, 4, 0, 0), Tag = GroupsTag,
+        };
+        W.Automation.AutomationProperties.SetName(box, name);         // the same name in the form drawn again
+        void Say()
+        {
+            var words = OccupancyGroupWords.Join(ticked);
+            said.Text = words.Length == 0 ? NoGroups : words;
+            said.FontStyle = words.Length == 0 ? W.FontStyles.Italic : W.FontStyles.Normal;
+            said.Opacity = words.Length == 0 ? 0.7 : 1;
+            box.ToolTip = words.Length == 0 ? "None ticked: not stated, so the rules that turn on the group need review" : words;
+        }
+        Say();
+        var list = new C.Primitives.UniformGrid { Columns = 4, Margin = new W.Thickness(8, 6, 8, 6) };
+        foreach (var c in choices)
+        {
+            var tick = new C.CheckBox
+            {
+                Content = c.Label, IsChecked = ticked.Contains(c.Value), Tag = GroupTag, Margin = new W.Thickness(0, 3, 6, 3),
+                VerticalContentAlignment = W.VerticalAlignment.Center,
+            };
+            W.Automation.AutomationProperties.SetName(tick, $"{name}: {c.Label}");
+            var value = c.Value;
+            tick.Click += (_, _) =>
+            {
+                if (tick.IsChecked == true)
+                    ticked.Add(value);
+                else
+                    ticked.Remove(value);
+                Say();
+            };
+            list.Children.Add(tick);
+        }
+        var frame = new C.Border { Child = list, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4) };
+        frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        var popup = new C.Primitives.Popup
+        {
+            Child = frame, PlacementTarget = box, Placement = C.Primitives.PlacementMode.Bottom, StaysOpen = false,
+            AllowsTransparency = false,
+        };
+        // a click on the box while the list is open closes it (the click outside the list), never opens it again
+        popup.Opened += (_, _) =>
+        {
+            frame.MinWidth = box.ActualWidth;
+            box.IsHitTestVisible = false;
+            // the keyboard into the list (Space ticks, Tab moves, Escape or Enter closes it)
+            if ((list.Children.OfType<C.CheckBox>().FirstOrDefault(t => t.IsChecked == true) ?? list.Children.OfType<C.CheckBox>().FirstOrDefault()) is { } first)
+                first.Focus();
+        };
+        popup.Closed += (_, _) =>
+        {
+            box.IsChecked = false;
+            box.IsHitTestVisible = true;
+            var now = OccupancyGroupWords.Join(ticked);
+            if (now != start)
+            {
+                start = now;
+                choose(box, now);
+            }
+        };
+        box.Click += (_, _) => popup.IsOpen = box.IsChecked == true;
+        // seen before the ticks (a tick takes Enter as a click and marks it handled)
+        frame.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is System.Windows.Input.Key.Escape or System.Windows.Input.Key.Enter)
+            {
+                popup.IsOpen = false;
+                e.Handled = true;
+            }
+        };
+        var grid = new C.Grid();
+        grid.Children.Add(box);
+        grid.Children.Add(popup);
+        // the form drawn again under an open list (the place's options arriving): the list closes, its ticks passed on
+        grid.Unloaded += (_, _) => popup.IsOpen = false;
+        return grid;
     }
 
     /// <summary>A two-way switch: one button per choice, the one shown pressed; neither pressed is not stated.</summary>
@@ -598,7 +881,7 @@ internal sealed class SetupView : C.StackPanel
                 Margin = new W.Thickness(i == 0 ? 0 : 2, 0, 0, 0),
             };
             W.Automation.AutomationProperties.SetName(t, $"{SetupSteps.Title(f.Mark, f.Label)}: {c.Label}");
-            t.Click += (_, _) => _do.Choose(f.Mark, c.Value);
+            t.Click += (_, _) => ChooseFrom(t, f.Mark, c.Value);
             C.Grid.SetColumn(t, i);
             grid.Children.Add(t);
         }
@@ -703,7 +986,8 @@ internal sealed class SetupView : C.StackPanel
 
     private void More()
     {
-        var fields = SetupSteps.MoreFields(_screen);
+        // the facts that decide the code are in Code that governs, never twice
+        var fields = SetupSteps.MoreFields(_screen).Where(f => !(_screen.Governing?.Deciding.Contains(f.Mark) ?? false)).ToList();
         var lines = SetupSteps.MoreLines(_screen);
         if (fields.Count == 0 && lines.Count == 0)
             return;
@@ -742,6 +1026,33 @@ internal sealed class SetupView : C.StackPanel
 
     internal const string MoreKey = "more";
 
+    /// <summary>The facts that settle only results of topics turned off (SetupSteps.OffTopicFields), folded apart under
+    /// "N more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md): never dropped, answered as
+    /// any other; left blank, their results stay Needs review.</summary>
+    private void OffTopicFacts()
+    {
+        var fields = SetupSteps.OffTopicFields(_screen);
+        if (fields.Count == 0)
+            return;
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        inside.Children.Add(Muted(ProjectQuestions.OffBlank, top: 2, wrap: true));
+        foreach (var f in fields)
+            inside.Children.Add(MoreField(f));
+        var head = new C.StackPanel();
+        head.Children.Add(Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true));
+        if (!_open.Contains(OffTopicKey))
+            head.Children.Add(Muted("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank, top: 2, wrap: true));
+        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(OffTopicKey), Content = inside, Tag = OffTopicTag };
+        fold.Expanded += (_, _) => _open.Add(OffTopicKey);
+        fold.Collapsed += (_, _) => _open.Remove(OffTopicKey);
+        Children.Add(Card(fold, top: 12));
+    }
+
+    internal const string OffTopicKey = "offtopic";
+
+    /// <summary>The fold's tag (the renders find it by it).</summary>
+    internal const string OffTopicTag = "setup.off_topic";
+
     /// <summary>An optional fact on one line where it fits (a question and its Yes / No), else its label over its control.</summary>
     private W.UIElement MoreField(SetupField f)
     {
@@ -775,7 +1086,7 @@ internal sealed class SetupView : C.StackPanel
             box.Children.Add(words);
             box.Children.Add(Control(f, shown, chosen));
         }
-        if (f.Problem is not null && chosen is null)
+        if (f.Problem is not null && (chosen is null || !_draft.Changes(f)))
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 2), PanelTokens.StatusReview));
         return box;
     }
@@ -785,14 +1096,38 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>The Save button's tag (the renders measure it).</summary>
     internal const string SaveTag = "setup.save";
 
+    /// <summary>"Check zoning only"'s tag.</summary>
+    internal const string ZoningOnlyTag = "setup.zoning_only";
+
     /// <summary>The footer's tag (the renders measure it).</summary>
     internal const string FootTag = "setup.foot";
 
     private C.Button? _save;
     private C.TextBlock? _footWords;
+    private W.FrameworkElement? _undo;
+    private C.TextBlock? _headline;
+    private C.TextBlock? _count;
+    private C.Border? _bar;
+    private readonly List<StepParts> _stepParts = [];
+
+    /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its circle and "Set".</summary>
+    private sealed class StepParts(string key, string title, int number, C.DockPanel row, C.Border slot, W.UIElement set, bool done)
+    {
+        public string Key { get; } = key;
+        public string Title { get; } = title;
+        public int Number { get; } = number;
+        public C.DockPanel Row { get; } = row;
+        public C.Border Slot { get; } = slot;
+        public W.UIElement Set { get; } = set;
+        public bool Done { get; set; } = done;
+    }
+
+    /// <summary>The Undo changes link's tag (the renders find it by it).</summary>
+    internal const string UndoTag = "setup.undo";
+    private W.FrameworkElement? _zoningOnly;
 
     /// <summary>The form's one action, for the pane to pin at its foot (never scrolled away): Save and check (greyed
-    /// until a choice), Check without them, Undo changes, and one line on what Save writes.</summary>
+    /// until the five facts are set), Check zoning only, Undo changes, and one line on what Save writes.</summary>
     internal C.Border Footer { get; private set; } = new();
 
     private C.Border MakeFooter()
@@ -808,21 +1143,28 @@ internal sealed class SetupView : C.StackPanel
         save.Margin = new W.Thickness(0, 0, 12, 2);
         save.Tag = SaveTag;
         line.Children.Add(save);
-        if (!_screen.Ready)                                     // nothing missing: nothing to check without
+        // Ben's decision 1 of 2026-12-06: the five facts before checking ("Check without them" is gone); "Check zoning
+        // only" while only the district is known: always made, shown as what is typed allows (SaveWords, run below and on
+        // each keystroke; review round 2 of the eval fixes: made only when offered as drawn, it never came for a box emptied
+        // after all five were chosen)
         {
-            var anyway = CauseCardsView.Link(PaneWords.CheckWithout, () => _do.Anyway());
-            anyway.ToolTip = "Check with what is set now: each fact still missing makes the rules it decides need review, never a pass";
-            anyway.VerticalAlignment = W.VerticalAlignment.Center;
-            anyway.Margin = new W.Thickness(0, 0, 12, 2);
-            line.Children.Add(anyway);
+            var zoning = CauseCardsView.Link(PaneWords.CheckZoningOnly, () => _do.ZoningOnly());
+            zoning.ToolTip = "Checks with what is set now and shows Zoning alone, every other topic off (a fail anywhere still shows); the rules a blank fact decides need review, never a pass";
+            zoning.VerticalAlignment = W.VerticalAlignment.Center;
+            zoning.Margin = new W.Thickness(0, 0, 12, 2);
+            zoning.Tag = ZoningOnlyTag;
+            line.Children.Add(zoning);
+            _zoningOnly = zoning;
         }
-        if (Changes() > 0)
+        // always made, shown while anything is chosen and not saved (SaveWords: typing brings it, an emptied box takes it)
         {
             var undo = CauseCardsView.Link("Undo changes", () => _do.Discard());
             undo.ToolTip = "Forget the choices not saved: the fields show what Project Information holds";
             undo.VerticalAlignment = W.VerticalAlignment.Center;
             undo.Margin = new W.Thickness(0, 0, 0, 2);
+            undo.Tag = UndoTag;
             line.Children.Add(undo);
+            _undo = undo;
         }
         p.Children.Add(line);
         _footWords = Muted("", top: 0, wrap: true);
@@ -843,11 +1185,40 @@ internal sealed class SetupView : C.StackPanel
         if (_save is null)
             return;
         var changes = Changes();
-        _save.Content = PaneWords.SaveAndCheck(changes);
+        // the check starts only with the five facts (decision 1), and never on an edition Gordium doesn't cover
+        // with what was typed since the form was drawn, as the footer under it counts (eval of the UX stack)
+        var start = SetupSteps.CanStart(_screen, _draft);
+        // the steps as typed: their circles, "Set", the count, its bar and the headline follow every keystroke, as Start
+        // does (eval of the UX stack: "4 of 5 set" and an open circle stood beside a typed fact and an enabled Start)
+        var live = SetupSteps.Of(_screen, _draft);
+        foreach (var part in _stepParts)
+        {
+            if (live.FirstOrDefault(s => s.Key == part.Key) is not { } now || now.Done == part.Done)
+                continue;
+            part.Done = now.Done;
+            part.Slot.Child = Circle(part.Number, now.Done);
+            part.Set.Visibility = now.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
+            W.Automation.AutomationProperties.SetName(part.Row, $"Step {part.Number}: {part.Title}{(now.Done ? ", set" : "")}");
+        }
+        if (_count is not null && live.Count > 0)
+            _count.Text = SetupSteps.Progress(live);
+        if (_bar is not null && live.Count > 0)
+            _bar.Child = ProgressBar(live.Count(s => s.Done), live.Count);
+        if (_headline is not null)
+            _headline.Text = _screen.Edition.Blocked ? _screen.Headline : SetupSteps.Headline(live);
+        if (_undo is not null)
+            _undo.Visibility = changes > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
+        _save.Content = !start ? PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)
+            : changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
-        _save.IsEnabled = changes > 0;
+        _save.IsEnabled = start;
+        // the zoning-only link as Start: gone once the last fact is typed, back if one is emptied (review rounds 1 and 2
+        // of the eval fixes: both showed at once until the form was drawn again; a link not offered as drawn never came)
+        if (_zoningOnly is not null)
+            _zoningOnly.Visibility = SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         if (_footWords is not null)
-            _footWords.Text = PaneWords.SetupFooter(_screen, _draft);
+            _footWords.Text = PaneWords.FactsFooter(_screen, _draft);
     }
 
     // ---- small pieces --------------------------------------------------------------------------------------------

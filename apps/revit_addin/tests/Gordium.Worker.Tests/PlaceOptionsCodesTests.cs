@@ -39,6 +39,32 @@ public sealed class PlaceOptionsCodesTests
         Assert.False(o.Codes[2].Checks);                      // a word the add-in doesn't know is never "checks"
     }
 
+    /// <summary>Each code's edition and in-force line (the Setup form's Code that governs, 2026-12-06): read when sent,
+    /// none from an older worker (never a guess), refused when of another kind.</summary>
+    [Fact]
+    public void Each_code_s_edition_and_in_force_line_are_read_when_sent()
+    {
+        var o = Parse(""", "codes": [""" +
+            """{"title": "2025 Building Code of New York State (BCNYS)", "by": "New York State", "part": "19 NYCRR Part 1221", "covers": "x", "gordium": "checks_part", "checks": "Egress", "url": null, "edition": "2025", "in_force": "In force since 2025-12-31."}, """ +
+            """{"title": "2025 Fire Code of New York State (FCNYS)", "by": "New York State", "part": "19 NYCRR Part 1225", "covers": "Fire", "gordium": "not_yet", "checks": null, "url": null, "edition": null, "in_force": null}, """ +
+            """{"title": "An older worker's", "by": null, "part": null, "covers": "x", "gordium": "checks_part", "checks": null, "url": null}]""");
+        Assert.Equal(("2025", "In force since 2025-12-31."), (o.Codes![0].Edition, o.Codes[0].InForce));
+        Assert.Equal((null, null), (o.Codes[1].Edition, o.Codes[1].InForce));
+        Assert.Equal((null, null), (o.Codes[2].Edition, o.Codes[2].InForce));
+        Assert.Throws<WorkerProtocolException>(() => Parse(""", "codes": [{"title": "x", "by": null, "part": null, "covers": "x", "gordium": "checks", "checks": null, "url": null, "edition": 2025}]"""));
+    }
+
+    /// <summary>The topics with the options (asked with check_sets: the card shown while the first check runs, 2026-12-06):
+    /// kept as sent when an object, none otherwise (an older worker), never made up.</summary>
+    [Fact]
+    public void The_topics_are_kept_as_sent_when_sent()
+    {
+        Assert.Null(Parse("").CheckSets);
+        Assert.Null(Parse(""", "check_sets": null""").CheckSets);
+        var o = Parse(""", "check_sets": {"sets": [{"key": "zoning", "name": "Zoning", "covers": "x"}], "presets": []}""");
+        Assert.Equal("zoning", o.CheckSets!.Value.GetProperty("sets")[0].GetProperty("key").GetString());
+    }
+
     [Theory]
     [InlineData(""", "codes": {}""")]
     [InlineData(""", "codes": [1]""")]

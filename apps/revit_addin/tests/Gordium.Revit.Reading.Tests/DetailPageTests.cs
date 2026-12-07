@@ -315,8 +315,8 @@ public sealed class DetailPageTests
                 Assert.DoesNotContain(Fields(), f => Feeds(f, q.Card.Field) && f.Kind != FieldKind.StreetPick);
         Assert.Equal(Card("building.sprinkler_system").Rows.Count, questions.Single(q => q.Card == Card("building.sprinkler_system")).Affects);
         Assert.True(questions.Single(q => q.Card == Card("building.sprinkler_system")).Affects > 1);
-        Assert.Equal("affects 28 results", ProjectQuestions.Affects(28));
-        Assert.Equal("affects 1 result", ProjectQuestions.Affects(1));
+        Assert.Equal("affects 28 rules", ProjectQuestions.Affects(28));
+        Assert.Equal("affects 1 rule", ProjectQuestions.Affects(1));
         // the street edge is picked on the plan, never asked with a box
         Assert.Null(ProjectQuestions.FieldFor("facts.street_line", Fields()));
     }
@@ -400,7 +400,7 @@ public sealed class DetailPageTests
         Assert.DoesNotContain("inItem.Focus();", view, StringComparison.Ordinal);
         Assert.Contains("_list.PreviewGotKeyboardFocus += ", view, StringComparison.Ordinal);
         // review round 4: never a row, nor focus landing on a list item itself (a click on a row still sends it to Revit)
-        Assert.Contains("Within<C.ListBoxItem>(e.NewFocus) is { DataContext: QuestionItem or MoreQuestionsItem or AnswerFootItem } item", view, StringComparison.Ordinal);
+        Assert.Contains("Within<C.ListBoxItem>(e.NewFocus) is { DataContext: QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem } item", view, StringComparison.Ordinal);
         Assert.Contains("&& !ReferenceEquals(e.NewFocus, item) &&", view, StringComparison.Ordinal);
         Assert.Contains("FocusEntry(ResultList.Next(_entries, at, ", view, StringComparison.Ordinal);
         Assert.Contains("ResultViewList.Saves(_entries[at], e.Key.ToString())", view, StringComparison.Ordinal);

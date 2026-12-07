@@ -64,6 +64,16 @@ public sealed record SetupField(MarkDefinition Mark, string Label, FieldKind Kin
     /// <summary>For a length field: the feet the mark holds, exactly (null when blank).</summary>
     public double? HeldFeet { get; init; }
 
+    /// <summary>A choice of several at once (the occupancy groups: a mixed building has more than one): the mark holds
+    /// them as one text, comma separated (<see cref="OccupancyGroupWords.Join"/>), and the form ticks each; never read
+    /// as one of its choices unless it holds exactly that one.</summary>
+    public bool Many { get; init; }
+
+    /// <summary>A building fact the last check said settles only results of topics (check sets) that are off: the form
+    /// folds it under "N more for topics that are off", never drops it (SetupSettles.OffTopic;
+    /// docs/decisions/2026-12-04_check_first_topics.md). Never a required, always-asked or stated fact.</summary>
+    public bool OffTopic { get; init; }
+
     /// <summary>The label of what it holds now (a use's name, not its word), or null.</summary>
     public string? CurrentLabel => Current is null ? null : CurrentChoice?.Label ?? Current;
 
@@ -118,7 +128,11 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     public bool? DoneWhen { get; init; }
 
     /// <summary>"Escape opening: 0 of 119 set" (or the line's own words).</summary>
-    public string Count => CountWords ?? (Total == 0 ? $"{Title}: no {Noun} drawn" : $"{Title}: {Set} of {Total} {Noun} set");
+    public string Count => CountWords ?? (Total == 0 && NotAsked == 0 ? $"{Title}: no {Noun} drawn"
+        : $"{Title}: {Set} of {Total} {Noun} set" + (NotAsked > 0 ? $"; {NotAsked} not asked" : ""));
+
+    /// <summary>How many of the kind need no mark (the escape and exit lines: MootMarks), said beside the count.</summary>
+    public int NotAsked { get; init; }
 
     /// <summary>The line's own count words, or null.</summary>
     public string? CountWords { get; init; }
@@ -169,8 +183,28 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>Revit's own Project Address, shown in the address box while Gordium: Address is blank (null: none).</summary>
     public string? ProjectAddress { get; init; }
 
-    /// <summary>The form's headline: "Set 6 things to check this project".</summary>
-    public string Headline => SetupSteps.Headline(Steps);
+    /// <summary>The stories above grade plane counted from the model's levels (<see cref="StoryCount"/>), or null when
+    /// the levels weren't read.</summary>
+    public StoryCount? Stories { get; init; }
+
+    /// <summary>The key <see cref="Needed"/> lists while the project is said to be under an earlier edition.</summary>
+    public const string EditionKey = "code_edition";
+
+    /// <summary>The code that governs, its edition and the facts that decide it (<see cref="GoverningCode"/>).</summary>
+    public GoverningCode? Governing { get; init; }
+
+    /// <summary>The edition chosen on Project Information (<see cref="Marks.CodeEdition"/>).</summary>
+    public EditionChoice Edition { get; init; } = EditionChoice.InForce;
+
+    /// <summary>The topics card the pane shows while this project's check runs (<see cref="CheckFirst.Preview"/>), or null
+    /// when the worker sent no topics with its options (an older one).</summary>
+    public TopicsCard? Preview { get; init; }
+
+    /// <summary>The suggestions for the five facts (<see cref="FactSuggestions"/>), each chosen only by Accept.</summary>
+    public IReadOnlyList<FactSuggestion> Suggestions { get; init; } = [];
+
+    /// <summary>The form's headline: "5 facts decide which laws apply".</summary>
+    public string Headline => Edition.Blocked ? "5 facts decide which laws apply" : SetupSteps.Headline(Steps);   // never "everything set" while the edition blocks it
 
     /// <summary>Made from the model's marks, the openings' sides, the place's options (null while the worker hasn't
     /// answered: the zone and use are then typed), what the architect has chosen but not saved, the kept street edge in words (null when not known), and
@@ -181,7 +215,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     public static SetupScreen Build(RevitModel model, IReadOnlyList<OpeningSides>? sides, PlaceOptions? options,
                                     SetupDraft? draft = null, string? streetWords = null,
                                     bool? streetOnLot = null, IReadOnlySet<string>? settles = null,
-                                    AddressLookupState? lookup = null)
+                                    AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null,
+                                    EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
+                                    CheckSetChoice? sets = null, bool setsAsked = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -191,8 +227,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         // a core fact chosen but not saved (an occupancy group, the sprinkler system...) may change what settles: every
         // fact shown until the next check says again
         if (draft is not null && SetupFacts.AlwaysAsked.Append(Marks.Use).Any(m => draft.Chosen(m) is not null))
-            settles = null;                               // the use chosen may change which code governs, too
-        var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles).Select(f =>
+            settles = offTopic = null;                    // the use chosen may change which code governs, too
+        var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles, offTopic).Select(f =>
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();
         var routes = !SetupWords.IsDwelling(use) && use is not null || SetupChecklist.AnyRouteMark(model);
@@ -200,20 +236,36 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var fixFirst = MarkReading.RoomBlockers(model).Concat(MarkReading.UnplacedMaybeSleeping(model)).Select(e =>
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
-                RoomPlacement.Unplaced => "isn't placed, but is marked or named a sleeping room. Place it in its area, mark it Sleeping room No, or delete it.",
+                RoomPlacement.Unplaced => "isn't placed, but is marked, named or (its Occupancy or Department) said a sleeping room. Place it in its area, mark it Sleeping room No, or delete it.",
                 RoomPlacement.NotEnclosed => "isn't enclosed. Close its walls, or delete it.",
                 RoomPlacement.Redundant => "is in the same area as another room. Delete one.",
                 _ => "can't be read where it is placed.",
             }) + (e.Placement is RoomPlacement.Unplaced ? " Until then, its sleeping-room rules need review."
                   : " Until then, its own rules and its story's escape routes need review.")).ToList();
         var needed = SetupGate.Needed(model, fields, lines);
+        // an earlier edition than Gordium has: nothing is checked against the wrong one (Ben, 2026-12-06)
+        edition ??= EditionChoice.InForce;
+        if (edition.Blocked)
+            needed = [.. needed, EditionKey];
+        var governing = GoverningCode.Of(options, checkedUnder, decidingChangedSince, use, follows, edition);
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, Rooms = SleepingRooms.Rows(model, draft),
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
         };
-        return screen with { Steps = SetupSteps.Of(screen, draft) };
+        var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
+        var steps = SetupSteps.Of(screen, draft);
+        return screen with
+        {
+            Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
+            Governing = governing, Edition = edition,
+            // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
+            // only for the full check: a zoning-only check (a fact still blank) shows Zoning alone, so no card promises topics
+            // it won't open on (review round 2)
+            Preview = SetupSteps.CanStart(steps) && !edition.Blocked && options?.CheckSets is { } cs && CheckSetCatalog.OfCatalog(cs) is { } catalog
+                ? CheckFirst.Preview(catalog, setsAsked ? CheckSetChoice.All : sets ?? CheckSetChoice.All, screen, setsAsked) : null,
+        };
     }
 }
 
@@ -224,8 +276,14 @@ public static class SetupFacts
     /// <c>Document.ProjectInformation</c>).</summary>
     public const string ProjectInformation = "gordium:project-information";
 
-    /// <summary>The facts the check sends nothing without (ProjectFacts.Read; host_core.facts.REQUIRED).</summary>
-    public static IReadOnlyList<MarkDefinition> Required { get; } = [Marks.Zone, Marks.Use, Marks.LotSurveyed, Marks.StreetEdge];
+    /// <summary>The five facts a check starts with (Ben's decision 1 of 2026-12-06: required before checking): the zoning
+    /// district, the use, the occupancy group(s), the stories above grade plane, and the sprinkler system with new or
+    /// existing work. They decide which laws apply, so the check never floods every rule with every group's results.
+    /// Every other fact (the property line's source, the street edge, the marks in the model) is asked in the topic that
+    /// uses it; left blank, the check sends without it and the rules it decides need review, never a pass
+    /// (ProjectCheck.PrepareAsync's anyway).</summary>
+    public static IReadOnlyList<MarkDefinition> Required { get; } =
+        [Marks.Zone, Marks.Use, Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem, Marks.ProjectWork];
 
     /// <summary>The headings, in the form's order: the needed facts (the numbered steps), then the "More facts"
     /// fold's plain sub-heads.</summary>
@@ -349,12 +407,25 @@ public static class SetupFacts
         return settles.Contains(m.Feeds[building.Length..]);
     }
 
+    /// <summary>Whether a field is folded under the topics that are off: a building fact named in
+    /// <paramref name="offTopic"/>, neither required nor always asked, and holding nothing saved (a stated fact is never
+    /// folded away). A fact chosen in the fold but not saved stays in it, shown with its choice, until the next check
+    /// (review round 2: it jumped to the closed More facts as it was clicked).</summary>
+    private static bool OffTopic(SetupField f, IReadOnlySet<string> offTopic)
+    {
+        const string building = "building.";
+        return !f.Required && !AlwaysAsked.Contains(f.Mark)
+               && f.Mark.Feeds.StartsWith(building, StringComparison.Ordinal) && offTopic.Contains(f.Mark.Feeds[building.Length..])
+               && f.Current is null && f.Problem is null;
+    }
+
     /// <summary>Every project fact as a field; <paramref name="buildingCode"/>: the Building Code governs, so the
     /// occupancy group and the sprinkler system are required too (<see cref="SetupSteps.BuildingCodeFacts"/>);
     /// <paramref name="settles"/>: the building facts the last check said can still settle a row (<see cref="Shown"/>),
     /// or null for every one.</summary>
     public static IReadOnlyList<SetupField> Fields(RevitModel model, PlaceOptions? options, SetupDraft? draft, string noun,
-                                                   bool buildingCode = false, IReadOnlySet<string>? settles = null)
+                                                   bool buildingCode = false, IReadOnlySet<string>? settles = null,
+                                                   IReadOnlySet<string>? offTopic = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var zone = draft?.Chosen(Marks.Zone) ?? Marks.Text(Get(model, Marks.Zone));
@@ -363,8 +434,7 @@ public static class SetupFacts
         foreach (var m in Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)))
         {
             var v = Get(model, m);
-            var required = Required.Contains(m) || SetupSteps.AskedOfEveryProject.Contains(m)
-                           || buildingCode && SetupSteps.BuildingCodeFacts.Contains(m);
+            var required = Required.Contains(m);
             if (!Shown(m, settles, required, v, draft?.Chosen(m)))
                 continue;                                 // settles no row of the last check: not asked
             var group = required ? NeededGroup : Group(m, noun);
@@ -403,11 +473,8 @@ public static class SetupFacts
                 {
                     var text = Marks.Text(v);
                     var choices = Choices(m, options, zone);
-                    // a building of more than one group, typed on Project Information ("R-2, B"): its groups as typed
-                    // are one choice (the dropdown lists one group each)
-                    if (m == Marks.OccupancyGroups && text is not null && OccupancyGroupWords.Parse(text) is not null
-                        && !Reads(m, text, choices!))
-                        choices = [new FieldChoice(text.Trim(), text.Trim()), .. choices!];
+                    // the occupancy groups are ticked, each group a choice (a mixed building, Europa's A-2, F-1 and S-2:
+                    // 2026-12-02); the groups held are read as a list, never as one choice (Reads)
                     var kind = choices is { Count: > 0 } ? FieldKind.Choice : FieldKind.Text;
                     string? problem = null;
                     // set exactly when the check reads it (Reads: the zone and use exactly, as the checker matches them;
@@ -418,8 +485,12 @@ public static class SetupFacts
                                   ? $"“{text}” is typed in another case. Choose it from the list."
                                   : m == Marks.Zone ? $"Gordium has no rules for “{text}”. Choose a district."
                                   : m == Marks.Use ? $"“{text}” isn't one of the City's uses Gordium knows. Choose one."
+                                  : Many(m) ? $"“{text}” isn't a list of the Building Code's groups. Tick the groups."
                                   : $"“{text}” isn't one of Gordium's words. Choose one.";
-                    fields.Add(new(m, label, kind, group, required, choices ?? [], text, Plain.TryGetValue(m.Guid, out var plain) ? plain : law, problem));
+                    fields.Add(new(m, label, kind, group, required, choices ?? [], text, Plain.TryGetValue(m.Guid, out var plain) ? plain : law, problem)
+                    {
+                        Many = Many(m) && kind == FieldKind.Choice,
+                    });
                     break;
                 }
                 case MarkValueKind.Length or MarkValueKind.Area:
@@ -448,6 +519,9 @@ public static class SetupFacts
             if (unsendable.TryGetValue(m.Guid, out var why) && fields.Count > 0 && fields[^1].Mark == m && fields[^1].Problem is null)
                 fields[^1] = fields[^1] with { Problem = why };
         }
+        // a building fact that settles only results of topics turned off: folded in the form, never dropped
+        if (offTopic is { Count: > 0 })
+            fields = [.. fields.Select(f => OffTopic(f, offTopic) ? f with { OffTopic = true } : f)];
         return fields.OrderBy(f => Order(f.Group)).ToList();      // stable: Marks.All's order within each heading
     }
 
@@ -458,8 +532,15 @@ public static class SetupFacts
     /// <summary>Whether the check reads <paramref name="text"/> as one of <paramref name="choices"/>: the one matcher the
     /// form's "set" and its problems use, the same as the check's own reading of each mark.</summary>
     public static bool Reads(MarkDefinition m, string text, IReadOnlyList<FieldChoice> choices) =>
-        choices.Any(c => string.Equals(c.Value, text.Trim(),
-                                       ReadExactly.Contains(m) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
+        Many(m)
+            // groups: read as the list they are (ProjectCheck sends every group), each one of the choices; against one
+            // choice, only a text of exactly that group (a list is never read as its first group)
+            ? OccupancyGroupWords.Parse(text) is { } groups && groups.All(g => choices.Any(c => c.Value == g))
+            : choices.Any(c => string.Equals(c.Value, text.Trim(),
+                                             ReadExactly.Contains(m) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups.</summary>
+    public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups;
 
     /// <summary>The form's own help for a mark whose tooltip is written in Gordium's words (the use: its tooltip names the
     /// stored words and the room uses too). The tooltip in Revit stays as it is.</summary>
@@ -617,6 +698,13 @@ public sealed class SetupDraft
     public bool Changes(SetupField f)
     {
         ArgumentNullException.ThrowIfNull(f);
+        // the groups: what is ticked against what the mark holds, as lists (order and case aside); every group unticked
+        // over groups held is a change (Save clears the mark: not stated, never a default group)
+        // over a text that isn't groups ("A-2 F-1"), none ticked changes nothing: the architect's text is never erased by
+        // a tick and an untick (review round 1); ticking groups writes over it
+        if (f.Many)
+            return Chosen(f.Mark) is { } ticked && OccupancyGroupWords.Normal(ticked) != OccupancyGroupWords.Normal(f.Current)
+                   && !(OccupancyGroupWords.Normal(ticked).Length == 0 && f.Problem is not null);
         return Chosen(f.Mark) is { } raw && raw.Trim() is { Length: > 0 } chosen && !(f.Problem is null && Holds(f, chosen));
     }
 
@@ -635,6 +723,11 @@ public sealed class SetupDraft
             var chosen = Chosen(f.Mark)!.Trim();
             MarkValue? value = f.Kind switch
             {
+                // the groups ticked, as one text in the book's order ("A-2, F-1, S-2"); none ticked clears the mark (not
+                // stated: its rules need review); a text that isn't groups is refused, never written
+                FieldKind.Choice when f.Many => chosen.Length == 0 ? new MarkValue(true, Text: "")
+                    : OccupancyGroupWords.Parse(chosen) is { } groups && groups.All(g => f.Choices.Any(c => c.Value == g))
+                        ? new MarkValue(true, Text: OccupancyGroupWords.Join(groups)) : null,
                 FieldKind.YesNo when chosen is "Yes" or "No" => new MarkValue(true, chosen == "Yes" ? 1 : 0),
                 FieldKind.Number when int.TryParse(chosen, NumberStyles.None, CultureInfo.InvariantCulture, out var n)
                                       && n >= SetupFacts.Least(f.Mark) => new MarkValue(true, n),
@@ -700,8 +793,9 @@ public static class SetupGate
     {
         ArgumentNullException.ThrowIfNull(fields);
         ArgumentNullException.ThrowIfNull(lines);
-        return fields.Where(f => f.Required && !f.IsSet || f.Problem is not null).Select(f => f.Mark.Name)
-            .Concat(lines.Where(l => l.Needed && !l.Done).Select(l => l.Key)).ToList();
+        // the five facts and what the check would refuse (a fact holding what Gordium can't read); the marks in the model
+        // are asked in the topics that use them, never a gate (Ben's decision 1 of 2026-12-06)
+        return fields.Where(f => f.Required && !f.IsSet || f.Problem is not null).Select(f => f.Mark.Name).ToList();
     }
 
     /// <summary>What Check project does: shows the form (something needed missing), sends anyway (missing only what the
@@ -710,10 +804,15 @@ public static class SetupGate
     public static SetupStep Decide(IReadOnlyCollection<string> needed, IReadOnlyCollection<string>? anywayFor) =>
         needed.Count == 0 ? SetupStep.Send : ShowSetup(needed, anywayFor) ? SetupStep.Show : SetupStep.SendAnyway;
 
+    /// <summary>Whether nothing may be checked at all, whatever was checked anyway before: the project is said to be under
+    /// an earlier edition than Gordium has (review round 1 of the five facts: "anyway" once sent it against the 2025 books).</summary>
+    public static bool NeverSent(IReadOnlyCollection<string> needed) =>
+        (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey);
+
     /// <summary>Whether Check project shows the form: something needed is missing, unless the architect already chose
     /// "Check now anyway" for exactly what is missing (or more) in this session: a fact newly missing shows it again.</summary>
     public static bool ShowSetup(IReadOnlyCollection<string> needed, IReadOnlyCollection<string>? anywayFor) =>
-        needed.Count > 0 && !(anywayFor is not null && needed.All(anywayFor.Contains));
+        needed.Count > 0 && (NeverSent(needed) || !(anywayFor is not null && needed.All(anywayFor.Contains)));
 
     /// <summary>After a write or an edit (a Save, an accept, a value set in Properties, an undo): the check runs by
     /// itself only when the form was waiting for something needed and now nothing needed is missing; never on an edit
@@ -840,6 +939,22 @@ public static class SetupChecklist
         ? $"{(int)Math.Floor(f + 1e-9)}'-{Math.Round((f - Math.Floor(f + 1e-9)) * 12, 1).ToString("0.#", CultureInfo.InvariantCulture)}\""
         : "?";
 
+    /// <summary>The room use (escape routes) a room's Revit Occupancy or Department suggests, where its name says nothing
+    /// of its own (RevitNotes.NameSaysNothing), with the basis; null for none.</summary>
+    private static (string Word, string Basis)? UseFromFields(MarkedElement r)
+    {
+        if (!RevitNotes.NameSaysNothing(r.Name))
+            return null;
+        foreach (var (where, text) in RevitNotes.ReadableFields(r))
+            if (MarkingList.UseFromWholeText(text) is { } word)
+                return (word, $"{where} is \"{text!.Trim()}\"");
+        return null;
+    }
+
+    /// <summary>The line's Why?, with why some aren't asked where any isn't.</summary>
+    internal static string WhyNotAsked(string why, int notAsked, string reason, Func<int, string> noun) =>
+        notAsked == 0 ? why : $"{why} {notAsked} {noun(notAsked)} {(notAsked == 1 ? "isn't" : "aren't")} asked: {reason}.";
+
     /// <summary>The checklist: needed lines first (a blank one leaves a whole kind unread), then the others; each with
     /// its counts, the unset elements, why Gordium asks, and its suggestions.</summary>
     /// <param name="model">The model's marks (RevitMarks.Model).</param>
@@ -874,6 +989,11 @@ public static class SetupChecklist
                 sleepSuggestions.Add(new(r.UniqueId, false, Marks.SleepingRoom, new MarkValue(true, 1), "Yes", RoomName(r),
                                          $"named \"{n.Trim()}\""));
             }
+            else if (RevitNotes.Sleeping(r) is { } said)          // its Revit Occupancy or Department ("Bedroom")
+            {
+                sleepingSuggested.Add(r.UniqueId);
+                sleepSuggestions.Add(new(r.UniqueId, false, Marks.SleepingRoom, new MarkValue(true, 1), "Yes", RoomName(r), said.Basis));
+            }
         bool SleepingRoom(string? id) => id is not null && roomById.TryGetValue(id, out var r)
                                          && (Yes(r, Marks.SleepingRoom) == true || sleepingSuggested.Contains(r.UniqueId));
         bool NotSleeping(string? id) => id is not null && roomById.TryGetValue(id, out var r) && Yes(r, Marks.SleepingRoom) == false;
@@ -882,9 +1002,26 @@ public static class SetupChecklist
         string? OperationOf(MarkedElement e) =>
             Marks.Text(MarkReading.Value(e, Marks.Operation)) ?? OperationFromName(e.Family, e.Name, MarkReading.KindOf(e) == MarkedKind.Door);
 
+        // ---- which blank escape and exit marks the law makes moot: never asked (MootMarks; the checker decides again)
+        OpeningSides? SideOf(MarkedElement e) => side.TryGetValue(e.UniqueId, out var s) ? s : null;
+        var escapeMoot = openings.Where(o => Yes(o, Marks.EscapeOpening) is null && MootMarks.Escape(SideOf(o), roomById))
+                                 .Select(o => o.UniqueId).ToHashSet(StringComparer.Ordinal);
+        var exitMoot = doors.Where(d => Yes(d, Marks.ExitDoor) is null && MootMarks.Exit(SideOf(d), roomById))
+                            .Select(d => d.UniqueId).ToHashSet(StringComparer.Ordinal);
+        // every one moot: the checker leaves the kind unread (no door to the outside drawn may be one drawn some other
+        // way), so each is asked as before, never a line done with nothing marked (review round 2)
+        if (escapeMoot.Count > 0 && escapeMoot.Count == openings.Count)
+            escapeMoot.Clear();
+        if (exitMoot.Count > 0 && exitMoot.Count == doors.Count)
+            exitMoot.Clear();
+
         // ---- escape openings
+        // the architect's own note ("EGRESS": RevitNotes), read on a window or door that opens only: a fixed one can't be an
+        // escape opening, whatever its note says, so it keeps main's suggestions (review of the final commit, 2026-12-06)
+        RevitNotes.Note? Noted(MarkedElement o) =>
+            string.Equals(OperationOf(o), "Fixed", StringComparison.OrdinalIgnoreCase) ? null : RevitNotes.EscapeOpening(o);
         var escapeSuggestions = new List<Suggestion>();
-        var unsetOpenings = openings.Where(o => Yes(o, Marks.EscapeOpening) is null).ToList();
+        var unsetOpenings = openings.Where(o => Yes(o, Marks.EscapeOpening) is null && !escapeMoot.Contains(o.UniqueId)).ToList();
         string? RoomOf(MarkedElement o) => side.TryGetValue(o.UniqueId, out var s)
             ? (s.FromRoom is { } f && roomById.ContainsKey(f) ? f : s.ToRoom is { } t && roomById.ContainsKey(t) ? t : null) : null;
         foreach (var group in windows.GroupBy(RoomOf).Where(g => g.Key is not null && SleepingRoom(g.Key)))
@@ -892,22 +1029,39 @@ public static class SetupChecklist
             var room = roomById[group.Key!];
             var only = Yes(room, Marks.SleepingRoom) is null ? $"; {RoomName(room)} is only suggested as a sleeping room" : "";
             var already = group.FirstOrDefault(w => Yes(w, Marks.EscapeOpening) == true);
-            // never a window the architect marked No (it isn't their escape opening), nor a fixed one
-            var operable = group.Where(w => Yes(w, Marks.EscapeOpening) != false
-                                            && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)).ToList();
-            var chosen = already ?? operable.OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
+            // never a window the architect marked No (it isn't their escape opening), nor a fixed one, nor one whose own note
+            // says something else of it ("NOT EGRESS", "Egress?": RevitNotes.Contrary), which is never suggested Yes by any
+            // rule (the labelling eval, 2026-12-06), nor one not asked (between two rooms: MootMarks), whose suggestion would
+            // be taken away below and leave only the other windows' Nos (review round 2 of the labelling eval, 2026-12-06)
+            var operable = group.Where(w => Yes(w, Marks.EscapeOpening) != false && !escapeMoot.Contains(w.UniqueId)
+                                            && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)
+                                            && RevitNotes.Contrary(w) is null).ToList();
+            // the architect's own note first ("EGRESS" in its Comments or type name: RevitNotes), else the largest
+            var noted = operable.Where(w => Noted(w) is not null)
+                                .OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
+                                .ThenBy(w => w.UniqueId, StringComparer.Ordinal).FirstOrDefault();
+            var chosen = already ?? noted ?? operable.OrderByDescending(w => (w.TypeWidth ?? 0) * (w.TypeHeight ?? 0))
                                             .ThenBy(w => w.UniqueId, StringComparer.Ordinal).FirstOrDefault();
             foreach (var w in group.Where(w => Yes(w, Marks.EscapeOpening) is null))
             {
-                if (ReferenceEquals(w, chosen))
+                if (ReferenceEquals(w, chosen) && ReferenceEquals(w, noted))
+                    escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(w),
+                        $"{Noted(w)!.Basis}, in {RoomName(room)}, a sleeping room: your note, taken as its escape " +
+                        $"opening{(OperationOf(w) is null ? " (its operation not set)" : "")}; the law measures its clear opening, " +
+                        $"which the check reads once set{only}"));
+                else if (ReferenceEquals(w, chosen))
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(w),
                         $"the largest operable window of {RoomName(room)}, a sleeping room, by its frame ({Feet(w.TypeWidth)} x " +
                         $"{Feet(w.TypeHeight)}){(OperationOf(w) is null ? ", its operation not set" : "")}: the law measures its " +
                         $"clear opening, which the check reads once set{only}. If another window is the intended one, pick it instead"));
+                else if (Noted(w) is not null || (RevitNotes.Contrary(w) is not null
+                                                  && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)))
+                    continue;   // noted as an escape opening, or an operable one whose note says something else of it ("Egress?",
+                                // "Andersen Egress Casement"): never a suggested No, doubt is read as nothing (review round)
                 else if (chosen is not null)
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(w),
                         $"{RoomName(room)}'s escape opening is {(already is not null ? "marked" : "suggested")} as {OpeningName(chosen)}; " +
-                        "one per sleeping room is what the law asks (R310.1)"));
+                        "one per sleeping room is what the law asks (R319.1)"));
                 else if (string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase))
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(w),
                         "a fixed window doesn't open, so it can't be an escape opening"));
@@ -918,10 +1072,18 @@ public static class SetupChecklist
             side.TryGetValue(o.UniqueId, out var s);
             var touching = new[] { s?.FromRoom, s?.ToRoom }.Where(id => id is not null && roomById.ContainsKey(id)).ToList();
             // No only when every room it opens to is marked not a sleeping room (a room unmarked could be one)
-            if (touching.Count > 0 && touching.All(NotSleeping))
+            if (touching.Count > 0 && touching.All(NotSleeping) && Noted(o) is null && RevitNotes.Contrary(o) is null)
                 escapeSuggestions.Add(new(o.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(o),
                     $"it opens only to {string.Join(" and ", touching.Select(id => RoomName(roomById[id!])))}, marked not a sleeping room"));
         }
+
+        // a window or door the architect noted as an escape opening anywhere else (a basement's, a room not marked):
+        // suggested Yes on their own note, never a No
+        foreach (var o in unsetOpenings.Where(o => escapeSuggestions.All(x => x.Element != o.UniqueId)))
+            if (Noted(o) is { } note)
+                escapeSuggestions.Add(new(o.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(o),
+                    $"{note.Basis}: your note"));
+        escapeSuggestions.RemoveAll(x => escapeMoot.Contains(x.Element));
 
         // ---- exit doors: a door to the outside on the entry level (the lowest level with one)
         var exitSuggestions = new List<Suggestion>();
@@ -929,16 +1091,27 @@ public static class SetupChecklist
         var outside = doors.Where(d => side.TryGetValue(d.UniqueId, out var s) && HasRoom(s.FromRoom) != HasRoom(s.ToRoom)).ToList();
         var entry = outside.Select(d => side[d.UniqueId]).Where(s => s.LevelElevation is not null)
                            .OrderBy(s => s.LevelElevation).FirstOrDefault();
-        foreach (var d in doors.Where(d => Yes(d, Marks.ExitDoor) is null))
+        foreach (var d in doors.Where(d => Yes(d, Marks.ExitDoor) is null && !exitMoot.Contains(d.UniqueId)))
         {
+            if (RevitNotes.ExitDoor(d) is { } note)               // the architect's own "EGRESS" on the door
+            {
+                exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 1), "Yes", OpeningName(d),
+                    $"{note.Basis}: your note. Each dwelling unit needs one exit door (R318.2)"));
+                continue;
+            }
             if (!side.TryGetValue(d.UniqueId, out var s))
                 continue;
-            if (outside.Contains(d) && entry is not null && s.LevelId == entry.LevelId)
+            // a door whose own note says something else of it ("NOT EGRESS", "Egress?": RevitNotes.Contrary) is never
+            // suggested Yes, whatever else it is: the architect decides it (the labelling eval, 2026-12-06)
+            if (outside.Contains(d) && entry is not null && s.LevelId == entry.LevelId && RevitNotes.Contrary(d) is null)
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 1), "Yes", OpeningName(d),
                     $"a door to the outside on {entry.LevelName ?? "the lowest level"} (one side has no Room: outside, or a space " +
                     $"with no Room such as a garage); {entry.LevelName ?? "that level"} is taken as the entry level, the lowest " +
-                    "with a door to the outside. Each dwelling unit needs one exit door (R311.1): keep Yes on its main one"));
-            else if (HasRoom(s.FromRoom) && HasRoom(s.ToRoom))
+                    "with a door to the outside. Each dwelling unit needs one exit door (R318.2): keep Yes on its main one"));
+            // a Room that may be outdoors (a porch, a deck: MootMarks) leaves the door asked, as it may be the exit: never
+            // a suggested No (review round 2 of the labelling eval, 2026-12-06)
+            else if (HasRoom(s.FromRoom) && HasRoom(s.ToRoom) && !MootMarks.MayBeOutdoors(roomById[s.FromRoom!])
+                     && !MootMarks.MayBeOutdoors(roomById[s.ToRoom!]))
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 0), "No", OpeningName(d),
                     $"it is between two rooms ({RoomName(roomById[s.FromRoom!])} and {RoomName(roomById[s.ToRoom!])}), not a door to the outside"));
         }
@@ -978,14 +1151,19 @@ public static class SetupChecklist
                 "Revit doesn't record what a room is used for, and the law's test is the use (a room used or meant for sleeping), not its name.",
                 Blank(Marks.SleepingRoom), sleepSuggestions, []),
             new("escape_opening", Marks.EscapeOpening, "Escape opening", "windows and doors",
-                openings.Count - unsetOpenings.Count, openings.Count, unsetOpenings.Select(o => o.UniqueId).ToList(), false, true,
-                "Which opening is a room's emergency escape and rescue opening is the design's intent; Revit doesn't record it.",
-                Blank(Marks.EscapeOpening), escapeSuggestions, []),
+                openings.Count - escapeMoot.Count - unsetOpenings.Count, openings.Count - escapeMoot.Count,
+                unsetOpenings.Select(o => o.UniqueId).ToList(), false, true,
+                WhyNotAsked("Which opening is a room's emergency escape and rescue opening is the design's intent; Revit doesn't record it.",
+                            escapeMoot.Count, MootMarks.EscapeWhy, n => n == 1 ? "window or door" : "windows and doors"),
+                Blank(Marks.EscapeOpening), escapeSuggestions, [])
+            { NotAsked = escapeMoot.Count },
             new("exit_door", Marks.ExitDoor, "Exit door", "doors",
-                doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count,
-                doors.Where(d => Yes(d, Marks.ExitDoor) is null).Select(d => d.UniqueId).ToList(), false, true,
-                $"Which door is the {noun}'s required exit is the design's intent; Revit doesn't record it.",
-                Blank(Marks.ExitDoor), exitSuggestions, []),
+                doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count - exitMoot.Count,
+                doors.Where(d => Yes(d, Marks.ExitDoor) is null && !exitMoot.Contains(d.UniqueId)).Select(d => d.UniqueId).ToList(), false, true,
+                WhyNotAsked($"Which door is the {noun}'s required exit is the design's intent; Revit doesn't record it.",
+                            exitMoot.Count, MootMarks.ExitWhy, n => n == 1 ? "door" : "doors"),
+                Blank(Marks.ExitDoor), exitSuggestions, [])
+            { NotAsked = exitMoot.Count },
             new("operation", Marks.Operation, "Operation", "window and door types", opSet, types.Count, opUnset, true, false,
                 "Revit's families don't say how a window or door opens in a way Gordium can read, and the law measures each kind's opening its own way.",
                 Blank(Marks.Operation), opSuggestions, []),
@@ -998,9 +1176,11 @@ public static class SetupChecklist
         if (routes)
         {
             var useSuggestions = rooms.Where(r => Marks.Text(MarkReading.Value(r, Marks.Use)) is null)
-                .Select(r => (Room: r, Word: MarkingList.UseFromName(r.Name))).Where(x => x.Word is not null)
+                .Select(r => MarkingList.UseFromName(r.Name) is { } named ? (Room: r, Word: named, Basis: $"named \"{r.Name!.Trim()}\"")
+                             : UseFromFields(r) is { } read ? (Room: r, Word: read.Word, Basis: read.Basis) : (Room: r, Word: (string?)null, Basis: ""))
+                .Where(x => x.Word is not null)
                 .Select(x => new Suggestion(x.Room.UniqueId, false, Marks.Use, new MarkValue(true, Text: x.Word), x.Word!, RoomName(x.Room),
-                                            $"named \"{x.Room.Name!.Trim()}\"")).ToList();
+                                            x.Basis)).ToList();
             int Given(MarkDefinition m, IEnumerable<MarkedElement> of, Func<MarkValue?, bool> ok) => of.Count(e => ok(MarkReading.Value(e, m)));
             List<string> NotGiven(MarkDefinition m, IEnumerable<MarkedElement> of, Func<MarkValue?, bool> ok) =>
                 of.Where(e => !ok(MarkReading.Value(e, m))).Select(e => e.UniqueId).ToList();
@@ -1057,12 +1237,18 @@ public static class SetupChecklist
         foreach (var r in rooms.Where(r => Marks.Text(MarkReading.Value(r, Marks.RoomFunction)) is null && !enclosed.Contains(r.UniqueId)))
         {
             var use = RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use)));
-            if (MarkingList.FunctionFromName(r.Name, use, groups, projectUse) is not { } function)
+            // its name first; where the name says nothing of its own, its Revit Occupancy or Department (RevitNotes)
+            var field = MarkingList.FunctionFromName(r.Name, use, groups, projectUse) is null && RevitNotes.NameSaysNothing(r.Name)
+                ? RevitNotes.ReadableFields(r)
+                            .Select(f => (f.Where, f.Text, Function: MarkingList.FunctionFromName(f.Text, use, groups, projectUse)))
+                            .FirstOrDefault(f => f.Function is not null)
+                : default;
+            if ((MarkingList.FunctionFromName(r.Name, use, groups, projectUse) ?? field.Function) is not { } function)
                 continue;
             var word = RoomFunctions.Table.WordFor(function);
             var basis = use == "accessory_storage" && function == "accessory_storage_mechanical"
                 ? $"its {Marks.Use.Name} is Accessory storage"
-                : $"named \"{r.Name!.Trim()}\"" + (function == "residential"
+                : (field.Function is not null ? $"{field.Where} is \"{field.Text!.Trim()}\"" : $"named \"{r.Name!.Trim()}\"") + (function == "residential"
                     ? $"; a building of dwelling units ({projectUse!.Replace('_', ' ')}, Group {string.Join(", ", groups!)}), so a room inside a " +
                       "dwelling unit (a shared lounge or dining room is Assembly unconcentrated instead)" : "");
             suggestions.Add(new(r.UniqueId, false, Marks.RoomFunction, new MarkValue(true, Text: word), word, RoomName(r), basis));

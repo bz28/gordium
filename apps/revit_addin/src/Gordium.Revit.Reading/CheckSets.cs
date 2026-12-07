@@ -32,6 +32,15 @@ public sealed record CheckSetCatalog(IReadOnlyList<CheckSet> Sets, IReadOnlyList
             || view.ValueKind != JsonValueKind.Object || !view.TryGetProperty("check_sets", out var cs)
             || cs.ValueKind != JsonValueKind.Object)
             return null;
+        return OfCatalog(cs);
+    }
+
+    /// <summary>The catalog itself (an answer's <c>view.check_sets</c>, or the options answer's <c>check_sets</c>: the same
+    /// data), read as <see cref="Of"/> reads it; null when it isn't one.</summary>
+    public static CheckSetCatalog? OfCatalog(JsonElement cs)
+    {
+        if (cs.ValueKind != JsonValueKind.Object)
+            return null;
         if (!cs.TryGetProperty("sets", out var sets) || sets.ValueKind != JsonValueKind.Array
             || !cs.TryGetProperty("presets", out var presets) || presets.ValueKind != JsonValueKind.Array)
             return null;
@@ -90,6 +99,33 @@ public sealed record CheckSetCatalog(IReadOnlyList<CheckSet> Sets, IReadOnlyList
 /// sets turned off, never those on, so a set a later rulebook adds is on until someone turns it off.</summary>
 public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IReadOnlyDictionary<string, string> Names)
 {
+    /// <summary>The architect's own order of the topics (set keys, first first: docs/decisions/2026-12-04_check_first_topics.md,
+    /// PR 3), or empty for the catalog's. Display and question order only: never what is on, never what is checked.
+    /// Kept in the words as <c>order=…</c>; picking a phase resets it (<see cref="Pick"/>).</summary>
+    public IReadOnlyList<string> Order { get; init; } = [];
+
+    /// <summary>The sets in the order the pane lists and asks them: the architect's order (<see cref="Order"/>: keys the
+    /// catalog doesn't have left out, each once), then every set it doesn't name, in the catalog's order. Always every
+    /// set of the catalog, each once: an order never hides a set.</summary>
+    public IReadOnlyList<string> Ordered(CheckSetCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        var known = catalog.Sets.Select(s => s.Key).ToList();
+        var mine = Order.Where(known.Contains).Distinct(StringComparer.Ordinal).ToList();
+        return [.. mine, .. known.Where(k => !mine.Contains(k))];
+    }
+
+    /// <summary>A set moved to <paramref name="index"/> in the order (clamped to the list; a set the catalog doesn't
+    /// have changes nothing), what is on and the names kept.</summary>
+    public CheckSetChoice Move(string set, int index, CheckSetCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        var order = Ordered(catalog).ToList();
+        if (!order.Remove(set))
+            return this;
+        order.Insert(Math.Clamp(index, 0, order.Count), set);
+        return this with { Order = order };
+    }
     /// <summary>Every set on: the permit view, and what a project with nothing stored shows.</summary>
     public static CheckSetChoice All { get; } = new(CheckSetCatalog.All, new HashSet<string>(StringComparer.Ordinal),
                                                     new Dictionary<string, string>(StringComparer.Ordinal));
@@ -150,8 +186,11 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
         return only.PresetShown(catalog) is { } p ? only with { Preset = p, Off = new HashSet<string>(StringComparer.Ordinal) } : only;
     }
 
-    /// <summary>A preset picked (or All), the names kept.</summary>
-    public CheckSetChoice Pick(string preset) => this with { Preset = preset, Off = new HashSet<string>(StringComparer.Ordinal) };
+    /// <summary>A preset picked (or All), the names kept: a phase puts the order back to its own (the catalog's: PR 3,
+    /// "picking a phase resets it to that phase's order"); All isn't a phase and keeps the architect's order (review
+    /// round 3: the card's All chip dropped an order just dragged, as "Show every topic" did in round 2).</summary>
+    public CheckSetChoice Pick(string preset) =>
+        this with { Preset = preset, Off = new HashSet<string>(StringComparer.Ordinal), Order = preset == CheckSetCatalog.All ? Order : [] };
 
     /// <summary>One set turned on or off: the architect's own mix from what is on now (back to a preset's key when
     /// it is exactly a preset's sets, or All), the names kept.</summary>
@@ -189,11 +228,14 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
     }
 
     /// <summary>The words kept on Project Information: <c>preset=schematic_design</c> (or <c>preset=all</c>), or
-    /// <c>off=zoning,travel_distance</c> for the architect's own mix; then <c>names=schematic_design:SD,…</c> when the
-    /// team renamed a preset. Readable and editable by hand; <see cref="Read"/> reads them back.</summary>
+    /// <c>off=zoning,travel_distance</c> for the architect's own mix; then <c>order=escape_windows,stairs_ramps_and_doors,…</c>
+    /// when the architect reordered the topics; then <c>names=schematic_design:SD,…</c> when the team renamed a preset.
+    /// Readable and editable by hand; <see cref="Read"/> reads them back.</summary>
     public string Words()
     {
         var parts = new List<string> { Preset is { } p ? $"preset={p}" : "off=" + string.Join(",", Off.Order(StringComparer.Ordinal)) };
+        if (Order.Count > 0)
+            parts.Add("order=" + string.Join(",", Order));
         if (Names.Count > 0)
             parts.Add("names=" + string.Join(",", Names.OrderBy(n => n.Key, StringComparer.Ordinal).Select(n => $"{n.Key}:{n.Value}")));
         return string.Join("; ", parts);
@@ -208,6 +250,7 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
             return All;
         string? preset = null;
         HashSet<string>? off = null;
+        List<string>? order = null;
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         var ok = true;
         foreach (var part in words.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -227,6 +270,11 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
                 case "off" when preset is null && off is null:
                     off = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal);
                     break;
+                case "order" when order is null:
+                    // the architect's order: display only (a key the catalog doesn't have is passed over when listed)
+                    order = [.. value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                     .Distinct(StringComparer.Ordinal)];
+                    break;
                 case "names":
                     foreach (var pair in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     {
@@ -240,9 +288,10 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
                     break;
             }
         }
+        // an order alone never makes the words readable whole: what is on is the choice, the order only how it is listed
         if (!ok || (preset is null && off is null))
-            return All with { Names = names };
-        return new CheckSetChoice(preset, off ?? new HashSet<string>(StringComparer.Ordinal), names);
+            return All with { Names = names, Order = order ?? [] };
+        return new CheckSetChoice(preset, off ?? new HashSet<string>(StringComparer.Ordinal), names) { Order = order ?? [] };
     }
 }
 

@@ -146,10 +146,10 @@ public sealed class CheckFailuresTests
     [Fact]
     public void Stale_counts_are_in_the_past_tense()
     {
-        Assert.Equal("1 failed · 132 needed review · 1 complied",
-                     ResultViews.SummaryPast([Verdict.DoesNotComply, .. Enumerable.Repeat(Verdict.NeedsReview, 132), Verdict.Complies]));
-        Assert.Equal("1 wasn't checked yet · 2 didn't apply",
-                     ResultViews.SummaryPast([Verdict.NotChecked, Verdict.NotApplicable, Verdict.NotApplicable]));
+        Assert.Equal("1 rule failed · 132 needed review · 1 complied",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.DoesNotComply, .. Enumerable.Repeat(Verdict.NeedsReview, 132), Verdict.Complies])));
+        Assert.Equal("1 rule wasn't checked yet · 2 didn't apply",
+                     ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked, Verdict.NotApplicable, Verdict.NotApplicable])));
         Assert.Equal("Does not comply (at 14:32)", PaneWords.StaleState("Does not comply", new DateTime(2026, 11, 22, 14, 32, 0)));
     }
 }

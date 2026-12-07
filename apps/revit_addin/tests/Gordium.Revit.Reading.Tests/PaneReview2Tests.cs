@@ -98,7 +98,8 @@ public sealed class PaneReview2Tests
         draft.Choose(Marks.Stories, "3");
         var ready = new SetupScreen("house", [stories], [], [], []);
         Assert.Equal(1, PaneWords.Unsaved(ready, draft));
-        Assert.Equal("Saves 1 fact to Project Information (one undo).", PaneWords.SetupFooter(ready, draft));
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Then checks; marks and rooms come later, in their topics.",
+                     PaneWords.SetupFooter(ready, draft));
         Assert.Equal("Save 1 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(ready, draft)));
         var zone = new SetupField(Marks.Zone, "Zone", FieldKind.Choice, SetupFacts.NeededGroup, true, [], null, "law", null);
         var waiting = new SetupScreen("house", [zone, stories], [], [], [Marks.Zone.Name]);

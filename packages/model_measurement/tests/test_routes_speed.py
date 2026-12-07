@@ -167,6 +167,29 @@ def old_graph(self, points):
     return xy, adj, on, ids
 
 
+def old_clear_arcs(floor, rings, r, walls):
+    """`remote._clear_arcs` as it was: every other ring read for every arc."""
+    from model_measurement.routes.paths import _circle_walls
+    cover = floor.buffer(EPS)
+    shapely.prepare(cover)
+    out = []
+    for k, c in enumerate(rings):
+        cuts = [x for x in _circle_walls(walls, c, r, 0.0)]
+        for j, o in enumerate(rings):
+            d = math.dist(c, o)
+            if j != k and 0 < d < 2 * r:
+                phi, beta = math.atan2(o[1] - c[1], o[0] - c[0]), math.acos(d / (2 * r))
+                cuts += [(phi - beta) % (2 * math.pi), (phi + beta) % (2 * math.pi)]
+        cuts = sorted(set(round(x, 12) for x in cuts)) or [0.0]
+        for i, a0 in enumerate(cuts):
+            sweep = (cuts[(i + 1) % len(cuts)] - a0) % (2 * math.pi) or 2 * math.pi
+            mid = a0 + sweep / 2
+            q = (c[0] + r * math.cos(mid), c[1] + r * math.sin(mid))
+            if all(math.dist(q, o) >= r - EPS for j, o in enumerate(rings) if j != k) and cover.covers(Point(q)):
+                out.append((k, a0, sweep))
+    return out
+
+
 def old_farthest_shared(a, b) -> tuple:
     best = (0.0, None, None, None)
     boxes = [_box(q) for q, _ in b.pieces]
@@ -500,6 +523,285 @@ def test_equal_bounds_pop_in_the_order_pushed_never_by_address():
 def farthest_of(layout):
     got = remote.farthest(routes(layout()))
     return got.samples, got.figure, got.greatest, got.at
+
+
+# --- many rings: a dining room's chairs (Europa, 2026-12-02) ---------------------------------------------------------
+
+def chairs(n_x=4, n_y=3, gap=1.6, size=0.75, sides=8):
+    """A room 0 to 12 by 0 to 10 ft, a grid of round chairs (each a polygon of `sides` corners, `size` ft across from
+    its middle), close enough that their 12-in rings overlap many deep: Europa's dining room in small (781 pieces,
+    1,416 rings), where most of a ring's circle and most lines between two rings lie inside other rings."""
+    seats = []
+    for i in range(n_x):
+        for j in range(n_y):
+            cx, cy = 3 + i * gap + (0.4 if j % 2 else 0.0), 2.5 + j * gap
+            seats.append([(cx + size * math.cos(2 * math.pi * (k + 0.5) / sides),
+                           cy + size * math.sin(2 * math.pi * (k + 0.5) / sides)) for k in range(sides)])
+    return description([room("r", rect(0, 0, 12, 10), obstructions=seats)],
+                       [door("x", (6, 10.25), (1, 0), ("r", "outside"), exit_id="A")])
+
+
+def chair_legs():
+    out = []
+    for layout in (chairs, lambda: chairs(3, 2, gap=2.2, size=0.5, sides=6), lambda: chairs(4, 3, gap=1.2, sides=12)):
+        got = routes(layout())
+        for zone in got.story.zones:
+            engine = got._engine(zone)
+            engine.prepare([got.story.doors[d].centre for d in zone.doors])
+            out.append(engine)
+    return out
+
+
+def test_the_lines_between_rings_are_the_old_ones_among_many_rings():
+    """The lines common to two rings, each pair's end tested first against the ring covering that stretch of its
+    circle and worked once per leg: the same graph, node for node, as the old loop over every pair (and the same
+    again from the lines kept), where rings overlap as thickly as a dining room's chairs make them."""
+    rng = random.Random(41)
+    seen = 0
+    for leg in chair_legs():
+        assert len(leg.rings) >= 30
+        x0, y0, x1, y1 = leg.floor.bounds
+        for _ in range(3):
+            points = leg._base[0] + [(rng.uniform(x0, x1), rng.uniform(y0, y1)) for _ in range(3)]
+            assert leg._graph(points) == old_graph(leg, points)
+            seen += 1
+        assert leg._common is not None and len(leg._common) > 0      # worked once, and kept
+    assert seen >= 9
+
+
+def test_a_line_is_left_out_only_where_a_ring_surely_blocks_it():
+    """A third ring set at r - EPS from a common line's end, a hair either side of it and SURE inside it: the lines
+    kept are exactly those the old test holds, so the margin never drops a clear line (a line the old test keeps
+    while the end touches a ring at r - EPS exactly, as a tangent line does)."""
+    from model_measurement.routes import paths
+    r = 12.0
+    floor = Polygon([(-200, -200), (400, -200), (400, 200), (-200, 200)])
+    checked = 0
+    for d in (30.0, 24.0 + 2e-6, 23.0, 60.0):
+        ci, cj = (0.0, 0.0), (d, 0.0)
+        phi = 0.0
+        ends = [phi + math.pi / 2, phi - math.pi / 2]
+        for a in ends:
+            q = (ci[0] + r * math.cos(a), ci[1] + r * math.sin(a))
+            out = (math.cos(a), math.sin(a))           # away from ring i, along its radius through the end
+            for off in (r - EPS, r - EPS + 1e-9, r - EPS - 1e-9, r - EPS - 2 * paths.SURE, r - EPS - 0.5, r + 1.0):
+                cm = (q[0] + out[0] * off * math.cos(0.3) - out[1] * off * math.sin(0.3),
+                      q[1] + out[1] * off * math.cos(0.3) + out[0] * off * math.sin(0.3))
+                leg = paths._Leg(floor, [ci, cj, cm], [], r)
+                want = []
+                for i in range(3):
+                    for j in range(i + 1, 3):
+                        a_, b_ = leg.rings[i], leg.rings[j]
+                        c1, c2 = (float(a_[0]), float(a_[1])), (float(b_[0]), float(b_[1]))
+                        dd = math.dist(c1, c2)
+                        if dd <= EPS:
+                            continue
+                        ph = math.atan2(c2[1] - c1[1], c2[0] - c1[0])
+                        pairs = [(ph + math.pi / 2, ph + math.pi / 2), (ph - math.pi / 2, ph - math.pi / 2)]
+                        if dd > 2 * r + EPS:
+                            be = math.acos(2 * r / dd)
+                            pairs += [(ph + be, ph + be + math.pi), (ph - be, ph - be + math.pi)]
+                        for ai, aj in pairs:
+                            qi = (c1[0] + r * math.cos(ai), c1[1] + r * math.sin(ai))
+                            qj = (c2[0] + r * math.cos(aj), c2[1] + r * math.sin(aj))
+                            if old_clear(leg, qi, qj):
+                                want.append((i, j, ai, aj, qi, qj))
+                assert leg._common_lines() == want, (d, a, off)
+                checked += 1
+    assert checked == 48
+
+
+def test_rings_nearly_on_each_other_keep_their_short_lines():
+    """Two rings a hair over EPS apart, both deep inside a third (so buried, and their lines' ends inside it): their
+    outer lines are no longer than about EPS, which the old test holds without asking any ring; the same lines are
+    kept (`clear` keeps a line of EPS or less, whatever rings stand round it)."""
+    from model_measurement.routes import paths
+    r = 12.0
+    floor = Polygon([(-200, -200), (400, -200), (400, 300), (-200, 300)])
+    short = 0
+    for base in ((0.0, 0.0), (123.4567, 89.01)):
+        x = EPS
+        for _ in range(40):                       # a hair over EPS apart, where a line of theirs may round to EPS
+            x = math.nextafter(x, 1.0)
+            for ang in (0.0, 0.3, 1.1):
+                c0, c1 = base, (base[0] + x * math.cos(ang), base[1] + x * math.sin(ang))
+                rings = [c0, c1] + [(base[0] + dx, base[1] + dy) for dx, dy in ((3, 0), (-3, 0), (0, 3), (0, -3))]
+                leg = paths._Leg(floor, rings, [], r)
+                want = _old_common(leg)
+                assert leg._common_lines() == want, (base, x, ang)
+                short += any(i == 0 and j == 1 for i, j, *_ in want)
+    for gap in (EPS * 1.5, 2 * EPS, 1e-4):
+        rings = [(0.0, 0.0), (gap, 0.0), (3.0, 0.0), (-3.0, 0.0), (0.0, 3.0), (0.0, -3.0)]
+        leg = paths._Leg(floor, rings, [], r)
+        assert leg._common_lines() == _old_common(leg), gap
+    assert short > 0                              # the old test kept some such short line among buried rings
+
+
+def test_far_from_the_origin_the_sure_margins_hold():
+    """Rings as far out as the reader allows (6e8 in: a float's last bit there is ~1e-7 in, over the first margin
+    tried, 1e-9 in): a ring nearly on another, inside three more, is told buried or not as the old tests tell it, its
+    tangents and its lines the old ones (the cold reviewer of #429's case), and a chairs' leg moved out there too."""
+    from model_measurement.routes import paths
+    rings = [(604216089.5673959, 558714932.0585597), (604216089.5673957, 558714932.0585585),
+             (604216084.3987635, 558714935.1057289), (604216095.5669634, 558714931.9865195),
+             (604216090.6801556, 558714937.9544706)]
+    p = (604216110.7772226, 558714896.084357)
+    x, y = rings[0]
+    floor = Polygon([(x - 200, y - 200), (x + 200, y - 200), (x + 200, y + 200), (x - 200, y + 200)])
+    leg = paths._Leg(floor, rings, [], 12.0)
+    ks = list(range(len(rings)))
+    assert leg.tangents_to(p, ks) == {k: old_tangents(leg, p, k, (float(leg.rings[k][0]), float(leg.rings[k][1])))
+                                      for k in ks}
+    assert leg.tangents_to(p, [0])[0]                       # main keeps a tangent line to ring 0 here
+    assert leg._common_lines() == _old_common(leg)
+    for shift in (1e7, 6e8):
+        near = routes(chairs(3, 2, gap=2.2, size=0.5, sides=6))
+        zone = near.story.zones[0]
+        moved = Polygon([(a + shift, b + shift) for a, b in zone.floor.exterior.coords],
+                        [[(a + shift, b + shift) for a, b in h.coords] for h in zone.floor.interiors])
+        far = paths._Leg(moved, [(a + shift, b + shift) for a, b in zone.rings], [], 12.0)
+        x0, y0, x1, y1 = moved.bounds
+        points = [((x0 + x1) / 2, y1 - 1.0), (x0 + 13.0, y0 + 13.0)]
+        assert far._graph(points) == old_graph(far, points), shift
+
+
+def test_the_clear_arcs_are_the_old_ones_among_many_rings():
+    """Each ring's circle clear of the others, read only against its neighbours and each arc's middle asked of its
+    stretch's covering ring first: the same arcs, in the same order, as reading every ring."""
+    from model_measurement.routes.paths import neighbours
+    seen = 0
+    for layout in (chairs, lambda: chairs(4, 3, gap=1.2, sides=12), table_room, column_room):
+        got = routes(layout())
+        for room_ in got.story.rooms.values():
+            floor, rings, _, _, walls, arcs = remote._room_shapes(got, room_, got.r)
+            assert arcs == old_clear_arcs(floor, rings, got.r, walls)
+            assert all(sorted(n) == n for n in neighbours(rings, got.r))
+            seen += len(arcs)
+    assert seen > 50
+
+
+def test_the_farthest_point_is_the_same_among_many_rings():
+    """The travel figure of the chairs' room, its samples and where: the same as with every ring read (worked with
+    the old clear arcs and the old lines put back)."""
+    from model_measurement.routes import paths
+    small = lambda: chairs(3, 2, gap=2.2, size=0.5, sides=6)
+    fast = farthest_of(small)
+    old_arcs, old_common = remote._clear_arcs, paths._Leg._common_lines
+    try:
+        remote._clear_arcs = old_clear_arcs
+        paths._Leg._common_lines = _old_common
+        slow = farthest_of(small)
+    finally:
+        remote._clear_arcs, paths._Leg._common_lines = old_arcs, old_common
+    assert fast == slow
+
+
+def old_groups(rings, r) -> list:
+    top = list(range(len(rings)))
+
+    def find(i):
+        while top[i] != i:
+            i = top[i]
+        return i
+
+    for i in range(len(rings)):
+        for j in range(i + 1, len(rings)):
+            if math.dist(rings[i], rings[j]) < 2 * r - EPS:
+                top[find(i)] = find(j)
+    out = {}
+    for i in range(len(rings)):
+        out.setdefault(find(i), []).append(i)
+    return list(out.values())
+
+
+def test_the_ring_clusters_are_the_old_ones():
+    """Rings joined in clusters asking only each ring's neighbours: the same clusters, in the same order, as every
+    pair asked; rings set at 2r - EPS apart and a hair either side of it among them."""
+    rng = random.Random(53)
+    r = 12.0
+    for n in (0, 1, 2, 5, 40, 300):
+        for spread in (30.0, 120.0, 600.0):
+            rings = [(rng.uniform(0, spread), rng.uniform(0, spread)) for _ in range(n)]
+            if n >= 2:
+                x, y = rings[0]
+                for k, off in enumerate((2 * r - EPS, 2 * r - EPS - 1e-9, 2 * r - EPS + 1e-9, 2 * r + 0.5)):
+                    if k + 1 < n:
+                        rings[k + 1] = (x + off, y)
+            assert remote._groups(rings, r) == old_groups(rings, r), (n, spread)
+
+
+def test_a_buried_ring_is_inside_others_all_round():
+    """A ring is buried only where every point of its circle is inside another ring by more than EPS: one ring
+    alone, two that overlap (each has a clear arc), and one in the middle of six round it (all of its circle
+    covered) are told apart; and no buried ring of the chairs' rooms has a clear arc by the old test."""
+    from model_measurement.routes import paths
+    r = 12.0
+    w, buried = paths.witnesses([(0.0, 0.0)], r, [[]])
+    assert not buried[0]
+    two = [(0.0, 0.0), (10.0, 0.0)]
+    assert not paths.witnesses(two, r, paths.neighbours(two, r))[1].any()
+    flower = [(0.0, 0.0)] + [(9 * math.cos(k * math.pi / 3), 9 * math.sin(k * math.pi / 3)) for k in range(6)]
+    got = paths.witnesses(flower, r, paths.neighbours(flower, r))[1]
+    assert got[0] and not got[1:].any()
+    seen = 0
+    for layout in (chairs, lambda: chairs(4, 3, gap=1.2, sides=12)):
+        got = routes(layout())
+        for room_ in got.story.rooms.values():
+            floor, rings, _, _, walls, _ = remote._room_shapes(got, room_, got.r)
+            _, buried = paths.ring_index(rings, got.r)[1:]
+            arcs = old_clear_arcs(floor, rings, got.r, walls)
+            assert not any(buried[k] for k, _, _ in arcs)
+            seen += int(buried.sum())
+    assert seen > 50
+
+
+def test_points_kept_apart_are_the_old_ones():
+    """The grid of 1-in cells finds a point within SAME as reading every point kept: the same points kept, in the same
+    order, with points a hair either side of SAME apart, on and across the cells' edges, and one not finite."""
+    from model_measurement.routes.floor import SAME, Kept
+    rng = random.Random(61)
+    for trial in range(40):
+        pts = []
+        for _ in range(300):
+            x, y = rng.choice([0.0, 1.0, -1.0, 2.5]) + rng.uniform(-0.2, 0.2), rng.uniform(-3, 3)
+            pts.append((x, y))
+            if rng.random() < 0.3:
+                a = rng.uniform(0, 2 * math.pi)
+                d = rng.choice([SAME, SAME - 1e-12, SAME + 1e-12, SAME / 2, 0.0])
+                pts.append((x + d * math.cos(a), y + d * math.sin(a)))
+        if trial == 7:
+            pts.append((math.nan, 0.0))
+        old, new, kept = [], [], Kept()
+        for c in pts:
+            if all(math.dist(c, q) > SAME for q in old):
+                old.append(c)
+            if not kept.near(c, new):
+                new.append(c)
+                kept.add(c)
+        assert new == old or (trial == 7 and str(new) == str(old))
+
+
+def _old_common(self):
+    """Every pair's common lines the old test holds, in the old order (no witnesses)."""
+    r, rings, out = self.r, self.rings, []
+    for i in range(len(rings)):
+        ci = (float(rings[i][0]), float(rings[i][1]))
+        for j in range(i + 1, len(rings)):
+            cj = (float(rings[j][0]), float(rings[j][1]))
+            d = math.dist(ci, cj)
+            if d <= EPS:
+                continue
+            phi = math.atan2(cj[1] - ci[1], cj[0] - ci[0])
+            pairs = [(phi + math.pi / 2, phi + math.pi / 2), (phi - math.pi / 2, phi - math.pi / 2)]
+            if d > 2 * r + EPS:
+                beta = math.acos(2 * r / d)
+                pairs += [(phi + beta, phi + beta + math.pi), (phi - beta, phi - beta + math.pi)]
+            for ai, aj in pairs:
+                qi = (ci[0] + r * math.cos(ai), ci[1] + r * math.sin(ai))
+                qj = (cj[0] + r * math.cos(aj), cj[1] + r * math.sin(aj))
+                if old_clear(self, qi, qj):
+                    out.append((i, j, ai, aj, qi, qj))
+    return out
 
 
 # --- the apartment, timed --------------------------------------------------------------------------------------------

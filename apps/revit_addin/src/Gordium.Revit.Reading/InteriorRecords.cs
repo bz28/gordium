@@ -81,6 +81,12 @@ public sealed record InteriorRecords
     /// then no ground is read, as with none drawn.</summary>
     public IReadOnlyList<GroundRecord>? Grounds { get; init; }
 
+    /// <summary>Each casework, furniture, equipment or fixture drawn in plan alone (no 3D geometry), by
+    /// <c>UniqueId</c>: its plan drawing as a plan view made for the read gives it (<see cref="PlanSymbol"/>), from which
+    /// the route code works out its outline. Null when they weren't read (a test's fake model): then such an element
+    /// refuses its room.</summary>
+    public IReadOnlyDictionary<string, PlanSymbol>? PlanSymbols { get; init; }
+
     /// <summary>What the Revit layer looked at and what Revit said (each level's enclosed areas, an error), for the
     /// trial's log only: never read by a decision.</summary>
     public IReadOnlyList<string> Diagnostics { get; init; } = [];
@@ -156,6 +162,19 @@ public sealed record SwingArc(Xyz Centre, double Radius, Xyz Mid);
 /// <summary>What a door's plan symbol draws of its swing: its arcs (none drawn: an empty list, never read as "it
 /// doesn't swing"), or why they couldn't be read (<see cref="NotRead"/>, the arcs then empty).</summary>
 public sealed record SwingDrawing(IReadOnlyList<SwingArc> Arcs, string? NotRead = null);
+
+/// <summary>A plan-only element's plan drawing (internal coordinates): each line, and each filled or masking region as all
+/// its loops (its outline and its holes: a ring counter's masking region has its well as a hole); <paramref name="NotRead"/>
+/// says why it couldn't be read.</summary>
+public sealed record PlanSymbol(IReadOnlyList<PlanLine> Lines, IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>> Fills, string? NotRead = null)
+{
+    /// <summary>Its family's name, sent for the record (not shown on a card yet; never a reason to walk over it); null where not read.</summary>
+    public string? Family { get; init; }
+}
+
+/// <summary>One line of a plan drawing: its points (a curve tessellated), the name of its subcategory (its line style),
+/// and whether its line pattern is solid (null where that couldn't be read).</summary>
+public sealed record PlanLine(IReadOnlyList<Xyz> Points, string? Style, bool? Solid);
 
 /// <summary>An enclosed area on a level (a <c>PlanCircuit</c>).</summary>
 /// <param name="Level">The level's name (<c>Level.Name</c>), for the words.</param>
@@ -319,8 +338,31 @@ public sealed record StairRecord
     /// <summary>Its type's name and Mark, for the words.</summary>
     public string? Name { get; init; }
 
-    /// <summary><c>Stairs.IsByComponent</c>: false for a stair sketched the old way (then no stair is read).</summary>
+    /// <summary><c>Stairs.IsByComponent</c>: false for a stair sketched the old way.</summary>
     public bool IsByComponent { get; init; }
+
+    /// <summary>A stair sketched the old way (Revit's legacy Stair by Sketch: an element in Stairs that isn't a
+    /// <c>Stairs</c>, <c>Stairs.IsByComponent</c> false). Its one run is the element itself
+    /// (<see cref="StairReader.LegacySketch"/>): its own geometry, its base and top from its levels and offsets
+    /// (<c>STAIRS_BASE_LEVEL_PARAM</c>, <c>STAIRS_BASE_OFFSET</c>, <c>STAIRS_TOP_LEVEL_PARAM</c>, <c>STAIRS_TOP_OFFSET</c>),
+    /// its riser count, riser height and tread depth Revit's own (<c>STAIRS_ACTUAL_NUM_RISERS</c>,
+    /// <c>STAIRS_ACTUAL_RISER_HEIGHT</c>, <c>STAIRS_ACTUAL_TREAD_DEPTH</c>). Its runs, treads and landings are the
+    /// reader's to read from its sketch (<see cref="SketchLines"/>), each checked against those numbers and its own
+    /// geometry, never assumed (<see cref="StairReader.SketchFlights"/>).</summary>
+    public bool Sketched { get; init; }
+
+    /// <summary>A sketched stair's Multistory Top Level (<c>STAIRS_MULTISTORY_TOP_LEVEL_PARAM</c>) by name, or null:
+    /// repeated up to that level, its copies aren't read.</summary>
+    public string? MultistoryTopLevel { get; init; }
+
+    /// <summary>A sketched stair's sketch: the model lines that depend on it (<c>Element.GetDependentElements</c>) in
+    /// the stair sketch's categories (its run, riser, boundary and landing center lines), internal. Null when they
+    /// couldn't be listed.</summary>
+    public IReadOnlyList<SketchLine>? SketchLines { get; init; }
+
+    /// <summary>A sketched stair's type's Nosing Length (<c>STAIRS_ATTR_NOSING_LENGTH</c>): how far each tread projects
+    /// past the riser under it, or null.</summary>
+    public double? NosingLength { get; init; }
 
     /// <summary><c>Stairs.MultistoryStairsId</c>'s id, or null: one of a multistory stair (then no stair is read).</summary>
     public string? MultistoryStairsId { get; init; }
@@ -354,6 +396,22 @@ public sealed record StairRecord
 
     /// <inheritdoc cref="Landings"/>
     public IReadOnlyList<string> Railings { get; init; } = [];
+}
+
+/// <summary>One line of a sketched stair's sketch: a <c>ModelLine</c> depending on the stair, by its category.</summary>
+/// <param name="Kind"><see cref="SketchLine.Run"/> (<c>OST_StairsSketchRunLines</c>: a run, drawn from its foot up),
+/// <see cref="SketchLine.Riser"/> (<c>OST_StairsSketchRiserLines</c>), <see cref="SketchLine.Boundary"/>
+/// (<c>OST_StairsSketchBoundaryLines</c>) or <see cref="SketchLine.Landing"/>
+/// (<c>OST_StairsSketchLandingCenterLines</c>: a landing's center line, from one run's head to the next run's foot).</param>
+/// <param name="Start">Its curve's first end, internal.</param>
+/// <param name="End">Its curve's other end, internal.</param>
+/// <param name="IsLine">Its curve is a <c>Line</c> (an arc isn't read).</param>
+public sealed record SketchLine(string Kind, Xyz Start, Xyz End, bool IsLine = true)
+{
+    public const string Run = "run";
+    public const string Riser = "riser";
+    public const string Boundary = "boundary";
+    public const string Landing = "landing";
 }
 
 /// <summary>One run of a component stair (<c>StairsRun</c>): what its flight is read from, and what is around it.</summary>

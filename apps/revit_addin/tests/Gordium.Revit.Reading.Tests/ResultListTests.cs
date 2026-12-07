@@ -342,9 +342,11 @@ public sealed class ResultListTests
         // a row, or an opener of the two results views (UI polish PR 3 review round 1: the keyboard opens what a click does);
         // never a fold after the rows
         Assert.Contains("var on = Within<C.ListBoxItem>(e.OriginalSource)?.DataContext;\n", keys, StringComparison.Ordinal);
-        Assert.Contains("        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem\n" +
+        Assert.Contains("        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem\n" +
                         "                                            or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem\n" +
-                        "                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem,\n" +
+                        "                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem\n" +
+                        "                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem\n" +
+                        "                                            or OffTopicsItem or RuleLineItem,\n" +
                         "                                     onList: ReferenceEquals(e.OriginalSource, _list)))\n            return;", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("FoldItem", keys[..keys.IndexOf("return;", StringComparison.Ordinal)], StringComparison.Ordinal);
         // the add-in half of the keyboard fix (review round 2): an opener is focusable and drawn where the keyboard is,
@@ -352,8 +354,8 @@ public sealed class ResultListTests
         Assert.Contains("        if (!ctrl && at >= 0 && at < _entries.Count && ResultViewList.KeyToggles(_entries[at], e.Key.ToString()) is { } toggles)\n" +
                         "        {\n            ToggleOpen(toggles);\n            FocusEntry(at);", keys, StringComparison.Ordinal);
         var selected = view[view.IndexOf("    private void Selected()", StringComparison.Ordinal)..];
-        Assert.Contains("_list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem)", selected[..selected.IndexOf("_select(", StringComparison.Ordinal)], StringComparison.Ordinal);
-        Assert.Contains("FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem => \"list.opener\"", Addin("ResultsList.cs"), StringComparison.Ordinal);
+        Assert.Contains("_list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)", selected[..selected.IndexOf("_select(", StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.Contains("FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem => \"list.opener\"", Addin("ResultsList.cs"), StringComparison.Ordinal);
         var stylesText = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "PanelStyles.xaml"));
         var opener = stylesText[stylesText.IndexOf("x:Key=\"list.opener\"", StringComparison.Ordinal)..];
         opener = opener[..opener.IndexOf("</Style>", StringComparison.Ordinal)];
@@ -484,9 +486,12 @@ public sealed class ResultListTests
         Assert.Single(with.OfType<ListSummary>());
         Assert.Equal(with.ToList().FindIndex(e => e is ListRowEntry), ResultList.Next(with, -1, 1));       // Down: the first row
         Assert.Equal(with.ToList().FindIndex(e => e is ListRowEntry), ResultList.Next(with, ResultList.Next(with, -1, 1), -1));   // Up: stays
-        // the view: two Grid rows (the toolbar, the list), the summary built into the list's first entry, not the pinned area
+        // the view: three Grid rows (the toolbar, the list, and since PR 7 of the redesign the one-line export foot under
+        // it), the summary built into the list's first entry, not a pinned area; the list alone takes the rest (Star)
         var view = Addin("ResultsView.cs");
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"_results\.RowDefinitions\.Add\(").Count);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"_results\.RowDefinitions\.Add\(").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(view, @"_results\.RowDefinitions\.Add\(new C\.RowDefinition \{ Height = new W\.GridLength\(1, W\.GridUnitType\.Star\) \}\)"));
+        Assert.Contains("C.Grid.SetRow(_exportFoot, 2);", view, StringComparison.Ordinal);
         Assert.Contains("_summary = () => Summary(model, parts, stale);", view, StringComparison.Ordinal);
         Assert.Contains("                case ListSummary:\n                    items.Add(new SummaryItem(this, _summary!));", view, StringComparison.Ordinal);
         Assert.DoesNotContain("_results.Children.Add(_summary)", view, StringComparison.Ordinal);
@@ -540,7 +545,7 @@ public sealed class ResultListTests
         Assert.Contains("cause.TextTrimming = W.TextTrimming.CharacterEllipsis;", trimmed, StringComparison.Ordinal);   // a cause alone
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(second, @"\.TextTrimming ="));                          // never the figures
         var third = row[row.IndexOf("        // line 3:", StringComparison.Ordinal)..];
-        Assert.Contains("var sec = Muted(r.Section ?? \"\");", third, StringComparison.Ordinal);
+        Assert.Contains("var sec = Muted(section ?? \"\");", third, StringComparison.Ordinal);   // never the section the name says (ResultList.SectionShown)
         Assert.Contains("sec.TextTrimming = W.TextTrimming.CharacterEllipsis;", third, StringComparison.Ordinal);
         Assert.Contains("sec.ToolTip = r.Section;", third, StringComparison.Ordinal);
         Assert.Contains("C.DockPanel.SetDock(show, C.Dock.Right);", third, StringComparison.Ordinal);

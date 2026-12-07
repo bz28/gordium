@@ -51,6 +51,36 @@ public sealed class ResultViewListTests
                 Assert.NotEmpty(path);
                 Assert.Contains(Layout(m, view, path), e => e is ListRowEntry r && r.Row.Row.Id == row.Row.Id);
             }
+        // and in Topics, where a rule of several places is one line (PR 6 review round 2): every result Topics lists is
+        // drawn once its way is opened, its rule's line too
+        // (the side yard needs review at its narrower and its wider yard, one rule, one line: from the answer's JSON)
+        var reached = ReachedInTopics(m);
+        Assert.Contains("R-3a.side_yards#narrower", reached);
+        Assert.Contains("R-3a.side_yards#wider", reached);
+    }
+
+    /// <summary>Every result whose way (<see cref="ResultViewList.WayTo"/>) is in Topics is listed once its keys are open.</summary>
+    internal static IReadOnlySet<string> ReachedInTopics(ResultModel m)
+    {
+        var reached = new HashSet<string>(StringComparer.Ordinal);
+        var placed = ResultList.Place(m);
+        // each way laid out once (many results share one: their topic and its fold)
+        var listed = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        // the topics view made once, as WayTo makes it (each result's way made it again: a minute over the apartment)
+        var topics = TopicView.Of(m.Views!);
+        foreach (var row in placed)
+        {
+            var (view, keys) = ResultViewList.WayTo(m.Views!, ResultsViewKind.Topics, row.Row.Id, topics: topics);
+            if (view != ResultsViewKind.Topics)
+                continue;
+            var way = string.Join("\n", keys);
+            if (!listed.TryGetValue(way, out var ids))
+                listed[way] = ids = [.. ResultViewList.Layout(m.Views!, placed, ResultsViewKind.Topics, keys.ToHashSet(), null, null, m.Stale is not null)
+                                          .OfType<ListRowEntry>().Select(e => e.Row.Row.Id)];
+            Assert.Contains(row.Row.Id, ids);
+            reached.Add(row.Row.Id);
+        }
+        return reached;
     }
 
     [Fact]
@@ -166,25 +196,25 @@ public sealed class ResultViewListTests
     }
 
     /// <summary>The view is remembered per project across sessions (change 17); a file that can't be read, or a word
-    /// it doesn't know, starts on the chapters (the default since 2026-12-01).</summary>
+    /// it doesn't know, starts on Topics (the one default since Ben's decision 4 of 2026-12-06).</summary>
     [Fact]
-    public void The_view_is_remembered_per_project_and_a_bad_file_starts_on_the_chapters()
+    public void The_view_is_remembered_per_project_and_a_bad_file_starts_on_topics()
     {
         var dir = Path.Combine(Path.GetTempPath(), "gordium_views_" + Guid.NewGuid().ToString("N"));
         var file = Path.Combine(dir, "results_views.json");
         try
         {
             var first = new ViewChoices(file);
-            Assert.Equal(ResultsViewKind.Chapters, first.Of("doc-a"));
+            Assert.Equal(ResultsViewKind.Topics, first.Of("doc-a"));
             first.Set("doc-a", ResultsViewKind.ByCode);
             var again = new ViewChoices(file);
             Assert.Equal(ResultsViewKind.ByCode, again.Of("doc-a"));
-            Assert.Equal(ResultsViewKind.Chapters, again.Of("doc-b"));
+            Assert.Equal(ResultsViewKind.Topics, again.Of("doc-b"));
             File.WriteAllText(file, "{ not json", Encoding.UTF8);
-            Assert.Equal(ResultsViewKind.Chapters, new ViewChoices(file).Of("doc-a"));
+            Assert.Equal(ResultsViewKind.Topics, new ViewChoices(file).Of("doc-a"));
             File.WriteAllText(file, "{\"doc-a\": \"Sideways\", \"doc-b\": \"7\"}", Encoding.UTF8);
-            Assert.Equal(ResultsViewKind.Chapters, new ViewChoices(file).Of("doc-a"));
-            Assert.Equal(ResultsViewKind.Chapters, new ViewChoices(file).Of("doc-b"));
+            Assert.Equal(ResultsViewKind.Topics, new ViewChoices(file).Of("doc-a"));
+            Assert.Equal(ResultsViewKind.Topics, new ViewChoices(file).Of("doc-b"));
         }
         finally
         {

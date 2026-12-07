@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from design_checker import code_scope, egress, present
+from design_checker import code_scope, egress, present, set_aside
 from design_checker.check import check_site
 from rule_format.rulebook import REPO, Context, code_cache, load
 
@@ -179,6 +179,28 @@ def test_the_one_occupancy_group_or_mixed_for_two_and_the_seating_fact():
     assert code_scope.building_measures({"assembly_fixed_seating": False}) == {"assembly_fixed_seating": False}
 
 
+def test_a_mixed_buildings_groups_sent_as_a_list_are_mixed_and_never_one_group():
+    """Europa (a restaurant: A-2, F-1 and S-2 on its permit set; Revit recording 2026-12-02): the Setup form ticks each
+    group and the add-in sends the list ["A-2", "F-1", "S-2"] (Gordium: Occupancy groups "A-2, F-1, S-2"). The
+    request's building block keeps all three, occupancy_group is "mixed" (never one of them), and the groups' own
+    measures read every group. The same groups sent as one string are refused, never read as a group."""
+    block = {"occupancy_groups": ["A-2", "F-1", "S-2"]}
+    got, bad = code_scope._given(block)
+    assert bad == [] and got == {"occupancy_groups": ["A-2", "F-1", "S-2"]}
+    m = code_scope.building_measures(block)
+    assert m["occupancy_group"] == code_scope.MIXED == "mixed"
+    assert m["occupancy_group_i4"] is False and m["other_occupancy_present"] is True
+    assert m["group_r_present"] is False and m["group_r_alone"] is False
+    # one group, as a single-group mark sends it: that group
+    assert code_scope.building_measures({"occupancy_groups": ["A-2"]})["occupancy_group"] == "A-2"
+    # the list typed as one string is not a list of groups: refused and said, never read as "A-2, F-1, S-2" the group
+    got, bad = code_scope._given({"occupancy_groups": "A-2, F-1, S-2"})
+    assert got == {} and len(bad) == 1 and "Gordium: Occupancy groups" in bad[0]
+    assert "occupancy_group" not in code_scope.building_measures({"occupancy_groups": "A-2, F-1, S-2"})
+    # none: not stated (never a default group)
+    assert "occupancy_group" not in code_scope.building_measures({"occupancy_groups": []})
+
+
 # ---- section group 9h: assembly spaces, from the rooms' functions and the architect's statement -----------------------
 
 FACTORS = REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/records/occupant_load_factors.yaml"
@@ -220,10 +242,16 @@ def test_rooms_never_make_assembly_spaces_no_only_the_statement_does():
     no. Whatever the rooms hold, building_measures never gives false without the statement."""
     every = list(load(FACTORS)["functions"]) + [None, "not a function", 7, ["gaming_floor"], {"a": 1}]
     others = [f for f in every if f not in code_scope.ASSEMBLY_FUNCTIONS + code_scope.ASSEMBLY_LIKE_FUNCTIONS]
-    for interior in (None, {}, {"rooms": []}, {"rooms": "x"}, {"rooms": [None, 3]}, _rooms(*others),
-                     *(_rooms(f) for f in others)):
+    read = [f for f in others if f is None or isinstance(f, str) and f in load(FACTORS)["functions"]]
+    for interior in (None, {}, {"rooms": []}, {"rooms": "x"}, {"rooms": [None, 3]}, _rooms(*read),
+                     *(_rooms(f) for f in read)):
         assert "assembly_spaces" not in code_scope.building_measures({}, interior), interior
         assert code_scope.building_measures({"assembly_spaces": False}, interior)["assembly_spaces"] is False
+    # fix/room-fields-normalised: a function Gordium can't read (none of the list's words, even trimmed and in lower
+    # case) may be an assembly room's, so a stated No isn't read beside it (its rows need review); still never a No
+    for f in [f for f in others if f not in read]:
+        assert "assembly_spaces" not in code_scope.building_measures({}, _rooms(f)), f
+        assert "assembly_spaces" not in code_scope.building_measures({"assembly_spaces": False}, _rooms(f)), f
     for fn in every:
         for stated in ({}, {"assembly_spaces": False}, {"assembly_spaces": True}, {"assembly_spaces": "no"}):
             got = code_scope.building_measures(stated, _rooms(fn)).get("assembly_spaces")
@@ -292,8 +320,14 @@ def test_a_building_code_flag_for_the_whole_building_is_its_own_needs_review_lin
     item = egress._flag_item(bcnys, flag, flag["id"], {"occupancy_group": "mixed"}, bcnys["kinds"], out)
     assert item["status"] == present.REVIEW and item["reason"].startswith("A person checks this")
     assert item["code"]["section"] and out[flag["id"]] == "needs_review"
+    # set aside: what the architect stated, in words (set_aside.words), never the formula or its measure's name
+    stated = {"occupancy_group": "B", set_aside.GIVEN: {"occupancy_groups": ["B"]}}
+    item = egress._flag_item(bcnys, flag, flag["id"], stated, bcnys["kinds"], {})
+    assert item["status"] == present.NOT_APPLICABLE
+    assert item["reason"] == ("Not applicable, as you stated: the building is Group B, one group, not two or more "
+                              "(Gordium: Occupancy groups)")
     item = egress._flag_item(bcnys, flag, flag["id"], {"occupancy_group": "B"}, bcnys["kinds"], {})
-    assert item["status"] == present.NOT_APPLICABLE and "occupancy_group: B" in item["reason"]
+    assert item["status"] == present.NOT_APPLICABLE and "occupancy_group" not in item["reason"]
 
 
 # ---- the quotes are the books' own words -------------------------------------------------------------------------------
@@ -734,3 +768,101 @@ def test_the_ask_names_the_fact_that_conflicts_with_a_bed_and_breakfast_dwelling
     _, _, got = code(BNB, {"bed_and_breakfast": True, "existing_building_work": False})
     assert "Gordium: Project work" in got["ask"] and "Conversion" not in got["ask"]
     assert got["ask_facts"] == ["bed_and_breakfast", "existing_building_work"]
+
+
+# ---- fix/room-fields-normalised: a room's function read as the measuring reads it; one Gordium can't read never none ----
+HOUSE = {"use": "one_family_detached", "stories": 2}
+ROOM_FACTS = ("care_facility", "assembly_spaces", "assembly_fixed_seating", "stages_or_platforms",
+              "aircraft_related_occupancy", "special_egress_spaces")
+
+
+@pytest.mark.parametrize("typed, canonical", [("Day_Care", "day_care"), (" INPATIENT_TREATMENT ", "inpatient_treatment"),
+                                              ("Outpatient", "outpatient")])
+def test_a_room_of_care_in_any_case_or_spacing_is_care(typed, canonical):
+    """The care rooms read the function as typed: "Day_Care" was no room of care, so the Residential Code was chosen
+    beside a stated or assumed "no one receives care" (a pass on the wrong book). Now read as its listed word."""
+    for stated in (None, {"care_facility": False}):
+        got, want = (code_scope.decide({**DRAWN, **HOUSE}, stated, interior={"rooms": [{"function": f, "name": "Bed 2"}]})
+                     for f in (typed, canonical))
+        assert got["code"] is None and got["why"] == want["why"] and got["facts"] == want["facts"], got
+    interior = {"rooms": [{"function": typed}]}
+    assert code_scope.care_rooms(interior) == ["unnamed"] and code_scope.rooms_show_care(interior)
+    assert code_scope.building_measures({"care_facility": False}, interior).get("care_facility") is True
+
+
+@pytest.mark.parametrize("typed, shows", [(" Assembly_Fixed_Seats ", ("assembly_fixed_seating", "assembly_spaces")),
+                                          ("Stage_Platform", ("stages_or_platforms",)),
+                                          ("AIRCRAFT_HANGAR", ("aircraft_related_occupancy",)),
+                                          ("Mall ", ("special_egress_spaces",))])
+def test_a_rooms_function_in_any_case_or_spacing_shows_what_its_listed_word_shows(typed, shows):
+    interior, want = {"rooms": [{"function": typed}]}, {"rooms": [{"function": typed.strip().lower()}]}
+    stated = {fact: False for fact in shows}
+    got = code_scope.building_measures(stated, interior)
+    assert got == code_scope.building_measures(stated, want)
+    assert all(got.get(fact) is True for fact in shows), got
+    assert code_scope.room_functions(interior) == {typed.strip().lower()}
+
+
+def test_a_commercial_kitchen_in_any_case_or_spacing_may_be_a_special_room():
+    for typed in (" Commercial_Kitchen ", "PARKING_GARAGE"):
+        got = code_scope.features_shown({"rooms": [{"function": typed, "name": "K"}]})
+        want = code_scope.features_shown({"rooms": [{"function": typed.strip().lower(), "name": "K"}]})
+        assert got == want and got["special_rooms_or_uses"][0] is False, got
+
+
+@pytest.mark.parametrize("typed", ["Day Care", "commercial kitchen", "Kitchenette", "assembly", 5, ["day_care"]])
+def test_a_rooms_function_gordium_cant_read_is_never_read_as_none(typed):
+    """A function none of the format's words, even trimmed and in lower case: the room may be a room of care, an
+    assembly room, a stage, a hangar, a mall or a commercial kitchen. The code choice needs review naming it, a stated
+    No to any of those isn't read beside it, and the special rooms may be shown: never the Residential Code, nor a
+    No, on a room whose function isn't known."""
+    interior = {"rooms": [{"function": typed, "name": "Bed 2"}, {"function": "residential"}], "doors": []}
+    got = code_scope.decide({**DRAWN, **HOUSE}, {"care_facility": False}, interior=interior)
+    assert got["code"] is None and f"Bed 2 (function {typed!r})" in got["why"], got["why"]
+    assert code_scope.decide({**DRAWN, **HOUSE}, {"care_facility": False},
+                             interior={"rooms": [{"function": "residential"}]})["code"] == code_scope.RESIDENTIAL
+    stated = {fact: False for fact in ROOM_FACTS}
+    before = code_scope.building_measures(stated, {"rooms": [{"function": "residential"}], "doors": []})
+    assert {k: before.get(k) for k in ROOM_FACTS} == stated                       # as before
+    measures = code_scope.building_measures(stated, interior)
+    assert not set(ROOM_FACTS) & set(measures), measures
+    sure, words = code_scope.features_shown(interior)["special_rooms_or_uses"]
+    assert sure is False and code_scope.UNREADABLE in words and "Bed 2" in words
+
+
+def test_a_rooms_use_gordium_cant_read_may_be_a_day_care():
+    """A use none of the routes' list as written ("Day_Care": the floor refuses the room) may be a day care: the code
+    choice needs review naming it, and a stated No care facility isn't read beside it (the other facts stand)."""
+    for typed in ("Day_Care", "day care", 3):
+        interior = {"rooms": [{"use": typed, "name": "Rm 1"}], "doors": []}
+        got = code_scope.decide({**DRAWN, **HOUSE}, {"care_facility": False}, interior=interior)
+        assert got["code"] is None and f"Rm 1 (use {typed!r})" in got["why"], got["why"]
+        stated = {fact: False for fact in ROOM_FACTS}
+        measures = code_scope.building_measures(stated, interior)
+        assert "care_facility" not in measures and measures.get("assembly_spaces") is False, measures
+
+
+def test_a_blank_function_is_no_mark():
+    """Blank text is no mark (the add-in leaves a blank one out): the choice and the facts as with none stated."""
+    for blank in ("", "  "):
+        interior = {"rooms": [{"function": blank}, {"function": "residential"}], "doors": []}
+        assert code_scope.decide({**DRAWN, **HOUSE}, None, interior=interior)["code"] == code_scope.RESIDENTIAL
+        stated = {fact: False for fact in ROOM_FACTS}
+        got = code_scope.building_measures(stated, interior)
+        assert {k: got.get(k) for k in ROOM_FACTS} == stated
+        assert "special_rooms_or_uses" not in code_scope.features_shown(interior)
+
+
+@pytest.mark.parametrize("stated", [{"townhouse_units": False}, {"townhouse_units": True, "stories_above_grade_plane": 4}])
+def test_a_rooms_mark_gordium_cant_read_never_unsettles_the_building_code(stated):
+    """Review of fix/room-fields-normalised: the unreadable-mark check ran before the answers that settle the Building
+    Code (attached units that aren't townhouse units, a townhouse of 4 stories), so one mistyped Function on such a
+    building made it "can't tell which code" with a care reason that doesn't apply. It is read last now: it only ever
+    keeps a building out of the Residential Code, never out of the Building Code."""
+    row = {**DRAWN, "use": "one_family_attached", "attached_units_in_building": 4}
+    odd = {"rooms": [{"function": "Kitchenette", "name": "K"}], "doors": []}
+    assert code_scope.decide(row, stated)["code"] == code_scope.BUILDING
+    got = code_scope.decide(row, stated, interior=odd)
+    assert got["code"] == code_scope.BUILDING and "Kitchenette" not in got["why"], got["why"]
+    # where the Residential Code would be the answer, the unreadable mark still keeps the building out of it
+    assert code_scope.decide({**DRAWN, **HOUSE}, None, interior=odd)["code"] is None

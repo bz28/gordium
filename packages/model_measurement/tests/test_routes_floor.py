@@ -83,7 +83,7 @@ def test_an_unknown_space_with_no_level_leaves_every_story_not_measured():
     (("rooms", 0, "holes"), "its holes (an empty list for none)"),
     (("rooms", 0, "obstructions"), "what stands on its floor"),
     (("rooms", 0, "floor_unconfirmed"), "where its floor has no slab under it"),
-    (("rooms", 0, "floor"), "no floor outline"),
+    (("rooms", 0, "floor"), "floor outline of the room r isn't read"),
     (("doors", 0, "plan"), "the door's plan"),
     (("doors", 0, "sides"), "the door's sides"),
     (("doors", 1, "exit_id"), "which exit the exit door leads into"),
@@ -308,3 +308,42 @@ def test_each_reading_stop_happens_and_is_said(key, monkeypatch):
     assert reasons, f"{key} didn't happen"
     said = floor.stops + [r for s in floor.stories.values() for r in s.stops + [s.outline_stop or ""]]
     assert any(r in x for r in reasons for x in said), (key, said)
+
+
+def test_a_room_sent_without_its_floor_says_the_hosts_reason_never_a_guess():
+    """A room sent with no floor outline: its story's stop gives the host's own words for why (`floor_not_read`), or
+    says none was given. Never "a curved wall" unless the host says so (Europa round 7: the Stair Hall's 6.5 in slab
+    and New Dining's 1/4 in foundation slab were both said to be curved walls)."""
+    from model_measurement.routes.floor import NO_FLOOR_SAID
+    slab = "something people may stand on stands inside it above its floor: a slab stands 6.5 in above this room's floor"
+    d = _without(room_on_corridor(), "rooms", 0, "floor")
+    d["rooms"][0]["floor_not_read"] = "  " + slab.replace(": ", ":\n  ") + " "
+    said = " ".join(story_stops(d))
+    assert f"the floor outline of the room r isn't read: {slab}" in said
+    assert "curved" not in said
+    for missing in (None, "", "   ", 7, ["words"]):
+        d = _without(room_on_corridor(), "rooms", 0, "floor")
+        if missing is not None:
+            d["rooms"][0]["floor_not_read"] = missing
+        said = " ".join(story_stops(d))
+        assert f"the floor outline of the room r isn't read: {NO_FLOOR_SAID}" in said, missing
+        assert "curved" not in said
+
+
+def story_stops(d) -> list:
+    floor = read(d)
+    return floor.stops + [r for s in floor.stories.values() for r in s.stops]
+
+
+def test_a_rooms_function_is_read_trimmed_in_lower_case_and_never_none_unless_none_is_given():
+    """fix/room-fields-normalised: floor.function_of, the one reading every reader of a room's function uses (the
+    floor's Room.function, the 1016.2 crossings, the dwelling units, the occupant loads, the code choice): text trimmed
+    and in lower case; None only where none is given; a value that isn't text kept as it is (before, the floor's own
+    Room.function made it None, the same as none given), so it reads as no word of the list, never as none."""
+    from model_measurement.routes.floor import function_of
+    assert function_of({"function": " Commercial_Kitchen "}) == "commercial_kitchen"
+    assert function_of({"function": "Residential"}) == "residential"
+    assert function_of({"function": "commercial kitchen"}) == "commercial kitchen"      # no word of the list: kept
+    assert function_of({"function": "  "}) == ""
+    assert function_of({"function": 5}) == 5 and function_of({"function": ["residential"]}) == ["residential"]
+    assert function_of({}) is None and function_of({"function": None}) is None and function_of(None) is None

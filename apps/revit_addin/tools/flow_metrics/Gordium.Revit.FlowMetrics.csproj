@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The architect's first run, measured with the pane's own Revit-free code (Gordium.Revit.Reading), on the four-unit
+       and twelve-unit apartments' real answers (made by ../evals/make_apartment_answer.py, never committed): clicks to the
+       first fail on screen, the distinct questions, the questions in front of the architect at once, and the result rows
+       listed when the results open. Each PR of the architect-experience redesign (2026-12-06) reports it before (its parent's
+       code: -p:GordiumSrc=<that checkout's apps/revit_addin/src>) and after. Words on screen come from the pane renders'
+       numbers.tsv (CI), not from here. Not part of the add-in, never loaded by Revit.
+       Run, from apps/revit_addin:   dotnet run -c Release, project tools/flow_metrics (README in Program.cs) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks></TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <Nullable>enable</Nullable>
+    <GordiumSrc Condition="'$(GordiumSrc)' == ''">$(MSBuildThisFileDirectory)../../src</GordiumSrc>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(GordiumSrc)/Gordium.Worker/Gordium.Worker.csproj" />
+    <ProjectReference Include="$(GordiumSrc)/Gordium.Revit.Reading/Gordium.Revit.Reading.csproj" />
+  </ItemGroup>
+</Project>

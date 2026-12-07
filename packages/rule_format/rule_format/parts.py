@@ -343,14 +343,69 @@ def _ref(part: dict, kind: str) -> dict:
     return {"kind": kind, "id": part["id"], "name": _name(part)}
 
 
+ON_A_READING = "complies only if this reading is confirmed: "     # a pass on a reading: its row's reason (rows)
+
+
+def readings_in(joined: str, known: list[str]) -> list[str]:
+    """`joined` (readings joined by "; ", as model_measurement.routes._say_confirm and this module's rows join them)
+    taken apart, in order: the text is cut at "; " into pieces; from each piece the longest run of pieces that joins
+    back into a reading in `known` is one reading, and each stretch between such runs is kept whole, joined back as it
+    was written (so a reading holding "; " in its own words, floor.READING or discharge_level.LOBBY_SHARED, is never
+    cut up)."""
+    if not joined:
+        return []
+    pieces, out, left, i = joined.split("; "), [], [], 0
+    while i < len(pieces):
+        run = next((j for j in range(len(pieces), i, -1) if "; ".join(pieces[i:j]) in known), None)
+        if run is None:
+            left.append(pieces[i])
+            i += 1
+            continue
+        if left:
+            out.append("; ".join(left))
+            left = []
+        out.append("; ".join(pieces[i:run]))
+        i = run
+    if left:
+        out.append("; ".join(left))
+    return out
+
+
+def not_yet_said(joined: str, said: list[str]) -> list[str]:
+    """What of `joined` (readings joined by "; ") isn't in `said` yet (readings_in): the runs already said passed
+    over, each stretch between them kept whole (design_checker.each_part: a row moved by two or more groups)."""
+    return [r for r in readings_in(joined, said) if r not in said]
+
+
+def said_once(values) -> list[str]:
+    """The words a part gives for the figures a row reads (`confirm` or `rests_on`: {measure: words}, in measure
+    order), each reading said once. A figure's words may be several readings joined by "; " (a space served through
+    another room, then a change in level on its story: "S; L") beside another figure's that holds one of them alone
+    ("L"): taken apart into the readings each value says, fewest pieces first, so "S; L" and "L" are said "S", "L",
+    never "S; L; L" (review round 4 of the quarter-inch PR). Values that share no reading are said as given, in
+    order."""
+    given = list(dict.fromkeys(str(v) for v in values))
+    known: list[str] = []
+    for v in sorted(given, key=lambda v: v.count("; ")):
+        known += [r for r in readings_in(v, known) if r not in known]
+    out: list[str] = []
+    for v in given:
+        out += [r for r in readings_in(v, known) if r not in out]
+    return out
+
+
 def _confirm(part, mine, shown) -> list[str]:
     """The words a part gives (`confirm`: {measure: words}) for the measures this row reads that it has a value for:
     each stands on a reading to confirm (Gordium's reading), shown with the row, never hidden. Words that aren't
-    text are said as given."""
+    text are said as given. A measure given as named readings (`readings`, no value) counts as one it has a value
+    for: a pass under every reading is never a plain pass on it (the quarter-inch PR's round 2: a dead end's two
+    readings passing dropped the level change's confirm), nor is a story's storage area standing on room uses read
+    from their functions (model_measurement/routes/room_use.py)."""
     given = part.get("confirm")
     if not isinstance(given, dict):
         return []
-    return [str(given[m]) for m in sorted(shown) if m in mine and m in given]
+    read = part.get("readings") if isinstance(part.get("readings"), dict) else {}
+    return [str(given[m]) for m in sorted(shown) if (m in mine or m in read) and m in given]
 
 
 def _architect_stated(part, mine, shown) -> list[str]:
@@ -478,11 +533,10 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             row[WAITS_ON] = waits
             if question_first:
                 row[QUESTION_FIRST] = True
-        confirm = _confirm(part, mine, shown) if result != "not_applicable" else []
-        confirm = list(dict.fromkeys(confirm))
+        confirm = said_once(_confirm(part, mine, shown)) if result != "not_applicable" else []
         if confirm and result == "pass":         # a pass that stands on a reading to confirm: never a pass on it
             row["outcome"] = "needs_review"      # (principle 4; as each_part.check_parts does for a has-none reading)
-            row["reason"] = "complies only if this reading is confirmed: " + "; ".join(confirm)
+            row["reason"] = ON_A_READING + "; ".join(confirm)
         elif confirm:                            # a fail (or a needs review) keeps its own reason and comparison,
             row["confirm"] = confirm             # the reading said beside it
         said = list(dict.fromkeys(_architect_stated(part, mine, shown))) if result != "not_applicable" else []

@@ -13,8 +13,10 @@ Lengths are inches (the interior reader turns the description's units into inche
 """
 
 import math
+import re
 from dataclasses import dataclass, field, replace
 
+import shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
@@ -39,6 +41,9 @@ EXIT_KINDS = ("exterior_at_discharge", "exit_enclosure", "exit_passageway", "hor
               "exterior_stair_or_ramp")                                             # IBC 2009 1016.1's own list
 OBSTRUCTION_KINDS = ("casework", "furniture", "equipment", "fixture")
 OUTSIDE = "outside"
+# the words after "the model doesn't give its rooms: " where the description sends no rooms list (the checker's card
+# for it is the model's fix: design_checker.present.LISTS_PLACED)
+NO_ROOM_READ = "no room is read"
 
 
 @dataclass
@@ -52,7 +57,8 @@ class Room:
     crossable: bool                  # decision 1a: a route may pass through it
     end_only_why: str = ""           # why it isn't crossable (shown with the routes)
     use: str | None = None           # the room's `use`, as given (None: not given)
-    function: str | None = None      # its Table 1004.5 `function`, as given (vestibule: a way out only, behind an exit)
+    function: object = None          # its Table 1004.5 `function` (function_of: trimmed, lower case; vestibule: a way
+                                     # out only, behind an exit); None: not given
     lockable: bool | None = None     # as given (None: not given)
     not_occupied: bool = False       # decision 1b: the architect states nobody occupies it (left out or false: occupied)
     end_only_stated: bool = False    # end-only by what is stated (sleeping, an end-only use, lockable, or pass_through
@@ -61,6 +67,11 @@ class Room:
     slope: float = 0.0               # its floor's slope (rise over run, at most 1:20: a walking surface), 0 where level
     unconfirmed: object = None       # shapely (Multi)Polygon: the part of its floor no slab top was found under (an
                                      # opening, a floor not read), slivers under 1/16 in dropped; None: none
+    level_reading: str | None = None   # a change in level of 1/4 in or less in its floor, walked as one floor: Gordium's
+                                     # reading, in the reader's words (`level_change_reading`), said beside every figure
+    plan_pieces: list = field(default_factory=list)   # [(name, Polygon)]: its obstructions drawn in plan alone, each
+                                     # also in `obstructions` (walked round), but maybe floor a person stands on (a rug, a
+                                     # curbless shower): the most remote point is bounded inside them too (remote.py)
 
 
 @dataclass
@@ -170,7 +181,7 @@ def read(description, apart=None) -> Floor:
             return None
         return stories[level]
 
-    rooms = _list(description, "rooms", "no room is read", stops, required=True)
+    rooms = _list(description, "rooms", NO_ROOM_READ, stops, required=True)
     if rooms is None:
         return _finish(stops, stories)
     if _twice(rooms, "room", stops):
@@ -634,8 +645,21 @@ def _levels(description, reader, stops):
     return levels
 
 
+NO_FLOOR_SAID = "the model gives none, and doesn't say why"
+
+
 FLAG_QUESTIONS = {"lockable": "it can be locked", "pass_through": "an exit route may pass through it",
                   "not_occupied": "it is not occupied"}
+
+
+def function_of(item):
+    """A room's stated Table 1004.5 function (rooms[].function) as every reader compares it: text trimmed and in lower
+    case, so "Residential" and " Commercial_Kitchen " read as residential and commercial_kitchen, as the floor's own
+    Room.function always did; None only where none is given (the room isn't a mapping, the key is left out, or null).
+    Anything else (a number, a list) comes back as it is, so it reads as none of the list's words (said, needs
+    review), never as no function; so does a word not on the list ("commercial kitchen", "kitchenette")."""
+    fn = item.get("function") if isinstance(item, dict) else None
+    return fn.strip().lower() if isinstance(fn, str) else fn
 
 
 def _flag(item, key):
@@ -647,7 +671,12 @@ def _flag(item, key):
 def _room(item, reader, level) -> Room:
     name = name_of(item)
     if item.get("floor") is None:
-        raise Stop("room_no_floor", name=name, reason="no floor is given")
+        # why, in the host's words (`floor_not_read`: something people stand on inside it, a curved or broken boundary,
+        # a link over it), or that none is said: never a reason Gordium guesses (Europa round 7: a 6.5 in slab in the
+        # Stair Hall was said to be a curved wall)
+        why = item.get("floor_not_read")
+        why = " ".join(why.split()) if isinstance(why, str) and why.strip() else NO_FLOOR_SAID
+        raise Stop("room_no_floor", name=name, reason=why)
     try:
         sleeping = yes_no(item, "sleeping", "it", "it is a sleeping room", required=True)
         outline = reader.outline(item["floor"], "the room's floor outline")
@@ -660,9 +689,13 @@ def _room(item, reader, level) -> Room:
         if item.get("floor_unconfirmed") is None:
             raise InteriorStop("missing", what="where its floor has no slab under it (an empty list for nowhere)")
         on_no_slab = _outlines_of(item, "floor_unconfirmed", reader, "a part of its floor on no slab")
-        obstructions = []
+        obstructions, plan_pieces = [], []
         why_unwalked = item.get("floor_unconfirmed_why")
         why_unwalked = " ".join(why_unwalked.split()) if isinstance(why_unwalked, str) and why_unwalked.strip() else None
+        level_reading = item.get("level_change_reading")
+        if level_reading is not None and not (isinstance(level_reading, str) and level_reading.strip()):
+            raise InteriorStop("missing", what="where a change in level of 1/4 in or less is in its floor (words)")
+        level_reading = " ".join(level_reading.split()) if level_reading is not None else None
         slope = item.get("floor_slope", 0)
         if slope != 0:
             slope = number(slope, "its floor's slope")
@@ -676,10 +709,18 @@ def _room(item, reader, level) -> Room:
         for n, ob in enumerate(got, 1):
             if not isinstance(ob, dict):
                 raise InteriorStop("not_a_mapping", what="obstruction", n=n)
-            obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
+            if ob.get("outline") is None and ob.get("plan_lines") is not None:
+                pieces = _symbol(ob, n, reader, name)          # a fixture drawn in plan alone: its drawing
+                label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
+                obstructions.extend(pieces)
+                plan_pieces.extend((label, p) for p in pieces)
+            else:
+                obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
             yes_no(ob, "fixed", f"obstruction #{n}", "it is fixed", required=True)
-        unconfirmed = _unconfirmed(on_no_slab, outline, holes + obstructions, holes)
+        plan = {id(p) for _, p in plan_pieces}           # a piece drawn in plan alone never hides floor on no slab:
+        unconfirmed = _unconfirmed(on_no_slab, outline,  # it may be floor (remote.py takes it so)
+                                   holes + [o for o in obstructions if id(o) not in plan], holes)
     except InteriorStop as s:
         raise Stop("room_not_read", name=name, reason=s.reason) from None
     # decision 1b: a room whose own use is occupancy (sleeping, the day care's rooms) is never one nobody occupies
@@ -699,11 +740,97 @@ def _room(item, reader, level) -> Room:
                         if not (use == "corridor" or through)
                         else ""))
     stated = bool(end_only) or (use is not None and use != "corridor" and lockable is not None and through is False)
-    fn = item.get("function")
     return Room(item["id"], name, level, outline, holes, obstructions, crossable=not why, end_only_why=why, use=use,
-                function=fn.strip().lower() if isinstance(fn, str) else None,
+                function=function_of(item),
                 lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed,
-                slope=float(slope), unconfirmed_why=why_unwalked)
+                slope=float(slope), unconfirmed_why=why_unwalked, plan_pieces=plan_pieces, level_reading=level_reading)
+
+
+def _words(text) -> str:
+    """A name or a style as plain words: split at capitals ("ClearFloorSpace"), underscores, digits and marks, lower case."""
+    text = text if isinstance(text, str) else ""
+    text = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", text)   # "ADAClearance": "ADA Clearance"
+    text = re.sub(r"([a-z])([A-Z])", r"\1 \2", text)
+    return " ".join(re.sub(r"[^A-Za-z]+", " ", text).lower().split())
+
+
+NOT_THERE = re.compile(r"\b(hidden|overhead|beyond|above)\b")   # a line showing what isn't at the cut: kept
+                                                 # aside; reaching past the solid outline, its height isn't known
+MARKS = re.compile(r"\b(swings?|clearances?|clear (floor|space|area)s?|turning (space|circle|radius)|(accessible|wheelchair) (clearance|route|space|turning)s?)\b")   # a line style marking where something
+                                                 # goes or floor (a door's swing, a clear floor space), exact
+                                                 # phrases only (its skeptics: "Accessible Counter" is a counter)
+STAND_ON = 24.0          # in: a face of a plan drawing this wide (its inscribed circle) may be floor a person stands on
+
+
+def _symbol(ob, n, reader, room) -> list:
+    """The outline of a fixture drawn in plan alone (the plan-symbol PR), from its drawing, never its name or its box.
+
+    - Never its name: no name makes a fixture vanish (its skeptics: "Panel - 36in Clearance", "Wardrobe 2 Door - Mat
+      White", "Dining Table w/ Runner" are real fixtures). A rug drawn as one plain outline is read as solid, as a plain
+      2D table is: a reading, never a vanished fixture.
+    - Its solid, visible lines close its outline: noded where they cross or meet, every face they close. A line in a
+      style marking where something goes or floor (a swing, a clearance, a turning space: exact phrases) never closes
+      the outline, and outside it is left out; inside a piece it counts as a line inside it (a stall's swing).
+      A dashed line, or one in a hidden, overhead, beyond or above style, is kept aside: inside a piece it counts as a
+      line inside it (a dashed X to a shower's drain), and reaching past the outline (upper cabinets over a U's mouth, a
+      shelf 5 ft up), what it shows stands at a height that isn't known, which the routes never walk under (a 3D one in
+      the band blocks): refused.
+    - A fill is never taken as evidence of material (a masking region can't be told from a hatch marking floor).
+
+    Refused (the room isn't read, it needs review), never guessed: a line pattern not read; nothing closed, or a line
+    closed into no face; a fill or a line kept aside reaching outside the outline; a piece of the drawing (each
+    connected outline, judged whole) 24 in or more across (its inscribed circle) with any line or fill inside it (a U
+    closed across its mouth, a ring counter's well, an X to a shower's drain: it may be floor a person stands on).
+    Its polygons."""
+    who = ob.get("name") if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
+    lines, raw_fills = ob.get("plan_lines"), ob.get("fills", [])
+    if not isinstance(lines, list):
+        raise InteriorStop("not_a_list", key=f"obstruction #{n}'s plan lines")
+    if not isinstance(raw_fills, list) or not all(isinstance(f, list) and f for f in raw_fills):
+        raise InteriorStop("not_a_list", key=f"obstruction #{n}'s fills")
+    fills = []
+    for f in raw_fills:                                  # each its outline (the largest loop) less its holes
+        loops = sorted((reader.outline(loop, f"obstruction #{n}'s fill") for loop in f), key=lambda q: -q.area)
+        fill = loops[0]
+        for hole in loops[1:]:
+            fill = fill.difference(hole)
+        fills.append(fill)
+    drawn, aside, marks = [], [], []
+    for k, line in enumerate(lines, 1):
+        if not isinstance(line, dict):
+            raise InteriorStop("not_a_mapping", what=f"obstruction #{n}'s plan line", n=k)
+        solid, style = line.get("solid"), _words(line.get("style"))
+        if type(solid) is not bool:
+            raise Stop("symbol_pattern_unread", name=who, room=room)
+        points = LineString(reader.points(line.get("points"), 2, f"obstruction #{n}'s plan line", 2))
+        if MARKS.search(style):
+            marks.append(points)                         # a swing, a clearance: where something goes, never what
+            continue                                     # stands; inside a piece, evidence it is floor
+        (drawn if solid and not NOT_THERE.search(style) else aside).append(points)
+    if not drawn:
+        raise Stop("symbol_not_closed", name=who, room=room)
+    net = unary_union(shapely.snap(unary_union(drawn), unary_union(drawn), SAME))   # ends within 1/16 in meet
+    faces = [f for f in shapely.ops.polygonize_full(net)[0].geoms if f.area > SAME * SAME]
+    region = unary_union(faces)
+    if region.is_empty or net.difference(region.buffer(SAME)).length > SAME:
+        raise Stop("symbol_not_closed", name=who, room=room)
+    if any(f.difference(region.buffer(SAME)).area > SAME * SAME for f in fills):
+        raise Stop("symbol_fill_outside", name=who, room=room)
+    if aside and unary_union(aside).difference(region.buffer(SAME)).length > SAME:
+        raise Stop("symbol_unseen_outside", name=who, room=room)
+    # each piece of the drawing judged whole (its skeptic: lines splitting a face, an X to a shower's drain, made every
+    # piece of it pass alone): with any line inside it (off its outer envelope), or any fill inside it (the edge of
+    # something drawn within), it must be under 24 in across, or it may hold floor a person stands on: refused
+    pieces = [p for p in getattr(region, "geoms", [region]) if p.geom_type == "Polygon" and p.area > 0]
+    drawing = unary_union([net, *aside, *marks])         # a dashed or hidden line, a swing or a turning circle
+                                                         # inside counts too (round 3's skeptics: a stall's floor)
+    for p in pieces:
+        envelope = p.exterior.buffer(SAME)
+        inside = drawing.intersection(p.buffer(SAME)).difference(envelope).length > SAME \
+            or any(f.intersects(p) and f.intersection(p).area > SAME * SAME for f in fills)
+        if inside and 2 * shapely.maximum_inscribed_circle(Polygon(p.exterior), SAME).length >= STAND_ON - 1e-9:
+            raise Stop("symbol_face_may_be_floor", name=who, room=room)
+    return pieces
 
 
 def _unconfirmed(parts, outline, cut, holes=()):
@@ -951,6 +1078,67 @@ def _served(story: Story) -> None:
         story.served_by[rid] = host.id
 
 
+class Kept:
+    """Points kept, found again by a grid of 1-in cells: `near(c, every)` is whether any is within SAME of c, by the
+    same math.dist test as reading every one (a point within SAME is within the 3 by 3 cells round c's own; Europa's
+    dining room has 8,594 obstruction corners, so reading every ring kept for each was 42 million tests). A point that
+    isn't finite is tested against every one (`every`, the list kept), as ever."""
+    CELL = 1.0
+
+    def __init__(self, points=()):
+        self.cells = {}
+        for q in points:
+            self.add(q)
+
+    def _cell(self, p):
+        return math.floor(p[0] / self.CELL), math.floor(p[1] / self.CELL)
+
+    def add(self, p) -> None:
+        if math.isfinite(p[0]) and math.isfinite(p[1]):
+            self.cells.setdefault(self._cell(p), []).append(p)
+        else:
+            self.cells.setdefault(None, []).append(p)
+
+    def near(self, c, every) -> bool:
+        if not (math.isfinite(c[0]) and math.isfinite(c[1])) or None in self.cells:
+            return not all(math.dist(c, q) > SAME for q in every)
+        ix, iy = self._cell(c)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for q in self.cells.get((ix + dx, iy + dy), ()):
+                    if not math.dist(c, q) > SAME:
+                        return True
+        return False
+
+
+def _under_plan(rooms) -> list:
+    """The corners under the zone's pieces drawn in plan alone (each corner and crossing of its rooms' outlines, holes
+    and obstructions there, every room's together: a corner of the next room on this room's wall): rings, as if each
+    piece were floor (a rug over a column's corner), so a route with the pieces solid keeps clear of every corner it
+    would have with any of them floor (round 4 of the plan-symbol PR: remote.py bounds the most remote point inside
+    them on that)."""
+    pieces = [p for r in rooms for _, p in r.plan_pieces]
+    if not pieces:
+        return []
+    under = unary_union(pieces).buffer(SAME)
+    lines = unary_union([r.outline.boundary for r in rooms] + [h.boundary for r in rooms for h in r.holes]
+                        + [o.boundary for r in rooms for o in r.obstructions])
+    return [tuple(c[:2]) for g in getattr(lines, "geoms", [lines]) for c in g.coords if under.covers(Point(c[:2]))]
+
+
+def with_floor(story: Story, rid, pieces) -> Story:
+    """The story with these pieces of the room drawn in plan alone taken as floor (taken out of its obstructions), its
+    zones made again: remote.py bounds the most remote point on them so (round 4 of the plan-symbol PR)."""
+    room = story.rooms[rid]
+    gone = {id(p) for p in pieces}
+    rooms = dict(story.rooms)
+    rooms[rid] = replace(room, obstructions=[o for o in room.obstructions if id(o) not in gone],
+                         plan_pieces=[(n, p) for n, p in room.plan_pieces if id(p) not in gone])
+    world = replace(story, rooms=rooms, zones=[], zone_of={}, stops=[])
+    _zones(world)
+    return world
+
+
 def region(story: Story, room_ids, crossable: bool = False, joined=()) -> Zone:
     """The free floor of these rooms (joined by the passages between them), with its corners and rings. `joined`:
     extra passages to take (an end-only room's, for a start in it)."""
@@ -973,11 +1161,12 @@ def region(story: Story, room_ids, crossable: bool = False, joined=()) -> Zone:
     floor = whole.difference(unary_union(cut)) if cut else whole
     polys = [orient(p, 1.0) for p in getattr(floor, "geoms", [floor]) if p.geom_type == "Polygon" and p.area > 0]
     corners = [v for p in polys for v in _reflex(p)]
-    rings = []
+    rings, kept = [], Kept()
     for c in [j for d in doors for k in story.doors[d].face if k in ids for j in story.doors[d].jambs(k)] + corners \
-            + [v for r in rooms for o in r.obstructions for v in o.exterior.coords[:-1]]:
-        if all(math.dist(c, q) > SAME for q in rings):
+            + [v for r in rooms for o in r.obstructions for v in o.exterior.coords[:-1]] + _under_plan(rooms):
+        if not kept.near(c, rings):
             rings.append(tuple(c))
+            kept.add(tuple(c))
     for d in doors:                                  # decision 2: no route is defined through it
         if any(math.dist(story.doors[d].centre, c) < CLEARANCE - 1e-6 for c in rings):
             raise Stop("door_centre_in_ring", name=story.doors[d].name)

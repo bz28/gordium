@@ -59,7 +59,43 @@ internal static class SetupRun
     private static bool? _streetOnLot;
 
     private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot,
-                                                             _doc is null ? null : Settled(_doc), _lookup);
+                                                             _doc is null ? null : Settled(_doc), _lookup,
+                                                             _doc is null ? null : OffTopic(_doc),
+                                                             _doc is null ? null : CodeEditionMark.Read(_doc),
+                                                             _doc is null ? null : CheckedUnder(_doc, out _),
+                                                             _doc is not null && CheckedUnder(_doc, out var changed) is not null && changed,
+                                                             _doc is null ? null : CheckSetsMark.Read(_doc),
+                                                             _doc is not null && CheckSetsMark.AsksFirst(_doc));
+
+    /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
+    /// form says the check's own decision only while those facts are as they were).</summary>
+    private static readonly Dictionary<string, (WhichCode? Code, string Basis)> Decided = new(StringComparer.Ordinal);
+
+    private static string DecidingBasis(RevitModel model) =>
+        string.Join("|", GoverningCode.StaleFacts.Select(m => Marks.Text(SetupFacts.Value(model, m)) ?? Marks.Count(SetupFacts.Value(model, m))?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                                                                 ?? (Marks.YesNo(SetupFacts.Value(model, m)) is { } y ? y ? "Yes" : "No" : "")));
+
+    private static WhichCode? CheckedUnder(Document doc, out bool changedSince)
+    {
+        changedSince = false;
+        if (!Decided.TryGetValue(Key(doc), out var d) || _model is null)
+            return null;
+        changedSince = d.Basis != DecidingBasis(_model) || GoverningCode.StaleFacts.Any(m => Draft.Chosen(m) is not null);
+        return d.Code;
+    }
+
+    /// <summary>Keeps the code a check said governs the project, with the facts it decided on.</summary>
+    internal static void CheckedUnder(Document doc, WhichCode? code)
+    {
+        try
+        {
+            Decided[Key(doc)] = (code, DecidingBasis(RevitMarks.Model(doc)));
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            Decided.Remove(Key(doc));
+        }
+    }
 
     /// <summary>The address lookup of the project shown: none, running, or what it found (kept until another project
     /// is shown or another address is looked up).</summary>
@@ -67,14 +103,17 @@ internal static class SetupRun
 
     /// <summary>The building facts each project's last check said can still settle a row (its answer's setup_facts),
     /// by project: the form asks only those, its always-asked facts and what is set. None kept: every fact.</summary>
-    private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis)> Settles = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis, IReadOnlyDictionary<string, IReadOnlySet<string>>? Sets,
+                                                CheckSetCatalog? Catalog)> Settles = new(StringComparer.Ordinal);
 
-    /// <summary>Keeps a check's setup_facts for its project with the facts they rest on (null: every fact asked again).</summary>
-    internal static void Checked(Document doc, IReadOnlySet<string>? settles)
+    /// <summary>Keeps a check's setup_facts for its project with the facts they rest on (null: every fact asked again),
+    /// and each fact's topics with the check's catalog of them (null: none folded under the topics that are off).</summary>
+    internal static void Checked(Document doc, IReadOnlySet<string>? settles,
+                                 IReadOnlyDictionary<string, IReadOnlySet<string>>? sets = null, CheckSetCatalog? catalog = null)
     {
         try
         {
-            Settles[Key(doc)] = (settles, SetupSettles.Basis(RevitMarks.Model(doc)));
+            Settles[Key(doc)] = (settles, SetupSettles.Basis(RevitMarks.Model(doc)), sets, catalog);
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
@@ -87,6 +126,13 @@ internal static class SetupRun
     /// (every fact shown until the next check).</summary>
     private static IReadOnlySet<string>? Settled(Document doc) =>
         Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model) ? s.Facts : null;
+
+    /// <summary>The kept facts that settle only results of the topics the project has turned off (its check-set choice on
+    /// Project Information, read now: a choice made since the check counts), on the same terms as <see cref="Settled"/>;
+    /// empty when not known (nothing folded).</summary>
+    private static IReadOnlySet<string>? OffTopic(Document doc) =>
+        Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model)
+            ? SetupSettles.OffTopic(s.Sets, s.Catalog, CheckSetsMark.Read(doc)) : null;
 
     /// <summary>The project's facts as the Setup form's fields (Revit's thread, when a check's answer is shown): what
     /// "Answer N questions about the project" asks with in the results (UI polish changes 22, 23), read now from the
@@ -219,27 +265,11 @@ internal static class SetupRun
         });
     }
 
-    private static readonly SetupHandlers Handlers = new(
-        Choose: (mark, value) =>
-        {
-            Draft.Choose(mark, value);
-            // after "New building or existing" (its last step), the rooms to tick next (GOD-6: "After 'new building',
-            // leads to a new tab to select sleeping rooms"), once, and only when rooms are drawn
-            if (mark == Marks.ProjectWork && !Draft.RoomsSeen && _shown is { Rooms.Count: > 0 })
-                ShowTab(SetupView.RoomsTab);
-            Redraw();
-        },
-        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen
-        Type: (mark, value) =>
-        {
-            if (value.Trim().Length == 0)
-                Draft.Forget(mark);
-            else
-                Draft.Choose(mark, value);
-        },
-        // Save and check: the facts chosen written (one undo), then the check, whatever is still unset (each makes its
-        // rules need review, never a pass: UI polish change 7)
-        Save: () => Write("Save the project facts", SetupWrites.FactsTransaction, () =>
+
+    /// <summary>Save and check: the facts chosen written (one undo), then the check. Start check is offered only with the
+    /// five facts (decision 1); "Check zoning only" saves and checks the same way with some left blank, each making its
+    /// rules need review, never a pass, and the results shown for Zoning alone (CheckProject.Show).</summary>
+    private static void SaveAndCheck() => Write("Save the project facts", SetupWrites.FactsTransaction, () =>
         {
             // the model read now (Revit's thread): a room renamed or drawn since the form last read it is never written
             // under what the tab showed (SleepingRooms.Writes keeps only rooms shown under the names they have now)
@@ -254,7 +284,27 @@ internal static class SetupRun
             // the Sleeping rooms tab's ticks, for the rooms it showed: in the same one undo (forgotten once written)
             var rooms = SleepingRooms.Writes(screen.Rooms, Draft);
             return (writes.Concat(rooms).ToList(), problems);
-        }, checkAfter: true),
+        }, checkAfter: true);
+
+    private static readonly SetupHandlers Handlers = new(
+        Choose: (mark, value) =>
+        {
+            Draft.Choose(mark, value);
+            // the rooms are no longer the step after "New building or existing": they are asked in the topics that use
+            // them (Ben's decision of 2026-12-06), so the form stays on the five facts
+            Redraw();
+        },
+        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen
+        Type: (mark, value) =>
+        {
+            if (value.Trim().Length == 0)
+                Draft.Forget(mark);
+            else
+                Draft.Choose(mark, value);
+        },
+        // Save and check: the facts chosen written (one undo), then the check, whatever is still unset (each makes its
+        // rules need review, never a pass: UI polish change 7)
+        Save: SaveAndCheck,
         // back to the project's facts: the Sleeping rooms tab shown again would take its rooms as seen at once
         Discard: () =>
         {
@@ -282,6 +332,21 @@ internal static class SetupRun
             ShowTab(tab);
             Redraw();
         },
+        // the five facts' suggestions: chosen in the form only by this click, written on Save (Ben's tweak)
+        AcceptFacts = accepted =>
+        {
+            FactSuggestions.Accept(Draft, accepted);
+            Redraw();
+        },
+        Edition = words => ResultsPane.Post("Code edition", ui =>
+        {
+            if (_doc is not { IsValidObject: true } doc)
+                return;
+            if (CodeEditionMark.Write(doc, ui.Application, words) is { } why)
+                ResultsPane.Say(why);
+            Refreshed(ui, doc, "");
+        }),
+        ZoningOnly = SaveAndCheck,
         TickRoom = (room, ticked) =>
         {
             Draft.TickRoom(room, ticked);
@@ -424,6 +489,12 @@ internal static class SetupRun
                 var screen = Read(doc);
                 _shown = null;
                 ResultsPane.Say(said);
+                // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
+                if (SetupGate.NeverSent(screen.Needed))
+                {
+                    ShowKept(ui, doc, screen, null);
+                    return;
+                }
                 if (!screen.Ready)
                     Anyway[Key(doc)] = [.. screen.Needed];
                 // after Save, the codes in force at the address (GOD-6: "After you click save, it should show all the
@@ -455,7 +526,15 @@ internal static class SetupRun
         ResultsPane.Say(said);
     }
 
-    /// <summary>Selects the elements in Revit (no zoom) and brings Properties up, so the architect sets them together.</summary>
+    /// <summary>Selects the elements in Revit (no zoom) so the architect sets them together in Properties, and keeps
+    /// the Setup form in view (Europa's recording, 2026-12-02: "Select 23" brought Properties to the front of the dock
+    /// the form shares with it, and the architect had to click back to Gordium's tab). Properties is opened only when
+    /// it is reported closed (one already open shows the selection by itself); then the Gordium pane is brought to the
+    /// front again: where Properties docks apart from it, both show; where they share one dock, Revit shows one tab at
+    /// a time (its API can't show two), so the form stays and the line says Properties is the tab beside it. Revit
+    /// reported Properties in a tab of the form's own dock as not shown (Europa's live check, 2026-12-07), so it was
+    /// put in front, and the pane's own Show does nothing to a pane in a tab: it is hidden and shown again
+    /// (BringToFront), and the form came back in front.</summary>
     private static void Select(IReadOnlyList<string> uids) => ResultsPane.Post("Select them", ui =>
     {
         if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
@@ -465,12 +544,22 @@ internal static class SetupRun
         }
         var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
         uidoc.Selection.SetElementIds(ids);
+        var opened = false;
         try
         {
-            ui.GetDockablePane(DockablePanes.BuiltInDockablePanes.PropertiesPalette).Show();
+            var properties = ui.GetDockablePane(DockablePanes.BuiltInDockablePanes.PropertiesPalette);
+            if (!properties.IsShown())
+            {
+                properties.Show();
+                opened = true;
+            }
         }
         catch (Autodesk.Revit.Exceptions.ApplicationException) { }       // Properties can't be shown: the selection stands
-        ResultsPane.Say($"Selected {ids.Count}: set them together in Properties (a type's mark: Edit Type).");
+        if (opened)
+            ResultsPane.BringToFront(ui);                                  // Properties shown in front of it: the form back in front
+        else
+            ResultsPane.Reveal(ui);
+        ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
     });
 
     /// <summary>The street edge picked on the plan: Revit's pick (its words and confirmation, on Revit's thread), in a

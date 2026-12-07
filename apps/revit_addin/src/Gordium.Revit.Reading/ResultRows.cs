@@ -60,6 +60,13 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     /// sf.", "Enter bedrooms and parking spaces"), or null when it gives none.</summary>
     public string? Hint { get; init; }
 
+    /// <summary>The rule this result is of (the worker's <c>rule</c>), or null when it sends none: then the result is
+    /// its own rule (<see cref="RuleKey"/>). A rule checked in 3 places is 3 results of one rule (RuleCounts).</summary>
+    public string? Rule { get; init; }
+
+    /// <summary>The rule counted for this result: its <see cref="Rule"/>, else its own id.</summary>
+    public string RuleKey => Rule ?? Id;
+
     /// <summary>The worker's links to the law's source at its page (<c>detail.cited</c>), each once.</summary>
     public IReadOnlyList<LawLink> Links { get; init; } = [];
 
@@ -142,8 +149,20 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// or null: the Setup form then asks every one.</summary>
     public IReadOnlySet<string>? SetupFacts { get; init; }
 
+    /// <summary>The check's counts as the pane and the check log both say them (PaneWords.CountsSaid: every rule once,
+    /// with its results, then the checker's parts to review), the same words in both places; "" for a model made without them.</summary>
+    public string CountsSaid { get; init; } = "";
+
+    /// <summary>Each of those facts' topics (<see cref="SetupSettles.ReadSets"/>), or null: no fact is then folded under
+    /// the topics that are off.</summary>
+    public IReadOnlyDictionary<string, IReadOnlySet<string>>? SetupFactSets { get; init; }
+
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
+
+    /// <summary>The rooms whose use the checker read from their Function (UseReadings.Read): what the
+    /// Gordium: Use card's "Confirm the readings" shows and writes; empty when it sends none.</summary>
+    public IReadOnlyList<UseReading> UseReadings { get; init; } = [];
 
     /// <summary>The same answer as "What to fix" and "By code" (<see cref="ResultViews.Build"/>; UI polish PR 3), or
     /// null for a model made without one (the pane then shows the plain list).</summary>
@@ -210,7 +229,9 @@ public static class ResultRows
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
-            SetupFacts = SetupSettles.Read(result.Raw),
+            SetupFacts = SetupSettles.Read(result.Raw), SetupFactSets = SetupSettles.ReadSets(result.Raw),
+            UseReadings = Reading.UseReadings.Read(result.Raw),
+            CountsSaid = PaneWords.CountsSaid(rows.Values.Select(r => (r.Verdict, r.RuleKey)), result.Summary),
         };
     }
 
@@ -347,12 +368,14 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
         };
     }
 
     // one of the figures a reason states, split into its measure, its figure and what it needs (the same words)
-    private static readonly Regex FigureSplit = new(@"^(?<what>[a-z][a-z /'-]*?) (?<got>-?[0-9].*?), needs (?<need>[≥≤<>] .+)$",
+    // (a measure named with its words in brackets too, as Needs takes it: "exit remoteness (the exits' distance apart
+    // over the diagonal) 0.3, needs ≥ 1/3", so its detail shows the figures the list shows)
+    private static readonly Regex FigureSplit = new(@"^(?<what>[a-z][a-z /'-]*?(?: \([^()]*\))?) (?<got>-?[0-9].*?), needs (?<need>[≥≤<>] .+)$",
                                               RegexOptions.CultureInvariant);
 
     /// <summary>The worker's links to the law (<c>detail.cited</c>: citation and link), each link once; a link
@@ -370,10 +393,12 @@ public static class ResultRows
         return links;
     }
 
-    // "net clear height 20 in, needs ≥ 24 in": the measure, the figure measured and the figure needed, as
+    // "net clear height 20 in, needs ≥ 24 in" (or a limit the law writes as a fraction, "needs ≥ 1/3", and a measure
+    // named with its words in brackets, "exit remoteness (the exits' distance apart over the diagonal) 0.3"): the measure,
+    // the figure measured and the figure needed, as
     // each_part._first_failing writes them (the worker's numbers, copied, never computed)
     private static readonly Regex Needs = new(
-        @"(?<=^|; |: )[a-z][a-z /'-]*? -?[0-9][0-9.,]*(?: (?:sq ft|[a-z%]+))?, needs [≥≤<>] -?[0-9][0-9.,]*(?: (?:sq ft|[a-z%]+))?(?=$|; |\. |, | \()",
+        @"(?<=^|; |: )[a-z][a-z /'-]*?(?: \([^()]*\))? -?[0-9][0-9.,]*(?: (?:sq ft|[a-z%]+))?, needs [≥≤<>] -?[0-9][0-9.,]*(?:/[0-9]+)?(?: (?:sq ft|[a-z%]+))?(?=$|; |\. |, | \()",
         RegexOptions.CultureInvariant);
 
     /// <summary>The figures a reason states ("net clear height 20 in, needs ≥ 24 in"), each as it says it, or null

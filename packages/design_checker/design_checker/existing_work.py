@@ -810,6 +810,12 @@ WORK_SIGNS = {"alteration_level": "an alteration level is given (Gordium: Altera
               "previous_occupancy_groups": "occupancy groups before a change are given (Gordium: Previous occupancy groups)"}
 
 
+def _may_say_yes(mark) -> bool:
+    """Whether a yes/no mark may say Yes: Yes, or a value Gordium can't read ("yes", "TRUE", 1, 0: never taken as No);
+    No, left out (None) or blank text is no mark."""
+    return mark is not None and mark is not False and not (isinstance(mark, str) and not mark.strip())
+
+
 def new_but_existing(given: dict, building, values, interior=None) -> str | None:
     """Why a project stated new can't be read as new, or None: a fact only work on an existing building has is
     stated beside it (an alteration level, a method, a change of occupancy said yes), or a room is marked in the
@@ -822,18 +828,27 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
     sources = [d for d in (values, building) if isinstance(d, dict)]
     signs = [w for k, w in WORK_SIGNS.items() if any(d.get(k) not in (None, False, "") for d in sources)]
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
-    if isinstance(rooms, list) and any(isinstance(r, dict) and r.get("in_work_area") is True for r in rooms):
-        signs.append("a room is marked in the work area (Gordium: Work area)")
-    if isinstance(rooms, list) and any(isinstance(r, dict) and r.get(ADDITION) is True for r in rooms):
-        signs.append("a room is marked in an addition (Gordium: Addition)")
+    # a room's mark that is Yes, or that can't be read ("yes", "True", 1: it may say Yes), as the building's signs above
+    # (review of fix/room-fields-normalised: only an exact True counted, so a mark Gordium can't read kept every pass)
+    for key, what in (("in_work_area", "in the work area (Gordium: Work area)"),
+                      (ADDITION, "in an addition (Gordium: Addition)")):
+        marks = [r.get(key) for r in rooms if isinstance(r, dict)] if isinstance(rooms, list) else []
+        if any(m is True for m in marks):
+            signs.append(f"a room is marked {what}")
+        elif any(_may_say_yes(m) for m in marks):
+            signs.append(f"a room's mark of whether it is {what} can't be read (it may say Yes)")
     # a room's group before a change of occupancy, as the building's groups before are (merge train 6's review: only
     # the building's counted, so a room marked with its old group beside Project work New kept every pass)
     if isinstance(rooms, list) and any(isinstance(r, dict) and r.get("previous_occupancy_group") not in (None, "")
                                        for r in rooms):
         signs.append("a room is marked with its group before a change of occupancy (Gordium: Previous occupancy group)")
     openings = interior.get("openings") if isinstance(interior, dict) else None
-    if isinstance(openings, list) and any(isinstance(o, dict) and o.get(REPLACEMENT) is True for o in openings):
+    marks = [o.get(REPLACEMENT) for o in openings if isinstance(o, dict)] if isinstance(openings, list) else []
+    if any(m is True for m in marks):
         signs.append("a window is marked a replacement (Gordium: Replacement window)")
+    elif any(_may_say_yes(m) for m in marks):
+        signs.append("a window's mark of whether it is a replacement (Gordium: Replacement window) can't be read (it "
+                     "may say Yes)")
     return NEW_BUT.format(what="; ".join(signs)) if signs else None
 
 
@@ -1475,6 +1490,10 @@ LEVEL_UNREAD = ("Stated alteration {level}, but {n} rooms drawn may be outdoors 
 LEVEL_OFF_PLAN = ("Stated alteration {level}, but {n} room{s} drawn {s_are} not on the plan where Gordium can read "
                   "the floor area, so the work area's share of the building area isn't worked out and the stated level "
                   "isn't read: the rows that rest on it need review. Enclose, place or delete those Rooms")
+MARK_UNREAD_IN = (", reading as in the work area {rooms}, whose work area mark (Gordium: Work area) can't be read: it "
+                  "may say Yes")
+MARK_UNREAD_OUT = (", reading as outside the work area {rooms}, whose work area mark (Gordium: Work area) can't be "
+                   "read: it may say No")
 OUTDOOR_LEFT_OUT = (", leaving out {rooms}, drawn as outdoors or that may be (a porch, balcony, deck or terrace: no "
                     "building area unless under the roof or floor above, 202)")
 
@@ -1508,6 +1527,11 @@ def _area(points) -> float:
     return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))) / 2
 
 
+def _room_area(r) -> float:
+    """A room's floor area as work_area_share counts it: its floor outline less its holes."""
+    return max(0.0, _area(r.get("floor") or []) - sum(_area(h) for h in r.get("holes") or [] if isinstance(h, list)))
+
+
 def work_area_share(interior) -> dict | None:
     """The rooms marked in the work area (rooms[].in_work_area true) as a share of every room's floor area, on the
     floors drawn: {share, floors, all_floors}, or None where no room is marked (nothing to measure) or no room has an
@@ -1518,9 +1542,7 @@ def work_area_share(interior) -> dict | None:
     rooms = [r for r in interior.get("rooms") or [] if isinstance(r, dict)]
     if not any(r.get(WORK_AREA) is True for r in rooms):
         return None
-    def area(r):
-        return max(0.0, _area(r.get("floor") or []) - sum(_area(h) for h in r.get("holes") or []
-                                                           if isinstance(h, list)))
+    area = _room_area
     total = sum(area(r) for r in rooms)
     if total <= 0:
         return None
@@ -1551,15 +1573,29 @@ def level_contradiction(building, interior, values=None) -> str | None:
     # rooms PR: counted, a porch hid a Level 2 over 50 percent)
     # (and every room that may be one, each in and out: review round 2)
     maybe = outdoor.maybe_outdoors(interior)
-    if len(maybe) > OUTDOOR_MOST:
-        return LEVEL_UNREAD.format(level=LEVEL_WORDS[level], n=len(maybe)) if work_area_share(interior) else None
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    # a room whose work area mark can't be read ("yes", "TRUE", 1) may be in the work area or not: the share is read
+    # with every such room in (its greatest) and with every one out, or, where no room is marked an exact Yes, with
+    # the smallest of them alone in (its least: the share only rises as rooms are added), either contradicting the
+    # level taking it away, as the outdoor rooms are (review of fix/room-fields-normalised: only an exact Yes counted,
+    # so a stated Level 1 or Level 2 stood beside such a room and Chapter 8's or Level 3's flags read not applicable)
+    unsure = [r for r in rooms or [] if isinstance(r, dict) and r.get(WORK_AREA) is not True
+              and _may_say_yes(r.get(WORK_AREA))]
+
+    def read_in(given, these):
+        return {**given, "rooms": [{**r, WORK_AREA: True} if any(r is u for u in these) else r
+                                   for r in given.get("rooms") or []]}
+
+    def any_share(given):
+        return work_area_share(given) or (work_area_share(read_in(given, unsure)) if unsure else None)
+    if len(maybe) > OUTDOOR_MOST:
+        return LEVEL_UNREAD.format(level=LEVEL_WORDS[level], n=len(maybe)) if any_share(interior) else None
     # a room off the plan (on_plan false: not enclosed, redundant or unplaced) has no floor area read, so the share isn't
     # worked out: Level 2 or 3 isn't read, never kept on a share that leaves it out; Level 1 is still taken away by any
     # room marked in the work area, whatever the share (review rounds 3 and 4 of the unplaced Rooms PR: a "no share"
     # kept a wrong Level 1 and hid Chapter 8)
     off = [r for r in rooms or [] if isinstance(r, dict) and r.get("on_plan") is False]
-    if off and level != "level_1" and work_area_share(interior):
+    if off and level != "level_1" and any_share(interior):
         return LEVEL_OFF_PLAN.format(level=LEVEL_WORDS[level], n=len(off), s="" if len(off) == 1 else "s",
                                      s_are="is" if len(off) == 1 else "are")
     readings = []
@@ -1567,14 +1603,30 @@ def level_contradiction(building, interior, values=None) -> str | None:
         for out in itertools.combinations(maybe, k):
             kept = interior if not out else {**interior, "rooms": [
                 r for r in rooms if not any(r is o for o in out)]}          # by the room itself: ids may be shared
-            readings.append((out, work_area_share(kept)))
-    got = next(((o, g) for o, g in readings if g is not None
+            here = [u for u in unsure if not any(u is o for o in out)]   # its unreadable marks, read in or out
+            readings.append((out, [], work_area_share(kept)))
+            if here:
+                readings.append((out, here, work_area_share(read_in(kept, here))))
+                if len(here) > 1 and not any(isinstance(r, dict) and r.get(WORK_AREA) is True for r in kept["rooms"]):
+                    least = min(here, key=_room_area)                # no exact Yes: the least share is one room's
+                    readings.append((out, [least], work_area_share(read_in(kept, [least]))))
+    got = next(((o, i, g) for o, i, g in readings if g is not None
                 and (level == "level_1" or (level == "level_2") == (g["share"] > 0.5))), None)
     if got is None:
         return None
-    # the rooms this reading leaves out, named (review round 4: "the rooms drawn as outdoors" read as all of them)
-    named = [r["name"] if isinstance(r.get("name"), str) and r["name"].strip() else str(r.get("id")) for r in got[0]]
-    left_out, got = OUTDOOR_LEFT_OUT.format(rooms=", ".join(named)) if got[0] else "", got[1]
+
+    def names(rs):
+        return ", ".join(r["name"] if isinstance(r.get("name"), str) and r["name"].strip() else str(r.get("id"))
+                         for r in rs)
+    # the rooms this reading leaves out, named (review round 4: "the rooms drawn as outdoors" read as all of them), and
+    # those whose unreadable mark it reads as in the work area, and as outside it
+    left_out = OUTDOOR_LEFT_OUT.format(rooms=names(got[0])) if got[0] else ""
+    if got[1]:
+        left_out += MARK_UNREAD_IN.format(rooms=names(got[1]))
+    outside = [u for u in unsure if not any(u is o for o in got[0]) and not any(u is i for i in got[1])]
+    if outside:
+        left_out += MARK_UNREAD_OUT.format(rooms=names(outside))
+    got = got[2]
     over = got["share"] > 0.5
     pct = _percent(got["share"])
     floors = (f" ({', '.join(got['floors'])}" if got["floors"] else " (") + (

@@ -12,36 +12,62 @@ internal sealed class Pane
     {
         _view = new ResultsView(r => asked.Add("zoom " + r.Id), r => asked.Add("select " + r.Id), () => asked.Add("check again"),
                                 () => asked.Add("project information"), c => asked.Add($"card {c.Action} {c.Elements.Count}"),
-                                () => asked.Add("set up"), theme);
+                                () => asked.Add("set up"), theme)
+        {
+            SaveSets = w => asked.Add("sets " + w),
+        };
     }
 
     public FrameworkElement View => _view;
 
-    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null)
+    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null)
     {
-        var h = new SetupHandlers((_, _) => { }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
-        _view.ShowSetup(title, screen, draft, h, null, open ?? []);
+        // a box typed in follows the draft as the flow's does (SetupFlow's Type: no redraw; emptied, nothing chosen)
+        var h = new SetupHandlers((_, _) => { },
+                                  (mark, value) => { if (value.Trim().Length == 0) draft.Forget(mark); else draft.Choose(mark, value); },
+                                  () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
+        _view.ShowSetup(title, screen, draft, h, null, open ?? [], key);
+    }
+
+    /// <summary>A check cancelled: the pane back to what it had (CheckFlow.Restored), the progress ended.</summary>
+    public void Cancelled(PanelHad had)
+    {
+        _view.Restore(had, null);
+        _view.EndProgress();
+    }
+
+    /// <summary>A check ended with nothing sent (a fact still missing), as CheckProject ends it: the pane told, the
+    /// progress ended (ResultsPane.ShowSetup ends it before the form is shown again).</summary>
+    public void NothingSent()
+    {
+        _view.NothingSent();
+        _view.EndProgress();
     }
 
     /// <summary>The street pick waiting for its click (the card over the form).</summary>
     public void Picking(bool on) => _view.Picking(on, () => { });
 
-    public void Progress(CheckStage stage, DateTime since) => _view.Progress(stage, since);
+    /// <summary>A check's progress; <paramref name="checking"/>: the project being checked (its document's key), given when
+    /// it begins, as CheckRun.Start gives the active document's.</summary>
+    public void Progress(CheckStage stage, DateTime since, string? checking = null) => _view.Progress(stage, since, checking);
 
     /// <summary>An answer chosen in the questions card (the draft only), as a click on its control does it.</summary>
     public void Answer(MarkDefinition mark, string value)
     {
         _view.Answers.Choose(mark, value);
-        _view.Answered();
+        _view.Answered(mark);
     }
 
-    /// <summary>A check's results shown, in the pane's first view (the chapters) or in <paramref name="view"/> as the
-    /// switch picks it.</summary>
+    /// <summary>A check's results shown, in the pane's first view (Topics with check sets, else What to fix) or in
+    /// <paramref name="view"/> as the switch picks it. <paramref name="sets"/>: the topics Project Information keeps, as
+    /// CheckProject reads them with the check (blank words read as every topic), or null for an answer read without them.</summary>
     public void Show(string project, DateTime when, ResultModel model, IReadOnlyDictionary<string, string> labels,
-                     IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null)
+                     IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null,
+                     bool chooseFirst = false, bool zoningOnly = false, CheckSetChoice? sets = null)
     {
         _view.EndProgress();
-        _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key));
+        _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key, ChooseFirst: chooseFirst,
+                                    ZoningOnly: zoningOnly, Sets: sets));
         if (view is { } v)
             _view.UseView(v);
     }
@@ -67,11 +93,31 @@ internal sealed class Pane
 
     public void Stale() => _view.MarkStale();
 
-    /// <summary>The switch (UI polish PR 3): What to fix or By code.</summary>
+    /// <summary>The switch (Topics or By code with check sets, What to fix or By code without), or a view the switch
+    /// no longer offers forced for its render (the chapters).</summary>
     public void UseView(ResultsViewKind view) => _view.UseView(view);
 
     /// <summary>The check sets chosen, as the phase chips and the set toggles choose them.</summary>
     public void Sets(CheckSetChoice choice) => _view.PickSets(choice);
+
+    /// <summary>A topic dragged onto another on the card.</summary>
+    public void DropTopic(string set, string target, bool after) => _view.DropTopic(set, target, after);
+
+    /// <summary>"Next topic" pressed on <paramref name="from"/>.</summary>
+    public void NextTopic(string from, string to) => _view.NextTopic(from, to);
+
+    /// <summary>"Reorder or change topics".</summary>
+    public void ChooseTopics() => _view.ChooseTopics();
+
+    /// <summary>The view shown.</summary>
+    public ResultsViewKind View_ => _view.ViewShown;
+
+    /// <summary>The phase the results shown are filtered by (the filter applied to the views, whether it came with the
+    /// answer or was kept from an earlier choice: review round 3), or null.</summary>
+    public string? Phase => _view.Sets?.Choice.Preset;
+
+    /// <summary>Whether the pane shows "What should Gordium check first?" (CheckFirst).</summary>
+    public bool ShowsFirstCard => _view.ShowsFirstCard;
 
     /// <summary>The check sets the pane is showing, or null.</summary>
     public CheckSetsShown? ShownSets => _view.Sets;
@@ -81,6 +127,9 @@ internal sealed class Pane
 
     /// <summary>A group, card or node opened (or folded) by its key.</summary>
     public void Toggle(string key) => _view.ToggleOpen(key);
+
+    /// <summary>Whether a group or a fold of the list is open.</summary>
+    public bool IsOpen(string key) => _view.IsOpenKey(key);
 
     public void Failed(CheckFailure failure) => _view.Failed(failure);
 

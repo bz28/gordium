@@ -201,7 +201,9 @@ public sealed class WorkerClient : IDisposable
         ArgumentNullException.ThrowIfNull(jurisdiction);
         // "codes": the codes in force at the place's addresses too (the Setup form's Codes view); a worker before it
         // ignores the field and sends none (PlaceOptions.Codes null)
-        var result = await ExchangeAsync("options", new JsonObject { ["jurisdiction"] = jurisdiction, ["codes"] = true }, _options.RequestTimeout,
+        // "check_sets": the topics (check sets and phases), for the topics card shown while the first check runs (2026-12-06);
+        // an older worker ignores it and sends none (PlaceOptions.CheckSets null)
+        var result = await ExchangeAsync("options", new JsonObject { ["jurisdiction"] = jurisdiction, ["codes"] = true, ["check_sets"] = true }, _options.RequestTimeout,
                                          cancel, legacy: true).ConfigureAwait(false);
         return Guard(() => PlaceOptions.Parse(result.Result));
     }

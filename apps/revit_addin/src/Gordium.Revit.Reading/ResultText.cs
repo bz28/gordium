@@ -13,8 +13,15 @@ namespace Gordium.Revit.Reading;
 /// rest is <see cref="Main"/>, under "Show details").</param>
 public sealed record ResultWords(string Headline, string Checked, string Main, string Inside, string Outline = "")
 {
+    /// <summary>The check's counts as the pane says them (ResultModel.CountsSaid), said under the worker's line in the
+    /// log with what each counts, so "822 to review" there is never read against "1,837 results" in the pane as two
+    /// answers to one question (Europa's recording, 2026-12-02); "" for none.</summary>
+    public string Counts { get; init; } = "";
+
     /// <summary>All of it, as one text (the log's copy).</summary>
-    public override string ToString() => $"{Headline}\n{Checked}\n\n{Main}" + (Inside.Length > 0 ? $"\n\n{Inside}" : "");
+    public override string ToString() => Headline
+        + (Counts.Length > 0 ? $"\n{PaneWords.WholeCheck}{Counts}. {PaneWords.CountsMean}" : "")
+        + $"\n{Checked}\n\n{Main}" + (Inside.Length > 0 ? $"\n\n{Inside}" : "");
 }
 
 /// <summary>
@@ -153,8 +160,9 @@ public static class ResultText
         if (raw.TryGetProperty("objects", out var o) && o.ValueKind == JsonValueKind.Array)
             ids.AddRange(o.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!));
         if (raw.TryGetProperty("part", out var p) && p.ValueKind == JsonValueKind.Object
-            && p.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String && !ids.Contains(id.GetString()!))
-            ids.Add(id.GetString()!);
+            && p.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
+            && StairReader.ElementOf(id.GetString()!) is var element && !ids.Contains(element))
+            ids.Add(element);           // a sketched stair's run: the stair element it is one run of
         return ids;
     }
 

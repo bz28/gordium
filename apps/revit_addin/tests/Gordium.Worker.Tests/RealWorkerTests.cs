@@ -233,6 +233,11 @@ public sealed class RealWorkerTests(RealWorker worker) : IClassFixture<RealWorke
                       "2025 Building Code of New York State (BCNYS)", "2025 Existing Building Code of New York State (EBCNYS)"],
                      codes.Where(c => c.Gordium == "checks_part").Select(c => c.Title));
         Assert.Contains(codes, c => c.Title == "2025 Fire Code of New York State (FCNYS)" && !c.Checks && c.Part == "19 NYCRR Part 1225");
+        // each New York book Gordium checks says its edition and since when it is in force (its source's own line: the
+        // Setup form's Code that governs, 2026-12-06); a book it doesn't check says neither
+        Assert.All(codes.Where(c => c.Checks && c.Part is not null), c => Assert.Equal("2025", c.Edition));
+        Assert.All(codes.Where(c => c.Checks && c.Part is not null), c => Assert.Contains("2025-12-31", c.InForce, StringComparison.Ordinal));
+        Assert.All(codes.Where(c => !c.Checks), c => Assert.Null(c.Edition));
         Assert.False(Client.IsStopped);
         Assert.Equal(Client.About.Protocol, (await Client.HelloAsync()).Protocol);
     }

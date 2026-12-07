@@ -88,7 +88,8 @@ def _first_failing(rule: dict, measured: dict) -> str | None:
         if holds is False:
             unit = m.get("unit") or ""
             unit = "" if unit == "count" else " " + unit
-            got, limit = figures.failing(m["value"], need, signs[type(node.ops[0])])   # never "35 ft, needs ≤ 35 ft" for 35.004
+            got, limit = figures.failing(m["value"], need, signs[type(node.ops[0])],   # never "35 ft, needs ≤ 35 ft" for 35.004
+                                         figures.law_written(node.comparators[0], formula.chooser(values, MEASURE_KINDS)))
             return f"{plain_name(name).capitalize()} {got}{unit}, needs {signs[type(node.ops[0])]} {limit}{unit}"
     return None
 
@@ -101,29 +102,44 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
     if m and isinstance(proposed, (int, float)):
         # the limit the checker compared against when it can be worked out (never the table's text read back: written
         # apart from the proposed value, it is still rounded); else the text's number
-        need, holds = _real_need(rule, measured, proposed)
+        need, holds, written = _real_need(rule, measured, proposed)
         real = need is not None
         if need is None:
             need = float(m.group(2).replace(",", ""))
         sign = m.group(1)
         fails = real and holds is False                           # the checker's own verdict on this comparison
         # a failing comparison never reads on its passing side; the table's rounded text is never trusted for that
-        got, said = figures.failing(proposed, need, sign) if fails else figures.apart(proposed, need)
-        gap = abs(proposed - need)
+        got, said = figures.failing(proposed, need, sign, written) if fails else figures.apart(proposed, need)
+        how = figures.nonzero(abs(proposed - need))
+        if fails and got != said and type(proposed) is not bool:
+            # how far, as the two figures written read it: both rounded the cautious way, so never less than it is
+            # ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "0.01 ft short")
+            places = max(len(t.split(".")[1]) if "." in t else 0 for t in (got, said) if t != written)
+            if said == written:
+                # a limit the law writes as a fraction (1/3): how far from its number, rounded up (never less than it
+                # is), to decimals enough that rounding up adds under a tenth of it ("0.034 short", never "0.04")
+                gap = abs(float(got.replace(",", "")) - need)
+                places = max(places, figures.PLACES)
+                while 10 ** -places > gap / 10 and places < figures.MOST:
+                    places += 1
+                how = figures.number(figures.rounded(gap, 10 ** -places, "up"), places)
+            else:
+                how = figures.number(abs(float(got.replace(",", "")) - float(said.replace(",", ""))), places)
         side = "over" if m.group(1) in "≤<" else "short"
         # read equal (equal to the checker, or written as the limit on its passing side): at the limit; else how far
-        far = "at the limit" if got == said else f"{figures.nonzero(gap)} {units} {side}"
+        far = "at the limit" if got == said else f"{how} {units} {side}"
         return f"{short(row['Requirement'])} {got} {units}, needs {m.group(1)} {said} {units} ({far})"
     plain = _first_failing(rule, measured) if rule and measured and rule.get("check") else None
     return plain or f"{short(row['Requirement'])}: {proposed} (needs {limit})"
 
 
 def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
-    """(limit, holds) of a rule's one comparison whose measure is `proposed`: the limit worked out as the checker does,
+    """(limit, holds, the limit as the law writes it where no decimal says it: figures.law_written) of a rule's one
+    comparison whose measure is `proposed`: the limit worked out as the checker does,
     and the checker's own verdict on the comparison (compared exactly: the float limit can differ from it at the
-    tolerance's edge); (None, None) when the rule has no one such comparison or it can't be worked out."""
+    tolerance's edge); (None, None, None) when the rule has no one such comparison or it can't be worked out."""
     if not rule or not measured or not isinstance(rule.get("check"), str):
-        return None, None
+        return None, None, None
     values = {k: m["value"] for k, m in measured.items() if isinstance(m, dict) and "value" in m}
     kinds = {**MEASURE_KINDS, **{k: "text" for k, v in values.items() if isinstance(v, str)}}
     found = []
@@ -136,11 +152,11 @@ def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
                 need = formula.evaluate(ast.unparse(node.comparators[0]), values, kinds)
                 holds = formula.evaluate(ast.unparse(node), values, kinds)
             except (formula.EvaluationError, formula.MissingMeasure, ArithmeticError):
-                return None, None
+                return None, None, None
             if type(need) not in (int, float):
-                return None, None
-            found.append((need, holds))
-    return found[0] if len(found) == 1 else (None, None)
+                return None, None, None
+            found.append((need, holds, figures.law_written(node.comparators[0], formula.chooser(values, kinds))))
+    return found[0] if len(found) == 1 else (None, None, None)
 
 
 def _n(x) -> str:
@@ -771,7 +787,9 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     wb = build({**t, "output": rows, "inputs": inputs, "title": view["header"].get("place") or t["title"]})
     ws = wb.create_sheet("Check")
     h = view["header"]
-    title(ws, f"GORDIUM | {view['summary']}")
+    # the workbook is what the Revit pane exports: its headline counts rules, as the pane does, places alongside (eval
+    # of the UX stack: "626 to review" of places beside the pane's rules); the panel's own line is view["summary"]
+    title(ws, f"GORDIUM | {present.rule_summary(view['items'])}")
     lines = [h["place"], h["code"], h["draft"], h["lot"], h["grade"]] + ([h["main"]] if h.get("main") else []) + \
         (h.get("sources") or [])   # where each fact came from
     # which interior the egress rows were worked out from (its fingerprint), so a saved report is traceable to it
@@ -800,7 +818,9 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     wb.active = 0
     for ws_ in wb.worksheets:
         ws_.sheet_view.tabSelected = ws_.title == "Check"
-    excel_export.add_to(wb, view, facts or {}, rule_ids,
+    # the export's lines in the same words: the zoning worksheet's line and each code's line on the codes summary,
+    # counted by rule (a law still waiting keeps its words)
+    excel_export.add_to(wb, present.export_view(view), facts or {}, rule_ids,
                         [r[col["Rule id"]] for r in t.get("not_applicable") or []], which_code)
     # written beside it, then moved into place: a write that fails half way never leaves a broken report there
     report_path = Path(report_path)
@@ -1169,7 +1189,10 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             # the Building Code's building facts a Setup answer can still settle a row with (setup_facts.py): the
             # Revit Setup form asks only these, its core and what is set; left out where no Building Code ran (the
             # form then asks every one)
-            **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {})}
+            **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {}),
+            # and the check sets (topics) of the rows each can settle, "all" where any: the pane asks a fact under the
+            # topics turned on and folds the rest (docs/decisions/2026-12-04_check_first_topics.md); words only
+            **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {})}
 
 
 def _story_ground(facts: dict) -> dict:

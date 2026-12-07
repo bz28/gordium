@@ -47,12 +47,12 @@ public static class Marks
     public static readonly MarkDefinition EscapeOpening = new(
         "Gordium: Escape opening", new("04893afb-a562-4d71-b5c9-28c4e9541060"), MarkValueKind.YesNo, MarkBinding.Instance,
         [Windows, Doors], "openings[].escape",
-        "Yes for the window or door that is its room's emergency escape and rescue opening. Every window and door needs Yes or No: one left blank and no opening is read for egress.");
+        "Yes for the window or door that is its room's emergency escape and rescue opening. Every window and door needs Yes or No, except one between two rooms (never an escape opening): one other left blank and no opening is read for egress.");
 
     public static readonly MarkDefinition ExitDoor = new(
         "Gordium: Exit door", new("ba0a9f39-5bce-4e05-98f9-15b639b9eb2a"), MarkValueKind.YesNo, MarkBinding.Instance,
         [Doors], "doors[].exit",
-        "Yes for the dwelling's required exit door. Every door needs Yes or No: one left blank and no door is read for egress.");
+        "Yes for the dwelling's required exit door. Every door needs Yes or No, except one between two rooms (never the exit door): one other left blank and no door is read for egress.");
 
     public static readonly MarkDefinition Operation = new(
         "Gordium: Operation", new("7b1e6d97-1774-458d-8f46-90002a1881c0"), MarkValueKind.Text, MarkBinding.Type,
@@ -284,7 +284,9 @@ public static class Marks
     /// a Room the room's (escape routes, docs/revit/revit_interior_reading_design.md section 10), one of
     /// <see cref="RoomUses.Words"/>. One parameter for both (the same GUID, bound to both categories): Gordium can't add
     /// a second parameter of the same name (MarkSetup refuses a name another parameter has), and which use it is
-    /// follows from the element it is on.</summary>
+    /// follows from the element it is on. A Room with Gordium: Function and no Gordium: Use: the checker reads a use
+    /// from the function as Gordium's reading, never as stated (model_measurement/routes/room_use.py). To do: one
+    /// choice in Mark for egress for a room's Use and Function together.</summary>
     public static readonly MarkDefinition Use = new(
         "Gordium: Use", new("0a732869-f46a-4fbd-bab9-4d60735d96f3"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation, Rooms], "facts.use (on Project Information), rooms[].use (on a Room)",
@@ -1209,6 +1211,17 @@ public static class Marks
         "fail is still shown, and the pane's headline and the printed summary never say complies unless every set is on (a summary of part of " +
         "the check is stamped Partial check; the state at the top of the pane is the whole check's). Blank, or words Gordium can't read: every set is on.");
 
+    /// <summary>The code edition the project is checked under (<see cref="EditionChoice"/>; the architect-experience
+    /// redesign, Ben 2026-12-06): blank is the edition Gordium has in force; "earlier:2020" says the permit was applied for
+    /// under an earlier edition, which Gordium doesn't cover, so nothing is checked. Never a fact sent to the checker: it
+    /// is not in <see cref="All"/>; the pane adds it the first time an edition is changed.</summary>
+    public static readonly MarkDefinition CodeEdition = new(
+        "Gordium: Code edition", new("0a7cc589-84a2-4dba-a275-e40add971d12"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "",
+        "The code edition this project is checked under, as chosen in Gordium's Setup form: blank is the edition in force (the " +
+        "one Gordium has rulebooks for); earlier:YYYY says the permit was applied for under an earlier edition, which Gordium " +
+        "doesn't check yet: then nothing is checked against the wrong edition.");
+
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =
     [
@@ -1413,12 +1426,45 @@ public static class OccupancyGroupWords
 
     public static string Listed => string.Join(", ", Words);
 
-    /// <summary>The groups typed, each as the book writes it, or null when any word isn't a group (nothing sent).</summary>
+    /// <summary>The groups typed, each as the book writes it, each once, in the book's order (a list, never one group:
+    /// "A-2, F-1, S-2" is three), or null when any word isn't a group or none is typed (nothing sent).</summary>
     public static IReadOnlyList<string>? Parse(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         var got = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(p => Words.FirstOrDefault(w => string.Equals(w, p, StringComparison.OrdinalIgnoreCase))).ToList();
-        return got.Count > 0 && got.All(g => g is not null) ? got.Select(g => g!).Distinct().ToList() : null;
+        return got.Count > 0 && got.All(g => g is not null) ? Words.Where(w => got.Contains(w)).ToList() : null;
+    }
+
+    /// <summary>The mark's text for these groups: each once, in the book's order, separated by commas ("A-2, F-1, S-2");
+    /// "" for none (not stated: never a default group). A word that isn't a group is never written.</summary>
+    public static string Join(IEnumerable<string> groups)
+    {
+        ArgumentNullException.ThrowIfNull(groups);
+        var set = groups.Select(g => Words.FirstOrDefault(w => string.Equals(w, g?.Trim(), StringComparison.OrdinalIgnoreCase)))
+                        .OfType<string>().ToHashSet(StringComparer.Ordinal);
+        return string.Join(", ", Words.Where(set.Contains));
+    }
+
+    /// <summary>What a text says, normalised: "" for blank (not stated), the groups joined in the book's order when it
+    /// reads as groups, else the text as typed (unreadable: kept, so it is never taken for blank or for a group).</summary>
+    public static string Normal(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? "" : Parse(text) is { } groups ? Join(groups) : text.Trim();
+
+    /// <summary>The groups a text holds, each once (none for blank or unreadable text).</summary>
+    public static IReadOnlySet<string> Set(string? text) =>
+        (string.IsNullOrWhiteSpace(text) ? null : Parse(text))?.ToHashSet(StringComparer.Ordinal) ?? new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The text with <paramref name="group"/> ticked or unticked (the Setup form's tick list): the others kept.</summary>
+    public static string Tick(string? text, string group, bool ticked)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        var set = new HashSet<string>(Set(text), StringComparer.Ordinal);
+        if (ticked)
+            set.Add(group);
+        else
+            set.Remove(group);
+        return Join(set);
     }
 }
 

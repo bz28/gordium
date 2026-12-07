@@ -164,13 +164,13 @@ egress_rows:
   general.bc_table_1006_3_4_1__r2_dwelling_units:
     not_applicable: 2
   general.bc_table_1006_3_4_2__a_b_e_f_m_u:
-    not_applicable: 2
+    needs_review: 2
   general.bc_table_1006_3_4_2__h_i_r:
-    not_applicable: 2
+    needs_review: 2
   general.bc_table_1006_3_4_2__s:
     not_applicable: 2
   general.bc_table_1017_2_a_e_f1_m_r_s1:
-    not_applicable: 2
+    needs_review: 2
   general.bc_table_1017_2_b:
     not_applicable: 2
   general.bc_table_1017_2_f2_s2_u:
@@ -1058,12 +1058,12 @@ egress_results:
   general.bc_table_1006_2_1_s: needs_review
   general.bc_table_1006_2_1_u: needs_review
   general.bc_table_1006_3_4_1__r2_dwelling_units: not_applicable
-  general.bc_table_1006_3_4_2__a_b_e_f_m_u: not_applicable
-  general.bc_table_1006_3_4_2__h_i_r: not_applicable
+  general.bc_table_1006_3_4_2__a_b_e_f_m_u: needs_review
+  general.bc_table_1006_3_4_2__h_i_r: needs_review
   general.bc_table_1006_3_4_2__other_occupancies: needs_review
   general.bc_table_1006_3_4_2__s: not_applicable
   general.bc_table_1010_2_4_inactive_leaf_bolts: needs_review
-  general.bc_table_1017_2_a_e_f1_m_r_s1: not_applicable
+  general.bc_table_1017_2_a_e_f1_m_r_s1: needs_review
   general.bc_table_1017_2_b: not_applicable
   general.bc_table_1017_2_f2_s2_u: not_applicable
   general.bc_table_1017_2_h1: not_applicable
