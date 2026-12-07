@@ -788,8 +788,9 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     ws = wb.create_sheet("Check")
     h = view["header"]
     # the workbook is what the Revit pane exports: its headline counts rules, as the pane does, places alongside (eval
-    # of the UX stack: "626 to review" of places beside the pane's rules); the panel's own line is view["summary"]
-    title(ws, f"GORDIUM | {present.rule_summary(view['items'])}")
+    # of the UX stack: "626 to review" of places beside the pane's rules); the panel's own line is view["summary"]. Its
+    # title is the pane's verdict and count line, over every rule (the calm pane's safety rule 4, 2026-12-07)
+    title(ws, present.workbook_title(view))
     lines = [h["place"], h["code"], h["draft"], h["lot"], h["grade"]] + ([h["main"]] if h.get("main") else []) + \
         (h.get("sources") or [])   # where each fact came from
     # which interior the egress rows were worked out from (its fingerprint), so a saved report is traceable to it

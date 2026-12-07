@@ -40,10 +40,15 @@ public sealed class ComplianceSummaryTests
         var model = Apartment();
         var views = model.Views!;
         var html = ComplianceSummary.Html(model, "Four-unit apartment", At, Made);
-        var top = ComplianceSummary.PrintedHeadline(views);
-        Assert.Contains("<p id=\"state\"><b>" + WebUtility.HtmlEncode(ResultText.StateWords(model.State)) + "</b></p>\n<p id=\"headline\">" +
-                        WebUtility.HtmlEncode(top) + "</p>", html, StringComparison.Ordinal);
-        Assert.Contains("<p id=\"counts\" class=\"muted\">" + WebUtility.HtmlEncode(views.Summary) + "</p>", html, StringComparison.Ordinal);
+        var top = CalmPane.Calmed(ComplianceSummary.PrintedHeadline(views), mayComply: false);
+        // the pane's verdict and its one count line over every rule (the calm pane, 2026-12-07), then the sentence
+        var verdict = CalmPane.Verdict(model, At);
+        Assert.Contains("<p id=\"state\"><b>" + WebUtility.HtmlEncode(verdict.Title) + "</b></p>\n<p id=\"verdict-counts\">" +
+                        WebUtility.HtmlEncode(verdict.Line) + "</p>\n<p id=\"headline\">" + WebUtility.HtmlEncode(top) + "</p>", html, StringComparison.Ordinal);
+        Assert.Contains("<p id=\"counts\" class=\"muted\">" + WebUtility.HtmlEncode(CalmPane.Calmed(views.Summary, false)) + "</p>", html, StringComparison.Ordinal);
+        // safety rule 2: no pass word at the top while anything is open
+        foreach (var w in CalmPane.PassWords)
+            Assert.DoesNotContain(w, html[..html.IndexOf("<p id=\"counts\"", StringComparison.Ordinal)], StringComparison.Ordinal);
         Assert.DoesNotContain(WebUtility.HtmlEncode(model.Headline), html, StringComparison.Ordinal);
         Assert.DoesNotContain("questions below", top, StringComparison.Ordinal);       // no questions card on paper
         Assert.Contains("need something from you", top, StringComparison.Ordinal);       // the split, as in the pane
@@ -61,9 +66,11 @@ public sealed class ComplianceSummaryTests
     {
         var model = UxAnswers.Model(UxAnswers.Answer("needs_review", UxAnswers.Item("n1", "not_checked"), UxAnswers.Item("c1", "complies")));
         var html = ComplianceSummary.Html(model, "House", At, Made);
-        var sentence = ComplianceSummary.PrintedHeadline(model.Views!);
-        Assert.StartsWith("Nothing fails and nothing needs review, but 1 rule is not checked by Gordium yet", sentence, StringComparison.Ordinal);
-        Assert.Contains("<p id=\"state\"><b>Needs review</b></p>\n<p id=\"headline\">" + WebUtility.HtmlEncode(sentence) + "</p>", html, StringComparison.Ordinal);
+        var sentence = CalmPane.Calmed(ComplianceSummary.PrintedHeadline(model.Views!), mayComply: false);
+        Assert.StartsWith("Nothing needs review, but 1 rule is not checked by Gordium yet", sentence, StringComparison.Ordinal);
+        Assert.Contains("<p id=\"state\"><b>Needs review</b></p>\n<p id=\"verdict-counts\">1 rule not checked yet</p>\n<p id=\"headline\">" +
+                        WebUtility.HtmlEncode(sentence) + "</p>", html, StringComparison.Ordinal);
+
         Assert.DoesNotContain("Needs review: Nothing fails", html, StringComparison.Ordinal);
     }
 

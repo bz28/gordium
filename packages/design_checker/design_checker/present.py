@@ -2149,6 +2149,118 @@ def export_view(view: dict) -> dict:
         for sc in view.get("sections") or []]}
 
 
+# ---- the verdict the Revit pane says (the calm pane, docs/decisions/2026-12-07_calm_pane.md) ------------------------
+# The same counts as the pane's verdict line (Gordium.Revit.Reading: ResultViews.WorkOf, CalmPane.Verdict), so the
+# workbook says what the pane, its ribbon badge and its Summary say (the calm pane's safety rule 4). A shared fixture
+# (apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/calm_verdict_cases.json) pins both to the same words.
+
+_RULE_WORST = (FAILS, REVIEW, NOT_CHECKED, MET, COMPLIES, NOT_APPLICABLE)
+# the asks the architect can act on (ResultViews.FromYou: answer, mark, fix in the model, survey, measure, open question);
+# any other kind (confirm, decide, a word not known) is the architect's own reading: to check by hand
+_FROM_YOU = ("mark", "fix_model", "survey", "measure", "open_question")
+
+
+def _verdict_of(i: dict) -> str:
+    """An item's verdict as the pane reads it (Verdicts.OfRow): a word not known is needs review; "not applicable" or
+    "met as stated" without a reason is needs review (never set aside without its why)."""
+    st = i.get("status")
+    if st not in _RULE_WORST:
+        return REVIEW
+    if st in (NOT_APPLICABLE, MET) and not str(i.get("reason") or "").strip():
+        return REVIEW
+    return st
+
+
+def _asks(i: dict) -> list[dict]:
+    """An item's asks as the pane reads them (ResultViews.Asks): each with a key and a headline."""
+    return [a for a in (i.get("asks") or []) if isinstance(a, dict) and a.get("key") and a.get("headline")]
+
+
+def _rule_key(i: dict) -> str:
+    return i.get("rule") or i["id"]
+
+
+def _law_down(i: dict) -> bool:
+    """A law's own line saying its rules didn't run (CheckFirst.LawDown): no rule, a law key, an id ending ".rules" or
+    ".waiting"."""
+    return not i.get("rule") and bool(i.get("law_key")) and i["id"].endswith((".rules", ".waiting"))
+
+
+def verdict_counts(items: list[dict]) -> dict:
+    """Every rule once, at its worst place: the rules that fail (and their places), wait on you, are to check by hand,
+    aren't checked yet, and the laws that didn't run (ResultViews.WorkOf). An older checker that sends no asks: every
+    rule in review counts as needing review (told False)."""
+    worst = {}
+    for i in items:
+        k, v = _rule_key(i), _verdict_of(i)
+        if k not in worst or _RULE_WORST.index(v) < _RULE_WORST.index(worst[k]):
+            worst[k] = v
+    down = {_rule_key(i) for i in items if _verdict_of(i) in (REVIEW, NOT_CHECKED) and _law_down(i)
+            and worst[_rule_key(i)] in (REVIEW, NOT_CHECKED)}
+    review = {k for k, v in worst.items() if v == REVIEW} - down
+    told = any(_verdict_of(i) == REVIEW and _asks(i) for i in items)
+    if told:
+        from_you = {_rule_key(i) for i in items if _verdict_of(i) == REVIEW and _rule_key(i) in review
+                    and any(a.get("kind") in _FROM_YOU for a in _asks(i))}
+    else:
+        from_you = set(review)
+    return {"fails": len([k for k, v in worst.items() if v == FAILS]),
+            "fail_places": sum(1 for i in items if _verdict_of(i) == FAILS),
+            "from_you": len(from_you), "by_hand": len(review - from_you),
+            "not_checked": len({k for k, v in worst.items() if v == NOT_CHECKED} - down), "laws_down": len(down),
+            "complies": len([k for k, v in worst.items() if v == COMPLIES]),
+            "settled": len([k for k, v in worst.items() if v in (COMPLIES, MET, NOT_APPLICABLE)]), "told": told}
+
+
+def verdict_line(c: dict) -> str:
+    """"1 fail · 166 rules wait on you · 244 to check by hand · 8 not checked yet · 1 law didn't run" (CalmPane.CountLine):
+    zero counts left out, the first count after the fails naming rules."""
+    parts = []
+    if c["fails"]:
+        parts.append("1 fail" if c["fails"] == 1 else f"{c['fails']} fails")
+    named = []
+
+    def rules(n):
+        if named:
+            return str(n)
+        named.append(1)
+        return "1 rule" if n == 1 else f"{n} rules"
+    if c["from_you"]:
+        n = c["from_you"]
+        parts.append(f"{rules(n)} {'waits' if n == 1 else 'wait'} on you" if c["told"]
+                     else f"{rules(n)} {'needs' if n == 1 else 'need'} review")
+    if c["by_hand"]:
+        parts.append(f"{rules(c['by_hand'])} to check by hand")
+    if c["not_checked"]:
+        parts.append(f"{rules(c['not_checked'])} not checked yet")
+    if c["laws_down"]:
+        parts.append("1 law didn't run" if c["laws_down"] == 1 else f"{c['laws_down']} laws didn't run")
+    return " · ".join(parts)
+
+
+def verdict(items: list[dict], state: str) -> tuple[str, str]:
+    """The pane's verdict of the whole check and its count line (CalmPane.Verdict, every topic on, not stale): "Does not
+    comply" when any rule fails; "Needs review" while anything is open, nothing was checked, or the checker doesn't say
+    the design complies or no rule complies; "Complies" only otherwise (its line then the export's own, rule_summary)."""
+    c = verdict_counts(items)
+    line = verdict_line(c)
+    if c["fails"]:
+        return "Does not comply", line
+    if line:
+        return "Needs review", line
+    if not c["settled"] or state != COMPLIES or not c["complies"]:
+        return "Needs review", ""
+    return "Complies", ""
+
+
+def workbook_title(view: dict) -> str:
+    """The Check tab's title (A1): the pane's verdict and its one count line, as the pane, its badge and its Summary say
+    them ("GORDIUM | Does not comply: 1 fail · 166 rules wait on you · 244 to check by hand"); with nothing open, the
+    verdict and the export's own line counted by rule (rule_summary)."""
+    title, line = verdict(view["items"], view.get("state"))
+    return f"GORDIUM | {title}: {line or rule_summary(view['items'])}"
+
+
 def law_rule_summary(items: list[dict]) -> str:
     """An inherited law's line for the export (_rule_counts: its rules, then what Gordium can't read or check yet)."""
     return _rule_counts(items)

@@ -59,7 +59,8 @@ def test_the_report_counts_rules_as_the_pane_it_is_exported_from(tax_map, survey
     report = tmp_path / "r.xlsx"
     result = check(MODEL, {**surveyed, "lot_surveyed": False}, report)
     title = openpyxl.load_workbook(report)["Check"]["A1"].value
-    assert title == "GORDIUM | " + present.rule_summary(result["view"]["items"])
+    assert title == present.workbook_title(result["view"])
+    assert present.verdict(result["view"]["items"], result["view"]["state"])[0] in title
 
 
 def test_the_rule_line_counts_each_rule_once_at_its_worst_places_alongside():
@@ -2309,3 +2310,47 @@ def test_a_raised_yard_that_passes_is_never_short():
     t = {"measure": "rear_yard", "status": present.COMPLIES, "name": "Rear yard", "detail": {}, "_expr": None}
     present._raise_yards([i, t], {"rear_yard": {"unit": "ft"}}, values, {"lot_surveyed": True})
     assert t["margin"] == "at limit" and "short" not in t["detail"]["line"], (t["margin"], t["detail"]["line"])
+
+
+# ---- the pane's verdict in the workbook (the calm pane, docs/decisions/2026-12-07_calm_pane.md) ----------------------
+
+def _item(i, status, rule=None, asks=(), reason="r", **more):
+    return {"id": i, "status": status, "rule": rule, "reason": reason, "group": "law",
+            "asks": [{"kind": k, "key": f"{k}:{i}", "headline": f"{k} {i}"} for k in asks], **more}
+
+
+def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
+    # counted by hand: rule F fails in 2 places; q1 asks a mark (waits on you); h1 and h2 are one rule to confirm; d1's
+    # ask is a kind no one knows (decide: to check by hand); n1 not checked; egress.waiting a law that didn't run; a1
+    # "doesn't apply" without a reason is needs review, never set aside (to check by hand: it asks nothing)
+    items = [_item("f1", "does_not_comply", "F"), _item("f2", "does_not_comply", "F"),
+             _item("q1", "needs_review", asks=["mark"]), _item("h1", "needs_review", "H", ["confirm"]),
+             _item("h2", "needs_review", "H", ["confirm"]), _item("d1", "needs_review", asks=["no_such_kind"]),
+             _item("n1", "not_checked"), _item("egress.waiting", "not_checked", law_key="egress"),
+             _item("a1", "not_applicable", reason=""), _item("c1", "complies")]
+    c = present.verdict_counts(items)
+    assert (c["fails"], c["fail_places"], c["from_you"], c["by_hand"], c["not_checked"], c["laws_down"]) == (1, 2, 1, 3, 1, 1)
+    assert present.verdict(items, present.FAILS) == (
+        "Does not comply", "1 fail · 1 rule waits on you · 3 to check by hand · 1 not checked yet · 1 law didn't run")
+    # only rules to check by hand left: needs review, saying them, never complies
+    by_hand = [_item("h1", "needs_review", "H", ["confirm"]), _item("c1", "complies")]
+    assert present.verdict(by_hand, present.COMPLIES) == ("Needs review", "1 rule to check by hand")
+    # an older checker that sends no asks: rules in review need review, never "wait on you" with nothing asked
+    assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules need review")
+    # complies only with nothing open, the checker saying so, and a rule complying (not applicable alone is no pass)
+    assert present.verdict([_item("c1", "complies")], present.COMPLIES) == ("Complies", "")
+    assert present.verdict([_item("a1", "not_applicable")], present.COMPLIES)[0] == "Needs review"
+    assert present.verdict([_item("c1", "complies")], present.REVIEW)[0] == "Needs review"
+    assert present.verdict([], present.COMPLIES)[0] == "Needs review"
+
+
+def test_the_workbook_keeps_every_result_as_a_row(surveyed, tmp_path):
+    # the calm pane folds the rules to check by hand; the workbook never does: each result its own row on the Check tab
+    report = tmp_path / "rows.xlsx"
+    result = check(MODEL, {**surveyed, "lot_surveyed": False}, report)
+    ws = openpyxl.load_workbook(report)["Check"]
+    rows = [r for r in ws.iter_rows(values_only=True) if r and len(r) > 2 and isinstance(r[2], str)]
+    items = result["view"]["items"]
+    assert len(rows) - 1 == len(items)                       # its header row, then one row per result
+    for i in items:
+        assert sum(1 for r in rows if r[2].startswith(i["name"])) >= 1, i["id"]

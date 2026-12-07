@@ -372,7 +372,9 @@ public sealed class CheckSetsTests
             In("interior_finishes", UxAnswers.Item("i2", "complies")))));
         Assert.Equal(Verdict.Complies, allComply.State);
         var partial = ComplianceSummary.Html(allComply with { Views = ResultViews.Filtered(allComply.Views!, CheckSetChoice.All.Pick("schematic_design")) }, "House", at, at);
-        Assert.Contains("<p id=\"state\"><b>Partial check</b></p>", partial, StringComparison.Ordinal);
+        // the pane's verdict (the calm pane, 2026-12-07): a topic off is never a pass, its line says what to do
+        Assert.Contains("<p id=\"state\"><b>Needs review</b></p>\n<p id=\"verdict-counts\">3 topics turned off", partial, StringComparison.Ordinal);
+
         Assert.DoesNotContain("<p id=\"state\"><b>Complies</b></p>", partial, StringComparison.Ordinal);
         Assert.Contains("<p id=\"state\"><b>Complies</b></p>", ComplianceSummary.Html(allComply, "House", at, at), StringComparison.Ordinal);
     }

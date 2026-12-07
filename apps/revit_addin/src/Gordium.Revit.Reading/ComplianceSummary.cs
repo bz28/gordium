@@ -139,10 +139,18 @@ public static class ComplianceSummary
         }
         if (whole is { } top)
         {
-            h.Append("<p id=\"state\"><b>").Append(E(StateWords(model.State, partial))).Append("</b></p>\n");
-            h.Append("<p id=\"headline\">").Append(E(PrintedHeadline(top))).Append("</p>\n");
-            h.Append("<p id=\"counts\" class=\"muted\">").Append(E(top.Summary)).Append("</p>\n");
+            // the pane's own verdict and count line, over every rule (the calm pane's safety rule 4: the pane, the badge,
+            // the Summary and the Excel export say the same counts; docs/decisions/2026-12-07_calm_pane.md), then the
+            // sentence and counts of the topics shown, in the calm pane's words (never a pass word while anything is open)
+            var verdict = CalmPane.Verdict(model, checkedAt);
+            var mayComply = verdict.Title == CalmPane.ComplyTitle;
+            h.Append("<p id=\"state\"><b>").Append(E(verdict.Title)).Append("</b></p>\n");
+            if (verdict.Line.Length > 0)
+                h.Append("<p id=\"verdict-counts\">").Append(E(verdict.Line)).Append("</p>\n");
+            h.Append("<p id=\"headline\">").Append(E(CalmPane.Calmed(PrintedHeadline(top), mayComply))).Append("</p>\n");
+            h.Append("<p id=\"counts\" class=\"muted\">").Append(E(CalmPane.Calmed(top.Summary, mayComply))).Append("</p>\n");
         }
+
         else
             h.Append("<p><b>").Append(E(model.Headline)).Append("</b></p>\n");
         if (model.Checked.Length > 0)
