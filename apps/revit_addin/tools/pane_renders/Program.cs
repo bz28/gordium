@@ -611,6 +611,29 @@ internal static class Program
                                     Check(!start.IsEnabled, "02j2: emptied again, Start waits again");
                                     Check(ZoningLink(), "02j2: emptied again, Check zoning only is back");
                                 });
+                                // review round 2 of the eval fixes: drawn with all five chosen (no link offered then), a box
+                                // emptied after brings Check zoning only, as Start greys
+                                var allFive = new SetupDraft();
+                                allFive.Choose(Marks.Zone, "R-3a");
+                                allFive.Choose(Marks.Use, "multiple_family");
+                                allFive.Choose(Marks.OccupancyGroups, "R-2");
+                                allFive.Choose(Marks.StoriesAboveGradePlane, "2");
+                                allFive.Choose(Marks.SprinklerSystem, "None");
+                                allFive.Choose(Marks.ProjectWork, "New building");
+                                var allScreen = SetupScreen.Build(am, asides, real, allFive);
+                                Step(make(theme, []), "02j3_a_fact_emptied_offers_zoning_only", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", allScreen, allFive);
+                                    Settle(p.View);
+                                    bool ZoningLink() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag));
+                                    var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                                    Check(start.IsEnabled && !ZoningLink(), "02j3: all five chosen, Start and no zoning-only link");
+                                    var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                        && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                    stories.Text = "";
+                                    Settle(p.View);
+                                    Check(!start.IsEnabled && ZoningLink(), "02j3: a fact emptied, Start greys and Check zoning only is offered");
+                                });
                             }
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
