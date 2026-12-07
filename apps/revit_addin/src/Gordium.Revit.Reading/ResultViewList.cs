@@ -105,7 +105,20 @@ public sealed record OffQuestionsEntry(string Key, int Count, bool Open) : ListE
 }
 
 /// <summary>The questions' foot: the scope note (change 24), Save and check again, Open Project Information.</summary>
-public sealed record AnswerFootEntry(FixGroup Group, IReadOnlyList<ProjectQuestion> Questions, string? Scope) : ListEntry;
+public sealed record AnswerFootEntry(FixGroup Group, IReadOnlyList<ProjectQuestion> Questions, string? Scope) : ListEntry
+{
+    /// <summary>The questions not asked here (another topic's, or a topic's turned off): a topic's Save writes the answers
+    /// chosen for them too (<see cref="Saving"/>), since the check it starts begins a new draft (independent review of PR 4).</summary>
+    public IReadOnlyList<ProjectQuestion> Elsewhere { get; init; } = [];
+
+    /// <summary>What Save writes and counts, read when it is pressed or counted (round 2: an answer chosen after the list
+    /// was drawn, in another open topic, was lost): the questions here, and those elsewhere with an answer chosen.</summary>
+    public IReadOnlyList<ProjectQuestion> Saving(SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        return [.. Questions, .. Elsewhere.Where(q => q.Field is { } f && draft.Changes(f))];
+    }
+}
 
 /// <summary>The check sets' fold at the top of "What to fix": what is chosen ("Schematic design · 6 of 15 sets
 /// on"), opening to each set's toggle.</summary>
@@ -486,7 +499,7 @@ public static class ResultViewList
                     // were all folded under its marks lost its Save with an answer chosen)
                     var questions = fields is null ? new List<ProjectQuestion>() : asks.First.Concat(asks.More).Select(a => a.Question).OfType<ProjectQuestion>().ToList();
                     if (questions.Count > 0 && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
-                        entries.Add(new AnswerFootEntry(answers, [.. questions, .. ChosenElsewhere(model, answers, questions, fields, draft)], null));
+                        entries.Add(new AnswerFootEntry(answers, questions, null) { Elsewhere = Elsewhere(model, answers, questions, fields, draft) });
                 }
                 Rows(box.Rows);
                 if (box.SettledRows.Count > 0)
@@ -718,19 +731,18 @@ public static class ResultViewList
     public static bool EntersControl(ListEntry e, string key) =>
         e is QuestionEntry { Question.Field: not null } && key is "Enter" or "Return" or "Space";
 
-    /// <summary>The questions a topic doesn't ask whose answer is chosen and not saved (another topic's, or a topic's turned
-    /// off): a topic's Save writes them too, as What to fix's one Save did, since the check it starts begins a new draft
-    /// (independent review of PR 4: an answer chosen in one topic was lost by another topic's Save).</summary>
-    private static IEnumerable<ProjectQuestion> ChosenElsewhere(ResultViewsModel model, FixGroup answers, IReadOnlyList<ProjectQuestion> here,
-                                                                IReadOnlyList<SetupField>? fields, SetupDraft? draft)
+    /// <summary>The questions a topic doesn't ask (another topic's, or a topic's turned off): its Save writes the answers
+    /// chosen for them too (<see cref="AnswerFootEntry.Saving"/>), as What to fix's one Save did, since the check it starts
+    /// begins a new draft (independent review of PR 4: an answer chosen in one topic was lost by another topic's Save).</summary>
+    private static IReadOnlyList<ProjectQuestion> Elsewhere(ResultViewsModel model, FixGroup answers, IReadOnlyList<ProjectQuestion> here,
+                                                            IReadOnlyList<SetupField>? fields, SetupDraft? draft)
     {
-        if (fields is null || draft is null)
+        if (fields is null)
             return [];
         var asked = here.Select(q => q.Field?.Mark.Guid).OfType<Guid>().ToHashSet();
         var every = ProjectQuestions.Of(answers, fields, draft)
                                     .Concat(model.OffAnswers is { } off ? ProjectQuestions.Folded(answers, off, fields, draft) : []);
-        return every.Where(q => q.Field is { } f && !asked.Contains(f.Mark.Guid) && draft.Changes(f))
-                    .DistinctBy(q => q.Field!.Mark.Guid).ToList();
+        return [.. every.Where(q => q.Field is { } f && !asked.Contains(f.Mark.Guid)).DistinctBy(q => q.Field!.Mark.Guid)];
     }
 
     /// <summary>Whether a key on <paramref name="e"/> presses the questions card's Save and check again (Enter or Space
