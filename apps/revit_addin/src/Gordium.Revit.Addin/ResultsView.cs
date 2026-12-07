@@ -1226,7 +1226,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 _chosen[k] = choice;
             }
             KeepSets(choice);
-            FillSetupScroll();                                  // the card drawn again, the pick pressed
+            // the card drawn again, the pick pressed; the keyboard back on the control it was on, as the first card's
+            // DraftFirst does (independent review of PR 3: a keyboard pick or move dropped the focus out of the card)
+            var keyboard = _setupScroll is null ? null : TopicsCardView.FocusedKey(_setupScroll);
+            FillSetupScroll();
+            if (_setupScroll?.Content is W.DependencyObject drawn)
+                TopicsCardView.Focus(drawn, keyboard);
         }
         var view = TopicsCardView.Build(shown, new TopicsCardHandlers(Picked, Picked));
         view.Tag = PreviewTag;
