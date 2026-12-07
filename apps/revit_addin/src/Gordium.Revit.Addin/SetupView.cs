@@ -170,14 +170,6 @@ internal sealed class SetupView : C.StackPanel
         _do.Choose(mark, value);
     }
 
-    /// <summary>Suggestions accepted, with the button they came from kept first (<see cref="Used"/>), as a choice is
-    /// (merge train 10: #434's anchor on the redesign's Accept).</summary>
-    private void AcceptFrom(W.FrameworkElement control, IReadOnlyList<FactSuggestion> accepted)
-    {
-        Used = control;
-        _do.AcceptFacts(accepted);
-    }
-
     // ---- the head: what is left, as a task (never a warning) -------------------------------------------------------
 
     private void Head()
@@ -211,7 +203,7 @@ internal sealed class SetupView : C.StackPanel
             all.HorizontalAlignment = W.HorizontalAlignment.Left;
             all.Margin = new W.Thickness(0, 8, 0, 0);
             all.Tag = AcceptAllTag;
-            all.Click += (_, _) => AcceptFrom(all, _screen.Suggestions);
+            all.Click += (_, _) => _do.AcceptFacts(_screen.Suggestions);
             card.Children.Add(all);
         }
         foreach (var p in _screen.FixFirst)
@@ -560,7 +552,7 @@ internal sealed class SetupView : C.StackPanel
         words.Margin = new W.Thickness(0, 0, 8, 0);
         row.Children.Add(words);
         var accept = Button($"Accept {g.Value}", primary: false, "Chooses it here; it is written only when you click Save");
-        accept.Click += (_, _) => AcceptFrom(accept, [g]);
+        accept.Click += (_, _) => _do.AcceptFacts([g]);
         row.Children.Add(accept);
         var why = CauseCardsView.Link("Why?", () => { });
         why.ToolTip = Tip(g.Basis);

@@ -563,7 +563,7 @@ public sealed class EntryView : C.Border
                 return SetupView.GroupTicks(name, f.Choices, shown, (_, value) =>
                 {
                     host.Answers.Choose(f.Mark, value);
-                    host.Answered();
+                    host.Answered(f.Mark);                  // #447: the question's other copies (another open topic) redrawn
                 });
             case FieldKind.Choice:
             {
