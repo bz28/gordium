@@ -1280,7 +1280,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var keyboard = _setupScroll is null ? null : TopicsCardView.FocusedKey(_setupScroll);
             FillSetupScroll();
             if (_setupScroll?.Content is W.DependencyObject drawn)
+            {
+                // the new card laid out first: WPF gives no focus to an element not yet visible (round 2: the scroll only
+                // places its new content at its next layout pass, and the keyboard fell to the window)
+                _setupScroll.UpdateLayout();
                 TopicsCardView.Focus(drawn, keyboard);
+            }
         }
         var view = TopicsCardView.Build(shown, new TopicsCardHandlers(Picked, Picked));
         view.Tag = PreviewTag;
