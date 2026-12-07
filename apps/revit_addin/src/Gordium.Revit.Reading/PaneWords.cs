@@ -171,6 +171,11 @@ public static class PaneWords
     /// Save writes the facts chosen, then checks (anything still unset makes its rules need review, never a pass).</summary>
     public static string SaveAndCheck(int chosen) => chosen == 0 ? "Save and check" : $"Save {chosen} and check";
 
+    /// <summary>Start's words while it waits (eval of the UX stack: a greyed "Save 2 and check" read as an action
+    /// refused): what it waits for, "3 facts left to check" or "1 fact left to check", or that the edition isn't checked.</summary>
+    public static string StartWaits(int left, bool editionBlocked) =>
+        editionBlocked ? "Choose the edition in force" : left == 1 ? "1 fact left to check" : $"{left} facts left to check";
+
     /// <summary>The footer's words for a form and its draft: what Save writes (<see cref="Unsaved"/>: the same count
     /// the button says), and each numbered step still not set once it has, by its title (a fact to set, a mark to set
     /// on elements).</summary>

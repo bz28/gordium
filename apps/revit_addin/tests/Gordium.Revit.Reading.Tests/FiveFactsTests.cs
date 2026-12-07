@@ -110,7 +110,19 @@ public sealed class FiveFactsTests
             Assert.True(SetupSteps.ZoningOnly(s));
             Assert.EndsWith(", or check zoning only.", PaneWords.FactsFooter(s, Draft([.. AllFive.Where((_, i) => i != left)])), StringComparison.Ordinal);
         }
+        // the card under the five facts points up to them; Start waiting says what for (eval of the UX stack: a greyed
+        // "Save 2 and check", and "from the facts below" with the facts above)
+        Assert.StartsWith("Decided when it is checked, from the facts above", Screen().Governing!.Why, StringComparison.Ordinal);
+        Assert.Equal("3 facts left to check", PaneWords.StartWaits(3, false));
+        Assert.Equal("1 fact left to check", PaneWords.StartWaits(1, false));
+        Assert.Equal("Choose the edition in force", PaneWords.StartWaits(0, true));
         var all = Screen(Draft(AllFive));
+        // Why / Change's edition in the architect's words, from the list's fields (eval of the UX stack: the source's
+        // provenance note, with its pointers into the repository, was shown as it is)
+        Assert.Equal("2025, in force since 2025-12-31 under 19 NYCRR Part 1221.", all.Governing!.Code!.Said);
+        Assert.Equal("2025, in force under 19 NYCRR Part 1221.",
+                     new CodeEditionLine("x", "2025", null, "README", "19 NYCRR Part 1221").Said);
+        Assert.Null(new CodeEditionLine("x", null, null, null).Said);
         Assert.True(SetupSteps.CanStart(all));
         Assert.False(SetupSteps.ZoningOnly(all));
         // eval of the UX stack: the last fact typed after the form was drawn starts the check as the footer says (no
@@ -181,6 +193,8 @@ public sealed class FiveFactsTests
         // a level below the grade plane: it may still be a story above it (R202 item 2): never a count
         var below = StoryCount.Of([L("Basement", -9), L("Level 1", 1)], 0);
         Assert.Null(below.Suggested);
+        // its ask is said under the levels' lines, in their fold: they are above it (eval of the UX stack)
+        Assert.Equal("Gordium can't count them from the levels (above): type the stories above grade plane.", below.Ask);
         Assert.Contains("12 ft", below.Lines[0].Words, StringComparison.Ordinal);
         // on the form: suggested with the working as its source, chosen only by Accept
         var s = Screen(Draft((Marks.Use, "multiple_family")), Model(levels: [L("Level 1", 0), L("Level 2", 10), L("Level 3", 20)], grade: 0));

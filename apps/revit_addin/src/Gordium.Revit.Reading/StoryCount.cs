@@ -71,6 +71,6 @@ public sealed record StoryCount(IReadOnlyList<StoryLine> Lines, int? Suggested, 
         return told && counted > 0
             ? new StoryCount(lines, counted, null)
             : new StoryCount(lines, null, lines.Count == 0 ? "The model has no levels Gordium could read: type the stories above grade plane."
-                                                         : "Gordium can't count them from the levels (below): type the stories above grade plane.");
+                                                         : "Gordium can't count them from the levels (above): type the stories above grade plane.");
     }
 }
