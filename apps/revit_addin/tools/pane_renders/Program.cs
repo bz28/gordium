@@ -344,6 +344,24 @@ internal static class Program
                                 });
                             else
                                 Check(false, "02l: the real worker sent no topics with its options");
+                            // independent review round 3 of PR 3: the card drawn again when the read ends (Reading to
+                            // Checking) keeps the keyboard where it was on the card
+                            if (started.Preview is not null)
+                                Step(make(theme, []), "02r_keyboard_kept_when_the_read_ends", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", started, all5, key: "doc-r");
+                                    p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-2), "doc-r");
+                                    Settle(p.View);
+                                    var held = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                        .First(t => t.IsVisible && (t.Tag as string) == "preset:design_development");
+                                    held.Focus();
+                                    Check(ReferenceEquals(System.Windows.Input.Keyboard.FocusedElement, held), "02r: the keyboard on a phase while the model is read");
+                                    p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-1), "doc-r");
+                                    Settle(p.View);
+                                    var kept = System.Windows.Input.Keyboard.FocusedElement as FrameworkElement;
+                                    Check(kept is not null && !ReferenceEquals(kept, held) && (kept.Tag as string) == "preset:design_development",
+                                          $"02r: the card drawn again when the read ends keeps the keyboard (on {(kept?.Tag as string) ?? kept?.GetType().Name ?? "nothing"})");
+                                });
                             // review round 1 of PR 3: a phase picked while a check ran that was then cancelled applies to no
                             // later check: another project's first results still ask which phase
                             if (started.Preview is not null)
