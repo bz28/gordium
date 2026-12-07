@@ -74,7 +74,12 @@ public sealed record DetailsEntry(string Key, bool Open) : ListEntry
 
 /// <summary>The top of the open Details: the phase menu, the views' switch and Search, the facts not set, what changed,
 /// the full headline, the bar and every count (drawn by the pane, which holds those controls).</summary>
-public sealed record DetailsTopEntry : ListEntry;
+public sealed record DetailsTopEntry : ListEntry
+{
+    /// <summary>What a screen reader says of it (Enter goes into its controls; Tab moves among them).</summary>
+    public const string Spoken = "The phase menu, By code and Search: Enter to use them, Tab to move between them";
+}
+
 
 public static class CalmPane
 {
@@ -109,14 +114,23 @@ public static class CalmPane
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
         var status = stale ? PanelStatus.Stale : PanelStatus.Review;
+        // stale: the counts are the last check's, said so ("Before the model changed: 1 fail · …"), never as current
+        // (review round 1: the line read as current under the stamped title while the badge showed only the clock)
+        string Counted(string line) => stale ? $"{char.ToUpperInvariant(StaleWhen(model)[0])}{StaleWhen(model)[1..]}: {line}" : line;
         if (work.Fails.Count > 0)
-            return new PaneVerdict(Stamp(DoesNotComply), CountLine(work), stale ? PanelStatus.Stale : PanelStatus.Fails);
+            return new PaneVerdict(Stamp(DoesNotComply), Counted(CountLine(work)), stale ? PanelStatus.Stale : PanelStatus.Fails);
+        // the checker's own "does not comply" is never softened, even with no failing row the add-in can show
+        // (review round 1)
+        if (model.State == Gordium.Worker.Verdict.DoesNotComply)
+            return new PaneVerdict(Stamp(DoesNotComply), Counted(work.Open > 0 ? CountLine(work) : CheckerFails), stale ? PanelStatus.Stale : PanelStatus.Fails);
         if (work.Open > 0)
-            return new PaneVerdict(Stamp(NeedsReview), CountLine(work), status);
+            return new PaneVerdict(Stamp(NeedsReview), Counted(CountLine(work)), status);
         // nothing open: still never "Complies" while the model changed, a topic is off, the checker doesn't say the
         // design complies, or no rule complies (what doesn't apply or is met as you stated alone is no pass)
         if (stale)
-            return new PaneVerdict(Stamp(NeedsReview), $"The model changed since this check ({at}): check again.", status);
+            return new PaneVerdict(Stamp(NeedsReview), model.StaleKind == StaleReason.Cancelled
+                ? $"A later check was cancelled ({at}): check again." : $"The model changed since this check ({at}): check again.", status);
+
         if (model.Views?.Sets is { IsAll: false } sets)
         {
             var off = sets.Counts.Count(c => !c.On);
@@ -128,6 +142,12 @@ public static class CalmPane
             return new PaneVerdict(NeedsReview, NotWhole, status);
         return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled), PanelStatus.Complies);
     }
+
+    /// <summary>When stale counts are from ("before the model changed").</summary>
+    private static string StaleWhen(ResultModel model) => PaneWords.StaleBefore(model.StaleKind ?? StaleReason.ModelChanged);
+
+    /// <summary>Said under "Does not comply" when the checker says so but no result the pane lists fails.</summary>
+    public const string CheckerFails = "The checker says the design does not comply: see Details.";
 
     public const string DoesNotComply = "Does not comply";
     public const string NeedsReview = "Needs review";
