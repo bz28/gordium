@@ -987,15 +987,15 @@ internal sealed class SetupView : C.StackPanel
         save.Tag = SaveTag;
         line.Children.Add(save);
         // Ben's decision 1 of 2026-12-06: the five facts before checking ("Check without them" is gone); "Check zoning
-        // only" while only the district is known: always made, shown as what is typed allows (review round 2 of the eval
-        // fixes: made only when offered as drawn, it never came back for a box emptied after all five were chosen)
+        // only" while only the district is known: always made, shown as what is typed allows (SaveWords, run below and on
+        // each keystroke; review round 2 of the eval fixes: made only when offered as drawn, it never came for a box emptied
+        // after all five were chosen)
         {
             var zoning = CauseCardsView.Link(PaneWords.CheckZoningOnly, () => _do.ZoningOnly());
             zoning.ToolTip = "Checks with what is set now and shows Zoning alone, every other topic off (a fail anywhere still shows); the rules a blank fact decides need review, never a pass";
             zoning.VerticalAlignment = W.VerticalAlignment.Center;
             zoning.Margin = new W.Thickness(0, 0, 12, 2);
             zoning.Tag = ZoningOnlyTag;
-            zoning.Visibility = SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
             line.Children.Add(zoning);
             _zoningOnly = zoning;
         }
