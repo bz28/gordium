@@ -1251,9 +1251,7 @@ internal sealed class SetupView : C.StackPanel
             var said = PaneWords.FactsFooter(_screen, _draft);
             _footWords.Text = said;
             _footWords.Visibility = start ? W.Visibility.Collapsed : W.Visibility.Visible;
-            _save.ToolTip = said + "
-
-" + SaveTip;
+            _save.ToolTip = said + "\n\n" + SaveTip;
         }
     }
 
