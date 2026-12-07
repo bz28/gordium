@@ -123,6 +123,7 @@ public sealed class FiveFactsTests
         Assert.Equal("2025, in force under 19 NYCRR Part 1221.",
                      new CodeEditionLine("x", "2025", null, "README", "19 NYCRR Part 1221").Said);
         Assert.Null(new CodeEditionLine("x", null, null, null).Said);
+        Assert.Null(new CodeEditionLine("x", null, "2025-12-31", "y", "19 NYCRR Part 1221").Said);
         Assert.True(SetupSteps.CanStart(all));
         Assert.False(SetupSteps.ZoningOnly(all));
         // eval of the UX stack: the last fact typed after the form was drawn starts the check as the footer says (no
@@ -406,7 +407,8 @@ public sealed class FiveFactsTests
         Assert.Equal("Gordium checks the 2012 and 2009 codes only; this project's 2003 code isn't covered yet. Nothing is checked against the " +
                      "wrong edition: the check waits until you choose the edition in force.", GoverningCode.NotCoveredWords(GoverningCode.EditionsOf(maine), "2003"));
         // an older worker sends no edition: none said, never a guess
-        Assert.Equal(new CodeEditionLine("2025 Building Code of New York State (BCNYS)", null, null, null),
-                     GoverningCode.LineOf("2025 Building Code of New York State", [new("2025 Building Code of New York State (BCNYS)", "NY", "1221", "x", "checks_part", "E", null)]));
+        var older = GoverningCode.LineOf("2025 Building Code of New York State", [new("2025 Building Code of New York State (BCNYS)", "NY", "1221", "x", "checks_part", "E", null)]);
+        Assert.Equal(new CodeEditionLine("2025 Building Code of New York State (BCNYS)", null, null, null, "1221"), older);
+        Assert.Null(older!.Said);      // Why / Change says no edition then, never "This edition, in force under 1221"
     }
 }
