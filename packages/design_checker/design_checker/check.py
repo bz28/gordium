@@ -771,7 +771,9 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     wb = build({**t, "output": rows, "inputs": inputs, "title": view["header"].get("place") or t["title"]})
     ws = wb.create_sheet("Check")
     h = view["header"]
-    title(ws, f"GORDIUM | {view['summary']}")
+    # the workbook is what the Revit pane exports: its headline counts rules, as the pane does, places alongside (eval
+    # of the UX stack: "626 to review" of places beside the pane's rules); the panel's own line is view["summary"]
+    title(ws, f"GORDIUM | {present.rule_summary(view['items'])}")
     lines = [h["place"], h["code"], h["draft"], h["lot"], h["grade"]] + ([h["main"]] if h.get("main") else []) + \
         (h.get("sources") or [])   # where each fact came from
     # which interior the egress rows were worked out from (its fingerprint), so a saved report is traceable to it
@@ -800,7 +802,17 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     wb.active = 0
     for ws_ in wb.worksheets:
         ws_.sheet_view.tabSelected = ws_.title == "Check"
-    excel_export.add_to(wb, view, facts or {}, rule_ids,
+    # the export's lines in the same words: the zoning worksheet's line and each code's line on the codes summary,
+    # counted by rule (a law still waiting keeps its words)
+    by_law = {}
+    for i in view["items"]:
+        if i.get("law_key"):
+            by_law.setdefault(i["law_key"], []).append(i)
+    said = {**view, "summary": present.rule_summary(view["items"]), "sections": [
+        {**sc, "summary": present._rule_counts(by_law[sc["key"]])}
+        if by_law.get(sc["key"]) and not all(i.get("waiting") for i in by_law[sc["key"]]) else sc
+        for sc in view.get("sections") or []]}
+    excel_export.add_to(wb, said, facts or {}, rule_ids,
                         [r[col["Rule id"]] for r in t.get("not_applicable") or []], which_code)
     # written beside it, then moved into place: a write that fails half way never leaves a broken report there
     report_path = Path(report_path)
