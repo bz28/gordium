@@ -1543,7 +1543,11 @@ public static class InteriorReader
         else if (rec.FromRoom is null && rec.ToRoom is null)
             Out("room", "it opens from no room");
         else if (rec.FromRoom is not null && rec.ToRoom is not null && rec.FromRoom != rec.ToRoom)
+        {
             Out("room", "it is between two rooms: which one it is the escape opening of isn't read yet");
+            // the two Rooms it joins: the checker sets its escape mark aside when left blank (interior/moot.py)
+            opening["between_rooms"] = new JsonArray(rec.FromRoom, rec.ToRoom);
+        }
         else
             opening["room"] = rec.FromRoom ?? rec.ToRoom;
         if (o.Escape is { } escape)
@@ -1692,6 +1696,10 @@ public static class InteriorReader
         // a door is an opening too: its notes as a door say so (doors.stated_clear, never the opening's stated_clear)
         void Out(string field, string why) => notes.Add(new(d.Id, "doors." + field, why));
         var door = new JsonObject { ["id"] = d.Id, ["name"] = MarkingList.Label(e) };
+        // the two Rooms it joins (Revit's From Room and To Room), only where both are Rooms and differ: the checker sets
+        // its exit and escape marks aside when left blank (interior/moot.py); a door to no Room or the outside has none
+        if (records.Openings.FirstOrDefault(x => x.UniqueId == d.Id) is { FromRoom: { } from, ToRoom: { } to } && from != to)
+            door["between_rooms"] = new JsonArray(from, to);
         if (d.Exit is { } exit)
             door["exit"] = exit;
         else

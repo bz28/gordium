@@ -177,6 +177,7 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `not_a_list` | the {key} sent from the model can't be read (they aren't a list) |
 | `not_a_mapping` | {what} #{n} isn't a mapping |
 | `flag_missing` | {what} doesn't say whether {question} (yes or no) |
+| `all_set_aside` | the {what} weren't read: every one drawn is {where}, so none is {question}; one to the outside may not be drawn as a {one} |
 | `flag_not_yes_no` | {what} gives whether {question} as {got}, not as a yes/no value |
 | `unknown_spaces_entry` | enclosed space #{n} with no room drawn in it can't be read (it has no id): the rooms aren't read |
 | `room_off_plan` | the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), so whether it is a sleeping room, and its floor and openings, aren't known |

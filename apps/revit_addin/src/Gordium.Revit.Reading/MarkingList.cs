@@ -68,7 +68,7 @@ public static class MarkReading
     /// for it: review round 1 of the unplaced Rooms PR).</summary>
     public static IReadOnlyList<MarkedElement> UnplacedMaybeSleeping(RevitModel model) =>
         UnplacedRooms(model).Where(e => Marks.YesNo(Get(e, Marks.SleepingRoom)) is { } yes ? yes
-                                        : e.Name is { } n && MarkingList.SleepingName.IsMatch(n)).ToList();
+                                        : SleepingRooms.MayBe(e)).ToList();
 
     public static MarkedKind? KindOf(MarkedElement e) => e.BuiltInCategory switch
     {
@@ -224,7 +224,6 @@ public static class MarkingList
     /// <summary>Room names offered as a suggestion that the room is a sleeping room (Ben, 2026-11-19, decision 3).
     /// Only a suggestion of Yes, and only on a room whose mark is unset: a suggested No is never offered (it is the
     /// direction that could hide a bedroom), and a suggestion is never read as the mark.</summary>
-    internal static readonly Regex SleepingName = new(@"\b(bed\s*room|sleeping)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <param name="model">The model read.</param>
     /// <param name="setup">The mark-setup steps planned.</param>
@@ -247,7 +246,7 @@ public static class MarkingList
         var problems = (setup ?? []).Where(s => s.Action == MarkSetupAction.Conflict)
             .Select(s => $"{s.Mark.Name}: {s.Words}").ToList();
         var blockers = MarkReading.RoomBlockers(model).Select(Blocker).OrderBy(b => b, StringComparer.OrdinalIgnoreCase).ToList();
-        // an unplaced Room marked or named a sleeping room is sent, and holds every sleeping-room rule at review: listed
+        // an unplaced Room marked, named or (its Occupancy or Department) said a sleeping room is sent, and holds every sleeping-room rule at review: listed
         // first too, so the headline never says all is marked beside it (review round 2 of the unplaced Rooms PR)
         blockers.AddRange(MarkReading.UnplacedMaybeSleeping(model).Select(Blocker).OrderBy(b => b, StringComparer.OrdinalIgnoreCase));
         var placement = MarkReading.RoomBlockers(model).Count;
@@ -372,7 +371,7 @@ public static class MarkingList
         (string.Join(" ", new[] { e.Name, e.Number }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } label
             ? $"Room \"{label}\"" : "A room with no name or number") + ": " + (e.Placement switch
     {
-        RoomPlacement.Unplaced => "not placed, but marked or named a sleeping room, so its sleeping-room rules need review: " +
+        RoomPlacement.Unplaced => "not placed, but marked, named or (its Occupancy or Department) said a sleeping room, so its sleeping-room rules need review: " +
                                   "place it in its area, mark it Sleeping room No if no one sleeps there, or delete it",
         RoomPlacement.NotEnclosed => "not enclosed: close its walls or room separation lines, or delete it",
         RoomPlacement.Redundant => "redundant (another room is in the same area): delete one",
@@ -484,8 +483,11 @@ public static class MarkingList
         return string.IsNullOrWhiteSpace(e.Number) ? what : $"{what} ({e.Number})";
     }
 
+    // the one word list (SleepingRooms), as the Setup checklist and the Sleeping rooms tab read it: a name, else (where the
+    // name says nothing of its own) the room's Revit Occupancy or Department
     private static string? SuggestSleeping(MarkedElement e) =>
-        e.Name is { } n && SleepingName.IsMatch(n) ? $"suggested: Yes (named \"{n.Trim()}\"); set it yourself to accept" : null;
+        e.Name is { } n && SleepingRooms.NameSays(n) is not null ? $"suggested: Yes (named \"{n.Trim()}\"); set it yourself to accept"
+        : RevitNotes.Sleeping(e) is { } note ? $"suggested: Yes ({note.Basis}); set it yourself to accept" : null;
 
     private const string NotCrossed = "not set: an escape route never passes through this room";
 
@@ -510,6 +512,13 @@ public static class MarkingList
     /// the one table both the marking list and the Setup checklist suggest from.</summary>
     internal static string? UseFromName(string? name) =>
         name is { } n && UseNames.FirstOrDefault(u => u.Name.IsMatch(n)) is { Name: not null } hit ? RoomUses.Table.WordFor(hit.Use) : null;
+
+    /// <summary>The room use word a text suggests only as its whole (a use word alone, with at most a number or a letter
+    /// after it: "Corridor", "Lobby 2"), never a word inside it: a room's Occupancy or Department is often a building's
+    /// or a zone's ("Residence Hall", "Dining Hall"), never read as a corridor (review round 1 of the labelling PR).</summary>
+    internal static string? UseFromWholeText(string? text) =>
+        text is { } t && UseNames.FirstOrDefault(u => Whole(u.Name.ToString().Replace(@"\b", "")).IsMatch(t)) is { Name: not null } hit
+            ? RoomUses.Table.WordFor(hit.Use) : null;
 
     /// <summary>Room names a Table 1004.5 function is suggested from (BCNYS occupant loads), the first that matches, each
     /// with the function and when it may be offered. Only a suggestion, only on a room whose function is unset, written
@@ -624,7 +633,7 @@ public static class MarkingList
                       (others == 0 && roomsSent ? "; the other rooms are read." : "."));
         if (unplaced > 0)
             lines.Add((unplaced == 1 ? "1 Room is" : $"{unplaced} Rooms are") + " not placed (in a schedule only, nowhere on " +
-                      "the plan): not read; one marked or named a sleeping room is checked as a possible bedroom (its rules " +
+                      "the plan): not read; one marked, named or (its Occupancy or Department) said a sleeping room is checked as a possible bedroom (its rules " +
                       "need review); place a Room in its area if it is a room of this design.");
         if (others > 0)
             lines.Add((others == 1 ? "1 thing" : $"{others} things") + " listed above (a closed workset, a link, enclosed " +

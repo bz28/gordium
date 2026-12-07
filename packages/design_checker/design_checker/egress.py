@@ -109,6 +109,17 @@ HAS_NONE_READING_NAME = "{words}: not applicable if this reading is confirmed"
 HAS_NONE_READING_WHY = ("Confirm: {said}, a reading to confirm ({source}). If it is right, these rules don't apply: "
                         "{rules}")
 HAS_NONE_NO_RULES = "none of the rules checked turns on it"
+# the blank escape-opening and exit-door marks the law makes moot (model_measurement/interior/moot.py; the labelling
+# decision, 2026-12-05): one item per kind, never hidden, counted toward nothing (as an architect's No gives no row),
+# each element with why (the labelling eval, 2026-12-06: the set-aside list reached no one)
+SET_ASIDE_ID = "set_aside"
+SET_ASIDE_NAME = {"emergency_escape_opening": "{n} {noun} not asked as {an}escape opening{s}: not needed",
+                  "egress_door": "{n} {noun} not asked as the exit door: not needed"}
+SET_ASIDE_NOUN = {"emergency_escape_opening": ("window or door", "windows and doors"), "egress_door": ("door", "doors")}
+SET_ASIDE_WHY = ("Not checked as {what}, and not asked, because the law decides it: {each}. Each mark was left blank; "
+                 "one you set is read as you set it")
+SET_ASIDE_WHAT = {"emergency_escape_opening": "an emergency escape and rescue opening",
+                  "egress_door": "the required exit door"}
 ORDER = {present.FAILS: 0, present.REVIEW: 1, present.NOT_CHECKED: 2, present.MET: 3, present.COMPLIES: 4,
          present.NOT_APPLICABLE: 5}
 
@@ -513,7 +524,9 @@ def _escape_openings(interior, stated_stories=None) -> dict:
                 if k in interior}
         interior = {**keep, "doors": []}
         left_out = tuple(InteriorStop("not_read", what=k, key=k).reason for k in ("stairs", "guards"))
-    got = measure_interior(interior)
+    # the whole description too: a door's two sides (its `sides`, `between_rooms`) say where its escape mark is moot
+    # (interior/moot.py); its stairs aren't given here, so it is never read against the floors
+    got = measure_interior(interior, whole=whole)
     got["problems"] = [p for p in got["problems"] if p not in left_out]
     parts = {k: got["parts"].get(k) for k in BUILDING_ESCAPE_KINDS}
     # a sleeping room is also a routes' space, and an opening's id may be a door's: each takes its kind into its id
@@ -531,7 +544,10 @@ def _escape_openings(interior, stated_stories=None) -> dict:
             part.setdefault("more", {})["described_id"] = part["id"]        # say so), as the openings' loop above
             part["id"] = f"{part['id']} (window)"
     parts["window"] = windows["parts"]
-    return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]]}
+    # the openings whose blank escape mark the law makes moot, with why (interior/moot.py): shown, never counted
+    aside = [a for a in got.get("set_aside") or [] if a.get("kind") in BUILDING_ESCAPE_KINDS]
+    return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]],
+            "set_aside": aside}
 
 
 WINDOW = "window"
@@ -681,11 +697,12 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
             inside += [_escape_openings(interior, _routes_stories(interior, values))] if escape else []
             problems = [str(p) for p in got["problems"]]
             parts = dict(got["parts"])
-            refused = {}
+            refused, aside = {}, []
             for one in inside:
                 problems += [str(p) for p in one["problems"] if str(p) not in problems]
                 parts.update(one["parts"])
                 refused.update(one.get("refused") or {})
+                aside += one.get("set_aside") or []
             if escape:                                # each sleeping room linked to its story and doors (8a)
                 block = interior.get("building") if isinstance(interior, dict) else None
                 facts = {**{k: v for k, v in (values or {}).items() if k in code_scope.FACTS},
@@ -693,7 +710,7 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 # 8d: the law's limits, which comply; 1007.1.1's separation with the law's own kinds (Chapter 9)
                 escape_openings.link(parts, interior, law.get("rules"), law.get("kinds"), facts)
             readings[kind] = {"parts": parts, "problems": problems, "not_checked": [], "has_none": {},
-                              "refused": refused, "building": got.get("building")}
+                              "refused": refused, "building": got.get("building"), "set_aside": aside}
             if factors.exists() and isinstance(interior, dict):
                 readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:
@@ -878,6 +895,7 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
                       present.REVIEW, _skipped(skip, claims))
             for n, skip in enumerate(measured["not_checked"], 1)]
     out += [_has_none_item(law, kind, claim, got["set_aside"].get(kind) or [], by_id) for kind, claim in claims.items()]
+    out += _moot_items(law, measured.get("set_aside") or [])
     # every row not applicable (left out of the panel; a claim's item counts toward nothing): never a law that
     # vanishes from the answer, or reads as checked when nothing was
     if not [i for i in out if i["status"] != present.NOT_APPLICABLE]:
@@ -1167,6 +1185,28 @@ def _has_none_item(law: dict, kind: str, claim: dict, keys: list, by_id: dict) -
                      has_none={"kind": kind, "source": claim["source"], "reading": reading, "rules": list(keys)})
     item["detail"]["citation"] = ", ".join(dict.fromkeys(sec for _, sec in titled if sec))
     return item
+
+
+def _moot_items(law: dict, aside: list) -> list[dict]:
+    """The blank marks the law makes moot (interior/moot.py), one item per kind a rule of this law reads: how many, and
+    each element with why. Status not applicable: shown, never counted (present.state), as an architect's No gives no
+    row (the labelling eval, 2026-12-06: the measuring's set-aside list reached no one)."""
+    reads = {r.get("for_each") for r in law.get("rules") or [] if isinstance(r, dict)}
+    out = []
+    for kind in SET_ASIDE_NAME:
+        mine = [a for a in aside if isinstance(a, dict) and a.get("kind") == kind]
+        if not mine or kind not in reads:
+            continue
+        one, many = SET_ASIDE_NOUN[kind]
+        each = "; ".join(f"{a.get('name') or a.get('id')}: {a.get('why')}" for a in mine)
+        item = _own_item(law, f"{law['short'].lower()}.{SET_ASIDE_ID}.{kind}",
+                         SET_ASIDE_NAME[kind].format(n=len(mine), noun=one if len(mine) == 1 else many,
+                                                   an="an " if len(mine) == 1 else "", s="" if len(mine) == 1 else "s"),
+                         present.NOT_APPLICABLE, SET_ASIDE_WHY.format(what=SET_ASIDE_WHAT[kind], each=each),
+                         set_aside={"kind": kind, "elements": [{k: a.get(k) for k in ("id", "name", "why")}
+                                                               for a in mine]})
+        out.append(item)
+    return out
 
 
 def _decorated(item: dict, law: dict, rule: dict | None) -> dict:

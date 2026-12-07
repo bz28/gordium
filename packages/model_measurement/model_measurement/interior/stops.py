@@ -16,6 +16,10 @@ STOPS = {
     "not_a_list": "the {key} sent from the model can't be read (they aren't a list)",
     "not_a_mapping": "{what} #{n} isn't a mapping",
     "flag_missing": "{what} doesn't say whether {question} (yes or no)",
+    # every one drawn is set aside as not needed (interior/moot.py): the one to the outside may not be drawn, so "none"
+    # is never read from it (never a fail for an exit or escape opening drawn some other way)
+    "all_set_aside": "the {what} weren't read: every one drawn is {where}, so none is {question}; one to the outside may "
+                     "not be drawn as a {one}",
     "flag_not_yes_no": "{what} gives whether {question} as {got}, not as a yes/no value",
     # an enclosed space the host found with no room drawn in it (`unknown_spaces`): its use isn't known
     "unknown_spaces_entry": "enclosed space #{n} with no room drawn in it can't be read (it has no id): the rooms "

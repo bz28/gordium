@@ -206,8 +206,14 @@ public sealed class SetupTests
     {
         var s = Screen(Model());
         Assert.Equal("Sleeping room: 1 of 4 rooms set", Line(s, "sleeping_room").Count);
-        Assert.Equal("Escape opening: 0 of 8 windows and doors set", Line(s, "escape_opening").Count);
-        Assert.Equal(3, Line(s, "exit_door").Unset.Count);
+        // bed1door is between two rooms: its escape and exit marks are moot, never asked (MootMarksTests)
+        Assert.Equal("Escape opening: 0 of 7 windows and doors set; 1 not asked", Line(s, "escape_opening").Count);
+        // "openings", short enough for one line on its step at 73 windows and doors (pane renders, 02 childcare)
+        Assert.Equal("0 of 7 openings marked; 1 not asked.", SetupSteps.LineCount(Line(s, "escape_opening")));
+        Assert.True(SetupSteps.LineCount(Line(s, "escape_opening") with { Set = 0, Total = 73, NotAsked = 46 }).Length
+                    <= "0 of 119 doors and windows marked Yes or No.".Length);
+        Assert.EndsWith("1 window or door isn't asked: " + MootMarks.EscapeWhy + ".", Line(s, "escape_opening").WhyAsked);
+        Assert.Equal(2, Line(s, "exit_door").Unset.Count);
         var op = Line(s, "operation");
         Assert.True(op.PerType);
         Assert.Equal(6, op.Total);                                     // per type: 4 window types, 2 door types
@@ -247,15 +253,45 @@ public sealed class SetupTests
     }
 
     /// <summary>A door to the outside on the entry level (the lowest with one) is suggested as the exit door; a door
-    /// between two rooms No; a door to the outside on another level, none.</summary>
+    /// between two rooms isn't asked at all (MootMarks); a door to the outside on another level, none.</summary>
     [Fact]
     public void An_outside_door_on_the_entry_level_is_suggested_as_the_exit_door()
     {
         var exit = Line(Screen(Model()), "exit_door").Suggestions.ToDictionary(x => x.Element);
         Assert.Equal("Yes", exit["front"].Words);
         Assert.Contains("taken as the entry level", exit["front"].Basis);
-        Assert.Equal("No", exit["bed1door"].Words);
+        Assert.False(exit.ContainsKey("bed1door"));
         Assert.False(exit.ContainsKey("upper"));
+    }
+
+    /// <summary>A bedroom's largest window between two rooms (a borrowed light into the hall: not asked) is never its
+    /// suggested escape opening, so the window to the outside is, not suggested No (review round 2 of the labelling eval,
+    /// 2026-12-06: the hall window was chosen, its Yes taken away, and only Nos were left).</summary>
+    [Fact]
+    public void A_window_between_two_rooms_is_never_the_suggested_escape_opening()
+    {
+        var model = Model(null, Room("bed1", "Bedroom 1"), Room("hall", "Hall"), Window("big", "60 x 72", "Casement", 5, 6),
+                          Window("out", "36 x 60", "Casement", 3, 5));
+        OpeningSides[] sides = [new("big", "bed1", "hall", "L1", "Level 1", 0), new("out", "bed1", null, "L1", "Level 1", 0)];
+        var escape = Line(SetupScreen.Build(model, sides, Options, null), "escape_opening").Suggestions.ToDictionary(x => x.Element);
+        Assert.Equal("Yes", escape["out"].Words);
+        Assert.False(escape.ContainsKey("big"));
+    }
+
+    /// <summary>A door into a Room that may be outdoors (a porch, a deck) stays asked, as it may be the exit, and is never
+    /// suggested No as "not a door to the outside"; a door between two rooms indoors isn't asked at all (review round 2
+    /// of the labelling eval, 2026-12-06).</summary>
+    [Theory]
+    [InlineData("Front Porch")]
+    [InlineData("Deck")]
+    public void A_door_to_a_porch_is_never_suggested_no_as_the_exit_door(string outdoors)
+    {
+        var model = Model(null, Room("living", "Living"), Room("porch", outdoors), Room("hall", "Hall"), Door("pd"), Door("hd"));
+        OpeningSides[] sides = [new("pd", "living", "porch", "L1", "Level 1", 0), new("hd", "living", "hall", "L1", "Level 1", 0)];
+        var line = Line(SetupScreen.Build(model, sides, Options, null), "exit_door");
+        Assert.DoesNotContain(line.Suggestions, x => x.Element == "pd" && x.Words == "No");
+        Assert.Contains("pd", line.Unset);
+        Assert.DoesNotContain("hd", line.Unset);
     }
 
     /// <summary>A type's operation is suggested from its family and type name, once per type; a type already set isn't.</summary>
