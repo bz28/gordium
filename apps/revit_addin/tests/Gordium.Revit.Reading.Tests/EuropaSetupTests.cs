@@ -356,8 +356,8 @@ public sealed class EuropaSetupTests
     public void Each_law_s_parts_are_said_under_its_name_never_summed_across_laws(string summary, string parts)
     {
         Assert.Equal(parts, string.Join("; ", PaneWords.PartsByLaw(summary).Select(PaneWords.PartsWords)));
-        var said = PaneWords.CountsSaid([Verdict.NeedsReview, Verdict.Complies], summary);
-        Assert.Equal(parts.Length == 0 ? "2 results: 1 needs review · 1 complies" : $"2 results: 1 needs review · 1 complies; {parts}", said);
+        var said = PaneWords.CountsSaid([(Verdict.NeedsReview, "a"), (Verdict.Complies, "b")], summary);
+        Assert.Equal(parts.Length == 0 ? "1 rule needs review · 1 complies (2 results)" : $"1 rule needs review · 1 complies (2 results); {parts}", said);
         Assert.Empty(PaneWords.PartsByLaw(null));
     }
 
@@ -373,13 +373,13 @@ public sealed class EuropaSetupTests
 
         var result = Answer("2 to review · 1 complies");
         var model = ResultRows.Build(result, null, [], null);
-        Assert.Equal("4 results: 3 need review · 1 complies; 2 parts need review", model.CountsSaid);
+        Assert.Equal("3 rules need review · 1 complies (4 results); 2 parts need review", model.CountsSaid);
         Assert.Equal(model.CountsSaid, PaneWords.SummaryLine(model));                 // the pane's line, all sets on
         var log = (ResultText.Format(result, null, [], null) with { Counts = model.CountsSaid }).ToString();
         Assert.Contains(model.CountsSaid, log, StringComparison.Ordinal);              // the log's: the same words
         Assert.Contains(PaneWords.CountsMean, log, StringComparison.Ordinal);
         // the log's line is the whole check's, said so: true whether or not the pane has check sets turned off (round 1)
-        Assert.StartsWith("Needs review: 2 to review · 1 complies\nWhole check, every check set: 4 results", log, StringComparison.Ordinal);
+        Assert.StartsWith("Needs review: 2 to review · 1 complies\nWhole check, every check set: 3 rules need review", log, StringComparison.Ordinal);
         Assert.DoesNotContain(PaneWords.WholeCheck, ResultText.Format(result, null, [], null).ToString(), StringComparison.Ordinal);   // none given: as before
         Assert.DoesNotContain("as the pane counts", log, StringComparison.Ordinal);
         // the add-in writes it to the check log and shows it under the headline, what each counts on hover

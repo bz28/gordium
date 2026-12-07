@@ -147,15 +147,18 @@ public static class PaneWords
 
     /// <summary>The check's counts in one line, the same words in the pane (its summary line, every check set on) and
     /// in the check log (check_project_result.txt and the Gordium log), so the two never seem to disagree (Europa's
-    /// recording, 2026-12-02: the pane said 1,837 results, the log 822 to review): every result once, by verdict, as
-    /// the pane's summary line counts them; then each law's parts, the checker's own count, under the law's name ("1,837
-    /// results: 1 fails · 1,500 need review · 336 comply; Egress: 819 parts need review, 13 not read yet"). Zoning's
-    /// line counts results, not parts, so it adds no parts figure (review round 1: a total of parts dropped it
-    /// silently). <see cref="CountsMean"/> says what each counts.</summary>
-    public static string CountsSaid(IReadOnlyCollection<Verdict> verdicts, string? workerSummary)
+    /// recording, 2026-12-02: the pane said 1,837 results, the log 822 to review): every rule once at its worst result,
+    /// as the pane's summary line counts them (ResultViews.Summary,
+    /// the redesign's count by rule), with the results they are; then each law's parts, the checker's own count, under the
+    /// law's name ("2 rules fail · 600 need review · 41 comply (1,837 results); Egress: 819 parts need review, 13 not
+    /// read yet"). Zoning's line counts results, not parts, so it adds no parts figure (review round 1 of #434: a total of
+    /// parts dropped it silently). <see cref="CountsMean"/> says what each counts. Merge train 10 joined #434's one way
+    /// of counting with #444's count by rule (#434 had counted results by verdict).</summary>
+    public static string CountsSaid(IEnumerable<(Verdict Verdict, string Rule)> results, string? workerSummary)
     {
-        ArgumentNullException.ThrowIfNull(verdicts);
-        var words = verdicts.Count == 0 ? ResultViews.Summary(verdicts) : $"{Results(verdicts.Count)}: {ResultViews.Summary(verdicts)}";
+        ArgumentNullException.ThrowIfNull(results);
+        var list = results.ToList();
+        var words = list.Count == 0 ? ResultViews.Summary(list) : $"{ResultViews.Summary(list)} ({Results(list.Count)})";
         var parts = PartsByLaw(workerSummary);
         return parts.Count == 0 ? words : $"{words}; {string.Join("; ", parts.Select(PartsWords))}";
     }
@@ -176,6 +179,7 @@ public static class PaneWords
 
     /// <summary>What the counts count, said beside them wherever both are.</summary>
     public const string CountsMean = "A result is one rule checked on one part of the building (a room, a door, the lot). " +
+                                     "Each rule is counted once, at its worst result. " +
                                      "A part that needs review is one part, or one rule about no single part, with results for you to review, " +
                                      "counted once however many it has (the checker's “to review”); the parts Gordium can't read yet are counted apart.";
 
