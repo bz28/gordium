@@ -108,6 +108,16 @@ def test_a_law_said_waiting_never_holds_a_fail():
     line = present.rule_summary(zoning + hidden)
     assert "Egress: 1 rule fails" in line and "waiting" not in line, line
     assert present.law_waits(calm) and not present.law_waits(hidden) and not present.law_waits([])
+    # the codes summary's law line (check._report's export_view) counts it too, never keeping "waiting"
+    section = {"key": "egress", "title": "Egress", "state": "waiting", "summary": "waiting, no rooms drawn yet"}
+    said = present.export_view({"items": zoning + hidden, "sections": [section]})
+    assert said["sections"][0]["summary"].startswith("1 rule fails"), said["sections"][0]
+    assert present.export_view({"items": zoning + calm, "sections": [section]})["sections"][0] == section
+    # a note that doesn't apply beside the waiting line still waits; one that complies or needs review is counted
+    note = law("egress.code_scope", present.NOT_APPLICABLE)
+    assert present.rule_summary(zoning + [note] + calm).endswith("Egress waiting: no rooms drawn yet")
+    for status in (present.COMPLIES, present.REVIEW, present.FAILS):
+        assert not present.law_waits(calm + [law("egress.y", status)]), status
 
 
 # ---- C2: tax-map lot lines, ±2'-0" worst case ------------------------------------------------------------------

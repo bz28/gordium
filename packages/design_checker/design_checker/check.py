@@ -804,15 +804,7 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
         ws_.sheet_view.tabSelected = ws_.title == "Check"
     # the export's lines in the same words: the zoning worksheet's line and each code's line on the codes summary,
     # counted by rule (a law still waiting keeps its words)
-    by_law = {}
-    for i in view["items"]:
-        if i.get("law_key"):
-            by_law.setdefault(i["law_key"], []).append(i)
-    said = {**view, "summary": present.rule_summary(view["items"]), "sections": [
-        {**sc, "summary": present.law_rule_summary(by_law[sc["key"]])}
-        if by_law.get(sc["key"]) and not present.law_waits(by_law[sc["key"]]) else sc
-        for sc in view.get("sections") or []]}
-    excel_export.add_to(wb, said, facts or {}, rule_ids,
+    excel_export.add_to(wb, present.export_view(view), facts or {}, rule_ids,
                         [r[col["Rule id"]] for r in t.get("not_applicable") or []], which_code)
     # written beside it, then moved into place: a write that fails half way never leaves a broken report there
     report_path = Path(report_path)

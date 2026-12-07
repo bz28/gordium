@@ -2042,10 +2042,28 @@ def _rule_counts(items: list[dict]) -> str:
 
 
 def law_waits(items: list[dict]) -> bool:
-    """Whether a law's items are only its waiting line(s) (egress._waiting_item: not checked, "no rooms drawn yet"), so
-    its line is said in words. An item marked waiting with any other status is counted, never folded into "waiting":
-    a fail is never hidden behind the words (the checker sends none such today; this keeps it so)."""
-    return bool(items) and all(i.get("waiting") and i.get("status") == NOT_CHECKED for i in items)
+    """Whether a law only waits, so its line is said in words ("Egress waiting: no rooms drawn yet", as its section):
+    its waiting line (egress._waiting_item: not checked, "no rooms drawn yet") and at most lines that don't apply (the
+    Building Code's "This building is under …" note, counted toward nothing: egress._scope_items). An item marked
+    waiting with any other status, or any item that fails, needs review or complies, means the law is counted, never
+    folded into "waiting": a fail is never hidden behind the words (the checker sends no such waiting item today)."""
+    def calm(i):
+        return i.get("waiting") and i.get("status") == NOT_CHECKED
+    return any(calm(i) for i in items) and all(calm(i) or (i.get("status") == NOT_APPLICABLE and not i.get("waiting"))
+                                               for i in items)
+
+
+def export_view(view: dict) -> dict:
+    """The view as the export says it (check._report's workbook): its line and each law's line on the codes summary
+    counted by rule (rule_summary, law_rule_summary), a law that only waits keeping its section's words (law_waits)."""
+    by_law = {}
+    for i in view["items"]:
+        if i.get("law_key"):
+            by_law.setdefault(i["law_key"], []).append(i)
+    return {**view, "summary": rule_summary(view["items"]), "sections": [
+        {**sc, "summary": law_rule_summary(by_law[sc["key"]])}
+        if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
+        for sc in view.get("sections") or []]}
 
 
 def law_rule_summary(items: list[dict]) -> str:
@@ -2067,7 +2085,8 @@ def rule_summary(items: list[dict]) -> str:
         return _rule_counts(zoning)
     out = ["Zoning: " + _rule_counts(zoning)]
     for name, mine in laws.items():
-        out.append(f"{name} waiting: {mine[0]['waiting']}" if law_waits(mine) else f"{name}: " + law_rule_summary(mine))
+        out.append(f"{name} waiting: {next(i['waiting'] for i in mine if i.get('waiting'))}" if law_waits(mine)
+                   else f"{name}: " + law_rule_summary(mine))
     return " · ".join(out)
 
 
