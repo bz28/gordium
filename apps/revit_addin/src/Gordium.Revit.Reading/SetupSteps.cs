@@ -197,6 +197,11 @@ public static class SetupSteps
     public static bool ZoningOnly(SetupScreen screen) =>
         ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked;
 
+    /// <summary>Whether "Check zoning only" is offered with the form as it holds now (what was typed since it was drawn,
+    /// as <see cref="CanStart(SetupScreen, SetupDraft?)"/>): never beside a Start the typing woke.</summary>
+    public static bool ZoningOnly(SetupScreen screen, SetupDraft? draft) =>
+        ZoningOnly(Of(screen ?? throw new ArgumentNullException(nameof(screen)), draft)) && !screen.Edition.Blocked;
+
     /// <summary>Whether "Check zoning only" is offered: the zoning district is set (or chosen) and some other step isn't
     /// (Ben's decision 1 of 2026-12-06: kept when only the district is known). The check then shows only Zoning, every
     /// other topic off and stamped partial (a fail anywhere still shows); every rule the missing facts decide needs

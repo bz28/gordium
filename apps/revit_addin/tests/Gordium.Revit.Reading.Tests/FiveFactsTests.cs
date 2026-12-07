@@ -120,6 +120,8 @@ public sealed class FiveFactsTests
         Assert.False(SetupSteps.CanStart(before, drawn));
         drawn.Choose(Marks.StoriesAboveGradePlane, "2");
         Assert.True(SetupSteps.CanStart(before, drawn));
+        Assert.False(SetupSteps.ZoningOnly(before, drawn));                              // never beside Start
+        Assert.True(SetupSteps.ZoningOnly(before, Draft([.. AllFive.Where(f => f.Item1 != Marks.StoriesAboveGradePlane)])));
         Assert.StartsWith("Saves", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         Assert.Contains("Then checks;", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         drawn.Choose(Marks.StoriesAboveGradePlane, "two");
