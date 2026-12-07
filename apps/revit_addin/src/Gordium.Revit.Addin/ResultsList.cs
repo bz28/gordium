@@ -1102,7 +1102,7 @@ public sealed class EntryView : C.Border
     {
         var e = item.Entry;
         var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14, new W.Thickness(0));
-        line.Background = W.Media.Brushes.Transparent;
+
         var show = new C.Button
         {
             Content = "Show", Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
@@ -1148,7 +1148,6 @@ public sealed class EntryView : C.Border
     {
         var line = Opener(host, key, canOpen: true, open, PanelStatus.NotApplicable, 12, new W.Thickness(0));
         line.Children[1].Visibility = W.Visibility.Collapsed;              // a fold, not a status: no glyph
-        line.Background = W.Media.Brushes.Transparent;                     // the frame's tint shows; the line still takes the click
         var text = new C.StackPanel();
         text.Children.Add(Typed(new C.TextBlock { Text = words, TextWrapping = W.TextWrapping.Wrap }, Body));
         if (sub is not null)
