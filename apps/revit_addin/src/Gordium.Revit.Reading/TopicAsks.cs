@@ -4,12 +4,14 @@ namespace Gordium.Revit.Reading;
 // each topic: at most 3 shown, ranked by rules settled; the rest under 'N more questions' in the topic, never dropped;
 // their rules stay needs review, counted and exported"). What a topic's results wait on, asked where the architect is
 // looking: the questions about the project (the questions card's), the marks to set on elements, a survey, each card once
-// per topic, ranked by how many of the topic's rules it would settle (#438's count, by rule). Display only: no question is
+// per topic, ranked by how many of the topic's rules in review it affects (#438's count, by rule: the rules with a place
+// waiting on it; the asks line says apart how many the shown asks fully settle). Display only: no question is
 // dropped (the rest folded under "N more"), no result changes, and a question left blank leaves its rules in review.
 
 /// <summary>One thing a topic's results wait on: its card (a question, a mark, a survey) holding only the topic's results
 /// in review waiting on it, the question as the card asks it where it is one (with its Setup field, on that same card),
-/// and how many of the topic's rules it would settle.</summary>
+/// and how many of the topic's rules it affects (a place of the rule waits on it; whether answering it alone settles the
+/// rule is the asks line's count, <see cref="TopicAskList.RulesSettled"/>).</summary>
 public sealed record TopicAsk(FixCard Card, ProjectQuestion? Question, int Rules);
 
 /// <summary>A topic's asks: those shown (at most <see cref="TopicAsks.Shown"/>) and the rest, folded.</summary>
@@ -44,7 +46,7 @@ public static class TopicAsks
     public static bool AskedInTopic(FixKind kind) => kind is FixKind.Answer or FixKind.Mark or FixKind.Survey;
 
     /// <summary>The asks of <paramref name="box"/>'s results in review in <paramref name="model"/>'s What to fix groups,
-    /// each card once, ranked by the topic's rules it settles (then the answer's order); the questions as the questions
+    /// each card once, ranked by the topic's rules it affects (then the answer's order); the questions as the questions
     /// card asks them (<paramref name="fields"/>, <paramref name="draft"/>: a follow-up held back isn't one yet).</summary>
     public static TopicAskList Of(ResultViewsModel model, TopicBox box, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
     {
