@@ -417,7 +417,8 @@ public static class ResultViewList
     public static IReadOnlyList<ListEntry> Layout(ResultViewsModel model, IReadOnlyList<ListRow> placed, ResultsViewKind view,
                                                   IReadOnlySet<string> open, string? query,
                                                   IReadOnlyDictionary<string, string>? labels, bool stale,
-                                                  IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+                                                  IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
+                                                  bool calm = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(placed);
@@ -436,31 +437,16 @@ public static class ResultViewList
         // is its row. Keyed under its list (<paramref name="scope"/>), so the same rule pinned and in its topic opens apart
         // (<paramref name="asLine"/>: the rules drawn as a line; the others' places stay their rows: review round 1, a rule
         // failing above in its topic never drawn as one line under the settled fold, whose verdict would be kinder)
-        void RuleLines(IEnumerable<ResultRow> rows, string scope, Func<string, bool>? asLine = null)
-        {
-            foreach (var (rule, places, isLine) in RuleGroups(rows, asLine))
-            {
-                if (!isLine)
-                {
-                    Rows(places);
-                    continue;
-                }
-                var worst = RuleCounts.ByRule(places.Select(r => (r.Verdict, r.RuleKey)))[rule];
-                var key = RuleLineKey(scope, rule);
-                var lineOpen = open.Contains(key);
-                var status = places.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var p) ? p.Status : StatusOfVerdict(worst, stale)).First();
-                entries.Add(new RuleLineEntry(key, rule, RuleLineName(places), worst, status, places, lineOpen));
-                if (lineOpen)
-                    Rows(places);
-            }
-        }
+        void RuleLines(IEnumerable<ResultRow> rows, string scope, Func<string, bool>? asLine = null) =>
+            entries.AddRange(RuleLineEntries(rows, scope, open, byId, stale, asLine));
         if (view == ResultsViewKind.Topics && TopicView.Of(model, fields, draft) is { } topics)
         {
             // the topics in the architect's order (PR 3): a heading each with its badge; open, its results worst first,
             // "+ N more comply" folded, and Next topic; the topics off after them; what is still open at the foot
             entries.Add(new TopicsStripEntry(topics, stale));
             // every fail first, from every topic, on or off (Ben's decision 4 of 2026-12-06), in the topics' order
-            var pinned = Pinned(topics);
+            // (not where the calm pane lists the topics under Details: its fails stack, above, already lists every one)
+            List<ResultRow> pinned = calm ? [] : Pinned(topics);
             if (pinned.Count > 0)
             {
                 entries.Add(new PinnedFailsEntry(RuleCounts.Rules(pinned), pinned.Count, stale));
@@ -527,7 +513,8 @@ public static class ResultViewList
                         continue;
                 }
                 var boxOpen = open.Contains(box.Key);
-                entries.Add(new TopicEntry(box, box.Key, boxOpen, box.Status(stale), box.Badge(stale)));
+                // under the calm pane's Details, what is left in the topic (its whole badge when opened is the same counts)
+                entries.Add(new TopicEntry(box, box.Key, boxOpen, box.Status(stale), calm ? box.Left(stale) : box.Badge(stale)));
                 if (!boxOpen)
                     continue;
                 // what the topic's results wait on, asked inside it (Ben's decision of 2026-12-06): at most 3, ranked by
@@ -773,6 +760,11 @@ public static class ResultViewList
             OffFailsEntry f => (f.Key, f.Open, true),
             TopicEntry t => (t.Key, t.Open, true),
             TopicMoreEntry m => (m.Key, m.Open, true),
+            FailLineEntry f => (f.Key, f.Open, true),
+            ByHandEntry b => (b.Key, b.Open, true),
+            DetailsEntry d => (d.Key, d.Open, true),
+            // "More questions, by topic": only ever opens Details (never folds it from here)
+            MoreByTopicEntry m => (CalmPane.DetailsKey, m.DetailsOpen, !m.DetailsOpen),
             _ => ((string?)null, false, false),
         };
         if (k is null || !canOpen)
@@ -798,7 +790,7 @@ public static class ResultViewList
     /// <summary>The questions a topic doesn't ask (another topic's, or a topic's turned off): its Save writes the answers
     /// chosen for them too (<see cref="AnswerFootEntry.Saving"/>), as What to fix's one Save did, since the check it starts
     /// begins a new draft (independent review of PR 4: an answer chosen in one topic was lost by another topic's Save).</summary>
-    private static IReadOnlyList<ProjectQuestion> Elsewhere(ResultViewsModel model, FixGroup answers, IReadOnlyList<ProjectQuestion> here,
+    internal static IReadOnlyList<ProjectQuestion> Elsewhere(ResultViewsModel model, FixGroup answers, IReadOnlyList<ProjectQuestion> here,
                                                             IReadOnlyList<SetupField>? fields, SetupDraft? draft)
     {
         if (fields is null)
@@ -931,15 +923,47 @@ public static class ResultViewList
     }
 
     /// <summary>The scope of the rule lines under the pinned fails (<see cref="RuleLineKey"/>).</summary>
-    private const string PinnedScope = "pinned";
+    internal const string PinnedScope = "pinned";
 
     /// <summary>A rule line's key: its list (<paramref name="scope"/>: the pinned fails, a topic, a topic's settled fold)
     /// and its rule, so the same rule pinned and in its topic opens apart. One key for the list and the way to a result
     /// (PR 6 review round 2: the way never opened the line).</summary>
     public static string RuleLineKey(string scope, string rule) => "rule:" + scope + "|" + rule;
 
+    /// <summary>The topics view's lines of <paramref name="rows"/> (Ben's decision 5 of 2026-12-06): one line per rule of
+    /// more than one place (<paramref name="asLine"/>: the rules drawn as a line), its places under it when its key is
+    /// open, keyed under its list (<paramref name="scope"/>); a rule of one place is its row. Each row as the plain list
+    /// places it (<paramref name="byId"/>: its status, stale or not).</summary>
+    internal static List<ListEntry> RuleLineEntries(IEnumerable<ResultRow> rows, string scope, IReadOnlySet<string> open,
+                                                    IReadOnlyDictionary<string, ListRow> byId, bool stale, Func<string, bool>? asLine = null)
+    {
+        var entries = new List<ListEntry>();
+        void Rows(IEnumerable<ResultRow> list)
+        {
+            foreach (var r in list)
+                if (byId.TryGetValue(r.Id, out var p))
+                    entries.Add(new ListRowEntry(p));
+        }
+        foreach (var (rule, places, isLine) in RuleGroups(rows, asLine))
+        {
+            if (!isLine)
+            {
+                Rows(places);
+                continue;
+            }
+            var worst = RuleCounts.ByRule(places.Select(r => (r.Verdict, r.RuleKey)))[rule];
+            var key = RuleLineKey(scope, rule);
+            var lineOpen = open.Contains(key);
+            var status = places.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var p) ? p.Status : StatusOfVerdict(worst, stale)).First();
+            entries.Add(new RuleLineEntry(key, rule, RuleLineName(places), worst, status, places, lineOpen));
+            if (lineOpen)
+                Rows(places);
+        }
+        return entries;
+    }
+
     /// <summary>The fails pinned at the top of Topics, from every topic, on or off (Ben's decision 4 of 2026-12-06).</summary>
-    private static List<ResultRow> Pinned(TopicView topics) =>
+    internal static List<ResultRow> Pinned(TopicView topics) =>
         [.. topics.Topics.SelectMany(b => b.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply))];
 
     /// <summary>Under a topic's settled fold, the rules drawn as a line: those settled everywhere in the topic (each rule's
@@ -1015,6 +1039,13 @@ public static class ResultViewList
         TopicMoreEntry m => m.Words,
         TopicNextEntry n => n.Next is { } next ? $"Next topic: {next.Title}" : "The last topic",
         StillOpenEntry s => $"{s.Words}. {TopicView.StillOpenWords}",
+        // the calm pane's (2026-12-07)
+        FailsHeadEntry f => f.Words,
+        FailLineEntry f => $"{StatusLook.Word(f.Status)}: {f.Name}, {f.Sub}" + (f.Open ? ", open" : ", folded"),
+        QuestionsHeadEntry => QuestionsHeadEntry.Words,
+        MoreByTopicEntry m => $"{MoreByTopicEntry.Words.TrimEnd('›', ' ')}: {m.More} more",
+        ByHandEntry b => $"{b.Words}, {(b.Open ? "open" : "folded")}. {ByHandEntry.Means}",
+        DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         _ => null,
     };
 

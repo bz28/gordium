@@ -296,7 +296,8 @@ public static class CheckFirst
 
     private static bool Open(CheckItem i) => i.Status is Verdict.NeedsReview or Verdict.NotChecked;
 
-    private static bool LawDown(CheckItem i) =>
+    /// <summary>Whether a result is a law's own line saying its rules didn't run ("…rules", "…waiting": no rule of its own).</summary>
+    internal static bool LawDown(CheckItem i) =>
         Text(i.Raw, "rule") is null && Text(i.Raw, "law_key") is not null
         && (i.Id.EndsWith(".rules", StringComparison.Ordinal) || i.Id.EndsWith(".waiting", StringComparison.Ordinal));
 

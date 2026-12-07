@@ -1,0 +1,412 @@
+using Gordium.Worker;
+
+namespace Gordium.Revit.Reading;
+
+// The calm results pane (docs/decisions/2026-12-07_calm_pane.md; Ben approved the design on 2026-12-07): the verdict
+// in one line and one count line, then three stacks in a fixed order: what fails (always open, always first, from every
+// topic), the questions for you (the 3 that hold the most rules, from every topic), and the rules to check by hand
+// (folded); then Details (folded): the phase, the topics, the full counts and the facts. Revit-free and tested
+// (CalmPaneTests); the pane only draws these entries. Its safety rules, each pinned by a test:
+//   1. the verdict is worked out over every rule (RuleWork: ticked and unticked topics, folded and open stacks), and
+//      the count line always says how many rules are to check by hand when any are;
+//   2. "Complies" is said only when nothing fails, nothing waits on you, nothing is to check by hand or not checked,
+//      nothing is stale, every topic is on and the checker itself says the design complies;
+//   3. a fail is never folded, whatever the phase or the ticks;
+//   4. the counts are the RuleWork's, as the ribbon's badge and the exports take them.
+
+/// <summary>The verdict at the top of the pane: its title ("Does not comply", "Needs review", "Complies"), its one count
+/// line ("1 fail · 166 rules wait on you · 244 to check by hand") and its glyph.</summary>
+public sealed record PaneVerdict(string Title, string Line, PanelStatus Status);
+
+/// <summary>"FAILS (2)": the head of the fails stack, always open (safety rule 3).</summary>
+public sealed record FailsHeadEntry(int Rules, bool Stale) : ListEntry
+{
+    public string Words => $"Fails ({Rules})";
+}
+
+/// <summary>One failing rule on one line: its name, its code section (where its name doesn't already say it), its
+/// places, Show (every place's elements); opened, its places, each its row.</summary>
+public sealed record FailLineEntry(string Key, string Name, string? Section, IReadOnlyList<string> Places,
+                                   IReadOnlyList<ResultRow> Rows, PanelStatus Status, bool Open) : ListEntry
+{
+    /// <summary>"BCNYS 903.2.8 · Level 1, Level 2", "Level 1, Level 2 and 3 more", or "2 places" when the places
+    /// have no names.</summary>
+    public string Sub
+    {
+        get
+        {
+            var places = Places.Count == 0 ? (Rows.Count == 1 ? "1 place" : $"{Rows.Count} places")
+                : Places.Count <= CalmPane.PlacesNamed ? string.Join(", ", Places)
+                : string.Join(", ", Places.Take(CalmPane.PlacesNamed)) + $" and {Places.Count - CalmPane.PlacesNamed} more";
+            return Section is { Length: > 0 } s ? $"{s} · {places}" : places;
+        }
+    }
+}
+
+/// <summary>"QUESTIONS FOR YOU": the head of the top asks.</summary>
+public sealed record QuestionsHeadEntry(int Shown, int All) : ListEntry
+{
+    public const string Words = "Questions for you";
+}
+
+/// <summary>"More questions, by topic ›": opens Details at the topics, where every ask is asked inside its topic.</summary>
+public sealed record MoreByTopicEntry(int More, bool DetailsOpen) : ListEntry
+{
+    public const string Words = "More questions, by topic ›";
+}
+
+/// <summary>"› Check by hand (244 rules)": the rules Gordium leaves to the architect's reading of the code, folded;
+/// opened, grouped by topic, one line per rule.</summary>
+public sealed record ByHandEntry(string Key, int Rules, bool Open) : ListEntry
+{
+    public string Words => $"Check by hand ({RuleCounts.RulesWords(Rules)})";
+
+    /// <summary>What the stack holds, said under it when open and on hover.</summary>
+    public const string Means = "Gordium can't decide these: read the code's words and check the design meets them. " +
+                                "They stay Needs review, counted in the verdict above, until you do.";
+}
+
+/// <summary>"› Details: phase, topics, counts, facts", folded; opened: <see cref="DetailsTopEntry"/>, then the topics.</summary>
+public sealed record DetailsEntry(string Key, bool Open) : ListEntry
+{
+    public const string Words = "Details: phase, topics, counts, facts";
+}
+
+/// <summary>The top of the open Details: the phase menu, the views' switch and Search, the facts not set, what changed,
+/// the full headline, the bar and every count (drawn by the pane, which holds those controls).</summary>
+public sealed record DetailsTopEntry : ListEntry;
+
+public static class CalmPane
+{
+    /// <summary>The questions shown before "More questions, by topic" (Ben's decision 2 of 2026-12-07: the top 3).</summary>
+    public const int TopAsks = 3;
+
+    /// <summary>A fail line's places named before "and N more".</summary>
+    public const int PlacesNamed = 3;
+
+    /// <summary>The open keys of the folded stacks.</summary>
+    public const string ByHandKey = "calm:by_hand";
+    public const string DetailsKey = "calm:details";
+
+    /// <summary>The scope of the top asks' keys (never the same key as the same ask inside its topic).</summary>
+    public static string AskKey(FixCard card) => "you|" + ResultViewList.CardKey(card);
+
+    /// <summary>The scope of the rule lines in the check-by-hand stack, per topic.</summary>
+    public static string ByHandScope(string? set) => "byhand:" + (set ?? "");
+
+    // ---- the verdict ------------------------------------------------------------------------------------------
+
+    /// <summary>The words that may be said only of a design with nothing open (safety rule 2).</summary>
+    public static IReadOnlyList<string> PassWords { get; } = ["Complies", "complies", "Nothing fails", "All comply"];
+
+    /// <summary>The verdict of <paramref name="model"/> checked at <paramref name="checkedAt"/>, over every rule
+    /// (<see cref="RuleWork"/>), whatever the topics ticked.</summary>
+    public static PaneVerdict Verdict(ResultModel model, DateTime checkedAt)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var work = model.Views?.Work ?? RuleWork.None;
+        var stale = model.Stale is not null;
+        var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
+        var status = stale ? PanelStatus.Stale : PanelStatus.Review;
+        if (work.Fails.Count > 0)
+            return new PaneVerdict(Stamp(DoesNotComply), CountLine(work), stale ? PanelStatus.Stale : PanelStatus.Fails);
+        if (work.Open > 0)
+            return new PaneVerdict(Stamp(NeedsReview), CountLine(work), status);
+        // nothing open: still never "Complies" while the model changed, a topic is off, the checker doesn't say the
+        // design complies, or no rule complies (what doesn't apply or is met as you stated alone is no pass)
+        if (stale)
+            return new PaneVerdict(Stamp(NeedsReview), $"The model changed since this check ({at}): check again.", status);
+        if (model.Views?.Sets is { IsAll: false } sets)
+        {
+            var off = sets.Counts.Count(c => !c.On);
+            return new PaneVerdict(NeedsReview, $"{(off == 1 ? "1 topic" : $"{off} topics")} turned off: turn every topic on under Details to finish the check.", status);
+        }
+        if (model.Views is null || work.Settled.Count == 0)
+            return new PaneVerdict(NeedsReview, model.Views is null ? model.Headline : ResultViews.NoResults, status);
+        if (model.State != Gordium.Worker.Verdict.Complies || work.Complies == 0)
+            return new PaneVerdict(NeedsReview, NotWhole, status);
+        return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled), PanelStatus.Complies);
+    }
+
+    public const string DoesNotComply = "Does not comply";
+    public const string NeedsReview = "Needs review";
+    public const string ComplyTitle = "Complies";
+
+    /// <summary>Said when nothing is open but the check can't say the design complies (the checker doesn't, or nothing
+    /// Gordium checked complies).</summary>
+    public const string NotWhole = "Gordium can't say this design meets the code yet: see Details.";
+
+    /// <summary>"1 fail · 166 rules wait on you · 244 to check by hand · 8 not checked yet": every open rule, each once,
+    /// zero counts left out; the first count after the fails names rules.</summary>
+    public static string CountLine(RuleWork work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        var parts = new List<string>();
+        if (work.Fails.Count > 0)
+            parts.Add(work.Fails.Count == 1 ? "1 fail" : $"{work.Fails.Count} fails");
+        var named = false;
+        string Rules(int n)
+        {
+            if (named)
+                return n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            named = true;
+            return RuleCounts.RulesWords(n);
+        }
+        // an older checker that sends no asks: its rules in review are said to need review (nothing is asked of you)
+        if (work.FromYou.Count > 0)
+            parts.Add(work.Told ? $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you"
+                                : $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
+        if (work.ByHand.Count > 0)
+            parts.Add($"{Rules(work.ByHand.Count)} to check by hand");
+        if (work.NotChecked.Count > 0)
+            parts.Add($"{Rules(work.NotChecked.Count)} not checked yet");
+        if (work.LawsDown.Count > 0)
+            parts.Add(work.LawsDown.Count == 1 ? "1 law didn't run" : $"{work.LawsDown.Count} laws didn't run");
+        return string.Join(" · ", parts);
+    }
+
+    // ---- the stacks -------------------------------------------------------------------------------------------
+
+    /// <summary>The calm list of the topics view: the fails (every one, always open), the top questions and "More
+    /// questions, by topic", the check-by-hand stack (folded), and Details (folded; opened, the topics as before, the
+    /// fails not pinned again). A search shows the plain list's matching rows, as every view does. Null when the answer
+    /// sends no check sets (an older worker: the pane lists What to fix as before).</summary>
+    public static IReadOnlyList<ListEntry>? Layout(ResultViewsModel model, IReadOnlyList<ListRow> placed, IReadOnlySet<string> open,
+                                                   string? query, IReadOnlyDictionary<string, string>? labels, bool stale,
+                                                   IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(placed);
+        ArgumentNullException.ThrowIfNull(open);
+        if (model.Sets is null || model.Source is null || TopicView.Of(model, fields, draft) is not { } topics)
+            return null;
+        if (ResultList.Terms(query).Count > 0)
+            return ResultList.Layout(placed, ListFilter.All, query, labels, stale);
+        var byId = placed.ToDictionary(p => p.Row.Id, StringComparer.Ordinal);
+        var entries = new List<ListEntry>();
+        void Rows(IEnumerable<ResultRow> rows)
+        {
+            foreach (var r in rows)
+                if (byId.TryGetValue(r.Id, out var p))
+                    entries.Add(new ListRowEntry(p));
+        }
+        // 1. every fail, from every topic, on or off, in the topics' order: never folded (safety rule 3)
+        var fails = ResultViewList.Pinned(topics);
+        if (fails.Count > 0)
+        {
+            var lines = FailLines(fails, open, byId, stale);
+            entries.Add(new FailsHeadEntry(lines.Count, stale));
+            foreach (var line in lines)
+            {
+                entries.Add(line);
+                if (line.Open)
+                    Rows(line.Rows);
+            }
+        }
+        // 2. the questions for you: the asks that hold the most rules, from every topic
+        var asks = Asks(model, fields, draft);
+        if (asks.Count > 0)
+        {
+            var top = asks.Take(TopAsks).ToList();
+            entries.Add(new QuestionsHeadEntry(top.Count, asks.Count));
+            foreach (var a in top)
+            {
+                var key = AskKey(a.Card);
+                var aOpen = open.Contains(key);
+                var status = ResultViewList.StatusOf(a.Card.Kind, a.Card.Rows, stale);
+                if (a.Question is { } q && fields is not null)
+                    entries.Add(new QuestionEntry(q, key, aOpen, status));
+                else
+                    entries.Add(new FixCardEntry(a.Card, key, aOpen, status));
+                if (aOpen)
+                    Rows(a.Card.Rows);
+            }
+            var questions = fields is null ? [] : top.Select(a => a.Question).OfType<ProjectQuestion>().Where(q => q.Field is not null).ToList();
+            if (questions.Count > 0 && AnswersGroup(model) is { } group)
+                entries.Add(new AnswerFootEntry(group, questions, null) { Elsewhere = ResultViewList.Elsewhere(model, group, questions, fields, draft) });
+            if (asks.Count > TopAsks)
+                entries.Add(new MoreByTopicEntry(asks.Count - TopAsks, open.Contains(DetailsKey)));
+        }
+        // 3. the rules to check by hand, folded, grouped by topic when opened
+        if (model.Work.ByHand.Count > 0)
+        {
+            var handOpen = open.Contains(ByHandKey);
+            entries.Add(new ByHandEntry(ByHandKey, model.Work.ByHand.Count, handOpen));
+            if (handOpen)
+                foreach (var (set, title, rows) in ByHandRows(model))
+                {
+                    entries.Add(new ListSubheading(ByHandScope(set), $"{title} · {RuleCounts.RulesWords(RuleCounts.Rules(rows))}",
+                                                   stale ? PanelStatus.Stale : PanelStatus.Review));
+                    entries.AddRange(ResultViewList.RuleLineEntries(rows, ByHandScope(set), open, byId, stale));
+                }
+        }
+        // 4. Details: the phase, the topics (each as before, its asks inside), the counts and the facts
+        var detailsOpen = open.Contains(DetailsKey);
+        entries.Add(new DetailsEntry(DetailsKey, detailsOpen));
+        if (detailsOpen)
+        {
+            entries.Add(new DetailsTopEntry());
+            entries.AddRange(ResultViewList.Layout(model, placed, ResultsViewKind.Topics, open, null, labels, stale, fields, draft, calm: true));
+        }
+        return entries;
+    }
+
+    // ---- Details' words ------------------------------------------------------------------------------------------
+
+    /// <summary>The full sentence under Details (the design's "the full sentence opens under Details"): the headline of
+    /// the topics shown as the pane said it before (<see cref="ResultViews.HeadlineOf"/>), in the calm pane's words (its
+    /// "for you to confirm against the code" is "to check by hand", the stack's name); while the verdict isn't Complies,
+    /// never a pass word (safety rule 2): "Nothing fails yet." is left off and "complies" said as "meets the code".</summary>
+    public static string DetailsSentence(ResultModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft, DateTime checkedAt)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (model.Views is not { } views)
+            return model.Headline;
+        var said = ResultViews.InView(ResultViews.HeadlineOf(views, fields, draft), ResultsViewKind.Topics, views.Sets is not null);
+        return Calmed(said, Verdict(model, checkedAt).Title == ComplyTitle);
+    }
+
+    /// <summary>Details' count line of the topics shown (the pane's summary line), in the calm pane's words.</summary>
+    public static string DetailsCounts(ResultModel model, string line, DateTime checkedAt)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(line);
+        return Calmed(line, Verdict(model, checkedAt).Title == ComplyTitle);
+    }
+
+    /// <summary>Words of the pane before the calm one, said as the calm pane says them: "to check by hand" for "for you to
+    /// confirm against the code"; and, unless the design may be said to comply (<paramref name="mayComply"/>), with no
+    /// pass word: "Nothing fails yet." left off, "Nothing fails and nothing needs review" said as "Nothing needs review",
+    /// "Every result Gordium checked complies." as "Nothing is open in the topics shown.", and any other "complies" as
+    /// "meets the code".</summary>
+    public static string Calmed(string words, bool mayComply)
+    {
+        ArgumentNullException.ThrowIfNull(words);
+        var s = words.Replace("for you to confirm against the code", "to check by hand", StringComparison.Ordinal);
+        if (mayComply)
+            return s;
+        s = s.Replace("Nothing fails yet. ", "", StringComparison.Ordinal)
+             .Replace("Nothing fails and nothing needs review", "Nothing needs review", StringComparison.Ordinal)
+             .Replace(ResultViews.AllComply, "Nothing is open in the topics shown.", StringComparison.Ordinal)
+             .Replace("complies", "meets the code", StringComparison.Ordinal)
+             .Replace("Complies", "Meets the code", StringComparison.Ordinal)
+             .Replace("All comply", "All meet the code", StringComparison.Ordinal);
+        return s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
+    }
+
+    // ---- the way to a result ----------------------------------------------------------------------------------
+
+    /// <summary>The keys to open so a result shows in the calm list: a fail, its rule's line in the fails stack (every
+    /// fail is there, whatever the topics: never inside Details); a result its topic lists, Details and the way to it in
+    /// its topic (<see cref="ResultViewList.PathTo"/>); a result to check by hand that no topic lists (one in a topic turned
+    /// off), the check-by-hand stack and its rule's line; else none (the pane opens it in By code).</summary>
+    public static IReadOnlyList<string> PathTo(ResultViewsModel model, string rowId, IReadOnlyList<SetupField>? fields = null,
+                                               SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(rowId);
+        if (model.Source is not { } source || source.Items.FirstOrDefault(i => i.Id == rowId) is not { } item)
+            return [];
+        var row = ResultRows.Row(item);
+        if (row.Verdict == Gordium.Worker.Verdict.DoesNotComply)
+            return [ResultViewList.RuleLineKey(ResultViewList.PinnedScope, row.RuleKey)];
+        var path = ResultViewList.PathTo(model, ResultsViewKind.Topics, rowId, fields, draft);
+        if (path.Count > 0)
+            return [DetailsKey, .. path];
+        if (ByHandRows(model).FirstOrDefault(g => g.Rows.Any(r => r.Id == rowId)) is { Rows: { } rows } group)
+            return rows.Count(r => r.RuleKey == row.RuleKey) > 1
+                ? [ByHandKey, ResultViewList.RuleLineKey(ByHandScope(group.Set), row.RuleKey)] : [ByHandKey];
+        return [];
+    }
+
+    /// <summary>Where a result's page's "Answer N questions" goes in the calm list: its question among the top asks (the
+    /// keyboard on it), else Details and the way inside its topic (<see cref="ResultViewList.AnswerWay"/>); null when the
+    /// result asks no question.</summary>
+    public static (IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
+                                                                        IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var top = Asks(model, fields, draft).Take(TopAsks)
+                      .FirstOrDefault(a => a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId));
+        if (top is not null)
+            return ([], AskKey(top.Card));
+        if (ResultViewList.AnswerWay(model, rowId, fields, draft) is not { } way)
+            return null;
+        return ([DetailsKey, .. way.Keys], way.Focus);
+    }
+
+    /// <summary>The failing rules, one line each, in the order of their first failing place.</summary>
+    private static List<FailLineEntry> FailLines(IReadOnlyList<ResultRow> fails, IReadOnlySet<string> open,
+                                                 IReadOnlyDictionary<string, ListRow> byId, bool stale) =>
+        [.. fails.GroupBy(r => r.RuleKey, StringComparer.Ordinal).Select(g =>
+        {
+            var rows = g.ToList();
+            var key = ResultViewList.RuleLineKey(ResultViewList.PinnedScope, g.Key);
+            var status = rows.Select(r => byId.TryGetValue(r.Id, out var p) ? p.Status : (PanelStatus?)null).OfType<PanelStatus>()
+                             .DefaultIfEmpty(stale ? PanelStatus.Stale : PanelStatus.Fails).First();
+            var places = rows.Select(PlaceOf).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+            return new FailLineEntry(key, ResultViewList.RuleLineName(rows), ResultList.SectionShown(rows[0]),
+                                     places.Count == rows.Count ? places : [], rows, status, open.Contains(key));
+        })];
+
+    /// <summary>A result's place, as its name begins ("Level 1" of "Level 1 · Sprinkler system required"), or null.</summary>
+    public static string? PlaceOf(ResultRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var at = row.Name.LastIndexOf(" · ", StringComparison.Ordinal);
+        return at > 0 ? row.Name[..at].Trim() : null;
+    }
+
+    /// <summary>An ask of the questions stack: its card (every rule waiting on it), the question where it is one, and
+    /// how many rules in review it holds.</summary>
+    public sealed record TopAsk(FixCard Card, ProjectQuestion? Question, int Rules);
+
+    /// <summary>Every ask the architect can act on (<see cref="ResultViews.FromYou(FixKind)"/>), from every rule, ranked by
+    /// how many rules in review each holds (then the answer's order); the questions as the questions card asks them (a
+    /// follow-up held back until its parent is answered is asked on its parent).</summary>
+    public static IReadOnlyList<TopAsk> Asks(ResultViewsModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var asks = new List<TopAsk>();
+        foreach (var g in (model.WholeFix ?? model.Fix).Where(g => ResultViews.FromYou(g.Kind)))
+        {
+            var cards = g.Kind == FixKind.Answer
+                ? ProjectQuestions.Of(g, fields, draft).Select(q => (q.Card, (ProjectQuestion?)q))
+                : g.Cards.Select(c => (c, (ProjectQuestion?)null));
+            foreach (var (c, q) in cards)
+            {
+                var rules = RuleCounts.Rules(c.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview));
+                if (rules > 0)
+                    asks.Add(new TopAsk(c, q, rules));
+            }
+        }
+        return [.. asks.Select((a, i) => (a, i)).OrderByDescending(x => x.a.Rules).ThenBy(x => x.i).Select(x => x.a)];
+    }
+
+    /// <summary>The questions group whose Save writes the answers (the questions card's, the topics' too).</summary>
+    private static FixGroup? AnswersGroup(ResultViewsModel model) =>
+        model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) ?? model.WholeFix?.FirstOrDefault(g => g.Kind == FixKind.Answer);
+
+    /// <summary>The results in review of the rules to check by hand, by topic in the architect's order (results of no
+    /// topic last): each topic's key, name and results.</summary>
+    public static IReadOnlyList<(string? Set, string Title, IReadOnlyList<ResultRow> Rows)> ByHandRows(ResultViewsModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (model.Source is not { } source || model.Work.ByHand.Count == 0)
+            return [];
+        var catalog = model.Sets?.Catalog;
+        var rows = source.Items.Select(i => (Row: ResultRows.Row(i), Set: CheckSetCatalog.SetOf(i.Raw)))
+                         .Where(x => x.Row.Verdict == Gordium.Worker.Verdict.NeedsReview && model.Work.ByHand.Contains(x.Row.RuleKey))
+                         // a set this add-in doesn't know is no topic: with the results of none
+                         .Select(x => (x.Row, Set: catalog?.Set(x.Set ?? "") is null ? null : x.Set)).ToList();
+        var order = model.Sets is { } sets ? sets.Choice.Ordered(sets.Catalog) : [];
+        var groups = new List<(string?, string, IReadOnlyList<ResultRow>)>();
+        foreach (var key in order)
+            if (rows.Where(x => x.Set == key).Select(x => x.Row).ToList() is { Count: > 0 } mine)
+                groups.Add((key, catalog!.Set(key)!.Name, mine));
+        if (rows.Where(x => x.Set is null).Select(x => x.Row).ToList() is { Count: > 0 } other)
+            groups.Add((null, ResultViews.Unplaced, other));
+        return groups;
+    }
+}

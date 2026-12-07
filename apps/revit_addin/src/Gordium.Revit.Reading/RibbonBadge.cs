@@ -73,6 +73,15 @@ public static class RibbonBadge
         var failPlaces = placed.Count(r => Kind(r) == 0);
         var review = Rules(1);
         int met = Rules(2), complies = Rules(3), aside = Rules(4);
+        // the counts the pane's verdict says, where the answer has its views (the calm pane's safety rule 4: one count,
+        // RuleWork, for the verdict, the badge and the exports): every rule of the answer, each once at its worst
+        if (model.Views is { Source: not null, Work: { } work })
+        {
+            int Settled(Gordium.Worker.Verdict v) => work.Settled.FirstOrDefault(t => t.Verdict == v)?.Rules ?? 0;
+            (fails, failPlaces, review) = (work.Fails.Count, work.FailPlaces, work.Review);
+            (met, complies, aside) = (Settled(Gordium.Worker.Verdict.MetAsStated), Settled(Gordium.Worker.Verdict.Complies),
+                                      Settled(Gordium.Worker.Verdict.NotApplicable));
+        }
         var said = new List<string>();
         // the first count names rules, the rest follow it ("1 rule fails (3 places), 2 need review")
         string First(int n) => said.Count == 0 ? RuleCounts.RulesWords(n) : n.ToString(CultureInfo.InvariantCulture);

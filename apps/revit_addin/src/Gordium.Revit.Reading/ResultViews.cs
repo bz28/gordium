@@ -156,6 +156,49 @@ public sealed record ResultViewsModel(string Summary, string Headline, IReadOnly
     /// asked: <see cref="ProjectQuestions.ByTopic"/>), folded under the questions card's "N more for topics that are
     /// off", never dropped; null when there are none (every topic on, or every question asked).</summary>
     public FixGroup? OffAnswers { get; init; }
+
+    /// <summary>What every rule of the answer leaves to do, whatever the check sets (<see cref="RuleWork"/>): the one
+    /// place the verdict line, the stacks, the ribbon's counts and the exports take their counts from.</summary>
+    public RuleWork Work { get; init; } = RuleWork.None;
+}
+
+/// <summary>Every rule of an answer by what it leaves to do (the calm pane, Ben's approval of 2026-12-07): each rule once,
+/// at its worst place, over every result (ticked and unticked topics alike: a phase or a tick never changes it). Made once,
+/// in <see cref="ResultViews.Build"/>, from the checker's own verdicts and asks, by the same test as the headline's split
+/// (<see cref="ResultViews.FromYou(FixKind)"/>): a rule in review "waits on you" when one of its places in review asks
+/// something the architect does (a question, a mark, a model fix, a survey, a measure, an open question about the law);
+/// the rest in review are "to check by hand" (the code's words to check, a decision the code leaves to judgment): the
+/// group the headline called "for you to confirm against the code". An answer with no asks at all (an older checker) isn't
+/// told apart: every rule in review waits on you, none is said to be by hand.</summary>
+/// <param name="Fails">The rules that fail in some place.</param>
+/// <param name="FailPlaces">How many places fail (the rows that do not comply).</param>
+/// <param name="FromYou">The rules in review that wait on something from the architect.</param>
+/// <param name="ByHand">The rules in review the architect checks by hand against the code.</param>
+/// <param name="NotChecked">The rules Gordium doesn't check yet.</param>
+/// <param name="Settled">The rules settled everywhere, by their worst verdict (complies, met as stated, doesn't apply).</param>
+public sealed record RuleWork(IReadOnlySet<string> Fails, int FailPlaces, IReadOnlySet<string> FromYou, IReadOnlySet<string> ByHand,
+                              IReadOnlySet<string> NotChecked, IReadOnlyList<RuleTally> Settled)
+{
+    /// <summary>No rule at all (a model made without an answer).</summary>
+    public static RuleWork None { get; } = new(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), []);
+
+    /// <summary>The lines of a law whose rules didn't run on this check (its "rules" or "waiting" line: no rule of its own,
+    /// in review), said apart ("1 law didn't run"), never counted as a rule to check by hand.</summary>
+    public IReadOnlySet<string> LawsDown { get; init; } = new HashSet<string>();
+
+    /// <summary>Whether the answer tells the work apart (some result in review sends asks); false for an older checker,
+    /// whose rules in review are then said to need review, never "wait on you" with nothing asked.</summary>
+    public bool Told { get; init; } = true;
+
+    /// <summary>How many rules are still open: they fail, wait on the architect, are to check by hand, aren't checked,
+    /// or are a law's that didn't run.</summary>
+    public int Open => Fails.Count + Review;
+
+    /// <summary>How many rules are in review or not checked (what the ribbon's amber count says).</summary>
+    public int Review => FromYou.Count + ByHand.Count + NotChecked.Count + LawsDown.Count;
+
+    /// <summary>How many rules comply everywhere.</summary>
+    public int Complies => Settled.FirstOrDefault(t => t.Verdict == Verdict.Complies)?.Rules ?? 0;
 }
 
 /// <summary>One check set as the picker lists it: its set, whether it is on, and its rules (each counted once, at its
@@ -452,8 +495,38 @@ public static class ResultViews
             OffAnswers = offAnswers,
             // the rows the check sets list and every fail, wherever it is (a fail is never filtered), each once
             Chapters = ChapterView.Build(result.Raw, said, rows),
+            // every rule, whatever the check sets (the calm pane's verdict: never only the topics ticked)
+            Work = WorkOf(rows, wholeFix ?? fix),
         };
         return model with { Headline = WithSets(model.Headline, sets, fix.Any(g => g.Kind == FixKind.Answer && g.Cards.Count > 0)) };
+    }
+
+    /// <summary>What every rule leaves to do (<see cref="RuleWork"/>), from every row and What to fix's groups of every
+    /// row (<paramref name="groups"/>): each rule once at its worst verdict; a rule in review waits on you when one of its
+    /// places in review is in a group of work the architect does (<see cref="FromYou(FixKind)"/>), else it is to check by
+    /// hand; with no ask on any row in review, every rule in review waits on you (as the headline counts it).</summary>
+    internal static RuleWork WorkOf(IReadOnlyList<(CheckItem Item, ResultRow Row)> rows, IReadOnlyList<FixGroup> groups)
+    {
+        var worst = RuleCounts.ByRule(rows.Select(r => (r.Row.Verdict, r.Row.RuleKey)));
+        HashSet<string> Worst(Verdict v) => worst.Where(w => w.Value == v).Select(w => w.Key).ToHashSet(StringComparer.Ordinal);
+        // a law that didn't run: its own line, said apart (never a rule to check by hand, nor one not checked yet)
+        var down = rows.Where(r => r.Row.Verdict is Verdict.NeedsReview or Verdict.NotChecked && CheckFirst.LawDown(r.Item))
+                       .Select(r => r.Row.RuleKey).Where(k => worst[k] is Verdict.NeedsReview or Verdict.NotChecked)
+                       .ToHashSet(StringComparer.Ordinal);
+        var review = Worst(Verdict.NeedsReview);
+        review.ExceptWith(down);
+        var told = rows.Any(r => r.Row.Verdict == Verdict.NeedsReview && Asks(r.Item.Raw).Count > 0);
+        var fromYou = !told ? review
+            : groups.Where(g => FromYou(g.Kind)).SelectMany(g => g.Rows)
+                    .Where(r => r.Verdict == Verdict.NeedsReview && review.Contains(r.RuleKey))
+                    .Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
+        var byHand = review.Where(k => !fromYou.Contains(k)).ToHashSet(StringComparer.Ordinal);
+        var settled = RuleCounts.Of(rows.Select(r => (r.Row.Verdict, r.Row.RuleKey)))
+                                .Where(t => t.Verdict is Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable).ToList();
+        var notChecked = Worst(Verdict.NotChecked);
+        notChecked.ExceptWith(down);
+        return new RuleWork(Worst(Verdict.DoesNotComply), rows.Count(r => r.Row.Verdict == Verdict.DoesNotComply), fromYou, byHand,
+                            notChecked, settled) { LawsDown = down, Told = told };
     }
 
     /// <summary>A questions group of some of the questions (<see cref="ProjectQuestions.ByTopic"/>): its cards, their
