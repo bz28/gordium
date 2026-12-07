@@ -186,9 +186,21 @@ public static class SetupSteps
     public static bool CanStart(SetupScreen screen) =>
         CanStart((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked;
 
+    /// <summary>Whether the check can start with the form as it holds now: the screen's steps with what has been typed
+    /// since it was drawn (<paramref name="draft"/>: a box follows every keystroke with no redraw), as the footer counts
+    /// them. Eval of the UX stack (live in Revit): the last fact typed, with Tab or a click away, the footer said "Then
+    /// checks" while Start stayed grey, read from the screen as drawn before the typing; only Enter woke it.</summary>
+    public static bool CanStart(SetupScreen screen, SetupDraft? draft) =>
+        CanStart(Of(screen ?? throw new ArgumentNullException(nameof(screen)), draft)) && !screen.Edition.Blocked;
+
     /// <summary>Whether "Check zoning only" is offered on this screen (an earlier edition: never; nothing is checked).</summary>
     public static bool ZoningOnly(SetupScreen screen) =>
         ZoningOnly((screen ?? throw new ArgumentNullException(nameof(screen))).Steps) && !screen.Edition.Blocked;
+
+    /// <summary>Whether "Check zoning only" is offered with the form as it holds now (what was typed since it was drawn,
+    /// as <see cref="CanStart(SetupScreen, SetupDraft?)"/>): never beside a Start the typing woke.</summary>
+    public static bool ZoningOnly(SetupScreen screen, SetupDraft? draft) =>
+        ZoningOnly(Of(screen ?? throw new ArgumentNullException(nameof(screen)), draft)) && !screen.Edition.Blocked;
 
     /// <summary>Whether "Check zoning only" is offered: the zoning district is set (or chosen) and some other step isn't
     /// (Ben's decision 1 of 2026-12-06: kept when only the district is known). The check then shows only Zoning, every

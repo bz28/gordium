@@ -601,12 +601,14 @@ internal sealed class SetupView : C.StackPanel
 
     internal const string GoverningKey = "governing";
 
-    /// <summary>The edition: a searchable list of the editions Gordium has rulebooks for here, and "An earlier edition",
-    /// whose year is typed (said plainly not covered; nothing is checked against the wrong edition).</summary>
+    /// <summary>The edition: a list of the editions Gordium has rulebooks for here (typing a letter jumps to it), and "An
+    /// earlier edition", whose year is typed (said plainly not covered; nothing is checked against the wrong edition).
+    /// Never an editable box: the pane's dropdown draws the choice WPF puts in SelectionBoxItem, which it fills only for a
+    /// box that isn't editable, so an editable one showed blank with 2025 chosen (eval of the UX stack, live in Revit).</summary>
     private W.UIElement EditionChoice(GoverningCode g)
     {
         var box = new C.StackPanel();
-        var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), IsEditable = true, IsTextSearchEnabled = true };
+        var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), IsEditable = false, IsTextSearchEnabled = true };
         W.Automation.AutomationProperties.SetName(combo, "Code edition");
         foreach (var (words, tag) in GoverningCode.EditionItems(g.Editions))
             combo.Items.Add(new C.ComboBoxItem { Content = words, Tag = tag });
@@ -965,6 +967,7 @@ internal sealed class SetupView : C.StackPanel
 
     private C.Button? _save;
     private C.TextBlock? _footWords;
+    private W.FrameworkElement? _zoningOnly;
 
     /// <summary>The form's one action, for the pane to pin at its foot (never scrolled away): Save and check (greyed
     /// until the five facts are set), Check zoning only, Undo changes, and one line on what Save writes.</summary>
@@ -993,6 +996,7 @@ internal sealed class SetupView : C.StackPanel
             zoning.Margin = new W.Thickness(0, 0, 12, 2);
             zoning.Tag = ZoningOnlyTag;
             line.Children.Add(zoning);
+            _zoningOnly = zoning;
         }
         if (Changes() > 0)
         {
@@ -1022,10 +1026,15 @@ internal sealed class SetupView : C.StackPanel
             return;
         var changes = Changes();
         // the check starts only with the five facts (decision 1), and never on an edition Gordium doesn't cover
-        var start = SetupSteps.CanStart(_screen);
+        // with what was typed since the form was drawn, as the footer under it counts (eval of the UX stack)
+        var start = SetupSteps.CanStart(_screen, _draft);
         _save.Content = changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
         _save.IsEnabled = start;
+        // the zoning-only link as Start: gone once the last fact is typed, back if it is emptied (review round 1 of the
+        // eval fixes: both showed at once until the form was drawn again)
+        if (_zoningOnly is not null)
+            _zoningOnly.Visibility = SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         if (_footWords is not null)
             _footWords.Text = PaneWords.FactsFooter(_screen, _draft);
     }

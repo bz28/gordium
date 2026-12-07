@@ -391,8 +391,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             words.Children.Add(step.State == StepState.Waiting ? Ink(w, PanelTokens.TextMuted) : w);
             // the running stage's own words: the read's slice ("rooms, 12 of 60", GOD-6), the checker's stage ("Measuring
             // the building…")
-            if (step.State == StepState.Running && _checkerStep is { Length: > 0 } said)
-                words.Children.Add(Small(said, top: 1));
+            // its line is kept, blank, while there are none yet: the card is the same height whatever the checker says, so
+            // the topics card under it (decision 3) never moves under the architect's pointer (eval of the UX stack, live
+            // in Revit: the phase buttons jumped ~20 px as "Reading rooms, 57 of 60" came and went)
+            if (step.State == StepState.Running)
+                words.Children.Add(_checkerStep is { Length: > 0 } said ? Small(said, top: 1)
+                                   : Hidden(Small("·", top: 1)));
             line.Children.Add(words);
             p.Children.Add(line);
         }
@@ -400,7 +404,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         bar.SetResourceReference(C.Control.ForegroundProperty, PanelTokens.Accent);
         bar.SetResourceReference(C.Control.BackgroundProperty, PanelTokens.Line);
         p.Children.Add(bar);
-        p.Children.Add(Small(CheckSteps.Note(_stage, checking), top: 8));
+        // the note in the room of its longest words (reading; checking; checking a long while): it grows by a line after
+        // 40 s, and the topics card under it would move (eval of the UX stack)
+        var note = new C.Grid { Margin = new W.Thickness(0, 8, 0, 0) };
+        foreach (var room in new[] { CheckSteps.Note(CheckStage.Reading, TimeSpan.Zero), CheckSteps.Note(CheckStage.Checking, TimeSpan.Zero),
+                                     CheckSteps.Note(CheckStage.Checking, TimeSpan.FromHours(1)) })
+            note.Children.Add(Hidden(Small(room)));
+        note.Children.Add(Small(CheckSteps.Note(_stage, checking)));
+        p.Children.Add(note);
         W.Automation.AutomationProperties.SetName(p, string.Join(", ", CheckSteps.Of(_stage, _readTook, checking).Select(s => $"{s.Words}: {s.State}")));
         _progressCard.Child = p;
     }
@@ -2603,6 +2614,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         b.SetResourceReference(C.Border.BackgroundProperty, StatusLook.ChipBackground(status));
         b.SetResourceReference(C.Border.BorderBrushProperty, StatusLook.Colour(status));
         return b;
+    }
+
+    /// <summary>A text that keeps its room but isn't drawn (WPF marks it off-screen for screen readers): the progress
+    /// card's steady height.</summary>
+    private static C.TextBlock Hidden(C.TextBlock t)
+    {
+        t.Visibility = W.Visibility.Hidden;
+        return t;
     }
 
     /// <summary>Small muted words: the caption type in text.muted (a colour token, never a faded opacity, so its

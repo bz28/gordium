@@ -49,6 +49,47 @@ public sealed class TopicAsksTests
         Assert.True(any);
     }
 
+    /// <summary>Eval of the UX stack (live on the twelve-unit, Revit 2027): Exit separation's badge said "55 rules in review ·
+    /// 4 to answer" while the topic listed 3 asks and "12 more questions" (the marks among them, counted only by the list).
+    /// The badge counts what the topic lists, and "Still open" each ask once; the asks counted here from the answer's JSON
+    /// (each topic's results in review and their asks of a mark or a survey), never from the badge's code.</summary>
+    [Fact]
+    public void A_topics_badge_counts_the_asks_it_lists_marks_and_surveys_too()
+    {
+        var (node, views) = Load(CheckSetCatalog.All);
+        var items = node["view"]!["items"]!.AsArray().Select(i => i!.AsObject()).ToList();
+        var fields = Fields();
+        var view = TopicView.Of(views, fields)!;
+        var withMarks = 0;
+        var every = new HashSet<(FixKind, string)>();
+        foreach (var box in view.Topics.Where(t => t.On))
+        {
+            var asks = TopicAsks.Of(views, box, fields, null);
+            var listed = asks.First.Count + asks.More.Count;
+            Assert.Equal(listed, box.ToAnswer);
+            if (listed > 0)
+                Assert.Contains($"{listed} to answer", box.Badge(false), StringComparison.Ordinal);
+            every.UnionWith(asks.First.Concat(asks.More).Select(a => (a.Card.Kind, a.Card.Key)));
+            // the marks and surveys this topic's results in review wait on, by their ask keys, read from the JSON: each is
+            // one of the asks counted
+            var keys = items.Where(i => (string?)i["check_set"] == box.Set?.Key && (string)i["status"]! == "needs_review")
+                            .SelectMany(i => (i["asks"] as JsonArray ?? new JsonArray()).Select(x => x!.AsObject()))
+                            .Where(x => (string?)x["kind"] == "survey" || ((string?)x["kind"] == "mark" && (string?)x["field"] is { } f
+                                        && !f.StartsWith("facts.", StringComparison.Ordinal) && !f.StartsWith("building.", StringComparison.Ordinal)))
+                            .Select(x => (string)x["key"]!).ToHashSet(StringComparer.Ordinal);
+            Assert.Empty(keys.Except(asks.First.Concat(asks.More).Select(a => a.Card.Key)));
+            if (keys.Count > 0 && box.Set is not null)
+            {
+                withMarks++;
+                Assert.True(box.ToAnswer >= keys.Count, $"{box.Set.Key}: {box.ToAnswer} to answer under {keys.Count} marks and surveys");
+            }
+        }
+        Assert.True(withMarks > 0, "the four-unit has topics whose results wait on marks: the case the badge missed");
+        // "Still open" counts each ask once, those of every topic on and every question the card asks
+        var questions = views.Fix.Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, fields, null)).Select(q => (q.Card.Kind, q.Card.Key));
+        Assert.Equal(every.Union(questions).Count(), view.OpenQuestions);
+    }
+
     [Fact]
     public void An_open_topic_lists_its_asks_before_its_results_and_never_twice_the_same_key()
     {
