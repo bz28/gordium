@@ -48,6 +48,10 @@ internal static class Interaction
             // PR 5: this drove What to fix, a view the switch no longer offers then): Topics, as the architect sees it,
             // each topic on opened to its questions (their boxes and lists) and its results
             view.UseView(ResultsViewKind.Topics);
+            // the calm pane (docs/decisions/2026-12-07_calm_pane.md): the topics are under Details, folded; opened, with
+            // Check by hand, as an architect working through them has it
+            foreach (var key in new[] { CalmPane.DetailsKey, CalmPane.ByHandKey }.Where(k => !view.IsOpenKey(k)))
+                view.ToggleOpen(key);
             foreach (var box in topics.On.Where(b => !view.IsOpenKey(b.Key)))
                 view.ToggleOpen(box.Key);
         }
