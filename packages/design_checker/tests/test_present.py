@@ -75,6 +75,10 @@ def test_the_rule_line_counts_each_rule_once_at_its_worst_places_alongside():
     waiting = [{"id": "u", "status": present.COMPLIES, "group": "building"},
                {"id": "w", "status": present.NOT_CHECKED, "group": "building"}]
     assert present.rule_summary(waiting) == "needs review · 1 rule not checked yet · 1 complies"
+    # a use detail still to answer is said apart, as the panel says it, never among the rules (review round 2)
+    details = [{"id": "u", "status": present.COMPLIES, "group": "building"},
+               {"id": "d", "status": present.REVIEW, "group": "use_details", "use_detail": True}]
+    assert present.rule_summary(details) == "needs review · 1 rule complies · 1 use detail to answer"
 
 
 # ---- C2: tax-map lot lines, ±2'-0" worst case ------------------------------------------------------------------
