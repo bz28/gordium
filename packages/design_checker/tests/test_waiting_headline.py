@@ -86,7 +86,11 @@ def test_every_waiting_item_the_check_sends_is_not_checked(values):
     assert waiting and {i["status"] for i in waiting} == {present.NOT_CHECKED}
     for sc in got["sections"]:
         mine = [i for i in got["items"] if i["law_key"] == sc["key"]]
-        assert not present.law_waits(mine) or sc["state"] == egress.WAITING, (sc, mine)   # said waiting: it waits
+        # the export says a law waiting exactly when its section does (the Building Code's "under this code" note,
+        # which doesn't apply, beside its waiting line too: cold review of the waiting-law fix)
+        assert present.law_waits(mine) == (sc["state"] == egress.WAITING), (sc, mine)
+        said = present.export_view({"items": got["items"], "sections": [sc]})["sections"][0]["summary"]
+        assert (said == sc["summary"] == egress.WAITING_WORDS) == (sc["state"] == egress.WAITING), (said, sc)
 
 
 def test_the_waiting_words_are_the_waiting_items_own_reason():
