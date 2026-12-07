@@ -245,6 +245,14 @@ public sealed class FiveFactsTests
         Assert.StartsWith("This building: 2025 ", Screen(Draft(AllFive)).Governing!.Headline, StringComparison.Ordinal);
         Assert.Null(s.Governing.Code);
         Assert.Equal("This building: its 2020 code, which Gordium doesn't check yet", s.Governing.Headline);
+        // round 2: nor the reason and law's words of the edition Gordium has under it
+        Assert.Equal(GoverningCode.BlockedWhy, s.Governing.Why);
+        Assert.Empty(s.Governing.Law);
+        // and the edition in force can always be chosen back, the worker's codes list or not
+        Assert.Equal([("2025 (Gordium checks it)", ""), ("An earlier edition (the permit was applied for before)", "earlier")],
+                     GoverningCode.EditionItems(["2025"]));
+        Assert.Equal([("The edition in force (Gordium checks it)", ""), ("An earlier edition (the permit was applied for before)", "earlier")],
+                     GoverningCode.EditionItems([]));
         var unreadable = Screen(Draft(AllFive), edition: EditionChoice.Read("2020 IRC")).Governing!;
         Assert.Null(unreadable.Code);
         Assert.Equal("This building: the edition isn't known yet", unreadable.Headline);
