@@ -1171,13 +1171,35 @@ internal static class Program
                         Settle(p.View);
                         var first = views.Sets is not null ? ResultsViewKind.Topics : ResultsViewKind.WhatToFix;
                         Check(p.View_ == first, $"40 {tag}: {ResultViewList.Words(first)} is the first view ({ResultViewList.Words(p.View_)})");
-                        Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)) || views.Sets is null,
-                              $"40 {tag}: the code menu at the top");
                         var failing = rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply);
                         if (views.Sets is not null)
-                            Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.PinnedFailsTag)) == failing,
-                                  $"40 {tag}: the fails pinned first under their head exactly when something fails ({failing})");
+                            CalmChecks(p, rows, $"40 {tag}", failing);
                     });
+                    // the calm pane (docs/decisions/2026-12-07_calm_pane.md): the stack to check by hand opened, then Details
+                    if (views.Sets is not null)
+                    {
+                        Step(make(theme, []), $"40b_check_by_hand_open_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            p.Toggle(CalmPane.ByHandKey);
+                            ScrollToItem(p.View, i => i is ByHandItem);
+                            Check(views.Work.ByHand.Count == 0 || p.IsOpen(CalmPane.ByHandKey), $"40b {tag}: the stack to check by hand opens");
+                            Check(views.Work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == ByHandEntry.Means),
+                                  $"40b {tag}: the stack says what checking by hand means");
+                        });
+                        Step(make(theme, []), $"40c_details_open_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            p.Toggle(CalmPane.DetailsKey);
+                            ScrollToItem(p.View, i => i is DetailsTopItem);
+                            Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)),
+                                  $"40c {tag}: the phase menu under Details");
+                            Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)),
+                                  $"40c {tag}: the topics under Details");
+                            Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.PinnedFailsTag)),
+                                  $"40c {tag}: the fails not pinned again under Details");
+                        });
+                    }
                     // the chapters (retired from the switch where topics exist: decision 4); drawn here while their code
                     // stays, opened as UseView opens them
                     Step(make(theme, []), $"41_chapter_open_{tag}", 900, dark, p =>
@@ -1467,6 +1489,29 @@ internal static class Program
 
     /// <summary>Each clause drawn says its own state with one glyph (never two), and a clause that fails or needs
     /// review never wears the complies glyph (never a false pass).</summary>
+
+    /// <summary>The calm pane's checks (docs/decisions/2026-12-07_calm_pane.md) on a pane just shown: the verdict at the
+    /// top over every rule, its count line saying the rules to check by hand, the fails stack first and open exactly
+    /// when something fails, the code menu and the topics folded under Details, and no pass word while anything is open.</summary>
+    static void CalmChecks(Pane p, ResultModel rows, string tag, bool failing)
+    {
+        Settle(p.View);
+        var verdict = CalmPane.Verdict(rows, new DateTime(2026, 12, 1, 9, 30, 0));
+        var box = FindAll<StackPanel>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.VerdictTag));
+        Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == verdict.Title), $"{tag}: the verdict at the top ({verdict.Title})");
+        var work = rows.Views!.Work;
+        Check(work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{work.ByHand.Count} to check by hand", StringComparison.Ordinal)),
+              $"{tag}: the count line says the {work.ByHand.Count} rules to check by hand");
+        Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.FailsHeadTag)) == failing,
+              $"{tag}: the fails stack shown exactly when something fails ({failing})");
+        Check(!FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"{tag}: the code menu folded under Details");
+        Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)), $"{tag}: the topics folded under Details");
+        if (verdict.Title != CalmPane.ComplyTitle)
+            foreach (var w in CalmPane.PassWords)
+                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && t.Tag is null && TextOf(t).StartsWith(w, StringComparison.Ordinal)),
+                      $"{tag}: no line opens on \"{w}\" while anything is open");
+    }
+
     private static void ClausesSayTheirState(FrameworkElement view, string what)
     {
         Settle(view);
