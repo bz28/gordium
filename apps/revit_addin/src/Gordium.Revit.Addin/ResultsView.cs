@@ -2602,6 +2602,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>A line held to one line: cut with "…" where it is longer, its whole words on hover and to a screen reader.</summary>
     private static C.TextBlock OneLine(C.TextBlock t, string whole)
     {
+        t.TextWrapping = W.TextWrapping.NoWrap;
+        t.TextTrimming = W.TextTrimming.CharacterEllipsis;
         t.ToolTip = whole;
         t.Tag = StepLineTag;
         W.Automation.AutomationProperties.SetName(t, whole);
