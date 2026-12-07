@@ -2041,6 +2041,13 @@ def _rule_counts(items: list[dict]) -> str:
     return " · ".join(parts) or "nothing checked"
 
 
+def law_waits(items: list[dict]) -> bool:
+    """Whether a law's items are only its waiting line(s) (egress._waiting_item: not checked, "no rooms drawn yet"), so
+    its line is said in words. An item marked waiting with any other status is counted, never folded into "waiting":
+    a fail is never hidden behind the words (the checker sends none such today; this keeps it so)."""
+    return bool(items) and all(i.get("waiting") and i.get("status") == NOT_CHECKED for i in items)
+
+
 def law_rule_summary(items: list[dict]) -> str:
     """An inherited law's line for the export (_rule_counts: its rules, then what Gordium can't read or check yet)."""
     return _rule_counts(items)
@@ -2060,9 +2067,7 @@ def rule_summary(items: list[dict]) -> str:
         return _rule_counts(zoning)
     out = ["Zoning: " + _rule_counts(zoning)]
     for name, mine in laws.items():
-        waiting = [i for i in mine if i.get("waiting")]
-        out.append(f"{name} waiting: {waiting[0]['waiting']}" if waiting and len(waiting) == len(mine)
-                   else f"{name}: " + law_rule_summary(mine))
+        out.append(f"{name} waiting: {mine[0]['waiting']}" if law_waits(mine) else f"{name}: " + law_rule_summary(mine))
     return " · ".join(out)
 
 
