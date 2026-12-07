@@ -382,7 +382,8 @@ public static class ResultList
                                              or RuleLineEntry
                                              // the calm pane's openers (2026-12-07): a fail's line, the questions' way to
                                              // the topics, the check-by-hand stack and Details
-                                             or FailLineEntry or MoreByTopicEntry or ByHandEntry or DetailsEntry;
+                                             or FailLineEntry or MoreByTopicEntry or ByHandEntry or DetailsEntry or DetailsTopEntry;
+
 
     /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over
     /// "1031.2": the UX audit of 2026-12-06 found each row naming its section twice). The section stays in the row's

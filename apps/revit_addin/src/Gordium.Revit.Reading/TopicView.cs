@@ -113,16 +113,20 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
     {
         if (stale || !On && Set is not null)
             return Badge(stale);
+        // every part of what is open, as the badge says it (review round 1: "1 to answer" alone stood over 200 rules in
+        // review, the bug the badge's own eval of 2026-12-06 fixed): its questions first, as the design shows them
         var inReview = Review - NotChecked;
-        if (Fails > 0)
-            return RuleCounts.FailWords(Fails, FailPlaces);
-        if (ToAnswer > 0)
-            return $"{ToAnswer} to answer";
-        if (inReview > 0)
-            return $"{RuleCounts.RulesWords(inReview)} in review";
-        if (NotChecked > 0)
-            return $"{RuleCounts.RulesWords(NotChecked)} not checked yet";
+        var open = new[]
+        {
+            Fails == 0 ? null : RuleCounts.FailWords(Fails, FailPlaces),
+            ToAnswer == 0 ? null : $"{ToAnswer} to answer",
+            inReview == 0 ? null : $"{inReview} in review",
+            NotChecked == 0 ? null : $"{NotChecked} not checked yet",
+        }.OfType<string>().ToList();
+        if (open.Count > 0)
+            return string.Join(" · ", open);
         if (OnlyWaits)
+
             return WaitsOn!;
         return Rows.Count + SettledRows.Count == 0 ? "No results" : NothingOpen;
     }

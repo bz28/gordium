@@ -917,7 +917,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_content?.Model is not { Views: { } views } model)
             return top;
         var stale = model.Stale is not null;
+        // Tab moves among the phase menu, By code and Search once Enter has gone in (review round 1: the keyboard reaches them)
         var tools = new C.WrapPanel { Margin = new W.Thickness(0, 0, 0, 6) };
+        I.KeyboardNavigation.SetTabNavigation(tools, I.KeyboardNavigationMode.Cycle);
+
         if (views.Sets is { } sets)
         {
             var menu = CodeMenuBox(sets);
@@ -2079,7 +2082,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
-                && _list.SelectedItem is not (FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem)      // the calm pane's openers
+                && _list.SelectedItem is not (FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem or DetailsTopItem)      // the calm pane's openers
                 && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))
 
                 _list.SelectedItem = null;
@@ -2142,7 +2145,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
-                                            or OffTopicsItem or RuleLineItem or FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem,
+                                            or OffTopicsItem or RuleLineItem or FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem or DetailsTopItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -2896,7 +2899,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // no result opens over "What should Gordium check first?": the choice is made first (review round 1)
         if (ShowsFirstCard)
             return;
+        // the calm pane: a fail opens in the fails stack, its line opened, even where its topic under Details lists it too
+        // (review round 1: safety rule 3, a fail is never reached inside Details)
+        if (Calm && _content?.Model?.Views is { } calmViews && _search.Text.Length == 0
+            && _placed.FirstOrDefault(p => p.Row.Id == id)?.Row.Verdict == Gordium.Worker.Verdict.DoesNotComply
+            && CalmPane.PathTo(calmViews, id, _content?.Questions, _answers) is { Count: > 0 } failWay && !failWay.All(_openView.Contains))
+        {
+            _openView.UnionWith(failWay);
+            Relayout();
+        }
         if (!_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id))
+
         {
             _filter = ListFilter.All;
             _opened.Add(ListSection.Complies);

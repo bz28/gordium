@@ -227,6 +227,7 @@ public sealed class CalmPaneTests
         var all = CalmPane.Verdict(Model(whole, CheckSetChoice.All), At);
         Assert.Equal(CalmPane.ComplyTitle, all.Title);
         Assert.Equal(PanelStatus.Complies, all.Status);
+        Assert.EndsWith(CalmPane.ComplyCaveat, all.Line, StringComparison.Ordinal);       // review round 1: the caveat with it
         // a topic off: never complies (what isn't shown isn't said to pass)
         var off = CalmPane.Verdict(Model(whole, DesignDevelopment), At);
         Assert.Equal(CalmPane.NeedsReview, off.Title);
@@ -267,6 +268,8 @@ public sealed class CalmPaneTests
         var fv = CalmPane.Verdict(failing, At);
         Assert.StartsWith(CalmPane.DoesNotComply, fv.Title, StringComparison.Ordinal);
         Assert.Contains("40 to check by hand", fv.Line, StringComparison.Ordinal);
+        // the last check's counts, said so (review round 1: never read as current under the stamped title)
+        Assert.StartsWith("Before the model changed: 1 fail", fv.Line, StringComparison.Ordinal);
         var entries = Layout(failing);
         Assert.Equal(new FailsHeadEntry(1, true), entries[0]);
         Assert.IsType<FailLineEntry>(entries[1]);
@@ -303,7 +306,18 @@ public sealed class CalmPaneTests
         Assert.Equal(1, entries.OfType<MoreByTopicEntry>().Single().More);
         // the top ask's key is the calm pane's own, never the same key as the same ask inside its topic
         Assert.All(entries.OfType<FixCardEntry>(), c => Assert.StartsWith("you|", c.Key, StringComparison.Ordinal));
+        // review round 1: the rest counted as Details lists them: a mark of a topic turned off (zoning, in design
+        // development) isn't asked there, so it isn't promised
+        var withMark = Answer("needs_review",
+            Asking("escape_windows", "a", "building.one", "A"), Asking("escape_windows", "a2", "building.one", "A2"),
+            Asking("escape_windows", "a3", "building.one", "A3"), Asking("stairs_ramps_and_doors", "b", "building.two", "B"),
+            Asking("stairs_ramps_and_doors", "b2", "building.two", "B2"), Asking("escape_windows", "c", "building.three", "C"),
+            Asking("zoning", "z", "door_hardware", "Z"));
+        var markOff = Model(withMark, DesignDevelopment);
+        Assert.Equal(4, CalmPane.Asks(markOff.Views!, null, null).Count);
+        Assert.DoesNotContain(Layout(markOff), e => e is MoreByTopicEntry);
         // "More questions, by topic" opens Details
+
         Assert.Equal(CalmPane.DetailsKey, ResultViewList.KeyToggles(entries.OfType<MoreByTopicEntry>().Single(), "Enter"));
     }
 
@@ -338,15 +352,48 @@ public sealed class CalmPaneTests
     {
         var r = Mixed(4);
         var v = TopicView.Of(ResultViews.Build(r, CheckSetChoice.All))!;
-        Assert.Equal("1 rule fails", v.Topics.Single(t => t.Set?.Key == "zoning").Left(false));
-        Assert.Equal("1 to answer", v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors").Left(false));
-        Assert.Equal("2 rules in review", v.Topics.Single(t => t.Set?.Key == "escape_windows").Left(false));
+        // every part of what is left, never only the first (review round 1: "1 to answer" over 200 rules in review)
+        Assert.Equal("1 rule fails · 2 in review", v.Topics.Single(t => t.Set?.Key == "zoning").Left(false));
+        Assert.Equal("1 to answer · 1 in review", v.Topics.Single(t => t.Set?.Key == "stairs_ramps_and_doors").Left(false));
+        Assert.Equal("2 in review", v.Topics.Single(t => t.Set?.Key == "escape_windows").Left(false));
         var clear = TopicView.Of(ResultViews.Build(Answer("complies", In("zoning", UxAnswers.Item("c1", "complies"))), CheckSetChoice.All))!;
         Assert.Equal(TopicBox.NothingOpen, clear.Topics.Single(t => t.Set?.Key == "zoning").Left(false));
     }
 
     [Fact]
+    public void The_checkers_does_not_comply_is_never_softened()
+    {
+        // review round 1: the checker says it fails though no result the pane lists does: still "Does not comply"
+        var r = Answer("does_not_comply", In("zoning", UxAnswers.Item("c1", "complies")));
+        var v = CalmPane.Verdict(Model(r, CheckSetChoice.All), At);
+        Assert.Equal((CalmPane.DoesNotComply, CalmPane.CheckerFails, PanelStatus.Fails), (v.Title, v.Line, v.Status));
+    }
+
+    [Fact]
+    public void The_badge_counts_what_the_verdict_counts_even_where_the_workers_groups_say_otherwise()
+    {
+        // review round 1 (safety rule 4, pinned so reverting the badge to its placed rows fails): a result in review the
+        // worker grouped with what complies is counted in review by the verdict and by the badge alike
+        var items = new[] { In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("h1", "needs_review"), "confirm") };
+        var r = UxAnswers.Parse(new JsonObject
+        {
+            ["view"] = new JsonObject
+            {
+                ["items"] = new JsonArray(items.Select(i => (JsonNode)i).ToArray()), ["summary"] = "s", ["state"] = "needs_review",
+                ["groups"] = new JsonArray(UxAnswers.Group("complies", ["c1", "h1"])), ["check_sets"] = Catalog(),
+            },
+            ["report_error"] = null,
+        });
+        var m = Model(r, CheckSetChoice.All);
+        Assert.Equal(1, m.Views!.Work.Review);
+        var badge = RibbonBadge.Of(m, At);
+        Assert.Equal((0, 1), (badge.Fails, badge.Review));
+        Assert.Equal("1 rule to check by hand", CalmPane.Verdict(m, At).Line);
+    }
+
+    [Fact]
     public void An_older_checker_with_no_asks_says_need_review_never_wait_on_you()
+
     {
         var r = Answer("needs_review", In("zoning", UxAnswers.Item("x1", "needs_review")), In("zoning", UxAnswers.Item("x2", "needs_review")));
         Assert.Equal("2 rules need review", CalmPane.Verdict(Model(r, CheckSetChoice.All), At).Line);

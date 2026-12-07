@@ -331,7 +331,10 @@ internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem
 internal sealed class DetailsTopItem(IListHost host, Func<W.UIElement> build) : ListItem(host)
 {
     internal Func<W.UIElement> Build { get; } = build;
+
+    internal override string? Spoken => DetailsTopEntry.Spoken;
 }
+
 
 /// <summary>The list's first entry: the worker's state and counts, made afresh each time it scrolls into view.</summary>
 internal sealed class SummaryItem(IListHost host, Func<W.UIElement> build) : ListItem(host)
@@ -383,7 +386,7 @@ internal sealed class EntryStyles : C.StyleSelector
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
             TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
-            FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem => "list.opener",       // the calm pane's openers
+            FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's openers
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -864,7 +867,8 @@ public sealed class EntryView : C.Border
         var bars = new C.Primitives.UniformGrid { Rows = 1, Height = 5, Margin = new W.Thickness(0, 0, 0, 6) };
         foreach (var t in v.On)
         {
-            var bar = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(0, 0, 3, 0), ToolTip = $"{t.Title}: {t.Badge(stale)}" };
+            var bar = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(0, 0, 3, 0), ToolTip = $"{t.Title}: {t.Left(stale)}" };   // what is left, never a pass word (the calm pane's rule 2)
+
             bar.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Colour(t.Status(stale)));
             bars.Children.Add(bar);
         }
