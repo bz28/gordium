@@ -128,4 +128,22 @@ public sealed class UseReadingsTests
         }
         Assert.Contains("(Failed)", UseReadings.NotWritten([], 0, "Failed"), StringComparison.Ordinal);
     }
+
+    /// <summary>Europa's live check (2026-12-07): each room's line in the confirm was a string as the box's Content, one
+    /// line, cut off at the 520-wide dialog's edge ("from its Function Accessory storage or mechanical e"). Each line is
+    /// a wrapping TextBlock, so the whole Function is read before it is confirmed.</summary>
+    [Fact]
+    public void Each_rooms_line_in_the_confirm_wraps_never_cut_off()
+    {
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"))
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
+        var at = view.IndexOf("public void ConfirmUseReadings()", StringComparison.Ordinal);
+        Assert.True(at >= 0);
+        var body = view[at..view.IndexOf("\n    }\n", at, StringComparison.Ordinal)];
+        Assert.DoesNotContain("Content = Reading.UseReadings.Line(r)", body, StringComparison.Ordinal);
+        Assert.Contains("Content = new C.TextBlock { Text = Reading.UseReadings.Line(r), TextWrapping = W.TextWrapping.Wrap }",
+                        body, StringComparison.Ordinal);
+        // the list's scroller never scrolls sideways, so a wrapping line gets the dialog's width to wrap in
+        Assert.DoesNotContain("HorizontalScrollBarVisibility", body, StringComparison.Ordinal);
+    }
 }
