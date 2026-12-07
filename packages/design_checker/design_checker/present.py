@@ -1988,14 +1988,23 @@ RULE_VERBS = {FAILS: ("fails", "fail"), REVIEW: ("needs review", "need review"),
 
 
 def _rule_counts(items: list[dict]) -> str:
-    """One law's line counted by rule, its places in brackets where they differ: "2 rules fail (3 places) · 600 need
-    review (912 places) · 41 comply". A status the pane doesn't know counts as needs review (never as a pass). When the
-    law needs review though no rule fails or needs review (a use detail waiting, a row not checked), "needs review"
-    comes first, as in _summary: the line never reads as a pass."""
+    """A line counted by rule, its places in brackets where they differ: "2 rules fail (3 places) · 600 need review
+    (912 places) · 41 comply". A status the pane doesn't know counts as needs review (never as a pass). What isn't a
+    rule's result is said apart in its own words, never counted again among the rules (review round 2 of the eval
+    fixes: counted twice, a house's line said "105 need review" and then the same parts as "13 parts not read yet"):
+    Gordium's own gaps ("13 parts not read yet · 109 sections not checked yet", grouping.counts) and the use details
+    still to answer ("2 use details to answer", as _summary). When the check needs review though no rule fails or needs
+    review, "needs review" comes first, as in _summary: the line never reads as a pass."""
+    from design_checker import grouping
+
     def st(i):
         return i["status"] if i["status"] in RULE_WORST else REVIEW
+    gaps = [i for i in items if grouping.tier(i) == grouping.BY_HAND_T]
+    details = [i for i in items if i.get("use_detail") and grouping.tier(i) != grouping.BY_HAND_T]
+    apart = {id(i) for i in gaps + details}
+    counted = [i for i in items if id(i) not in apart]
     worst = {}
-    for i in items:
+    for i in counted:
         k = i.get("rule") or i["id"]
         if k not in worst or RULE_WORST.index(st(i)) < RULE_WORST.index(worst[k]):
             worst[k] = st(i)
@@ -2004,29 +2013,28 @@ def _rule_counts(items: list[dict]) -> str:
         rules = sum(1 for w in worst.values() if w == v)
         if not rules:
             continue
-        places = sum(1 for i in items if st(i) == v and worst[i.get("rule") or i["id"]] == v)
+        places = sum(1 for i in counted if st(i) == v and worst[i.get("rule") or i["id"]] == v)
         verb = RULE_VERBS[v][0 if rules == 1 else 1]
         head = (f"{rules} rule{'' if rules == 1 else 's'} " if not parts else f"{rules} ") + verb
         parts.append(head + ("" if places == rules else f" ({places} place{'' if places == 1 else 's'})"))
+    if gaps:
+        c = grouping.counts(gaps)
+        if c["not_read"]:
+            parts.append(grouping._plural(c["not_read"], "part", "parts") + " not read yet")
+        if c["sections"]:
+            parts.append(grouping._plural(c["sections"], "section", "sections") + " not checked yet")
+        if c["sections_unknown"]:
+            parts.append("sections not checked yet: can't tell which")
+    if details:
+        parts.append(f"{len(details)} use detail{'s' if len(details) != 1 else ''} to answer")
     if parts and state(items) != COMPLIES and not any(w in (FAILS, REVIEW) for w in worst.values()):
         parts.insert(0, WORDS[REVIEW][0])
     return " · ".join(parts) or "nothing checked"
 
 
 def law_rule_summary(items: list[dict]) -> str:
-    """An inherited law's line counted by rule (_rule_counts), then what of it Gordium can't read or check yet, in the
-    law's own words (grouping.counts: "13 parts not read yet · 86 sections not checked yet"), so the export still says
-    how much is left to check by hand (review round 1 of the eval fixes: counted by rule, those counts were lost)."""
-    from design_checker import grouping
-    c = grouping.counts(items)
-    parts = [_rule_counts(items)]
-    if c["not_read"]:
-        parts.append(grouping._plural(c["not_read"], "part", "parts") + " not read yet")
-    if c["sections"]:
-        parts.append(grouping._plural(c["sections"], "section", "sections") + " not checked yet")
-    if c["sections_unknown"]:
-        parts.append("sections not checked yet: can't tell which")
-    return " · ".join(parts)
+    """An inherited law's line for the export (_rule_counts: its rules, then what Gordium can't read or check yet)."""
+    return _rule_counts(items)
 
 
 def rule_summary(items: list[dict]) -> str:
