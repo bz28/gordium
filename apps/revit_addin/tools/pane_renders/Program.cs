@@ -1360,7 +1360,10 @@ internal static class Program
             // Europa's recording (2026-12-02): a dropdown choice at the form's top keeps the rows still; the groups ticked
             Interaction.SetupChoiceAtTop(im, isides, options);
             Interaction.SetupWheelWithGapKept(im, isides, options);
-            Interaction.GroupTicks(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
+            // #434's ticks start from no group chosen: the redesign's Filled picks R-2, one of the five facts (merge train 10)
+            var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");
+            noGroups.Forget(Marks.OccupancyGroups);
+            Interaction.GroupTicks(im, isides, options, noGroups);
         }
         File.WriteAllText(Path.Combine(_out, "numbers.tsv"), Numbers.ToString());
         Console.WriteLine(Numbers.ToString());
