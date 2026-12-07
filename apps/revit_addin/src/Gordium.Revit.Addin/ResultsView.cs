@@ -32,6 +32,9 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// check; null when not read (every set on).</param>
 /// <param name="ChooseFirst">Whether Project Information keeps no check-set choice yet (CheckFirst.Asks: its words blank or
 /// missing), so the pane opens on "What should Gordium check first?" before the results (CheckFirst).</param>
+/// <param name="ZoningOnly">Whether this is a zoning-only check (FiveFacts.ZoningOnly: a fact of the five but the district
+/// left blank): the results shown for Zoning alone, every other topic off, stamped partial (a fail anywhere still shows);
+/// its topic choice is never kept on Project Information (KeepSets).</param>
 internal sealed record PanelContent(string Project, DateTime When, ResultModel? Model, IReadOnlyList<string> Missing,
                                     int MarksAdded, IReadOnlyDictionary<string, string> Labels, string Files,
                                     string ClearWords, IReadOnlyDictionary<string, long>? Ids = null,
