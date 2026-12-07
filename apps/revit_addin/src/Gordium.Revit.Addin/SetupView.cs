@@ -967,6 +967,7 @@ internal sealed class SetupView : C.StackPanel
 
     private C.Button? _save;
     private C.TextBlock? _footWords;
+    private W.FrameworkElement? _zoningOnly;
 
     /// <summary>The form's one action, for the pane to pin at its foot (never scrolled away): Save and check (greyed
     /// until the five facts are set), Check zoning only, Undo changes, and one line on what Save writes.</summary>
@@ -995,6 +996,7 @@ internal sealed class SetupView : C.StackPanel
             zoning.Margin = new W.Thickness(0, 0, 12, 2);
             zoning.Tag = ZoningOnlyTag;
             line.Children.Add(zoning);
+            _zoningOnly = zoning;
         }
         if (Changes() > 0)
         {
@@ -1029,6 +1031,10 @@ internal sealed class SetupView : C.StackPanel
         _save.Content = changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
         _save.IsEnabled = start;
+        // the zoning-only link as Start: gone once the last fact is typed, back if it is emptied (review round 1 of the
+        // eval fixes: both showed at once until the form was drawn again)
+        if (_zoningOnly is not null)
+            _zoningOnly.Visibility = SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         if (_footWords is not null)
             _footWords.Text = PaneWords.FactsFooter(_screen, _draft);
     }
