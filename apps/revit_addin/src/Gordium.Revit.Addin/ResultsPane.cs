@@ -285,16 +285,27 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>The read ended and the checker works: "Checking (... s)...", Cancel; Revit is free.</summary>
     internal static void Checking(DateTime since) => View().Progress(CheckStage.Checking, since);
 
+    /// <summary>The priority the check's own steps are queued at on the pane's thread (the read's slices, the request, the
+    /// send): Loaded, the lowest WPF posts at once. Never Background or lower: WPF runs those only once it finds no input
+    /// pending, and inside Revit it can go on finding some while Revit sits idle, so the step never ran. Live on Europa
+    /// (2026-12-07), two checks from a freshly opened copy: one stopped after 2 slices for 10 minutes ("2,000 of 12,726"),
+    /// the next ran no slice in 5 minutes, Revit idle, while the phase pick's write through the same ExternalEvent ran at
+    /// once. Loaded is below Render, so what the pane was just given is laid out and drawn first; and the step's own work
+    /// goes through Revit's ExternalEvent, which Revit raises only when idle, so a click queued meanwhile (Cancel during
+    /// the read) is still handled before the next slice.</summary>
+    internal const System.Windows.Threading.DispatcherPriority StepPriority = System.Windows.Threading.DispatcherPriority.Loaded;
+
     /// <summary>Runs <paramref name="act"/> once the panel has drawn what it was just given (WPF lays out and draws at
-    /// Loaded and Render priority, before Background): the read's first slice follows on Revit's thread, so its line
+    /// Render priority, above <see cref="StepPriority"/>): the read's first slice follows on Revit's thread, so its line
     /// is on screen first.</summary>
     internal static void AfterDrawn(Action act) =>
-        View().Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, act);
+        View().Dispatcher.BeginInvoke(StepPriority, act);
 
-    /// <summary>Runs <paramref name="act"/> after the input Revit queued meanwhile (WPF runs Background work only once
-    /// no input is pending): a click made while Revit's thread was busy (Cancel during the read) is handled first.</summary>
+    /// <summary>Runs <paramref name="act"/> once the pane's thread is free, at <see cref="StepPriority"/>: what it posts to
+    /// Revit (a slice, the answer) waits for Revit's ExternalEvent, which Revit raises once it is idle, so a click made
+    /// while Revit's thread was busy (Cancel during the read) is handled first.</summary>
     internal static void AfterInput(Action act) =>
-        View().Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, act);
+        View().Dispatcher.BeginInvoke(StepPriority, act);
 
     /// <summary>A check ended with nothing sent (a fact still missing: the Setup form shown next): a phase picked while
     /// it read applies to no later check (review round 4).</summary>

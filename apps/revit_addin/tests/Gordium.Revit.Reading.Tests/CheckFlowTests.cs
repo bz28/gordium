@@ -651,7 +651,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Contains("View().Progress(CheckStage.Reading, DateTime.Now, checking);", Addin("ResultsPane.cs"), StringComparison.Ordinal);
         // the read queued after the panel has drawn "Reading the model...", through the ExternalEvent (Revit's thread)
         Assert.Contains("ResultsPane.AfterDrawn(() => ResultsPane.Post(\"Read the model\", app => CheckProjectCommand.ReadAndSend(app, doc, check),", start, StringComparison.Ordinal);
-        Assert.Contains("System.Windows.Threading.DispatcherPriority.Background, act", Addin("ResultsPane.cs"), StringComparison.Ordinal);
+        Assert.Contains("View().Dispatcher.BeginInvoke(StepPriority, act);", Addin("ResultsPane.cs"), StringComparison.Ordinal);
         // the read's end keeps the edit count at once (ReadDone); the send, queued behind Revit's input, sends nothing
         // once cancelled; off Revit's thread, the answer back on it
         var ended = Between(run, "    internal bool ReadEnded()", "\n    }\n");
@@ -673,6 +673,28 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         var afterRead = Between(check, "    internal static void AfterRead(", "\n    }\n");      // GOD-6: what follows the read
         Assert.DoesNotContain("SendAsync", readAndSend + afterRead, StringComparison.Ordinal);
         Assert.Contains("if (check.ReadEnded())\n                ResultsPane.AfterInput(() => check.Send(request));", afterRead, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_checks_steps_are_queued_at_a_priority_wpf_posts_at_once()
+    {
+        // Live on Europa (2026-12-07): queued at Background, the read's next slice never ran while Revit sat idle (WPF runs
+        // Background and lower only once it finds no input pending): 2 slices in 10 minutes, then none in 5. Loaded is the
+        // lowest priority WPF posts at once, and it stays below Render, so the step's line is drawn first.
+        var pane = Addin("ResultsPane.cs");
+        Assert.Contains("internal const System.Windows.Threading.DispatcherPriority StepPriority = System.Windows.Threading.DispatcherPriority.Loaded;",
+                        pane, StringComparison.Ordinal);
+        Assert.Contains("internal static void AfterDrawn(Action act) =>\n        View().Dispatcher.BeginInvoke(StepPriority, act);", pane, StringComparison.Ordinal);
+        Assert.Contains("internal static void AfterInput(Action act) =>\n        View().Dispatcher.BeginInvoke(StepPriority, act);", pane, StringComparison.Ordinal);
+        // nothing in the add-in waits on WPF finding no input pending
+        var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        foreach (var file in Directory.GetFiles(src, "*.cs"))
+        {
+            var text = File.ReadAllText(file);
+            foreach (var low in new[] { "Background", "Input", "ContextIdle", "ApplicationIdle", "SystemIdle" })
+                Assert.False(text.Contains("DispatcherPriority." + low, StringComparison.Ordinal),
+                             $"{Path.GetFileName(file)} queues work at DispatcherPriority.{low}, which WPF runs only once no input is pending");
+        }
     }
 
     [Fact]
