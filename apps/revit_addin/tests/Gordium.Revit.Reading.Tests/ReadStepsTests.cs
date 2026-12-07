@@ -206,7 +206,7 @@ public sealed class ReadStepsTests
         Assert.Contains("ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request,", source);
         // timed as the pane's Check: stopped only on the checker's silence (PR #319: three stories' routes take minutes)
         Assert.Contains("silence: CheckFailures.FirstSilence", source);
-        Assert.Contains("ResultsPane.AfterInput(() => check.Send(request));", source);
+        Assert.Contains("ResultsPane.AfterInput(() => ResultsPane.Post(\"Send the check\", _ => check.Send(request),", source);
         Assert.Contains("[\"site\"] = request.Site.DeepClone(), [\"facts\"] = request.Facts.DeepClone(), [\"interior\"] = request.Interior.DeepClone(),", source);
     }
 

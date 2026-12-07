@@ -144,8 +144,8 @@ internal sealed class CheckRun
         return true;
     }
 
-    /// <summary>Sends the request and waits off Revit's thread (queued after <see cref="ReadEnded"/>, behind Revit's
-    /// queued input): nothing sent, and the worker left running, when a Cancel came first.</summary>
+    /// <summary>Sends the request and waits off Revit's thread (queued after <see cref="ReadEnded"/> through the
+    /// panel's ExternalEvent, so behind Revit's queued input): nothing sent, and the worker left running, when a Cancel came first.</summary>
     internal void Send(ProjectRequest request)
     {
         if (!Flow.IsCurrent(Ticket))

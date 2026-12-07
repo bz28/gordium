@@ -101,6 +101,6 @@ public sealed class ReadWithoutFreezingTests
         Assert.Contains("if (!before.Again && CheckRun.Flow.IsCurrent(check.Ticket) && StreetEdges.NeedsNewPick(prepared))", after);
         Assert.Contains("CheckRead.Begin(doc, check, before with { Ask = ask, Again = true });", after);
         Assert.Contains("var shown = CheckRun.Flow.NothingSent(check.Ticket);", after);
-        Assert.Contains("if (check.ReadEnded())\n                ResultsPane.AfterInput(() => check.Send(request));", after);
+        Assert.Contains("if (check.ReadEnded())\n                ResultsPane.AfterInput(() => ResultsPane.Post(\"Send the check\", _ => check.Send(request),\n                    refused: () => check.Refused(\"the check's send\")));", after);
     }
 }

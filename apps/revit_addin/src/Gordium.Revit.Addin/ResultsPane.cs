@@ -301,9 +301,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
     internal static void AfterDrawn(Action act) =>
         View().Dispatcher.BeginInvoke(StepPriority, act);
 
-    /// <summary>Runs <paramref name="act"/> once the pane's thread is free, at <see cref="StepPriority"/>: what it posts to
-    /// Revit (a slice, the answer) waits for Revit's ExternalEvent, which Revit raises once it is idle, so a click made
-    /// while Revit's thread was busy (Cancel during the read) is handled first.</summary>
+    /// <summary>Runs <paramref name="act"/> once the pane's thread is free, at <see cref="StepPriority"/>: posted at once,
+    /// so ahead of a click Revit queued meanwhile. Every caller only posts to Revit's ExternalEvent (a slice, the read's
+    /// end, the send), which Revit raises once it is idle, after that click: so a Cancel made while Revit's thread was
+    /// busy is handled first. Never real work in the hop itself.</summary>
     internal static void AfterInput(Action act) =>
         View().Dispatcher.BeginInvoke(StepPriority, act);
 

@@ -252,11 +252,13 @@ public sealed class CheckProjectCommand : IExternalCommand
                 return;
             }
             Blocked();
-            // the read's end, then the send, queued behind the input Revit queued meanwhile (WPF runs Background work
-            // after pending input): a Cancel clicked during the read is handled first, and then nothing is sent and
-            // the worker keeps running (the edit count was kept when the model's copy ended: CheckFlow.Copied)
+            // the read's end, then the send through the panel's ExternalEvent, which Revit raises only once it is idle,
+            // after the input it queued meanwhile: a Cancel clicked during the read is handled first, and then nothing is
+            // sent and the worker keeps running (the edit count was kept when the model's copy ended: CheckFlow.Copied).
+            // Never sent from the pane's hop itself: that runs at StepPriority, posted at once, ahead of a queued click
             if (check.ReadEnded())
-                ResultsPane.AfterInput(() => check.Send(request));
+                ResultsPane.AfterInput(() => ResultsPane.Post("Send the check", _ => check.Send(request),
+                    refused: () => check.Refused("the check's send")));
         }
         catch (Exception e)
         {
