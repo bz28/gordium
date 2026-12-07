@@ -215,17 +215,18 @@ public sealed class EuropaSetupTests
         // Europa's live check (2026-12-07): Properties in a tab of the form's own dock was reported not shown, Show put
         // it in front, and the pane's Show did nothing (Revit shows a pane only when it isn't visible or in a tab), so
         // the form stayed behind Properties. Hidden and shown again, the pane comes back in front.
-        var front = Method(Read("ResultsPane.cs"), "internal static void BringToFront(UIApplication ui)");
-        var hide = front.IndexOf("pane.Hide();", StringComparison.Ordinal);
-        Assert.True(hide >= 0 && front.IndexOf("pane.Show();", StringComparison.Ordinal) > hide,
+        var pane = Read("ResultsPane.cs");
+        var again = Method(pane, "private static void HideAndShow(UIApplication ui)");
+        var hide = again.IndexOf("pane.Hide();", StringComparison.Ordinal);
+        Assert.True(hide >= 0 && again.IndexOf("pane.Show();", StringComparison.Ordinal) > hide,
                     "the pane is hidden and shown again, so it comes back as the front tab");
-        // the cold review (P3s): nothing hidden while the form still shows (Properties docked apart, a floating pane:
-        // no flicker), and a Show refused after the Hide tried once more, never the pane left closed at the first refusal
-        var visible = front.IndexOf("if (view.IsVisible)", StringComparison.Ordinal);
-        Assert.True(visible >= 0 && visible < hide, "the form's own visibility is read before anything is hidden");
-        Assert.Contains("return;", front[visible..hide], StringComparison.Ordinal);
-        Assert.True(front.IndexOf("for (var tries = 2; tries > 0; tries--)", StringComparison.Ordinal) is var loop && loop > hide
-                    && front.IndexOf("pane.Show();", loop, StringComparison.Ordinal) > loop, "the Show after the Hide is tried twice");
+        // the cold review (P3): a Show refused after the Hide is tried once more, never the pane left closed at once
+        Assert.True(again.IndexOf("for (var tries = 2; tries > 0; tries--)", StringComparison.Ordinal) is var loop && loop > hide
+                    && again.IndexOf("pane.Show();", loop, StringComparison.Ordinal) > loop, "the Show after the Hide is tried twice");
+        // always hidden and shown again: the form's visibility can't tell Properties took its place (Europa's live
+        // recheck, 2026-12-07: behind Properties' tab it still read as visible, at once, after drawing and once idle,
+        // and a skip on it left the form behind Properties)
+        Assert.Contains("internal static void BringToFront(UIApplication ui) => HideAndShow(ui);", pane, StringComparison.Ordinal);
         Assert.Contains("SetupSteps.SelectedWords(ids.Count, opened)", select, StringComparison.Ordinal);
         Assert.StartsWith("Selected 23: set them together in Properties", SetupSteps.SelectedWords(23, opened: false), StringComparison.Ordinal);
         Assert.StartsWith("Selected 23 and opened Properties", SetupSteps.SelectedWords(23, opened: true), StringComparison.Ordinal);

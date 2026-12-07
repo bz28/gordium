@@ -236,18 +236,16 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// by Setup's "Select N"). Show alone does nothing to a pane already in a tab (Revit's API: it shows a pane only
     /// when it isn't visible or in a tab), and Europa's live check (2026-12-07) left the Setup form behind Properties'
     /// tab; hidden and shown again, the pane comes back at its last docked place, in front.
-    /// <para>Only when Properties took the form's place: Revit's API doesn't say where a pane docks, so the form's own
-    /// visibility, once drawn, says it. Where Properties docks apart (or the pane floats), the form still shows and
-    /// nothing is hidden (no flicker, a floating pane left where it is). A Show refused after the Hide is tried once
-    /// more, so the pane isn't left closed by a passing refusal.</para></summary>
-    internal static void BringToFront(UIApplication ui)
+    /// <para>It is hidden and shown again also where Properties docks apart (a brief flicker; a floating pane closes and
+    /// opens where it was): Revit's API doesn't say where a pane docks, and the form's own visibility doesn't either.
+    /// Behind Properties' tab it still reads as visible, read at once, after drawing, and once Revit is idle (Europa's
+    /// live recheck, 2026-12-07: each left the form behind Properties).</para></summary>
+    internal static void BringToFront(UIApplication ui) => HideAndShow(ui);
+
+    /// <summary>The pane hidden and shown again (Revit's thread, in an API context). A Show refused after the Hide is
+    /// tried once more, so the pane isn't left closed by a passing refusal.</summary>
+    private static void HideAndShow(UIApplication ui)
     {
-        if (_view is { } view)
-        {
-            view.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
-            if (view.IsVisible)
-                return;                                                  // Properties docks apart: the form still shows
-        }
         DockablePane pane;
         try
         {
