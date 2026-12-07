@@ -608,13 +608,8 @@ internal sealed class SetupView : C.StackPanel
         var box = new C.StackPanel();
         var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), IsEditable = true, IsTextSearchEnabled = true };
         W.Automation.AutomationProperties.SetName(combo, "Code edition");
-        foreach (var e in g.Editions)
-            combo.Items.Add(new C.ComboBoxItem { Content = e + " (Gordium checks it)", Tag = "" });
-        // the edition in force is always a choice, so an earlier or unreadable edition can be taken back even when the
-        // worker sent no codes list (independent review of PR 2: the list held only "An earlier edition")
-        if (g.Editions.Count == 0)
-            combo.Items.Add(new C.ComboBoxItem { Content = "The edition in force (Gordium checks it)", Tag = "" });
-        combo.Items.Add(new C.ComboBoxItem { Content = "An earlier edition (the permit was applied for before)", Tag = "earlier" });
+        foreach (var (words, tag) in GoverningCode.EditionItems(g.Editions))
+            combo.Items.Add(new C.ComboBoxItem { Content = words, Tag = tag });
         // words Gordium can't read select nothing (the architect chooses: review round 2)
         combo.SelectedIndex = _screen.Edition.Earlier is not null ? combo.Items.Count - 1
             : _screen.Edition.Unreadable is not null ? -1 : 0;
@@ -626,6 +621,8 @@ internal sealed class SetupView : C.StackPanel
         void Kept()
         {
             var y = year.Text.Trim();
+            if (y == _screen.Edition.Earlier)
+                return;                                     // the year kept already (round 2: no codes list said it can't be set)
             if (GoverningCode.IsEarlier(y, g.Editions))
                 _do.Edition("earlier:" + y);
             else

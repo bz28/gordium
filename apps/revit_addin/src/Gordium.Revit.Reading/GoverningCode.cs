@@ -135,10 +135,29 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
         // an edition Gordium doesn't cover, or words it can't read: no code of the editions Gordium has is said to govern
         // this building (independent review of PR 2: "This building: 2025 Building Code" over "its 2020 code isn't covered")
         return edition.Blocked
-            ? g with { Code = null, BlockedHeadline = edition.Earlier is { } y ? $"This building: its {y} code, which Gordium doesn't check yet"
-                                                                               : "This building: the edition isn't known yet" }
+            ? g with
+            {
+                Code = null,
+                BlockedHeadline = edition.Earlier is { } y ? $"This building: its {y} code, which Gordium doesn't check yet"
+                                                           : "This building: the edition isn't known yet",
+                // never the last check's reason and the law's words of the edition Gordium has under another edition's
+                // headline (independent review round 2 of PR 2)
+                Why = BlockedWhy,
+                Law = [],
+            }
             : g;
     }
+
+    /// <summary>Why, when the edition is blocked: nothing is decided until it is one Gordium checks.</summary>
+    public const string BlockedWhy = "Which code governs is decided once the edition is one Gordium checks.";
+
+    /// <summary>The edition list's items, each its words and its tag ("" the edition in force, "earlier" an earlier one):
+    /// each edition Gordium has, or, with none listed (no codes list from the worker), "The edition in force", so an
+    /// earlier or unreadable edition can always be taken back (independent review of PR 2); then "An earlier edition".</summary>
+    public static IReadOnlyList<(string Words, string Tag)> EditionItems(IReadOnlyList<string> editions) =>
+        [.. (editions.Count == 0 ? ["The edition in force (Gordium checks it)"] : editions.Select(e => e + " (Gordium checks it)"))
+            .Select(w => (w, "")),
+         ("An earlier edition (the permit was applied for before)", "earlier")];
 
     /// <summary>The headline when the edition is blocked (<see cref="EditionChoice.Blocked"/>), or null.</summary>
     public string? BlockedHeadline { get; init; }

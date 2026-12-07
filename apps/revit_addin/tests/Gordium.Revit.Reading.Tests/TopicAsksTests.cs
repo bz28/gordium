@@ -163,13 +163,24 @@ public sealed class TopicAsksTests
                     select (A: a, Q: q)).FirstOrDefault();
         Assert.NotNull(pair.Q);                                 // the apartment has a question one topic asks and another doesn't
         var mark = pair.Q!.Field!.Mark;
+        // the list drawn before the answer is chosen (round 2: the extra questions were fixed when the list was drawn, so an
+        // answer chosen after, in another open topic, was still lost): Save reads the draft when it is pressed
         var draft = new SetupDraft();
-        draft.Choose(mark, "chosen in another topic");
         var entries = ResultViewList.Layout(views, [], ResultsViewKind.Topics, new HashSet<string> { pair.A.Key }, null, null, false, fields, draft);
         var at = entries.ToList().FindIndex(e => e is TopicEntry t && t.Key == pair.A.Key);
         var foot = entries.Skip(at + 1).TakeWhile(e => e is not TopicEntry).OfType<AnswerFootEntry>().Single();
-        Assert.Contains(foot.Questions, x => x.Field?.Mark.Guid == mark.Guid);
-        Assert.Equal(1, ProjectQuestions.Unsaved(foot.Questions, draft));
+        Assert.DoesNotContain(foot.Saving(draft), x => x.Field?.Mark.Guid == mark.Guid);     // nothing chosen yet: not written
+        draft.Choose(mark, "chosen in another topic");
+        Assert.Contains(foot.Saving(draft), x => x.Field?.Mark.Guid == mark.Guid);
+        Assert.Equal(1, ProjectQuestions.Unsaved(foot.Saving(draft), draft));
+        // the pane's Save, its count and its key read it so
+        var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"));
+        Assert.Contains("item.Host.SaveAnswers(e.Saving(item.Host.Answers))", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("SaveAnswers(e.Questions)", list, StringComparison.Ordinal);
+        var view = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"));
+        Assert.Contains("SaveAnswers(foot.Saving(_answers))", view, StringComparison.Ordinal);
+        Assert.Contains("Unsaved(foot.Entry.Saving(_answers), _answers)", view, StringComparison.Ordinal);
     }
 
     [Fact]

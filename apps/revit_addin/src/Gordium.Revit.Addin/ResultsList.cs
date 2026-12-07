@@ -934,7 +934,7 @@ public sealed class EntryView : C.Border
         if (e.Scope is { } scope)
             box.Children.Add(ScopeNote(scope));
         box.Children.Add(Muted(ProjectQuestions.NothingSaved, top: e.Scope is null ? 0 : 8));
-        var n = ProjectQuestions.Unsaved(e.Questions, item.Host.Answers);
+        var n = ProjectQuestions.Unsaved(e.Saving(item.Host.Answers), item.Host.Answers);
         var save = new C.Button
         {
             Content = ProjectQuestions.SaveWords(n), IsEnabled = n > 0, Tag = item, Padding = new W.Thickness(12, 3, 12, 3),
@@ -945,7 +945,7 @@ public sealed class EntryView : C.Border
         save.Click += (_, a) =>
         {
             a.Handled = true;
-            item.Host.SaveAnswers(e.Questions);
+            item.Host.SaveAnswers(e.Saving(item.Host.Answers));
         };
         box.Children.Add(save);
         var pi = CauseCardsView.Link("Open Project Information", item.Host.OpenProjectInformation);

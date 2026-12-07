@@ -1903,7 +1903,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         if (!ctrl && at >= 0 && at < _entries.Count && ResultViewList.Saves(_entries[at], e.Key.ToString()) && _entries[at] is AnswerFootEntry foot)
         {
-            SaveAnswers(foot.Questions);
+            SaveAnswers(foot.Saving(_answers));
             e.Handled = true;
             return;
         }
@@ -2252,7 +2252,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         foreach (var e in Descendants(_list).ToList())
             if (e is C.Button { Tag: AnswerFootItem foot } save)
             {
-                var n = ProjectQuestions.Unsaved(foot.Entry.Questions, _answers);
+                var n = ProjectQuestions.Unsaved(foot.Entry.Saving(_answers), _answers);
                 save.Content = ProjectQuestions.SaveWords(n);
                 save.IsEnabled = n > 0;
             }
