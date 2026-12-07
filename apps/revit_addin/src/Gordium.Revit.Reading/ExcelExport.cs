@@ -105,6 +105,18 @@ public static class ExcelExport
         }
     }
 
+    /// <summary>What the architect is told once the workbook is saved, and offered (eval of the UX stack: Excel opened on
+    /// its own over Revit after every export; an architect exporting to attach or file it doesn't want that): where it
+    /// went, then Open in Excel or Show in folder, or Close.</summary>
+    public static (string Title, string Where) Saved(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return ("Saved: " + Path.GetFileName(path), "In " + (Path.GetDirectoryName(path) ?? path));
+    }
+
+    /// <summary>The choices offered once it is saved, in order.</summary>
+    public static IReadOnlyList<string> SavedChoices { get; } = ["Open in Excel", "Show in folder"];
+
     /// <summary>A file name for the workbook: the project's title, "Gordium zoning and code" and when it was checked,
     /// with any character Windows doesn't take in a file name replaced.</summary>
     public static string FileName(string project, DateTime checkedAt)

@@ -109,6 +109,24 @@ public sealed class ExcelExportTests
     }
 
     [Fact]
+    public void Saved_it_is_offered_never_opened_unasked()
+    {
+        // eval of the UX stack: Excel opened over Revit after every export; saved, it says where and offers to open it
+        var (title, where) = ExcelExport.Saved(Path.Combine("C:", "Jobs", "106 Ithaca Rd Gordium zoning and code 2026-12-01 1432.xlsx"));
+        Assert.Equal("Saved: 106 Ithaca Rd Gordium zoning and code 2026-12-01 1432.xlsx", title);
+        Assert.Equal("In " + Path.Combine("C:", "Jobs"), where);
+        Assert.Equal(["Open in Excel", "Show in folder"], ExcelExport.SavedChoices);
+        var extras = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "PaneExtras.cs"));
+        var command = extras[extras.IndexOf("class ExportExcelCommand", StringComparison.Ordinal)..];
+        Assert.Contains("if (chose == TaskDialogResult.CommandLink1)
+                Process.Start(new ProcessStartInfo(dialog.FileName)", command, StringComparison.Ordinal);
+        Assert.DoesNotContain("File.Copy(written, dialog.FileName, overwrite: true);
+            Trial.Log(\"export_excel\", new Dictionary<string, object?> { [\"file\"] = dialog.FileName, [\"project\"] = check.Project });
+            Process.Start(",
+                              command, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_file_is_named_for_the_project_and_the_check()
     {
         Assert.Equal("106 Ithaca Rd Gordium zoning and code 2026-12-01 1432.xlsx", ExcelExport.FileName("106 Ithaca Rd", At));

@@ -377,7 +377,17 @@ public sealed class ExportExcelCommand : IExternalCommand
         {
             File.Copy(written, dialog.FileName, overwrite: true);
             Trial.Log("export_excel", new Dictionary<string, object?> { ["file"] = dialog.FileName, ["project"] = check.Project });
-            Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            // saved, then offered: never Excel opened over Revit unasked (eval of the UX stack)
+            var (title, where) = ExcelExport.Saved(dialog.FileName);
+            var saved = new Autodesk.Revit.UI.TaskDialog("Gordium") { MainInstruction = title, MainContent = where,
+                                                                      CommonButtons = TaskDialogCommonButtons.Close };
+            saved.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, ExcelExport.SavedChoices[0]);
+            saved.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, ExcelExport.SavedChoices[1]);
+            var chose = saved.Show();
+            if (chose == TaskDialogResult.CommandLink1)
+                Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            else if (chose == TaskDialogResult.CommandLink2)
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{dialog.FileName}\"") { UseShellExecute = true });
             return Result.Succeeded;
         }
         catch (Exception x)
