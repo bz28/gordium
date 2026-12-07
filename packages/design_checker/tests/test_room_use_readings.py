@@ -70,6 +70,9 @@ def test_a_use_read_from_a_function_never_moves_a_row_toward_a_pass(case, laws, 
             r["use"] = room_use.read_use(r)
     as_stated = _check(laws, stated)
     monkeypatch.setattr(room_use, "READ_AS", {})               # no use read: the room's use not given at all
+    # the routes kept across checks (egress._routes_kept, the speed line) are keyed on the routes' inputs, and READ_AS
+    # is code, never an input: the same description would be handed the routes `read` measured (merge train 10)
+    egress._ROUTES_KEPT.clear()
     unread = _check(laws, desc)
     got, none, marked = _rows(read), _rows(unread), _rows(as_stated)
     assert set(none) == set(got), sorted(set(none) ^ set(got))[:5]      # the same rows, none dropped and none added
