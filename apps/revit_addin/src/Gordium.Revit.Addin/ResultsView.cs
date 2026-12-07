@@ -1275,17 +1275,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 _chosen[k] = choice;
             }
             KeepSets(choice);
-            // the card drawn again, the pick pressed; the keyboard back on the control it was on, as the first card's
-            // DraftFirst does (independent review of PR 3: a keyboard pick or move dropped the focus out of the card)
-            var keyboard = _setupScroll is null ? null : TopicsCardView.FocusedKey(_setupScroll);
-            FillSetupScroll();
-            if (_setupScroll?.Content is W.DependencyObject drawn)
-            {
-                // the new card laid out first: WPF gives no focus to an element not yet visible (round 2: the scroll only
-                // places its new content at its next layout pass, and the keyboard fell to the window)
-                _setupScroll.UpdateLayout();
-                TopicsCardView.Focus(drawn, keyboard);
-            }
+            FillSetupScroll();                                  // the card drawn again, the pick pressed, the keyboard kept
         }
         var view = TopicsCardView.Build(shown, new TopicsCardHandlers(Picked, Picked));
         view.Tag = PreviewTag;
@@ -1300,6 +1290,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (_setupScroll is null)
             return;
+        // the keyboard on the card shown while the check runs, kept on the same control in the card drawn again, whatever
+        // draws it again: a pick, the read ending, a redraw (independent review of PR 3, rounds 1 to 3)
+        var keyboard = ShownPreview() is { } old ? TopicsCardView.FocusedKey(old) : null;
         var running = _checkAgainState.IsRunning;
         var card = running ? PreviewCard() : null;
         var holds = CheckPreview.Holds(running, card is not null, _setup?.ShowsCodes == true);
@@ -1328,7 +1321,22 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 break;
         }
         _setupScroll.Visibility = holds == SetupHolds.Hidden ? W.Visibility.Collapsed : W.Visibility.Visible;
+        if (keyboard is not null && card is not null)
+        {
+            // laid out first: WPF gives no focus to an element not yet visible (round 2: the scroll places its new content
+            // only at its next layout pass, and the keyboard fell to the window)
+            _setupScroll.UpdateLayout();
+            TopicsCardView.Focus(card, keyboard);
+        }
     }
+
+    /// <summary>The topics card the Setup scroll shows while a check runs (alone, or over the codes), or null.</summary>
+    private W.FrameworkElement? ShownPreview() => _setupScroll?.Content switch
+    {
+        W.FrameworkElement { Tag: PreviewTag } alone => alone,
+        C.Panel { Children.Count: > 0 } both when both.Children[0] is W.FrameworkElement { Tag: PreviewTag } first => first,
+        _ => null,
+    };
 
     /// <summary>The preview's topics in a choice's order, ticked as it ticks them.</summary>
     private static IReadOnlyList<TopicLine> Reordered(TopicsCard card, CheckSetChoice choice)
