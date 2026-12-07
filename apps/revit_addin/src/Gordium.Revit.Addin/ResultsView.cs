@@ -2594,8 +2594,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         return t;
     }
 
-    /// <summary>Small muted words: the caption type in text.muted (a colour token, never a faded opacity, so its
-    /// contrast is the one tested).</summary>
     /// <summary>The tag of the progress card's line of the checker's stage.</summary>
     internal const string StepLineTag = "progress.step";
 
@@ -2610,6 +2608,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         return t;
     }
 
+    /// <summary>Small muted words: the caption type in text.muted (a colour token, never a faded opacity, so its
+    /// contrast is the one tested).</summary>
     private static C.TextBlock Small(string text, double top = 0, double right = 0, double bottom = 0) =>
         Ink(Typed(new C.TextBlock { Text = text, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, top, right, bottom) }, Caption),
             PanelTokens.TextMuted);
