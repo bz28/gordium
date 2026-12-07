@@ -334,9 +334,12 @@ internal static class Program
                                     var foot = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                     Check(foot.Any(t => t.Contains("Then checks;", StringComparison.Ordinal)), "02j2: the footer says the check starts");
                                     Check(start.IsEnabled, "02j2: Start wakes with the last fact typed, as the footer says, without Enter");
+                                    bool ZoningLink() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag));
+                                    Check(!ZoningLink(), "02j2: Check zoning only goes as Start wakes (never both)");
                                     stories.Text = "";
                                     Settle(p.View);
                                     Check(!start.IsEnabled, "02j2: emptied again, Start waits again");
+                                    Check(ZoningLink(), "02j2: emptied again, Check zoning only is back");
                                 });
                             }
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
