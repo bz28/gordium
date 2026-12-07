@@ -1490,6 +1490,14 @@ internal static class Program
     /// <summary>Each clause drawn says its own state with one glyph (never two), and a clause that fails or needs
     /// review never wears the complies glyph (never a false pass).</summary>
 
+    /// <summary>Details opened (the calm pane: the phase menu and the topics are under it), drawn.</summary>
+    static void OpenDetails(Pane p)
+    {
+        if (!p.IsOpen(CalmPane.DetailsKey))
+            p.Toggle(CalmPane.DetailsKey);
+        Settle(p.View);
+    }
+
     /// <summary>The calm pane's checks (docs/decisions/2026-12-07_calm_pane.md) on a pane just shown: the verdict at the
     /// top over every rule, its count line saying the rules to check by hand, the fails stack first and open exactly
     /// when something fails, the code menu and the topics folded under Details, and no pass word while anything is open.</summary>
@@ -1619,6 +1627,7 @@ internal static class Program
                 Settle(p.View);
                 FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 Settle(p.View);
+                OpenDetails(p);                     // the calm pane: the topics are under Details (2026-12-07)
                 Check(p.View_ == ResultsViewKind.Topics, $"13n {tag}: the results open by topic");
                 Check(sawn.Any(a => a.StartsWith("sets preset=design_development; order=" + last + ",", StringComparison.Ordinal)),
                       $"13n {tag}: the order kept with the choice on Project Information");
@@ -1646,6 +1655,7 @@ internal static class Program
                 p.Show(title, when, rows, labels, chooseFirst: true);
                 FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 Settle(p.View);
+                OpenDetails(p);                     // the calm pane: the topics are under Details (2026-12-07)
                 var filtered = ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog));
                 var topics = TopicView.Of(filtered)!;
                 // both apartments have topics whose results wait on a question or a mark: none asking is a fail (review
@@ -1677,6 +1687,7 @@ internal static class Program
                 p.Show(title, when, rows, labels, chooseFirst: true);
                 FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 Settle(p.View);
+                OpenDetails(p);                     // the calm pane: the topics are under Details (2026-12-07)
                 var topics = TopicView.Of(ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog)))!;
                 var box = topics.On.FirstOrDefault(b => b.Rows.GroupBy(r => r.RuleKey).Any(g => g.Count() > 1));
                 Check(box is not null, $"13s {tag}: a topic on has a rule in several places");
@@ -1705,6 +1716,7 @@ internal static class Program
                 p.Show(title, when, rows, labels, chooseFirst: true);
                 FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 Settle(p.View);
+                OpenDetails(p);                     // the calm pane: the topics are under Details (2026-12-07)
                 var topics = TopicView.Of(ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog)))!;
                 p.NextTopic(topics.On[0].Key, topics.On[1].Key);
                 Settle(p.View);
@@ -1744,6 +1756,7 @@ internal static class Program
                 p.Show(title, when, rows, labels, key: project, chooseFirst: true);
                 FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, "show")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 Settle(p.View);
+                OpenDetails(p);                     // the calm pane: the topics are under Details (2026-12-07)
                 Check(p.View_ == ResultsViewKind.Topics, $"13p {tag}: Show results opens the Topics view");
                 var topics = TopicView.Of(ResultViews.Filtered(views, CheckFirst.FirstChoice(views.Sets!.Catalog)))!;
                 var third = topics.On[Math.Min(2, topics.On.Count - 1)];
@@ -1789,6 +1802,11 @@ internal static class Program
             Check(!p.ShowsFirstCard, $"13i {tag}: Show results takes the card away");
             Check(p.ShownSets is { } s && s.Choice.PresetShown(s.Catalog) == "design_development", $"13i {tag}: the results listed for design development");
             Check(asked.Contains("sets preset=design_development"), $"13i {tag}: the choice kept on Project Information");
+            // the calm pane: the header names the phase; its menu is under Details
+            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).EndsWith("· Design development", StringComparison.Ordinal)),
+                  $"13i {tag}: the header names the phase");
+            OpenDetails(p);
+            ScrollToItem(p.View, i => i is DetailsTopItem);
             var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
             Check(menu.SelectedItem is ComboBoxItem { Content: string picked } && picked == "Design development", $"13i {tag}: the code menu says the phase");
             Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(ResultViews.AllComply, StringComparison.Ordinal)),
