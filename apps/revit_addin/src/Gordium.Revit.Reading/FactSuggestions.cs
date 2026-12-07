@@ -26,7 +26,7 @@ public static class FactSuggestions
         // open: not done, and nothing chosen; "" chosen is a choice taken back (#434's groups all unticked: not stated), so
         // the suggestion comes back (merge train 10, round 2)
         bool Open(MarkDefinition m) => fields.FirstOrDefault(f => f.Mark == m) is { } f && !SetupSteps.Done(f, draft)
-                                       && string.IsNullOrEmpty(draft?.Chosen(m));
+                                       && string.IsNullOrWhiteSpace(draft?.Chosen(m));
         var use = draft?.Chosen(Marks.Use) ?? fields.FirstOrDefault(f => f.Mark == Marks.Use)?.Current;
         if (Open(Marks.OccupancyGroups) && GroupSuggestion.For(use) is { } g)
             list.Add(new FactSuggestion(Marks.OccupancyGroups, g.Group, g.Words, g.Basis));

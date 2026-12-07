@@ -181,6 +181,8 @@ public sealed class FiveFactsTests
         Assert.False(cleared.Steps.Single(x => x.Field?.Mark == Marks.OccupancyGroups).Done);
         var back = Assert.Single(cleared.Suggestions);
         Assert.Equal((Marks.OccupancyGroups, "R-2"), (back.Mark, back.Value));
+        d.Choose(Marks.OccupancyGroups, "  ");                                          // a box of spaces is blank too (round 3)
+        Assert.Single(Screen(d).Suggestions);
     }
 
     [Fact]
