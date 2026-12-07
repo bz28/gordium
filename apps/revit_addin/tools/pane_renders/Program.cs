@@ -329,6 +329,18 @@ internal static class Program
                                     Check(said.Count(t => t == CheckFirst.CheckingWords) >= 5, "02l: each topic says checking, never a count it doesn't have");
                                     Check(!FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(t => t.IsVisible && (t.Tag as string)?.StartsWith("preset:", StringComparison.Ordinal) == true && t.IsChecked == true),
                                           "02l: no phase pressed until the architect picks one");
+                                    // independent review of PR 3: a phase picked by keyboard keeps the keyboard on that phase
+                                    // in the card drawn again (the next key goes on from it)
+                                    var phase = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                        .First(t => t.IsVisible && (t.Tag as string) == "preset:schematic_design");
+                                    phase.Focus();
+                                    phase.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                                    Settle(p.View);
+                                    var focused = System.Windows.Input.Keyboard.FocusedElement as FrameworkElement;
+                                    Check(focused is not null && !ReferenceEquals(focused, phase) && (focused.Tag as string) == "preset:schematic_design"
+                                          && FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ResultsView.PreviewTag)
+                                                                                    && FindAll<FrameworkElement>(e).Contains(focused)),
+                                          $"02l: a phase picked by keyboard keeps the keyboard in the card drawn again (on {(focused?.Tag as string) ?? focused?.GetType().Name ?? "nothing"})");
                                 });
                             else
                                 Check(false, "02l: the real worker sent no topics with its options");
