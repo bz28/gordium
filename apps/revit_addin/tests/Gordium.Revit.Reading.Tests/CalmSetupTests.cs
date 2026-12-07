@@ -13,18 +13,23 @@ public sealed class CalmSetupTests
     public void The_code_is_said_in_one_line()
     {
         var bc = Code(new CodeEditionLine("2025 Building Code of New York State (BCNYS)", "2025", "2025-12-31", null));
-        Assert.Equal("Checks against: 2025 Building Code of New York State (BCNYS) ›", bc.ChecksAgainst);
-        Assert.Equal("Checks against: decided when it is checked ›", Code(null).ChecksAgainst);
+        Assert.Equal("Checks against: 2025 Building Code of New York State (BCNYS)", bc.ChecksAgainst);
+        Assert.Equal("Checks against: decided when it is checked", Code(null).ChecksAgainst);
     }
 
     [Fact]
     public void An_edition_Gordium_does_not_check_is_never_said_to_govern()
     {
-        var blocked = Code(new CodeEditionLine("2025 Building Code of New York State (BCNYS)", "2025", null, null)) with
-        {
-            Code = null, BlockedHeadline = "This building: its 2020 code, which Gordium doesn't check yet",
-        };
-        Assert.Equal("Checks against: its 2020 code, which Gordium doesn't check yet ›", blocked.ChecksAgainst);
-        Assert.DoesNotContain("2025", blocked.ChecksAgainst, StringComparison.Ordinal);
+        // through the form's own path (GoverningCode.Of), an earlier edition chosen: nothing is said to be checked
+        var earlier = GoverningCode.Of(null, null, false, "multiple_family", null, new EditionChoice("2020"));
+        Assert.Equal("Checks against: nothing yet: the 2020 edition isn't one Gordium checks", earlier.ChecksAgainst);
+        Assert.DoesNotContain("2025", earlier.ChecksAgainst, StringComparison.Ordinal);
+        Assert.DoesNotContain("Building Code", earlier.ChecksAgainst, StringComparison.Ordinal);
+        // words Gordium can't read on Project Information: the edition isn't known, nothing checked yet
+        var unreadable = GoverningCode.Of(null, null, false, "multiple_family", null, EditionChoice.InForce with { Unreadable = "2020 IRC" });
+        Assert.Equal("Checks against: nothing yet: the edition isn't known", unreadable.ChecksAgainst);
+        // the edition in force: the code, never "nothing yet"
+        Assert.DoesNotContain("nothing yet", GoverningCode.Of(null, null, false, "multiple_family", null, EditionChoice.InForce).ChecksAgainst,
+                              StringComparison.Ordinal);
     }
 }
