@@ -59,14 +59,15 @@ public sealed record CodeEditionLine(string Title, string? Edition, string? Sinc
 
     /// <summary>The edition as Why / Change says it, in the architect's words from the list's fields: "2025, in force
     /// since 2025-12-31 under 19 NYCRR Part 1221." (eval of the UX stack: the source's whole line read "sibling folder
-    /// new_york_state/" and "README", words for the repository's maintainers), or null when nothing is known of it.</summary>
+    /// new_york_state/" and "README", words for the repository's maintainers), or null when the worker names no edition.</summary>
     public string? Said
     {
         get
         {
-            if (Edition is null && Since is null && Part is null)
+            // no edition from the worker (an older one): none said, never a guess (CI of the eval fixes)
+            if (Edition is null)
                 return null;
-            var words = Edition ?? "This edition";
+            var words = Edition;
             if (Since is not null)
                 words += $", in force since {Since}";
             if (Part is not null)
