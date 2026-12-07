@@ -610,10 +610,14 @@ internal sealed class SetupView : C.StackPanel
         W.Automation.AutomationProperties.SetName(combo, "Code edition");
         foreach (var e in g.Editions)
             combo.Items.Add(new C.ComboBoxItem { Content = e + " (Gordium checks it)", Tag = "" });
+        // the edition in force is always a choice, so an earlier or unreadable edition can be taken back even when the
+        // worker sent no codes list (independent review of PR 2: the list held only "An earlier edition")
+        if (g.Editions.Count == 0)
+            combo.Items.Add(new C.ComboBoxItem { Content = "The edition in force (Gordium checks it)", Tag = "" });
         combo.Items.Add(new C.ComboBoxItem { Content = "An earlier edition (the permit was applied for before)", Tag = "earlier" });
         // words Gordium can't read select nothing (the architect chooses: review round 2)
         combo.SelectedIndex = _screen.Edition.Earlier is not null ? combo.Items.Count - 1
-            : _screen.Edition.Unreadable is not null || g.Editions.Count == 0 ? -1 : 0;
+            : _screen.Edition.Unreadable is not null ? -1 : 0;
         box.Children.Add(combo);
         var year = new C.TextBox { Text = _screen.Edition.Earlier ?? "", MaxWidth = 90, HorizontalAlignment = W.HorizontalAlignment.Left,
                                    Margin = new W.Thickness(0, 4, 0, 0), Visibility = _screen.Edition.Earlier is null ? W.Visibility.Collapsed : W.Visibility.Visible };
@@ -625,7 +629,9 @@ internal sealed class SetupView : C.StackPanel
             if (GoverningCode.IsEarlier(y, g.Editions))
                 _do.Edition("earlier:" + y);
             else
-                problem.Text = $"Type the year of an edition before {(g.Editions.Count == 0 ? "the current one" : g.Editions[^1])} (four digits).";
+                problem.Text = g.Editions.Count == 0
+                    ? "Gordium couldn't list the editions it checks here, so an earlier one can't be set: check again once the codes list loads."
+                    : $"Type the year of an edition before {g.Editions[^1]} (four digits).";
         }
         combo.SelectionChanged += (_, _) =>
         {
