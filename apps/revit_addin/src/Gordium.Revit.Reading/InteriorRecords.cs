@@ -81,6 +81,12 @@ public sealed record InteriorRecords
     /// then no ground is read, as with none drawn.</summary>
     public IReadOnlyList<GroundRecord>? Grounds { get; init; }
 
+    /// <summary>Each casework, furniture, equipment or fixture drawn in plan alone (no 3D geometry), by
+    /// <c>UniqueId</c>: its plan drawing as a plan view made for the read gives it (<see cref="PlanSymbol"/>), from which
+    /// the route code works out its outline. Null when they weren't read (a test's fake model): then such an element
+    /// refuses its room.</summary>
+    public IReadOnlyDictionary<string, PlanSymbol>? PlanSymbols { get; init; }
+
     /// <summary>What the Revit layer looked at and what Revit said (each level's enclosed areas, an error), for the
     /// trial's log only: never read by a decision.</summary>
     public IReadOnlyList<string> Diagnostics { get; init; } = [];
@@ -156,6 +162,19 @@ public sealed record SwingArc(Xyz Centre, double Radius, Xyz Mid);
 /// <summary>What a door's plan symbol draws of its swing: its arcs (none drawn: an empty list, never read as "it
 /// doesn't swing"), or why they couldn't be read (<see cref="NotRead"/>, the arcs then empty).</summary>
 public sealed record SwingDrawing(IReadOnlyList<SwingArc> Arcs, string? NotRead = null);
+
+/// <summary>A plan-only element's plan drawing (internal coordinates): each line, and each filled or masking region as all
+/// its loops (its outline and its holes: a ring counter's masking region has its well as a hole); <paramref name="NotRead"/>
+/// says why it couldn't be read.</summary>
+public sealed record PlanSymbol(IReadOnlyList<PlanLine> Lines, IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>> Fills, string? NotRead = null)
+{
+    /// <summary>Its family's name, sent for the record (not shown on a card yet; never a reason to walk over it); null where not read.</summary>
+    public string? Family { get; init; }
+}
+
+/// <summary>One line of a plan drawing: its points (a curve tessellated), the name of its subcategory (its line style),
+/// and whether its line pattern is solid (null where that couldn't be read).</summary>
+public sealed record PlanLine(IReadOnlyList<Xyz> Points, string? Style, bool? Solid);
 
 /// <summary>An enclosed area on a level (a <c>PlanCircuit</c>).</summary>
 /// <param name="Level">The level's name (<c>Level.Name</c>), for the words.</param>

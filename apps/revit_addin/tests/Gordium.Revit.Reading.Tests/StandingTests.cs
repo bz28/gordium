@@ -85,6 +85,46 @@ public sealed class StandingTests
     }
 
     [Fact]
+    public void A_slab_a_quarter_inch_up_is_walked_as_the_floor_and_said()
+    {
+        // Europa round 7, New Dining (11): a foundation slab standing 1/4 in above the room's floor. A change in level of
+        // 1/4 in or less may be vertical (ICC A117.1 303.2): the floor is read, the slab walked as it (never in a route's
+        // way), and the room says so (`level_change_reading`), Gordium's reading to confirm. 0.26 in up is a step: the
+        // floor isn't read, as before; nor is a sleeping room's, whatever the height
+        foreach (var (top, walked, sleeping) in new[] { (0.25, true, false), (0.26, false, false), (0.25, false, true) })
+        {
+            var floor = new FakeFloor();
+            With(new NearbyElement("slab-x", "OST_StructuralFoundation", "Foundation Slab",
+                                   Faces: floor.Prism([(12, 1), (18, 1), (18, 6), (12, 6)], -4.0 / 12, top / 12)), floor);
+            if (sleeping)
+                floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+            var read = InteriorReader.Read(floor.Model());
+            if (walked)
+            {
+                Assert.NotNull(Room(read, "A")["floor"]);
+                Assert.Contains("Foundation Slab", Room(read, "A")["level_change_reading"]!.GetValue<string>());
+                Assert.Contains("0.25 in above its floor", Room(read, "A")["level_change_reading"]!.GetValue<string>());
+                Assert.Null(Room(read, "A")["floor_elevation"]);         // its one elevation isn't confirmed (a ceiling
+                Assert.Contains("1/4 in", FakeFloor.Note(read, "A", "floor_elevation"));   // over the slab is lower)
+                Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+                Assert.DoesNotContain(Room(read, "A")["obstructions"]!.AsArray(),
+                                      o => o!["outline"]!.AsArray().Any(p => p![0]!.GetValue<double>() == 18 && p[1]!.GetValue<double>() == 6));
+            }
+            else
+            {
+                Assert.Null(Room(read, "A")["floor"]);
+                Assert.Null(Room(read, "A")["level_change_reading"]);
+            }
+        }
+        // a curved face of it over the room: how high it rises isn't read exactly, so it is a step as before
+        var curved = new FakeFloor();
+        var faces = curved.Prism([(12, 1), (18, 1), (18, 6), (12, 6)], -4.0 / 12, 0.25 / 12);
+        faces.Add(faces[0] with { Planar = false });
+        With(new NearbyElement("slab-c", "OST_Floors", "Curved Slab", Faces: faces), curved);
+        Assert.Null(Room(InteriorReader.Read(curved.Model()), "A")["floor"]);
+    }
+
+    [Fact]
     public void Something_a_person_may_stand_on_or_under_is_never_walked_round()
     {
         // a box 4 by 4 ft, 18 in high, drawn as a generic model: a stage or a platform a person may stand on; its top is

@@ -156,6 +156,8 @@ internal static class RevitInterior
         // geometry is let go: this changes the model for the moment)
         var swings = ReadSteps.Time("inside.door_swings", () => SwingsOf(doc, diagnostics));
         openings = openings.Select(o => swings.TryGetValue(o.UniqueId, out var sw) ? o with { Swing = sw } : o).ToList();
+        // each fixture drawn in plan alone: its plan lines, read the same way (the plan-symbol PR)
+        var symbols = ReadSteps.Time("inside.plan_symbols", () => PlanSymbolsOf(doc, diagnostics));
         yield return "door swings";
         var areas = phase is null ? null : ReadSteps.Time("inside.enclosed_areas", () => Areas(doc, phase, diagnostics));
         yield return "enclosed areas";
@@ -188,6 +190,7 @@ internal static class RevitInterior
             HasDesignOptions = options,
             GrossAreas = gross,
             Grounds = grounds,
+            PlanSymbols = symbols,
             Diagnostics = diagnostics,
         });
     }
@@ -378,6 +381,195 @@ internal static class RevitInterior
         }
         diagnostics.Add($"door swings: {result.Values.Count(r => r.NotRead is null && r.Arcs.Count > 0)} of {doors.Count} doors draw an arc in plan");
         return result;
+    }
+
+    /// <summary>Each casework, furniture, equipment or fixture instance (food service and medical equipment too) with no
+    /// 3D geometry (a plan symbol), by
+    /// <c>UniqueId</c>, with its plan drawing (<see cref="PlanSymbol"/>): read as <see cref="SwingsOf"/> reads door swings,
+    /// in a floor plan made for the read on its level (Fine, no template or filters, its categories and their
+    /// subcategories and every user workset shown), inside a transaction always rolled back. Never null: an element whose
+    /// drawing couldn't be read carries why (<see cref="PlanSymbol.NotRead"/>), and the route reader refuses its room.</summary>
+    internal static Dictionary<string, PlanSymbol>? PlanSymbolsOf(Document doc, List<string> diagnostics)
+    {
+        var categories = RouteReader.ObstructionKinds.Keys.Concat(RouteReader.PlanStanding).Select(k => Enum.TryParse<BuiltInCategory>(k, out var c) ? c : (BuiltInCategory?)null)
+            .OfType<BuiltInCategory>().ToList();
+        var fine = new Options { DetailLevel = ViewDetailLevel.Fine, IncludeNonVisibleObjects = false };
+        var symbols = new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(categories)).WhereElementIsNotElementType()
+            .OfType<FamilyInstance>().Where(e => !e.ViewSpecific && !HasBody(e, fine)).ToList();
+        var result = new Dictionary<string, PlanSymbol>(StringComparer.Ordinal);
+        if (symbols.Count == 0)
+            return result;
+        void All(string why)
+        {
+            foreach (var e in symbols)
+                result[e.UniqueId] = new PlanSymbol([], [], why);
+        }
+        if (doc.IsReadOnly || doc.IsModifiable)
+        {
+            All("the model couldn't be changed for the moment, so no plan view could be made to read its plan symbol");
+            return result;
+        }
+        var planType = new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>()
+            .FirstOrDefault(v => v.ViewFamily == ViewFamily.FloorPlan);
+        if (planType is null)
+        {
+            All("the model has no floor plan view type, so no plan view could be made to read its plan symbol");
+            return result;
+        }
+        var worksets = doc.IsWorkshared
+            ? new FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset).Select(w => w.Id).ToList()
+            : new List<WorksetId>();
+        using var t = new Transaction(doc, ResultRows.SwingsTransaction);
+        Quiet(t);
+        try
+        {
+            t.Start();
+            foreach (var level in symbols.GroupBy(e => e.LevelId))
+            {
+                if (doc.GetElement(level.Key) is not Level)
+                {
+                    foreach (var e in level)
+                        result[e.UniqueId] = new PlanSymbol([], [], "it has no level, so no plan view could be made to read its plan symbol");
+                    continue;
+                }
+                ViewPlan view;
+                try
+                {
+                    view = ViewPlan.Create(doc, planType.Id, level.Key);
+                    view.ViewTemplateId = ElementId.InvalidElementId;
+                    view.DetailLevel = ViewDetailLevel.Fine;
+                    view.CropBoxActive = false;
+                    foreach (var f in view.GetFilters().ToList())
+                        view.RemoveFilter(f);
+                    foreach (var bic in categories)
+                        if (Autodesk.Revit.DB.Category.GetCategory(doc, bic) is { } category)
+                            foreach (var c in new[] { category }.Concat(category.SubCategories.Cast<Autodesk.Revit.DB.Category>()))
+                                if (view.CanCategoryBeHidden(c.Id))
+                                    view.SetCategoryHidden(c.Id, false);
+                    foreach (var w in worksets)
+                        view.SetWorksetVisibility(w, WorksetVisibility.Visible);
+                    doc.Regenerate();
+                }
+                catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                               or Autodesk.Revit.Exceptions.ArgumentException)
+                {
+                    foreach (var e in level)
+                        result[e.UniqueId] = new PlanSymbol([], [], $"no plan view could be made on its level to read its plan symbol ({x.GetType().Name}: {x.Message})");
+                    continue;
+                }
+                var options = new Options { View = view, IncludeNonVisibleObjects = false };
+                foreach (var e in level)
+                    result[e.UniqueId] = SymbolOf(doc, e, options);
+            }
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                       or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            diagnostics.Add($"plan symbols couldn't be read ({x.GetType().Name}: {x.Message})");
+            All($"its plan symbol couldn't be read ({x.GetType().Name}: {x.Message})");
+        }
+        finally
+        {
+            if (t.HasStarted() && !t.HasEnded())
+                t.RollBack();                                // the views made for the read taken back: the model as it was
+        }
+        diagnostics.Add($"plan symbols: {result.Values.Count(r => r.NotRead is null && r.Lines.Count > 0)} of {symbols.Count} plan-only fixtures read");
+        return result;
+    }
+
+    /// <summary>Whether an element has any 3D body at Fine detail (a solid with faces, a mesh); one whose geometry can't be
+    /// read counts as having one (it is read, and refused, as any other element).</summary>
+    private static bool HasBody(Element e, Options options)
+    {
+        bool Any(GeometryElement g)
+        {
+            foreach (var o in g)
+                switch (o)
+                {
+                    case Solid { Faces.Size: > 0 }:
+                    case Mesh { NumTriangles: > 0 }:
+                        return true;
+                    case GeometryInstance gi when gi.GetInstanceGeometry() is { } inner && Any(inner):
+                        return true;
+                }
+            return false;
+        }
+        try
+        {
+            return e.get_Geometry(options) is { } g && Any(g);
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>An element's plan drawing in a view (<see cref="PlanSymbolsOf"/>), nested families' included: each curve
+    /// lying level (its points within 1e-6 ft of one height) as its points (a line's ends; any other curve tessellated),
+    /// with its subcategory's name and whether its line pattern is solid; each level face of a solid in the view (a
+    /// filled or masking region) as all its loops (its outline and its holes).</summary>
+    private static PlanSymbol SymbolOf(Document doc, Element e, Options options)
+    {
+        var lines = new List<PlanLine>();
+        var fills = new List<IReadOnlyList<IReadOnlyList<Xyz>>>();
+        var solidPattern = LinePatternElement.GetSolidPatternId();
+        PlanLine Line(IList<XYZ> points, ElementId styleId)
+        {
+            string? style = null;
+            bool? solid = null;
+            if (doc.GetElement(styleId) is GraphicsStyle gs && gs.GraphicsStyleCategory is { } cat)
+            {
+                style = cat.Name;
+                try
+                {
+                    solid = cat.GetLinePatternId(gs.GraphicsStyleType) == solidPattern;
+                }
+                catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.ArgumentException)
+                {
+                    solid = null;
+                }
+            }
+            return new PlanLine(points.Select(P).ToList(), style, solid);
+        }
+        static bool Level(IList<XYZ> points) => points.Count > 1 && points.All(p => Math.Abs(p.Z - points[0].Z) <= 1e-6);
+        void Walk(GeometryElement g)
+        {
+            foreach (var o in g)
+                switch (o)
+                {
+                    case GeometryInstance gi when gi.GetInstanceGeometry() is { } inner:
+                        Walk(inner);
+                        break;
+                    case Line l when Level([l.GetEndPoint(0), l.GetEndPoint(1)]):
+                        lines.Add(Line([l.GetEndPoint(0), l.GetEndPoint(1)], l.GraphicsStyleId));
+                        break;
+                    case Curve c when c.Tessellate() is { } pts && Level(pts):
+                        lines.Add(Line(pts, c.GraphicsStyleId));
+                        break;
+                    case PolyLine pl when pl.GetCoordinates() is { } pts && Level(pts):
+                        lines.Add(Line(pts, pl.GraphicsStyleId));
+                        break;
+                    case Solid s:
+                        foreach (Face f in s.Faces)
+                            if (f is PlanarFace pf && Math.Abs(Math.Abs(pf.FaceNormal.Z) - 1) < 1e-6)
+                                // every loop (its outline and its holes: a skeptic, a ring counter's masking region)
+                                fills.Add(pf.GetEdgesAsCurveLoops().Select(loop => (IReadOnlyList<Xyz>)loop
+                                    .SelectMany(c => c is Line ? new[] { c.GetEndPoint(0) } : c.Tessellate().Take(Math.Max(1, c.Tessellate().Count - 1)))
+                                    .Select(P).ToList()).ToList());
+                        break;
+                }
+        }
+        try
+        {
+            if (e.get_Geometry(options) is not { } g)
+                return new PlanSymbol([], [], "Revit gave no plan geometry for it");
+            Walk(g);
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            return new PlanSymbol([], [], $"its plan geometry couldn't be read ({x.GetType().Name}: {x.Message})");
+        }
+        return new PlanSymbol(lines, fills) { Family = (e as FamilyInstance)?.Symbol?.FamilyName };
     }
 
     /// <summary>The arcs in a horizontal plane a door's geometry gives in a view (<see cref="SwingsOf"/>), nested

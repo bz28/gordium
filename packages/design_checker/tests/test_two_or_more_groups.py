@@ -356,3 +356,22 @@ def test_a_row_moved_by_two_or_more_groups_keeps_the_reading_its_figures_stand_o
     assert each_part._readings_of(rows) == {"confirm": [whole, lobby]}, rows
     rows = [{"outcome": "fail", "confirm": ["A"]}, {"outcome": "needs_review", "reason": each_part.ON_A_READING + "A; B"}]
     assert each_part._readings_of(rows) == {"confirm": ["A", "B"]}, rows
+
+
+def test_a_level_change_reading_over_two_rooms_is_said_once_beside_another():
+    """#433's level-change reading lists its rooms joined by "; " outside brackets (routes.LEVEL_READING). Joined with
+    another reading in a group's pass, beside a fail that says both, it is said once, never twice (the merge of train
+    9 into the quarter-inch PR; train 9's round 5 takes the pass apart only into readings already said); a reading in the pass not said elsewhere is still kept, whole."""
+    from design_checker import each_part
+    from model_measurement.routes import LEVEL_READING
+    from model_measurement.routes.floor import READING
+    level = LEVEL_READING.format(where="New Dining (11): a slab 1/4 in above; Kitchen (12): slab tops 1/8 in apart")
+    other = READING.format(rooms="Store through Hall")
+    both = sorted([level, other])
+    passed = {"outcome": "needs_review", "reason": each_part.ON_A_READING + "; ".join(both)}
+    got = each_part._readings_of([passed, {"outcome": "fail", "confirm": both}])
+    assert got == {"confirm": both}, got
+    got = each_part._readings_of([passed, {"outcome": "fail", "confirm": [level]}])
+    assert got == {"confirm": [level, other]}, got          # `other` said nowhere else: kept, whole, never dropped
+    got = each_part._readings_of([{"outcome": "needs_review", "reason": each_part.ON_A_READING + level}])
+    assert got == {"confirm": [level]}, got
