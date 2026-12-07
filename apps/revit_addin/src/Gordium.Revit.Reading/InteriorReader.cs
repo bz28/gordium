@@ -207,7 +207,10 @@ public static class InteriorReader
                     notes.Add(new(r.Id, "floor", NotOnPlanWhy(marked[r.Id].Placement)));
                 }
                 else if (rec is null)
+                {
                     notes.Add(new(r.Id, "floor", "the Revit layer gave nothing for this room"));
+                    room["floor_not_read"] = "the Revit layer gave nothing for this room";
+                }
                 else
                     ReadRoom(model, records, rec, room, notes, r.Sleeping, plans, routeNotes);
                 RouteReader.RoomMarks(r, room, routeNotes);
@@ -750,7 +753,15 @@ public static class InteriorReader
     {
         var id = rec.UniqueId;
         var t = model.InternalToShared;
-        void Out(string field, string why) => notes.Add(new(id, field, why));
+        // the first reason the floor outline isn't sent, sent with the room too (`floor_not_read`), so its routes stop
+        // says the real reason (Europa round 7: a 6.5 in slab was said to be a curved wall)
+        string? floorWhy = null;
+        void Out(string field, string why)
+        {
+            notes.Add(new(id, field, why));
+            if (field == "floor")
+                floorWhy ??= why;
+        }
 
         // the floor area's outline (`area_outline`: the area the room's occupant load is worked out from, BCNYS 1004.5),
         // sent even where `floor` isn't (something stands inside it, a link reaches over it, a sleeping room with a
@@ -776,7 +787,7 @@ public static class InteriorReader
             Out("floor", $"it has {loops.Count} boundary loops (a column or a chase inside it): a floor with a hole isn't read yet " +
                          "for a sleeping room, whose floor area would count the hole");
         else if (loops.Any(l => l.Any(s => !s.IsLine)))
-            Out("floor", "its boundary has a curved segment: read only as straight segments, never as a chord");
+            Out("floor", "its boundary has a curved segment, which isn't read yet (never as its chord, which would count more or less floor than it has)");
         else
         {
             foreach (var s in loops.SelectMany(l => l).Where(s => s.Element is not null))
@@ -850,12 +861,15 @@ public static class InteriorReader
                          " reaches over this room, and what is in a link isn't read yet");
             Out("floor_elevation", "a linked model reaches over this room");
             Out("ceilings", "a linked model reaches over this room");
+            room["floor_not_read"] = floorWhy;
             return;
         }
         if (plan is null)
         {
             Out("floor_elevation", "checked against the slab under the whole floor, which needs the floor's outline");
             Out("ceilings", "clipped to the floor's outline, which wasn't read");
+            if (floorWhy is not null)
+                room["floor_not_read"] = floorWhy;
             return;
         }
         room["floor"] = new JsonArray(plan.Select(p => (JsonNode)new JsonArray(p.X, p.Y)).ToArray());

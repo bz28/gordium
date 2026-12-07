@@ -263,6 +263,9 @@ public sealed class InteriorTests
         var read = InteriorReader.Read(house.Model());
         Assert.Null(Room(read, "bed1")!["floor"]);
         Assert.Contains("curved segment", Note(read, "bed1", "floor"));
+        // the reason is sent with the room too (`floor_not_read`), the note's own words; a room whose floor is sent has none
+        Assert.Equal(Note(read, "bed1", "floor"), Room(read, "bed1")!["floor_not_read"]!.GetValue<string>());
+        Assert.All(read.Interior["rooms"]!.AsArray().Where(x => x!["floor"] is not null), x => Assert.Null(x!["floor_not_read"]));
 
         house = FakeHouse.Draw("1_ranch_compliant");
         house.Rooms[i] = house.Rooms[i] with
