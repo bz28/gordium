@@ -44,8 +44,9 @@ public sealed class ReadWithoutFreezingTests
     public void Each_slice_is_queued_behind_revits_own_work_and_a_cancelled_or_closed_read_sends_nothing()
     {
         var read = Addin("CheckRead.cs");
-        // queued on the pane's thread behind pending input, then through Revit's own queue: never run again inside the
-        // queue's own run (ActionQueue runs what is queued meanwhile), so Revit draws and takes clicks between slices
+        // queued on the pane's thread at StepPriority (ahead of pending input), a hop that only posts to Revit's ExternalEvent,
+        // raised once Revit is idle, after that input: never run again inside the queue's own run (ActionQueue runs what is
+        // queued meanwhile), so Revit draws and takes clicks between slices
         Assert.Contains("private void Next() => ResultsPane.AfterInput(() => ResultsPane.Post(\"Read the model\", Slice, refused: () =>", read);
         var slice = Between(read, "    private void Slice(UIApplication ui)", "\n    }\n");
         Assert.True(slice.IndexOf("if (!CheckRun.Flow.IsCurrent(_check.Ticket) || !_doc.IsValidObject)", StringComparison.Ordinal)
@@ -101,6 +102,6 @@ public sealed class ReadWithoutFreezingTests
         Assert.Contains("if (!before.Again && CheckRun.Flow.IsCurrent(check.Ticket) && StreetEdges.NeedsNewPick(prepared))", after);
         Assert.Contains("CheckRead.Begin(doc, check, before with { Ask = ask, Again = true });", after);
         Assert.Contains("var shown = CheckRun.Flow.NothingSent(check.Ticket);", after);
-        Assert.Contains("if (check.ReadEnded())\n                ResultsPane.AfterInput(() => check.Send(request));", after);
+        Assert.Contains("if (check.ReadEnded())\n                ResultsPane.AfterInput(() => ResultsPane.Post(\"Send the check\", _ => check.Send(request),\n                    refused: () => check.Refused(\"the check's send\")));", after);
     }
 }
