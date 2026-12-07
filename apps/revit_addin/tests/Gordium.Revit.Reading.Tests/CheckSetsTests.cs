@@ -10,8 +10,8 @@ namespace Gordium.Revit.Reading.Tests;
 /// docs/decisions/2026-11-29_check_sets.md). The safety rules, each pinned here: (1) the choice only filters the pane:
 /// By code and every count of the whole check are the same whatever is on, and the choice is never part of what is
 /// checked; (2) the headline and the summary line always count what is off; (3) a fail in a set that is off is never
-/// hidden: the headline counts it and one line lists it with Show; (5) the questions about the project are asked from
-/// every result, whatever is on. (4), the summaries' stamp, is part 3's. Pinned with numbers on a small answer counted
+/// hidden: the headline counts it and one line lists it with Show; (5) the core questions about the project are asked
+/// whatever is on (the rest follow the sets on, folded, never dropped: QuestionsForTopicsTests). (4), the summaries' stamp, is part 3's. Pinned with numbers on a small answer counted
 /// by hand, and on the four-unit apartment's real answer counted from its own JSON.</summary>
 public sealed class CheckSetsTests
 {
@@ -232,17 +232,19 @@ public sealed class CheckSetsTests
         // apart by its set: never as schematic design's own (2026-12-02: "Zoning only: 2 rules fail" for two Building
         // Code fails)
         Assert.Equal(4, sd.Sets!.Off);
-        Assert.StartsWith("Schematic design: Nothing fails yet. 2 results need review", sd.Headline, StringComparison.Ordinal);
-        Assert.EndsWith("3 more results are in sets you haven't turned on. Also shown, from sets turned off: 1 rule that fails " +
-                        "(Stairs, ramps and doors). A fail always shows.", sd.Headline, StringComparison.Ordinal);
+        // the fail first, by its set; the sets on never said to have "nothing failing" while it does (UX audit 2026-12-06)
+        Assert.StartsWith("Schematic design: From a set you've turned off, 1 rule fails (Stairs, ramps and doors), listed all the " +
+                          "same: fix it first. In the sets on, 2 results need review", sd.Headline, StringComparison.Ordinal);
+        Assert.EndsWith("3 more results are in sets you haven't turned on.", sd.Headline, StringComparison.Ordinal);
+        Assert.DoesNotContain("Nothing fails", sd.Headline, StringComparison.Ordinal);
         Assert.Equal("1 fails · 2 need review · 1 not checked yet · 1 complies · 3 in sets turned off", sd.Summary);
         Assert.Equal(sd.Headline, ResultViews.HeadlineOf(sd, null, null));    // said again as the questions card stands
         // with the team's name for the phase
         var named = ResultViews.Build(Small(), CheckSetChoice.All.Pick("schematic_design").Rename("schematic_design", "SD"));
         Assert.StartsWith("SD: ", named.Headline, StringComparison.Ordinal);
         var cd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("construction_documents"));
-        Assert.EndsWith("5 more results are in sets you haven't turned on. Also shown, from sets turned off: 1 rule that fails " +
-                        "(Stairs, ramps and doors). A fail always shows.", cd.Headline, StringComparison.Ordinal);
+        Assert.EndsWith("5 more results are in sets you haven't turned on.", cd.Headline, StringComparison.Ordinal);
+        Assert.StartsWith("Construction documents: From a set you've turned off, 1 rule fails (Stairs, ramps and doors)", cd.Headline, StringComparison.Ordinal);
         Assert.Equal("1 more result is in a set you haven't turned on.",
                      (ResultViews.Build(Small(), CheckSetChoice.All.Toggle("interior_finishes", false, Cat(Small()))).Sets!).OffWords);
     }
@@ -252,8 +254,8 @@ public sealed class CheckSetsTests
     {
         var cd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("construction_documents"));
         Assert.Equal(["s1"], cd.Sets!.OffFails.Select(r => r.Id));
-        Assert.StartsWith("Nothing fails yet", cd.Headline[(cd.Headline.IndexOf(": ", StringComparison.Ordinal) + 2)..], StringComparison.Ordinal);
-        Assert.EndsWith("Also shown, from sets turned off: 1 rule that fails (Stairs, ramps and doors). A fail always shows.", cd.Headline, StringComparison.Ordinal);
+        Assert.StartsWith("From a set you've turned off, 1 rule fails (Stairs, ramps and doors), listed all the same: fix it first. In the sets on, ",
+                          cd.Headline[(cd.Headline.IndexOf(": ", StringComparison.Ordinal) + 2)..], StringComparison.Ordinal);
         Assert.Equal("1 result fails in a set you've turned off: Design development has 1 that fails. Fix it before Construction documents?",
                      cd.Sets.OffFailsWords);
         var placed = ResultList.Place(UxAnswers.Model(Small()));
@@ -273,7 +275,7 @@ public sealed class CheckSetsTests
     }
 
     [Fact]
-    public void Rule_5_the_questions_about_the_project_are_asked_from_every_result()
+    public void Rule_5_the_core_questions_about_the_project_are_asked_from_every_result()
     {
         // e1 (escape windows, off in schematic design) asks the occupancy group, as t1 does: its question still counts it
         foreach (var choice in new[] { "schematic_design", "construction_documents" })
@@ -402,7 +404,32 @@ public sealed class CheckSetsTests
         Assert.Contains("data-row=\"g1\"", html, StringComparison.Ordinal);            // a row of no set
         foreach (var off in new[] { "z1", "z2", "t1", "s2", "e1" })
             Assert.DoesNotContain($"data-row=\"{off}\"", html, StringComparison.Ordinal);
-        Assert.Contains("1 rule that fails (Stairs, ramps and doors)", html, StringComparison.Ordinal);
+        // the printed headline says the fail first, by its set, never "nothing fails" (UX audit 2026-12-06)
+        Assert.Contains("From a set you&#39;ve turned off, 1 rule fails (Stairs, ramps and doors)", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Nothing fails", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>UX audit of 2026-12-06: the headline read "Nothing fails yet" under the title "Does not comply" while a
+    /// result failed in a set turned off. For every choice the pane can make (each phase, each set alone, every set off,
+    /// every one of the small answer's sets turned off alone), whenever any result fails anywhere, neither the pane's
+    /// headline nor the printed one says "Nothing fails", and each names the fail.</summary>
+    [Fact]
+    public void While_anything_fails_no_headline_says_nothing_fails()
+    {
+        var cat = Cat(Small());
+        var choices = new List<CheckSetChoice> { CheckSetChoice.All, CheckSetChoice.Read("off=" + string.Join(",", cat.Sets.Select(x => x.Key))) };
+        choices.AddRange(cat.Presets.Select(p => CheckSetChoice.All.Pick(p.Key)));
+        choices.AddRange(cat.Sets.Select(x => CheckSetChoice.All.Only(x.Key, cat)));
+        choices.AddRange(cat.Sets.Select(x => CheckSetChoice.All.Toggle(x.Key, false, cat)));
+        foreach (var choice in choices)
+        {
+            var m = ResultViews.Build(Small(), choice);                   // s1 fails, in stairs, ramps and doors
+            foreach (var said in new[] { m.Headline, ResultViews.HeadlineOf(m, null, null), ComplianceSummary.PrintedHeadline(m) })
+            {
+                Assert.DoesNotContain("Nothing fails", said, StringComparison.Ordinal);
+                Assert.Contains("1 rule fails", said, StringComparison.Ordinal);
+            }
+        }
     }
 
     /// <summary>A fail from a set turned off is shown, and said apart by its set: the headline before it counts the sets
@@ -413,10 +440,10 @@ public sealed class CheckSetsTests
     public void A_fail_from_a_set_turned_off_is_said_by_its_set_never_as_the_chosen_sets()
     {
         var zoning = ResultViews.Build(Small(), CheckSetChoice.All.Only("zoning", Cat(Small())));
-        Assert.StartsWith("Zoning only: Nothing fails yet.", zoning.Headline, StringComparison.Ordinal);
-        Assert.DoesNotContain("rule fails", zoning.Headline, StringComparison.Ordinal);
-        Assert.EndsWith("Also shown, from sets turned off: 1 rule that fails (Stairs, ramps and doors). A fail always shows.",
-                        zoning.Headline, StringComparison.Ordinal);
+        // never "Zoning only: 1 rule fails": the fail is said by its own set, first
+        Assert.StartsWith("Zoning only: From a set you've turned off, 1 rule fails (Stairs, ramps and doors), listed all the same: fix it first. " +
+                          "In the sets on, ", zoning.Headline, StringComparison.Ordinal);
+        Assert.DoesNotContain("Zoning only: 1 rule fails", zoning.Headline, StringComparison.Ordinal);
         Assert.Contains(zoning.Chapters.SelectMany(b => b.Chapters).SelectMany(c => c.Clauses).SelectMany(c => c.Rows), r => r.Id == "s1");   // still shown
         // the set of the fail on: it is the chosen set's own, said as before, with no sentence apart
         var stairs = ResultViews.Build(Small(), CheckSetChoice.All.Only("stairs_ramps_and_doors", Cat(Small())));
@@ -428,7 +455,7 @@ public sealed class CheckSetsTests
         Assert.Contains(ResultViews.NoneOn, none.Headline, StringComparison.Ordinal);
         Assert.DoesNotContain(ResultViews.NoneShown, none.Headline, StringComparison.Ordinal);
         Assert.DoesNotContain(ResultViews.OnlyQuestions, none.Headline, StringComparison.Ordinal);
-        Assert.EndsWith("A fail always shows.", none.Headline, StringComparison.Ordinal);
+        Assert.Contains("From a set you've turned off, 1 rule fails (Stairs, ramps and doors)", none.Headline, StringComparison.Ordinal);
         // every set on: as before, no sentence apart
         Assert.StartsWith("1 rule fails", ResultViews.Build(Small()).Headline, StringComparison.Ordinal);
         // two failing rules in two sets: counted by rule, named by set

@@ -303,6 +303,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
     routes_memo = {}                    # the routes measured once per check for every law asking the same (_routes_once)
     settle = None                       # the Setup facts that can still settle a row (setup_facts.py), or None: all
+    settle_sets = None                  # each of them with the check sets (topics) of the rows it can settle
     for law in run:
         measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured)
@@ -328,8 +329,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         if (law.get("scope") == code_scope.BUILDING or law.get("runs_for")) and not waiting and not law["problems"]:
             decide = (lambda facts: code_scope.decide(values, facts, (allowed or {}).get("use"),
                                                       found.get("folder"))["code"]) if scope is not None else None
-            settle = (settle or set()) | setup_facts.settling(law, measured, law_values, law_allowed, block, interior,
-                                                              decide)
+            where = setup_facts.settling_where(law, measured, law_values, law_allowed, block, interior, decide)
+            settle = (settle or set()) | set(where)
+            settle_sets = _fact_sets(law, where, settle_sets)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
         for i in mine:                                       # one id per item, across laws too (hosts refuse twins)
             if i["id"] in ids:
@@ -352,7 +354,39 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # the rooms whose use the routes read from their function (model_measurement/routes/room_use.py), for the
             # pane's one confirm (Revit: Gordium: Use written as shown); only where the routes measured them
             "room_use_readings": room_use.listed(outdoor.indoors(interior)[0]) if any(
-                k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else []}
+                k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else [],
+            # each Setup fact's topics: the check sets of the rows it can settle, or "all" (words only: the pane asks
+            # a fact under its topics, docs/decisions/2026-12-04_check_first_topics.md; never part of a verdict)
+            "setup_fact_sets": None if settle_sets is None else {f: sorted(s) for f, s in sorted(settle_sets.items())}}
+
+
+ALL_SETS = "all"          # a fact whose answer can move rows of any topic (setup_facts.ANY), or one not placed
+
+
+def _fact_sets(law: dict, where: dict, kept: dict | None) -> dict:
+    """{fact: {check set key, ...}}: setup_facts.settling_where's rules placed in their check sets, as the pane places
+    each row (rule_format.check_sets: a state law's rule by where its first quote is in its book), added to `kept`
+    (the facts of laws before). A rule nothing places, a fact moving every rule (setup_facts.ANY), or sets that can't be
+    read at all give ALL_SETS: such a fact is asked whatever topics are on (never hidden for want of a set)."""
+    from rule_format import check_sets
+    out = {f: set(s) for f, s in (kept or {}).items()}
+    by_id = {r.get("id"): r for r in law.get("rules") or [] if isinstance(r, dict)}
+    try:
+        data = check_sets.mapping()
+        locator = check_sets.Locator.kept(law["folder"])
+    except Exception:                    # sets can't be read: every fact under every topic
+        data = locator = None
+    for fact, rules in where.items():
+        mine = out.setdefault(fact, set())
+        for rule in rules:
+            got = None
+            if data is not None and rule != setup_facts.ANY and isinstance(by_id.get(rule), dict):
+                try:
+                    got = check_sets.set_of(by_id[rule], False, locator, data)
+                except Exception:
+                    got = None
+            mine.add(got or ALL_SETS)
+    return out
 
 
 def which_code(got: dict) -> dict | None:

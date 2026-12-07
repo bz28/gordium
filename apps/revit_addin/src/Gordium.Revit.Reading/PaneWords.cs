@@ -499,6 +499,17 @@ public static class PaneWords
 
     public const string CopyDetails = "Copy details for support";
 
+    /// <summary>A topic's badge once its results are stale (the topics view, PR 3): what was checked before is never
+    /// said to comply, whatever the reason.</summary>
+    public const string StaleTopic = "Stale: check again";
+
+    /// <summary>Said after "Still open: …" once the results are stale (model changed, or the check cancelled): the counts
+    /// are the last check's (review round 2 of the check-first stack).</summary>
+    public const string StaleStillOpen = " (from the last check, now stale: check again)";
+
+    /// <summary>A stale topic's "+ N more" (the topics view): how many, never what they were.</summary>
+    public static string StaleMore(int n) => n == 1 ? "+ 1 more, stale: check again" : $"+ {n} more, stale: check again";
+
     /// <summary>When stale results are from, by why: "before the model changed", "before the check you cancelled".
     /// Every stale wording of the pane (the banner, the state line, a copied row, a result's detail) says it from here.</summary>
     public static string StaleBefore(StaleReason reason) => reason switch

@@ -84,6 +84,7 @@ internal sealed class SetupView : C.StackPanel
             Head();
             Steps();
             More();
+            OffTopicFacts();
         }
         Footer = MakeFooter();
     }
@@ -875,6 +876,33 @@ internal sealed class SetupView : C.StackPanel
     }
 
     internal const string MoreKey = "more";
+
+    /// <summary>The facts that settle only results of topics turned off (SetupSteps.OffTopicFields), folded apart under
+    /// "N more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md): never dropped, answered as
+    /// any other; left blank, their results stay Needs review.</summary>
+    private void OffTopicFacts()
+    {
+        var fields = SetupSteps.OffTopicFields(_screen);
+        if (fields.Count == 0)
+            return;
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        inside.Children.Add(Muted(ProjectQuestions.OffBlank, top: 2, wrap: true));
+        foreach (var f in fields)
+            inside.Children.Add(MoreField(f));
+        var head = new C.StackPanel();
+        head.Children.Add(Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true));
+        if (!_open.Contains(OffTopicKey))
+            head.Children.Add(Muted("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank, top: 2, wrap: true));
+        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(OffTopicKey), Content = inside, Tag = OffTopicTag };
+        fold.Expanded += (_, _) => _open.Add(OffTopicKey);
+        fold.Collapsed += (_, _) => _open.Remove(OffTopicKey);
+        Children.Add(Card(fold, top: 12));
+    }
+
+    internal const string OffTopicKey = "offtopic";
+
+    /// <summary>The fold's tag (the renders find it by it).</summary>
+    internal const string OffTopicTag = "setup.off_topic";
 
     /// <summary>An optional fact on one line where it fits (a question and its Yes / No), else its label over its control.</summary>
     private W.UIElement MoreField(SetupField f)

@@ -23,6 +23,14 @@ internal static class CheckSetsMark
         return CheckSetChoice.Read(p is { StorageType: StorageType.String } ? p.AsString() : null);
     }
 
+    /// <summary>Whether Project Information keeps no choice yet (the mark missing, or its words blank), so the pane asks
+    /// "What should Gordium check first?" before the results (CheckFirst.Asks).</summary>
+    internal static bool AsksFirst(Document doc)
+    {
+        var p = doc.ProjectInformation?.get_Parameter(Marks.CheckSets.Guid);
+        return CheckFirst.Asks(p is { StorageType: StorageType.String } ? p.AsString() : null);
+    }
+
     /// <summary>Keeps <paramref name="words"/> on Project Information, adding the mark first when the project hasn't
     /// it (never over another parameter of its name: then nothing is written). Null when written (or nothing changed),
     /// else why not, for the pane to say.</summary>

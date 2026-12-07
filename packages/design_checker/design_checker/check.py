@@ -1185,7 +1185,10 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             # the Building Code's building facts a Setup answer can still settle a row with (setup_facts.py): the
             # Revit Setup form asks only these, its core and what is set; left out where no Building Code ran (the
             # form then asks every one)
-            **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {})}
+            **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {}),
+            # and the check sets (topics) of the rows each can settle, "all" where any: the pane asks a fact under the
+            # topics turned on and folds the rest (docs/decisions/2026-12-04_check_first_topics.md); words only
+            **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {})}
 
 
 def _story_ground(facts: dict) -> dict:

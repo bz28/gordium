@@ -498,12 +498,14 @@ public sealed class CheckProjectCommand : IExternalCommand
         // the project's facts as the Setup form's fields: what the questions card asks with, and what What changed says
         // the architect changed since the check before (UI polish change 40)
         // what the Setup form asks from now on (setup_facts); a check gone stale while it ran keeps nothing
-        SetupRun.Checked(doc, run.Model is not null && !stale ? run.Model.SetupFacts : null);
+        SetupRun.Checked(doc, run.Model is not null && !stale ? run.Model.SetupFacts : null,
+                         run.Model is not null && !stale ? run.Model.SetupFactSets : null, run.Model?.Views?.Sets?.Catalog);
         var questions = model?.Views is not null ? SetupRun.Questions(doc) : null;
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,
                                                    Sets: model?.Views?.Sets is not null ? CheckSetsMark.Read(doc) : null,
+                                                   ChooseFirst: model?.Views?.Sets is not null && CheckSetsMark.AsksFirst(doc),
                                                    NotStated: run.Prepared.NotStated.Select(m => SetupWords.SentWithout(m, SetupWords.Noun(
                                                        run.Prepared.Request?.Facts["use"]?.GetValue<string>()), LengthUnits.Of(doc.GetUnits()
                                                        .GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId).Symbol,
