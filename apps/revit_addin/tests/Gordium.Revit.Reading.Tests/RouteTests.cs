@@ -973,6 +973,74 @@ public sealed class RouteTests
     }
 
     [Fact]
+    public void A_ring_with_curves_not_read_exactly_is_read_by_its_triangles_its_hole_judged()
+    {
+        // Europa round 7 (the Bar): a bar stool's footrest, a flat ring whose circles aren't arcs Gordium reads exactly (an
+        // imported family's curves: no points along them), sent with its triangles. Its hole was refused unread ("whose
+        // size isn't read"), which left the Bar out of its story's routes. Now the ring's hull is checked against its
+        // triangles: the hole is floor the hull covers, so the ring is read by its triangles' union, and the hole judged
+        FakeFloor floor = null!;
+        Xyz At(double x, double y, double z) => floor.Fake.Place(x, y, z);
+        SurfaceRecord Ring(double outerR, double innerR, double z, bool up, bool triangles = true)
+        {
+            const int steps = 48;
+            (double X, double Y) On(double r, int i) => (12 + r * Math.Cos(2 * Math.PI * i / steps), 5 + r * Math.Sin(2 * Math.PI * i / steps));
+            // each circle two half curves, read by their starts alone (no points along them)
+            List<LoopCurve> Circle(double r) => [new(At(12 + r, 5, z), false), new(At(12 - r, 5, z), false)];
+            var tris = Enumerable.Range(0, steps).SelectMany(i => new[]
+            {
+                new[] { On(outerR, i), On(outerR, i + 1), On(innerR, i + 1) },
+                new[] { On(outerR, i), On(innerR, i + 1), On(innerR, i) },
+            }).Select(t => t.Select(q => At(q.X, q.Y, z)).ToArray()).ToList();
+            var loops = new List<IReadOnlyList<LoopCurve>> { Circle(outerR), Circle(innerR) };
+            return new SurfaceRecord(true, up ? At(0, 0, 1) - At(0, 0, 0) : At(0, 0, -1) - At(0, 0, 0), loops,
+                                     loops.SelectMany(l => l.Select(c => c.Start)).ToList(), triangles ? tris : null);
+        }
+        InteriorReadResult Stool(Func<List<SurfaceRecord>> faces)
+        {
+            floor = new FakeFloor();
+            var list = faces();
+            floor.AddOver("A", new NearbyElement("stool", "OST_Furniture", "Bar stool", Faces: list) { Banded = list });
+            return InteriorReader.Read(floor.Model());
+        }
+        bool Covered(InteriorReadResult r, double x, double y) =>
+            Room(r, "A")["obstructions"]!.AsArray().Any(o =>
+            {
+                var ring = o!["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList();
+                var inside = false;
+                for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+                    if ((ring[i].Y > y) != (ring[j].Y > y) && x < (ring[j].X - ring[i].X) * (y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X)
+                        inside = !inside;
+                return inside;
+            });
+
+        // a footrest ring 24 in across, its hole 14.4 in: read, the ring standing where it is, its small hole filled
+        var read = Stool(() => [Ring(1.0, 0.6, 1.0, true), Ring(1.0, 0.6, 0.9, false)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 12.8, 5));                                       // the ring itself
+        Assert.True(Covered(read, 12, 5));                                         // its small hole, filled
+        Assert.False(Covered(read, 13.2, 5));                                      // the floor beside it
+        // a ring 4 ft across, its hole 33.6 in: floor a person may stand in, shut in by the ring: refused (only the
+        // union's own hole can say so: an exact face's holes are judged before, and the ring has none read exactly)
+        read = Stool(() => [Ring(2.0, 1.4, 1.0, true), Ring(2.0, 1.4, 0.9, false)]);
+        Assert.Contains("has a hole a person may stand in", FakeFloor.Note(read, "A", "obstructions"));
+        // the same ring under a square table top (exact, 4 ft across, over the whole ring): the hole is under the top,
+        // floor nobody reaches but under the table: the ring's hull is kept, the hole filled, and the table read
+        SurfaceRecord Top(double z)
+        {
+            List<(double X, double Y)> sq = [(10, 3), (14, 3), (14, 7), (10, 7)];
+            return new SurfaceRecord(true, At(0, 0, 1) - At(0, 0, 0), [sq.Select(q => new LoopCurve(At(q.X, q.Y, z), true)).ToList()],
+                                     sq.Select(q => At(q.X, q.Y, z)).ToList());
+        }
+        read = Stool(() => [Ring(2.0, 1.4, 1.0, true), Ring(2.0, 1.4, 0.9, false), Top(2.5)]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(Covered(read, 12, 5));
+        // with no triangles sent (a record read before them), the hole isn't read: refused as before
+        read = Stool(() => [Ring(1.0, 0.6, 1.0, true, triangles: false), Ring(1.0, 0.6, 0.9, false, triangles: false)]);
+        Assert.Contains("whose size isn't read", FakeFloor.Note(read, "A", "obstructions"));
+    }
+
+    [Fact]
     public void A_C_shaped_desks_inside_is_floor_never_hidden_under_a_hull()
     {
         // the curved-face PR (the coordinator, 2026-12-02): a C-shaped desk (half a ring, outer 2.5 ft, inner 1.5 ft,
