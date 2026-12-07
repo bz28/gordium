@@ -703,6 +703,23 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
                 }
         }
         Assert.True(hops >= 5, $"the check's hops not found ({hops})");
+        // and no hop written another way (a method group, a line break, unqualified, or a dispatcher call of its own):
+        // every AfterInput( and AfterDrawn( is one counted above or the helper's own definition, and StepPriority is
+        // queued only by the two helpers
+        var calls = 0;
+        var queued = 0;
+        foreach (var file in Directory.GetFiles(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin"), "*.cs"))
+        {
+            var text = File.ReadAllText(file);
+            foreach (var name in new[] { "AfterInput(", "AfterDrawn(" })
+                for (var at = text.IndexOf(name, StringComparison.Ordinal); at >= 0; at = text.IndexOf(name, at + 1, StringComparison.Ordinal))
+                    calls++;
+            for (var at = text.IndexOf("BeginInvoke(StepPriority", StringComparison.Ordinal); at >= 0;
+                 at = text.IndexOf("BeginInvoke(StepPriority", at + 1, StringComparison.Ordinal))
+                queued++;
+        }
+        Assert.Equal(hops + 2, calls);
+        Assert.Equal(2, queued);
         // nothing in the add-in waits on WPF finding no input pending
         var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         foreach (var file in Directory.GetFiles(src, "*.cs"))
