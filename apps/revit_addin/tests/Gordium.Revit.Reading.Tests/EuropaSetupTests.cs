@@ -325,10 +325,12 @@ public sealed class EuropaSetupTests
     {
         var items = new JsonArray();
         var ids = new JsonArray();
-        // three results to review on two parts (a door's two rules, a room's one), and one that complies
-        foreach (var (id, status) in new[] { ("d1", "needs_review"), ("d2", "needs_review"), ("r1", "needs_review"), ("r2", "complies") })
+        // three results to review on two parts (a door's two rules, a room's one), and one that complies; d1 and d2 are one
+        // rule checked in two places, so the pane counts them once (#444; merge train 10, round 2)
+        foreach (var (id, status, rule) in new[] { ("d1", "needs_review", "door_width"), ("d2", "needs_review", "door_width"),
+                                                   ("r1", "needs_review", "r1"), ("r2", "complies", "r2") })
         {
-            items.Add(new JsonObject { ["id"] = id, ["name"] = $"Row {id}", ["group"] = "building", ["status"] = status, ["reason"] = null });
+            items.Add(new JsonObject { ["id"] = id, ["name"] = $"Row {id}", ["group"] = "building", ["status"] = status, ["reason"] = null, ["rule"] = rule });
             ids.Add(id);
         }
         var view = new JsonObject
@@ -373,13 +375,13 @@ public sealed class EuropaSetupTests
 
         var result = Answer("2 to review · 1 complies");
         var model = ResultRows.Build(result, null, [], null);
-        Assert.Equal("3 rules need review · 1 complies (4 results); 2 parts need review", model.CountsSaid);
+        Assert.Equal("2 rules need review · 1 complies (4 results); 2 parts need review", model.CountsSaid);
         Assert.Equal(model.CountsSaid, PaneWords.SummaryLine(model));                 // the pane's line, all sets on
         var log = (ResultText.Format(result, null, [], null) with { Counts = model.CountsSaid }).ToString();
         Assert.Contains(model.CountsSaid, log, StringComparison.Ordinal);              // the log's: the same words
         Assert.Contains(PaneWords.CountsMean, log, StringComparison.Ordinal);
         // the log's line is the whole check's, said so: true whether or not the pane has check sets turned off (round 1)
-        Assert.StartsWith("Needs review: 2 to review · 1 complies\nWhole check, every check set: 3 rules need review", log, StringComparison.Ordinal);
+        Assert.StartsWith("Needs review: 2 to review · 1 complies\nWhole check, every check set: 2 rules need review", log, StringComparison.Ordinal);
         Assert.DoesNotContain(PaneWords.WholeCheck, ResultText.Format(result, null, [], null).ToString(), StringComparison.Ordinal);   // none given: as before
         Assert.DoesNotContain("as the pane counts", log, StringComparison.Ordinal);
         // the add-in writes it to the check log and shows it under the headline, what each counts on hover

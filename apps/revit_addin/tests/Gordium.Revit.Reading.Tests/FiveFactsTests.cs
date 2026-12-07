@@ -174,6 +174,13 @@ public sealed class FiveFactsTests
         Assert.True(after.Steps.Single(x => x.Field?.Mark == Marks.OccupancyGroups).Done);
         Assert.Empty(after.Suggestions);
         Assert.DoesNotContain(Marks.OccupancyGroups.Guid, Model().ProjectMarks.Keys);
+        // every group unticked (#434's ticks: "" is not stated): the step is open again and so is the suggestion
+        // (merge train 10, round 2: it stayed hidden while the step asked for a group)
+        d.Choose(Marks.OccupancyGroups, "");
+        var cleared = Screen(d);
+        Assert.False(cleared.Steps.Single(x => x.Field?.Mark == Marks.OccupancyGroups).Done);
+        var back = Assert.Single(cleared.Suggestions);
+        Assert.Equal((Marks.OccupancyGroups, "R-2"), (back.Mark, back.Value));
     }
 
     [Fact]
