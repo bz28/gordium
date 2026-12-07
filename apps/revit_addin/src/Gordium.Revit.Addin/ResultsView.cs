@@ -443,8 +443,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             // its line is kept, blank, while there are none yet: the card is the same height whatever the checker says, so
             // the topics card under it (decision 3) never moves under the architect's pointer (eval of the UX stack, live
             // in Revit: the phase buttons jumped ~20 px as "Reading rooms, 57 of 60" came and went)
+            // one line, whatever the checker says: a longer stage is cut with "…", its whole words on hover and to a screen
+            // reader, so a message that would wrap never grows the card (eval of the UX stack)
             if (step.State == StepState.Running)
-                words.Children.Add(_checkerStep is { Length: > 0 } said ? Small(said, top: 1)
+                words.Children.Add(_checkerStep is { Length: > 0 } said ? OneLine(Small(said, top: 1), said)
                                    : Hidden(Small("·", top: 1)));
             line.Children.Add(words);
             p.Children.Add(line);
@@ -2671,6 +2673,20 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private static C.TextBlock Hidden(C.TextBlock t)
     {
         t.Visibility = W.Visibility.Hidden;
+        return t;
+    }
+
+    /// <summary>The tag of the progress card's line of the checker's stage.</summary>
+    internal const string StepLineTag = "progress.step";
+
+    /// <summary>A line held to one line: cut with "…" where it is longer, its whole words on hover and to a screen reader.</summary>
+    private static C.TextBlock OneLine(C.TextBlock t, string whole)
+    {
+        t.TextWrapping = W.TextWrapping.NoWrap;
+        t.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        t.ToolTip = whole;
+        t.Tag = StepLineTag;
+        W.Automation.AutomationProperties.SetName(t, whole);
         return t;
     }
 
