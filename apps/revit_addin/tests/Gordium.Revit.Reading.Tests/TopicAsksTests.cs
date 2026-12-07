@@ -162,12 +162,13 @@ public sealed class TopicAsksTests
                     where q is not null
                     select (A: a, Q: q)).FirstOrDefault();
         Assert.NotNull(pair.Q);                                 // the apartment has a question one topic asks and another doesn't
+        var mark = pair.Q!.Field!.Mark;
         var draft = new SetupDraft();
-        draft.Choose(pair.Q.Field!.Mark, "chosen in another topic");
+        draft.Choose(mark, "chosen in another topic");
         var entries = ResultViewList.Layout(views, [], ResultsViewKind.Topics, new HashSet<string> { pair.A.Key }, null, null, false, fields, draft);
         var at = entries.ToList().FindIndex(e => e is TopicEntry t && t.Key == pair.A.Key);
         var foot = entries.Skip(at + 1).TakeWhile(e => e is not TopicEntry).OfType<AnswerFootEntry>().Single();
-        Assert.Contains(foot.Questions, x => x.Field?.Mark.Guid == pair.Q.Field.Mark.Guid);
+        Assert.Contains(foot.Questions, x => x.Field?.Mark.Guid == mark.Guid);
         Assert.Equal(1, ProjectQuestions.Unsaved(foot.Questions, draft));
     }
 
