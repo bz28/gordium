@@ -221,6 +221,9 @@ STOPS = {
                           "aren't known",
     "passed_function_on_the_way": "a room on {name}'s way out states the function of a kitchen, store room or bedroom "
                                   "({rooms}): which it is isn't known",
+    "passed_function_unknown": "a room on {name}'s way out states a function that is none of Table 1004.5's rows as "
+                               "written ({rooms}): whether it is a kitchen, store room or bedroom isn't known (state "
+                               "its function as one of the list's words)",
     "passed_unit_inside": "{name} may be a dwelling or sleeping unit drawn as one room (its function is residential, "
                           "dormitory or institutional sleeping, or isn't stated as one that is no dwelling's): its "
                           "bedrooms, bathrooms and closets aren't drawn, so what its egress passes through isn't known",
@@ -435,6 +438,8 @@ STOPS = {
     "door_sides_not_read": "the door {name}'s sides (the two rooms, or a room and outside, it joins) aren't read",
     "door_side_no_use": "a side of the door {name} is the room {room}, which has no use given: whether it is a "
                         "corridor isn't known",
+    "door_side_use_not_read": "a side of the door {name} is the room {room}, whose use is given as {got!r}, none of "
+                              "the listed uses as written: whether it is a corridor isn't known",
     "door_sides_no_use": "neither side of the door {name} has a use marked ({a} and {b}), so whether either is a "
                          "corridor isn't known: {each}",
     "door_side_use_read": "a side of the door {name} is the room {room}, which has no use marked on it: a use read "

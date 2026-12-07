@@ -1329,6 +1329,49 @@ def test_a_vestibule_whose_door_out_isnt_marked_holds_its_load_unknown():
     assert "no exterior exit door of its own" in story["not_measured"]["story_occupant_load"], story["not_measured"]
 
 
+@pytest.mark.parametrize("function, canonical", [("Residential", "residential"), (" Residential ", "residential"),
+                                                 (" Commercial_Kitchen ", "commercial_kitchen"),
+                                                 ("CLASSROOM", "classroom")])
+def test_a_function_in_any_case_or_spacing_gives_its_listed_words_load(apartment, function, canonical):
+    """fix/room-fields-normalised: every reader of the room's function reads it as the floor reads it (trimmed, lower
+    case: model_measurement.routes.floor.function_of), so "Residential" gives residential's load, not "none of
+    Table 1004.5's"; a word none of the list's still gives none (the apartment test above: needs review)."""
+    def loads(f):
+        desc = copy.deepcopy(apartment)
+        for r in desc["rooms"]:
+            if r.get("function"):
+                r["function"] = f
+        parts = _loads(desc, {"occupant_load_increased": False})
+        return [(p["name"], p["measures"].get("space_occupant_load"), (p.get("readings") or {}).get("space_occupant_load"),
+                 p["not_measured"].get("space_occupant_load")) for p in parts["space"] + parts["story"]]
+    want = loads(canonical)
+    assert loads(function) == want
+    assert any(m is not None or r for _, m, r, _ in want)                # never vacuous: a load is worked out
+
+
+@pytest.mark.parametrize("function", ["commercial kitchen", "Kitchenette", "residential unit"])
+def test_a_function_none_of_the_lists_even_trimmed_gives_no_load(apartment, function):
+    desc = copy.deepcopy(apartment)
+    for r in desc["rooms"]:
+        if r.get("function"):
+            r["function"] = function
+    parts = _loads(desc, {"occupant_load_increased": False})
+    apt = next(p for p in parts["space"] if p["name"].startswith("Apartment"))
+    assert _values(apt, "space_occupant_load") == []
+    assert apt["not_measured"]["space_occupant_load"] == occupant_load.UNKNOWN.format(f=function)   # as typed
+    assert "story_occupant_load" not in parts["story"][0]["measures"]
+
+
+def test_a_vestibule_mark_in_any_case_is_read_as_the_floor_reads_it():
+    """The floor read " Vestibule " as the vestibule (Room.function); the occupant loads read it as typed (a room with a
+    load of its own). Now both read the vestibule, and every vestibule check (_vestibule_clash) still applies."""
+    for f in (" Vestibule ", "VESTIBULE"):
+        room_ = {"id": "v", "function": f, "use": "lobby", "sleeping": True}
+        assert occupant_load._vestibule_clash(room_) == "it is a sleeping room"
+        assert occupant_load._vestibule_clash({**room_, "sleeping": False}) == ""
+        assert occupant_load._may_seat({**room_, "sleeping": False}, FACTORS["functions"], vestibule=True) is False
+
+
 # ---- the floor area measured whatever the routes (the Europa eval, 2026-12-02) ------------------------------------
 # routes._floor_area measures a room's area though its story's routes stop; what the routes used to rule out is ruled
 # out here: an enclosed area with no Room, whose occupants no room counts; whose egress passes through a room (1004.2);

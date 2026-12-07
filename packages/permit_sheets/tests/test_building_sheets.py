@@ -157,6 +157,28 @@ def test_an_exit_stating_a_function_prints_needs_review_on_the_sheets():
     assert row["load"] is None and building.load_words(row) == "NEEDS REVIEW"
 
 
+def test_a_function_spelt_another_way_prints_the_same_row_as_the_check_reads_it():
+    """A room's Function in another case or with spaces ("Residential", " residential ") is read by the check as
+    residential (floor.function_of), so its sheet row prints the same Table 1004.5 words and factor (#432 round 4)."""
+    from design_checker.check import check_description
+    from permit_sheets.source import checked
+    where, facts, house = goldens.building_inputs(FOUR)
+    target = next(r for r in house["rooms"] if r.get("function") == "residential")
+
+    def row_for(spelt):
+        h = copy.deepcopy(house)
+        next(r for r in h["rooms"] if r["id"] == target["id"])["function"] = spelt
+        g = checked(lambda: check_description(where, facts, today=goldens.DATE, interior=h), h)
+        return next(r for s in building.occupant_loads(g) for r in s["rows"] if r["id"] == target["id"])
+
+    plain = row_for("residential")
+    assert plain["factor"], plain
+    for spelt in ("Residential", " residential "):
+        got_row = row_for(spelt)
+        assert (got_row["factor"], got_row["function"], got_row["load"]) == \
+            (plain["factor"], plain["function"], plain["load"]), (spelt, got_row, plain)
+
+
 def test_every_load_printed_is_the_checks_own_figure_rounded_up():
     """Each room's printed load, on the four-unit apartment (routes measured: two readings) and Europa (routes not
     measured: each room's own-load record), is the ceiling of the check's own higher figure."""

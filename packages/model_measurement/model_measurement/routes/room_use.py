@@ -98,9 +98,11 @@ READINGS = ("the room uses read from their Functions ({rooms}; Gordium's reading
 
 
 def function_of(item) -> str | None:
-    """The room's function as floor.py keeps it (trimmed, lower case), or None."""
-    fn = item.get("function") if isinstance(item, dict) else None
-    return fn.strip().lower() if isinstance(fn, str) else None
+    """The room's function as every reader compares it (floor.function_of: trimmed, lower case), or None where it
+    isn't text (a number or a list settles no use: no reading, so the room waits on its own Gordium: Use)."""
+    from model_measurement.routes.floor import function_of as read
+    fn = read(item)
+    return fn if isinstance(fn, str) else None
 
 
 def read_use(item) -> str | None:

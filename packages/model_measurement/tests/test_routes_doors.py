@@ -19,6 +19,7 @@ from routes_layouts import description, door, rect, room  # noqa: E402
 
 DOOR_KEYS = {"door_no_stated_clear", "door_clear_not_read", "door_clear_disagree", "door_leaves_not_given",
              "door_leaves_not_read", "door_exit_kind_not_read", "door_sides_not_read", "door_side_no_use",
+             "door_side_use_not_read",
              "door_side_room_not_read",
              # section group 6b: each door's kind and swing
              "egress_side_unclear", "door_swing_not_given", "door_swing_not_read", "door_operation_not_given",
@@ -1001,3 +1002,32 @@ def test_a_room_under_a_higher_one_at_a_nosings_end_is_no_room_the_flights_stand
     b = [[[8, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [12, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
     desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
     assert _why(_parts(desc)["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+@pytest.mark.parametrize("use", ["Corridor", "corridor ", "CORRIDOR", 5])
+def test_a_side_rooms_use_not_on_the_list_may_be_a_corridor(use):
+    """Review of fix/room-fields-normalised: the side room's use was compared as typed, so a corridor marked
+    "Corridor" or "corridor " (which the floor refuses) read as no corridor: moe_door_to_corridor False, and Table
+    716.1(2)'s corridor-door row not applicable instead of needs review. A use none of the list's, as written, now
+    leaves it unmeasured, as a use not given does: the row needs review, never not applicable."""
+    from design_checker import code_scope
+    from rule_format import parts as P
+    from rule_format.rulebook import REPO, Context, load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    rule = next(r for r in load(ny / "5_building_code_rules/drafted/general.yaml")["rules"]
+                if r["id"] == "general.bc_table_716_1_2__corridor_doors_rating")
+    values, allowed = code_scope.building_measures({"occupancy_groups": ["R-2"]}), Context.for_jurisdiction(ny).allowed()
+
+    def door_and_row(u):
+        desc = _office(fire_rating="0 min")
+        desc["rooms"][1]["use"] = u
+        desc["rooms"][1]["fire_rating_hours"] = 0.5
+        d = _parts(desc)["d"]
+        return d, [r["outcome"] for r in P.rows(rule, {"means_of_egress_door": [d]}, values, allowed)]
+
+    want, want_rows = door_and_row("corridor")
+    assert want["measures"]["moe_door_to_corridor"] is True and want_rows == ["needs_review"]
+    got, rows = door_and_row(use)
+    assert "moe_door_to_corridor" not in got["measures"]
+    assert _why(got, "moe_door_to_corridor") == STOPS["door_side_use_not_read"].format(name="d", room="c", got=use)
+    assert rows == ["needs_review"], rows

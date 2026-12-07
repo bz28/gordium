@@ -55,7 +55,8 @@ class Room:
     crossable: bool                  # decision 1a: a route may pass through it
     end_only_why: str = ""           # why it isn't crossable (shown with the routes)
     use: str | None = None           # the room's `use`, as given (None: not given)
-    function: str | None = None      # its Table 1004.5 `function`, as given (vestibule: a way out only, behind an exit)
+    function: object = None          # its Table 1004.5 `function` (function_of: trimmed, lower case; vestibule: a way
+                                     # out only, behind an exit); None: not given
     lockable: bool | None = None     # as given (None: not given)
     not_occupied: bool = False       # decision 1b: the architect states nobody occupies it (left out or false: occupied)
     end_only_stated: bool = False    # end-only by what is stated (sleeping, an end-only use, lockable, or pass_through
@@ -644,6 +645,16 @@ FLAG_QUESTIONS = {"lockable": "it can be locked", "pass_through": "an exit route
                   "not_occupied": "it is not occupied"}
 
 
+def function_of(item):
+    """A room's stated Table 1004.5 function (rooms[].function) as every reader compares it: text trimmed and in lower
+    case, so "Residential" and " Commercial_Kitchen " read as residential and commercial_kitchen, as the floor's own
+    Room.function always did; None only where none is given (the room isn't a mapping, the key is left out, or null).
+    Anything else (a number, a list) comes back as it is, so it reads as none of the list's words (said, needs
+    review), never as no function; so does a word not on the list ("commercial kitchen", "kitchenette")."""
+    fn = item.get("function") if isinstance(item, dict) else None
+    return fn.strip().lower() if isinstance(fn, str) else fn
+
+
 def _flag(item, key):
     """True, False, or None (not given); anything else isn't read (interior.read.yes_no: said as the question it
     answers, never the field's name)."""
@@ -710,9 +721,8 @@ def _room(item, reader, level) -> Room:
                         if not (use == "corridor" or through)
                         else ""))
     stated = bool(end_only) or (use is not None and use != "corridor" and lockable is not None and through is False)
-    fn = item.get("function")
     return Room(item["id"], name, level, outline, holes, obstructions, crossable=not why, end_only_why=why, use=use,
-                function=fn.strip().lower() if isinstance(fn, str) else None,
+                function=function_of(item),
                 lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed,
                 slope=float(slope), unconfirmed_why=why_unwalked)
 

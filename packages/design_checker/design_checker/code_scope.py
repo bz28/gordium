@@ -721,9 +721,14 @@ def features_shown(interior) -> dict:
             add("smoke_partitions", False, "a room can't be read, so its walls may be smoke partitions")
             add("special_rooms_or_uses", False, f"a room can't be read, so it may be one of {MARK['special_rooms_or_uses']}'s")
             continue
-        if isinstance(r.get("function"), str) and r["function"] in ROOM_FUNCTION_MAY_SHOW:
-            fact, what = ROOM_FUNCTION_MAY_SHOW[r["function"]]
+        fn = function_of(r)                              # trimmed, lower case: as the measuring reads it
+        if isinstance(fn, str) and fn in ROOM_FUNCTION_MAY_SHOW:
+            fact, what = ROOM_FUNCTION_MAY_SHOW[fn]
             add(fact, False, f"room {_named(r)}'s function is {what}{MAY_BE}the uses {MARK[fact]} lists")
+        elif any(key == "function" for key, _ in _unread_marks(r)):   # a word none of the list's: may be either
+            add("special_rooms_or_uses", False, f"room {_named(r)}'s function {r['function']!r} {UNREADABLE} (none "
+                                                f"of the listed functions), so it may be one of the uses "
+                                                f"{MARK['special_rooms_or_uses']} lists")
         if isinstance(r, dict) and r.get("walls_smoke_partitions") is True:
             add("smoke_partitions", True, f"room {_named(r)}'s walls are marked smoke partitions")
         elif isinstance(r, dict) and r.get("walls_smoke_partitions") not in (None, False):
@@ -827,6 +832,13 @@ def building_measures(building: dict | None, interior=None) -> dict:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
         del out["assembly_spaces"]
+    odd = {key for _, key, _ in unread_marks(interior)}
+    # a room whose function can't be read may be a room of care, an assembly room (seated or not), a stage, a hangar or
+    # a mall; one whose use can't be read may be a day care: a stated No isn't read beside it (its rows need review)
+    for fact in ((("care_facility", "assembly_spaces", "assembly_fixed_seating") + tuple(ROOM_SHOWS.values()))
+                 if "function" in odd else ("care_facility",) if "use" in odd else ()):
+        if out.get(fact) is False:
+            del out[fact]
     out.update(hazard_measures(facts))
     # the where-provided features: a No the model contradicts isn't read (its rows need review, naming what the model
     # shows); one not stated that the model surely shows is a Yes (its rules stay a person's check, never asked)
@@ -1047,7 +1059,45 @@ def room_functions(interior) -> set:
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
     if not isinstance(rooms, list):
         return set()
-    return {r["function"] for r in rooms if isinstance(r, dict) and isinstance(r.get("function"), str)}
+    return {function_of(r) for r in rooms if isinstance(r, dict) and isinstance(r.get("function"), str)}
+
+
+def function_of(room):
+    """A room's stated function (rooms[].function) as every reader compares it: model_measurement's
+    routes.floor.function_of (text trimmed and in lower case, so "Day_Care" and " Assembly_Fixed_Seats " read as their
+    listed words; None only where none is given; anything else as it is), imported where used (this module loads
+    none of the measuring's own until then)."""
+    from model_measurement.routes.floor import function_of as of
+    return of(room)
+
+
+def _unread_marks(room) -> list:
+    """[(key, value)] of a room's function or use that Gordium can't read: a function that is none of the format's
+    words once trimmed and in lower case (Table 1004.5's rows, the vestibule, the outdoor words: "kitchenette",
+    "commercial kitchen", a number; blank text is no mark, as the add-in leaves one out), a use none of the routes'
+    list as written ("Day_Care": the floor refuses the room for it). Such a room may be anything, a room of care, an
+    assembly room, a stage or a commercial kitchen among them: never read as none of them."""
+    from model_measurement.routes.floor import USES
+    from model_measurement.routes.outdoor import OUTDOOR, TABLE
+    if not isinstance(room, dict):
+        return []
+    out = []
+    fn = function_of(room)
+    if fn is not None and fn != "" and not (isinstance(fn, str) and (fn in TABLE or fn in OUTDOOR)):
+        out.append(("function", room.get("function")))
+    use = room.get("use")
+    if use is not None and not (isinstance(use, str) and use in USES):
+        out.append(("use", use))
+    return out
+
+
+def unread_marks(interior) -> list:
+    """[(room name, else id; key; value as given)] of each function or use of the description's rooms Gordium can't
+    read (_unread_marks), in the description's order."""
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if not isinstance(rooms, list):
+        return []
+    return [(_named(r), key, value) for r in rooms for key, value in _unread_marks(r)]
 
 
 # Table 1004.5's "Assembly with fixed seats" (p.312, line 22): a room stating it has fixed seating (Table 1006.2.1 note
@@ -1084,7 +1134,7 @@ def care_rooms(interior) -> list[str]:
     if not isinstance(rooms, list):
         return []
     return [str(r.get("name") or r.get("id") or "unnamed") for r in rooms if isinstance(r, dict)
-            and (r.get("function") in CARE_FUNCTIONS or r.get("use") in CARE_USES)]
+            and (function_of(r) in CARE_FUNCTIONS or r.get("use") in CARE_USES)]
 
 
 def rooms_show_care(interior) -> bool:
@@ -1615,6 +1665,17 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                            cites + ["R101.2", "101.2"], used)
         return _answer(None, f"{what}: Ithaca's count could be {most} stories, and a habitable attic Ithaca counts may not be a "
                        "story above grade plane (R316.3's exceptions)", cites + ["R101.2", "R316.3"], used, ask)
+    odd = unread_marks(interior)
+    # a room's function or use Gordium can't read may be one of care: it only ever keeps a building out of the
+    # Residential Code, so it is read last, where nothing else has settled the book (the Building Code's own answers
+    # above stand: review of fix/room-fields-normalised)
+    if odd:
+        named = ", ".join(f"{name} ({key} {value!r})" for name, key, value in odd)
+        return _answer(None, f"the room{'s' if len(odd) > 1 else ''} {named} state{'' if len(odd) > 1 else 's'} a "
+                       "function or use Gordium can't read (none of the listed words, Gordium: Function or Use: correct "
+                       "it), so whether people outside the household receive care here isn't known: five or fewer may "
+                       "stay under the Residential Code only as 308.2.4 or 310.4.1 allow, more are a Building Code "
+                       "occupancy", ["308.2.4", "310.4.1"], used, by_hand)
     said = (f"; Gordium assumes {_joined(assumes)} (not stated): if any is so, say it "
             f"({', '.join(MARK[k] for k in assumed)})" if assumes else "")
     return _answer(RESIDENTIAL, f"{what}, {most} stories above grade plane at most ({where}) ({item}){said}",

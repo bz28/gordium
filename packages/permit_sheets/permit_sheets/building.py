@@ -20,6 +20,7 @@ import re
 from collections import Counter
 
 from design_checker import egress, occupant_load, present
+from model_measurement.routes.floor import function_of
 from rule_format import formula, parts as part_rules
 from rule_format.rulebook import REPO, _kinds, load
 
@@ -306,9 +307,14 @@ def occupant_loads(got: dict) -> list[dict]:
         rows = []
         for p in [p for p in spaces if p.get("within") == s["id"]]:
             room = rooms.get(p["id"]) or {}
-            fn = room.get("function")
+            # the Function read as the check reads it (floor.function_of: trimmed, any case), so a variant spelling
+            # the check takes ("Residential") prints its Table 1004.5 row and factor too; a word not on the list is
+            # printed as typed (#432 review round 4)
+            fn = function_of(room)
             own = (p.get("more") or {}).get(occupant_load.OWN_LOAD) or {}
             entry = table.get(fn) if isinstance(fn, str) else None
+            if entry is None:
+                fn = room.get("function")
             factor, basis = (own.get("factor"), own.get("area_basis")) if own else \
                 ((entry or {}).get("factor"), (entry or {}).get("area"))
             area = (p.get("measures") or {}).get("space_floor_area")
