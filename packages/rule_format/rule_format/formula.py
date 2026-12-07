@@ -322,6 +322,20 @@ def evaluate(text: str, values: dict, kinds: dict):
     return _plain(result, _floats_in(body, values))
 
 
+
+def chooser(values: dict, kinds: dict):
+    """The checker's own verdict on an if/else's test, as a function of the test's tree (`a if test else b`): True or
+    False as evaluate works it out with these values, None where it can't (a missing measure, a value that doesn't
+    fit, a division by zero) or the test isn't true/false. Display only (rule_format.figures.law_written reads the
+    branch the checker takes from it); the one way every wording asks it."""
+    def choose(test):
+        try:
+            got = evaluate(ast.unparse(test), values, kinds)
+        except (EvaluationError, MissingMeasure, ArithmeticError):
+            return None
+        return got if type(got) is bool else None
+    return choose
+
 class _Unknown:
     """A value that depends on a missing or unusable measure (the first one named), and its kind (by the type
     rules, as every value's)."""
