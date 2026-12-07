@@ -36,3 +36,6 @@ apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.twelve_unit_apartmen
 regulations/jurisdictions/*/*/7_published_rulebooks/*.published.json
 regulations/jurisdictions/*/*/7_published_rulebooks/.*.tmp
 regulations/jurisdictions/.publishing.lock
+
+# Made, never committed: each YAML text's reading, kept by its exact text (rule_format/rulebook.py, _parsed_on_disk)
+.cache/

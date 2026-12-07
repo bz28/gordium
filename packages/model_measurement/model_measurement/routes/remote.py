@@ -40,7 +40,8 @@ from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 from model_measurement.routes.floor import _reflex
-from model_measurement.routes.paths import EPS, StoryRoutes, _circle_walls, _Leg, _show, exact
+from model_measurement.routes.paths import (BINS, EPS, NEIGHBOUR_SLACK, StoryRoutes, _circle_walls, _Leg, _show, exact,
+                                           ring_index)
 from model_measurement.routes.stops import Stop
 
 START = 24.0          # in: the triangles' longest side to begin with
@@ -250,15 +251,30 @@ def _triangles(region, longest) -> list:
 
 
 def _clear_arcs(floor, rings, r, walls):
-    """Each ring's circle on the floor and clear of every other ring: [(ring index, start angle, sweep)]."""
+    """Each ring's circle on the floor and clear of every other ring: [(ring index, start angle, sweep)]. Only the
+    rings near each (`neighbours`) are read: one farther can't meet its circle nor reach a point on it, so the same
+    cuts and the same answers as reading every ring (a dining room's 1,416 rings: 26 s to about 2). Each arc's
+    middle is first asked of the ring `witnesses` names for its stretch of the circle: inside that one, it is in a
+    ring, as the loop over every ring would find. A ring whose centre is more than r + 1 in from the floor (a zone's
+    ring beyond this room) has no point of its circle within EPS of the floor (its points are r from its centre, to
+    a few of their last bits, as shapely's distance is): none of its arcs is on the floor, so it is passed over."""
     cover = floor.buffer(EPS)
     shapely.prepare(cover)
     out = []
+    if not rings:
+        return out
+    centres = np.asarray(rings, dtype=float).reshape(-1, 2)
+    onto = {int(k) for k in np.flatnonzero(~(shapely.distance(floor, shapely.points(centres)) > r + NEIGHBOUR_SLACK))}
+    near, first, buried = ring_index(rings, r)
+    stretch = 2 * math.pi / BINS
     for k, c in enumerate(rings):
+        if k not in onto or buried[k]:               # beyond the floor, or every point of it inside another ring
+            continue
         cuts = [x for x in _circle_walls(walls, c, r, 0.0)]
-        for j, o in enumerate(rings):
+        others = [rings[j] for j in near[k]]
+        for o in others:
             d = math.dist(c, o)
-            if j != k and 0 < d < 2 * r:
+            if 0 < d < 2 * r:
                 phi, beta = math.atan2(o[1] - c[1], o[0] - c[0]), math.acos(d / (2 * r))
                 cuts += [(phi - beta) % (2 * math.pi), (phi + beta) % (2 * math.pi)]
         cuts = sorted(set(round(x, 12) for x in cuts)) or [0.0]
@@ -266,12 +282,20 @@ def _clear_arcs(floor, rings, r, walls):
             sweep = (cuts[(i + 1) % len(cuts)] - a0) % (2 * math.pi) or 2 * math.pi
             mid = a0 + sweep / 2
             q = (c[0] + r * math.cos(mid), c[1] + r * math.sin(mid))
-            if all(math.dist(q, o) >= r - EPS for j, o in enumerate(rings) if j != k) and cover.covers(Point(q)):
+            # the ring covering that stretch of the circle asked first: inside it, the arc is in a ring (the same
+            # test, the same floats, as the loop over every ring below, which settles every other arc)
+            w = int(first[k, int((mid % (2 * math.pi)) // stretch) % BINS])
+            if w >= 0 and math.dist(q, rings[w]) < r - EPS:
+                continue
+            if all(math.dist(q, o) >= r - EPS for o in others) and cover.covers(Point(q)):
                 out.append((k, a0, sweep))
     return out
 
 
 def _groups(rings, r) -> list[list[int]]:
+    """The rings that overlap (closer than 2r - EPS by math.dist), joined in clusters: each cluster its rings in order,
+    the clusters in the order of their first ring (as the old loop over every pair gave them). Only each ring's
+    neighbours (paths.neighbours: every ring within 2r + 1 in) are asked: a ring farther can't overlap it."""
     top = list(range(len(rings)))
 
     def find(i):
@@ -279,9 +303,10 @@ def _groups(rings, r) -> list[list[int]]:
             i = top[i]
         return i
 
+    near = ring_index(rings, r)[0] if len(rings) else []
     for i in range(len(rings)):
-        for j in range(i + 1, len(rings)):
-            if math.dist(rings[i], rings[j]) < 2 * r - EPS:
+        for j in near[i]:
+            if j > i and math.dist(rings[i], rings[j]) < 2 * r - EPS:
                 top[find(i)] = find(j)
     out = {}
     for i in range(len(rings)):

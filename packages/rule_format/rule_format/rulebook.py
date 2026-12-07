@@ -13,6 +13,7 @@ A missing or unusable measurement, or a value the formula can't evaluate -> need
 
 import datetime
 import hashlib
+import io
 import itertools
 import json
 import os
@@ -385,8 +386,88 @@ def load_bytes(data: bytes):
     """load(), for a file's bytes already read (check.options reads each file once, and works from those bytes)."""
     def parse(data: bytes):
         text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")   # exactly as read_text() reads it
-        return yaml.load(text, Loader=_StrictLoader)
+        return _parsed_on_disk(text)
     return _kept("yaml", data, parse)
+
+
+# ---- a YAML file's reading, kept on disk by its exact text (a worker's first check: rulebooks read, not parsed) ----
+
+PARSED = REPO / ".cache" / "parsed_yaml"     # gitignored; one file per exact text the strict loader has read
+PARSED_MOST = 2048                           # files kept (a full publish writes about 60); the oldest written go first
+PARSE_ONLY = "GORDIUM_PARSE_ONLY"            # set (published.fresh's compile): parse, never read or write the disk
+
+
+def _loader_fingerprint() -> str:
+    """What else decides a text's reading: PyYAML's version, the strict loader's own code, and the Python that runs
+    them (its implementation and full version: a newer Python may read a text differently, e.g. refuse an integer of
+    more digits than its limit). A change to any is a new key, so nothing read before it is ever used after it."""
+    import inspect
+    return hashlib.sha256(f"{yaml.__version__}\0{inspect.getsource(_StrictLoader)}\0{sys.implementation.name}\0"
+                          f"{sys.version}".encode("utf-8")).hexdigest()
+
+
+_LOADER = _loader_fingerprint()
+
+
+def _parsed_on_disk(text: str):
+    """yaml.load(text, Loader=_StrictLoader), the very value, read from what the same loader wrote the first time
+    it read this exact text (on any earlier run: a worker's first check parsed about 13 s of rulebooks in pure
+    Python). Byte for byte the Python loader's reading, by construction: what is on disk is that reading pickled,
+    filed under the SHA-256 of the loader's fingerprint and the text, with the SHA-256 of the pickle in front of it.
+    Anything that doesn't read back exactly (missing, cut short, a digest that doesn't match, a class other than a
+    date's) is parsed again and written again. A text the loader refuses is never written: the same error every
+    time. A file that can't be written (a read-only checkout) is only parsed."""
+    if os.environ.get(PARSE_ONLY):
+        return yaml.load(text, Loader=_StrictLoader)
+    key = hashlib.sha256(f"{_LOADER}\0{text}".encode("utf-8")).hexdigest()
+    path = PARSED / key[:2] / f"{key}.pickle"
+    try:
+        held = path.read_bytes()
+        if hashlib.sha256(held[32:]).digest() == held[:32]:
+            return _DatesOnly(io.BytesIO(held[32:])).load()
+    except Exception:                         # noqa: BLE001  (anything amiss: parsed again, below)
+        pass
+    value = yaml.load(text, Loader=_StrictLoader)
+    payload = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
+    part = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        part.write_bytes(hashlib.sha256(payload).digest() + payload)
+        os.replace(part, path)                # whole or not at all: a reader never sees half a file
+        _trim_parsed()
+    except OSError:
+        try:
+            part.unlink(missing_ok=True)      # never a half-written file left behind
+        except OSError:
+            pass
+    return value
+
+
+def _trim_parsed() -> None:
+    """At most PARSED_MOST readings on disk (every saved draft of a rulebook, every test's YAML, would otherwise
+    stay for good): the oldest written go first. Only after a write, which a worker does once per new text."""
+    files = []
+    for f in PARSED.glob("*/*.pickle"):
+        try:
+            files.append((f.stat().st_mtime_ns, f))
+        except OSError:
+            pass
+    for _, f in sorted(files)[:max(0, len(files) - PARSED_MOST)]:
+        try:
+            f.unlink()
+        except OSError:
+            pass
+
+
+class _DatesOnly(pickle.Unpickler):
+    """Reads back only what the safe loader makes: plain values (built into pickle) and dates and times. Any other
+    class in a file is refused (then parsed again), so a file put there by anything else can't run code."""
+    ALLOWED = {("datetime", "date"), ("datetime", "datetime"), ("datetime", "timedelta"), ("datetime", "timezone")}
+
+    def find_class(self, module, name):
+        if (module, name) in self.ALLOWED:
+            return super().find_class(module, name)
+        raise pickle.UnpicklingError(f"{module}.{name} is not a value YAML reads")
 
 
 def _kept(kind: str, data: bytes, build):

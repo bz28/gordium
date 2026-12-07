@@ -727,24 +727,46 @@ def _inside(t: Tied, f: _DeadEndFloor) -> list:
     if key in memo:
         return memo[key][1]
     out = []
-    x0, y0, x1, y1 = f.box
     for q, off in t.pieces:
-        bx = _box(q)
-        if bx[0] > x1 + TOL or x0 > bx[2] + TOL or bx[1] > y1 + TOL or y0 > bx[3] + TOL:
-            continue
-        line = _as_line(q)
-        n = line.length
-        if n <= 0:
-            continue
-        scale = _most_along(q) / n
-        got = f.reach.intersection(line)
-        for g in getattr(got, "geoms", [got]):
-            if g.is_empty or g.geom_type != "LineString":
-                continue
-            ends = sorted((line.project(Point(c)) for c in (g.coords[0], g.coords[-1])))
-            out.append((off + ends[0] * scale, line.interpolate(ends[0]).coords[0],
-                        off + ends[1] * scale, line.interpolate(ends[1]).coords[0]))
+        for a, pa, b, pb in _stretches(q, f):
+            out.append((off + a, pa, off + b, pb))
     memo[key] = (f, out)                       # f kept: its id is never reused while the memo holds it
+    return out
+
+
+def _stretches(q, f: _DeadEndFloor) -> list:
+    """One piece's stretches on a dead end's floor, each end's travel measured from the piece's own start: [(travel
+    in, point in, travel out, point out), ...], `off + travel` giving the route's (the very sum _inside worked
+    before, off + ends[k] * scale, Python working the product first). Worked once per piece and floor: the graph's
+    pieces are the same for every point the story's figure samples (only the first leg differs), so a story's
+    thousands of points read each of them once. Keyed by the piece's repr: every number to the bit, with its sign
+    and its type, so two pieces share a key only when they are the same piece."""
+    memo = f.__dict__.setdefault("_stretches", {})
+    key = repr(q)
+    got = memo.get(key)
+    if got is None:
+        got = memo[key] = _stretches_now(q, f)
+    return got
+
+
+def _stretches_now(q, f: _DeadEndFloor) -> list:
+    out = []
+    x0, y0, x1, y1 = f.box
+    bx = _box(q)
+    if bx[0] > x1 + TOL or x0 > bx[2] + TOL or bx[1] > y1 + TOL or y0 > bx[3] + TOL:
+        return out
+    line = _as_line(q)
+    n = line.length
+    if n <= 0:
+        return out
+    scale = _most_along(q) / n
+    got = f.reach.intersection(line)
+    for g in getattr(got, "geoms", [got]):
+        if g.is_empty or g.geom_type != "LineString":
+            continue
+        ends = sorted((line.project(Point(c)) for c in (g.coords[0], g.coords[-1])))
+        out.append((ends[0] * scale, line.interpolate(ends[0]).coords[0],
+                    ends[1] * scale, line.interpolate(ends[1]).coords[0]))
     return out
 
 
