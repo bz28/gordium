@@ -152,6 +152,7 @@ internal sealed class SetupView : C.StackPanel
         var card = new C.StackPanel();
         Address(card);
         var headline = Words(_screen.Headline, "type.title", wrap: true, top: 6);
+        _headline = headline;
         headline.ToolTip = PaneWords.SetupWhy;            // the why on hover: every numbered step stays above the fold
         card.Children.Add(headline);
         var steps = _screen.Steps;
@@ -160,13 +161,13 @@ internal sealed class SetupView : C.StackPanel
             // "0 of 7 set" and its bar on one line, so every numbered step fits above the fold of a docked pane
             var progress = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0) };
             var count = Words(SetupSteps.Progress(steps), Caption, semibold: true);
+            _count = count;
             count.Margin = new W.Thickness(0, 0, 8, 0);
             count.VerticalAlignment = W.VerticalAlignment.Center;
             C.DockPanel.SetDock(count, C.Dock.Left);
             progress.Children.Add(count);
-            var bar = ProgressBar(steps.Count(s => s.Done), steps.Count);
-            bar.VerticalAlignment = W.VerticalAlignment.Center;
-            progress.Children.Add(bar);
+            _bar = new C.Border { VerticalAlignment = W.VerticalAlignment.Center, Child = ProgressBar(steps.Count(s => s.Done), steps.Count) };
+            progress.Children.Add(_bar);
             card.Children.Add(progress);
         }
         // the suggestions together: one Accept (Ben's tweak: only ever a suggestion until the architect accepts it)
@@ -450,12 +451,11 @@ internal sealed class SetupView : C.StackPanel
     {
         var body = new C.StackPanel();
         var title = new C.DockPanel();
-        if (step.Done)
-        {
-            var set = Muted("Set");
-            C.DockPanel.SetDock(set, C.Dock.Right);
-            title.Children.Add(set);
-        }
+        // "Set" and the circle follow what is typed (SaveWords): made always, shown as the step stands
+        var set = Muted("Set");
+        set.Visibility = step.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
+        C.DockPanel.SetDock(set, C.Dock.Right);
+        title.Children.Add(set);
         title.Children.Add(Words(step.Title, Body, semibold: true));
         body.Children.Add(title);
         if (step.Field is { } f)
@@ -465,11 +465,12 @@ internal sealed class SetupView : C.StackPanel
         if (step.Field is null && step.Line is { } l)
             LineBody(body, l);
         var row = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = StepTag };
-        var circle = Circle(number, step.Done);
-        C.DockPanel.SetDock(circle, C.Dock.Left);
-        row.Children.Add(circle);
+        var slot = new C.Border { Child = Circle(number, step.Done), VerticalAlignment = W.VerticalAlignment.Top };
+        C.DockPanel.SetDock(slot, C.Dock.Left);
+        row.Children.Add(slot);
         row.Children.Add(body);
         W.Automation.AutomationProperties.SetName(row, $"Step {number}: {step.Title}{(step.Done ? ", set" : "")}");
+        _stepParts.Add(new StepParts(step.Key, step.Title, number, row, slot, set, step.Done));
         return row;
     }
 
@@ -581,8 +582,10 @@ internal sealed class SetupView : C.StackPanel
         if (g.NotCovered is { } not)
             card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 6));
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
-        if (g.Code?.InForce is { } basis)
-            inside.Children.Add(Muted("Edition: " + basis, top: 2, wrap: true));
+        // the edition in the architect's words, from the list's fields; never the source's provenance note (eval of the
+        // UX stack: it read "sibling folder new_york_state/" and "README")
+        if (g.Code?.Said is { } said)
+            inside.Children.Add(Muted("Edition: " + said, top: 2, wrap: true));
         inside.Children.Add(Overline("THE FACTS THAT DECIDE IT", top: 8));
         foreach (var m in g.Deciding.Where(m => m != Marks.FollowsBuildingCode || g.ExceptionOffered))
             if (_screen.Fields.FirstOrDefault(f => f.Mark == m) is { } f && !_screen.Steps.Any(s => s.Field?.Mark == m))
@@ -967,6 +970,26 @@ internal sealed class SetupView : C.StackPanel
 
     private C.Button? _save;
     private C.TextBlock? _footWords;
+    private W.FrameworkElement? _undo;
+    private C.TextBlock? _headline;
+    private C.TextBlock? _count;
+    private C.Border? _bar;
+    private readonly List<StepParts> _stepParts = [];
+
+    /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its circle and "Set".</summary>
+    private sealed class StepParts(string key, string title, int number, C.DockPanel row, C.Border slot, W.UIElement set, bool done)
+    {
+        public string Key { get; } = key;
+        public string Title { get; } = title;
+        public int Number { get; } = number;
+        public C.DockPanel Row { get; } = row;
+        public C.Border Slot { get; } = slot;
+        public W.UIElement Set { get; } = set;
+        public bool Done { get; set; } = done;
+    }
+
+    /// <summary>The Undo changes link's tag (the renders find it by it).</summary>
+    internal const string UndoTag = "setup.undo";
     private W.FrameworkElement? _zoningOnly;
 
     /// <summary>The form's one action, for the pane to pin at its foot (never scrolled away): Save and check (greyed
@@ -999,13 +1022,15 @@ internal sealed class SetupView : C.StackPanel
             line.Children.Add(zoning);
             _zoningOnly = zoning;
         }
-        if (Changes() > 0)
+        // always made, shown while anything is chosen and not saved (SaveWords: typing brings it, an emptied box takes it)
         {
             var undo = CauseCardsView.Link("Undo changes", () => _do.Discard());
             undo.ToolTip = "Forget the choices not saved: the fields show what Project Information holds";
             undo.VerticalAlignment = W.VerticalAlignment.Center;
             undo.Margin = new W.Thickness(0, 0, 0, 2);
+            undo.Tag = UndoTag;
             line.Children.Add(undo);
+            _undo = undo;
         }
         p.Children.Add(line);
         _footWords = Muted("", top: 0, wrap: true);
@@ -1029,7 +1054,29 @@ internal sealed class SetupView : C.StackPanel
         // the check starts only with the five facts (decision 1), and never on an edition Gordium doesn't cover
         // with what was typed since the form was drawn, as the footer under it counts (eval of the UX stack)
         var start = SetupSteps.CanStart(_screen, _draft);
-        _save.Content = changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
+        // the steps as typed: their circles, "Set", the count, its bar and the headline follow every keystroke, as Start
+        // does (eval of the UX stack: "4 of 5 set" and an open circle stood beside a typed fact and an enabled Start)
+        var live = SetupSteps.Of(_screen, _draft);
+        foreach (var part in _stepParts)
+        {
+            if (live.FirstOrDefault(s => s.Key == part.Key) is not { } now || now.Done == part.Done)
+                continue;
+            part.Done = now.Done;
+            part.Slot.Child = Circle(part.Number, now.Done);
+            part.Set.Visibility = now.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
+            W.Automation.AutomationProperties.SetName(part.Row, $"Step {part.Number}: {part.Title}{(now.Done ? ", set" : "")}");
+        }
+        if (_count is not null && live.Count > 0)
+            _count.Text = SetupSteps.Progress(live);
+        if (_bar is not null && live.Count > 0)
+            _bar.Child = ProgressBar(live.Count(s => s.Done), live.Count);
+        if (_headline is not null)
+            _headline.Text = _screen.Edition.Blocked ? _screen.Headline : SetupSteps.Headline(live);
+        if (_undo is not null)
+            _undo.Visibility = changes > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
+        _save.Content = !start ? PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)
+            : changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
         _save.IsEnabled = start;
         // the zoning-only link as Start: gone once the last fact is typed, back if one is emptied (review rounds 1 and 2

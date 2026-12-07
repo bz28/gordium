@@ -49,15 +49,35 @@ public sealed record EditionChoice(string? Earlier)
 /// <param name="Title">"2025 Building Code of New York State (BCNYS)".</param>
 /// <param name="Edition">"2025", or null when the worker didn't say.</param>
 /// <param name="Since">"2025-12-31", the date its in-force line names, or null.</param>
-/// <param name="InForce">The source's whole in-force line, behind Why.</param>
-public sealed record CodeEditionLine(string Title, string? Edition, string? Since, string? InForce)
+/// <param name="InForce">The source's whole in-force line: its maintainers' provenance note (citations, the dates they
+/// were read, pointers into the repository), kept for the record, never shown to the architect as it is.</param>
+/// <param name="Part">The law that brings it in force ("19 NYCRR Part 1221"), or null.</param>
+public sealed record CodeEditionLine(string Title, string? Edition, string? Since, string? InForce, string? Part = null)
 {
     /// <summary>"2025 Building Code of New York State (BCNYS) · in force since 2025-12-31".</summary>
     public string Words => Since is null ? Title : $"{Title} · in force since {Since}";
+
+    /// <summary>The edition as Why / Change says it, in the architect's words from the list's fields: "2025, in force
+    /// since 2025-12-31 under 19 NYCRR Part 1221." (eval of the UX stack: the source's whole line read "sibling folder
+    /// new_york_state/" and "README", words for the repository's maintainers), or null when nothing is known of it.</summary>
+    public string? Said
+    {
+        get
+        {
+            if (Edition is null && Since is null && Part is null)
+                return null;
+            var words = Edition ?? "This edition";
+            if (Since is not null)
+                words += $", in force since {Since}";
+            if (Part is not null)
+                words += (Since is null ? ", in force" : "") + $" under {Part}";
+            return words + ".";
+        }
+    }
 }
 
 /// <summary>What the form says about the code that governs.</summary>
-/// <param name="Code">The code, or null when it isn't known yet (decided at the check from the facts below).</param>
+/// <param name="Code">The code, or null when it isn't known yet (decided at the check from the facts above it on the form).</param>
 /// <param name="Why">Why that code, the worker's words or the place's list, or what decides it.</param>
 /// <param name="Law">The law's words it rests on (the worker's citations), each "section, page: quote".</param>
 /// <param name="Deciding">The facts that decide it, each a field of the form (by mark), in the law's order.</param>
@@ -118,7 +138,7 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
             return new CodeEditionLine(title, null, null, null);
         var since = c.InForce is { } f && Regex.Match(f, @"since (\d{4}-\d{2}-\d{2})", RegexOptions.CultureInvariant) is { Success: true } m
             ? m.Groups[1].Value : null;
-        return new CodeEditionLine(c.Title, c.Edition, since, c.InForce);
+        return new CodeEditionLine(c.Title, c.Edition, since, c.InForce, c.Part);
     }
 
     /// <summary>What the form says: from the last check's own decision (<paramref name="checkedUnder"/>, the worker's
@@ -185,7 +205,7 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
         if (follows == true)
             return new GoverningCode(BuildingCode(codes), "You chose to design it to the Building Code (RCNYS R101.2's exception: " +
                                      "permitted, provided all of the Building Code's provisions are applied).", [], DecidingFacts, true, plus, editions, notCovered);
-        return new GoverningCode(null, "Decided when it is checked, from the facts below (RCNYS R101.2: a one- or two-family dwelling or " +
+        return new GoverningCode(null, "Decided when it is checked, from the facts above (RCNYS R101.2: a one- or two-family dwelling or " +
                                  "townhouse not more than three stories above grade plane is the Residential Code's; every other building the Building Code's).",
                                  [], DecidingFacts, true, plus, editions, notCovered);
     }
