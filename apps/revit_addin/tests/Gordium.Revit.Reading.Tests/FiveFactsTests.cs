@@ -113,6 +113,17 @@ public sealed class FiveFactsTests
         var all = Screen(Draft(AllFive));
         Assert.True(SetupSteps.CanStart(all));
         Assert.False(SetupSteps.ZoningOnly(all));
+        // eval of the UX stack: the last fact typed after the form was drawn starts the check as the footer says (no
+        // redraw while typing); a typed value that can't be written never does
+        var drawn = Draft([.. AllFive.Where(f => f.Item1 != Marks.StoriesAboveGradePlane)]);
+        var before = Screen(drawn);
+        Assert.False(SetupSteps.CanStart(before, drawn));
+        drawn.Choose(Marks.StoriesAboveGradePlane, "2");
+        Assert.True(SetupSteps.CanStart(before, drawn));
+        Assert.StartsWith("Saves", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
+        Assert.Contains("Then checks;", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
+        drawn.Choose(Marks.StoriesAboveGradePlane, "two");
+        Assert.False(SetupSteps.CanStart(before, drawn));
         Assert.Equal("Check zoning only", PaneWords.CheckZoningOnly);
         // Check without them is gone from the form
         Assert.DoesNotContain("PaneWords.CheckWithout", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupView.cs")),

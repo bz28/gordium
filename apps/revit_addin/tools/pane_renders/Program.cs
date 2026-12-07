@@ -311,6 +311,34 @@ internal static class Program
                                           .All(c => c.SelectionBoxItem is string { Length: > 0 } || c.SelectionBoxItem is not (null or string)),
                                       "02j: every chosen dropdown draws its choice");
                             });
+                            // eval of the UX stack (live, Revit 2027): the last of the five typed into its box, then Tab
+                            // (no Enter, no redraw), Start wakes as the footer says "Then checks"; it stayed grey
+                            {
+                                var four = new SetupDraft();
+                                four.Choose(Marks.Zone, "R-3a");
+                                four.Choose(Marks.Use, "multiple_family");
+                                four.Choose(Marks.OccupancyGroups, "R-2");
+                                four.Choose(Marks.SprinklerSystem, "None");
+                                four.Choose(Marks.ProjectWork, "New building");
+                                var fourScreen = SetupScreen.Build(am, asides, real, four);
+                                Step(make(theme, []), "02j2_last_fact_typed_starts", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", fourScreen, four);
+                                    Settle(p.View);
+                                    var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                                    Check(!start.IsEnabled, "02j2: Start waits while the stories are blank");
+                                    var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                        && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                    stories.Text = "2";                     // a keystroke: the draft follows, no redraw
+                                    Settle(p.View);
+                                    var foot = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(foot.Any(t => t.Contains("Then checks;", StringComparison.Ordinal)), "02j2: the footer says the check starts");
+                                    Check(start.IsEnabled, "02j2: Start wakes with the last fact typed, as the footer says, without Enter");
+                                    stories.Text = "";
+                                    Settle(p.View);
+                                    Check(!start.IsEnabled, "02j2: emptied again, Start waits again");
+                                });
+                            }
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
                             {

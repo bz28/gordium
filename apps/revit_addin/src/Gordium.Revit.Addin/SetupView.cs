@@ -1024,7 +1024,8 @@ internal sealed class SetupView : C.StackPanel
             return;
         var changes = Changes();
         // the check starts only with the five facts (decision 1), and never on an edition Gordium doesn't cover
-        var start = SetupSteps.CanStart(_screen);
+        // with what was typed since the form was drawn, as the footer under it counts (eval of the UX stack)
+        var start = SetupSteps.CanStart(_screen, _draft);
         _save.Content = changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
         _save.IsEnabled = start;
