@@ -477,7 +477,7 @@ public static class ResultViewList
                     // were all folded under its marks lost its Save with an answer chosen)
                     var questions = fields is null ? new List<ProjectQuestion>() : asks.First.Concat(asks.More).Select(a => a.Question).OfType<ProjectQuestion>().ToList();
                     if (questions.Count > 0 && model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) is { } answers)
-                        entries.Add(new AnswerFootEntry(answers, questions, null));
+                        entries.Add(new AnswerFootEntry(answers, [.. questions, .. ChosenElsewhere(model, answers, questions, fields, draft)], null));
                 }
                 Rows(box.Rows);
                 if (box.SettledRows.Count > 0)
@@ -708,6 +708,21 @@ public static class ResultViewList
     /// question Gordium has a field for.</summary>
     public static bool EntersControl(ListEntry e, string key) =>
         e is QuestionEntry { Question.Field: not null } && key is "Enter" or "Return" or "Space";
+
+    /// <summary>The questions a topic doesn't ask whose answer is chosen and not saved (another topic's, or a topic's turned
+    /// off): a topic's Save writes them too, as What to fix's one Save did, since the check it starts begins a new draft
+    /// (independent review of PR 4: an answer chosen in one topic was lost by another topic's Save).</summary>
+    private static IEnumerable<ProjectQuestion> ChosenElsewhere(ResultViewsModel model, FixGroup answers, IReadOnlyList<ProjectQuestion> here,
+                                                                IReadOnlyList<SetupField>? fields, SetupDraft? draft)
+    {
+        if (fields is null || draft is null)
+            return [];
+        var asked = here.Select(q => q.Field?.Mark.Guid).OfType<Guid>().ToHashSet();
+        var every = ProjectQuestions.Of(answers, fields, draft)
+                                    .Concat(model.OffAnswers is { } off ? ProjectQuestions.Folded(answers, off, fields, draft) : []);
+        return every.Where(q => q.Field is { } f && !asked.Contains(f.Mark.Guid) && draft.Changes(f))
+                    .DistinctBy(q => q.Field!.Mark.Guid).ToList();
+    }
 
     /// <summary>Whether a key on <paramref name="e"/> presses the questions card's Save and check again (Enter or Space
     /// on its foot, which the keyboard stops on: review round 1).</summary>

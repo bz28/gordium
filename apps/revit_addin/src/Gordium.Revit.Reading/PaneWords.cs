@@ -270,8 +270,10 @@ public static class PaneWords
         // the results no longer in the check counted apart from those that changed (egress UI audit, finding 4: setting
         // the occupancy group took 148 rules for other groups out, and the heading said "196 results changed")
         // counted by rule, the places in brackets where they differ (Ben's decision 5 of 2026-12-06)
-        var goneRows = change.Rows.Where(r => r.After is null).ToList();
-        var changedRows = change.Rows.Where(r => r.After is not null).ToList();
+        // a rule left the check only when none of its places is in the newer check; a place gone from a rule still
+        // checked elsewhere is a change of that rule (one door of 24 deleted: "1 rule changed", never "1 rule left")
+        var goneRows = change.Rows.Where(r => r.After is null && !r.RuleStays).ToList();
+        var changedRows = change.Rows.Where(r => r.After is not null || r.RuleStays).ToList();
         int gone = goneRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count(),
             n = changedRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count();
         var since = change.Since is { } at ? $"Since {at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · " : "";

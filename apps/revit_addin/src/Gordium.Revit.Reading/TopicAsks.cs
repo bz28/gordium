@@ -22,6 +22,9 @@ public sealed record TopicAskList(IReadOnlyList<TopicAsk> First, IReadOnlyList<T
         get
         {
             var n = First.Count;
+            // every rule in review here also fails here: no answer settles one, so none is promised
+            if (RulesInTopic == 0)
+                return n == 1 ? "1 thing to answer here" : $"{n} things to answer here";
             return $"{n} {(n == 1 ? "answer settles" : "answers settle")} {RulesSettled} of {RuleCounts.RulesWords(RulesInTopic)} here";
         }
     }
@@ -71,8 +74,17 @@ public static class TopicAsks
         }
         var ranked = asks.Select((a, i) => (a, i)).OrderByDescending(x => x.a.Rules).ThenBy(x => x.i).Select(x => x.a).ToList();
         var first = ranked.Take(Shown).ToList();
-        var firstIds = first.SelectMany(a => a.Card.Rows).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
-        return new TopicAskList(first, ranked.Skip(Shown).ToList(),
-                                RuleCounts.Rules(mine.Where(r => firstIds.Contains(r.Id))), RuleCounts.Rules(mine));
+        // what the shown asks settle (independent review of PR 4: any place of a rule on a shown ask counted the rule, though
+        // that place could also wait on a folded ask, a held-back follow-up or the code's words, another place of it on
+        // something else, or the rule fail elsewhere in the topic): a rule only when it is in review here, not failing
+        // (its worst over the topic), and every one of its places in review waits on nothing but the shown asks' cards
+        var shownCards = first.Select(a => (a.Card.Kind, a.Card.Key)).ToHashSet();
+        var waitsOn = model.Fix.SelectMany(g => g.Cards).SelectMany(c => c.Rows.Select(r => (r.Id, Card: (c.Kind, c.Key))))
+                           .ToLookup(x => x.Id, x => x.Card, StringComparer.Ordinal);
+        var worst = RuleCounts.ByRule(box.Rows.Concat(box.SettledRows).Select(r => (r.Verdict, r.RuleKey)));
+        var inReview = mine.Where(r => worst[r.RuleKey] == Gordium.Worker.Verdict.NeedsReview).ToList();
+        bool Settled(ResultRow r) => waitsOn[r.Id].Any() && waitsOn[r.Id].All(shownCards.Contains);
+        var settled = inReview.GroupBy(r => r.RuleKey, StringComparer.Ordinal).Count(g => g.All(Settled));
+        return new TopicAskList(first, ranked.Skip(Shown).ToList(), settled, RuleCounts.Rules(inReview));
     }
 }
