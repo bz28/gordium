@@ -987,14 +987,15 @@ internal sealed class SetupView : C.StackPanel
         save.Tag = SaveTag;
         line.Children.Add(save);
         // Ben's decision 1 of 2026-12-06: the five facts before checking ("Check without them" is gone); "Check zoning
-        // only" while only the district is known
-        if (SetupSteps.ZoningOnly(_screen))
+        // only" while only the district is known: always made, shown as what is typed allows (review round 2 of the eval
+        // fixes: made only when offered as drawn, it never came back for a box emptied after all five were chosen)
         {
             var zoning = CauseCardsView.Link(PaneWords.CheckZoningOnly, () => _do.ZoningOnly());
             zoning.ToolTip = "Checks with what is set now and shows Zoning alone, every other topic off (a fail anywhere still shows); the rules a blank fact decides need review, never a pass";
             zoning.VerticalAlignment = W.VerticalAlignment.Center;
             zoning.Margin = new W.Thickness(0, 0, 12, 2);
             zoning.Tag = ZoningOnlyTag;
+            zoning.Visibility = SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
             line.Children.Add(zoning);
             _zoningOnly = zoning;
         }
@@ -1031,8 +1032,8 @@ internal sealed class SetupView : C.StackPanel
         _save.Content = changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
         _save.IsEnabled = start;
-        // the zoning-only link as Start: gone once the last fact is typed, back if it is emptied (review round 1 of the
-        // eval fixes: both showed at once until the form was drawn again)
+        // the zoning-only link as Start: gone once the last fact is typed, back if one is emptied (review rounds 1 and 2
+        // of the eval fixes: both showed at once until the form was drawn again; a link not offered as drawn never came)
         if (_zoningOnly is not null)
             _zoningOnly.Visibility = SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         if (_footWords is not null)
