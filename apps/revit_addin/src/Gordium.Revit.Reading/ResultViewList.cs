@@ -58,6 +58,9 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
     /// that didn't run was said to wait on Project work; round 4: one topic's words read as all of them).</summary>
     public IReadOnlyList<string> WaitsOn { get; init; } = [];
 
+    /// <summary>Whether the results are stale (the model changed after the check): then only the fails are said.</summary>
+    public bool Stale { get; init; }
+
     /// <summary>What isn't reviewed here, never a verdict on it: its rules in review and those not checked yet, said apart
     /// as the badges and the strip say them; its rules that fail, said listed above (they are: review round 1 of PR 5,
     /// "Not reviewed here: 1 rule fails" stood under the fail pinned at the top). A zero is never said (review round 2:
@@ -67,6 +70,11 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
     {
         get
         {
+            var fails = FailRules == 1 ? "1 rule fails, listed above" : $"{FailRules} rules fail, listed above";
+            // stale: only the fails, as a stale badge says them; what was in review before an edit is never counted as if
+            // current (independent review of PR 5: the line still said the old check's review counts)
+            if (Stale)
+                return FailRules > 0 ? fails + " · " + PaneWords.StaleTopic : PaneWords.StaleTopic;
             var open = new[]
             {
                 ReviewRules == 0 ? null : ReviewRules == 1 ? "1 rule needs review" : $"{ReviewRules} rules need review",
@@ -78,7 +86,7 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
             else if (NotShownRules > 0)
                 parts.Add($"{RuleCounts.RulesWords(NotShownRules)} not shown");
             if (FailRules > 0)
-                parts.Add(FailRules == 1 ? "1 rule fails, listed above" : $"{FailRules} rules fail, listed above");
+                parts.Add(fails);
             return parts.Count > 0 ? string.Join(" · ", parts) : WaitsOn.Count > 0 ? string.Join(" · ", WaitsOn) : "No results";
         }
     }
@@ -429,6 +437,7 @@ public static class ResultViewList
                                                        offBoxes.Sum(b => b.Review - b.NotChecked), offOpen, offBoxes.Sum(b => b.NotChecked))
                         {
                             NotShownRules = offBoxes.Sum(b => b.NotShown - b.Review),
+                            Stale = stale,
                             // each with the topics it is said of (review round 4: "Its rules didn't run" under "2 topics
                             // not shown" seemed said of both): "Interior finishes: its rules didn't run", "2 topics: …"
                             WaitsOn = [.. offBoxes.Where(b => b.WaitsOn is not null).GroupBy(b => b.WaitsOn!, StringComparer.Ordinal)
