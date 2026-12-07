@@ -164,6 +164,19 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         return "see formula", "", ""
     subjects = list(dict.fromkeys(m for alt in alternatives for m, _, _ in alt))
     main = alternatives[0][0][0]                       # the measure the requirement is about
+    def verdict(measure, op, expr):
+        """The checker's own verdict on one comparison (compared exactly), or None."""
+        try:
+            got = formula.evaluate(ast.unparse(ast.Compare(ast.Name(measure), [op], [expr])), values, kinds)
+        except (EvaluationError, MissingMeasure, ArithmeticError):
+            return None
+        return got if type(got) is bool else None
+
+    def same(measure, expr):
+        """Whether the checker counts the measure equal to the limit: both at least and at most it hold, compared as
+        the checker compares (its exact decimals; never the float limit, a millionth off it: skeptic round 6)."""
+        return verdict(measure, ast.GtE(), expr) is True and verdict(measure, ast.LtE(), expr) is True
+
     def pair(measure, op, expr):
         """(value, limit) as written for one numeric comparison, or None. The comparison's own verdict decides
         (compared exactly, never the float limit: skeptic round 5, home occupation "≤ 500; ≤ 312.56" beside "312.56"
@@ -177,7 +190,23 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         except (EvaluationError, MissingMeasure, ArithmeticError):
             holds = None
         if holds is False:
-            return figures.failing(have, v, SYMBOL[type(op)])
+            got, said = figures.failing(have, v, SYMBOL[type(op)])
+            # the limit to within the checker's equality (the workbook rounds it again the cautious way: from a
+            # nearest 2 decimals it could come out kinder, skeptic round 3: "≥ 30'-6"" for 30.5017529 ft)
+            if got == said or isinstance(op, (ast.Gt, ast.Lt)) and same(measure, expr):
+                said = figures.exact(v)              # a strict limit failed by equality: one text (skeptic round 4:
+                return said, said                    # "> 11.009239" beside 11.00923919 read as met). An at-least or
+                #                                      at-most fail is never equal to the checker (its own verdict: the
+                #                                      float limit can be a millionth off the exact one)
+            return got, figures.exact(v)
+        # a pass: the limit to within the checker's equality (the workbook rounds it again the cautious way: from a
+        # limit already rounded to the nearest it could come out kinder, skeptics 2026-12-02), the value beside it
+        # with as many decimals, so the two keep their order
+        if isinstance(op, (ast.GtE, ast.LtE)) and same(measure, expr):
+            said = figures.exact(v)
+            return said, said
+        if isinstance(op, (ast.GtE, ast.LtE, ast.Gt, ast.Lt)):
+            return figures.meeting_decimals(have, v, SYMBOL[type(op)], same(measure, expr))   # cautious: never kinder
         return figures.apart(have, v)
     def proposed(m):
         v = values.get(m)
@@ -185,12 +214,22 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
             return "not given"
         if _unit(m) == "use" and isinstance(v, str):
             return use_names.get(v, v)
-        # read apart from every limit set on it, the right way round: written with the most decimals any pair needs
-        # (a value written with at least a limit's decimals keeps their order: rule_format.figures)
-        texts = [p[0] for alt in alternatives for n, op, e in alt
-                 if n == m and not isinstance(op, (ast.In, ast.NotIn)) and (p := pair(n, op, e)) is not None]
-        decimals = [len(t.split(".")[1]) if "." in t else 0 for t in texts]
-        return figures.number(float(v), max(decimals + [figures.PLACES])) if texts and type(v) is float else _number(v)
+        # the value's own text from its pairs, each the cautious way (never kinder: skeptic round 3): the one with the
+        # most decimals of those that keep every comparison's verdict beside its limit's text (skeptic round 4: a
+        # minimum's and a maximum's on one measure, the finer could cross the other's limit)
+        mine = [(op, p, verdict(n, op, e)) for alt in alternatives for n, op, e in alt
+                if n == m and not isinstance(op, (ast.In, ast.NotIn)) and (p := pair(n, op, e)) is not None]
+        if not mine:
+            return _number(v)
+
+        def keeps(text):
+            x = float(text.replace(",", ""))
+            return all(holds is None or figures.meets(x, float(p[1].replace(",", "")), SYMBOL[type(op)]) == holds
+                       for op, p, holds in mine)
+        texts = [p[0] for _, p, _ in mine if keeps(p[0])] or             [t for t in (figures.exact(float(v)), figures.number(float(v), figures.MOST)) if keeps(t)]
+        if not texts:
+            return figures.number(float(v), figures.MOST)
+        return max(texts, key=lambda t: len(t.split(".")[1]) if "." in t else 0)
     def show(measure, op, expr, named):
         if isinstance(op, (ast.In, ast.NotIn)):
             allowed = [use_names.get(e.value, e.value) for e in expr.elts if isinstance(e, ast.Constant)]
@@ -199,9 +238,12 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         if v is None:
             shown = f"? ({_pretty(ast.unparse(expr))})"
         elif (p := pair(measure, op, expr)) is not None:
-            # read equal (a strict limit failed by equality, or a pass equal to the checker): written as the value is,
-            # so the two read equal (skeptic round 3); else the limit's own text, apart from the value
-            shown = proposed(measure) if p[0] == p[1] else p[1]
+            # equal to the checker (a strict limit failed by equality, or a pass at its limit): written as the value
+            # is, so the two read equal; else the limit's own text (never the value's: skeptic round 3, "≤ 34.99" for
+            # a limit of 35)
+            shown = p[1]        # the pair's own limit text, which the value's text was chosen to read right beside
+            #                     (proposed's keeps); never the value's text, which could sit past the checker's
+            #                     equality from the limit (skeptic A round 7: "< 37.073" for 37.0725)
         else:
             shown = _number(v)
         return f"{measure} {SYMBOL[type(op)]} {shown}" if named else f"{SYMBOL[type(op)]} {shown}"
@@ -221,14 +263,19 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
                 # way round; a value on the passing side (a strict limit failed by equality) is said as the limit,
                 # both to within the checker's equality, so the two read equal wherever they are shown
                 got, said = figures.failing(p, v, SYMBOL[type(op)])
-                if got == said:
-                    return f"{SYMBOL[type(op)]} {figures.exact(v)}", v, _unit(m)
-                return f"{SYMBOL[type(op)]} {said}", p, _unit(m)
-            if holds is True and isinstance(op, (ast.GtE, ast.LtE)) and figures.equal(p, v):
+                if got == said or isinstance(op, (ast.Gt, ast.Lt)) and same(m, expr):
+                    # both columns one number (the workbook re-rounds each from its text: two numbers could part)
+                    shown = figures.exact(v)
+                    return f"{SYMBOL[type(op)]} {shown}", float(shown.replace(",", "")), _unit(m)
+                # the limit to within the checker's equality: never a nearest 2 decimals the workbook re-rounds kinder
+                return f"{SYMBOL[type(op)]} {figures.exact(v)}", p, _unit(m)
+            if holds is True and isinstance(op, (ast.GtE, ast.LtE)) and same(m, expr):
                 # equal to the checker, and it complies: both as the limit, written to within its equality (skeptic
                 # rounds 5, 6: 24.99999999 ft read 24'-11 7/8" against ≥ 25'-0"; 2.0040005 read 2.004 beside "≤ 2")
-                return f"{SYMBOL[type(op)]} {figures.exact(v)}", p if p == v else v, _unit(m)
-            return f"{SYMBOL[type(op)]} {figures.apart(p, v)[1]}", p, _unit(m)
+                shown = figures.exact(v)             # both columns one number (skeptics: the workbook parted them)
+                q = float(shown.replace(",", ""))
+                return f"{SYMBOL[type(op)]} {shown}", p if q == p else q, _unit(m)
+            return f"{SYMBOL[type(op)]} {figures.exact(v)}", p, _unit(m)
     limit = " or ".join("; ".join(show(m, op, e, named or m != main) for m, op, e in alt) for alt in alternatives)
     shown_subjects = [m for m in subjects if m == main or named]
     prop = proposed(main) if not named else "; ".join(f"{m} = {proposed(m)}" for m in shown_subjects)
@@ -396,7 +443,8 @@ def shown(t: dict, use_names: dict | None = None) -> dict:
 
     def row(r):
         unit, lim = r[col["Units"]], r[col["Table limit"]]
-        out = [r[col["Requirement"]], plain.limit(lim, unit, names), plain.proposed(r[col["Proposed"]], unit, lim, names),
+        out = [r[col["Requirement"]], plain.limit(lim, unit, names, r[col["Proposed"]]),
+               plain.proposed(r[col["Proposed"]], unit, lim, names),
                r[col["Units"]], r[col["Comparison"]], r[col["PDF page"]], r[col["Error"]],
                plain.names(r[col["Why it needs review"]], names), r[col["Citation"]], r[col["City's exact words"]],
                r[col["Link"]]]

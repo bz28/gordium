@@ -1087,7 +1087,7 @@ def test_with_two_exits_a_door_is_two_readings_the_least_and_the_most_it_serves(
     """Exit B at the corridor's east end: no room must leave by A's door, every room may: 0 and 39.5."""
     x = _door_loads(_door_floor(second_exit=True))["x"]
     assert _values(x, "moe_door_occupant_load") == pytest.approx([0, 39.5])
-    assert x["not_measured"]["moe_door_occupant_load"].startswith("given as two readings (0.0, the rooms")
+    assert x["not_measured"]["moe_door_occupant_load"].startswith("given as two readings (0, the rooms")
 
 
 def test_a_room_whose_load_isnt_worked_out_leaves_every_door_it_may_pass_unmeasured():
@@ -1429,5 +1429,31 @@ def test_a_story_whose_gross_share_isnt_known_says_its_lower_reading():
     desc["story_outlines"] = []
     (story,) = _applied(desc)["story"]
     assert story["not_measured"]["story_occupant_load"] == occupant_load.GROSS_NOT_MEASURED + \
-        occupant_load.LOWER_ONLY.format(whose="its rooms' own areas alone give", low=40.0 + 2.0 + 100 / 150)
+        occupant_load.LOWER_ONLY.format(whose="its rooms' own areas alone give", low="42.666667")   # the lower reading, exact
     assert "story_occupant_load" not in story["measures"]
+
+
+def test_a_load_said_in_words_is_rounded_the_cautious_way():
+    """Merge train 9's cold review: the loads train 8 says in a reason were written to the nearest tenth, so a room's
+    own load of 49.04 read "49.0" on a needs-review row of Table 1006.2.1's 49-occupant line. A load, or the upper of
+    two readings, rounds up; the lower of two readings is written exactly (skeptic A: rounded down, 49.04 would still
+    read "49.0"); never to the nearest."""
+    p = {"not_measured": {}}
+    occupant_load._own_only(p, 735.6, {"factor": 15, "area": "net"}, 49.04, 49.04, "x", "why")
+    said = p["not_measured"]["space_occupant_load"]
+    assert said.startswith("its own occupant load is 49.1 (735.6 sq ft / 15 net"), said
+    p = {"not_measured": {}}
+    occupant_load._own_only(p, 735.61, {"factor": 15, "area": "net"}, 49.04, 104.06, "x", "why")
+    assert "49.04 from its own area, up to 104.1 grossed up" in p["not_measured"]["space_occupant_load"]
+    assert "(735.7 sq ft" in p["not_measured"]["space_occupant_load"]
+    part = {"not_measured": {}, "measures": {}}
+    occupant_load._give(part, "space_occupant_load", 23.06, 49.01, "x")
+    assert part["not_measured"]["space_occupant_load"].startswith("given as two readings (23.06 from the room's own "
+                                                                  "area; 49.1 grossed up"), part["not_measured"]
+    assert occupant_load._tenth(40.0, "up") == "40.0" and occupant_load._tenth(39.99999999, "up") == "40.0"
+    assert occupant_load._tenth(343.0000028 / 7, "up") == "49.0"      # equal to 49 to the checker (round 3)
+    # beside the greatest story load's whole persons (ceil with no such margin: 50), never "49.0" (round 4)
+    for v in (343.0000028 / 7, 49.00000005):
+        assert occupant_load._story_most({"measures": {"story_occupant_load": v}})[1].startswith("49.1 "), v
+    assert occupant_load._story_most({"measures": {"story_occupant_load": 49.0}})[1].startswith("49.0 ")
+    assert occupant_load._tenth(500.04, "down") == "500.04" and occupant_load._tenth(1234.51, "up", True) == "1,234.6"

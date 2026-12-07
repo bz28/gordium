@@ -62,6 +62,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
     /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
     internal Action<string> SaveSets { get; init; } = _ => { };
+    /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
+    /// nothing by default.</summary>
+    internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
     // UI polish changes 22, 23: the answers chosen in the questions card, not saved yet (each new check starts afresh)
     private SetupDraft _answers = new();
     private readonly C.TextBlock _sub = Small("");
@@ -1888,6 +1891,82 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     public void OpenProjectInformation() => _projectInformation();
+
+    // ---- the room uses read from their Functions (UseReadings; IListHost) --------------------------------------
+
+    public IReadOnlyList<UseReading> UseReadings => _content?.Model?.UseReadings ?? [];
+
+    /// <summary>The list (room, the use read, the Function it came from), each ticked, then "Confirm N rooms": the
+    /// ticked ones written into Gordium: Use (one transaction) and the project checked again. Cancel writes nothing.</summary>
+    public void ConfirmUseReadings()
+    {
+        var shown = UseReadings;
+        if (shown.Count == 0 || _content?.Model?.Stale is not null)
+        {
+            Say(shown.Count == 0 ? "" : "The model changed since this check: check again first.");
+            return;
+        }
+        // the end-only rooms first, then those a route may cross once confirmed, under what confirming them says
+        // (the cold review's finding 2: confirming Other says the room is no corridor or lobby)
+        var list = new C.StackPanel();
+        var boxes = new List<C.CheckBox>();
+        foreach (var (group, words) in new[] { (Reading.UseReadings.EndOnly(shown), Reading.UseReadings.EndOnlyMeans),
+                                               (Reading.UseReadings.MayBeCrossed(shown), Reading.UseReadings.OtherMeans) })
+        {
+            if (group.Count == 0)
+                continue;
+            list.Children.Add(new C.TextBlock { Text = words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold,
+                                                Margin = new W.Thickness(0, boxes.Count == 0 ? 0 : 10, 0, 4) });
+            foreach (var r in group)
+            {
+                // the line wraps (Europa's live check, 2026-12-07: a string as Content is one line, and "Accessory
+                // storage or mechanical equipment room" was cut off at the dialog's edge, unread)
+                var b = new C.CheckBox { Content = new C.TextBlock { Text = Reading.UseReadings.Line(r), TextWrapping = W.TextWrapping.Wrap },
+                                         IsChecked = true, Tag = r.Id, Margin = new W.Thickness(0, 2, 0, 2) };
+                boxes.Add(b);
+                list.Children.Add(b);
+            }
+        }
+        var ok = new C.Button { Content = Reading.UseReadings.ConfirmWords(boxes.Count), IsDefault = true, Padding = new W.Thickness(12, 3, 12, 3) };
+        var cancel = new C.Button { Content = "Cancel", IsCancel = true, Padding = new W.Thickness(12, 3, 12, 3), Margin = new W.Thickness(8, 0, 0, 0) };
+        foreach (var b in boxes)
+            b.Click += (_, _) => ok.Content = Reading.UseReadings.ConfirmWords(boxes.Count(x => x.IsChecked == true));
+        var buttons = new C.StackPanel { Orientation = C.Orientation.Horizontal, HorizontalAlignment = W.HorizontalAlignment.Right,
+                                         Margin = new W.Thickness(0, 10, 0, 0) };
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        var page = new C.StackPanel { Margin = new W.Thickness(14) };
+        page.Children.Add(new C.TextBlock { Text = Reading.UseReadings.Intro, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 0, 0, 8) });
+        if (Reading.UseReadings.SaysMechanical(shown))
+            page.Children.Add(new C.TextBlock { Text = Reading.UseReadings.MechanicalMeans, TextWrapping = W.TextWrapping.Wrap,
+                                                Margin = new W.Thickness(0, 0, 0, 8) });
+        page.Children.Add(new C.ScrollViewer { Content = list, MaxHeight = 420, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto });
+        page.Children.Add(buttons);
+        var dialog = new W.Window
+        {
+            Title = "Gordium: confirm the room uses", Content = page, Width = 520, SizeToContent = W.SizeToContent.Height,
+            WindowStartupLocation = W.WindowStartupLocation.CenterOwner, ResizeMode = W.ResizeMode.NoResize,
+            ShowInTaskbar = false,
+        };
+        // owned by Revit's main window (the cold review's finding 6), as the picking card's Esc finds it
+        // (ResultsPane.CancelPick): kept above Revit and centred on it, never left behind or above other programs
+        var main = System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle;
+        if (main != IntPtr.Zero)
+            _ = new W.Interop.WindowInteropHelper(dialog) { Owner = main };
+        else
+            dialog.WindowStartupLocation = W.WindowStartupLocation.CenterScreen;
+        ok.Click += (_, _) => dialog.DialogResult = true;
+        if (dialog.ShowDialog() != true)
+            return;
+        var leftOut = boxes.Where(b => b.IsChecked != true).Select(b => b.Tag).OfType<string>().ToList();
+        var writes = Reading.UseReadings.Writes(shown, leftOut);
+        if (writes.Count == 0)
+        {
+            Say(Reading.UseReadings.NothingTicked);
+            return;
+        }
+        ConfirmReadings(writes);
+    }
 
     // ---- check sets (docs/decisions/2026-11-29_check_sets.md; IListHost) --------------------------------------
 

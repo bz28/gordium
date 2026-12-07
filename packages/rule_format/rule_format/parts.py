@@ -346,11 +346,14 @@ def _ref(part: dict, kind: str) -> dict:
 def _confirm(part, mine, shown) -> list[str]:
     """The words a part gives (`confirm`: {measure: words}) for the measures this row reads that it has a value for:
     each stands on a reading to confirm (Gordium's reading), shown with the row, never hidden. Words that aren't
-    text are said as given."""
+    text are said as given. A measure given as named readings (`readings`) counts as one it has a value for: a
+    story's storage area standing on room uses read from their functions is never a pass on them either
+    (model_measurement/routes/room_use.py)."""
     given = part.get("confirm")
     if not isinstance(given, dict):
         return []
-    return [str(given[m]) for m in sorted(shown) if m in mine and m in given]
+    read = part.get("readings") if isinstance(part.get("readings"), dict) else {}
+    return [str(given[m]) for m in sorted(shown) if (m in mine or m in read) and m in given]
 
 
 def _architect_stated(part, mine, shown) -> list[str]:
