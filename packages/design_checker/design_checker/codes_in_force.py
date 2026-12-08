@@ -2,7 +2,13 @@
 Ben 2026-11-30: "after you click save, it should show all the relevant code books ... at this point just put down what
 we have at the moment"). Plain code over the registry and the law's own lists, no AI; it decides no result.
 
-    codes(jurisdiction) -> [{"title", "by", "part", "covers", "gordium", "checks", "url", "edition", "in_force"}, ...]
+    codes(jurisdiction) -> [{"key", "title", "by", "part", "covers", "gordium", "checks", "url", "edition",
+                             "in_force"}, ...]
+
+`key`: what a check names the book by where Gordium checks it ("zoning" for the place's zoning code, a state law's
+folder, "new_york/new_york_state_building"), the key the Setup form's code book choice is kept and sent by
+(design_checker/code_books.py); None for a book Gordium doesn't check yet. A place with no zoning rulebook (a state-wide
+place, rule_format/place.py) lists the state's books alone.
 
 - The place's own law (its jurisdiction.yaml `law`): the city's zoning code, which Gordium checks in part (the rules
   of the lot's district and its zoning chart, the same law's tables). The place's other local laws aren't listed yet;
@@ -87,7 +93,7 @@ def codes(jurisdiction: str) -> list[dict]:
         src = _source(p.folder, zoning)
         title = src.get("title") or zoning
         edition, in_force = _edition(src)
-        out.append({"title": title.removesuffix(" (full text)"), "by": p.name, "part": None,
+        out.append({"key": "zoning", "title": title.removesuffix(" (full text)"), "by": p.name, "part": None,
                     "covers": f"Every lot in {p.name}: what may be built where, how big, how far from the lot lines",
                     "gordium": "checks_part", "checks": "Zoning: the rules of the lot's district and the zoning charts",
                     "url": src.get("url"), "edition": edition, "in_force": in_force})
@@ -102,14 +108,15 @@ def codes(jurisdiction: str) -> list[dict]:
     for b in listed:
         folder = inherited.get(b.get("folder") or "")
         if folder is None:
-            out.append({"title": b["title"], "by": by, "part": b["part"], "covers": b["covers"], "gordium": "not_yet",
+            out.append({"key": None, "title": b["title"], "by": by, "part": b["part"], "covers": b["covers"],
+                        "gordium": "not_yet",
                         "checks": None, "url": None, "edition": None, "in_force": None})
             continue
         settings = load(folder / STATE_SETTINGS) or {}
         law = settings.get("law") or {}
         src = _source(folder, next(iter(law.values()), ""))
         edition, in_force = _edition(src)
-        out.append({"title": b["title"], "by": by, "part": b["part"],
+        out.append({"key": b["folder"], "title": b["title"], "by": by, "part": b["part"],
                     "covers": b["covers"], "gordium": "checks_part",
                     "checks": settings.get("results_title") or f"{settings.get('name')} building code",
                     "url": src.get("url"), "edition": edition, "in_force": in_force})

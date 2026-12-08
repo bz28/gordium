@@ -25,9 +25,9 @@ FACT_FIELDS = {"title", "address", "jurisdiction", "zone", "use", "lot_id", "lot
                "adu_floor_area", "primary_floor_area",
                "grade_points", "grade_from", "grade_is", "unsettled", "ground_fall", "address_street_line", "accessory_buildings", "accessory_frame",
                "eaves_confirmed", "ground_assumed", "plan_north_deg", "street_ids", "overlays_none_found",
-               # the zone was given only so Gordium checks (its zoning rules are one place's): the Excel export
-               # writes no City zoning worksheet for it (excel_export.zoning_left_out)
-               "zone_stand_in"}
+               # the code books the architect chose in Setup (design_checker/code_books.py: a list of their keys;
+               # not given, every book Gordium checks at the place)
+               "code_books"}
 CONFIRMATION_FIELDS = {"overhang", "value", "source", "confirmed_by", "date"}
 # An address lookup's positive "no overlay on this lot" (historic, gorge, the zoning map's overlays, the parcel's own
 # record, FEMA's flood maps: every source answered, and every one said none), with the lot outline it was found for
@@ -92,7 +92,7 @@ def fact_problems(facts: dict) -> list[str]:
     for k in ("corner_lot", "lot_surveyed", "ground_is_flat", "accessory_frame", "conversion", "abuts_r1_district",
               "owner_occupied", "functional_family_unit", "home_occupation", "accessory_dwelling_unit",
               "primary_buildings_same_use", "south_hill_overlay", "stream_near_lot", "adu_detached",
-              "adu_existing_building", "zone_stand_in"):
+              "adu_existing_building"):
         if facts.get(k) is not None and not isinstance(facts[k], bool):
             problems.append(f"{k} must be yes or no (true / false)")
     points = facts.get("grade_points")
@@ -129,6 +129,9 @@ def fact_problems(facts: dict) -> list[str]:
             and all(isinstance(none_found[k], str) and none_found[k].strip() for k in ("address", "source", "date"))):
         problems.append("overlays_none_found must be {value: true, lot_outline (the lot's corners, each [x, y] in feet), "
                         "address, source, date}: an address lookup's finding that no overlay is on that lot")
+    books = facts.get("code_books")
+    if books is not None and not (isinstance(books, list) and all(isinstance(b, str) and b.strip() for b in books)):
+        problems.append("code_books must be a list of code book keys (zoning, or a state law's <state>/<name>)")
     listed = facts.get("accessory_buildings")
     if listed is not None and not (isinstance(listed, list) and all(isinstance(i, str) for i in listed)):
         problems.append("accessory_buildings must be a list of object ids (the solids that are accessory buildings)")

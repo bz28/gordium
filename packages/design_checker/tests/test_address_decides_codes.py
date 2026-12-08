@@ -1,0 +1,168 @@
+"""The address decides the codes (Ben's adjustment 6) and the check runs the code books chosen in Setup (Linear GOD-7):
+design_checker/code_books.py, the checker's state-law-only path (check._check_state_law) and the worker's options by
+address. Evals on the real permit models (test_data/permit_models: Buffalo, New York, recorded in Revit), worked from the
+law and the settings, never from Gordium's output:
+
+- Buffalo is in New York State and in no place Gordium has a zoning rulebook for, so a check of it runs the State's
+  building codes alone: no district is needed, nothing of the City of Ithaca's zoning is checked or named, and zoning is
+  one "not checked" line, never a pass (principle 4) and never a needs-review row per zoning rule.
+- The egress answer doesn't depend on zoning: every egress line of the stand-in check (an Ithaca district given only so
+  Gordium would check) is the same line, word for word, in the address's check.
+- A book left out in Setup is never run: no line of its rules, one line saying it wasn't checked, and the design is
+  never said to comply."""
+
+import json
+
+import pytest
+
+from design_checker.__main__ import answer
+from design_checker.check import check_description
+from design_checker import code_books, present
+from rule_format.rulebook import REPO
+
+MODELS = REPO / "test_data/permit_models"
+STATEWIDE = "regulations/jurisdictions/new_york/new_york_statewide"
+ITHACA = "regulations/jurisdictions/new_york/ithaca_city"
+RC, BC, EB = "new_york/new_york_state", "new_york/new_york_state_building", "new_york/new_york_state_existing_building"
+
+
+def _request(name: str) -> dict:
+    return json.loads((MODELS / name / "revit_request_after_setup.json").read_text(encoding="utf-8"))
+
+
+def _in_buffalo(facts: dict, address: str) -> dict:
+    """The recorded facts as the add-in sends them now: the address, no stand-in district, no jurisdiction named."""
+    return {**{k: v for k, v in facts.items() if k not in ("jurisdiction", "zone")}, "address": address}
+
+
+def _law_lines(view: dict) -> dict:
+    return {i["id"]: (i["status"], i.get("reason"), i.get("name")) for i in view["items"] if i["group"] == present.LAW_GROUP}
+
+
+def test_a_buffalo_check_runs_the_state_law_alone_with_no_district_and_never_names_ithaca():
+    d = _request("288_linwood_ave")
+    out = check_description(d["site"], _in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY 14209"), None, None,
+                            interior=None)
+    v = out["view"]
+    assert "Ithaca" not in json.dumps(v) and "Ithaca" not in json.dumps(out["summary"])
+    assert [s["key"] for s in v["sections"]][0] == "zoning"
+    zoning = v["sections"][0]
+    assert zoning["title"] == "Local zoning" and zoning["state"] == present.NOT_CHECKED
+    assert zoning["summary"].startswith("Local zoning is not checked: Gordium has no zoning rulebook")
+    # one zoning line, not checked: never a zoning rule's row, never a pass
+    others = [i for i in v["items"] if i["group"] != present.LAW_GROUP]
+    assert [(i["id"], i["status"]) for i in others] == [(code_books.ZONING_ID, present.NOT_CHECKED)]
+    assert out["rows"] == [] and out["measurements"] == {}
+    assert v["state"] != present.COMPLIES
+    assert v["summary"].startswith("Local zoning: not checked · ")
+    assert [b["key"] for b in v["code_books"]] == [RC, BC, EB]            # no zoning book where Gordium has none
+    assert v["code_books"][1]["title"] == "2025 Building Code of New York State (BCNYS)"
+
+
+def test_a_place_with_no_zoning_never_says_the_design_complies_even_when_every_rule_checked_complies():
+    v = {"items": [code_books.zoning_item({}, STATEWIDE)]}
+    lines = [{"id": "r1", "group": present.LAW_GROUP, "status": present.COMPLIES, "law_short": "Egress"}]
+    assert present.state(v["items"] + lines) == present.REVIEW
+    assert present.summary(v["items"] + lines) == "Local zoning: not checked · Egress: 1 complies"
+
+
+@pytest.mark.parametrize("model, address", [("288_linwood_ave", "288 Linwood Ave, Buffalo, NY 14209"),
+                                            ("365_connecticut", "365 Connecticut St, Buffalo, NY 14213")])
+def test_the_egress_answer_is_the_stand_in_check_s_line_for_line(model, address):
+    d = _request(model)
+    assert d["facts"]["jurisdiction"] == ITHACA and d["facts"].get("zone")      # recorded with an Ithaca stand-in
+    stand_in = check_description(d["site"], d["facts"], None, None, interior=d["interior"])["view"]
+    here = check_description(d["site"], _in_buffalo(d["facts"], address), None, None, interior=d["interior"])["view"]
+    assert _law_lines(here) and _law_lines(here) == _law_lines(stand_in)
+    assert [s for s in here["sections"][1:]] == [s for s in stand_in["sections"][1:]]
+    # the stand-in district's zoning lines (Europa's one "does not comply" was its lot coverage) are gone, said as one
+    assert [i["id"] for i in here["items"] if i["group"] != present.LAW_GROUP] == [code_books.ZONING_ID]
+    assert not any(i["status"] == present.FAILS for i in here["items"] if i["group"] != present.LAW_GROUP)
+
+
+def test_a_book_left_out_in_setup_is_never_run_and_is_said_not_checked():
+    d = _request("288_linwood_ave")
+    full = check_description(d["site"], _in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY"), None, None,
+                             interior=d["interior"])["view"]
+    facts = {**_in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY"), "code_books": [BC]}
+    v = check_description(d["site"], facts, None, None, interior=d["interior"])["view"]
+    run = {i.get("law_key") for i in v["items"] if i["group"] == present.LAW_GROUP and not i.get("code_not_checked")}
+    assert run == {BC}                                                      # no line of a book left out
+    left = [i for i in v["items"] if i.get("code_not_checked") and i["group"] == present.LAW_GROUP]
+    assert [(i["law_key"], i["status"]) for i in left] == [(RC, present.NOT_CHECKED), (EB, present.NOT_CHECKED)]
+    assert left[0]["name"] == "2025 Residential Code of New York State (RCNYS): not checked"
+    # every other line is the full check's, exactly: the full check less the lines of the books left out (the interior
+    # drawing's problems, numbered in turn, are the full check's less those only a book left out raised)
+    # (the lines of the whole check, which law covers the building and the drawing's problems, are numbered by the laws
+    # that ran: compared by what they say)
+    shared = ("egress.code_scope", "egress.interior#")
+    left_out = {i["id"] for i in full["items"] if i.get("law_key") in (RC, EB) and not i["id"].startswith(shared)}
+    mine = {k: x for k, x in _law_lines(v).items() if not k.startswith(code_books.LEFT_OUT_ID)}
+    whole = {k: x for k, x in _law_lines(full).items() if k not in left_out}
+    assert left_out
+    assert {k: x for k, x in mine.items() if not k.startswith(shared)} == \
+        {k: x for k, x in whole.items() if not k.startswith(shared)}
+    assert {x for k, x in mine.items() if k.startswith(shared)} <= {x for k, x in whole.items() if k.startswith(shared)}
+    assert v["state"] != present.COMPLIES
+    assert v["summary"].endswith("· 2025 Residential Code of New York State (RCNYS): not checked · "
+                                 "2025 Existing Building Code of New York State (EBCNYS): not checked")
+    assert [(b["key"], b["chosen"], b["ran"]) for b in v["code_books"]] == [(RC, False, False), (BC, True, True),
+                                                                            (EB, False, False)]
+
+
+def test_zoning_left_out_at_ithaca_checks_no_zoning_rule_and_says_so():
+    d = _request("288_linwood_ave")                 # recorded with an Ithaca district: zoning runs where chosen
+    facts = {**d["facts"], "code_books": [RC, BC, EB]}
+    v = check_description(d["site"], facts, None, None, interior=None)["view"]
+    others = [i for i in v["items"] if i["group"] != present.LAW_GROUP]
+    assert [i["id"] for i in others] == [code_books.ZONING_ID]
+    assert v["sections"][0]["title"] == "Zoning (City of Ithaca)" and v["sections"][0]["state"] == present.NOT_CHECKED
+    assert "out of the code books to check" in others[0]["reason"]
+    # with zoning chosen (or nothing said): the zoning rows, as before
+    v = check_description(d["site"], d["facts"], None, None, interior=None)["view"]
+    assert any(i["group"] != present.LAW_GROUP and i.get("rule") for i in v["items"])
+    assert v["code_books"][0] == {"key": "zoning", "title": "City of Ithaca Code, Chapter 325 Zoning",
+                                  "by": "City of Ithaca", "kind": "zoning", "chosen": True, "ran": True}
+
+
+@pytest.mark.parametrize("books, words", [([], "no code book chosen"), (["zoning"], "names zoning, which Gordium "
+                                          "doesn't check at New York State"), ("x", "must be a list")])
+def test_a_choice_of_books_that_cant_be_used_is_refused_in_words(books, words):
+    d = _request("288_linwood_ave")
+    facts = {**_in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY"), "code_books": books}
+    with pytest.raises(ValueError, match=words):
+        check_description(d["site"], facts, None, None, interior=None)
+
+
+def test_an_address_in_another_place_than_the_jurisdiction_named_is_refused():
+    d = _request("288_linwood_ave")
+    facts = {**d["facts"], "address": "288 Linwood Ave, Buffalo, NY"}       # Ithaca named, a Buffalo address
+    with pytest.raises(ValueError, match="is in New York State, but the facts name City of Ithaca"):
+        check_description(d["site"], facts, None, None, interior=None)
+    with pytest.raises(ValueError, match="New York City has its own building code"):
+        check_description(d["site"], _in_buffalo(d["facts"], "Brooklyn, NY"), None, None, interior=None)
+    with pytest.raises(ValueError, match="no jurisdiction given, and no address"):
+        check_description(d["site"], {k: v for k, v in d["facts"].items() if k != "jurisdiction"}, None, None)
+
+
+def test_the_options_answer_is_for_the_address_s_place():
+    got = answer({"cmd": "options", "address": "288 Linwood Ave, Buffalo, NY", "codes": True})["result"]
+    assert got["place"] == {"jurisdiction": STATEWIDE, "name": "New York State", "zoning": False,
+                            "address": "288 Linwood Ave, Buffalo, NY", "why": None, "problem": None,
+                            "no_zoning_words": got["place"]["no_zoning_words"]}
+    assert got["zones"] == [] and got["district_uses"] == {} and got["uses"] == answer({"cmd": "options", "jurisdiction": ITHACA})["result"]["uses"]
+    assert "multiple_family" in got["building_code_uses"]                   # a use the Building Code covers (101.2)
+    assert [(c["key"], c["gordium"]) for c in got["codes"] if c["key"]] == [(RC, "checks_part"), (BC, "checks_part"),
+                                                                             (EB, "checks_part")]
+    assert not any("Ithaca" in json.dumps(c) for c in got["codes"])
+    ithaca = answer({"cmd": "options", "address": "106 Ithaca Rd, Ithaca, NY", "codes": True})["result"]
+    assert ithaca["place"]["jurisdiction"] == ITHACA and ithaca["place"]["zoning"] is True and ithaca["zones"]
+    assert ithaca["codes"][0]["key"] == "zoning"
+    blank = answer({"cmd": "options", "address": "", "codes": True})["result"]
+    assert blank["place"]["jurisdiction"] == ITHACA and blank["place"]["why"].startswith("No address yet")
+    nyc = answer({"cmd": "options", "address": "Brooklyn, NY", "codes": True})
+    assert nyc["ok"] and nyc["result"]["place"]["jurisdiction"] is None and nyc["result"]["zones"] == []
+    assert nyc["result"]["codes"] is None and nyc["result"]["codes_problem"].startswith("New York City")
+    # an older host naming its jurisdiction gets the same answer as before, with its place said
+    old = answer({"cmd": "options", "jurisdiction": ITHACA})["result"]
+    assert old["place"]["jurisdiction"] == ITHACA and old["zones"] == ithaca["zones"]
