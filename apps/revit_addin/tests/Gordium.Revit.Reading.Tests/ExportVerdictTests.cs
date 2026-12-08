@@ -151,4 +151,28 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         var file = Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json");
         Same(JsonNode.Parse(File.ReadAllText(file, Encoding.UTF8))!["result"]!.AsObject());
     }
+
+    /// <summary>GOD-7 (Ben, 2026-12-07): no phase anywhere, the exports included. Whatever an older build kept on Project
+    /// Information (a phase, a topic turned off), the project's choice is every topic (CheckFirst.Kept): the Summary is
+    /// the whole check's, never "Partial check: Design development", and the foot says every topic.</summary>
+    [Theory]
+    [InlineData("preset=design_development")]
+    [InlineData("preset=schematic_design")]
+    [InlineData("off=zoning")]
+    [InlineData("names=design_development:DD")]
+    public void No_phase_kept_by_an_older_build_reaches_the_summary_or_the_foot(string kept)
+    {
+        var file = Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json");
+        var r = UxAnswers.Parse(JsonNode.Parse(File.ReadAllText(file, Encoding.UTF8))!["result"]!.AsObject());
+        var at = new DateTime(2026, 12, 7, 13, 11, 0);
+        var whole = UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
+        var read = UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckFirst.Kept(kept)) };
+        var html = ComplianceSummary.Html(read, "Four-unit apartment", at, at);
+        Assert.Equal(ComplianceSummary.Html(whole, "Four-unit apartment", at, at), html);
+        Assert.DoesNotContain("Partial check", html, StringComparison.Ordinal);
+        foreach (var phase in new[] { "Design development", "Schematic design", "Construction documents" })
+            Assert.DoesNotContain(phase, html, StringComparison.Ordinal);
+        Assert.Equal("", PaneWords.ExportLabel(read.Views!.Sets!, stale: false));
+        Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(read.Views.Sets!, stale: false));
+    }
 }
