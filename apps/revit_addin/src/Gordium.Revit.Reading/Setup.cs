@@ -328,6 +328,51 @@ public static class SetupFacts
         return draft.Chosen(Marks.Place) is { } chosen && chosen != screen.PlaceHeld;
     }
 
+    /// <summary>A box typed in (the draft only, no redraw while typing): emptied, nothing chosen, except a number or
+    /// length box, kept emptied so Save refuses it over a value the model holds (SetupDraft.Emptied; the final pass's
+    /// live run, 2026-12-08: Stories emptied over 0 was forgotten, still "Set", and checked as 0 with nothing said). The
+    /// address typed in forgets the place a Look up found: it went with the address looked up, never with another
+    /// (review round 2 of the place: A looked up, H typed back, and Save wrote A's place over H's, its zoning gone).</summary>
+    public static void Typed(SetupDraft draft, MarkDefinition mark, string value)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(value);
+        if (mark == Marks.Address)
+            draft.Forget(Marks.Place);
+        if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
+            draft.Forget(mark);
+        else
+            draft.Choose(mark, value);
+    }
+
+    /// <summary>A Look up of <paramref name="sent"/> starting: the address chosen (forgotten when the project holds it,
+    /// <paramref name="held"/>), and any place found before forgotten, so only this lookup's place can be saved with
+    /// it (review round 2 of the place: a lookup that failed kept the place of the address looked up before).</summary>
+    public static void LookingUp(SetupDraft draft, string? held, string sent)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(sent);
+        draft.Forget(Marks.Place);
+        if (held != sent)
+            draft.Choose(Marks.Address, sent);
+        else
+            draft.Forget(Marks.Address);
+    }
+
+    /// <summary>A Look up of <paramref name="sent"/> answered: the place its parcel map found the lot in chosen
+    /// (PlaceFound), only while the box still shows that address (<paramref name="shown"/>, as a lookup would send
+    /// it), as ChooseAll does for the facts; an address typed since keeps nothing of it (review round 3 of the place:
+    /// H typed back while A was looked up, and A's place came back with H, over H's).</summary>
+    public static void LookedUp(SetupDraft draft, AddressFinding found, string sent, string? shown)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(found);
+        ArgumentNullException.ThrowIfNull(sent);
+        if (shown == sent && PlaceFound(found, sent) is { } place)
+            draft.Choose(Marks.Place, place);
+    }
+
     /// <summary>The write of the place a Look up found (chosen in <paramref name="draft"/>, not saved yet), or null when
     /// none is chosen or the mark holds it already. Never a field: the architect never types it.</summary>
     public static MarkWrite? PlaceWrite(RevitModel? model, SetupDraft draft)
@@ -1003,7 +1048,10 @@ public static class SetupGate
         // a room ticked in the Sleeping rooms tab is a choice unsaved too (final pass, review round 3: the gate looked at
         // the fields only, where Undo changes and the footer count the ticks)
         return !before.Ready && after.Ready
-            && !(draft is not null && (after.Fields.Any(draft.Changes) || SleepingRooms.Writes(after.Rooms, draft).Count > 0));
+            && !(draft is not null && (after.Fields.Any(draft.Changes) || SleepingRooms.Writes(after.Rooms, draft).Count > 0
+                                       // a Look up's place not saved too (review round 2 of the place: a Properties edit
+                                       // ran the check by itself under the place saved, the Codes tab showing the new one)
+                                       || SetupFacts.PlaceChanged(after, draft)));
     }
 }
 
