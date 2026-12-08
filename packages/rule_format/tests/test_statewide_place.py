@@ -12,8 +12,8 @@ import pytest
 import yaml
 
 from rule_format.place import (NoStateZip, NotCovered, OtherState, place, place_for_address, places, state_zip,
-                               statewide_places, statewide_problems, zoning_places_for_zip)
-from rule_format.rulebook import REPO, jurisdictions, law_folders
+                               statewide_places, statewide_problems, statewide_use_problems, zoning_places_for_zip)
+from rule_format.rulebook import REPO, jurisdictions, law_folders, load
 
 STATEWIDE = REPO / "regulations/jurisdictions/new_york/new_york_statewide"
 NY_LAW = ["new_york/new_york_state", "new_york/new_york_state_building", "new_york/new_york_state_existing_building"]
@@ -89,7 +89,8 @@ def test_the_state_wide_place_checks_new_york_s_law_alone_with_no_zoning():
     assert [f"{f.parent.name}/{f.name}" for f in p.inherits] == NY_LAW
     assert all(book is not None for _, book in p.inherited_rulebooks())
     assert p.no_zoning_words.startswith("Gordium has no zoning rulebook for this address's town or city")
-    assert p.uses_folder == REPO / "regulations/jurisdictions/new_york/ithaca_city"
+    # its use words are its own, in the codes' words, never a city's zoning chart (client-model eval of 2026-12-08)
+    assert p.uses_folder == STATEWIDE
     assert place("new_york/ithaca_city").has_zoning is True
     # never a place with law of its own: not one of places() (the Rhino plugin's one place stays Ithaca), nor a law folder
     assert [q.key for q in places()] == ["new_york/ithaca_city"]
@@ -118,3 +119,34 @@ def test_a_state_wide_place_that_would_check_nothing_or_names_law_of_its_own_is_
     bad = copy.deepcopy(good)
     bad["addresses"]["state_words"] = ["new york"]
     assert any("names no state's two letters" in p for p in statewide_problems(STATEWIDE, bad))
+
+
+def test_a_state_wide_place_s_use_words_quote_the_laws_it_inherits_word_for_word():
+    """Its own uses.yaml (the Setup form's Use choices there): every source names a law the place inherits and quotes
+    that law's book exactly, checked where the code cache holds the books (here every quote, or each listed as not
+    checked: never passed); a use words file that names no law, a law not inherited, or a quote not in the book is
+    refused, and a place with no use words at all is too."""
+    problems, skipped = statewide_use_problems(STATEWIDE)
+    assert problems == []
+    entries = load(STATEWIDE / "4_term_definitions/uses.yaml")
+    sources = [s for e in entries.values() for s in e["sources"]]
+    assert {s["law"] for s in sources} == set(NY_LAW[:2])                   # the Residential and Building Codes
+    assert len(skipped) in (0, len(sources))                                # every quote checked, or none (no cache)
+    bad = copy.deepcopy(entries)
+    bad["dormitory"]["sources"][0]["law"] = "new_york/ithaca_city"          # a zoning place's words: not inherited
+    del bad["nursing_home"]["sources"][0]["law"]
+    bad["hotel_motel"]["sources"][0]["quote"] = "907.2.11.8 Portable smoke alarms in hotels, motels, and dormitories."
+    problems, skipped = statewide_use_problems(STATEWIDE, entries=bad)
+    assert any(p.startswith("dormitory: source 1 names law 'new_york/ithaca_city', not one this place inherits")
+               for p in problems)
+    assert any(p.startswith("nursing_home: source 1 names law None") for p in problems)
+    hotel = [p for p in problems if p.startswith("hotel_motel:")]
+    if skipped:                                                             # no code cache here: listed, never passed
+        assert hotel == [] and any(x.startswith("gov.ny.building.2025.pdf p.289") for x in skipped)
+    else:
+        assert hotel and "quote isn't at lines 58-58" in hotel[0]
+    good = yaml.safe_load((STATEWIDE / "statewide.yaml").read_text(encoding="utf-8"))
+    elsewhere = copy.deepcopy(good)
+    elsewhere["use_words_from"] = "new_york/no_such_place"
+    assert any(p.startswith("use_words_from 'new_york/no_such_place'") for p in statewide_problems(STATEWIDE, elsewhere))
+    assert any(p.startswith("no use words") for p in statewide_problems(STATEWIDE.parent / "new_york_state", good))

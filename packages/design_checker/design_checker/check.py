@@ -2414,9 +2414,13 @@ NO_ADDRESS = ("Address: needed to know which codes apply. Type the project's add
 
 
 def options_nowhere(problem: str) -> dict:
-    """The options answer for an address Gordium can't place (place_answer): no districts, Gordium's use words (the
-    form still lists them), nothing the Building Code is said to cover, and the codes list's problem in the same words."""
-    return {"zones": [], "uses": dict(code_scope.use_names(Path(plugin_place().folder))), "district_uses": {},
+    """The options answer for an address Gordium can't place, or no address yet (place_answer): no districts, the
+    state-wide place's use words (the codes' own words: the form still lists them, and a choice made before the
+    address keeps its id; never a city's zoning chart while no place is known, the client-model eval of 2026-12-08),
+    nothing the Building Code is said to cover, and the codes list's problem in the same words."""
+    from rule_format.place import statewide_places
+    words = next(iter(statewide_places()), None)
+    return {"zones": [], "uses": dict(code_scope.use_names(Path((words or plugin_place()).uses_folder))), "district_uses": {},
             "follow_ups": {}, "implied": {}, "building_code_uses": [], "codes": None, "codes_problem": problem}
 
 
