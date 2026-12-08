@@ -485,7 +485,7 @@ internal sealed class SetupView : C.StackPanel
         var helps = new[] { step.Field, step.Second }.OfType<SetupField>().ToList();
         if (helps.Count > 0)
         {
-            var info = Info(string.Join("\n\n", helps.Select(f => HelpOf(f))));
+            var info = Info(step.Title, string.Join("\n\n", helps.Select(f => HelpOf(f))));
             C.DockPanel.SetDock(info, C.Dock.Right);
             title.Children.Add(info);
         }
@@ -562,17 +562,20 @@ internal sealed class SetupView : C.StackPanel
     }
 
     /// <summary>The ⓘ beside a fact's title: its help and the law's words on hover (and to a screen reader).</summary>
-    private static C.TextBlock Info(string words)
+    private static C.Label Info(string title, string words)
     {
-        var info = Muted("ⓘ", wrap: false);
-        info.ToolTip = Tip(words);
-        info.Margin = new W.Thickness(6, 0, 0, 0);
-        info.VerticalAlignment = W.VerticalAlignment.Top;
-        info.Tag = InfoTag;
-        // reached by Tab too: WPF shows a focused element's tooltip (review round 1 of PR B)
-        info.Focusable = true;
-        info.Cursor = W.Input.Cursors.Help;
-        W.Automation.AutomationProperties.SetName(info, "Help: " + words);
+        var mark = Muted("ⓘ", wrap: false);
+        mark.Tag = InfoTag;
+        mark.ToolTip = Tip(words);
+        // a Control with a name that stays as the choice changes: reached by Tab (WPF shows a focused element's tooltip),
+        // and given the keyboard back after a redraw nobody clicked (review rounds 1 and 2 of PR B)
+        var info = new C.Label
+        {
+            Content = mark, Padding = new W.Thickness(0), Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Top,
+            Focusable = true, IsTabStop = true, Cursor = W.Input.Cursors.Help, ToolTip = Tip(words), Tag = InfoTag,
+        };
+        W.Automation.AutomationProperties.SetName(info, "Help: " + title);
+        W.Automation.AutomationProperties.SetHelpText(info, words);
         return info;
     }
 
@@ -643,9 +646,13 @@ internal sealed class SetupView : C.StackPanel
             whole.Children.Add(Muted(law, top: 2, wrap: true));
         if (g.Plus is { } plus)
             whole.Children.Add(Muted("Plus " + plus + ".", top: 2, wrap: true));
+        // an edition Gordium doesn't check opens it, and it stays open once the edition is taken back (review round 2 of
+        // PR B: opened only while blocked, it snapped shut on the very choice made in it)
+        if (_screen.Edition.Blocked)
+            _open.Add(ChecksAgainstKey);
         var line = new C.Expander
         {
-            Header = Words(g.ChecksAgainst, Body, wrap: true), IsExpanded = _open.Contains(ChecksAgainstKey) || _screen.Edition.Blocked, Content = whole, Tag = ChecksAgainstTag,
+            Header = Words(g.ChecksAgainst, Body, wrap: true), IsExpanded = _open.Contains(ChecksAgainstKey), Content = whole, Tag = ChecksAgainstTag,
         };
         // an edition Gordium doesn't check opens it, so the edition's list (under Why / Change) is in sight to take it back
         // (review round 1 of PR B)
@@ -1054,7 +1061,8 @@ internal sealed class SetupView : C.StackPanel
         // one line folded (the calm Setup): what it holds on hover
         var head = Words(SetupSteps.MoreTitle, Body, semibold: true);
         head.ToolTip = Tip(SetupSteps.MoreSummary(_screen));
-        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(MoreKey), Content = inside };
+        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(MoreKey), Content = inside, ToolTip = Tip(SetupSteps.MoreSummary(_screen)) };
+        W.Automation.AutomationProperties.SetHelpText(fold, SetupSteps.MoreSummary(_screen));     // review round 2 of PR B
         fold.Expanded += (_, _) => _open.Add(MoreKey);
         fold.Collapsed += (_, _) => _open.Remove(MoreKey);
         Children.Add(Card(fold, top: 18));
@@ -1076,7 +1084,9 @@ internal sealed class SetupView : C.StackPanel
             inside.Children.Add(MoreField(f));
         var head = Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true);
         head.ToolTip = Tip("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank);
-        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(OffTopicKey), Content = inside, Tag = OffTopicTag };
+        var offWords = "Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank;
+        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(OffTopicKey), Content = inside, Tag = OffTopicTag, ToolTip = Tip(offWords) };
+        W.Automation.AutomationProperties.SetHelpText(fold, offWords);                            // review round 2 of PR B
         fold.Expanded += (_, _) => _open.Add(OffTopicKey);
         fold.Collapsed += (_, _) => _open.Remove(OffTopicKey);
         Children.Add(Card(fold, top: 12));
