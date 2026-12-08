@@ -235,7 +235,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var governs = SetupSteps.BuildingCodeGoverns(use, follows, options);
         // a core fact chosen but not saved (an occupancy group, the sprinkler system...) may change what settles: every
         // fact shown until the next check says again
-        if (draft is not null && SetupFacts.AlwaysAsked.Append(Marks.Use).Any(m => draft.Chosen(m) is { } c && c.Trim().Length > 0))
+        if (draft is not null && SetupFacts.AlwaysAsked.Append(Marks.Use).Any(draft.Chose))
             settles = offTopic = null;                    // the use chosen may change which code governs, too
         var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles, offTopic).Select(f =>
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
@@ -755,6 +755,25 @@ public sealed class SetupDraft
         ArgumentNullException.ThrowIfNull(f);
         return f.Kind is FieldKind.Number or FieldKind.Feet && f.Current is not null
                && Chosen(f.Mark) is { } raw && raw.Trim().Length == 0;
+    }
+
+    /// <summary>Whether the architect chose something for <paramref name="mark"/> that may change what the form shows:
+    /// any choice, blank too (every occupancy group unticked clears the mark), except a number or length box left blank
+    /// (an emptied box is never written: <see cref="Emptied"/>). Review round 2 of the final pass: "non-blank only" missed
+    /// every group unticked.</summary>
+    public bool Chose(MarkDefinition mark)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return Chosen(mark) is { } c
+               && (c.Trim().Length > 0 || mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area));
+    }
+
+    /// <summary>The footer's short words for an emptied number or length box (<see cref="Emptied"/>), said as it is typed;
+    /// Save's refusal says the whole of it (<see cref="EmptiedWords"/>).</summary>
+    public static string EmptiedShort(SetupField f)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        return $"{f.Label} left blank: Revit still holds {f.Current}.";
     }
 
     /// <summary>What Save says of an emptied number or length box (<see cref="Emptied"/>).</summary>

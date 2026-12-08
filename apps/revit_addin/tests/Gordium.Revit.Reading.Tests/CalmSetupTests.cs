@@ -113,14 +113,23 @@ public sealed class CalmSetupTests
         Assert.Equal(0, PaneWords.Unsaved(screen, draft));                // never said "Saves 1 fact" (the live run)
         Assert.DoesNotContain("Saves", PaneWords.FactsFooter(screen, draft), StringComparison.Ordinal);
         // said as it is typed (the footer), Undo offered, never Check zoning only (its Save would refuse it): review round
-        Assert.Contains(SetupDraft.EmptiedWords(box), PaneWords.FactsFooter(screen, draft), StringComparison.Ordinal);
+        var foot = PaneWords.FactsFooter(screen, draft);
+        Assert.Contains($"Stories above grade plane left blank: Revit still holds {held}.", foot, StringComparison.Ordinal);
+        // and what blocks or waits is still said after it (review round 2: the emptied words stood in their place)
+        Assert.Contains(PaneWords.NoZone, foot, StringComparison.Ordinal);
         Assert.True(PaneWords.AnyUnsaved(screen, draft));
         Assert.False(SetupSteps.ZoningOnly(screen, draft));
         Assert.Contains("_undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft)", Source("SetupView.cs"), StringComparison.Ordinal);
-        // a box emptied over nothing held is no choice where a choice changes what the form shows (all facts, the code
-        // the last check decided): review round
-        Assert.Contains("GoverningCode.StaleFacts.Any(m => Draft.Chosen(m) is { } c && c.Trim().Length > 0)", Source("SetupFlow.cs"), StringComparison.Ordinal);
-        Assert.Contains("SetupFacts.AlwaysAsked.Append(Marks.Use).Any(m => draft.Chosen(m) is { } c && c.Trim().Length > 0)",
+        // a number box emptied is no choice where a choice changes what the form shows (all facts, the code the last check
+        // decided); every occupancy group unticked is one (it clears the mark): review rounds 1 and 2
+        Assert.False(draft.Chose(Marks.StoriesAboveGradePlane));
+        Assert.True(typedOne.Chose(Marks.StoriesAboveGradePlane));
+        var unticked = new SetupDraft();
+        unticked.Choose(Marks.OccupancyGroups, "");
+        Assert.True(unticked.Chose(Marks.OccupancyGroups));
+        Assert.False(new SetupDraft().Chose(Marks.OccupancyGroups));
+        Assert.Contains("GoverningCode.StaleFacts.Any(Draft.Chose)", Source("SetupFlow.cs"), StringComparison.Ordinal);
+        Assert.Contains("SetupFacts.AlwaysAsked.Append(Marks.Use).Any(draft.Chose)",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "Setup.cs"), Encoding.UTF8), StringComparison.Ordinal);
         // a box never touched, or one typed: as before
         Assert.False(new SetupDraft().Emptied(box));

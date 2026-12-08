@@ -356,10 +356,9 @@ public static class PaneWords
         var chosen = screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f));
         var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
         var save = chosen > 0 || rooms is not null ? SetupFooter(chosen, [], [], [], rooms) + " " : "";
-        // a number box emptied over a held value: said as it is typed, never only after a refused Save (the final pass's
-        // review round: Start waited and nothing said why)
-        if (screen.Fields.Where(draft.Emptied).Select(SetupDraft.EmptiedWords).ToList() is { Count: > 0 } emptied)
-            return save + string.Join(" ", emptied);
+        // a number box emptied over a held value: said, short, as it is typed (never only after a refused Save: the final
+        // pass's review round), then what blocks or waits as ever (review round 2: never in their place)
+        save += string.Concat(screen.Fields.Where(draft.Emptied).Select(f => SetupDraft.EmptiedShort(f) + " "));
         var open = SetupSteps.Of(screen, draft).Where(s => !s.Done).ToList();
         // short, so the foot stays slim (the pane renders' 02g: at most 70 px); the zoning-only link's tooltip says what it does
         if (open.Count == 0)
@@ -370,7 +369,7 @@ public static class PaneWords
             return save + string.Join(" ", blocking.Select(b => b.Words));
         var rest = open.Select(s => s.Title.ToLowerInvariant()).ToList();
         return save + (rest.Count <= 2 ? $"Answer {And(rest)}" : $"Answer the {rest.Count} facts left") + " to start the check" +
-               (SetupSteps.ZoningOnly(screen) ? ", or check zoning only." : ".");
+               (SetupSteps.ZoningOnly(screen, draft) ? ", or check zoning only." : ".");
     }
 
     /// <summary>A requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its
