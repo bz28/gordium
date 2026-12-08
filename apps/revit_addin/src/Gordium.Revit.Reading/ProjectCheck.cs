@@ -207,10 +207,11 @@ public static class BuildingFacts
         }
         if (Marks.Count(Get(Marks.StoriesAboveGradePlane)) is { } stories)
         {
-            if (stories < 1)
+            // 0 is a count (GOD-7, Ben 2026-12-07: no story's floor above grade plane by R202), never a reason to stop
+            if (stories < 0)
             {
                 missing.Add($"{Marks.StoriesAboveGradePlane.Name} is {stories.ToString(CultureInfo.InvariantCulture)}: type " +
-                            $"the stories above grade plane, 1 or more, or leave it blank{Where}.");
+                            $"the stories above grade plane, 0 or more, or leave it blank{Where}.");
                 notRead.Add(Marks.StoriesAboveGradePlane);
             }
             b["stories_above_grade_plane"] = stories;

@@ -407,7 +407,7 @@ public static class Marks
         "Gordium: Stories above grade plane", new("3f5ba80f-f877-49d9-bc47-a86de4a87a19"), MarkValueKind.Integer,
         MarkBinding.Instance, [ProjectInformation], "building.stories_above_grade_plane",
         "A count: the building's stories above grade plane as the NYS Residential Code counts them (R202 STORY ABOVE GRADE PLANE: a story whose floor is entirely above grade plane, or whose floor above is more than 6 ft above grade plane, more than 12 ft above the finished ground at any point, or more than 6 ft above the finished ground for more than half the perimeter; a habitable attic counts, R316.3). " +
-        "It decides which code governs (R101.2: not more than three). A whole number, 1 or more. Blank: Gordium: Stories stands in where nothing is drawn below the ground.");
+        "It decides which code governs (R101.2: not more than three). A whole number, 0 or more (0: no story of the building is a story above grade plane by R202). Blank: Gordium: Stories stands in where nothing is drawn below the ground.");
 
     /// <summary>Whether each dwelling unit has a separate means of egress (<c>building.separate_means_of_egress</c>).</summary>
     public static readonly MarkDefinition SeparateMeansOfEgress = new(

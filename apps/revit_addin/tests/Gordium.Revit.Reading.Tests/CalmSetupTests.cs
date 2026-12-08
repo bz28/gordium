@@ -1,3 +1,4 @@
+using System.Text;
 using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
@@ -44,5 +45,55 @@ public sealed class CalmSetupTests
     {
         Assert.Equal("Save and check", PaneWords.SaveAndCheck(chosen));
         Assert.DoesNotMatch("[0-9]", PaneWords.SaveAndCheck(chosen));
+    }
+
+    // ---- GOD-7 (Ben, 2026-12-07, Luke's tester notes) -----------------------------------------------------------------
+
+    private static string Source(string file) =>
+        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file), Encoding.UTF8).Replace("\r\n", "\n");
+
+    [Fact]
+    public void Zero_stories_above_grade_plane_is_accepted_never_a_stop_and_a_negative_count_still_is()
+    {
+        // item 4: "0" blocked Check; it is a count (R202: no story's floor above grade plane), kept as typed, never defaulted
+        Assert.Equal(0, SetupFacts.Least(Marks.StoriesAboveGradePlane));
+        static RevitModel With(int n) => new() { Document = "b.rvt", ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.StoriesAboveGradePlane.Guid] = new(true, n) } };
+        var zero = BuildingFacts.Read(With(0));
+        Assert.Equal(0, zero.Building!["stories_above_grade_plane"]!.GetValue<int>());
+        Assert.DoesNotContain(zero.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Name, StringComparison.Ordinal));
+        var negative = BuildingFacts.Read(With(-1));
+        Assert.Contains(negative.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Name + " is -1: type the stories above grade plane, 0 or more", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(true, "doc-a", "doc-a", 640.0, 640.0)]       // the same project's form shown anew (Accept, Select): kept
+    [InlineData(true, "doc-a", "doc-b", 640.0, null)]        // another project's form: its top
+    [InlineData(false, "doc-a", "doc-a", 640.0, null)]       // the form shown over results: its top
+    [InlineData(true, null, "doc-a", 640.0, null)]           // nothing shown before: its top
+    public void The_setup_form_shown_anew_for_the_same_project_keeps_its_scroll(bool shown, string? before, string now, double offset, double? kept) =>
+        // item 5: Accept on the escape openings or exit doors line wrote, read the facts again and sent the form to its top
+        Assert.Equal(kept, PaneScroll.KeptOnShow(shown, before, now, offset));
+
+    [Fact]
+    public void The_info_icons_are_gone_the_tabs_work_during_a_check_and_the_codes_tab_lists_only_what_gordium_checks()
+    {
+        var setup = Source("SetupView.cs");
+        var view = Source("ResultsView.cs");
+        // item 1: no ⓘ, which did nothing when clicked; each fact's help is on its title's hover
+        Assert.DoesNotContain("\u24D8", setup, StringComparison.Ordinal);
+        Assert.DoesNotContain("private static C.Label Info(", setup, StringComparison.Ordinal);
+        Assert.Contains("name.ToolTip = Tip(help);", setup, StringComparison.Ordinal);
+        // item 2 (root cause): while a check ran the whole form was disabled, its tabs too; now read only below the tabs
+        Assert.Contains("if (!ReferenceEquals(child, _tabs))\n                    child.IsEnabled = !value;", setup, StringComparison.Ordinal);
+        Assert.DoesNotContain("_setup.IsEnabled = false", view, StringComparison.Ordinal);
+        Assert.Contains("_setup.ReadOnly = true;", view, StringComparison.Ordinal);
+        Assert.Contains("{ ReadOnly = _checkAgainState.IsRunning }", view, StringComparison.Ordinal);
+        // item 3: the form stays in view while the check runs, on every tab
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: false));
+        // item 5: the kept scroll applied when the form is shown anew
+        Assert.Contains("if (kept is { } at)\n            setupScroll.ScrollToVerticalOffset(at);", view, StringComparison.Ordinal);
+        // C: the Codes tab lists only the codes Gordium checks, and says others may apply
+        Assert.DoesNotContain("NOT CHECKED BY GORDIUM YET", setup, StringComparison.Ordinal);
+        Assert.Contains("Other codes and local laws may apply too: check those yourself.", setup, StringComparison.Ordinal);
     }
 }

@@ -280,7 +280,7 @@ internal static class Program
                             Check(said.Contains("Ticked by you") && said.Contains("Unticked by you"), "05b: the architect's own ticks say so");
                         });
                     }
-                    // the Codes tab: every code in force at the address, Gordium's own and the ones it doesn't check yet
+                    // the Codes tab: the codes in force that Gordium checks, never those it doesn't (GOD-7)
                     {
                         var typed = new SetupDraft();
                         typed.Choose(Marks.Address, "106 Ithaca Rd");
@@ -291,10 +291,14 @@ internal static class Program
                             p.Setup(title, codes, typed, [SetupView.CodesTab]);
                             Settle(p.View);
                             var rows = FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
-                            Check(rows == (codes.Codes?.Count ?? -1), $"06: every code in the worker's list has its row ({rows} of {codes.Codes?.Count})");
+                            var checks = codes.Codes?.Count(c => c.Checks) ?? -1;
+                            Check(rows == checks && checks > 0 && checks < (codes.Codes?.Count ?? 0),
+                                  $"06: each code Gordium checks has its row, no other ({rows} of {checks}; {codes.Codes?.Count} in the worker's list)");
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                            Check(said.Contains("2025 Fire Code of New York State (FCNYS)") && said.Contains("Not checked by Gordium yet"),
-                                  "06: a code Gordium doesn't check yet is named, as not checked");
+                            Check(!said.Contains("2025 Fire Code of New York State (FCNYS)") && !said.Contains("Not checked by Gordium yet")
+                                  && !said.Contains("NOT CHECKED BY GORDIUM YET"),
+                                  "06: no code Gordium doesn't check is listed (GOD-7)");
+                            Check(said.Contains(SetupView.OthersApply), "06: the heading says other codes may apply, to check by hand");
                             Check(said.Contains("Gordium checks: Egress (NY State Residential Code 2025)"), "06: what Gordium checks of a code is said");
                             Check(said.Contains("Codes in force in City of Ithaca"), "06: with no lookup of the address, the list is the place's, never said to be the address's");
                         });
@@ -1079,18 +1083,19 @@ internal static class Program
               $"{what}: {steps.Count} steps, the last one's title at {bottom:0} px of a {scroll.ViewportHeight:0} px view (pane {fold} px)");
     }
 
-    /// <summary>The calm Setup (docs/decisions/2026-12-07_calm_pane.md): each fact's help sentence is in the ⓘ beside its
-    /// title, never a line under its box; the code is one line ("Checks against: … ›"), its card folded under it.</summary>
+    /// <summary>The calm Setup (docs/decisions/2026-12-07_calm_pane.md): each fact's help sentence is on its title's hover,
+    /// never a line under its box, and no ⓘ anywhere (GOD-7: it did nothing when clicked); the code is one line
+    /// ("Checks against: … ›"), its card folded under it.</summary>
     private static void HelpInInfoCodeFolded(FrameworkElement view, string what)
     {
         Settle(view);
         var form = FindAll<SetupView>(view).Single();
-        var infos = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, SetupView.InfoTag)).ToList();
+        var helps = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, SetupView.HelpTag)).ToList();
         var steps = FindAll<DockPanel>(form).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag));
-        Check(infos.Count > 0 && infos.All(i => i.ToolTip is TextBlock tip && TextOf(tip).Length > 0),
-              $"{what}: {infos.Count} facts' help in their ⓘ ({steps} steps)");
-        Check(!FindAll<TextBlock>(form).Any(t => t.IsVisible && TextOf(t) == "ⓘ" && !Equals(t.Tag, SetupView.InfoTag)),
-              $"{what}: no help line under a box");
+        Check(helps.Count > 0 && helps.All(i => i.ToolTip is TextBlock tip && TextOf(tip).Length > 0),
+              $"{what}: {helps.Count} facts' help on their titles' hover ({steps} steps)");
+        Check(!FindAll<TextBlock>(form).Any(t => t.IsVisible && TextOf(t).Contains('ⓘ', StringComparison.Ordinal)),
+              $"{what}: no ⓘ in the form (GOD-7)");
         // the code's card drawn (the place has a codes list): its line is there, folded, at most two lines at this width
         var card = FindAll<StackPanel>(form).Any(x => Equals(x.Tag, SetupView.GoverningTag));
         var code = FindAll<Expander>(form).FirstOrDefault(x => Equals(x.Tag, SetupView.ChecksAgainstTag));

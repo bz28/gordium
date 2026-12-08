@@ -1321,12 +1321,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void ProgressOverSetup()
     {
         C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
-        // the topics card while the check runs (Ben's decision 3 of 2026-12-06): which phase, and the topics in the
-        // architect's order, under the progress, instead of an empty pane; on the Codes tab (where Save leaves the form:
-        // GOD-6) the card over the codes, both in view (review round 4)
+        // the form under the progress while the check runs, on whichever tab, to look at (GOD-7): read only, its tabs
+        // still usable (before, the whole form was disabled, its tabs too, so they did nothing when clicked)
         FillSetupScroll();
         if (_setup is not null)
-            _setup.IsEnabled = false;
+            _setup.ReadOnly = true;
         _again.Content = CheckWords.Button(_stage);
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
@@ -1348,7 +1347,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         FillSetupScroll();                                      // the form back as it was (no check runs)
         if (_setup is not null)
-            _setup.IsEnabled = true;
+            _setup.ReadOnly = false;
         if (ShowsSetup && _setup is not null)
             _setupFoot.Child = _setup.Footer;                   // the form's own foot back
         if (_content is null && _sub.Text == CheckingNoResults)
@@ -1420,8 +1419,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly CheckPreview _preview = new();
 
     /// <summary>The Setup form's scroll filled: the form, on whichever tab, always in view, a check running or not
-    /// (GOD-7: the Setup facts can be looked at while the check runs, read only). No topics card is drawn in its place any
-    /// more (no phase).</summary>
+    /// (GOD-7: the Setup facts can be looked at while the check runs, read only, its tabs usable: SetupView.ReadOnly). No
+    /// topics card is drawn in its place any more (no phase).</summary>
     private void FillSetupScroll()
     {
         if (_setupScroll is null)
@@ -1451,6 +1450,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open,
                             string? key = null)
     {
+        // the same project's form shown anew (a write read its facts again: Accept, Select, a value set in Revit): kept
+        // where it was scrolled (GOD-7 item 5: Accept on the escape openings or exit doors line sent it to the top)
+        var kept = PaneScroll.KeptOnShow(ShowsSetup, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
+                                         _setupScroll?.VerticalOffset ?? 0);
         // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
         _failed = false;
@@ -1484,6 +1487,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _bodyHost.Child = page;
         _setupPad = 0;                                          // shown anew: no gap kept from an earlier form
         RedrawSetup(screen, draft, handlers, notice, open, force: true);
+        if (kept is { } at)
+            setupScroll.ScrollToVerticalOffset(at);
         if (_checkAgainState.IsRunning)
         {
             // shown anew while a check runs (Save's own write reads the facts again): its progress stays on top, with
@@ -1512,7 +1517,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         (bool Rooms, bool Codes)? tab = _setup is null ? null : (_setup.ShowsRooms, _setup.ShowsCodes);
-        _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
+        _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning };
         if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
             _setupPad = 0;                                      // another tab: its page starts at the top, no gap
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
