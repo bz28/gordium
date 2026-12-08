@@ -125,7 +125,7 @@ public sealed class CalmSetupTests
         // live run: Check again checked the 0 with the box blank)
         Assert.Contains("SetupRun.Unsaved(doc) is { } unsaved", Source("CheckProject.cs"), StringComparison.Ordinal);
         Assert.Contains("Screen().Fields.Any(Draft.Changes) ? PaneWords.CheckUnsaved", Source("SetupFlow.cs"), StringComparison.Ordinal);
-        Assert.True(screen.Fields.Any(draft.Changes));                      // the emptied box is what blocks it
+        Assert.Contains(screen.Fields, f => draft.Changes(f));              // the emptied box is what blocks it
         // a number box emptied is no choice where a choice changes what the form shows (all facts, the code the last check
         // decided); every occupancy group unticked is one (it clears the mark): review rounds 1 and 2
         Assert.False(draft.Chose(Marks.StoriesAboveGradePlane));
