@@ -177,4 +177,23 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         Assert.Equal("", PaneWords.ExportLabel(read.Views!.Sets!, stale: false));
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(read.Views.Sets!, stale: false));
     }
+
+    /// <summary>Review round 2 of the calm exports (GOD-7): the one partial check left, "Check zoning only" (some of the
+    /// five facts blank), is stamped so on the Summary, never Complies and never a phase's name.</summary>
+    [Fact]
+    public void A_zoning_only_check_is_stamped_partial_zoning_only_never_complies_and_names_no_phase()
+    {
+        var file = Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json");
+        var r = UxAnswers.Parse(JsonNode.Parse(File.ReadAllText(file, Encoding.UTF8))!["result"]!.AsObject());
+        var at = new DateTime(2026, 12, 7, 13, 11, 0);
+        var catalog = ResultViews.Build(r, CheckSetChoice.All).Sets!.Catalog;
+        var zoning = UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.All.Only(FiveFacts.ZoningSet, catalog)) };
+        var html = ComplianceSummary.Html(zoning, "Four-unit apartment", at, at);
+        Assert.Contains("Partial check: Zoning only", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<p id=\"state\"><b>Complies</b></p>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<p id=\"state\"><b>Partial check</b></p>", html, StringComparison.Ordinal);
+        foreach (var phase in new[] { "Design development", "Schematic design", "Construction documents" })
+            Assert.DoesNotContain("Partial check: " + phase, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Design development", html, StringComparison.Ordinal);
+    }
 }
