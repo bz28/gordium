@@ -505,6 +505,10 @@ public static class SetupFacts
             // text showed under More facts and Save counted one untick twice)
             if (m == Marks.CodeBooks)
                 continue;
+            // the place a Look up found goes with its address, never typed (PlaceWrite saves it): as a field its raw text
+            // showed under More facts, and Save counted the address and the place as two facts
+            if (m == Marks.Place)
+                continue;
             var v = Get(model, m);
             var required = Required.Contains(m);
             if (!Shown(m, settles, required, v, draft?.Chosen(m)))
