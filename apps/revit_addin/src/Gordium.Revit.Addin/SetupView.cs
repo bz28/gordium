@@ -80,6 +80,10 @@ internal sealed class SetupView : C.StackPanel
         _draft = draft;
         _do = handlers;
         _open = open;
+        // the tab this form draws, kept as it was built: the open set is shared and changes before the next form is made
+        // (review round 2 of the GOD-7 Setup: read live, the form shown before always seemed to be on the new tab)
+        ShowsRooms = open.Contains(RoomsTab);
+        ShowsCodes = !ShowsRooms && open.Contains(CodesTab);
         Margin = new W.Thickness(12, 4, 12, 16);
         Tabs();
         Children.Add(_gap);
@@ -106,10 +110,10 @@ internal sealed class SetupView : C.StackPanel
     internal const string CodesTab = "tab:codes";
 
     /// <summary>The Sleeping rooms tab is shown.</summary>
-    internal bool ShowsRooms => _open.Contains(RoomsTab);
+    internal bool ShowsRooms { get; }
 
     /// <summary>The Codes tab is shown (a check's progress then leaves it in view: ResultsView.Progress).</summary>
-    internal bool ShowsCodes => !ShowsRooms && _open.Contains(CodesTab);
+    internal bool ShowsCodes { get; }
 
     /// <summary>A tab's tag (the renders find the tabs by it).</summary>
     internal const string TabTag = "setup.tab";

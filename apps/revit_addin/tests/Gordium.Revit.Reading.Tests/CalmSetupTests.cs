@@ -96,6 +96,9 @@ public sealed class CalmSetupTests
         Assert.Contains("if (kept is { } at)\n            setupScroll.ScrollToVerticalOffset(at);", view, StringComparison.Ordinal);
         // only on the same tab with the same notice: a form opened afresh (a check refused, its notice) starts at its top
         Assert.Contains("var sameView = ShowsSetup && _setup is not null && notice == _setupNotice", view, StringComparison.Ordinal);
+        // the form's tab as it was built, never read live from the shared open set (round 2: always the new tab then)
+        Assert.Contains("internal bool ShowsRooms { get; }", setup, StringComparison.Ordinal);
+        Assert.Contains("internal bool ShowsCodes { get; }", setup, StringComparison.Ordinal);
         // C: the Codes tab lists only the codes Gordium checks, and says others may apply
         Assert.DoesNotContain("NOT CHECKED BY GORDIUM YET", setup, StringComparison.Ordinal);
         Assert.Contains("Other codes and local laws may apply too: check those yourself.", setup, StringComparison.Ordinal);
