@@ -343,7 +343,7 @@ internal static class Program
                             var earlierScreen = SetupScreen.Build(am, asides, real, five, edition: new EditionChoice("2020"));
                             Step(make(theme, []), "02j1_setup_earlier_edition_apartment", 900, dark, p =>
                             {
-                                var kept = new HashSet<string> { SetupView.GoverningKey };
+                                var kept = new HashSet<string>();     // nothing opened: the blocked edition opens what it needs
                                 p.Setup("Four-unit apartment", earlierScreen, five, kept);
                                 Settle(p.View);
                                 var line = FindAll<Expander>(p.View).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecksAgainstTag));
