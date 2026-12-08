@@ -141,6 +141,10 @@ def test_an_address_in_another_place_than_the_jurisdiction_named_is_refused():
         check_description(d["site"], facts, None, None, interior=None)
     with pytest.raises(ValueError, match="New York City has its own building code"):
         check_description(d["site"], _in_buffalo(d["facts"], "Brooklyn, NY"), None, None, interior=None)
+    # ... whatever place the facts name (review round 1: Ithaca named let a New York City address through)
+    with pytest.raises(ValueError, match="New York City has its own building code"):
+        check_description(d["site"], {**d["facts"], "address": "350 5th Ave, New York, NY 10118"}, None, None,
+                          interior=None)
     with pytest.raises(ValueError, match="no jurisdiction given, and no address"):
         check_description(d["site"], {k: v for k, v in d["facts"].items() if k != "jurisdiction"}, None, None)
 

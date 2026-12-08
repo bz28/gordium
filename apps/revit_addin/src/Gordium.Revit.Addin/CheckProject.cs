@@ -243,7 +243,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                     ResultsPane.NothingSent();                  // a phase picked while it read applies to no later check
                     // in plain words from what is missing (the old typing instructions stay in the log's "missing")
                     var marks = RevitMarks.Model(doc);
-                    var notSet = SetupFacts.NotSent(marks, ProjectFacts.Read(marks));
+                    var notSet = SetupFacts.NotSent(marks, ProjectFacts.Read(marks, SetupRun.Place));
                     SetupRun.Show(ui, doc, notice: clear + SetupWords.NothingSent(prepared.StreetRefused, notSet,
                         SetupWords.Noun(Marks.Text(marks.ProjectMarks.GetValueOrDefault(Marks.Use.Guid))), LengthUnits.Of(marks.DisplayUnits).Symbol,
                         AreaUnits.Of(marks.AreaDisplayUnits).Symbol));

@@ -40,11 +40,33 @@ public sealed class AddressDecidesCodesTests
             Assert.Equal("365 Connecticut St, Buffalo, NY", (string?)read.Facts["address"]);
             Assert.DoesNotContain(Marks.Zone, SetupFacts.NotSent(Model(Facts(zone)), read));
         }
-        // the City of Ithaca (an older worker sends no place: as before): the district needed, and sent
-        var ithaca = ProjectFacts.Read(Model(Facts(false)));
+        // the City of Ithaca, as the worker said: the district needed, and sent
+        var ithaca = ProjectFacts.Read(Model(Facts(false)), PlaceInfo.Ithaca);
         Assert.Contains(ithaca.Missing, m => m.StartsWith(Marks.Zone.Name, StringComparison.Ordinal));
         Assert.Equal(ProjectFacts.Jurisdiction, (string?)ithaca.Facts["jurisdiction"]);
-        Assert.Equal("R-3a", (string?)ProjectFacts.Read(Model(Facts(true))).Facts["zone"]);
+        Assert.Equal("R-3a", (string?)ProjectFacts.Read(Model(Facts(true)), PlaceInfo.Ithaca).Facts["zone"]);
+        // no address: the City of Ithaca, as before
+        var none = new Dictionary<Guid, MarkValue>(Facts(false));
+        none.Remove(Marks.Address.Guid);
+        Assert.Equal(ProjectFacts.Jurisdiction, (string?)ProjectFacts.Read(Model(none)).Facts["jurisdiction"]);
+    }
+
+    /// <summary>Review round 1: the add-in never assumes the place of an address the worker hasn't placed (its options
+    /// not answered, or the address typed after they said "no address yet"): no jurisdiction is sent, only the address,
+    /// so the worker places it or refuses it in its words (a New York City project was checked as the City of
+    /// Ithaca's).</summary>
+    [Fact]
+    public void An_address_the_worker_has_not_placed_is_sent_with_no_place_assumed()
+    {
+        var noAddressYet = new PlaceInfo(ProjectFacts.Jurisdiction, "City of Ithaca", true, "No address yet", null, null);
+        foreach (var place in new PlaceInfo?[] { null, noAddressYet })
+        {
+            var read = ProjectFacts.Read(Model(Facts(false)), place);
+            Assert.Null(read.Facts["jurisdiction"]);
+            Assert.Equal("365 Connecticut St, Buffalo, NY", (string?)read.Facts["address"]);
+            Assert.DoesNotContain(read.Missing, m => m.StartsWith(Marks.Zone.Name, StringComparison.Ordinal));
+            Assert.Equal("R-3a", (string?)ProjectFacts.Read(Model(Facts(true)), place).Facts["zone"]);   // the worker decides
+        }
     }
 
     [Fact]
@@ -157,5 +179,14 @@ public sealed class AddressDecidesCodesTests
         Assert.Equal(["b1", "code_books.zoning"], shown.Sets.OffIds.Order(StringComparer.Ordinal));
         Assert.Contains(shown.Sets.OffFails, r => r.Id == "b2");             // a fail in another book is still shown
         Assert.DoesNotContain(Eb, existing.Words(), StringComparison.Ordinal);   // never kept on Project Information
+        // review round 1: the fail shown from another book is named by its book, never as from "a set you've turned off"
+        // (every topic is on), and the topics view shows the book's rows and the fail, not the other book's others
+        Assert.Equal("From another code book, 1 rule fails (2025 Building Code of New York State (BCNYS)), listed all the same: fix it first.",
+                     shown.Sets.OffFailsLead);
+        Assert.DoesNotContain("set", shown.Sets.AlsoShownWords!, StringComparison.Ordinal);
+        Assert.Equal(["stairs"], shown.Sets.OffFailSets);
+        var topics = TopicView.Of(shown)!;
+        var rows = topics.Topics.SelectMany(t => t.Rows.Concat(t.SettledRows)).Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(["b2", "e1"], rows);
     }
 }

@@ -187,6 +187,18 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
     /// <summary>The code books the check ran, by name (<see cref="CodeBook.Of"/>): the code menu's lines.</summary>
     public IReadOnlyList<CodeBook> Books { get; init; } = [];
 
+    /// <summary>The code books the fails left out of the view are in (<see cref="CodeBook.BookOf"/>), when one book is
+    /// shown alone (<see cref="CheckSetChoice.Book"/>): the headline names them by book, never by a topic that is on
+    /// (review round 1).</summary>
+    public IReadOnlyList<string> OffFailBooks { get; init; } = [];
+
+    /// <summary>A book's name as the check named it ("Zoning" for the place's own).</summary>
+    private string BookName(string key) =>
+        Books.FirstOrDefault(b => b.Key == key)?.Title ?? (key == "zoning" ? "Zoning" : key);
+
+    /// <summary>The books the fails off are in, by name.</summary>
+    private string OffFailBookNames => string.Join("; ", OffFailBooks.Select(BookName).Distinct(StringComparer.Ordinal));
+
     /// <summary>Whether every set is on: the permit view.</summary>
     public bool IsAll => Choice.IsAll(Catalog);
 
@@ -201,6 +213,8 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
                 return null;
             // counted by rule, the places in brackets where they differ (Ben's decision 5 of 2026-12-06)
             var n = Math.Max(OffFailRules, 1);
+            if (Choice.Book is not null)
+                return $"{RuleCounts.FailWords(n, OffFails.Count)} in {(OffFailBooks.Count > 1 ? "other code books" : "another code book")} ({OffFailBookNames}).";
             var head = RuleCounts.FailWords(n, OffFails.Count) + (OffFailSets.Distinct(StringComparer.Ordinal).Count() > 1 ? " in sets you've turned off" : " in a set you've turned off");
             var shown = Choice.PresetShown(Catalog) is { } p && p != CheckSetCatalog.All ? Catalog.Preset(p) : null;
             var sets = OffFailSets.Select(Catalog.PresetOf).Distinct().ToList();
@@ -228,6 +242,9 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
             if (IsAll || OffFails.Count == 0)
                 return null;
             var rules = Math.Max(OffFailRules, 1);
+            if (Choice.Book is not null)
+                return $"Also shown, from {(OffFailBooks.Count > 1 ? "other code books" : "another code book")}: {(rules == 1 ? "1 rule that fails" : $"{rules} rules that fail")}" +
+                       $"{RuleCounts.PlacesWords(rules, OffFails.Count)} ({OffFailBookNames}). A fail always shows.";
             var names = string.Join("; ", OffFailSets.Select(k => Catalog.Set(k)?.Name ?? k).Distinct(StringComparer.Ordinal));
             return $"Also shown, from sets turned off: {(rules == 1 ? "1 rule that fails" : $"{rules} rules that fail")}{RuleCounts.PlacesWords(rules, OffFails.Count)}" +
                    (names.Length > 0 ? $" ({names})" : "") + ". A fail always shows.";
@@ -244,6 +261,9 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
             if (IsAll || OffFails.Count == 0)
                 return null;
             var rules = Math.Max(OffFailRules, 1);
+            if (Choice.Book is not null)
+                return $"From {(OffFailBooks.Count > 1 ? "other code books" : "another code book")}, {RuleCounts.FailWords(rules, OffFails.Count)}" +
+                       $" ({OffFailBookNames}), listed all the same: fix {(rules == 1 ? "it" : "them")} first.";
             var names = string.Join("; ", OffFailSets.Select(k => Catalog.Set(k)?.Name ?? k).Distinct(StringComparer.Ordinal));
             var many = OffFailSets.Distinct(StringComparer.Ordinal).Count() > 1;
             return $"From {(many ? "sets" : "a set")} you've turned off, {RuleCounts.FailWords(rules, OffFails.Count)}" +
@@ -280,6 +300,8 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
             var more = OffRules - OffFailRules;
             if (IsAll || more <= 0)
                 return null;
+            if (Choice.Book is not null)
+                return more == 1 ? "1 more rule is in another code book." : $"{more} more rules are in other code books.";
             return more == 1 ? "1 more rule is in a set you haven't turned on." : $"{more} more rules are in sets you haven't turned on.";
         }
     }
@@ -436,7 +458,10 @@ public static class ResultViews
             sets = new CheckSetsShown(catalog, choice, counts, off.Count, [.. offFails.Select(r => r.Row)],
                                       settled && at >= 0 && at + 1 < catalog.Presets.Count ? catalog.Presets[at + 1] : null)
             {
-                OffFailSets = [.. offFails.Select(r => CheckSetCatalog.SetOf(r.Item.Raw)!).Distinct(StringComparer.Ordinal)],
+                // a fail of another book may be in no set (review round 1: a null was listed as a set)
+                OffFailSets = [.. offFails.Select(r => CheckSetCatalog.SetOf(r.Item.Raw)).OfType<string>().Distinct(StringComparer.Ordinal)],
+                OffFailBooks = choice.Book is null ? []
+                    : [.. offFails.Select(r => CodeBook.BookOf(r.Item.Raw)).Where(b => b != choice.Book).Distinct(StringComparer.Ordinal)],
                 OffFailRules = offFails.Select(r => r.Row.RuleKey).Distinct(StringComparer.Ordinal).Count(),
                 OffRules = off.Select(r => r.Row.RuleKey).Distinct(StringComparer.Ordinal).Count(),
                 OffIds = off.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal),

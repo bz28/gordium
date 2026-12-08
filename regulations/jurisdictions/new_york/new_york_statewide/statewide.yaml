@@ -22,7 +22,8 @@ use_words_from: new_york/ithaca_city  # Gordium's use words (the Setup form's Us
                                       # names are read here, never a rule of that place
 
 addresses:                            # how an address is known to be in New York State (lowercase)
-  state_words: [ny, n.y., new york]   # the state as an address writes it, at its end ("..., Buffalo, NY 14201")
+  state_words: [ny, n.y., new york]   # the state as an address writes it, at its end, before the ZIP code
+                                      # ("..., Buffalo, NY 14201"): place.py reads an address from its end
   zip_prefixes: ["005", "06390", "10", "11", "12", "13", "14"]   # USPS: New York's ZIP codes are 005, 06390 (Fishers
                                       # Island; the rest of 063 is Connecticut) and 100 to 149
 
@@ -31,7 +32,14 @@ not_covered:                          # New York addresses the Uniform Code does
       New York City has its own building code (the NYC Construction Codes): the State's Uniform Code doesn't
       govern there (Executive Law 383: in a city of more than one million people its own codes continue).
       Gordium doesn't check New York City yet
-    words: [new york city, nyc, "new york, ny", manhattan, brooklyn, bronx, queens, staten island]
+    # the town before the state: the city, its boroughs, and the Queens neighbourhoods USPS writes as the town
+    words: [new york city, nyc, new york, manhattan, brooklyn, bronx, the bronx, queens, staten island,
+            astoria, long island city, flushing, jamaica, forest hills, rego park, elmhurst, east elmhurst,
+            jackson heights, corona, woodside, sunnyside, ridgewood, maspeth, middle village, glendale, bayside,
+            whitestone, college point, fresh meadows, kew gardens, richmond hill, south richmond hill, ozone park,
+            south ozone park, howard beach, woodhaven, far rockaway, rockaway park, arverne, breezy point,
+            belle harbor, hollis, queens village, st. albans, saint albans, springfield gardens, rosedale,
+            cambria heights, laurelton, little neck, douglaston, oakland gardens, glen oaks]
     # Manhattan 100-102, Staten Island 103, the Bronx 104, Queens 111, 113, 114, 116 and Glen Oaks and Floral Park's
     # Queens side (11004, 11005), Brooklyn 112; the rest of 110 is Nassau County, under the Uniform Code
     zip_prefixes: ["100", "101", "102", "103", "104", "11004", "11005", "111", "112", "113", "114", "116"]

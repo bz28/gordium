@@ -384,20 +384,30 @@ public static class ProjectFacts
     {
         ArgumentNullException.ThrowIfNull(model);
         var missing = new List<string>();
-        place ??= PlaceInfo.Ithaca;
-        // the address's place; an address the worker couldn't place sends none, only the address, and the check is
-        // refused in the worker's words (never checked as another place's)
-        var facts = place.Jurisdiction is { } j ? new JsonObject { ["jurisdiction"] = j } : new JsonObject();
-        if (Address(model) is { } address && place.Why is null)
+        var address = Address(model);
+        // the place the worker decided from the address is never one the add-in assumes: with an address but no place
+        // known (the options not answered yet, or an address typed since: review round 1), no jurisdiction is sent and
+        // the worker places the address itself, refusing one it can't place in its own words; with no address, the City
+        // of Ithaca, as before
+        var known = address is null ? place ?? PlaceInfo.Ithaca : place is { Why: null } ? place : null;
+        var facts = known?.Jurisdiction is { } j ? new JsonObject { ["jurisdiction"] = j } : new JsonObject();
+        // the address always (review round 1: it was left out while the options said "no address yet", so an address
+        // typed since was never placed): the worker refuses one that isn't in the place named
+        if (address is not null)
             facts["address"] = address;
+        var zoning = known?.Zoning ?? true;
         MarkValue? Get(MarkDefinition m) => model.ProjectMarks.TryGetValue(m.Guid, out var v) ? v : null;
 
-        if (!place.Zoning)
+        if (!zoning)
         {
             // no zoning rulebook here: no district asked or sent (a zone kept from before is set aside, never checked)
         }
         else if (Marks.Text(Get(Marks.Zone)) is { } zone)
             facts["zone"] = zone;
+        else if (known is null)
+        {
+            // the place not known yet: the district isn't asked (it may have none); the worker asks for it where needed
+        }
         else
             missing.Add($"{Marks.Zone.Name}: type the lot's zoning district as the City's zoning map writes it (R-1b, R-2a...){Where}.");
         if (Marks.Text(Get(Marks.Use)) is { } use)
@@ -457,7 +467,7 @@ public static class ProjectFacts
         else if ((edges = StreetEdges.Parse(street)) is null)
             missing.Add($"{Marks.StreetEdge.Name} holds \"{street}\", which isn't an edge Gordium wrote: clear it, then " +
                         "click the lot edge along the street when Check project asks.");
-        return new ProjectFactsRead(facts, edges, missing) { Zoning = place.Zoning };
+        return new ProjectFactsRead(facts, edges, missing) { Zoning = zoning };
     }
 
     /// <summary>The house's own facts Ithaca's zoning reads and no drawing shows (UI design change 20), each with the
