@@ -232,7 +232,14 @@ public sealed class CalmPaneTests
         // a topic off: never complies (what isn't shown isn't said to pass)
         var off = CalmPane.Verdict(Model(whole, DesignDevelopment), At);
         Assert.Equal(CalmPane.NeedsReview, off.Title);
-        Assert.Contains("turned off", off.Line, StringComparison.Ordinal);
+        // round 3 of GOD-7: how to finish it, never "turn every topic on under Details" (Details has no topics now)
+        Assert.Equal("Part of the code was left out of this check: check again to check all of it.", off.Line);
+        Assert.DoesNotContain("topic", RibbonBadge.Of(Model(whole, DesignDevelopment), At).ToolTip, StringComparison.Ordinal);
+        var only = CheckSetChoice.All.Only(FiveFacts.ZoningSet, Model(whole, CheckSetChoice.All).Views!.Sets!.Catalog);
+        var zoningOnly = CalmPane.Verdict(Model(whole, only), At);
+        Assert.Equal((CalmPane.NeedsReview, CalmPane.ZoningOnlyWords), (zoningOnly.Title, zoningOnly.Line));
+        Assert.Contains(CalmPane.ZoningOnlyWords.TrimEnd('.'),
+                        RibbonBadge.Of(Model(whole, only), At).ToolTip, StringComparison.Ordinal);
         // review round 2 (safety rule 4): the badge says what the verdict says, never Complies with a topic off
         Assert.Equal(BadgeKind.Complies, RibbonBadge.Of(Model(whole, CheckSetChoice.All), At).Kind);
         Assert.Equal(BadgeKind.Unclear, RibbonBadge.Of(Model(whole, DesignDevelopment), At).Kind);

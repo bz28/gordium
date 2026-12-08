@@ -99,13 +99,12 @@ public static class RibbonBadge
         if (fails > 0 || review > 0)
             return new(BadgeKind.Counts, fails, review,
                        $"Checked {at}: {words}. Click to check again.");
-        // a topic off: the pane says Needs review ("turn every topic on under Details to finish the check"), so the badge
-        // never says Complies (review round 2 of the calm pane)
+        // part of the code checked (zoning only): the pane says Needs review with how to finish (CalmPane.PartWords), so
+        // the badge never says Complies (review round 2 of the calm pane)
         if (model.Views?.Sets is { IsAll: false } sets)
         {
-            var off = sets.Counts.Count(c => !c.On);
             return new(BadgeKind.Unclear, 0, 0,
-                       $"Checked {at}: {words}; {(off == 1 ? "1 topic" : $"{off} topics")} turned off: turn every topic on to finish the check{(model.State == Gordium.Worker.Verdict.Complies ? "" : "; the checker says " + ResultText.StateWords(model.State).ToLowerInvariant())}. Click to check again.");
+                       $"Checked {at}: {words}; {CalmPane.PartWords(sets).TrimEnd('.')}{(model.State == Gordium.Worker.Verdict.Complies ? "" : "; the checker says " + ResultText.StateWords(model.State).ToLowerInvariant())}. Click to check again.");
         }
         if (model.State == Gordium.Worker.Verdict.Complies && complies > 0)
             return new(BadgeKind.Complies, 0, 0, $"Checked {at}: {words}. Click to check again.");

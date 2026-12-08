@@ -30,8 +30,8 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// shown: what "Answer N questions about the project" asks with (UI polish changes 22, 23); null when not read.</param>
 /// <param name="Sets">The check sets chosen, as Project Information keeps them (Gordium: Check sets), read with the
 /// check; null when not read (every set on).</param>
-/// <param name="ChooseFirst">Whether Project Information keeps no check-set choice yet (CheckFirst.Asks: its words blank or
-/// missing), so the pane opens on "What should Gordium check first?" before the results (CheckFirst).</param>
+/// <param name="ChooseFirst">Whether the pane opens on "What should Gordium check first?" before the results (CheckFirst):
+/// never since GOD-7 (no phase; Show sets it false whatever the content says).</param>
 /// <param name="ZoningOnly">Whether this is a zoning-only check (FiveFacts.ZoningOnly: a fact of the five but the district
 /// left blank): the results shown for Zoning alone, every other topic off, stamped partial (a fail anywhere still shows);
 /// its topic choice is never kept on Project Information (KeepSets).</param>
@@ -556,8 +556,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Say(_checkAgainState.Status(ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null)));
         _summary = null;
         _missing.Children.Clear();
-        // the project's first check (no check-set choice kept yet): "What should Gordium check first?" before any result
-        // is listed (CheckFirst); the check itself ran every rule, and the results wait under the card
+        // "What should Gordium check first?" before any result: never since GOD-7 (Show sets ChooseFirst false, no
+        // phase); kept for a content made otherwise (the check itself ran every rule, the results waiting under the card)
         if (FirstCard(content) is { } first)
         {
             _placed = [];
@@ -1528,8 +1528,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
             _setupPad = 0;                                      // another tab: its page starts at the top, no gap
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
-        // while a check runs, the scroll holds what CheckPreview.Holds says: the topics card in the form's place (decision 3),
-        // or on the Codes tab the card over the codes in force, both in view (GOD-6; review round 4); else the form
+        // the scroll holds the form, on whichever tab, a check running or not (FillSetupScroll: GOD-7, no topics card)
         FillSetupScroll();
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
@@ -2680,7 +2679,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
         if (_headline is not null && _content.Model.Stale is null)
             _headline.Text = HeadlineWords(_content.Model);
-        _sub.Text = SubWords(_content);                          // the header names the phase shown
+        _sub.Text = SubWords(_content);                          // the header's time (or stale words) with the choice
         var model = _content.Model;
         _headline = null;            // the entries made again: Details sets it when drawn (review round 3)
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
