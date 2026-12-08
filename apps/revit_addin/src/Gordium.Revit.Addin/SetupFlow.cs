@@ -328,6 +328,12 @@ internal static class SetupRun
                 writes = [.. writes, place];
                 Draft.Forget(Marks.Place);
             }
+            // the code books ticked in the Codes tab (Linear GOD-7 item 4): in the same one undo
+            if (SetupFacts.BooksWrite(_model, Draft) is { } books)
+            {
+                writes = [.. writes, books];
+                Draft.Forget(Marks.CodeBooks);
+            }
             // the Sleeping rooms tab's ticks, for the rooms it showed: in the same one undo (forgotten once written)
             var rooms = SleepingRooms.Writes(screen.Rooms, Draft);
             return (writes.Concat(rooms).ToList(), problems);

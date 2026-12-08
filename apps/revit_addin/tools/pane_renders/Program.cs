@@ -336,7 +336,33 @@ internal static class Program
                             Check(said.Contains(SetupView.OthersApply), "06: the heading says other codes may apply, to check by hand");
                             Check(said.Contains("Gordium checks: Egress (NY State Residential Code 2025)"), "06: what Gordium checks of a code is said");
                             Check(said.Contains("Codes in force in City of Ithaca"), "06: with no lookup of the address, the list is the place's, never said to be the address's");
+                            // Linear GOD-7 item 4: a tick per code book Gordium checks, every one ticked until one is unticked
+                            var ticks = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, SetupView.CodeTickTag)).ToList();
+                            var keyed = CodeBookTicks.Books(codes).Count;
+                            Check(keyed > 1 && ticks.Count == keyed && ticks.All(c => c.IsChecked == true && c.IsEnabled),
+                                  $"06: each code book Gordium checks has its tick, all ticked ({ticks.Count} of {keyed})");
+                            Check(said.Contains(CodeBookTicks.Lead), "06: what unticking does is said");
                         });
+                        // one book left ticked: the others unticked, its own tick can't be taken off (at least one checked)
+                        {
+                            var books = CodeBookTicks.Books(codes);
+                            var one = new SetupDraft();
+                            one.Choose(Marks.Address, "106 Ithaca Rd");
+                            one.Choose(Marks.CodeBooks, SavedBooks.Write(codes.Place!.Jurisdiction!, [books[0].Key!]));
+                            var oneScreen = SetupScreen.Build(hm, hs, real, one);
+                            Step(make(theme, []), "06b_setup_codes_one_book_house", 900, dark, p =>
+                            {
+                                p.Setup(title, oneScreen, one, [SetupView.CodesTab]);
+                                Settle(p.View);
+                                var ticks = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, SetupView.CodeTickTag)).ToList();
+                                Check(ticks.Count == books.Count && ticks.Count(c => c.IsChecked == true) == 1,
+                                      $"06b: one book ticked, the others not ({ticks.Count(c => c.IsChecked == true)} of {ticks.Count})");
+                                var only = ticks.Single(c => c.IsChecked == true);
+                                Check(!only.IsEnabled && System.Windows.Automation.AutomationProperties.GetName(only) == SetupView.CodeTickName(books[0]),
+                                      "06b: the only book ticked can't be unticked");
+                                Check(ticks.Where(c => c.IsChecked != true).All(c => c.IsEnabled), "06b: a book unticked can be ticked again");
+                            });
+                        }
                         // the five facts (Ben's decisions of 2026-12-06), on the apartment's records with the real worker's
                         // options: the group suggested from the use with its source, Code that governs with its edition and
                         // basis from the worker's list, Why / Change open; then an earlier edition, said plainly not covered

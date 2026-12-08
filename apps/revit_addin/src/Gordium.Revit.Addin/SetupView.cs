@@ -465,8 +465,14 @@ internal sealed class SetupView : C.StackPanel
         else
         {
             Children.Add(Overline("GORDIUM CHECKS", top: 12));
+            // a tick per code book Gordium checks here (Linear GOD-7 item 4): all ticked until one is unticked, at least
+            // one always; the choice is the draft's until Save writes it (Gordium: Code books)
+            var tickable = CodeBookTicks.Books(_screen);
+            var ticked = CodeBookTicks.Ticked(_screen, _draft);
+            if (tickable.Count > 0)
+                Children.Add(Muted(CodeBookTicks.Lead, top: 2));
             foreach (var c in checks)
-                Children.Add(CodeRow(c));
+                Children.Add(CodeRow(c, tickable.Contains(c) ? ticked.Contains(c.Key!) : null, ticked.Count == 1));
             Children.Add(Muted(_screen.BuildingCode
                 ? "As set up (its use, or designed to the Building Code), the NY Building Code governs this building's egress."
                 : "Which of the Residential and Building Codes governs this building is decided when it is checked (R101.2): its results say which.", top: 6));
@@ -483,13 +489,46 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>A code's tag (the renders count the rows by it).</summary>
     internal const string CodeTag = "setup.code";
 
-    private W.UIElement CodeRow(CodeInForce c)
+    /// <summary>A code book's tick's tag (the renders and the live eval find the ticks by it).</summary>
+    internal const string CodeTickTag = "setup.code_tick";
+
+    /// <summary>The tick's name for screen readers and UI automation: "Check code book: " and the book's title.</summary>
+    internal static string CodeTickName(CodeInForce c) => "Check code book: " + c.Title;
+
+    /// <summary>A code's row; with <paramref name="ticked"/> given (a book that takes a tick), its tick beside its title,
+    /// which can't be taken off while it is the only book ticked (<paramref name="onlyOne"/>).</summary>
+    private W.UIElement CodeRow(CodeInForce c, bool? ticked = null, bool onlyOne = false)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = CodeTag };
         var title = Words(c.Title, Body, semibold: true, wrap: true);
         if (c.Url is { } url)
             title.ToolTip = url;
-        box.Children.Add(title);
+        if (ticked is { } on)
+        {
+            var tick = new C.CheckBox
+            {
+                IsChecked = on, Tag = CodeTickTag, Margin = new W.Thickness(0, 1, 6, 0), VerticalAlignment = W.VerticalAlignment.Top,
+                // the only book ticked stays ticked (at least one checked): said on hover, never a click that does nothing
+                IsEnabled = !(on && onlyOne), ToolTip = on && onlyOne ? Tip(CodeBookTicks.LastOne) : null,
+            };
+            C.ToolTipService.SetShowOnDisabled(tick, true);
+            W.Automation.AutomationProperties.SetName(tick, CodeTickName(c));
+            var key = c.Key!;
+            tick.Click += (_, _) =>
+            {
+                if (CodeBookTicks.Tick(_screen, _draft, key, tick.IsChecked == true) is { } text)
+                    ChooseFrom(tick, Marks.CodeBooks, text);   // the form drawn again anchors on the tick
+                else
+                    tick.IsChecked = true;                      // refused (the last one): drawn as it is
+            };
+            var line = new C.DockPanel { LastChildFill = true };
+            C.DockPanel.SetDock(tick, C.Dock.Left);
+            line.Children.Add(tick);
+            line.Children.Add(title);
+            box.Children.Add(line);
+        }
+        else
+            box.Children.Add(title);
         var by = string.Join(" · ", new[] { c.By, c.Part }.Where(x => !string.IsNullOrWhiteSpace(x)));
         if (by.Length > 0)
             box.Children.Add(Muted(by, top: 1));

@@ -429,6 +429,11 @@ public static class ProjectFacts
             facts["address"] = address;
         var zoning = known?.Zoning ?? true;                  // a place saved but not answered yet: zoning (the City's)
         MarkValue? Get(MarkDefinition m) => model.ProjectMarks.TryGetValue(m.Guid, out var v) ? v : null;
+        // the code books ticked in Setup (Linear GOD-7 item 4), only for the place they were ticked at and the one sent
+        // now: a project placed since, or with no place sent, checks every book there (more checked, never less)
+        if (facts["jurisdiction"]?.GetValue<string>() is { } sentPlace
+            && SavedBooks.For(Marks.Text(Get(Marks.CodeBooks)), sentPlace) is { } ticked)
+            facts["code_books"] = new JsonArray([.. ticked.Select(k => (JsonNode?)JsonValue.Create(k))]);
 
         if (!zoning)
         {

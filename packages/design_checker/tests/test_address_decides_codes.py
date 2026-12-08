@@ -309,3 +309,15 @@ def test_a_state_wide_place_named_with_no_address_is_refused():
         code_books.place_of({"jurisdiction": STATEWIDE, "address": "106 Ithaca Rd"})
     assert code_books.place_of({"jurisdiction": STATEWIDE, "address": "288 Linwood Ave, Buffalo, NY 14209"}).key == \
         "new_york/new_york_statewide"
+
+
+def test_a_book_unticked_alone_keeps_a_design_from_complying():
+    """Linear GOD-7 item 4: unticking a book in Setup never lets the verdict say "complies". Every other line complying,
+    the one "not checked" line of the book left out (or of zoning left out) still makes the answer needs review."""
+    passed = {"id": "egress.r310.1", "rule": "r310.1", "group": present.LAW_GROUP, "status": present.COMPLIES,
+              "law_key": BC}
+    assert present.state([passed]) == present.COMPLIES                         # the control: nothing left out
+    law = {"key": EB, "title": "2025 Existing Building Code of New York State", "short": "EBCNYS"}
+    left = code_books.left_out_item(law, "2025 Existing Building Code of New York State (EBCNYS)")
+    assert left["status"] == present.NOT_CHECKED
+    assert present.state([passed, left]) == present.REVIEW

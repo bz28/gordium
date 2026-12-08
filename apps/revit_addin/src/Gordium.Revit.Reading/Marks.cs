@@ -282,6 +282,13 @@ public static class Marks
         [ProjectInformation], "facts.jurisdiction",
         "Written by Gordium when Look up, in Gordium's Setup, finds the lot on the City of Ithaca's own parcel map: the City's zoning is then checked. Don't type in it: it holds only for the address it was found at, so an address typed since is looked up again.");
 
+    /// <summary>The code books ticked in Setup's Codes tab, for the place they were ticked at (SavedBooks): blank, every
+    /// book Gordium checks there (Linear GOD-7 item 4: the architect chooses which books are checked).</summary>
+    public static readonly MarkDefinition CodeBooks = new(
+        "Gordium: Code books", new("7b17e3bb-8b73-4f70-b500-b44534851d2a"), MarkValueKind.Text, MarkBinding.Instance,
+        [ProjectInformation], "facts.code_books",
+        "Written by Gordium when you untick a code book in Gordium's Setup (Codes): only the books ticked are checked, and each one unticked is said not checked. Blank: every code book Gordium checks here. Don't type in it: tick the books in Setup.");
+
     /// <summary>The zoning district, as the architect confirms it (never an address lookup's suggestion).</summary>
     public static readonly MarkDefinition Zone = new(
         "Gordium: Zone", new("7c0c478b-5959-44fd-bf53-ca89d9302bf0"), MarkValueKind.Text, MarkBinding.Instance,
@@ -1256,7 +1263,7 @@ public static class Marks
         ToposolidFinished, BelowGrade, WellArea, WellWidth, WellProjection, WellDepth, WellLadder, WellLadderWidth, WellRungProjection,
         WellRungSpacing, WellStepTread, WellStepRiser, WellLadderFullHeight, WellLadderEncroachment, WellOtherEncroachment,
         CorridorFireRating, SmokePartitionWalls,
-        Address, Place,
+        Address, Place, CodeBooks,
     ];
 
     /// <summary>What a number typed in a mark means, said before it is typed, true wherever it is read: "count" for a

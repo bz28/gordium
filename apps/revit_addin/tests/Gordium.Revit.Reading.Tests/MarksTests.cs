@@ -211,6 +211,7 @@ public sealed class MarksTests
             ("Gordium: Address", "df263bab-51d2-4591-89b4-d65d06452ff7", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // the place a Look up found the lot in, for that address (Ben, 2026-12-08: never the address's words)
             ("Gordium: Place", "cba76746-fde3-413f-8596-8d7dd94fa013", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Code books", "7b17e3bb-8b73-4f70-b500-b44534851d2a", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
         };
         Assert.Equal(expected.Length, Marks.All.Count);
         foreach (var (m, e) in Marks.All.Zip(expected))
