@@ -737,6 +737,11 @@ public sealed class ResultViewsTests
         scope["rule"] = null;
         scope["status"] = "needs_review";
         items.Insert(0, scope);
+        // in a group and its line, as the worker places every row (CheckResult refuses a row in no group)
+        var group = result["view"]!["groups"]![0]!;
+        group["items"]!.AsArray().Add("scope.not_included");
+        if (group["lines"] is JsonArray { Count: > 0 } lines)
+            lines[0]!["items"]!.AsArray().Add("scope.not_included");
         var zoning = ResultViews.Build(Parse(result)).Code.Single(b => b.Title == zoningBook).Children;
         Assert.Equal(["scope.not_included"], zoning.Where(c => c.Title == ResultViews.AboutTitle).SelectMany(RowsIn).Select(r => r.Id));
         Assert.Equal(gaps, zoning.Where(c => c.Title == ResultViews.NotCheckedYetTitle).SelectMany(RowsIn).Select(r => r.Id));

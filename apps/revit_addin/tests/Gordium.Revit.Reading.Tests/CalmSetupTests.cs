@@ -101,7 +101,7 @@ public sealed class CalmSetupTests
         var model = new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.StoriesAboveGradePlane.Guid] = new(true, held) } };
         var draft = new SetupDraft();
         draft.Choose(Marks.StoriesAboveGradePlane, typed);
-        var screen = SetupScreen.Build(model, [], draft);
+        var screen = SetupScreen.Build(model, [], null, draft);
         var box = screen.Fields.Single(f => f.Mark == Marks.StoriesAboveGradePlane);
         Assert.True(draft.Emptied(box));
         Assert.True(draft.Changes(box));
@@ -145,7 +145,7 @@ public sealed class CalmSetupTests
         Assert.True(typedOne.Chose(Marks.StoriesAboveGradePlane));
         Assert.Single(typedOne.Writes([box]).Writes);
         // a blank box over nothing held: nothing to refuse (a blank stays blank)
-        var none = SetupScreen.Build(new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], draft)
+        var none = SetupScreen.Build(new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null, draft)
             .Fields.Single(f => f.Mark == Marks.StoriesAboveGradePlane);
         Assert.False(draft.Emptied(none));
         Assert.Empty(draft.Writes([none]).Problems);
