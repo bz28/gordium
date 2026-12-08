@@ -697,15 +697,19 @@ public sealed class ResultViewsTests
     }
 
     [Fact]
-    public void A_row_the_contents_can_t_place_is_shown_on_its_own_never_dropped()
+    public void A_rule_the_contents_can_t_place_is_in_its_own_book_under_other_rules_never_a_catch_all_never_dropped()
     {
+        // the real answer: no row in a catch-all of no book (coordinator's final pass: "a real rule never sits in a
+        // catch-all")
+        Assert.DoesNotContain(ResultViews.Build(Apartment()).Code, b => b.Title == ResultViews.Unplaced);
         var result = Answer();
         var item = Items(result)[0]!;
+        var book = (string)item["in_code"]!["document"]!;
         item.AsObject().Remove("in_code");
         var m = ResultViews.Build(Parse(result));
-        var last = m.Code[^1];
-        Assert.Equal(ResultViews.Unplaced, last.Title);
-        Assert.Contains(RowsIn(last), r => r.Id == (string?)item["id"]);
+        Assert.DoesNotContain(m.Code, b => b.Title == ResultViews.Unplaced);
+        var other = m.Code.Single(b => b.Title == book).Children.Single(c => c.Title == ResultViews.OtherRulesTitle);
+        Assert.Contains(RowsIn(other), r => r.Id == (string?)item["id"]);
         Assert.Equal(Items(result).Count, m.Code.SelectMany(RowsIn).Count());
     }
 }

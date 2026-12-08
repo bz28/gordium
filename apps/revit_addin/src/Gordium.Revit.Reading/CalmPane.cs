@@ -165,6 +165,25 @@ public static class CalmPane
             : "Part of the code was left out of this check: check again to check all of it.";
     }
 
+    /// <summary>What the list shows, said under the verdict where it isn't the whole check (the coordinator's final pass,
+    /// 2026-12-08: with rules open a zoning-only check's top said only the counts, over every rule, and nothing of the view
+    /// being zoning's alone): "Showing zoning only"; null for every topic on, or where the verdict's own line already says
+    /// how to finish (nothing open). The count line is never changed (the calm pane's safety rule 4).</summary>
+    public static string? Showing(ResultModel model, PaneVerdict verdict)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(verdict);
+        if (model.Views?.Sets is not { IsAll: false } sets || verdict.Line == PartWords(sets))
+            return null;
+        return sets.Counts.Where(c => c.On).Select(c => c.Set.Key).ToList() is [FiveFacts.ZoningSet] ? ShowingZoningOnly : ShowingPart;
+    }
+
+    /// <summary>"Showing zoning only" (<see cref="Showing"/>).</summary>
+    public const string ShowingZoningOnly = "Showing zoning only";
+
+    /// <summary>Any other part of the code shown (none since GOD-7 but zoning only; an older model's kept choice).</summary>
+    public const string ShowingPart = "Showing part of the code";
+
     /// <summary>A zoning-only check's words (<see cref="PartWords"/>).</summary>
     public const string ZoningOnlyWords = "Only zoning was checked: fill in the 5 facts in Setup and check again to finish the check.";
 
