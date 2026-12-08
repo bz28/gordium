@@ -126,11 +126,11 @@ public static class SetupSteps
     {
         ArgumentNullException.ThrowIfNull(f);
         if (f.Mark == Marks.Address)
-            return "Look it up: the maps suggest the district and more.";
+            return f.NoZoning ? "Where the lot is: it decides the codes in force." : "Look it up: the maps suggest the district and more.";
         if (f.Mark == Marks.Zone)
             return "As the City's zoning map shows it.";
         if (f.Mark == Marks.Use)
-            return f.NoZoning ? "Decides the code: a house or townhouse, or another building." : "As the zoning chart names it.";
+            return f.NoZoning ? "Helps decide the code: a house or townhouse, or another building." : "As the zoning chart names it.";
         if (f.Mark == Marks.LotSurveyed)
             return shown switch
             {

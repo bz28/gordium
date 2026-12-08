@@ -552,8 +552,6 @@ public static class SetupFacts
     /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups.</summary>
     public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups;
 
-    /// <summary>The form's own help for a mark whose tooltip is written in Gordium's words (the use: its tooltip names the
-    /// stored words and the room uses too). The tooltip in Revit stays as it is.</summary>
     /// <summary>The fields as a place with no zoning district asks them (none of them the district: a place whose zoning
     /// Gordium doesn't check, the address deciding, #456): the use in the building code's words, never the zoning chart's
     /// (live eval of Buffalo's 288 Linwood: "As the zoning chart names it" where no zoning is checked). Unchanged where
@@ -563,7 +561,8 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(fields);
         if (fields.Count == 0 || fields.Any(f => f.Mark == Marks.Zone))
             return fields;
-        return [.. fields.Select(f => f.Mark != Marks.Use ? f : f with
+        // the address's help too (no district to suggest: review of this change)
+        return [.. fields.Select(f => f.Mark == Marks.Address ? f with { NoZoning = true } : f.Mark != Marks.Use ? f : f with
         {
             Law = UseNoZoning, NoZoning = true,
             Problem = f.Problem?.Replace("one of the City's uses", "one of the uses", StringComparison.Ordinal),
@@ -571,9 +570,16 @@ public static class SetupFacts
     }
 
     /// <summary>The use's help where no zoning is checked: what it decides there, in the building code's words.</summary>
-    public const string UseNoZoning = "What the building is used for. Where Gordium checks no zoning, the use decides only which code " +
-                                      "governs: one- and two-family dwellings, townhouses and the other buildings R101.2 lists are the " +
-                                      "Residential Code's, every other building the Building Code's (then its occupancy group says more).";
+    /// (review of this change: R101.2 covers its dwellings only up to three stories above grade plane, each unit with a
+    /// separate means of egress, and its exception lets the Building Code be applied instead; code_scope.py quotes it)
+    public const string UseNoZoning = "What the building is used for. Where Gordium checks no zoning, the use helps decide which code " +
+                                      "governs: detached one- and two-family dwellings, townhouses and the other buildings R101.2 lists " +
+                                      "are the Residential Code's when no more than three stories above grade plane, each unit with a " +
+                                      "separate means of egress (or the Building Code where you apply it: R101.2's exception); every " +
+                                      "other building is the Building Code's.";
+
+    /// <summary>The form's own help for a mark whose tooltip is written in Gordium's words (the use: its tooltip names the
+    /// stored words and the room uses too). The tooltip in Revit stays as it is.</summary>
 
     private static readonly Dictionary<Guid, string> Plain = new()
     {

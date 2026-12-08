@@ -107,6 +107,20 @@ public sealed class FiveFactsTests
         Assert.DoesNotContain("zoning chart", SetupSteps.Help(plain, null)!, StringComparison.Ordinal);
         Assert.DoesNotContain("zoning chart", plain.Law, StringComparison.Ordinal);
         Assert.DoesNotContain("City", plain.Law, StringComparison.Ordinal);
+        Assert.Equal("Helps decide the code: a house or townhouse, or another building.", SetupSteps.Help(plain, null));
+        // R101.2's limits said with it, never "a one-family dwelling is the Residential Code's" whatever its height
+        Assert.Contains("no more than three stories above grade plane", plain.Law, StringComparison.Ordinal);
+        Assert.Contains("detached", plain.Law, StringComparison.Ordinal);
+        // a use Gordium doesn't know: never "the City's uses" there
+        var typed = SetupFacts.WithoutDistrict([.. ithaca.Fields.Where(f => f.Mark != Marks.Zone)
+                                                    .Select(f => f.Mark == Marks.Use ? f with { Problem = "“x” isn't one of the City's uses Gordium knows. Choose one." } : f)]);
+        Assert.Equal("“x” isn't one of the uses Gordium knows. Choose one.", typed.Single(f => f.Mark == Marks.Use).Problem);
+        // the address promises no district there
+        if (fields.SingleOrDefault(f => f.Mark == Marks.Address) is { } address)
+            Assert.DoesNotContain("district", SetupSteps.Help(address, null)!, StringComparison.Ordinal);
+        // the form's headline as it is redrawn says the same count (SetupView's refresh)
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("SetupSteps.Headline(live, _screen.FactCount)", view, StringComparison.Ordinal);
     }
 
     [Fact]
