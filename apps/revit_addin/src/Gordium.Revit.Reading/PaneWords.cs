@@ -309,6 +309,15 @@ public static class PaneWords
         return screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + SleepingRooms.Writes(screen.Rooms, draft).Count;
     }
 
+    /// <summary>Whether the form holds anything not saved: a choice Save writes, or a number box emptied over a held value
+    /// (never written, but Undo changes brings the held value back; the final pass's review round).</summary>
+    public static bool AnyUnsaved(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        return Unsaved(screen, draft) > 0 || screen.Fields.Any(draft.Emptied);
+    }
+
     /// <summary>Check zoning only: a link beside Start check while only the district is known (Ben's decision 1 of
     /// 2026-12-06): the results show Zoning alone, a fail anywhere still shown.</summary>
     public const string CheckZoningOnly = "Check zoning only";
@@ -342,10 +351,15 @@ public static class PaneWords
         ArgumentNullException.ThrowIfNull(draft);
         if (screen.Governing?.NotCovered is { } not)
             return not;
-        // what Save writes (the same count the button says), then what the check waits for
-        var chosen = screen.Fields.Count(draft.Changes);
+        // what Save writes (the same count the button says; never a number box emptied over a held value, which Save
+        // refuses), then what the check waits for
+        var chosen = screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f));
         var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
         var save = chosen > 0 || rooms is not null ? SetupFooter(chosen, [], [], [], rooms) + " " : "";
+        // a number box emptied over a held value: said as it is typed, never only after a refused Save (the final pass's
+        // review round: Start waited and nothing said why)
+        if (screen.Fields.Where(draft.Emptied).Select(SetupDraft.EmptiedWords).ToList() is { Count: > 0 } emptied)
+            return save + string.Join(" ", emptied);
         var open = SetupSteps.Of(screen, draft).Where(s => !s.Done).ToList();
         // short, so the foot stays slim (the pane renders' 02g: at most 70 px); the zoning-only link's tooltip says what it does
         if (open.Count == 0)
