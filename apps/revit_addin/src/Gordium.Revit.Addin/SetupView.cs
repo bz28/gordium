@@ -498,7 +498,9 @@ internal sealed class SetupView : C.StackPanel
         C.DockPanel.SetDock(set, C.Dock.Right);
         title.Children.Add(set);
         // each fact's help sentence and the law's words on its title's hover, and said to a screen reader with its step
-        // (GOD-7, Ben 2026-12-07: the ⓘ beside the title did nothing when clicked, so it is gone)
+        // (GOD-7, Ben 2026-12-07: the circled info icon beside the title did nothing when clicked, so it is gone); the
+        // title takes the keyboard (its help shown on focus, as the icon's was) and shows it while the form is read only
+        // during a check (review round 1 of the GOD-7 Setup)
         var helps = new[] { step.Field, step.Second }.OfType<SetupField>().ToList();
         var help = helps.Count > 0 ? string.Join("\n\n", helps.Select(f => HelpOf(f))) : null;
         var name = Words(step.Title, Body, semibold: true);
@@ -506,6 +508,10 @@ internal sealed class SetupView : C.StackPanel
         {
             name.ToolTip = Tip(help);
             name.Tag = HelpTag;
+            name.Focusable = true;
+            C.ToolTipService.SetShowOnDisabled(name, true);
+            W.Automation.AutomationProperties.SetName(name, step.Title);
+            W.Automation.AutomationProperties.SetHelpText(name, help);
         }
         title.Children.Add(name);
         body.Children.Add(title);
