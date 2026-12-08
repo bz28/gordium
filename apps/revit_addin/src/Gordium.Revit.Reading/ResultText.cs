@@ -110,7 +110,7 @@ public static class ResultText
     /// <summary>A phase by its name: "the New Construction phase"; a name that says phase itself, as it is, quoted
     /// ("\"Phase 2\"", never "the Phase 2 phase").</summary>
     public static string PhaseWords(string phase) =>
-        System.Text.RegularExpressions.Regex.IsMatch(phase, @"\bphase\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        System.Text.RegularExpressions.Regex.IsMatch(phase, @"\bphase", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
             ? $"\"{phase}\"" : $"the {phase} phase";
 
     /// <summary>What was checked: the phase (with why it is that one: PhaseChecked), the design options and the street

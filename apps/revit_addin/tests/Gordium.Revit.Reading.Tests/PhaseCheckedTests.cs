@@ -156,6 +156,9 @@ public class PhaseCheckedTests
         // a phase named "Phase 2" is never "the Phase 2 phase" (review round 2)
         Assert.Equal("Checked 14:32 · Read \"Phase 2\"", PaneWords.CheckedSub(at, "Phase 2"));
         Assert.StartsWith("Checked: \"Phase 2\" (the last phase);", ResultText.CheckedWords("Phase 2", [], null, "the last phase"), StringComparison.Ordinal);
+        Assert.Equal("Checked 14:32 · Read \"Phase2\"", PaneWords.CheckedSub(at, "Phase2"));
+        Assert.Equal("Checked 14:32 · Read \"New Phases 1-3\"", PaneWords.CheckedSub(at, "New Phases 1-3"));
+
         Assert.Equal("Checked: the New Construction phase (the last phase anything is built or demolished in: nothing is in " +
                      "\"Project Completion\"); design options: the main model (no design options).",
                      ResultText.CheckedWords("New Construction", [], null,
