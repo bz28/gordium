@@ -15,12 +15,12 @@ internal static class CheckSetsMark
     /// results stale (ResultRows.OwnTransactions); an undo of it does, as every undo does.</summary>
     internal const string Transaction = ResultRows.CheckSetsTransaction;
 
-    /// <summary>The choice the project keeps: its words read back (<see cref="CheckSetChoice.Read"/>: blank, missing or
-    /// unreadable is every set on), or every set on when Project Information has no such mark.</summary>
+    /// <summary>The choice the project keeps: every set on, whatever its words (<see cref="CheckFirst.Kept"/>: GOD-7, no
+    /// phase or preset turns a topic off; a phase an older build kept is read as every set on).</summary>
     internal static CheckSetChoice Read(Document doc)
     {
         var p = doc.ProjectInformation?.get_Parameter(Marks.CheckSets.Guid);
-        return CheckSetChoice.Read(p is { StorageType: StorageType.String } ? p.AsString() : null);
+        return CheckFirst.Kept(p is { StorageType: StorageType.String } ? p.AsString() : null);
     }
 
     /// <summary>Whether Project Information keeps no choice yet (the mark missing, or its words blank), so the pane asks

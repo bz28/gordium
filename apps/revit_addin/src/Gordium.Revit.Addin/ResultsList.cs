@@ -58,8 +58,6 @@ internal interface IListHost
     /// <summary>A fail's Show (the calm pane): every place of its rule zoomed to and selected at once.</summary>
     void ShowPlaces(IReadOnlyList<ResultRow> rows);
 
-    /// <summary>"More questions, by topic": Details opened at the topics, the keyboard on the first.</summary>
-    void OpenTopics();
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -300,10 +298,10 @@ internal sealed class QuestionsHeadItem(IListHost host, QuestionsHeadEntry entry
     internal override string? Spoken => QuestionsHeadEntry.Words;
 }
 
-/// <summary>"More questions, by topic ›".</summary>
-internal sealed class MoreByTopicItem(IListHost host, MoreByTopicEntry entry) : ListItem(host)
+/// <summary>"More questions, by code book ›".</summary>
+internal sealed class MoreByBookItem(IListHost host, MoreByBookEntry entry) : ListItem(host)
 {
-    internal MoreByTopicEntry Entry { get; } = entry;
+    internal MoreByBookEntry Entry { get; } = entry;
 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
@@ -318,7 +316,7 @@ internal sealed class ByHandItem(IListHost host, ByHandEntry entry) : ListItem(h
     internal override string? Tip => ByHandEntry.Means;
 }
 
-/// <summary>"› Details: phase, topics, counts, facts".</summary>
+/// <summary>"› Details: counts and facts".</summary>
 internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem(host)
 {
     internal DetailsEntry Entry { get; } = entry;
@@ -326,7 +324,7 @@ internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
-/// <summary>The top of the open Details (the phase menu, the views, the facts, the full counts), made by the pane afresh
+/// <summary>The top of the open Details (the code menu, Search, the facts, the full counts), made by the pane afresh
 /// each time it scrolls into view.</summary>
 internal sealed class DetailsTopItem(IListHost host, Func<W.UIElement> build) : ListItem(host)
 {
@@ -386,7 +384,7 @@ internal sealed class EntryStyles : C.StyleSelector
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
             TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
-            FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's openers
+            FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's openers
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -445,7 +443,7 @@ public sealed class EntryView : C.Border
             FailsHeadItem h => FailsHeadView(h),
             FailLineItem f => FailLineView(f),
             QuestionsHeadItem q => QuestionsHeadView(q),
-            MoreByTopicItem m => MoreByTopicView(m),
+            MoreByBookItem m => MoreByBookView(m),
             ByHandItem b => ByHandView(b),
             DetailsItem d => DetailsView(d),
             DetailsTopItem t => DetailsTopView(t),
@@ -1071,7 +1069,7 @@ public sealed class EntryView : C.Border
     internal const string FailsHeadTag = "pane.fails_head";
     internal const string FailLineTag = "pane.fail_line";
     internal const string QuestionsHeadTag = "pane.questions_head";
-    internal const string MoreByTopicTag = "pane.more_by_topic";
+    internal const string MoreByBookTag = "pane.more_by_book";
     internal const string ByHandTag = "pane.by_hand";
     internal const string DetailsTag = "pane.details";
     internal const string DetailsTopTag = "pane.details_top";
@@ -1134,15 +1132,16 @@ public sealed class EntryView : C.Border
         return card;
     }
 
-    /// <summary>"More questions, by topic ›": a link opening Details at the topics.</summary>
-    private static W.UIElement MoreByTopicView(MoreByTopicItem item)
+    /// <summary>"More questions, by code book ›": a link opening (or folding) every other ask, by code book.</summary>
+    private static W.UIElement MoreByBookView(MoreByBookItem item)
     {
-        var t = Typed(new C.TextBlock { Text = MoreByTopicEntry.Words, Margin = new W.Thickness(28, 6, 0, 4), Cursor = I.Cursors.Hand, Tag = MoreByTopicTag }, Body);
+        var words = item.Entry.Open ? MoreByBookEntry.Words.TrimEnd('›', ' ') : $"{MoreByBookEntry.Words.TrimEnd('›', ' ')} ({item.Entry.More}) ›";
+        var t = Typed(new C.TextBlock { Text = words, Margin = new W.Thickness(28, 6, 0, 4), Cursor = I.Cursors.Hand, Tag = MoreByBookTag }, Body);
         Ink(t, PanelTokens.Accent);
         t.MouseLeftButtonDown += (_, a) =>
         {
             a.Handled = true;
-            item.Host.OpenTopics();
+            item.Host.ToggleOpen(item.Entry.Key);
         };
         return t;
     }

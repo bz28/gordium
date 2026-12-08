@@ -291,10 +291,10 @@ public static class ResultViewList
         _ => "By code",
     };
 
-    /// <summary>The views in the switch's order where the answer sends check sets: the topics in the architect's order
-    /// (the one default view: Ben's decision 4 of 2026-12-06), By code (<see cref="SwitchFor"/>: What to fix and By code
-    /// without check sets).</summary>
-    public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Topics, ResultsViewKind.ByCode];
+    /// <summary>The views where the answer sends check sets: the calm list alone (kept under the kind Topics; GOD-7, Ben
+    /// 2026-12-07: no topics view and no By code button, the calm list being by code book already). What to fix and By
+    /// code without check sets (<see cref="SwitchFor"/>).</summary>
+    public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Topics];
 
     /// <summary>The views offered (Ben's decision 4 of 2026-12-06: one default view, Topics, fails pinned first; By code for
     /// permit reviewers; Search): Topics and By code where the answer sends check sets; What to fix and By code from an
@@ -763,8 +763,7 @@ public static class ResultViewList
             FailLineEntry f => (f.Key, f.Open, true),
             ByHandEntry b => (b.Key, b.Open, true),
             DetailsEntry d => (d.Key, d.Open, true),
-            // "More questions, by topic": only ever opens Details (never folds it from here)
-            MoreByTopicEntry m => (CalmPane.DetailsKey, m.DetailsOpen, !m.DetailsOpen),
+            MoreByBookEntry m => (m.Key, m.Open, true),
             _ => ((string?)null, false, false),
         };
         if (k is null || !canOpen)
@@ -785,7 +784,7 @@ public static class ResultViewList
     /// Yes / No or box: review round 1, the keyboard could reach a question but never answer it): Enter or Space on a
     /// question Gordium has a field for.</summary>
     public static bool EntersControl(ListEntry e, string key) =>
-        // and the calm pane's Details top: its phase menu, By code and Search (review round 1: reached by the keyboard)
+        // and the calm pane's Details top: its code menu and Search (review round 1: reached by the keyboard)
         e is QuestionEntry { Question.Field: not null } or DetailsTopEntry && key is "Enter" or "Return" or "Space";
 
     /// <summary>The questions a topic doesn't ask (another topic's, or a topic's turned off): its Save writes the answers
@@ -1044,7 +1043,7 @@ public static class ResultViewList
         FailsHeadEntry f => f.Words,
         FailLineEntry f => $"{StatusLook.Word(f.Status)}: {f.Name}, {f.Sub}" + (f.Open ? ", open" : ", folded"),
         QuestionsHeadEntry => QuestionsHeadEntry.Words,
-        MoreByTopicEntry m => $"{MoreByTopicEntry.Words.TrimEnd('›', ' ')}: {m.More} more",
+        MoreByBookEntry m => $"{MoreByBookEntry.Words.TrimEnd('›', ' ')}: {m.More} more" + (m.Open ? ", open" : ", folded"),
         ByHandEntry b => $"{b.Words}, {(b.Open ? "open" : "folded")}. {ByHandEntry.Means}",
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         DetailsTopEntry => DetailsTopEntry.Spoken,

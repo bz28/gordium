@@ -85,7 +85,7 @@ public sealed class CalmPaneTests
     /// <summary>Every key the calm list can open: both stacks, every topic, every rule line and ask.</summary>
     private static IReadOnlySet<string> AllOpen(ResultModel m)
     {
-        var open = new HashSet<string> { CalmPane.ByHandKey, CalmPane.DetailsKey };
+        var open = new HashSet<string> { CalmPane.ByHandKey, CalmPane.DetailsKey, CalmPane.MoreKey };
         for (var i = 0; i < 3; i++)
             foreach (var e in Layout(m, open))
                 if (ResultViewList.KeyToggles(e, "Right") is { } k)
@@ -127,7 +127,8 @@ public sealed class CalmPaneTests
             var order = entries.Select(e => e.GetType()).ToList();
             Assert.True(order.IndexOf(typeof(FailLineEntry)) < order.IndexOf(typeof(QuestionsHeadEntry)));
             Assert.True(order.IndexOf(typeof(QuestionsHeadEntry)) < order.IndexOf(typeof(ByHandEntry)));
-            Assert.True(order.IndexOf(typeof(ByHandEntry)) < order.IndexOf(typeof(DetailsEntry)));
+            Assert.True(order.IndexOf(typeof(ByHandEntry)) < order.IndexOf(typeof(CodeNodeEntry)));      // then the code books
+            Assert.True(order.IndexOf(typeof(CodeNodeEntry)) < order.IndexOf(typeof(DetailsEntry)));
             Assert.Equal(new ByHandEntry(CalmPane.ByHandKey, 40, false), entries.OfType<ByHandEntry>().Single());
             // opening everything never moves it nor folds it, and lists it once
             var all = Layout(m, AllOpen(m));
@@ -179,7 +180,7 @@ public sealed class CalmPaneTests
         foreach (var e in Layout(m, AllOpen(m)))
             switch (e)
             {
-                case FailsHeadEntry or QuestionsHeadEntry or MoreByTopicEntry or ByHandEntry or DetailsEntry or TopicsStripEntry or TopicEntry:
+                case FailsHeadEntry or QuestionsHeadEntry or MoreByBookEntry or ByHandEntry or DetailsEntry or TopicsStripEntry or TopicEntry:
                     NoPassWord(ResultViewList.Spoken(e), e.GetType().Name);
                     break;
                 case StillOpenEntry s:
@@ -311,22 +312,19 @@ public sealed class CalmPaneTests
         var head = entries.OfType<QuestionsHeadEntry>().Single();
         Assert.Equal((3, 4), (head.Shown, head.All));
         Assert.Equal(3, entries.SkipWhile(e => e is not QuestionsHeadEntry).Skip(1).TakeWhile(e => e is FixCardEntry or QuestionEntry).Count());
-        Assert.Equal(1, entries.OfType<MoreByTopicEntry>().Single().More);
+        var more = entries.OfType<MoreByBookEntry>().Single();
+        Assert.Equal((1, false), (more.More, more.Open));
         // the top ask's key is the calm pane's own, never the same key as the same ask inside its topic
         Assert.All(entries.OfType<FixCardEntry>(), c => Assert.StartsWith("you|", c.Key, StringComparison.Ordinal));
-        // review round 1: the rest counted as Details lists them: a mark of a topic turned off (zoning, in design
-        // development) isn't asked there, so it isn't promised
-        var withMark = Answer("needs_review",
-            Asking("escape_windows", "a", "building.one", "A"), Asking("escape_windows", "a2", "building.one", "A2"),
-            Asking("escape_windows", "a3", "building.one", "A3"), Asking("stairs_ramps_and_doors", "b", "building.two", "B"),
-            Asking("stairs_ramps_and_doors", "b2", "building.two", "B2"), Asking("escape_windows", "c", "building.three", "C"),
-            Asking("zoning", "z", "door_hardware", "Z"));
-        var markOff = Model(withMark, DesignDevelopment);
-        Assert.Equal(4, CalmPane.Asks(markOff.Views!, null, null).Count);
-        Assert.DoesNotContain(Layout(markOff), e => e is MoreByTopicEntry);
-        // "More questions, by topic" opens Details
-
-        Assert.Equal(CalmPane.DetailsKey, ResultViewList.KeyToggles(entries.OfType<MoreByTopicEntry>().Single(), "Enter"));
+        // GOD-7: "More questions, by code book" opens (and folds) the rest in place, under the code book of their
+        // results, every ask once (a mark of any topic too: no topic is ever off)
+        Assert.Equal(CalmPane.MoreKey, ResultViewList.KeyToggles(more, "Enter"));
+        var opened = Layout(m, new HashSet<string> { CalmPane.MoreKey });
+        var rest = opened.SkipWhile(e => e is not MoreByBookEntry).Skip(1).TakeWhile(e => e is not ByHandEntry and not CodeNodeEntry and not DetailsEntry).ToList();
+        Assert.IsType<ListSubheading>(rest[0]);
+        Assert.Single(rest.OfType<FixCardEntry>());
+        Assert.Equal(4, opened.OfType<FixCardEntry>().Count());                       // each ask once, top and rest
+        Assert.Equal(4, opened.OfType<FixCardEntry>().Select(c => c.Key).Distinct().Count());
     }
 
     [Fact]
@@ -336,23 +334,75 @@ public sealed class CalmPaneTests
         var m = Model(r, DesignDevelopment);
         var folded = Layout(m);
         Assert.Equal(new DetailsEntry(CalmPane.DetailsKey, false), folded[^1]);
-        Assert.DoesNotContain(folded, e => e is TopicEntry or DetailsTopEntry);
-        // the stack to check by hand, opened: by topic, each rule (a topic turned off too: zoning's h1, h3)
+        // GOD-7: no topics anywhere in the calm list, open or folded: the results by code book
+        Assert.DoesNotContain(folded, e => e is TopicEntry or TopicsStripEntry or DetailsTopEntry);
+        Assert.DoesNotContain(Layout(m, AllOpen(m)), e => e is TopicEntry or TopicsStripEntry or PinnedFailsEntry);
+        // the stack to check by hand, opened: by code book, each rule (zoning's h1, h3 too)
         var hand = Layout(m, new HashSet<string> { CalmPane.ByHandKey });
         var rows = hand.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToList();
         Assert.Equal(["h0", "h1", "h2", "h3"], rows.Order(StringComparer.Ordinal));
-        Assert.Contains(hand, e => e is ListSubheading s && s.Title.StartsWith("Zoning", StringComparison.Ordinal));
-        // Details opened: its top, then the topics (the fails not pinned again)
+        Assert.All(hand.OfType<ListSubheading>(), s => Assert.StartsWith("byhand:", s.Key, StringComparison.Ordinal));
+        // Details opened: its top only (the counts and the facts)
         var details = Layout(m, new HashSet<string> { CalmPane.DetailsKey });
-        Assert.Contains(details, e => e is DetailsTopEntry);
-        Assert.Contains(details, e => e is TopicEntry);
-        Assert.DoesNotContain(details, e => e is PinnedFailsEntry);
-        // the way to a result: a fail, its line in the fails stack (never inside Details)
+        Assert.IsType<DetailsTopEntry>(details[^1]);
+        // the way to a result: a fail, its line in the fails stack (never inside a fold)
         Assert.Equal([ResultViewList.RuleLineKey(ResultViewList.PinnedScope, "z1")], CalmPane.PathTo(m.Views!, "z1"));
-        // one to check by hand in a topic turned off (zoning): the stack to check by hand
-        Assert.Equal(CalmPane.ByHandKey, CalmPane.PathTo(m.Views!, "h1")[0]);
-        // one its topic lists: Details first
-        Assert.Equal(CalmPane.DetailsKey, CalmPane.PathTo(m.Views!, "s1")[0]);
+        // any other result: the way to it in its code book (By code's tree, in the calm list)
+        Assert.Equal(ResultViewList.PathTo(m.Views!, ResultsViewKind.ByCode, "s1"), CalmPane.PathTo(m.Views!, "s1"));
+        Assert.Equal(ResultViewList.PathTo(m.Views!, ResultsViewKind.ByCode, "h1"), CalmPane.PathTo(m.Views!, "h1"));
+        Assert.NotEmpty(CalmPane.PathTo(m.Views!, "h1"));
+    }
+
+    // ---- GOD-7 (Ben, 2026-12-07): no phase, no topics view, the results by code book ----------------------------------
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("design_development")]
+    [InlineData("v1;preset=schematic_design")]
+    public void No_phase_is_asked_and_every_topic_is_always_on_whatever_the_project_kept(string? words)
+    {
+        Assert.False(CheckFirst.Asks(words));
+        Assert.Same(CheckSetChoice.All, CheckFirst.Kept(words));
+        var m = Model(Mixed(4), CheckFirst.Kept(words));
+        Assert.True(m.Views!.Sets!.IsAll);
+        // the code menu holds no phase and no pick that turns a topic off
+        Assert.Equal([CodeMenu.AllWords], CodeMenu.Items(m.Views.Sets).Select(i => i.Words));
+        // the one view with check sets is the calm list (By code is its code books)
+        Assert.Equal([ResultsViewKind.Topics], ResultViewList.SwitchFor(true));
+        Assert.Equal(ResultsViewKind.Topics, ResultViewList.Shown(ResultsViewKind.ByCode, true));
+        // the Setup form stays in view while a check runs, on every tab
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: false));
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: true));
+    }
+
+    [Fact]
+    public void The_code_books_are_listed_and_a_places_not_checked_lines_are_in_its_own_book_never_other_results()
+    {
+        JsonObject Placed(JsonObject item, string document)
+        {
+            item["in_code"] = new JsonObject { ["document"] = document, ["chapter"] = "325", ["chapter_title"] = "Zoning", ["section"] = "325-8" };
+            return item;
+        }
+        var r = Answer("does_not_comply",
+            In("zoning", UxAnswers.Item("gap.height_exceptions", "not_checked")), In("zoning", UxAnswers.Item("release.overlays", "not_checked")),
+            In("zoning", Placed(UxAnswers.Item("f1", "does_not_comply"), "Ithaca City Code Chapter 325")),
+            In("zoning", Placed(UxAnswers.Item("c0", "complies"), "Ithaca City Code Chapter 325")),
+            In("escape_windows", Placed(UxAnswers.Item("c2", "complies"), "Building Code of New York State")));
+        var m = Model(r, CheckSetChoice.All);
+        var books = m.Views!.Code.Select(b => b.Title).ToList();
+        Assert.DoesNotContain(ResultViews.Unplaced, books);
+        var bookOf = CalmPane.BookOf(m.Views);
+        Assert.Equal("Ithaca City Code Chapter 325", bookOf["gap.height_exceptions"]);
+        Assert.Equal("Ithaca City Code Chapter 325", bookOf["release.overlays"]);
+        // counted in the verdict (safety rule 1), the fail first (safety rule 3), each book one line after the stacks
+        Assert.Equal("1 fail · 2 rules not checked yet", CalmPane.Verdict(m, At).Line);
+        var layout = Layout(m);
+        Assert.IsType<FailsHeadEntry>(layout[0]);
+        Assert.Equal(books, layout.OfType<CodeNodeEntry>().Select(e => e.Node.Title));
+        Assert.All(layout.OfType<CodeNodeEntry>(), e => Assert.Equal(0, e.Depth));
+        // the way to a not-checked line: its book, then its chapter
+        Assert.Equal(CalmPane.BookKey(books.IndexOf("Ithaca City Code Chapter 325")), CalmPane.PathTo(m.Views, "gap.height_exceptions")[0]);
     }
 
     [Fact]
@@ -415,20 +465,49 @@ public sealed class CalmPaneTests
     }
 
     [Fact]
-    public void A_topic_turned_offs_not_checked_lines_are_under_details_never_other_results()
+    public void A_laws_own_lines_of_no_rule_are_in_its_book_and_the_pane_never_asks_a_phase_nor_leaves_the_calm_list()
+    {
+        // GOD-7: the interior drawing and which code governs (a law's own rows, no rule) are in the law's book, under
+        // "About this check"; a building's own line of no law stays in Other results
+        JsonObject Law(JsonObject item, string? document)
+        {
+            item["law_key"] = "new_york/new_york_state_building";
+            if (document is not null)
+                item["in_code"] = new JsonObject { ["document"] = document, ["chapter"] = "10", ["chapter_title"] = "Means of Egress", ["section"] = "1006" };
+            return item;
+        }
+        const string Bc = "2025 Building Code of New York State (BCNYS)";
+        var r = Answer("needs_review",
+            In(null, Law(UxAnswers.Item("egress.interior#1", "needs_review"), null)), In(null, Law(UxAnswers.Item("e1", "needs_review"), Bc)),
+            In(null, Law(UxAnswers.Item("e2", "complies"), Bc)), In(null, UxAnswers.Item("scope.not_included", "needs_review")));
+        var m = Model(r, CheckSetChoice.All);
+        var bookOf = CalmPane.BookOf(m.Views!);
+        Assert.Equal(Bc, bookOf["egress.interior#1"]);
+        Assert.Equal(ResultViews.Unplaced, bookOf["scope.not_included"]);
+        var bc = m.Views!.Code.Single(b => b.Title == Bc);
+        Assert.Contains(bc.Children, c => c.Title == ResultViews.AboutTitle && c.Children.Any(x => x.Rows.Any(row => row.Id == "egress.interior#1")));
+        // the pane: never the first-check card, whatever the caller says; a result's way found in By code opens in the
+        // calm list itself (its tree under By code's keys), never By code's own view
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("content = content with { ChooseFirst = false };
+        NewCheck(content);", view.Replace("
+", "
+"), StringComparison.Ordinal);
+        Assert.Contains("_view = Calm ? ResultsViewKind.Topics : to;", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_places_not_checked_lines_have_its_topic_and_are_counted()
     {
         var r = Answer("does_not_comply",
             In("zoning", UxAnswers.Item("gap.height_exceptions", "not_checked")), In("zoning", UxAnswers.Item("release.overlays", "not_checked")),
             In("zoning", UxAnswers.Item("f1", "does_not_comply")),
             In("stairs_ramps_and_doors", UxAnswers.Item("c1", "complies")), In("escape_windows", UxAnswers.Item("c2", "complies")));
-        var m = Model(r, DesignDevelopment);
+        var m = Model(r, CheckSetChoice.All);
         var topics = TopicView.Of(m.Views!)!;
-        // no "Other results" box: every line has its topic, Zoning's in Zoning (off)
+        // every line has its topic, Zoning's in Zoning
         Assert.DoesNotContain(topics.Topics, t => t.Set is null);
-        var zoning = Assert.Single(topics.Topics, t => t.Set?.Key == "zoning");
-        Assert.False(zoning.On);
-        Assert.DoesNotContain(zoning.Rows, row => row.Verdict == Gordium.Worker.Verdict.NotChecked);    // off: only its fails listed
-        // counted in the verdict all the same (safety rule 1), and the fail first (safety rule 3)
+        // counted in the verdict (safety rule 1), and the fail first (safety rule 3)
         Assert.Equal(2, m.Views!.Work.NotChecked.Count);
         var v = CalmPane.Verdict(m, At);
         Assert.Equal((CalmPane.DoesNotComply, "1 fail · 2 rules not checked yet"), (v.Title, v.Line));
