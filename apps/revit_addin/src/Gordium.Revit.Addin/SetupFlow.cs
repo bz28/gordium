@@ -238,6 +238,10 @@ internal static class SetupRun
     /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
     internal static PlaceInfo? Place => _options?.Place;
 
+    /// <summary>The address the box shows (SetupView.Address: chosen, kept, or Revit's Project Address).</summary>
+    private static string? AddressShown() =>
+        Draft.Chosen(Marks.Address) ?? (_model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address))) ?? _shown?.ProjectAddress;
+
     /// <summary>The address the form holds now: the one chosen and not saved yet, else the project's (ProjectFacts.Address).</summary>
     private static string? AddressNow() =>
         Draft.Chosen(Marks.Address) is { } chosen && chosen.Trim().Length > 0 ? chosen.Trim() : _model is null ? null : ProjectFacts.Address(_model);
@@ -408,10 +412,7 @@ internal static class SetupRun
         // what the lookup found, chosen only while it is the address the form holds (an address changed since: nothing)
         ChooseAll = chosen =>
         {
-            // the address the box shows (SetupView.Address: chosen, kept, or Revit's Project Address)
-            var address = Draft.Chosen(Marks.Address) ?? (_model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)))
-                          ?? _shown?.ProjectAddress;
-            if (_lookup is { Finding: not null } done && AddressLookupRun.Sendable(address) == done.Address)
+            if (_lookup is { Finding: not null } done && AddressLookupRun.Sendable(AddressShown()) == done.Address)
                 foreach (var (mark, value) in chosen)
                     Draft.Choose(mark, value);
             Redraw();
@@ -482,10 +483,10 @@ internal static class SetupRun
                     if (!ReferenceEquals(doc, _doc) || _lookup?.Address != sent)
                         return;                              // another project, or another address looked up since
                     _lookup = new AddressLookupState(sent, null, found);
-                    // the place its parcel map found the lot in, for this address (saved on Save); a lookup that
-                    // found it in none takes back one found before for it (a lookup that failed changes nothing)
-                    if (SetupFacts.PlaceFound(found, sent) is { } place)
-                        Draft.Choose(Marks.Place, place);
+                    // the place its parcel map found the lot in, for this address (saved on Save), only while the
+                    // box still shows it; a lookup that found it in none takes back one found before for it (a lookup
+                    // that failed changes nothing)
+                    SetupFacts.LookedUp(Draft, found, sent, AddressLookupRun.Sendable(AddressShown()));
                     Redraw();
                 });
             }

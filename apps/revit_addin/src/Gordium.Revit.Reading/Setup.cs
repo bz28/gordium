@@ -351,6 +351,19 @@ public static class SetupFacts
             draft.Forget(Marks.Address);
     }
 
+    /// <summary>A Look up of <paramref name="sent"/> answered: the place its parcel map found the lot in chosen
+    /// (PlaceFound), only while the box still shows that address (<paramref name="shown"/>, as a lookup would send
+    /// it), as ChooseAll does for the facts; an address typed since keeps nothing of it (review round 3 of the place:
+    /// H typed back while A was looked up, and A's place came back with H, over H's).</summary>
+    public static void LookedUp(SetupDraft draft, AddressFinding found, string sent, string? shown)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(found);
+        ArgumentNullException.ThrowIfNull(sent);
+        if (shown == sent && PlaceFound(found, sent) is { } place)
+            draft.Choose(Marks.Place, place);
+    }
+
     /// <summary>The write of the place a Look up found (chosen in <paramref name="draft"/>, not saved yet), or null when
     /// none is chosen or the mark holds it already. Never a field: the architect never types it.</summary>
     public static MarkWrite? PlaceWrite(RevitModel? model, SetupDraft draft)
