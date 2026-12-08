@@ -430,7 +430,7 @@ public sealed class CalmPaneTests
         waiting["rule"] = "—";
         var r = Answer("needs_review", In(null, waiting), In("zoning", UxAnswers.Item("c1", "complies")));
         var m = Model(r, CheckSetChoice.All);
-        Assert.Equal(1, m.Views!.Work.LawsDown.Count);
+        Assert.Single(m.Views!.Work.LawsDown);
         Assert.Equal("1 law didn't run", CalmPane.Verdict(m, At).Line);
     }
 
