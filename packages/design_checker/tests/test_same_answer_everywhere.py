@@ -54,7 +54,8 @@ def test_europa_s_zoning_is_one_answer_on_every_computer(replayed):
     want = EXPECTED[which]
     zoning = next(s for s in result["view"]["sections"] if s["key"] == "zoning")
     assert zoning["summary"] == want["summary"]
-    rows = {i["rule"].split(".", 1)[1]: i["status"] for i in result["view"]["items"] if i.get("check_set") == "zoning"}
+    rows = {i["rule"].split(".", 1)[1]: i["status"] for i in result["view"]["items"]
+            if i.get("check_set") == "zoning" and i.get("rule")}       # zoning's rules (its not-checked-yet lines too are zoning's)
     assert rows == want["rows"]
     coverage = next(i for i in result["view"]["items"] if i["rule"] == "B-2a.lot_coverage")
     assert all(f'"{b}" is not entirely on the lot' in coverage["reason"] for b in PAST_THE_LOT), coverage["reason"]
