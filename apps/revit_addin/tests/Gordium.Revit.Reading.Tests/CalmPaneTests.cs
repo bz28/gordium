@@ -401,6 +401,10 @@ public sealed class CalmPaneTests
         Assert.IsType<FailsHeadEntry>(layout[0]);
         Assert.Equal(books, layout.OfType<CodeNodeEntry>().Select(e => e.Node.Title));
         Assert.All(layout.OfType<CodeNodeEntry>(), e => Assert.Equal(0, e.Depth));
+        // and so as a new check opens it (review round 1 of GOD-7: every book was opened at first, its chapters listed)
+        var first = Layout(m, ResultViewList.OpenAtFirst(m.Views).ToHashSet());
+        Assert.Equal(books, first.OfType<CodeNodeEntry>().Select(e => e.Node.Title));
+        Assert.All(first.OfType<CodeNodeEntry>(), e => Assert.False(e.Open));
         // the way to a not-checked line: its book, then its chapter
         Assert.Equal(CalmPane.BookKey(books.IndexOf("Ithaca City Code Chapter 325")), CalmPane.PathTo(m.Views, "gap.height_exceptions")[0]);
     }
@@ -489,10 +493,7 @@ public sealed class CalmPaneTests
         // the pane: never the first-check card, whatever the caller says; a result's way found in By code opens in the
         // calm list itself (its tree under By code's keys), never By code's own view
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
-        Assert.Contains("content = content with { ChooseFirst = false };
-        NewCheck(content);", view.Replace("
-", "
-"), StringComparison.Ordinal);
+        Assert.Contains("content = content with { ChooseFirst = false };\n        NewCheck(content);", view.Replace("\r\n", "\n"), StringComparison.Ordinal);
         Assert.Contains("_view = Calm ? ResultsViewKind.Topics : to;", view, StringComparison.Ordinal);
     }
 
