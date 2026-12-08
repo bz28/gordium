@@ -451,36 +451,52 @@ STREET_ENDS = set(
 # the compass words written after a street ("1 Cayuga St N"): part of the street, never a town
 DIRECTIONS = set("n s e w ne nw se sw north south east west".split())
 
-# the words that name a unit in a building ("Apt 2", "Suite 100", "Rear"), never a town
-UNIT_WORDS = set("apt apartment unit suite ste rm room floor flr bldg building lot rear upper lower bsmt basement ph "
-                 "penthouse ofc office spc space trlr dept".split())             # never "fl": Florida (round 9)
+# the words that name a unit in a building, never a town: those numbered ("Apt 2", "Suite A100", "Fl 3", "No. 2"), and
+# those that never take a number or letter (USPS Publication 28: "Rear", "Upper"), so a letter after them is a town's
+UNIT_WORDS = set("apt apartment unit suite ste rm room floor flr fl bldg building lot dept spc space trlr no".split())
+UNIT_ALONE = set("rear upper lower bsmt basement ph penthouse ofc office".split())
 
 
-def _units_out(words: list[str]) -> list[str]:
-    """The words with a building's unit taken out: a unit word with what names it ("apt 2", "building c", "ste. 100"), a
-    figure or a single letter ("2", "3b", "b": "#2" is "2" once matched), and the marks left alone ("."): never a town.
-    Kept (cold review round 9): a compass letter before more words ("e ithaca" is East Ithaca, never the City), a word
-    with figures that doesn't start with them ("brooklyn11201"), and a two-letter word ending the address after a unit
-    word ("ste pa": another state, never a suite)."""
-    left, i = [], 0
-    while i < len(words):
+def _units_out(words: list[str], final: bool = True) -> list[str]:
+    """The words with a building's unit taken out, never a town: a unit word with what numbers it ("apt 2", "apt b12",
+    "building c", "ste. 100"), a unit word alone ("rear"), a word starting with figures ("2", "3b", "2nd": "#2" is "2"
+    once matched), a letter that isn't a compass letter, and the marks left alone ("."). Kept (cold review rounds 9 and
+    10): a compass letter or word before more words ("e ithaca", "apt e ithaca": East Ithaca is never the City), a word
+    with figures that doesn't start with them ("brooklyn11201"), a two-letter word ending the address ("ste pa": another
+    state), "fl" ending the address after no figure ("1 Main St Fl": Florida), and "no" not before figures. final: these
+    words end the address (the last comma part)."""
+    left, i, n = [], 0, len(words)
+    while i < n:
         w = words[i].strip(".")
-        if len(w) == 1 and w in DIRECTIONS and i + 1 < len(words):
-            left.append(words[i])
+        more = i + 1 < n
+        if w in DIRECTIONS and more:
+            left.append(words[i])                                   # a compass word before more words: a town's
             i += 1
-        elif not re.search(r"\w", w) or re.match(r"\d", w) or len(w) == 1:
+        elif not re.search(r"\w", w) or re.match(r"\d", w) or len(w) == 1 or re.search(r"\d", w) and len(w) <= 4:
+            i += 1                                                  # "2", "3b", "b", "b12" ("#B12"); never "brooklyn11201"
+        elif w in UNIT_ALONE:
             i += 1
         elif w in UNIT_WORDS:
-            nxt = words[i + 1].strip(".") if i + 1 < len(words) else ""
-            last = i + 2 == len(words)
-            i += 2 if nxt and (re.match(r"\d", nxt) or len(nxt) == 1 or len(nxt) == 2 and not last) else 1
+            nxt = words[i + 1].strip(".") if more else ""
+            if w == "fl" and final and not more and not (i and re.match(r"\d", words[i - 1])):
+                left.append(words[i])                               # "1 Main St Fl": Florida, never a floor
+                i += 1
+                continue
+            if w == "no" and not re.search(r"\d", nxt):
+                left.append(words[i])
+                i += 1
+                continue
+            takes = bool(nxt) and (re.search(r"\d", nxt) is not None
+                                   or len(nxt) <= 2 and nxt not in DIRECTIONS and not (final and i + 2 == n and len(nxt) == 2)
+                                   or nxt in DIRECTIONS and i + 2 == n)          # "Apt E": the unit, ending the address
+            i += 2 if takes else 1
         else:
             left.append(words[i])
             i += 1
     return left
 
 
-def _street_town(words: list[str], own: set[str], shown: str) -> str | None:
+def _street_town(words: list[str], own: set[str], shown: str, final: bool = True) -> str | None:
     """The town written in an address's first part after its street, or None for a street alone (with its compass word,
     unit, or the place's own town). The street ends at its first street word and the street words after it ("100
     Spring Hill Rd"): what follows is the town ("1 Main St Rock Hill", "1 Main St East Ithaca"). With no street word,
@@ -492,7 +508,7 @@ def _street_town(words: list[str], own: set[str], shown: str) -> str | None:
             k += 1
         after = words[k:]
         if after and after[0].rstrip(".") in DIRECTIONS:
-            rest_ = _units_out(after[1:])
+            rest_ = _units_out(after[1:], final)
             if not rest_:
                 return None                                         # "1 Cayuga St N", "1 Cayuga St N Apt 2"
             if _words(" ".join(rest_)) in own:
@@ -500,10 +516,10 @@ def _street_town(words: list[str], own: set[str], shown: str) -> str | None:
                                    f"town, then its state and ZIP code (\"{' '.join(words[:k + 1]).title()}, "
                                    f"{' '.join(rest_).title()}, ...\" if the compass word is the street's)")
             return _words(" ".join(after))                         # "east ithaca", "n lansing"
-        left = _units_out(after)
+        left = _units_out(after, final)
         return None if not left or _words(" ".join(left)) in own else _words(" ".join(left))
     numbered = bool(words) and re.search(r"\d", words[0])
-    body = _units_out(words[1:]) if numbered else words
+    body = _units_out(words[1:], final) if numbered else words
     town = _words(" ".join(body))
     if not body or town in own:
         return None
@@ -656,7 +672,8 @@ def place_for_address(text, repo: Path = REPO) -> Place | None:
     # "1 Lansing", "1 Main St, Apt 2 Lansing": cold review round 7)
     nyc = [(n, {_words(w) for w in n.get("words") or []}) for st in states for n in st.settings.get("not_covered") or []]
     others = {_words(w) for p in places(repo) for w in [*p.neighbours.values(), *(p.addresses.get("nearby_places") or [])]}
-    tails = [_words(" ".join(_units_out(part.split()))) for part in rest.split(" , ")]   # each part, its unit out
+    split = rest.split(" , ")
+    tails = [_words(" ".join(_units_out(part.split(), final=k == len(split) - 1))) for k, part in enumerate(split)]
     for n, ws in nyc:
         if any(_ends(t, w) for t in tails for w in ws):
             raise NotCovered(" ".join(n["why"].split()))
@@ -667,9 +684,9 @@ def place_for_address(text, repo: Path = REPO) -> Place | None:
     # unit, then the place's own town; every later part a unit or the place's own town. Anything else is a town (never
     # left to the place named beside it), or, where the street can't be told from a town, asked for.
     parts = [p.split() for p in rest.split(" , ")]
-    town = _street_town(parts[0], own, shown)
-    for part in parts[1:]:
-        left = _units_out(part)
+    town = _street_town(parts[0], own, shown, final=len(parts) == 1)
+    for k, part in enumerate(parts[1:], 1):
+        left = _units_out(part, final=k == len(parts) - 1)
         if town is None and left and _words(" ".join(left)) not in own:
             town = _words(" ".join(left))
     named = town is not None
