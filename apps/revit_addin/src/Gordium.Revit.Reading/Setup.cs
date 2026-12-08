@@ -773,14 +773,19 @@ public sealed class SetupDraft
     public static string EmptiedShort(SetupField f)
     {
         ArgumentNullException.ThrowIfNull(f);
-        return $"{f.Label} left blank: Revit still holds {f.Current}.";
+        return $"{Named(f)} left blank: the model holds {f.Current}.";
     }
+
+    /// <summary>A field's name in words, without the label's unit ("Stories above grade plane (count)": the pane renders'
+    /// 02j5, final pass review round 4: the words read "(count): left blank" and the foot grew past 70 px).</summary>
+    private static string Named(SetupField f) =>
+        f.Label.LastIndexOf(" (", StringComparison.Ordinal) is var i and > 0 && f.Label.EndsWith(')') ? f.Label[..i] : f.Label;
 
     /// <summary>What Save says of an emptied number or length box (<see cref="Emptied"/>).</summary>
     public static string EmptiedWords(SetupField f)
     {
         ArgumentNullException.ThrowIfNull(f);
-        return $"{f.Label}: left blank, but the model still holds {f.Current} (Revit can't empty a number once set): type " +
+        return $"{Named(f)}: left blank, but the model still holds {f.Current} (Revit can't empty a number once set): type " +
                (f.Kind == FieldKind.Number ? $"the right whole number, {SetupFacts.Least(f.Mark)} or more" : $"the right one, in {f.LengthUnit.Words}") +
                ": not saved";
     }
