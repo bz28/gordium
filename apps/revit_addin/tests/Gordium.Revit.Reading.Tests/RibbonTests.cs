@@ -101,7 +101,7 @@ public sealed class RibbonTests
     public void Check_project_s_long_description_says_what_is_read_where_results_appear_and_what_is_asked_first()
     {
         var check = RibbonPlan.Buttons(false).Single(b => b.Id == RibbonPlan.CheckProject);
-        Assert.Equal("Check this design against the codes in force at its address", check.ToolTip);
+        Assert.Equal("Check this design's egress, and zoning where Gordium has it, at its address", check.ToolTip);
         // never one place's law before a project is read (the demo filming: "Ithaca zoning" on a Buffalo house)
         Assert.DoesNotContain("Ithaca", check.ToolTip, StringComparison.Ordinal);
         Assert.DoesNotContain("NY", check.ToolTip, StringComparison.Ordinal);
@@ -109,6 +109,8 @@ public sealed class RibbonTests
         // and the one local rulebook is the City of Ithaca's, never the Town's)
         Assert.DoesNotContain("against Ithaca zoning", PaneWords.WelcomeIntro, StringComparison.Ordinal);
         Assert.Contains("New York State's building codes (outside New York City)", PaneWords.WelcomeIntro, StringComparison.Ordinal);
+        // only parts of them (round 6: "against New York State's building codes" read as all of them)
+        Assert.Contains("against parts of the codes at the project's address: egress in New York State's", PaneWords.WelcomeIntro, StringComparison.Ordinal);
         Assert.Contains("where Gordium has that city's or town's rulebook (so far, the City of Ithaca)", PaneWords.WelcomeIntro, StringComparison.Ordinal);
         // the fields' help on every project: local zoning's, the City of Ithaca's named as one place's (round 6)
         Assert.Contains("as the local zoning map writes it (City of Ithaca:", Marks.Zone.Description, StringComparison.Ordinal);

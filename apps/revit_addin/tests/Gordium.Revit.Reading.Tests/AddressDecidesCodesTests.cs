@@ -528,5 +528,12 @@ public sealed class AddressDecidesCodesTests
         Assert.Contains("SetupFacts.PlaceAt(Draft, PlaceSaved(), AddressNow())", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("Draft.Choose(Marks.Place", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("SavedPlace.For(", flow, StringComparison.Ordinal);
+        // round 6: the options shown are those asked for the place held, and the view tests an address as the place does
+        Assert.Contains("SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace, AddressNow(), PlaceNow())", flow, StringComparison.Ordinal);
+        Assert.Contains("ProjectFacts.Address(model), ProjectFacts.Placed(model))).Fields;", flow, StringComparison.Ordinal);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"SetupFacts\.LookupFor\(").Count);
+        Assert.True(SetupFacts.LookupFor(new AddressLookupState(h, null, null), "408 FRANKLIN ST,  ithaca, NY 14850"));
+        Assert.Null(SetupFacts.OptionsFor(new PlaceOptions([], [], new Dictionary<string, IReadOnlyList<UseChoice>>()), a, j, a, null));
     }
 }

@@ -343,7 +343,7 @@ internal sealed class SetupView : C.StackPanel
         var found = lookup.Finding!;
         var lines = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = FoundTag };
         // found for another address than the box holds now: said so, nothing offered (Look up the new one)
-        if (AddressLookupRun.Sendable(shown) != lookup.Address)
+        if (!SetupFacts.LookupFor(lookup, shown))
         {
             lines.Children.Add(Ink(Words($"Found for {lookup.Address}, not the address above: Look up again.", Caption, wrap: true), PanelTokens.StatusReview));
             card.Children.Add(lines);
@@ -449,7 +449,7 @@ internal sealed class SetupView : C.StackPanel
         var where = _draft.Chosen(Marks.Address) ?? _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address)?.Current ?? _screen.ProjectAddress;
         // the place the address is in (the worker's: never the City of Ithaca for an address elsewhere), else the city's own
         var place = _screen.Place?.Name ?? _screen.Codes?.FirstOrDefault(c => c.Part is null)?.By;
-        var found = _screen.Lookup is { Finding.Found: true } l && AddressLookupRun.Sendable(where) == l.Address;
+        var found = _screen.Lookup is { Finding.Found: true } && SetupFacts.LookupFor(_screen.Lookup, where);
         var head = new C.StackPanel();
         head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
         // no place known yet: names no state's or city's codes (#456); else only the codes Gordium checks, others may apply
@@ -461,7 +461,7 @@ internal sealed class SetupView : C.StackPanel
         if (said is not null)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(said, Caption, wrap: true), bottom: 0, top: 8));
-        if (_screen.Lookup is { Finding: { OutsidePlace: true } outside } looked && AddressLookupRun.Sendable(where) == looked.Address
+        if (_screen.Lookup is { Finding: { OutsidePlace: true } outside } looked && SetupFacts.LookupFor(looked, where)
             && _screen.Place is not { Zoning: false })
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(outside.Message, Caption, wrap: true), bottom: 0, top: 8));
