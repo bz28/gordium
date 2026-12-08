@@ -57,17 +57,19 @@ internal static class RevitMarks
         // the levels for the Setup form's stories count (StoryCount): the grade plane isn't read here yet, so the stories
         // step shows the working per level (each level said, none suggested) and asks (Ben's tweak: a suggestion only
         // when the ground level is known)
-        StoryLevels = ReadStoryLevels(doc),
+        StoryLevels = ReadStoryLevels(doc, phase.Id),
     };
 
-    /// <summary>Each level with its elevation (project datum, feet), whether a placed room is on it, and its Not a story
-    /// mark (Yes); a level that can't be read is left out (the count then can't be told: never a suggestion).</summary>
-    private static List<StoryLevel>? ReadStoryLevels(Document doc)
+    /// <summary>Each level with its elevation (project datum, feet), whether a placed room of the phase checked is on it (an
+    /// earlier phase's Room is the space as it was, never the proposed building's), and its Not a story mark (Yes); a
+    /// level that can't be read is left out (the count then can't be told: never a suggestion).</summary>
+    private static List<StoryLevel>? ReadStoryLevels(Document doc, string? phaseChecked)
     {
         try
         {
             var roomLevels = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType()
-                                 .OfType<Autodesk.Revit.DB.Architecture.Room>().Where(r => r.Area > 0 && r.LevelId != ElementId.InvalidElementId)
+                                 .OfType<Autodesk.Revit.DB.Architecture.Room>().Where(r => r.Area > 0 && r.LevelId != ElementId.InvalidElementId
+                                     && (phaseChecked is null || Id(r.get_Parameter(BuiltInParameter.ROOM_PHASE)?.AsElementId()) == phaseChecked))
                                  .Select(r => r.LevelId).ToHashSet();
             return [.. new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Select(l =>
                 new StoryLevel(l.Name, l.ProjectElevation, roomLevels.Contains(l.Id),
