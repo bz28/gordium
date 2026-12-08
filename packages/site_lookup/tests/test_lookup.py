@@ -221,6 +221,17 @@ def test_a_town_of_ithaca_address_is_refused():
     assert "rules cover" not in r["message"] and "Codes tab" in r["message"]
 
 
+def test_an_address_in_a_town_gordium_has_no_lookup_for_says_so_plainly_never_naming_ithaca():
+    """The demo-video filming of Buffalo's 288 Linwood: the Look up said "Gordium looks up lots in the City of Ithaca
+    only". Outside the City, at a town the lookup doesn't know, it says there is no lot lookup there and what is
+    checked, never naming Ithaca (the Town fixture, its parcel's State code made Buffalo's)."""
+    buffalo = json.loads(json.dumps(load("953_danby_rd_town")).replace('"503089"', '"140200"'))
+    r = lookup(buffalo["address"], Fake(buffalo), NOW)
+    assert r["status"] == "outside_city" and "lot" not in both(r)
+    assert r["message"] == ("No lot lookup for this town. Gordium checks the state codes; local zoning isn't checked. "
+                            "The Codes tab shows which codes are checked at this address.")
+
+
 def test_an_unknown_address_is_not_found():
     r, _ = run("not_found")
     assert r["status"] == "not_found" and "draw the lot" in r["message"]
