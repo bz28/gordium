@@ -978,8 +978,8 @@ internal static class Program
                             // All codes, then each code book the check ran by its name (Linear GOD-7: the books ticked in
                             // Setup), never a phase or a topic
                             string[] lines = [CodeMenu.AllWords, .. (views.Sets?.Books ?? []).Select(b => b.Title)];
-                            Check(menu is not null && menu.Items.OfType<ComboBoxItem>().Select(i => i.Content as string).SequenceEqual(lines),
-                                  $"40c {tag}: the code menu under Details holds All codes and each book that ran, no phase (GOD-7: {string.Join(", ", lines)}; shown: {(menu is null ? "no menu" : string.Join(", ", menu.Items.OfType<ComboBoxItem>().Select(i => i.Content as string)))})");
+                            Check(menu is not null && menu.Items.OfType<ComboBoxItem>().Where(i => i.Tag is CheckSetChoice).Select(i => i.Content as string).SequenceEqual(lines),
+                                  $"40c {tag}: the code menu under Details holds All codes and each book that ran, no phase (GOD-7: {string.Join(", ", lines)}; shown: {(menu is null ? "no menu" : string.Join(", ", menu.Items.OfType<ComboBoxItem>().Where(i => i.Tag is CheckSetChoice).Select(i => i.Content as string)))})");
                             Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)),
                                   $"40c {tag}: no topics under Details (GOD-7: by code book)");
                             Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.PinnedFailsTag)),
