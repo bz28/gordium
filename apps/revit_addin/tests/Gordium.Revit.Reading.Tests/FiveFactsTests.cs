@@ -83,6 +83,32 @@ public sealed class FiveFactsTests
         Assert.Contains(SetupSteps.MoreFields(s), f => f.Mark == Marks.StreetEdge);
     }
 
+    /// <summary>#456's finding at Buffalo (the address decides the codes): a place whose zoning Gordium doesn't check asks
+    /// no district, so 4 facts decide, never "5"; its use is said in the building code's words, never "As the zoning chart
+    /// names it". Here the district is always asked (Ithaca): the form is unchanged.</summary>
+    [Fact]
+    public void Where_no_district_is_asked_the_headline_counts_4_facts_and_the_use_is_in_the_building_codes_words()
+    {
+        var ithaca = Screen();
+        Assert.Equal(5, ithaca.FactCount);
+        Assert.Same(ithaca.Fields, SetupFacts.WithoutDistrict(ithaca.Fields));
+        var use = ithaca.Fields.Single(f => f.Mark == Marks.Use);
+        Assert.False(use.NoZoning);
+        Assert.Equal("As the zoning chart names it.", SetupSteps.Help(use, null));
+        // the district not asked (#456 leaves it out of the fields at such a place)
+        var fields = SetupFacts.WithoutDistrict([.. ithaca.Fields.Where(f => f.Mark != Marks.Zone)]);
+        var elsewhere = ithaca with { Fields = fields };
+        Assert.Equal(4, elsewhere.FactCount);
+        Assert.Equal("4 facts decide which laws apply", elsewhere.Headline);
+        Assert.Equal("4 facts decide which laws apply", SetupSteps.Headline(ithaca.Steps, elsewhere.FactCount));
+        var plain = fields.Single(f => f.Mark == Marks.Use);
+        Assert.True(plain.NoZoning);
+        Assert.Equal(SetupFacts.UseNoZoning, plain.Law);
+        Assert.DoesNotContain("zoning chart", SetupSteps.Help(plain, null)!, StringComparison.Ordinal);
+        Assert.DoesNotContain("zoning chart", plain.Law, StringComparison.Ordinal);
+        Assert.DoesNotContain("City", plain.Law, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_headline_never_grows_as_the_form_is_filled()
     {
