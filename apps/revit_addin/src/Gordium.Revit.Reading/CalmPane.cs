@@ -7,7 +7,8 @@ namespace Gordium.Revit.Reading;
 // then three stacks in a fixed order: what fails (always open, always first), the questions for you (the 3 that hold the
 // most rules), and the rules to check by hand (folded, by code book); then every code book Gordium checks, one line each
 // (opened, its chapters, sections and rules); then Details (folded): the full counts and the facts. Every topic is
-// always on (GOD-7: no phase or preset turns one off). Revit-free and tested (CalmPaneTests); the pane only draws these
+// always on (GOD-7: no phase or preset turns one off), but for "Check zoning only" (some of the five facts left blank):
+// stamped partial, its verdict never Complies, saying how to finish (PartWords). Revit-free and tested (CalmPaneTests); the pane only draws these
 // entries. Its safety rules, each pinned by a test:
 //   1. the verdict is worked out over every rule (RuleWork: ticked and unticked topics, folded and open stacks), and
 //      the count line always says how many rules are to check by hand when any are;
@@ -143,10 +144,7 @@ public static class CalmPane
                 ? $"A later check was cancelled ({at}): check again." : $"The model changed since this check ({at}): check again.", status);
 
         if (model.Views?.Sets is { IsAll: false } sets)
-        {
-            var off = sets.Counts.Count(c => !c.On);
-            return new PaneVerdict(NeedsReview, $"{(off == 1 ? "1 topic" : $"{off} topics")} turned off: turn every topic on under Details to finish the check.", status);
-        }
+            return new PaneVerdict(NeedsReview, PartWords(sets), status);
         if (model.Views is null || work.Settled.Count == 0)
             return new PaneVerdict(NeedsReview, model.Views is null ? model.Headline : ResultViews.NoResults, status);
         if (model.State != Gordium.Worker.Verdict.Complies || work.Complies == 0)
@@ -154,6 +152,21 @@ public static class CalmPane
         // what it rests on said with it (review round 1: the caveat stood only under the folded Details)
         return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled) + ". " + ComplyCaveat, PanelStatus.Complies);
     }
+
+    /// <summary>A check of part of the code, said with how to finish it. Since GOD-7 the only one is "Check zoning only"
+    /// (some of the five facts left blank): fill them in and check again. Never a control the pane no longer has (round 3
+    /// of GOD-7: it said "turn every topic on under Details", and Details has no topics now).</summary>
+    public static string PartWords(CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(sets);
+        var on = sets.Counts.Where(c => c.On).Select(c => c.Set.Key).ToList();
+        return on is [FiveFacts.ZoningSet]
+            ? ZoningOnlyWords
+            : "Part of the code was left out of this check: check again to check all of it.";
+    }
+
+    /// <summary>A zoning-only check's words (<see cref="PartWords"/>).</summary>
+    public const string ZoningOnlyWords = "Only zoning was checked: fill in the 5 facts in Setup and check again to finish the check.";
 
     /// <summary>When stale counts are from, in PaneWords.StaleBefore's words.</summary>
     private static string StaleWhen(ResultModel model) => PaneWords.StaleBefore(model.StaleKind ?? StaleReason.ModelChanged);

@@ -169,19 +169,19 @@ internal static class SetupRun
         _noticeFor = screen.Needed;                         // a new notice (or none): made for the facts missing now
         ShowTab("");                                        // opened afresh: the project's facts first (the tabs are kept
                                                             // only while it stays open)
-        ShowKept(ui, doc, screen, notice);
+        ShowKept(ui, doc, screen, notice, fresh: true);    // opened afresh: at its top (round 3 of the GOD-7 Setup)
     }
 
     /// <summary>Shows the form with the notice it had, while the facts it names are still the ones needed
     /// (SetupNotice.Keep: after a Save or an edit that set one, it goes).</summary>
-    private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice)
+    private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice, bool fresh = false)
     {
         screen = SeenRooms(screen, onScreen: true);          // about to be shown
         _notice = SetupNotice.Keep(notice, _noticeFor, screen);
         notice = _notice;
         _shown = screen;
         AskOptions();
-        ResultsPane.ShowSetup(ui, doc, screen, Draft, Handlers, notice, Open);
+        ResultsPane.ShowSetup(ui, doc, screen, Draft, Handlers, notice, Open, fresh);
     }
 
     /// <summary>The form drawn again from what is kept (the panel's thread, no Revit call): after a choice, or when the

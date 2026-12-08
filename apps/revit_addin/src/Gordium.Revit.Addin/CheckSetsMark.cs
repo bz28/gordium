@@ -23,8 +23,8 @@ internal static class CheckSetsMark
         return CheckFirst.Kept(p is { StorageType: StorageType.String } ? p.AsString() : null);
     }
 
-    /// <summary>Whether Project Information keeps no choice yet (the mark missing, or its words blank), so the pane asks
-    /// "What should Gordium check first?" before the results (CheckFirst.Asks).</summary>
+    /// <summary>Whether the pane asks "What should Gordium check first?" before the results (CheckFirst.Asks): never since
+    /// GOD-7 (no phase, every topic on), whatever Project Information keeps.</summary>
     internal static bool AsksFirst(Document doc)
     {
         var p = doc.ProjectInformation?.get_Parameter(Marks.CheckSets.Guid);

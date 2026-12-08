@@ -30,8 +30,8 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// shown: what "Answer N questions about the project" asks with (UI polish changes 22, 23); null when not read.</param>
 /// <param name="Sets">The check sets chosen, as Project Information keeps them (Gordium: Check sets), read with the
 /// check; null when not read (every set on).</param>
-/// <param name="ChooseFirst">Whether Project Information keeps no check-set choice yet (CheckFirst.Asks: its words blank or
-/// missing), so the pane opens on "What should Gordium check first?" before the results (CheckFirst).</param>
+/// <param name="ChooseFirst">Whether the pane opens on "What should Gordium check first?" before the results (CheckFirst):
+/// never since GOD-7 (no phase; Show sets it false whatever the content says).</param>
 /// <param name="ZoningOnly">Whether this is a zoning-only check (FiveFacts.ZoningOnly: a fact of the five but the district
 /// left blank): the results shown for Zoning alone, every other topic off, stamped partial (a fail anywhere still shows);
 /// its topic choice is never kept on Project Information (KeepSets).</param>
@@ -556,8 +556,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Say(_checkAgainState.Status(ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null)));
         _summary = null;
         _missing.Children.Clear();
-        // the project's first check (no check-set choice kept yet): "What should Gordium check first?" before any result
-        // is listed (CheckFirst); the check itself ran every rule, and the results wait under the card
+        // "What should Gordium check first?" before any result: never since GOD-7 (Show sets ChooseFirst false, no
+        // phase); kept for a content made otherwise (the check itself ran every rule, the results waiting under the card)
         if (FirstCard(content) is { } first)
         {
             _placed = [];
@@ -1311,9 +1311,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>The Setup form while a check runs, its progress card in the form's foot: the card at the top, where the
-    /// results' progress is (change 12: one thing on screen while waiting), the form under it read only (its tabs and
-    /// fields wait), hidden but for the Codes tab (after Save it lists the codes in force at the address while they are
-    /// checked: GOD-6), and Cancel in the header. Called again whenever the form is shown anew during the check (Save's
+    /// results' progress is (change 12: one thing on screen while waiting), the form under it read only below its tabs,
+    /// which stay usable (SetupView.ReadOnly: GOD-7), on whichever tab, and Cancel in the header. Called again whenever the form is shown anew during the check (Save's
     /// own write reads the facts again, and so does an edit in Revit: the form then came back with the card at its foot
     /// and no Cancel, 2026-12-02); the form comes back as it was when the check ends (cancelled, or a fact still
     /// missing).</summary>
@@ -1450,16 +1449,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The Setup form in place of the results: "what to fill in" for a cancelled check to go back to (its
     /// content has no rows, as the missing state's: CheckFlow.Had says Missing).</summary>
     internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open,
-                            string? key = null)
+                            string? key = null, bool fresh = false)
     {
         // the same project's form shown anew on the same tab with the same notice (a write read its facts again: Accept,
         // Select, a value set in Revit): kept where it was scrolled (GOD-7 item 5: Accept on the escape openings or exit
         // doors line sent it to the top). Opened afresh (another tab, a new notice: a check refused, Mark facts): its top,
         // where the notice says why (review round 1 of the GOD-7 Setup)
-        var sameView = ShowsSetup && _setup is not null && notice == _setupNotice
+        // (round 3: a check refused again with the same notice is opened afresh too, SetupFlow.Show's fresh, so the notice
+        // saying why is in view; the kept offset less the gap under the tabs, which the form shown anew no longer has)
+        var sameView = !fresh && ShowsSetup && _setup is not null && notice == _setupNotice
                        && (_setup.ShowsRooms, _setup.ShowsCodes) == (open.Contains(SetupView.RoomsTab), !open.Contains(SetupView.RoomsTab) && open.Contains(SetupView.CodesTab));
         var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
-                                         _setupScroll?.VerticalOffset ?? 0);
+                                         PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));
         _setupNotice = notice;
         // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
@@ -1528,8 +1529,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
             _setupPad = 0;                                      // another tab: its page starts at the top, no gap
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
-        // while a check runs, the scroll holds what CheckPreview.Holds says: the topics card in the form's place (decision 3),
-        // or on the Codes tab the card over the codes in force, both in view (GOD-6; review round 4); else the form
+        // the scroll holds the form, on whichever tab, a check running or not (FillSetupScroll: GOD-7, no topics card)
         FillSetupScroll();
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
@@ -2680,7 +2680,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
         if (_headline is not null && _content.Model.Stale is null)
             _headline.Text = HeadlineWords(_content.Model);
-        _sub.Text = SubWords(_content);                          // the header names the phase shown
+        _sub.Text = SubWords(_content);                          // the header's time (or stale words) with the choice
         var model = _content.Model;
         _headline = null;            // the entries made again: Details sets it when drawn (review round 3)
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
