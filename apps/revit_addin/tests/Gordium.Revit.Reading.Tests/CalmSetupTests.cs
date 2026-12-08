@@ -121,6 +121,10 @@ public sealed class CalmSetupTests
         Assert.True(PaneWords.AnyUnsaved(screen, draft));
         Assert.False(SetupSteps.ZoningOnly(screen, draft));
         Assert.Contains("_undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft)", Source("SetupView.cs"), StringComparison.Ordinal);
+        // Check project and Check again over the form showing it: said, never a check of the held count (the final pass's
+        // live run: Check again checked the 0 with the box blank)
+        Assert.Contains("SetupRun.Unsaved(doc) is { } unsaved", Source("CheckProject.cs"), StringComparison.Ordinal);
+        Assert.Contains("PaneWords.AnyUnsaved(Screen(), Draft) ? PaneWords.CheckUnsaved", Source("SetupFlow.cs"), StringComparison.Ordinal);
         // a number box emptied is no choice where a choice changes what the form shows (all facts, the code the last check
         // decided); every occupancy group unticked is one (it clears the mark): review rounds 1 and 2
         Assert.False(draft.Chose(Marks.StoriesAboveGradePlane));

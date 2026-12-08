@@ -153,6 +153,17 @@ internal static class SetupRun
         }
     }
 
+    /// <summary>Check project or the header's Check again pressed while the form shows this project with something not
+    /// saved (a fact typed, a box emptied over what the model holds, a room ticked): what to say instead of a check of
+    /// what the model holds (the final pass's live run, 2026-12-08: Stories emptied over a held 0, Check again checked
+    /// the 0 with the form showing the box blank); null: check as ever.</summary>
+    internal static string? Unsaved(Document doc)
+    {
+        if (_doc is null || !_doc.Equals(doc) || _model is null || !ResultsPane.ShowsSetup())
+            return null;
+        return PaneWords.AnyUnsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
+    }
+
     /// <summary>Check project's gate (Revit's thread, during the check's read): the form's screen, and what to do
     /// (SetupGate.Decide: show the form, send anyway for what was already checked anyway, or send).</summary>
     internal static (SetupScreen Screen, SetupStep Step) Needs(Document doc)
