@@ -170,8 +170,10 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         var html = ComplianceSummary.Html(read, "Four-unit apartment", at, at);
         Assert.Equal(ComplianceSummary.Html(whole, "Four-unit apartment", at, at), html);
         Assert.DoesNotContain("Partial check", html, StringComparison.Ordinal);
+        // (a phase's name as a stamp: "Construction documents" alone is also a Building Code section's title, 907.1.1)
         foreach (var phase in new[] { "Design development", "Schematic design", "Construction documents" })
-            Assert.DoesNotContain(phase, html, StringComparison.Ordinal);
+            Assert.DoesNotContain("Partial check: " + phase, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Design development", html, StringComparison.Ordinal);
         Assert.Equal("", PaneWords.ExportLabel(read.Views!.Sets!, stale: false));
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(read.Views.Sets!, stale: false));
     }
