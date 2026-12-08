@@ -114,7 +114,8 @@ public sealed class CalmSetupTests
         Assert.DoesNotContain("Saves", PaneWords.FactsFooter(screen, draft), StringComparison.Ordinal);
         // said as it is typed (the footer), Undo offered, never Check zoning only (its Save would refuse it): review round
         var foot = PaneWords.FactsFooter(screen, draft);
-        Assert.Contains($"Stories above grade plane left blank: Revit still holds {held}.", foot, StringComparison.Ordinal);
+        Assert.Contains($"Stories above grade plane left blank: the model holds {held}.", foot, StringComparison.Ordinal);
+        Assert.Equal("Stories above grade plane (count)", box.Label);          // the label's unit never in the words
         // and what blocks or waits is still said after it (review round 2: the emptied words stood in their place)
         Assert.Contains(PaneWords.NoZone, foot, StringComparison.Ordinal);
         Assert.True(PaneWords.AnyUnsaved(screen, draft));
