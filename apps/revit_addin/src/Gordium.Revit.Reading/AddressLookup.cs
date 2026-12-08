@@ -216,9 +216,26 @@ public static class SavedPlace
         return jurisdiction.Trim() + Between + Same(address);
     }
 
+    /// <summary>What a Look up said when the maps put the lot outside every place Gordium has zoning for, written
+    /// with the address as a place is: "outside | &lt;address&gt;" (review round 6 of the place: a bare "" carried no
+    /// address, so which address it went with had to be remembered elsewhere, and the form and the check parted).</summary>
+    public const string OutsideWord = "outside";
+
+    /// <summary>The mark's text for the lot found outside every place with zoning, at <paramref name="address"/>.</summary>
+    public static string Outside(string address)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(address);
+        return OutsideWord + Between + Same(address);
+    }
+
     /// <summary>The jurisdiction <paramref name="held"/> saves for <paramref name="address"/>, or null: none saved, one
-    /// saved for another address, or a text Gordium didn't write.</summary>
-    public static string? For(string? held, string? address)
+    /// saved for another address, the lot found outside (<see cref="Outside"/>), or a text Gordium didn't write. What
+    /// the check sends (ProjectFacts.Placed).</summary>
+    public static string? For(string? held, string? address) => Found(held, address) is { Length: > 0 } j ? j : null;
+
+    /// <summary>What <paramref name="held"/> says of <paramref name="address"/>: the jurisdiction found, "" found outside,
+    /// or null: nothing said of this address (none held, held for another address, or a text Gordium didn't write).</summary>
+    public static string? Found(string? held, string? address)
     {
         if (string.IsNullOrWhiteSpace(held) || string.IsNullOrWhiteSpace(address))
             return null;
@@ -226,9 +243,14 @@ public static class SavedPlace
         if (at <= 0)
             return null;
         var jurisdiction = held[..at].Trim();
-        return jurisdiction.Length > 0 && string.Equals(held[(at + Between.Length)..], Same(address), StringComparison.OrdinalIgnoreCase)
-            ? jurisdiction : null;
+        if (jurisdiction.Length == 0 || !SameAddress(held[(at + Between.Length)..], address))
+            return null;
+        return jurisdiction == OutsideWord ? "" : jurisdiction;
     }
+
+    /// <summary>Whether two addresses are the same as a place is saved for them (case, spaces and lines aside).</summary>
+    public static bool SameAddress(string? a, string? b) =>
+        !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && string.Equals(Same(a), Same(b), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>An address as compared: on one line (its lines joined by ", "), one space between words.</summary>
     private static string Same(string address) =>

@@ -173,7 +173,11 @@ public sealed class CodeBookTicksTests
         Assert.False(SetupGate.RunsByItself(waiting, ready, draft));
         Assert.True(SetupGate.RunsByItself(waiting, ready, new SetupDraft()));
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("|| CodeBookTicks.Changed(screen, Draft)\n            ? PaneWords.CheckUnsaved : null;", flow.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.True(SetupGate.Unsaved(screen, draft));
+        Assert.False(SetupGate.Unsaved(screen, new SetupDraft()));
+        Assert.Contains("return SetupGate.Unsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;", flow, StringComparison.Ordinal);
+        // and written by the one Save the pane calls
+        Assert.Contains(SetupFacts.SaveWrites(model, draft, screen).Writes, w => w.Mark == Marks.CodeBooks);
     }
 
     [Fact]

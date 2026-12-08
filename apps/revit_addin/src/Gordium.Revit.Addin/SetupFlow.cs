@@ -62,7 +62,7 @@ internal static class SetupRun
 
     private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot,
                                                              _doc is null ? null : Settled(_doc),
-                                                             SetupFacts.Agreeing(_lookup, AddressLookupRun.Sendable(AddressShown()), PlaceHeldNow()),
+                                                             SetupFacts.LookupShown(_lookup, Draft, PlaceSaved(), AddressNow()),
                                                              _doc is null ? null : OffTopic(_doc),
                                                              _doc is null ? null : CodeEditionMark.Read(_doc),
                                                              _doc is null ? null : CheckedUnder(_doc, out _),
@@ -168,10 +168,7 @@ internal static class SetupRun
         // saved is read blank, its rules in review, never a pass (and Gordium's own pre-ticks count once the tab is seen:
         // review, never a block for looking)
         // a Look up's place not saved too: the check reads the place saved, the Codes tab shows the new one
-        var screen = Screen();
-        // a code book ticked or unticked and not saved too: the check reads the books saved (review of the ticks)
-        return screen.Fields.Any(Draft.Changes) || SetupFacts.PlaceChanged(screen, Draft) || CodeBookTicks.Changed(screen, Draft)
-            ? PaneWords.CheckUnsaved : null;
+        return SetupGate.Unsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
     }
 
     /// <summary>Check project's gate (Revit's thread, during the check's read): the form's screen, and what to do
@@ -241,26 +238,17 @@ internal static class SetupRun
     /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
     internal static PlaceInfo? Place => _options?.Place is { } p ? p with { Books = CodeBookTicks.Keys(_options.Codes) } : null;
 
-    /// <summary>The place the form holds now, as the mark text: the one chosen and not saved, else the project's ("" none).</summary>
-    private static string PlaceHeldNow() =>
-        Draft.Chosen(Marks.Place) ?? (_model is not null && _model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) : null) ?? "";
-
-    /// <summary>The address the box shows (SetupView.Address: chosen, kept, or Revit's Project Address).</summary>
-    private static string? AddressShown() =>
-        Draft.Chosen(Marks.Address) ?? (_model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address))) ?? _shown?.ProjectAddress;
+    /// <summary>The place mark's text the project holds, or null.</summary>
+    private static string? PlaceSaved() =>
+        _model is not null && _model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) : null;
 
     /// <summary>The address the form holds now: the one chosen and not saved yet, else the project's (ProjectFacts.Address).</summary>
-    private static string? AddressNow() =>
-        Draft.Chosen(Marks.Address) is { } chosen && chosen.Trim().Length > 0 ? chosen.Trim() : _model is null ? null : ProjectFacts.Address(_model);
+    private static string? AddressNow() => SetupFacts.AddressNow(Draft, _model is null ? null : ProjectFacts.Address(_model));
 
     /// <summary>The place a Look up found the lot in, for the address the form holds now: the one found and not saved
     /// yet, else the project's saved one (SavedPlace); null when none was found for this address. Ben, 2026-12-08: a
     /// lot is placed where Gordium has zoning only by that place's own parcel map, never by its address's words.</summary>
-    private static string? PlaceNow()
-    {
-        var held = Draft.Chosen(Marks.Place) ?? (_model is not null && _model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) : null);
-        return SavedPlace.For(held, AddressNow());
-    }
+    private static string? PlaceNow() => SetupFacts.PlaceAt(Draft, PlaceSaved(), AddressNow()) is { Length: > 0 } j ? j : null;
 
     /// <summary>The place's districts and uses before Check project's gate decides (Revit's thread: the worker being
     /// started is waited for, at most <see cref="OptionsWait"/>), so the gate checks a stated zone or use against them
@@ -329,27 +317,8 @@ internal static class SetupRun
             // under what the tab showed (SleepingRooms.Writes keeps only rooms shown under the names they have now)
             if (_doc is { IsValidObject: true } now)
                 _model = RevitMarks.Model(now);
-            var screen = Screen();
-            var (writes, problems) = Draft.Writes(screen.Fields);
-            foreach (var w in writes)
-                Draft.Forget(w.Mark);
-            if (writes.Any(w => w.Mark == Marks.StreetEdge))
-                Draft.PickedWords = null;
-            // the place a Look up found, for the address it was found at: in the same one undo (never typed: no field)
-            if (SetupFacts.PlaceWrite(_model, Draft) is { } place)
-            {
-                writes = [.. writes, place];
-                Draft.Forget(Marks.Place);
-            }
-            // the code books ticked in the Codes tab (Linear GOD-7 item 4): in the same one undo
-            if (SetupFacts.BooksWrite(_model, Draft, screen) is { } books)
-            {
-                writes = [.. writes, books];
-                Draft.Forget(Marks.CodeBooks);
-            }
-            // the Sleeping rooms tab's ticks, for the rooms it showed: in the same one undo (forgotten once written)
-            var rooms = SleepingRooms.Writes(screen.Rooms, Draft);
-            return (writes.Concat(rooms).ToList(), problems);
+            // the facts, the place for the address saved with them, and the Sleeping rooms tab's ticks: one undo
+            return SetupFacts.SaveWrites(_model!, Draft, Screen());
         }, checkAfter: true);
 
     private static readonly SetupHandlers Handlers = new(
@@ -362,7 +331,7 @@ internal static class SetupRun
         },
         // a box typed in: the draft only (no redraw while typing); the address typed forgets a Look up's place, and
         // gets it back once the box shows the address looked up again (a space typed, a letter typed and taken back)
-        Type: (mark, value) => SetupFacts.Typed(Draft, mark, value, _lookup, () => AddressLookupRun.Sendable(AddressShown())),
+        Type: (mark, value) => SetupFacts.Typed(Draft, mark, value),
         // Save and check: the facts chosen written (one undo), then the check, whatever is still unset (each makes its
         // rules need review, never a pass: UI polish change 7)
         Save: SaveAndCheck,
@@ -427,7 +396,8 @@ internal static class SetupRun
         // what the lookup found, chosen only while it is the address the form holds (an address changed since: nothing)
         ChooseAll = chosen =>
         {
-            if (_lookup is { Finding: not null } done && AddressLookupRun.Sendable(AddressShown()) == done.Address)
+            if (SetupFacts.LookupShown(_lookup, Draft, PlaceSaved(), AddressNow()) is { Finding: not null } done
+                && SavedPlace.SameAddress(AddressNow(), done.Address))
                 foreach (var (mark, value) in chosen)
                     Draft.Choose(mark, value);
             Redraw();
@@ -501,7 +471,7 @@ internal static class SetupRun
                     // the place its parcel map found the lot in, for this address (saved on Save), only while the
                     // box still shows it; a lookup that found it in none takes back one found before for it (a lookup
                     // that failed changes nothing)
-                    SetupFacts.LookedUp(Draft, found, sent, AddressLookupRun.Sendable(AddressShown()));
+                    SetupFacts.LookedUp(Draft, found, sent);
                     Redraw();
                 });
             }

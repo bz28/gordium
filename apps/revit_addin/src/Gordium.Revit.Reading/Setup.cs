@@ -171,6 +171,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// saved differs from it (<see cref="SetupFacts.PlaceChanged"/>).</summary>
     public string PlaceHeld { get; init; } = "";
 
+    /// <summary>The address the project holds (ProjectFacts.Address), or null: with the draft's, the address the place
+    /// is for (SetupFacts.PlaceChanged).</summary>
+    public string? AddressSaved { get; init; }
+
     /// <summary>The rooms of the Sleeping rooms tab, each with its tick and why (<see cref="SleepingRooms.Rows"/>).</summary>
     public IReadOnlyList<SleepingRoomRow> Rooms { get; init; } = [];
 
@@ -280,6 +284,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
             ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
             PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
+            AddressSaved = ProjectFacts.Address(model),
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
         var steps = SetupSteps.Of(screen, draft);
@@ -303,99 +308,112 @@ public static class SetupFacts
     /// <c>Document.ProjectInformation</c>).</summary>
     public const string ProjectInformation = "gordium:project-information";
 
-    /// <summary>What a Look up of <paramref name="address"/> makes the Gordium: Place mark hold (Ben, 2026-12-08: a
-    /// lot is placed where Gordium has zoning only by that place's own parcel map): the place the map found the lot in,
-    /// for this address, at an address point the lookup is sure of; "" (none) when the maps say the lot is in another
+    // ---- the place: one state (review round 6 of the place) --------------------------------------------------------
+    // Where the lot is, is ONE state: the place a Look up found plus the exact address it was found for, the one chosen
+    // and not saved, else the saved one (the Gordium: Place mark). Everything the form shows of it (the Codes tab, the
+    // district asked, the Look up's finding) and what a check sends are derived from it for the address the form holds,
+    // on every draw and every send; the last lookup is kept only for its words, shown while they agree with it. Rounds
+    // 2 to 5 each found a way the form's place and the check's parted while the place was also remembered elsewhere.
+
+    /// <summary>What a Look up of <paramref name="address"/> makes the place hold (Ben, 2026-12-08: a lot is placed
+    /// where Gordium has zoning only by that place's own parcel map): the place the map found the lot in, at an address
+    /// point the lookup is sure of; outside (<see cref="SavedPlace.Outside"/>) when the maps say the lot is in another
     /// town; null, nothing changed, for anything else: the maps unreachable ("offline", "error", and a "not_found" or
-    /// "multiple" a service down can give), or a point the lookup doubts. A place saved before for this address was
-    /// found by a sure lookup, so only a lookup that places the lot elsewhere takes it back (review of 000e13026).</summary>
+    /// "multiple" a service down can give), or a point the lookup doubts. Each written for this address.</summary>
     public static string? PlaceFound(AddressFinding found, string address)
     {
         ArgumentNullException.ThrowIfNull(found);
         if (found.Found && found.Place is { } place && found.Statuses.TryGetValue("address", out var sure) && sure == "suggested")
             return SavedPlace.Write(place, address);
-        return found.OutsidePlace ? "" : null;
+        return found.OutsidePlace ? SavedPlace.Outside(address) : null;
     }
 
-    /// <summary>Whether a Look up's place is chosen and not saved (it differs from what the project holds): no field, but
-    /// unsaved all the same. The form counts it (alone: with the address it goes with, one fact) and a check from the
-    /// header is refused until it is saved, as for any fact (review of 6ee3d2924: a Look up that changed only the place
-    /// let Check again run under the saved place while the Codes tab showed the new one).</summary>
+    /// <summary>The address the form holds: the one chosen and not saved, else the project's (<paramref name="saved"/>:
+    /// ProjectFacts.Address).</summary>
+    public static string? AddressNow(SetupDraft draft, string? saved)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        return draft.Chosen(Marks.Address) is { } chosen && chosen.Trim().Length > 0 ? chosen.Trim() : saved;
+    }
+
+    /// <summary>THE place, for <paramref name="address"/>: what the place chosen and not saved says of it, else what the
+    /// saved one (<paramref name="held"/>, the mark's text) says: a jurisdiction, "" outside, or null: nothing found for
+    /// this address. A place found for another address says nothing of this one.</summary>
+    public static string? PlaceAt(SetupDraft draft, string? held, string? address)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        return SavedPlace.Found(draft.Chosen(Marks.Place), address) ?? SavedPlace.Found(held, address);
+    }
+
+    /// <summary>Whether the place for the address the form holds differs from the saved one: no field, but unsaved all
+    /// the same. The form counts it, and neither a check from the header nor one starting by itself runs until it is
+    /// saved (the check reads the place saved).</summary>
     public static bool PlaceChanged(SetupScreen screen, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
-        return draft.Chosen(Marks.Place) is { } chosen && chosen != screen.PlaceHeld;
+        var address = AddressNow(draft, screen.AddressSaved);
+        return SavedPlace.Found(draft.Chosen(Marks.Place), address) is { } chosen && chosen != SavedPlace.Found(screen.PlaceHeld, address);
     }
 
     /// <summary>A box typed in (the draft only, no redraw while typing): emptied, nothing chosen, except a number or
     /// length box, kept emptied so Save refuses it over a value the model holds (SetupDraft.Emptied; the final pass's
     /// live run, 2026-12-08: Stories emptied over 0 was forgotten, still "Set", and checked as 0 with nothing said). The
-    /// address typed in forgets the place a Look up found: it went with the address looked up, never with another
-    /// (review round 2 of the place: A looked up, H typed back, and Save wrote A's place over H's, its zoning gone);
-    /// once the box shows the address looked up again (<paramref name="shown"/>, as a lookup would send it), the
-    /// lookup's place is chosen again, as the form shows its finding again (review round 4: a space typed dropped an
-    /// "outside the City" found, the form still saying so, and the check ran under the City place saved).</summary>
-    public static void Typed(SetupDraft draft, MarkDefinition mark, string value, AddressLookupState? lookup = null, Func<string?>? shown = null)
+    /// place is untouched: it says which address it was found for.</summary>
+    public static void Typed(SetupDraft draft, MarkDefinition mark, string value)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(mark);
         ArgumentNullException.ThrowIfNull(value);
-        if (mark == Marks.Address)
-            draft.Forget(Marks.Place);
         if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
             draft.Forget(mark);
         else
             draft.Choose(mark, value);
-        if (mark == Marks.Address && lookup is { Finding: { } found } && shown is not null)
-            LookedUp(draft, found, lookup.Address, shown());
     }
 
     /// <summary>A Look up of <paramref name="sent"/> starting: the address chosen (forgotten when the project holds it,
-    /// <paramref name="held"/>), and any place found before forgotten, so only this lookup's place can be saved with
-    /// it (review round 2 of the place: a lookup that failed kept the place of the address looked up before).</summary>
+    /// <paramref name="held"/>). The place stays until the answer: it says which address it was found for.</summary>
     public static void LookingUp(SetupDraft draft, string? held, string sent)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(sent);
-        draft.Forget(Marks.Place);
         if (held != sent)
             draft.Choose(Marks.Address, sent);
         else
             draft.Forget(Marks.Address);
     }
 
-    /// <summary>A Look up of <paramref name="sent"/> answered: the place its parcel map found the lot in chosen
-    /// (PlaceFound), only while the box still shows that address (<paramref name="shown"/>, as a lookup would send
-    /// it), as ChooseAll does for the facts; an address typed since keeps nothing of it (review round 3 of the place:
-    /// H typed back while A was looked up, and A's place came back with H, over H's).</summary>
-    public static void LookedUp(SetupDraft draft, AddressFinding found, string sent, string? shown)
+    /// <summary>A Look up of <paramref name="sent"/> answered: the place it found chosen, for that address (PlaceFound;
+    /// nothing changed when it found none for sure). An address typed since keeps nothing of it: the place says which
+    /// address it was found for.</summary>
+    public static void LookedUp(SetupDraft draft, AddressFinding found, string sent)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(found);
         ArgumentNullException.ThrowIfNull(sent);
-        if (shown == sent && PlaceFound(found, sent) is { } place)
+        if (PlaceFound(found, sent) is { } place)
             draft.Choose(Marks.Place, place);
     }
 
-    /// <summary>The lookup the form shows: none while the box shows the address looked up but the place the form
-    /// holds (<paramref name="held"/>: chosen, else saved; "" none) is not the one it found, so the form never says
-    /// "outside the City" while the check runs the City's zoning, nor the reverse (review round 5 of the place: Undo
-    /// changes, or Revit's Undo of the place saved, kept the finding over the place saved). A lookup running, failed,
-    /// or for another address shows as it is.</summary>
-    public static AddressLookupState? Agreeing(AddressLookupState? lookup, string? shown, string held)
+    /// <summary>The lookup the form shows, derived from the place: none while it was for the address the form holds
+    /// but what it found is not THE place for it (<see cref="PlaceAt"/>: Undo changes, Revit's Undo of the place saved,
+    /// a later lookup), so the form never says "outside the City" while the check runs the City's zoning, nor the
+    /// reverse. A lookup running, one that placed nothing for sure, or one for another address shows as it is.</summary>
+    public static AddressLookupState? LookupShown(AddressLookupState? lookup, SetupDraft draft, string? held, string? address)
     {
-        ArgumentNullException.ThrowIfNull(held);
-        return lookup is { Finding: { } found } && shown == lookup.Address && PlaceFound(found, lookup.Address) is { } place && place != held
+        ArgumentNullException.ThrowIfNull(draft);
+        return lookup is { Finding: { } found } && SavedPlace.SameAddress(lookup.Address, address)
+               && PlaceFound(found, lookup.Address) is { } place && SavedPlace.Found(place, address) != PlaceAt(draft, held, address)
             ? null : lookup;
     }
 
-    /// <summary>The write of the place a Look up found (chosen in <paramref name="draft"/>, not saved yet), or null when
-    /// none is chosen or the mark holds it already. Never a field: the architect never types it.</summary>
-    public static MarkWrite? PlaceWrite(RevitModel? model, SetupDraft draft)
+    /// <summary>The write of the place chosen and not saved, for <paramref name="addressSaved"/> (the address the
+    /// project holds once this Save is written), or null: none chosen, one found for another address (never saved
+    /// over this one's), or the mark holds it already. Never a field: the architect never types it.</summary>
+    public static MarkWrite? PlaceWrite(RevitModel? model, SetupDraft draft, string? addressSaved)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        if (draft.Chosen(Marks.Place) is not { } chosen)
+        if (draft.Chosen(Marks.Place) is not { } chosen || SavedPlace.Found(chosen, addressSaved) is null)
             return null;
         var held = model is not null && model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) ?? "" : "";
         return chosen == held ? null : new MarkWrite(ProjectInformation, false, Marks.Place, new MarkValue(true, Text: chosen), "Project Information");
@@ -411,6 +429,35 @@ public static class SetupFacts
         var text = CodeBookTicks.Written(screen, chosen);
         var held = model is not null && model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var v) ? Marks.Text(v) ?? "" : "";
         return text == held ? null : new MarkWrite(ProjectInformation, false, Marks.CodeBooks, new MarkValue(true, Text: text), "Project Information");
+    }
+
+    /// <summary>What Save and check writes, in one undo: the facts chosen (each forgotten once written), the place for
+    /// the address saved with them, the code books ticked, and the Sleeping rooms tab's ticks; with what it refuses. The one list the pane
+    /// writes and the place's action test replays.</summary>
+    public static (IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems) SaveWrites(RevitModel model, SetupDraft draft, SetupScreen screen)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(screen);
+        var (writes, problems) = draft.Writes(screen.Fields);
+        foreach (var w in writes)
+            draft.Forget(w.Mark);
+        if (writes.Any(w => w.Mark == Marks.StreetEdge))
+            draft.PickedWords = null;
+        // the address the project holds once written: the one written, else the one it holds (a refused one isn't)
+        var addressSaved = writes.FirstOrDefault(w => w.Mark == Marks.Address) is { } a ? Marks.Text(a.Value) : ProjectFacts.Address(model);
+        if (PlaceWrite(model, draft, addressSaved) is { } place)
+        {
+            writes = [.. writes, place];
+            draft.Forget(Marks.Place);
+        }
+        // the code books ticked in the Codes tab (Linear GOD-7 item 4): in the same one undo
+        if (BooksWrite(model, draft, screen) is { } books)
+        {
+            writes = [.. writes, books];
+            draft.Forget(Marks.CodeBooks);
+        }
+        return (writes.Concat(SleepingRooms.Writes(screen.Rooms, draft)).ToList(), problems);
     }
 
     /// <summary>The five facts a check starts with (Ben's decision 1 of 2026-12-06: required before checking): the zoning
@@ -1058,6 +1105,17 @@ public static class SetupGate
     /// form holds unsaved (<paramref name="draft"/>: the final pass's live run, 2026-12-08: Stories typed 3 and not saved,
     /// the edition written back to 2025, and the check ran by itself on the 0 the model held; an emptied box the same).
     /// Save and check writes the choices first.</summary>
+    /// <summary>Whether a check from the header is refused while the form is shown: what the check reads (the model)
+    /// differs from what the form shows (a fact typed, a box emptied over what the model holds, a place not saved). A
+    /// room's tick not saved is read blank, its rules in review, never a pass: never a block for looking.</summary>
+    public static bool Unsaved(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        // a code book ticked or unticked and not saved too: the check reads the books saved (review of the ticks)
+        return screen.Fields.Any(draft.Changes) || SetupFacts.PlaceChanged(screen, draft) || CodeBookTicks.Changed(screen, draft);
+    }
+
     public static bool RunsByItself(SetupScreen before, SetupScreen after, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(before);
