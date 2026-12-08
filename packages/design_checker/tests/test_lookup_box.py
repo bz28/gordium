@@ -175,7 +175,7 @@ def test_an_unsettled_lot_makes_every_item_measured_from_it_need_review_never_co
     ("106_ithaca_rd", {"offline": True}, "Couldn't reach the map services (offline?): Look up again later, or put "
                                          "back the lot's own address (or clear it)"),
     ("not_found", {}, "No City of Ithaca address found for"),
-    ("953_danby_rd_town", {}, "This address is in the Town of Ithaca: no lot lookup there. Gordium checks the state codes"),
+    ("953_danby_rd_town", {}, "This address is in the Town of Ithaca: no lot lookup there, and local zoning isn't checked"),
 ])
 def test_a_lookup_that_cant_fill_the_box_says_why(name, kw, says):
     p = looked_up(name, **kw)

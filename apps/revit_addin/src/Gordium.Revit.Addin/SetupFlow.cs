@@ -166,7 +166,9 @@ internal static class SetupRun
         // a fact typed or a box emptied only: what the check reads differs from what the form shows; a room's tick not
         // saved is read blank, its rules in review, never a pass (and Gordium's own pre-ticks count once the tab is seen:
         // review, never a block for looking)
-        return Screen().Fields.Any(Draft.Changes) ? PaneWords.CheckUnsaved : null;
+        // a Look up's place not saved too: the check reads the place saved, the Codes tab shows the new one
+        var screen = Screen();
+        return screen.Fields.Any(Draft.Changes) || SetupFacts.PlaceChanged(screen, Draft) ? PaneWords.CheckUnsaved : null;
     }
 
     /// <summary>Check project's gate (Revit's thread, during the check's read): the form's screen, and what to do

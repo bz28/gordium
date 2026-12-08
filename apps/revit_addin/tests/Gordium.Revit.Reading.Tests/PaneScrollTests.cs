@@ -86,7 +86,7 @@ public sealed class PaneScrollTests
         Assert.Equal((500.0, 0.0, 46.0), PaneScroll.Keep(280, 280, 500, 454, 0, 0));
         // the keep without a spacer clamps there: the rows move (the render's 14 px, here 46)
         Assert.Equal(454.0, PaneScroll.Keep(280, 280, 500, 454, 0).Offset);
-        // the render's own case: scrolled 14 to the end, the content 32 shorter than the view once 46 went: 46 held
+        // content shorter than the view once 46 went (extent less view -32): the spacer covers the shortfall too
         Assert.Equal((14.0, 0.0, 46.0), PaneScroll.Keep(280, 280, 14, -32, 0, 0));
         // the content below grows again by 30 (scrollable 530 with the 46 still in it): the spacer gives back 30
         Assert.Equal((500.0, 0.0, 16.0), PaneScroll.Keep(280, 280, 500, 530, 0, 46));

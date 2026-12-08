@@ -167,6 +167,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The numbered steps (<see cref="SetupSteps.Of"/>), with the draft as it was when the screen was made.</summary>
     public IReadOnlyList<SetupTask> Steps { get; init; } = [];
 
+    /// <summary>The place the project holds (the "Gordium: Place" mark's text; "" none): a Look up's place chosen and not
+    /// saved differs from it (<see cref="SetupFacts.PlaceChanged"/>).</summary>
+    public string PlaceHeld { get; init; } = "";
+
     /// <summary>The rooms of the Sleeping rooms tab, each with its tick and why (<see cref="SleepingRooms.Rows"/>).</summary>
     public IReadOnlyList<SleepingRoomRow> Rooms { get; init; } = [];
 
@@ -275,6 +279,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
             ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
+            PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
         var steps = SetupSteps.Of(screen, draft);
@@ -310,6 +315,17 @@ public static class SetupFacts
         if (found.Found && found.Place is { } place && found.Statuses.TryGetValue("address", out var sure) && sure == "suggested")
             return SavedPlace.Write(place, address);
         return found.OutsidePlace ? "" : null;
+    }
+
+    /// <summary>Whether a Look up's place is chosen and not saved (it differs from what the project holds): no field, but
+    /// unsaved all the same. The form counts it (alone: with the address it goes with, one fact) and a check from the
+    /// header is refused until it is saved, as for any fact (review of 6ee3d2924: a Look up that changed only the place
+    /// let Check again run under the saved place while the Codes tab showed the new one).</summary>
+    public static bool PlaceChanged(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        return draft.Chosen(Marks.Place) is { } chosen && chosen != screen.PlaceHeld;
     }
 
     /// <summary>The write of the place a Look up found (chosen in <paramref name="draft"/>, not saved yet), or null when
