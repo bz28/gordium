@@ -428,5 +428,26 @@ public sealed class AddressDecidesCodesTests
         Assert.DoesNotContain(screen.Fields, f => f.Mark == Marks.Place);
         Assert.Equal(1, PaneWords.Unsaved(screen, draft));                  // the address alone
         Assert.NotNull(SetupFacts.PlaceWrite(model, draft));                // still saved, with it
+        // a Look up that changes only the place (the address saved already): one fact to save, unsaved for a check
+        // from the header (review of 6ee3d2924: Check again ran under the saved place, the Codes tab showing the new one)
+        var saved = Model(new Dictionary<Guid, MarkValue>(Facts(false)) { [Marks.Address.Guid] = new(true, Text: at) });
+        var placeOnly = new SetupDraft();
+        placeOnly.Choose(Marks.Place, SavedPlace.Write(ProjectFacts.Jurisdiction, at));
+        var only = SetupScreen.Build(saved, [], null, placeOnly);
+        Assert.True(SetupFacts.PlaceChanged(only, placeOnly));
+        Assert.Equal(1, PaneWords.Unsaved(only, placeOnly));
+        Assert.True(PaneWords.AnyUnsaved(only, placeOnly));
+        Assert.Contains("Saves 1 fact", PaneWords.FactsFooter(only, placeOnly), StringComparison.Ordinal);
+        // the lot found outside the place since: "" over the place saved is a change too
+        var placed = Model(new Dictionary<Guid, MarkValue>(Facts(false))
+        {
+            [Marks.Address.Guid] = new(true, Text: at), [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, at)),
+        });
+        var outside = new SetupDraft();
+        outside.Choose(Marks.Place, "");
+        Assert.True(SetupFacts.PlaceChanged(SetupScreen.Build(placed, [], null, outside), outside));
+        Assert.False(SetupFacts.PlaceChanged(SetupScreen.Build(placed, [], null, new SetupDraft()), new SetupDraft()));
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        Assert.Contains("screen.Fields.Any(Draft.Changes) || SetupFacts.PlaceChanged(screen, Draft) ? PaneWords.CheckUnsaved : null", flow, StringComparison.Ordinal);
     }
 }

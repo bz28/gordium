@@ -228,7 +228,7 @@ def test_an_address_in_a_town_gordium_has_no_lookup_for_says_so_plainly_never_na
     buffalo = json.loads(json.dumps(load("953_danby_rd_town")).replace('"503089"', '"140200"'))
     r = lookup(buffalo["address"], Fake(buffalo), NOW)
     assert r["status"] == "outside_city" and "lot" not in both(r)
-    assert r["message"] == ("No lot lookup for this town. Gordium checks the state codes; local zoning isn't checked. "
+    assert r["message"] == ("No lot lookup for this address, and local zoning isn't checked here. "
                             "The Codes tab shows which codes are checked at this address.")
 
 

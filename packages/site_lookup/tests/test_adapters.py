@@ -51,7 +51,9 @@ def test_a_place_with_no_settings_has_no_lookup(tmp_path):
 
 def test_the_outside_message_names_the_place_from_its_settings():
     src = (Path(ithaca_city.__file__).parent / "lookup.py").read_text(encoding="utf-8")
-    assert "not the {PLACE.name}" in src and "City of Ithaca only" not in src
+    # the address's own place, from the settings' neighbours; never the City named in the words (the demo-video
+    # filming of Buffalo's 288 Linwood: "Gordium looks up lots in the City of Ithaca only")
+    assert "This address is in the {PLACES[swis]}" in src and "looks up lots in the {PLACE.name}" not in src
 
 
 def test_nothing_names_the_lookup_or_measuring_by_its_old_shared_path():
