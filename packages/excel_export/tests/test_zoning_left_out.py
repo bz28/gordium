@@ -37,10 +37,12 @@ def test_with_no_worksheet_the_tab_it_opens_on_says_the_checks_verdict_line():
     each law's own count ("Building code: 40 rules comply") under a check that needs review; it now says the check's
     verdict line (the export view's summary, present.export_line), as the worksheet and the Check tab's A1 do."""
     line = "Needs review: 1 rule waits on you"
-    view = {"items": [], "sections": [ZONING, EGRESS], "summary": line}
+    # no worksheet as the address decides it now (zoning not checked here), never the old stand-in zone (#456)
+    view = {"items": [], "sections": [LOCAL, EGRESS], "summary": line}
     wb = Workbook()
     wb.remove(wb.active)
-    add_to(wb, view, {"zone": "B-2a", "zone_stand_in": True}, [])
+    add_to(wb, view, {"address": "288 Linwood Ave, Buffalo, NY"}, [])
+    assert worksheet.SHEET not in wb.sheetnames
     assert wb.active.title == code_tabs.SUMMARY and line in _summary_text(wb)
 
 

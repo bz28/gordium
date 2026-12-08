@@ -2606,8 +2606,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The code menu's tag (the renders find it by it).</summary>
     internal const string CodeMenuTag = "pane.code_menu";
 
-    /// <summary>The code menu: All codes alone since GOD-7 (CodeMenu: no phase, no pick that turns a topic off), the
-    /// choice shown selected.</summary>
+    /// <summary>The code menu: All codes, then each code book the check ran, by name (CodeMenu: no phase, no pick that turns a
+    /// topic off), the choice shown selected.</summary>
     private C.ComboBox CodeMenuBox(CheckSetsShown sets)
     {
         var items = CodeMenu.Items(sets);
