@@ -2151,8 +2151,9 @@ def export_view(view: dict) -> dict:
 
 # ---- the verdict the Revit pane says (the calm pane, docs/decisions/2026-12-07_calm_pane.md) ------------------------
 # The same counts as the pane's verdict line (Gordium.Revit.Reading: ResultViews.WorkOf, CalmPane.Verdict), so the
-# workbook says what the pane, its ribbon badge and its Summary say (the calm pane's safety rule 4). The cross-language test
-# (apps/revit_addin/tests/Gordium.Revit.Reading.Tests/ExportVerdictTests.cs) runs this copy on the pane's answers and pins both.
+# workbook says what the pane, its ribbon badge and its Summary say (the calm pane's safety rule 4). The
+# cross-language test (apps/revit_addin/tests/Gordium.Revit.Reading.Tests/ExportVerdictTests.cs) runs this
+# copy on the pane's answers and pins both.
 
 _RULE_WORST = (FAILS, REVIEW, NOT_CHECKED, MET, COMPLIES, NOT_APPLICABLE)
 # the asks the architect can act on (ResultViews.FromYou: answer, mark, fix in the model, survey, measure, open question);
