@@ -392,7 +392,8 @@ public static class ResultViewList
     };
 
     /// <summary>Which groups and nodes start open: what fails and the first group of work (the architect's next
-    /// step); in By code, each document; in the chapters, each chapter holding a clause that does not comply.</summary>
+    /// step); in By code, each document (never with check sets: there the calm list's books start folded, GOD-7); in the
+    /// chapters, each chapter holding a clause that does not comply.</summary>
     public static IEnumerable<string> OpenAtFirst(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -400,8 +401,10 @@ public static class ResultViewList
         foreach (var g in model.Fix.Where(g => g.Kind != FixKind.Done && g.Kind != FixKind.NotChecked && (g.Cards.Count > 0 || g.Rows.Count > 0)).Take(1)
                                    .Concat(model.Fix.Where(g => g.Kind == FixKind.Fails)).Distinct())
             yield return GroupKey(g);
-        for (var i = 0; i < model.Code.Count; i++)
-            yield return NodeKey("", i);
+        // By code's own view opens each book; with check sets the calm list shows the books (GOD-7), each one folded line
+        if (model.Sets is null)
+            for (var i = 0; i < model.Code.Count; i++)
+                yield return NodeKey("", i);
         foreach (var c in model.Chapters.SelectMany(b => b.Chapters).Where(c => c.Fails > 0))
             yield return c.Key;
         // the topics: the first topic on with something to do (a fail, a question, a result in review)

@@ -95,7 +95,9 @@ internal sealed class Pane
 
     /// <summary>The switch (Topics or By code with check sets, What to fix or By code without), or a view the switch
     /// no longer offers forced for its render (the chapters).</summary>
-    public void UseView(ResultsViewKind view) => _view.UseView(view);
+    public void UseView(ResultsViewKind view) =>
+        // with check sets By code is no view of its own (GOD-7): its books are the calm list's, under the same keys
+        _view.UseView(view == ResultsViewKind.ByCode && _view.Sets is not null ? ResultsViewKind.Topics : view);
 
     /// <summary>The check sets chosen, as the phase chips and the set toggles choose them.</summary>
     public void Sets(CheckSetChoice choice) => _view.PickSets(choice);
