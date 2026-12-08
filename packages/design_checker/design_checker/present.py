@@ -2201,6 +2201,7 @@ def _nothing_in(section: dict) -> bool:
 
 
 NOT_IN_CONTENTS = "not_brought_in"
+BOOK_NOT_CHECKED = "Not checked"                                     # ResultViews.BookNotCheckedLine
 
 
 def _unchecked_pieces(section: dict) -> list:
@@ -2218,6 +2219,10 @@ def book_line(items: list[dict], book: dict | None) -> str:
     yet · 36 appendices not checked yet, nor parts of the others"), from the book's contents (view.contents) and where
     its rules are in it (in_code). A book with no contents (the Existing Building Code's aren't read yet): its rules
     alone."""
+    if items and all(_code_not_checked(i) for i in items):
+        # a whole book not checked here: why, as the check says it, never "1 rule not checked yet"
+        why = list(dict.fromkeys(i.get("reason") for i in items))
+        return why[0] if len(why) == 1 and isinstance(why[0], str) and why[0] else BOOK_NOT_CHECKED
     parts = [rule_tallies_line(items)] if items else []
     chapters = [c for c in (book or {}).get("chapters") or [] if isinstance(c, dict)]
     placed = {}                                     # chapter number -> the sections its rows are in

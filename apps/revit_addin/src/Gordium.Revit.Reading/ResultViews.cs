@@ -1271,8 +1271,20 @@ public static class ResultViews
         foreach (var g in left.GroupBy(p => p.In?.Document ?? ""))
             docs.Add(Node(CodeLevel.Document, null, g.Key.Length == 0 ? Unplaced : g.Key, null,
                           g.Key.Length == 0 ? Rules(g.ToList()) : Chapters(g.ToList()), []));
-        return docs;
+        // a whole book Gordium doesn't check here (the local zoning of a place with no zoning rulebook, a book left out in
+        // Setup): its line says why, as the check says it ("Gordium has no zoning rulebook for this address's town or
+        // city. Check the local zoning code by hand"), never "1 rule not checked yet", as the verdict names it (review
+        // round 1); the workbook's copy is present.book_line, and the workbook's zoning section says the same reason
+        var whole = rows.Where(r => CodeNotChecked(r.Item.Raw)).ToDictionary(r => r.Row, r => Str(r.Item.Raw, "reason"));
+        return [.. docs.Select(d => Under(d).ToList() is { Count: > 0 } all && all.All(whole.ContainsKey)
+            ? d with { Line = all.Select(r => whole[r]).Distinct().ToList() is [{ Length: > 0 } why] ? why : BookNotCheckedLine }
+            : d)];
     }
+
+    /// <summary>The line of a whole code book not checked here when its lines give no one reason.</summary>
+    public const string BookNotCheckedLine = "Not checked";
+
+    private static IEnumerable<ResultRow> Under(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(Under));
 
     private static List<CodeNode> Chapters(List<(ResultRow Row, InCode? In, string Rule, string RuleName)> rows) =>
         rows.GroupBy(p => (Number: p.In?.Chapter ?? "", Title: p.In?.ChapterTitle ?? "Other rules"))

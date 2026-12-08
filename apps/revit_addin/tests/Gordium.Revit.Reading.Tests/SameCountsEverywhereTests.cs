@@ -115,6 +115,9 @@ json.dump({"result": got["result"], "export_line": present.export_line(view),
         var mayComply = verdict.Title == CalmPane.ComplyTitle;
         var html = ComplianceSummary.Html(m, "Permit model", At, At);
         var books = got["result"]!["view"]!["code_books"]!.AsArray().ToDictionary(b => (string)b!["title"]!, b => (string)b!["key"]!, StringComparer.Ordinal);
+        // the local zoning Gordium has no rulebook for: its own book in the pane, the zoning section in the workbook (review
+        // round 1: its line said "1 rule not checked yet" beside the verdict's "Local zoning: not checked")
+        books.TryAdd(ResultViews.LocalZoningTitle, "zoning");
         var sections = got["sections"]!.AsObject();
         // 2. each book with results: Excel's Codes summary line is the pane's line under that book; the Summary prints it
         var said = 0;
@@ -124,7 +127,10 @@ json.dump({"result": got["result"], "export_line": present.export_line(view),
             Assert.Contains(WebUtility.HtmlEncode(node.Line), html, StringComparison.Ordinal);
             said++;
         }
-        Assert.True(said >= 2, $"{model}: {said} books compared");
+        Assert.True(said >= 3, $"{model}: {said} books compared");
+        var zoning = Assert.Single(m.Views.Code, n => n.Title == ResultViews.LocalZoningTitle);
+        Assert.StartsWith("Gordium has no zoning rulebook", zoning.Line, StringComparison.Ordinal);
+        Assert.DoesNotContain("rule", zoning.Line.Split('.')[0], StringComparison.Ordinal);
         // 3. the verdict: the export's and the Summary's, naming the local zoning it doesn't check
         var py = got["verdict"]!.AsArray();
         Assert.Equal(verdict.Title, (string?)py[0]);

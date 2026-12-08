@@ -72,6 +72,19 @@ def test_codes_summary_counts_each_books_rules_every_one_once_as_the_pane(view):
     assert sum(numbers) == books
 
 
+def test_a_whole_book_not_checked_is_said_why_never_one_rule(view):
+    """Review round 1: the local zoning's line said "1 rule not checked yet" beside the verdict's "Local zoning: not
+    checked". Its line is why, as the check says it; the workbook's zoning section says the same."""
+    zoning = [i for i in view["items"] if not i.get("law_key")]
+    assert [i["name"] for i in zoning] == ["Local zoning: not checked"]
+    line = present.book_line(zoning, None)
+    assert line == zoning[0]["reason"] and line.startswith("Gordium has no zoning rulebook")
+    assert {s["key"]: s["summary"] for s in present.export_view(view)["sections"]}["zoning"] == line
+    # a state book left out in Setup, likewise (its line of no rule, code_books.left_out_item)
+    left = {**zoning[0], "id": "code_books.left_out#x", "law_key": "x", "reason": "Left out in Setup"}
+    assert present.book_line([left], None) == "Left out in Setup"
+
+
 def test_the_headline_names_the_local_zoning_it_doesnt_check(view):
     line = present.export_line(view)
     assert line.endswith(" · Local zoning: not checked"), line
