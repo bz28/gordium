@@ -343,7 +343,8 @@ internal static class Program
                             var earlierScreen = SetupScreen.Build(am, asides, real, five, edition: new EditionChoice("2020"));
                             Step(make(theme, []), "02j1_setup_earlier_edition_apartment", 900, dark, p =>
                             {
-                                p.Setup("Four-unit apartment", earlierScreen, five, [SetupView.GoverningKey]);
+                                var kept = new HashSet<string> { SetupView.GoverningKey };
+                                p.Setup("Four-unit apartment", earlierScreen, five, kept);
                                 Settle(p.View);
                                 var line = FindAll<Expander>(p.View).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecksAgainstTag));
                                 Check(line is { IsVisible: true, IsExpanded: true, Header: TextBlock h }
@@ -351,6 +352,13 @@ internal static class Program
                                       $"02j1: an earlier edition opens Checks against by itself, said not checked ({(line?.Header is TextBlock hh ? TextOf(hh) : "missing")})");
                                 Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && System.Windows.Automation.AutomationProperties.GetName(c) == "Code edition"),
                                       "02j1: the edition's list is in reach to take it back");
+                                // review round 2 of PR B: the edition taken back (the form drawn again, in force), the line
+                                // stays open on the choice just made, now naming the code
+                                p.Setup("Four-unit apartment", fiveScreen, five, kept);
+                                Settle(p.View);
+                                var back = FindAll<Expander>(p.View).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecksAgainstTag));
+                                Check(back is { IsVisible: true, IsExpanded: true, Header: TextBlock bh } && !TextOf(bh).Contains("nothing yet", StringComparison.Ordinal),
+                                      "02j1: the edition taken back, Checks against stays open, naming the code");
                             });
                             // a check started from the form on its Project tab (Check project from the ribbon; Save opens the
                             // Codes tab first: render 07d): the topics card holds the form's place while it runs (decision 3),
