@@ -63,6 +63,10 @@ def place_of(facts: dict) -> Place:
         p = place(named)
     except UnknownPlace as e:
         raise ValueError(f"lot facts: {e}") from None
+    if not p.has_zoning and found is None:   # a state-wide place is the place of an address, never of none (review
+        #                                     round 4: one named with no address skipped the ZIP code and New York City)
+        raise ValueError(f"lot facts: {p.name} is checked by the project's address: type it, with its town and ZIP "
+                         "code (it decides which codes apply)")
     if found is not None and found.folder.resolve() != p.folder.resolve():
         raise ValueError(f"lot facts: the address {address!r} is in {found.name}, but the facts name {p.name}: check "
                          "again so the codes of the address are used")

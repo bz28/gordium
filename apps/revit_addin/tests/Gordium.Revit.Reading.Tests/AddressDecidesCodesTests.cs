@@ -91,6 +91,9 @@ public sealed class AddressDecidesCodesTests
         // no address (the four-unit test model): none sent, the place the worker said it is checked as named
         var noAddress = new PlaceInfo(ProjectFacts.Jurisdiction, "City of Ithaca", true, "No address yet", null, null);
         Assert.Null(ProjectFacts.Read(Model(none), noAddress).Facts["address"]);
+        // review round 4: the address cleared since the place was decided for it: the City of Ithaca, never that place
+        var stale = NewYorkState with { Address = "288 Linwood Ave, Buffalo, NY 14209" };
+        Assert.Equal(ProjectFacts.Jurisdiction, (string?)ProjectFacts.Read(Model(none), stale).Facts["jurisdiction"]);
     }
 
     [Fact]

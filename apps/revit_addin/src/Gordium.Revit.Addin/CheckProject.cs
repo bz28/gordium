@@ -116,7 +116,9 @@ public sealed class CheckProjectCommand : IExternalCommand
             // shows instead of a check (unless the architect chose Check now anyway for exactly these): nothing sent
             // the place's districts and uses known before the gate decides (a stated zone or use is checked against
             // them whatever the form was opened before): the worker being started is waited for here, as the read does
-            // the address's place too (Ben's adjustment 6), so a check sent anyway is sent for it as well
+            // the address's place too (Ben's adjustment 6). Not for a check sent anyway (review round 4: never waited
+            // for on Revit's thread there): it is sent with the place known, else the address alone for the worker to place
+            if (!check.Anyway)
             {
                 var asked = Stopwatch.GetTimestamp();
                 SetupRun.Options(check.Worker, log, doc);

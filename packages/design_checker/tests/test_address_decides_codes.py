@@ -211,3 +211,21 @@ def test_a_state_read_with_the_address_never_lets_the_place_named_stand(address)
 def test_a_street_alone_leaves_the_place_named(address):
     """A Rhino test lot's address, typed with no state: its place named stands ("Ct" is Court, never Connecticut)."""
     assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"
+
+
+@pytest.mark.parametrize("address", ["350 5th Ave, Manhattan", "1 Main St, Brooklyn", "1 Main St, Lansing"])
+def test_a_town_written_with_no_state_that_isnt_the_place_named_is_refused(address):
+    """Review round 4: an address with no state but a town that is New York City, or a town near Ithaca with its own
+    law, was checked as the City of Ithaca named beside it."""
+    with pytest.raises(ValueError):
+        code_books.place_of({"jurisdiction": ITHACA, "address": address})
+
+
+def test_a_state_wide_place_named_with_no_address_is_refused():
+    """Review round 4: the state-wide place is an address's place; named with none it skipped the ZIP code rule."""
+    with pytest.raises(ValueError, match="is checked by the project's address"):
+        code_books.place_of({"jurisdiction": STATEWIDE})
+    with pytest.raises(ValueError, match="is checked by the project's address"):
+        code_books.place_of({"jurisdiction": STATEWIDE, "address": "106 Ithaca Rd"})
+    assert code_books.place_of({"jurisdiction": STATEWIDE, "address": "288 Linwood Ave, Buffalo, NY 14209"}).key == \
+        "new_york/new_york_statewide"
