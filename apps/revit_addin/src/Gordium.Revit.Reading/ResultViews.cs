@@ -186,6 +186,12 @@ public sealed record RuleWork(IReadOnlySet<string> Fails, int FailPlaces, IReadO
     /// in review), said apart ("1 law didn't run"), never counted as a rule to check by hand.</summary>
     public IReadOnlySet<string> LawsDown { get; init; } = new HashSet<string>();
 
+    /// <summary>The not-checked lines that are whole code books Gordium doesn't check here (the worker's
+    /// <c>code_not_checked</c>: "Local zoning: not checked" where Gordium has no zoning rulebook, a book left out in
+    /// Setup), by their names in the answer's order: the verdict's line names them (client-model eval of 2026-12-08: it
+    /// said "1 not checked yet" and never what). Each is one of <see cref="NotChecked"/>.</summary>
+    public IReadOnlyList<string> NotCheckedBooks { get; init; } = [];
+
     /// <summary>Whether the answer tells the work apart (some result in review sends asks); false for an older checker,
     /// whose rules in review are then said to need review, never "wait on you" with nothing asked.</summary>
     public bool Told { get; init; } = true;
@@ -567,9 +573,18 @@ public static class ResultViews
                                 .Where(t => t.Verdict is Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable).ToList();
         var notChecked = Worst(Verdict.NotChecked);
         notChecked.ExceptWith(down);
+        // a whole book not checked is said by its name (its line's own words), each once; any other is counted
+        var books = rows.Where(r => r.Row.Verdict == Verdict.NotChecked && notChecked.Contains(r.Row.RuleKey) && CodeNotChecked(r.Item.Raw))
+                        .GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal).Select(g => g.First().Row.Name).ToList();
         return new RuleWork(Worst(Verdict.DoesNotComply), rows.Count(r => r.Row.Verdict == Verdict.DoesNotComply), fromYou, byHand,
-                            notChecked, settled) { LawsDown = down, Told = told };
+                            notChecked, settled) { LawsDown = down, Told = told, NotCheckedBooks = books };
     }
+
+    /// <summary>Whether a line is a whole code book Gordium doesn't check here (the worker's <c>code_not_checked</c>, a
+    /// line of no rule: design_checker/code_books.py).</summary>
+    internal static bool CodeNotChecked(JsonElement raw) =>
+        raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty("code_not_checked", out var c) && c.ValueKind == JsonValueKind.True
+        && (Str(raw, "rule") is not { Length: > 0 } rule || rule == "—") && Str(raw, "name") is { Length: > 0 };
 
     /// <summary>A questions group of some of the questions (<see cref="ProjectQuestions.ByTopic"/>): its cards, their
     /// results in the answer's order, and its words as the card counts them (a follow-up held back isn't one yet).</summary>
@@ -1053,7 +1068,11 @@ public static class ResultViews
 
     internal sealed record ContentsChapter(string Number, string Kind, string Title, List<ContentsSection> Sections);
 
-    internal sealed record Contents(string Document, List<ContentsChapter> Chapters);
+    internal sealed record Contents(string Document, List<ContentsChapter> Chapters)
+    {
+        /// <summary>The book's key (<c>view.contents[].key</c>: the law's key, "zoning" for the place's), or null.</summary>
+        public string? Key { get; init; }
+    }
 
     private static readonly HashSet<string> UncheckedCoverage = new(StringComparer.Ordinal) { "not_checked_yet", "not_brought_in" };
 
@@ -1088,8 +1107,29 @@ public static class ResultViews
                         }
                     chapters.Add(new ContentsChapter(Str(c, "number") ?? "", Str(c, "kind") ?? "chapter", Str(c, "title") ?? "", sections));
                 }
-            list.Add(new Contents(name, chapters));
+            list.Add(new Contents(name, chapters) { Key = Str(d, "key") });
         }
+        return list;
+    }
+
+    /// <summary>The key the check gives the place's own zoning book in <c>view.code_books</c>.</summary>
+    internal const string ZoningBookKey = "zoning";
+
+    /// <summary>The book the place's own lines are listed in where the check names no zoning book for it (a place Gordium
+    /// has no zoning rulebook for, such as Buffalo: "Local zoning: not checked").</summary>
+    public const string LocalZoningTitle = "Local zoning";
+
+    /// <summary>Every code book the answer names (<c>view.code_books</c>: key and title, chosen or not, run or not), in
+    /// its order; empty from an older worker or where a line can't be read.</summary>
+    internal static List<(string Key, string Title)> BookTitles(JsonElement result)
+    {
+        var list = new List<(string Key, string Title)>();
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("view", out var view) || view.ValueKind != JsonValueKind.Object
+            || !view.TryGetProperty("code_books", out var books) || books.ValueKind != JsonValueKind.Array)
+            return list;
+        foreach (var b in books.EnumerateArray())
+            if (Str(b, "key") is { Length: > 0 } key && Str(b, "title") is { Length: > 0 } title)
+                list.Add((key, title));
         return list;
     }
 
@@ -1131,7 +1171,37 @@ public static class ResultViews
                                   null, null, null, null);
             placed[i] = moved;
         }
+        // a book the contents don't list (the 2025 Existing Building Code, whose contents Gordium hasn't read yet; the
+        // local zoning of a place Gordium has no zoning rulebook for): its rows are in a book of their own, named as the
+        // check names it (view.code_books), never in "Other results" (client-model eval of 2026-12-08: the Existing
+        // Building Code's 118 rules and "Local zoning: not checked" stood there, the book never named)
+        var titles = BookTitles(result.Raw);
         var contents = ContentsOf(result.Raw);
+        var named = new Dictionary<string, string>(StringComparer.Ordinal);       // row id -> the book's title
+        for (var i = 0; i < placed.Count; i++)
+        {
+            if (placed[i].In is not null || homes[i] is not { } home || bookOf.ContainsKey(home))
+                continue;
+            var key = home == "place" ? ZoningBookKey : home["law:".Length..];
+            // the book's contents, by its key (Ithaca's zoning is "City of Ithaca Code, Chapter 325 Zoning" in code_books,
+            // its contents "... (full text)"), else by its title
+            var listed = contents.FirstOrDefault(d => d.Key == key)?.Document;
+            if ((listed ?? titles.Where(t => t.Key == key).Select(t => (string?)t.Title).FirstOrDefault()
+                 ?? (home == "place" ? LocalZoningTitle : null)) is not { } title)
+                continue;
+            if (listed is not null || contents.Any(d => d.Document == title))
+            {
+                // the book's contents are listed though none of its rows is placed in them: in the book, as above
+                var real = Str(rows[i].Item.Raw, "rule") is { Length: > 0 } rule && rule != "—";
+                var moved = placed[i];
+                moved.In = new InCode(title, null, real ? OtherRulesTitle
+                                      : home == "place" && rows[i].Row.Verdict == Verdict.NotChecked ? NotCheckedYetTitle : AboutTitle,
+                                      null, null, null, null);
+                placed[i] = moved;
+            }
+            else
+                named[rows[i].Row.Id] = title;
+        }
         var (governs, why) = WhichCodeOf(result.Raw);
         var used = new HashSet<ResultRow>();
         var docs = new List<CodeNode>();
@@ -1179,7 +1249,24 @@ public static class ResultViews
                 Scope = scopedHere == 0 ? null : ScopeWords(scopedHere),
             });
         }
-        // a row the contents can't place (no in_code, or a document they don't list): its own document node, last
+        // the books the contents don't list, in the check's order of its books (the local zoning of a place with no
+        // zoning rulebook last): every row of the book right under it (it has no chapters to put them in)
+        foreach (var g in placed.Where(p => !used.Contains(p.Row) && named.ContainsKey(p.Row.Id))
+                                .GroupBy(p => named[p.Row.Id], StringComparer.Ordinal)
+                                .OrderBy(g => titles.FindIndex(t => t.Title == g.Key) is var k and >= 0 ? k : titles.Count))
+        {
+            var isGoverning = governs is not null && g.Key.StartsWith(governs, StringComparison.Ordinal);
+            var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
+            var scopedHere = g.Count(p => scoped.Contains(p.Row));
+            docs.Add(Node(CodeLevel.Document, null, g.Key, note, Rules(g.ToList()), []) with
+            {
+                NoteTooltip = note is null ? null : Gordium.Revit.Reading.WhichCode.Read(result.Raw)?.Tooltip,
+                Scope = scopedHere == 0 ? null : ScopeWords(scopedHere),
+            });
+            used.UnionWith(g.Select(p => p.Row));
+        }
+        // a row the contents can't place (no in_code, or a document they don't list) and of no book the check names: its
+        // own document node, last
         var left = placed.Where(p => !used.Contains(p.Row)).ToList();
         foreach (var g in left.GroupBy(p => p.In?.Document ?? ""))
             docs.Add(Node(CodeLevel.Document, null, g.Key.Length == 0 ? Unplaced : g.Key, null,
