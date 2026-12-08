@@ -80,7 +80,7 @@ internal static class SetupRun
         changedSince = false;
         if (!Decided.TryGetValue(Key(doc), out var d) || _model is null)
             return null;
-        changedSince = d.Basis != DecidingBasis(_model) || GoverningCode.StaleFacts.Any(m => Draft.Chosen(m) is not null);
+        changedSince = d.Basis != DecidingBasis(_model) || GoverningCode.StaleFacts.Any(Draft.Chose);
         return d.Code;
     }
 
@@ -153,6 +153,20 @@ internal static class SetupRun
         }
     }
 
+    /// <summary>Check project or the header's Check again pressed while the form shows this project with something not
+    /// saved (a fact typed, a box emptied over what the model holds, a room ticked): what to say instead of a check of
+    /// what the model holds (the final pass's live run, 2026-12-08: Stories emptied over a held 0, Check again checked
+    /// the 0 with the form showing the box blank); null: check as ever.</summary>
+    internal static string? Unsaved(Document doc)
+    {
+        if (_doc is null || !_doc.Equals(doc) || _model is null || !ResultsPane.ShowsSetup())
+            return null;
+        // a fact typed or a box emptied only: what the check reads differs from what the form shows; a room's tick not
+        // saved is read blank, its rules in review, never a pass (and Gordium's own pre-ticks count once the tab is seen:
+        // review, never a block for looking)
+        return Screen().Fields.Any(Draft.Changes) ? PaneWords.CheckUnsaved : null;
+    }
+
     /// <summary>Check project's gate (Revit's thread, during the check's read): the form's screen, and what to do
     /// (SetupGate.Decide: show the form, send anyway for what was already checked anyway, or send).</summary>
     internal static (SetupScreen Screen, SetupStep Step) Needs(Document doc)
@@ -169,19 +183,19 @@ internal static class SetupRun
         _noticeFor = screen.Needed;                         // a new notice (or none): made for the facts missing now
         ShowTab("");                                        // opened afresh: the project's facts first (the tabs are kept
                                                             // only while it stays open)
-        ShowKept(ui, doc, screen, notice);
+        ShowKept(ui, doc, screen, notice, fresh: true);    // opened afresh: at its top (round 3 of the GOD-7 Setup)
     }
 
     /// <summary>Shows the form with the notice it had, while the facts it names are still the ones needed
     /// (SetupNotice.Keep: after a Save or an edit that set one, it goes).</summary>
-    private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice)
+    private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice, bool fresh = false)
     {
         screen = SeenRooms(screen, onScreen: true);          // about to be shown
         _notice = SetupNotice.Keep(notice, _noticeFor, screen);
         notice = _notice;
         _shown = screen;
         AskOptions();
-        ResultsPane.ShowSetup(ui, doc, screen, Draft, Handlers, notice, Open);
+        ResultsPane.ShowSetup(ui, doc, screen, Draft, Handlers, notice, Open, fresh);
     }
 
     /// <summary>The form drawn again from what is kept (the panel's thread, no Revit call): after a choice, or when the
@@ -294,10 +308,12 @@ internal static class SetupRun
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
             Redraw();
         },
-        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen
+        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen, except a number or length
+        // box, kept emptied so Save refuses it over a value the model holds (SetupDraft.Emptied; the final pass's live
+        // run, 2026-12-08: Stories emptied over 0 was forgotten, still "Set", and checked as 0 with nothing said)
         Type: (mark, value) =>
         {
-            if (value.Trim().Length == 0)
+            if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
                 Draft.Forget(mark);
             else
                 Draft.Choose(mark, value);
@@ -513,7 +529,7 @@ internal static class SetupRun
     {
         var before = _shown;
         var screen = Read(doc);
-        if (before is not null && SetupGate.RunsByItself(before, screen))
+        if (before is not null && SetupGate.RunsByItself(before, screen, Draft))     // never over a choice not saved
         {
             _shown = null;
             ResultsPane.Say(said);

@@ -280,9 +280,12 @@ public static class PaneWords
     /// <summary>What the footer says while the street edge kept is no longer an edge of the lot.</summary>
     public const string NoStreet = "Pick the street edge again: nothing can be checked until then.";
 
-    /// <summary>The Setup form's one button: "Save and check" (greyed with nothing chosen) or "Save 4 and check".
-    /// Save writes the facts chosen, then checks (anything still unset makes its rules need review, never a pass).</summary>
-    public static string SaveAndCheck(int chosen) => chosen == 0 ? "Save and check" : $"Save {chosen} and check";
+    /// <summary>The Setup form's one button: "Save and check". Save writes the facts chosen, then checks (anything still
+    /// unset makes its rules need review, never a pass). Never a count on it (the calm Setup, client-model eval of
+    /// 2026-12-07): Save writes every fact chosen (the address and More facts too; sprinklers and new-or-existing are two
+    /// in one step), so "Save 6 and check" stood under "5 facts decide which laws apply"; what it writes is said on its
+    /// hover ("Saves 6 facts to Project Information").</summary>
+    public static string SaveAndCheck(int _) => "Save and check";
 
     /// <summary>Start's words while it waits (eval of the UX stack: a greyed "Save 2 and check" read as an action
     /// refused): what the architect still sets, "3 steps left to set" or "1 step left to set" (the numbered steps, as the
@@ -301,12 +304,27 @@ public static class PaneWords
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
-        return screen.Fields.Count(draft.Changes) + SleepingRooms.Writes(screen.Rooms, draft).Count;
+        // a number box emptied over a held value is never written (SetupDraft.Emptied: Save refuses it), so never counted
+        // as a fact Save writes (the final pass's live run: "Saves 1 fact" stood over the emptied Stories)
+        return screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + SleepingRooms.Writes(screen.Rooms, draft).Count;
+    }
+
+    /// <summary>Whether the form holds anything not saved: a choice Save writes, or a number box emptied over a held value
+    /// (never written, but Undo changes brings the held value back; the final pass's review round).</summary>
+    public static bool AnyUnsaved(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        return Unsaved(screen, draft) > 0 || screen.Fields.Any(draft.Emptied);
     }
 
     /// <summary>Check zoning only: a link beside Start check while only the district is known (Ben's decision 1 of
     /// 2026-12-06): the results show Zoning alone, a fail anywhere still shown.</summary>
     public const string CheckZoningOnly = "Check zoning only";
+
+    /// <summary>Check project or Check again over a form holding changes not saved (SetupRun.Unsaved): nothing checked,
+    /// never a check of what the model holds while the form shows otherwise.</summary>
+    public const string CheckUnsaved = "The Setup form shows facts not saved: the check would read what the model holds. Save and check them in the form, or Undo changes. Nothing was checked.";
 
     /// <summary>The results' foot (PR 7 of the redesign of 2026-12-06): what Summary and Excel say of the results shown,
     /// each as it prints it: the Summary stamps "Partial check" with topics off; the Excel workbook is the checker's own,
@@ -337,10 +355,14 @@ public static class PaneWords
         ArgumentNullException.ThrowIfNull(draft);
         if (screen.Governing?.NotCovered is { } not)
             return not;
-        // what Save writes (the same count the button says), then what the check waits for
-        var chosen = screen.Fields.Count(draft.Changes);
+        // what Save writes (the same count the button says; never a number box emptied over a held value, which Save
+        // refuses), then what the check waits for
+        var chosen = screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f));
         var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
         var save = chosen > 0 || rooms is not null ? SetupFooter(chosen, [], [], [], rooms) + " " : "";
+        // a number box emptied over a held value: said, short, as it is typed (never only after a refused Save: the final
+        // pass's review round), then what blocks or waits as ever (review round 2: never in their place)
+        save += string.Concat(screen.Fields.Where(draft.Emptied).Select(f => SetupDraft.EmptiedShort(f) + " "));
         var open = SetupSteps.Of(screen, draft).Where(s => !s.Done).ToList();
         // short, so the foot stays slim (the pane renders' 02g: at most 70 px); the zoning-only link's tooltip says what it does
         if (open.Count == 0)
@@ -351,7 +373,7 @@ public static class PaneWords
             return save + string.Join(" ", blocking.Select(b => b.Words));
         var rest = open.Select(s => s.Title.ToLowerInvariant()).ToList();
         return save + (rest.Count <= 2 ? $"Answer {And(rest)}" : $"Answer the {rest.Count} facts left") + " to start the check" +
-               (SetupSteps.ZoningOnly(screen) ? ", or check zoning only." : ".");
+               (SetupSteps.ZoningOnly(screen, draft) ? ", or check zoning only." : ".");
     }
 
     /// <summary>A requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its

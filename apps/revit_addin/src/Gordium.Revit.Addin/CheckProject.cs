@@ -54,6 +54,11 @@ public sealed class CheckProjectCommand : IExternalCommand
             TaskDialog.Show(Title, "Gordium checks projects. Open a project (not a family) to check it.");
             return (Result.Cancelled, null);
         }
+        if (!CheckRun.Flow.Running && SetupRun.Unsaved(doc) is { } unsaved)
+        {
+            TaskDialog.Show(Title, unsaved);                 // never a check of what the model holds under a form showing otherwise
+            return (Result.Cancelled, null);
+        }
         if (CheckRun.Start(ui, doc) is { } refused)
         {
             TaskDialog.Show(Title, refused);

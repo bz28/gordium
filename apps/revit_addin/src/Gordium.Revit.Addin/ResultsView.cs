@@ -1319,21 +1319,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>The Setup form while a check runs, its progress card in the form's foot: the card at the top, where the
-    /// results' progress is (change 12: one thing on screen while waiting), the form under it read only (its tabs and
-    /// fields wait), hidden but for the Codes tab (after Save it lists the codes in force at the address while they are
-    /// checked: GOD-6), and Cancel in the header. Called again whenever the form is shown anew during the check (Save's
+    /// results' progress is (change 12: one thing on screen while waiting), the form under it read only below its tabs,
+    /// which stay usable (SetupView.ReadOnly: GOD-7), on whichever tab, and Cancel in the header. Called again whenever the form is shown anew during the check (Save's
     /// own write reads the facts again, and so does an edit in Revit: the form then came back with the card at its foot
     /// and no Cancel, 2026-12-02); the form comes back as it was when the check ends (cancelled, or a fact still
     /// missing).</summary>
     private void ProgressOverSetup()
     {
         C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
-        // the topics card while the check runs (Ben's decision 3 of 2026-12-06): which phase, and the topics in the
-        // architect's order, under the progress, instead of an empty pane; on the Codes tab (where Save leaves the form:
-        // GOD-6) the card over the codes, both in view (review round 4)
+        // the form under the progress while the check runs, on whichever tab, to look at (GOD-7): read only, its tabs
+        // still usable (before, the whole form was disabled, its tabs too, so they did nothing when clicked)
         FillSetupScroll();
         if (_setup is not null)
-            _setup.IsEnabled = false;
+            _setup.ReadOnly = true;
         _again.Content = CheckWords.Button(_stage);
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
@@ -1355,7 +1353,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         FillSetupScroll();                                      // the form back as it was (no check runs)
         if (_setup is not null)
-            _setup.IsEnabled = true;
+            _setup.ReadOnly = false;
         if (ShowsSetup && _setup is not null)
             _setupFoot.Child = _setup.Footer;                   // the form's own foot back
         if (_content is null && _sub.Text == CheckingNoResults)
@@ -1426,9 +1424,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// any more: GOD-7, Ben 2026-12-07, no phase).</summary>
     private readonly CheckPreview _preview = new();
 
+    /// <summary>The notice the Setup form was last shown with (ShowSetup: a new one opens the form at its top).</summary>
+    private string? _setupNotice;
+
     /// <summary>The Setup form's scroll filled: the form, on whichever tab, always in view, a check running or not
-    /// (GOD-7: the Setup facts can be looked at while the check runs, read only). No topics card is drawn in its place any
-    /// more (no phase).</summary>
+    /// (GOD-7: the Setup facts can be looked at while the check runs, read only, its tabs usable: SetupView.ReadOnly). No
+    /// topics card is drawn in its place any more (no phase).</summary>
     private void FillSetupScroll()
     {
         if (_setupScroll is null)
@@ -1456,8 +1457,21 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The Setup form in place of the results: "what to fill in" for a cancelled check to go back to (its
     /// content has no rows, as the missing state's: CheckFlow.Had says Missing).</summary>
     internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open,
-                            string? key = null)
+                            string? key = null, bool fresh = false)
     {
+        // the same project's form shown anew on the same tab with the same notice (a write read its facts again: Accept,
+        // Select, a value set in Revit): kept where it was scrolled (GOD-7 item 5: Accept on the escape openings or exit
+        // doors line sent it to the top). Opened afresh (another tab, a new notice: a check refused, Mark facts): its top,
+        // where the notice says why (review round 1 of the GOD-7 Setup)
+        // (round 3: a check refused again with the same notice is opened afresh too, SetupFlow.Show's fresh, so the notice
+        // saying why is in view; the kept offset less the gap under the tabs, which the form shown anew no longer has)
+        // (round 4: the notice compared is the one the form shows, which RedrawSetup keeps too; a notice that went away,
+        // the refusal settled by the write itself, keeps the place: only a new notice opens at the top)
+        var sameView = !fresh && ShowsSetup && _setup is not null && (notice is null || notice == _setupNotice)
+                       && (_setup.ShowsRooms, _setup.ShowsCodes) == (open.Contains(SetupView.RoomsTab), !open.Contains(SetupView.RoomsTab) && open.Contains(SetupView.CodesTab));
+        var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
+                                         PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));
+        _setupNotice = notice;
         // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
         _failed = false;
@@ -1491,6 +1505,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _bodyHost.Child = page;
         _setupPad = 0;                                          // shown anew: no gap kept from an earlier form
         RedrawSetup(screen, draft, handlers, notice, open, force: true);
+        if (kept is { } at)
+        {
+            setupScroll.ScrollToVerticalOffset(at);
+            // laid out now, so the offset is the form's at once: a write shows the form anew twice before WPF lays it out
+            // (the write's own read, then Revit's DocumentChanged read), and the second kept the new scroll's 0, sending
+            // the form to its top (live in Revit, 2026-12-08: the code edition written)
+            setupScroll.UpdateLayout();
+        }
         if (_checkAgainState.IsRunning)
         {
             // shown anew while a check runs (Save's own write reads the facts again): its progress stays on top, with
@@ -1519,7 +1541,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         (bool Rooms, bool Codes)? tab = _setup is null ? null : (_setup.ShowsRooms, _setup.ShowsCodes);
-        _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
+        _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning };
+        _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
         if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
             _setupPad = 0;                                      // another tab: its page starts at the top, no gap
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back

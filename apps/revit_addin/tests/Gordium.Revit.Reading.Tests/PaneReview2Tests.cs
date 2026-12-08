@@ -100,13 +100,13 @@ public sealed class PaneReview2Tests
         Assert.Equal(1, PaneWords.Unsaved(ready, draft));
         Assert.Equal("Saves 1 fact to Project Information (one undo). Then checks; marks and rooms come later, in their topics.",
                      PaneWords.SetupFooter(ready, draft));
-        Assert.Equal("Save 1 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(ready, draft)));
+        Assert.Equal("Save and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(ready, draft)));
         var zone = new SetupField(Marks.Zone, "Zone", FieldKind.Choice, SetupFacts.NeededGroup, true, [], null, "law", null);
         var waiting = new SetupScreen("house", [zone, stories], [], [], [Marks.Zone.Name]);
         var footer = PaneWords.SetupFooter(waiting, draft);
         Assert.DoesNotContain(PaneWords.BlankFact, footer, StringComparison.Ordinal);
         Assert.Equal("Saves 1 fact to Project Information (one undo). " + PaneWords.NoZone, footer);
-        Assert.Equal("Save 1 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(waiting, draft)));
+        Assert.Equal("Save and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(waiting, draft)));
         Assert.Contains("private int Changes() => PaneWords.Unsaved(_screen, _draft);",
                         File.ReadAllText(Path.Combine(Src, "Gordium.Revit.Addin", "SetupView.cs")), StringComparison.Ordinal);
     }

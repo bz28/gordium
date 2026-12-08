@@ -880,7 +880,7 @@ def test_a_code_choices_ask_facts_are_the_marks_its_ask_names():
 
 
 def test_a_code_choice_on_facts_it_cant_read_asks_for_those_facts():
-    got = code_scope.decide({"use": "one_family_detached"}, {"stories_above_grade_plane": 0})
+    got = code_scope.decide({"use": "one_family_detached"}, {"stories_above_grade_plane": -1})
     assert got["code"] is None and got["ask_facts"] == ["stories_above_grade_plane"]
     got = code_scope.decide({"use": "one_family_detached", "dwelling_units": "x"}, None)
     assert got["ask_facts"] == ["dwelling_units"]

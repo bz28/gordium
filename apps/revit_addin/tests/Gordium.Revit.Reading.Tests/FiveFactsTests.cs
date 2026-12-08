@@ -83,6 +83,46 @@ public sealed class FiveFactsTests
         Assert.Contains(SetupSteps.MoreFields(s), f => f.Mark == Marks.StreetEdge);
     }
 
+    /// <summary>#456's finding at Buffalo (the address decides the codes): a place whose zoning Gordium doesn't check asks
+    /// no district, so 4 facts decide, never "5"; its use is said in the building code's words, never "As the zoning chart
+    /// names it". Here the district is always asked (Ithaca): the form is unchanged.</summary>
+    [Fact]
+    public void Where_no_district_is_asked_the_headline_counts_4_facts_and_the_use_is_in_the_building_codes_words()
+    {
+        var ithaca = Screen();
+        Assert.Equal(5, ithaca.FactCount);
+        Assert.Same(ithaca.Fields, SetupFacts.WithoutDistrict(ithaca.Fields));
+        var use = ithaca.Fields.Single(f => f.Mark == Marks.Use);
+        Assert.False(use.NoZoning);
+        Assert.Equal("As the zoning chart names it.", SetupSteps.Help(use, null));
+        // the district not asked (#456 leaves it out of the fields at such a place)
+        var fields = SetupFacts.WithoutDistrict([.. ithaca.Fields.Where(f => f.Mark != Marks.Zone)]);
+        var elsewhere = ithaca with { Fields = fields };
+        Assert.Equal(4, elsewhere.FactCount);
+        Assert.Equal("4 facts decide which laws apply", elsewhere.Headline);
+        Assert.Equal("4 facts decide which laws apply", SetupSteps.Headline(ithaca.Steps, elsewhere.FactCount));
+        var plain = fields.Single(f => f.Mark == Marks.Use);
+        Assert.True(plain.NoZoning);
+        Assert.Equal(SetupFacts.UseNoZoning, plain.Law);
+        Assert.DoesNotContain("zoning chart", SetupSteps.Help(plain, null)!, StringComparison.Ordinal);
+        Assert.DoesNotContain("zoning chart", plain.Law, StringComparison.Ordinal);
+        Assert.DoesNotContain("City", plain.Law, StringComparison.Ordinal);
+        Assert.Equal("Helps decide the code: a house or townhouse, or another building.", SetupSteps.Help(plain, null));
+        // R101.2's limits said with it, never "a one-family dwelling is the Residential Code's" whatever its height
+        Assert.Contains("no more than three stories above grade plane", plain.Law, StringComparison.Ordinal);
+        Assert.Contains("detached", plain.Law, StringComparison.Ordinal);
+        // a use Gordium doesn't know: never "the City's uses" there
+        var typed = SetupFacts.WithoutDistrict([.. ithaca.Fields.Where(f => f.Mark != Marks.Zone)
+                                                    .Select(f => f.Mark == Marks.Use ? f with { Problem = "“x” isn't one of the City's uses Gordium knows. Choose one." } : f)]);
+        Assert.Equal("“x” isn't one of the uses Gordium knows. Choose one.", typed.Single(f => f.Mark == Marks.Use).Problem);
+        // the address promises no district there
+        if (fields.SingleOrDefault(f => f.Mark == Marks.Address) is { } address)
+            Assert.DoesNotContain("district", SetupSteps.Help(address, null)!, StringComparison.Ordinal);
+        // the form's headline as it is redrawn says the same count (SetupView's refresh)
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("SetupSteps.Headline(live, _screen.FactCount)", view, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_headline_never_grows_as_the_form_is_filled()
     {
@@ -135,6 +175,35 @@ public sealed class FiveFactsTests
         Assert.True(SetupSteps.CanStart(before, drawn));
         Assert.False(SetupSteps.ZoningOnly(before, drawn));                              // never beside Start
         Assert.True(SetupSteps.ZoningOnly(before, Draft([.. AllFive.Where(f => f.Item1 != Marks.StoriesAboveGradePlane)])));
+        // the district chosen and Stories emptied over a held count: never Check zoning only, whose Save would refuse the
+        // emptied box (final pass, review round 2: the only pin of this had no district, so it held without the guard)
+        var held = Model(new Dictionary<Guid, MarkValue> { [Marks.StoriesAboveGradePlane.Guid] = new(true, 3) });
+        var zoned = Draft((Marks.Zone, "R-3a"));
+        Assert.True(SetupSteps.ZoningOnly(Screen(zoned, held), zoned));
+        var emptied = Draft((Marks.Zone, "R-3a"), (Marks.StoriesAboveGradePlane, ""));
+        var emptiedScreen = Screen(emptied, held);
+        Assert.True(SetupSteps.ZoningOnly(SetupSteps.Of(emptiedScreen, emptied)));         // the steps alone would offer it
+        Assert.False(SetupSteps.ZoningOnly(emptiedScreen, emptied));
+        // an optional number box (More facts) emptied over a held count: Start waits and the footer says why, never
+        // "Then checks" over a Save that refuses it and checks nothing (final pass, review round 3)
+        var units = Model(new Dictionary<Guid, MarkValue> { [Marks.DwellingUnits.Guid] = new(true, 2) });
+        var five = Draft(AllFive);
+        Assert.True(SetupSteps.CanStart(Screen(five, units), five));
+        var blankUnits = Draft([.. AllFive, (Marks.DwellingUnits, "")]);
+        var blankScreen = Screen(blankUnits, units);
+        var unitsBox = blankScreen.Fields.Single(f => f.Mark == Marks.DwellingUnits);
+        Assert.False(unitsBox.Required);
+        Assert.True(blankUnits.Emptied(unitsBox));
+        Assert.False(SetupSteps.CanStart(blankScreen, blankUnits));
+        Assert.False(SetupSteps.CanStart(blankScreen));
+        var unitsFoot = PaneWords.FactsFooter(blankScreen, blankUnits);
+        Assert.Contains(SetupDraft.EmptiedShort(unitsBox), unitsFoot, StringComparison.Ordinal);
+        Assert.DoesNotContain("Then checks", unitsFoot, StringComparison.Ordinal);
+        Assert.DoesNotContain("Checks;", unitsFoot, StringComparison.Ordinal);
+        // drawn once, as the step, never again in More facts (review round 4)
+        Assert.Contains(blankScreen.Steps, s => s.Field?.Mark == Marks.DwellingUnits);
+        Assert.DoesNotContain(SetupSteps.MoreFields(blankScreen), f => f.Mark == Marks.DwellingUnits);
+        Assert.Contains(SetupSteps.MoreFields(Screen(five, units)), f => f.Mark == Marks.DwellingUnits);
         Assert.StartsWith("Saves", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         Assert.Contains("Then checks;", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         drawn.Choose(Marks.StoriesAboveGradePlane, "two");

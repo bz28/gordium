@@ -435,7 +435,7 @@ Anything not read exactly is left out with its reason. **How we know:** `RouteTe
 
 (Design pass pieces 7 and 9, merged and built; [decision](../../docs/decisions/2026-11-22_setup_form.md); redrawn as
 numbered steps by the UI polish, changes 1 to 11, Ben 2026-11-23: only what the check needs, numbered, each with one
-help line and the law behind ⓘ; the occupancy group and the sprinkler system required where the Building Code governs,
+help line and the law on its title's hover (the ⓘ removed: GOD-7); the occupancy group and the sprinkler system required where the Building Code governs,
 from the worker's `options.building_code_uses`; every optional fact in one "More facts (optional)" fold; one footer,
 **Save and check**; the street pick's confirmation says the edge by its side and length and ends the pick with **Use
 this edge**, **Use it, and pick another street edge** or **Pick a different edge**, the pane saying what Revit waits

@@ -126,11 +126,11 @@ public static class SetupSteps
     {
         ArgumentNullException.ThrowIfNull(f);
         if (f.Mark == Marks.Address)
-            return "Look it up: the maps suggest the district and more.";
+            return f.NoZoning ? "Where the lot is: it decides the codes in force." : "Look it up: the maps suggest the district and more.";
         if (f.Mark == Marks.Zone)
             return "As the City's zoning map shows it.";
         if (f.Mark == Marks.Use)
-            return "As the zoning chart names it.";
+            return f.NoZoning ? "Helps decide the code: a house or townhouse, or another building." : "As the zoning chart names it.";
         if (f.Mark == Marks.LotSurveyed)
             return shown switch
             {
@@ -180,7 +180,9 @@ public static class SetupSteps
             steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), Facts, f, null, Done(f, draft) && (second is null || Done(second, draft))) { Second = second });
         }
         // any other fact holding what the check would refuse: a step too, so the form says what waits for it
-        foreach (var f in screen.Fields.Where(f => !f.Required && f.Problem is not null && f.Mark != Marks.Address))
+        // and any number box emptied over a value the model holds (Save refuses it: final pass, review round 3: an
+        // optional one left Start offered, its footer saying "Then checks" where Save refused it and checked nothing)
+        foreach (var f in screen.Fields.Where(f => !f.Required && (f.Problem is not null || draft?.Emptied(f) == true) && f.Mark != Marks.Address))
             steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), Facts, f, null, Done(f, draft)));
         return steps;
     }
@@ -208,7 +210,8 @@ public static class SetupSteps
     /// <summary>Whether "Check zoning only" is offered with the form as it holds now (what was typed since it was drawn,
     /// as <see cref="CanStart(SetupScreen, SetupDraft?)"/>): never beside a Start the typing woke.</summary>
     public static bool ZoningOnly(SetupScreen screen, SetupDraft? draft) =>
-        ZoningOnly(Of(screen ?? throw new ArgumentNullException(nameof(screen)), draft)) && !screen.Edition.Blocked;
+        ZoningOnly(Of(screen ?? throw new ArgumentNullException(nameof(screen)), draft)) && !screen.Edition.Blocked
+        && !(draft is not null && screen.Fields.Any(draft.Emptied));     // its Save would refuse the emptied box
 
     /// <summary>Whether "Check zoning only" is offered: the zoning district is set (or chosen) and some other step isn't
     /// (Ben's decision 1 of 2026-12-06: kept when only the district is known). The check then shows only Zoning, every
@@ -241,6 +244,8 @@ public static class SetupSteps
         if (f.Many && draft?.Chosen(f.Mark) is { } ticked)
             return OccupancyGroupWords.Normal(ticked) == OccupancyGroupWords.Normal(f.Current) ? f.IsSet
                 : OccupancyGroupWords.Parse(ticked) is not null && draft.Writes([f]).Problems.Count == 0;
+        if (draft is not null && draft.Emptied(f))
+            return false;                                 // a number emptied over one held: not set (Save refuses it)
         if (draft?.Chosen(f.Mark) is not { } raw || raw.Trim().Length == 0)
             return f.IsSet;
         var (writes, problems) = draft.Writes([f]);
@@ -248,13 +253,17 @@ public static class SetupSteps
     }
 
     /// <summary>"Set 6 things to check this project", or, all set, that the check has what it needs.</summary>
-    public static string Headline(IReadOnlyList<SetupTask> steps)
+    public static string Headline(IReadOnlyList<SetupTask> steps, int facts = 5)
     {
         ArgumentNullException.ThrowIfNull(steps);
         // the five facts (decision 1): the same words whatever is set, never a count that grows as you fill (UX audit
-        // of 2026-12-06: "Set 7 things" became "Set 9" as the use was chosen)
-        return steps.All(s => s.Done) ? "Everything the check needs is set" : "5 facts decide which laws apply";
+        // of 2026-12-06: "Set 7 things" became "Set 9" as the use was chosen); four where no district is asked
+        // (SetupScreen.FactCount)
+        return steps.All(s => s.Done) ? "Everything the check needs is set" : FactsWords(facts);
     }
+
+    /// <summary>"5 facts decide which laws apply".</summary>
+    public static string FactsWords(int facts) => $"{facts} facts decide which laws apply";
 
     /// <summary>"4 of 6 set".</summary>
     public static string Progress(IReadOnlyList<SetupTask> steps)
@@ -268,7 +277,9 @@ public static class SetupSteps
     public static IReadOnlyList<SetupField> MoreFields(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Fields.Where(f => !f.Required && f.Problem is null && f.Mark != Marks.Address && !f.OffTopic).ToList();
+        // never a field drawn as a step (a number box emptied over a held value: final pass, review round 4: drawn twice)
+        return screen.Fields.Where(f => !f.Required && f.Problem is null && f.Mark != Marks.Address && !f.OffTopic
+                                        && !screen.Steps.Any(s => s.Field?.Mark == f.Mark)).ToList();
     }
 
     /// <summary>The optional facts that settle only results of topics turned off (<see cref="SetupField.OffTopic"/>):
