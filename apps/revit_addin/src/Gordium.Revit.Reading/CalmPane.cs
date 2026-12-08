@@ -148,7 +148,7 @@ public static class CalmPane
         return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled) + ". " + ComplyCaveat, PanelStatus.Complies);
     }
 
-    /// <summary>When stale counts are from ("before the model changed").</summary>
+    /// <summary>When stale counts are from, in PaneWords.StaleBefore's words.</summary>
     private static string StaleWhen(ResultModel model) => PaneWords.StaleBefore(model.StaleKind ?? StaleReason.ModelChanged);
 
     /// <summary>Said under "Does not comply" when the checker says so but no result the pane lists fails.</summary>

@@ -236,7 +236,8 @@ public sealed class FollowUpQuestionsTests
 
         Assert.Contains("if (ResultViewList.Redraws(_entries, after, answered))", view, StringComparison.Ordinal);   // QuestionsDiffer, and a question shown twice (PR 4 review round 1)
         Assert.Contains("ResultViews.CardsOf(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
-        Assert.Contains("ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
+        Assert.Contains("CalmPane.PathTo(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
+        Assert.Contains("ResultViewList.WayTo(views, Calm ? ResultsViewKind.ByCode : _view, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         Assert.Contains("ResultViewList.AnswerWay(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         // review round 1 of PR 5: Answer goes where AnswerWay says (Topics where topics exist), never What to fix forced
         Assert.Contains("_view = way.View;", view, StringComparison.Ordinal);
