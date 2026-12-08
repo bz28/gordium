@@ -2,11 +2,13 @@ using Gordium.Worker;
 
 namespace Gordium.Revit.Reading;
 
-// The calm results pane (docs/decisions/2026-12-07_calm_pane.md; Ben approved the design on 2026-12-07): the verdict
-// in one line and one count line, then three stacks in a fixed order: what fails (always open, always first, from every
-// topic), the questions for you (the 3 that hold the most rules, from every topic), and the rules to check by hand
-// (folded); then Details (folded): the phase, the topics, the full counts and the facts. Revit-free and tested
-// (CalmPaneTests); the pane only draws these entries. Its safety rules, each pinned by a test:
+// The calm results pane (docs/decisions/2026-12-07_calm_pane.md; Ben approved the design on 2026-12-07, and on the same
+// day GOD-7: no phase and no topics view, the results by code book only): the verdict in one line and one count line,
+// then three stacks in a fixed order: what fails (always open, always first), the questions for you (the 3 that hold the
+// most rules), and the rules to check by hand (folded, by code book); then every code book Gordium checks, one line each
+// (opened, its chapters, sections and rules); then Details (folded): the full counts and the facts. Every topic is
+// always on (GOD-7: no phase or preset turns one off). Revit-free and tested (CalmPaneTests); the pane only draws these
+// entries. Its safety rules, each pinned by a test:
 //   1. the verdict is worked out over every rule (RuleWork: ticked and unticked topics, folded and open stacks), and
 //      the count line always says how many rules are to check by hand when any are;
 //   2. "Complies" is said only when nothing fails, nothing waits on you, nothing is to check by hand or not checked,
@@ -49,14 +51,15 @@ public sealed record QuestionsHeadEntry(int Shown, int All) : ListEntry
     public const string Words = "Questions for you";
 }
 
-/// <summary>"More questions, by topic ›": opens Details at the topics, where every ask is asked inside its topic.</summary>
-public sealed record MoreByTopicEntry(int More, bool DetailsOpen) : ListEntry
+/// <summary>"More questions, by code book ›": opened, every other ask, under the code book its results are in (GOD-7:
+/// the results by code book only).</summary>
+public sealed record MoreByBookEntry(string Key, int More, bool Open) : ListEntry
 {
-    public const string Words = "More questions, by topic ›";
+    public const string Words = "More questions, by code book ›";
 }
 
 /// <summary>"› Check by hand (244 rules)": the rules Gordium leaves to the architect's reading of the code, folded;
-/// opened, grouped by topic, one line per rule.</summary>
+/// opened, grouped by code book, one line per rule.</summary>
 public sealed record ByHandEntry(string Key, int Rules, bool Open) : ListEntry
 {
     public string Words => $"Check by hand ({RuleCounts.RulesWords(Rules)})";
@@ -66,28 +69,28 @@ public sealed record ByHandEntry(string Key, int Rules, bool Open) : ListEntry
                                 "They stay Needs review, counted in the verdict above, until you do.";
 }
 
-/// <summary>"› Details: phase, topics, counts, facts", folded; opened: <see cref="DetailsTopEntry"/>, then the topics.</summary>
+/// <summary>"› Details: counts and facts", folded; opened: <see cref="DetailsTopEntry"/> (GOD-7: no phase, no topics).</summary>
 public sealed record DetailsEntry(string Key, bool Open) : ListEntry
 {
-    public const string Words = "Details: phase, topics, counts, facts";
+    public const string Words = "Details: counts and facts";
 
-    /// <summary>The older fold at the list's foot (the phase, options and street line the check ran with, and the files it
+    /// <summary>The older fold at the list's foot (the options and street line the check ran with, and the files it
     /// read): never called "Details" too, so the pane never shows two folds named the same (live eval, 2026-12-07).</summary>
     public const string HowCheckedWords = "How it was checked: options and files";
 }
 
-/// <summary>The top of the open Details: the phase menu, the views' switch and Search, the facts not set, what changed,
-/// the full headline, the bar and every count (drawn by the pane, which holds those controls).</summary>
+/// <summary>The top of the open Details: the code menu and Search, the facts not set, what changed, the full headline,
+/// the bar and every count (drawn by the pane, which holds those controls).</summary>
 public sealed record DetailsTopEntry : ListEntry
 {
     /// <summary>What a screen reader says of it (Enter goes into its controls; Tab moves among them).</summary>
-    public const string Spoken = "The phase menu, By code and Search: Enter to use them, Tab to move between them";
+    public const string Spoken = "The code menu and Search: Enter to use them, Tab to move between them";
 }
 
 
 public static class CalmPane
 {
-    /// <summary>The questions shown before "More questions, by topic" (Ben's decision 2 of 2026-12-07: the top 3).</summary>
+    /// <summary>The questions shown before "More questions, by code book" (Ben's decision 2 of 2026-12-07: the top 3).</summary>
     public const int TopAsks = 3;
 
     /// <summary>A fail line's places named before "and N more".</summary>
@@ -96,12 +99,16 @@ public static class CalmPane
     /// <summary>The open keys of the folded stacks.</summary>
     public const string ByHandKey = "calm:by_hand";
     public const string DetailsKey = "calm:details";
+    public const string MoreKey = "calm:more_questions";
 
     /// <summary>The scope of the top asks' keys (never the same key as the same ask inside its topic).</summary>
     public static string AskKey(FixCard card) => "you|" + ResultViewList.CardKey(card);
 
-    /// <summary>The scope of the rule lines in the check-by-hand stack, per topic.</summary>
-    public static string ByHandScope(string? set) => "byhand:" + (set ?? "");
+    /// <summary>The scope of the rule lines in the check-by-hand stack, per code book.</summary>
+    public static string ByHandScope(string? book) => "byhand:" + (book ?? "");
+
+    /// <summary>The key of a code book's line in the calm list (the code tree's own key for its top node).</summary>
+    public static string BookKey(int index) => "/" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     // ---- the verdict ------------------------------------------------------------------------------------------
 
@@ -159,7 +166,7 @@ public static class CalmPane
     public const string ComplyTitle = "Complies";
 
     /// <summary>Said after the counts of a design that complies: what Gordium doesn't check is the architect's.</summary>
-    public const string ComplyCaveat = "Gordium doesn't check every part of the code: By code, under Details, shows what it covers.";
+    public const string ComplyCaveat = "Gordium doesn't check every part of the code: the code books below show what it covers.";
 
 
     /// <summary>Said when nothing is open but the check can't say the design complies (the checker doesn't, or nothing
@@ -197,10 +204,10 @@ public static class CalmPane
 
     // ---- the stacks -------------------------------------------------------------------------------------------
 
-    /// <summary>The calm list of the topics view: the fails (every one, always open), the top questions and "More
-    /// questions, by topic", the check-by-hand stack (folded), and Details (folded; opened, the topics as before, the
-    /// fails not pinned again). A search shows the plain list's matching rows, as every view does. Null when the answer
-    /// sends no check sets (an older worker: the pane lists What to fix as before).</summary>
+    /// <summary>The calm list: the fails (every one, always open), the top questions and "More questions, by code
+    /// book", the check-by-hand stack (folded, by code book), every code book (one line each, as By code drew them), and
+    /// Details (folded: the counts and the facts). A search shows the plain list's matching rows, as every view does.
+    /// Null when the answer sends no check sets (an older worker: the pane lists What to fix as before).</summary>
     public static IReadOnlyList<ListEntry>? Layout(ResultViewsModel model, IReadOnlyList<ListRow> placed, IReadOnlySet<string> open,
                                                    string? query, IReadOnlyDictionary<string, string>? labels, bool stale,
                                                    IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
@@ -254,41 +261,96 @@ public static class CalmPane
             var questions = fields is null ? [] : top.Select(a => a.Question).OfType<ProjectQuestion>().Where(q => q.Field is not null).ToList();
             if (questions.Count > 0 && AnswersGroup(model) is { } group)
                 entries.Add(new AnswerFootEntry(group, questions, null) { Elsewhere = ResultViewList.Elsewhere(model, group, questions, fields, draft) });
-            // the rest, counted as Details lists them (review round 1): a topic turned off asks only its questions there
-            // (its marks and measures wait in By code, counted in the verdict all the same)
-            var off = model.Sets.OffIds;
-            var more = asks.Skip(TopAsks).Count(a => a.Card.Kind == FixKind.Answer || a.Card.Rows.Any(r => !off.Contains(r.Id)));
-            if (more > 0)
-                entries.Add(new MoreByTopicEntry(more, open.Contains(DetailsKey)));
+            // every other ask, under the code book its results are in (GOD-7), each asked once
+            var rest = asks.Skip(TopAsks).ToList();
+            if (rest.Count > 0)
+            {
+                var moreOpen = open.Contains(MoreKey);
+                entries.Add(new MoreByBookEntry(MoreKey, rest.Count, moreOpen));
+                if (moreOpen)
+                {
+                    foreach (var (book, mine) in ByBook(model, rest, a => a.Card.Rows))
+                    {
+                        entries.Add(new ListSubheading("more:" + book, book, stale ? PanelStatus.Stale : PanelStatus.Review));
+                        foreach (var a in mine)
+                        {
+                            var key = AskKey(a.Card);
+                            var aOpen = open.Contains(key);
+                            var status = ResultViewList.StatusOf(a.Card.Kind, a.Card.Rows, stale);
+                            if (a.Question is { } q && fields is not null)
+                                entries.Add(new QuestionEntry(q, key, aOpen, status));
+                            else
+                                entries.Add(new FixCardEntry(a.Card, key, aOpen, status));
+                            if (aOpen)
+                                Rows(a.Card.Rows);
+                        }
+                    }
+                    var moreQuestions = fields is null ? [] : rest.Select(a => a.Question).OfType<ProjectQuestion>().Where(q => q.Field is not null).ToList();
+                    if (moreQuestions.Count > 0 && AnswersGroup(model) is { } moreGroup)
+                        entries.Add(new AnswerFootEntry(moreGroup, moreQuestions, null) { Elsewhere = ResultViewList.Elsewhere(model, moreGroup, moreQuestions, fields, draft) });
+                }
+            }
         }
-        // 3. the rules to check by hand, folded, grouped by topic when opened
+        // 3. the rules to check by hand, folded, grouped by code book when opened
         if (model.Work.ByHand.Count > 0)
         {
             var handOpen = open.Contains(ByHandKey);
             entries.Add(new ByHandEntry(ByHandKey, model.Work.ByHand.Count, handOpen));
             if (handOpen)
-                foreach (var (set, title, rows) in ByHandRows(model))
+                foreach (var (book, rows) in ByHandRows(model))
                 {
-                    entries.Add(new ListSubheading(ByHandScope(set), $"{title} · {RuleCounts.RulesWords(RuleCounts.Rules(rows))}",
+                    entries.Add(new ListSubheading(ByHandScope(book), $"{book} · {RuleCounts.RulesWords(RuleCounts.Rules(rows))}",
                                                    stale ? PanelStatus.Stale : PanelStatus.Review));
-                    entries.AddRange(ResultViewList.RuleLineEntries(rows, ByHandScope(set), open, byId, stale));
+                    entries.AddRange(ResultViewList.RuleLineEntries(rows, ByHandScope(book), open, byId, stale));
                 }
         }
-        // 4. Details: the phase, the topics (each as before, its asks inside), the counts and the facts
+        // 4. every code book Gordium checks, one line each (opened, its chapters, sections and rules: By code's tree)
+        entries.AddRange(ResultViewList.Layout(model, placed, ResultsViewKind.ByCode, open, null, labels, stale, fields, draft));
+        // 5. Details: the counts and the facts
         var detailsOpen = open.Contains(DetailsKey);
         entries.Add(new DetailsEntry(DetailsKey, detailsOpen));
         if (detailsOpen)
-        {
             entries.Add(new DetailsTopEntry());
-            entries.AddRange(ResultViewList.Layout(model, placed, ResultsViewKind.Topics, open, null, labels, stale, fields, draft, calm: true));
-        }
         return entries;
+    }
+
+    /// <summary>The code book each result is listed under (the top node of By code's tree holding it), by result id.</summary>
+    public static IReadOnlyDictionary<string, string> BookOf(ResultViewsModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var books = new Dictionary<string, string>(StringComparer.Ordinal);
+        void Walk(CodeNode n, string book)
+        {
+            foreach (var r in n.Rows)
+                books.TryAdd(r.Id, book);
+            foreach (var c in n.Children)
+                Walk(c, book);
+        }
+        foreach (var book in model.Code)
+            Walk(book, book.Title);
+        return books;
+    }
+
+    /// <summary>Things grouped by the code book of their first result, in the books' order (results in no book last, as
+    /// <see cref="ResultViews.Unplaced"/>).</summary>
+    private static List<(string Book, List<T> Items)> ByBook<T>(ResultViewsModel model, IEnumerable<T> items, Func<T, IEnumerable<ResultRow>> rows)
+    {
+        var books = BookOf(model);
+        var order = model.Code.Select(b => b.Title).Distinct(StringComparer.Ordinal).ToList();
+        var grouped = items.GroupBy(i => rows(i).Select(r => books.TryGetValue(r.Id, out var b) ? b : null).FirstOrDefault(b => b is not null)
+                                         ?? ResultViews.Unplaced, StringComparer.Ordinal)
+                           .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+        var list = new List<(string, List<T>)>();
+        foreach (var b in order.Append(ResultViews.Unplaced).Distinct(StringComparer.Ordinal))
+            if (grouped.TryGetValue(b, out var mine))
+                list.Add((b, mine));
+        return list;
     }
 
     // ---- Details' words ------------------------------------------------------------------------------------------
 
-    /// <summary>The full sentence under Details (the design's "the full sentence opens under Details"): the headline of
-    /// the topics shown as the pane said it before (<see cref="ResultViews.HeadlineOf"/>), in the calm pane's words (its
+    /// <summary>The full sentence under Details (the design's "the full sentence opens under Details"): the headline as
+    /// the pane said it before (<see cref="ResultViews.HeadlineOf"/>), in the calm pane's words (its
     /// "for you to confirm against the code" is "to check by hand", the stack's name); while the verdict isn't Complies,
     /// never a pass word (safety rule 2): "Nothing fails yet." is left off and "complies" said as "meets the code".</summary>
     public static string DetailsSentence(ResultModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft, DateTime checkedAt)
@@ -342,9 +404,8 @@ public static class CalmPane
     // ---- the way to a result ----------------------------------------------------------------------------------
 
     /// <summary>The keys to open so a result shows in the calm list: a fail, its rule's line in the fails stack (every
-    /// fail is there, whatever the topics: never inside Details); a result its topic lists, Details and the way to it in
-    /// its topic (<see cref="ResultViewList.PathTo"/>); a result to check by hand that no topic lists (one in a topic turned
-    /// off), the check-by-hand stack and its rule's line; else none (the pane opens it in By code).</summary>
+    /// fail is there: never inside a fold); any other result, the way to it in its code book (By code's tree, listed in
+    /// the calm list: <see cref="ResultViewList.PathTo"/>); else none.</summary>
     public static IReadOnlyList<string> PathTo(ResultViewsModel model, string rowId, IReadOnlyList<SetupField>? fields = null,
                                                SetupDraft? draft = null)
     {
@@ -355,29 +416,27 @@ public static class CalmPane
         var row = ResultRows.Row(item);
         if (row.Verdict == Gordium.Worker.Verdict.DoesNotComply)
             return [ResultViewList.RuleLineKey(ResultViewList.PinnedScope, row.RuleKey)];
-        var path = ResultViewList.PathTo(model, ResultsViewKind.Topics, rowId, fields, draft);
+        var path = ResultViewList.PathTo(model, ResultsViewKind.ByCode, rowId, fields, draft);
         if (path.Count > 0)
-            return [DetailsKey, .. path];
+            return path;
         if (ByHandRows(model).FirstOrDefault(g => g.Rows.Any(r => r.Id == rowId)) is { Rows: { } rows } group)
             return rows.Count(r => r.RuleKey == row.RuleKey) > 1
-                ? [ByHandKey, ResultViewList.RuleLineKey(ByHandScope(group.Set), row.RuleKey)] : [ByHandKey];
+                ? [ByHandKey, ResultViewList.RuleLineKey(ByHandScope(group.Book), row.RuleKey)] : [ByHandKey];
         return [];
     }
 
-    /// <summary>Where a result's page's "Answer N questions" goes in the calm list: its question among the top asks (the
-    /// keyboard on it), else Details and the way inside its topic (<see cref="ResultViewList.AnswerWay"/>); null when the
-    /// result asks no question.</summary>
+    /// <summary>Where a result's page's "Answer N questions" goes in the calm list: its question among the top asks, else
+    /// among "More questions, by code book" opened (the keyboard on it either way); null when the result asks no
+    /// question.</summary>
     public static (IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
                                                                         IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var top = Asks(model, fields, draft).Take(TopAsks)
-                      .FirstOrDefault(a => a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId));
-        if (top is not null)
-            return ([], AskKey(top.Card));
-        if (ResultViewList.AnswerWay(model, rowId, fields, draft) is not { } way)
+        var asks = Asks(model, fields, draft);
+        var at = asks.ToList().FindIndex(a => a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId));
+        if (at < 0)
             return null;
-        return ([DetailsKey, .. way.Keys], way.Focus);
+        return (at < TopAsks ? [] : [MoreKey], AskKey(asks[at].Card));
     }
 
     /// <summary>The failing rules, one line each, in the order of their first failing place.</summary>
@@ -432,25 +491,15 @@ public static class CalmPane
     private static FixGroup? AnswersGroup(ResultViewsModel model) =>
         model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) ?? model.WholeFix?.FirstOrDefault(g => g.Kind == FixKind.Answer);
 
-    /// <summary>The results in review of the rules to check by hand, by topic in the architect's order (results of no
-    /// topic last): each topic's key, name and results.</summary>
-    public static IReadOnlyList<(string? Set, string Title, IReadOnlyList<ResultRow> Rows)> ByHandRows(ResultViewsModel model)
+    /// <summary>The results in review of the rules to check by hand, by code book in By code's order (results in no book
+    /// last): each book's name and results.</summary>
+    public static IReadOnlyList<(string Book, IReadOnlyList<ResultRow> Rows)> ByHandRows(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         if (model.Source is not { } source || model.Work.ByHand.Count == 0)
             return [];
-        var catalog = model.Sets?.Catalog;
-        var rows = source.Items.Select(i => (Row: ResultRows.Row(i), Set: CheckSetCatalog.SetOf(i.Raw)))
-                         .Where(x => x.Row.Verdict == Gordium.Worker.Verdict.NeedsReview && model.Work.ByHand.Contains(x.Row.RuleKey))
-                         // a set this add-in doesn't know is no topic: with the results of none
-                         .Select(x => (x.Row, Set: catalog?.Set(x.Set ?? "") is null ? null : x.Set)).ToList();
-        var order = model.Sets is { } sets ? sets.Choice.Ordered(sets.Catalog) : [];
-        var groups = new List<(string?, string, IReadOnlyList<ResultRow>)>();
-        foreach (var key in order)
-            if (rows.Where(x => x.Set == key).Select(x => x.Row).ToList() is { Count: > 0 } mine)
-                groups.Add((key, catalog!.Set(key)!.Name, mine));
-        if (rows.Where(x => x.Set is null).Select(x => x.Row).ToList() is { Count: > 0 } other)
-            groups.Add((null, ResultViews.Unplaced, other));
-        return groups;
+        var rows = source.Items.Select(ResultRows.Row)
+                         .Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview && model.Work.ByHand.Contains(r.RuleKey));
+        return [.. ByBook(model, rows, r => [r]).Select(g => (g.Book, (IReadOnlyList<ResultRow>)g.Items))];
     }
 }

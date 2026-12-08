@@ -511,7 +511,8 @@ def _given(building) -> tuple[dict, list[str]]:
     out, bad = {}, []
     for k, v in building.items():
         kind = FACTS.get(k)
-        ok = (kind == "count" and type(v) is int and v >= 1) or (kind == "yes_no" and type(v) is bool) or \
+        # a count of 0 is read: no story's floor above grade plane by R202 (GOD-7, Ben 2026-12-07), within R101.2's three
+        ok = (kind == "count" and type(v) is int and v >= 0) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
              (kind == "sprinkler" and v in SPRINKLERS) or (kind == "standpipe" and v in STANDPIPES) or \
              (kind == "method" and v in METHODS) or (kind == "level" and v in LEVELS) or \

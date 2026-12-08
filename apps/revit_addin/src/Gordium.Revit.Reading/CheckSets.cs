@@ -310,15 +310,12 @@ public static class CodeMenu
     /// <summary>The words of the menu's first line, every set on.</summary>
     public const string AllWords = "All codes";
 
-    /// <summary>The menu's lines for the sets shown: All codes, each phase (the team's names), each set.</summary>
+    /// <summary>The menu's lines for the sets shown: All codes only (GOD-7, Ben 2026-12-07: no phase, and no pick that
+    /// turns a topic off, so every topic is always listed and counted).</summary>
     public static IReadOnlyList<CodeMenuItem> Items(CheckSetsShown sets)
     {
         ArgumentNullException.ThrowIfNull(sets);
-        var c = sets.Choice;
-        var items = new List<CodeMenuItem> { new(AllWords, c.Pick(CheckSetCatalog.All), "all") };
-        items.AddRange(sets.Catalog.Presets.Select(p => new CodeMenuItem(c.NameOf(p.Key, sets.Catalog), c.Pick(p.Key), "phase")));
-        items.AddRange(sets.Catalog.Sets.Select(s => new CodeMenuItem(s.Name, c.Only(s.Key, sets.Catalog), "set")));
-        return items;
+        return [new(AllWords, sets.Choice.Pick(CheckSetCatalog.All), "all")];
     }
 
     /// <summary>Whether a choice turns on the same sets as the one shown (picking it changes nothing).</summary>

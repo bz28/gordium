@@ -51,7 +51,7 @@ internal sealed record SetupHandlers(
 /// <summary>
 /// The Setup form in the Gordium pane (docs/decisions/2026-11-22_setup_form.md; UI polish changes 1 to 8, Ben
 /// approved 2026-11-23): only the things the check needs, as numbered steps above the fold ("Set 6 things to check
-/// this project", "0 of 6 set"), each with one help line and the law behind ⓘ; a step's circle turns ✓ once set
+/// this project", "0 of 6 set"), each with its help and the law on its title's hover; a step's circle turns ✓ once set
 /// (never an amber "needed": status colours are for results); every optional fact in one fold, "More facts
 /// (optional)"; one sticky footer: Start check (enabled only with the five facts: Ben's decision 1 of 2026-12-06), Check zoning only
 /// while only the district is known, and one line on what Save writes. Every
@@ -114,6 +114,25 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>A tab's tag (the renders find the tabs by it).</summary>
     internal const string TabTag = "setup.tab";
 
+    private C.Grid? _tabs;
+
+    /// <summary>Read only while a check runs (GOD-7: the facts can be looked at during the check): every field, button and
+    /// fold below the tabs is disabled, the tabs themselves stay usable. Before, the whole form was disabled, its tabs too,
+    /// so Project, Sleeping rooms and Codes did nothing when clicked during a check (Luke's GOD-7 item 2).</summary>
+    internal bool ReadOnly
+    {
+        get => _readOnly;
+        set
+        {
+            _readOnly = value;
+            foreach (var child in Children.OfType<W.UIElement>())
+                if (!ReferenceEquals(child, _tabs))
+                    child.IsEnabled = !value;
+        }
+    }
+
+    private bool _readOnly;
+
     // ---- the tabs: Project · Sleeping rooms · Codes (GOD-6) ---------------------------------------------------
 
     private void Tabs()
@@ -140,6 +159,7 @@ internal sealed class SetupView : C.StackPanel
             C.Grid.SetColumn(t, i);
             grid.Children.Add(t);
         }
+        _tabs = grid;
         Children.Add(grid);
     }
 
@@ -388,8 +408,9 @@ internal sealed class SetupView : C.StackPanel
 
     // ---- the Codes tab (GOD-6) -------------------------------------------------------------------------------
 
-    /// <summary>Every code in force at the address, the worker's list: the ones Gordium checks (and which part), then
-    /// the ones it doesn't check yet, named as such; never a code left off because Gordium doesn't check it.</summary>
+    /// <summary>The codes in force at the address that Gordium checks, from the worker's list (and which part of each);
+    /// the ones it doesn't check aren't listed (GOD-7, Ben 2026-12-07), and the heading says other codes and local laws
+    /// may apply, to check by hand.</summary>
     private void CodesPage()
     {
         // at the address only when the lookup found that lot in the place; else the place's own list, by its name
@@ -398,7 +419,7 @@ internal sealed class SetupView : C.StackPanel
         var found = _screen.Lookup is { Finding.Found: true } l && AddressLookupRun.Sendable(where) == l.Address;
         var head = new C.StackPanel();
         head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
-        head.Children.Add(Muted("The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet.", top: 3));
+        head.Children.Add(Muted(OthersApply, top: 3));
         Children.Add(Card(head, top: 4));
         if (_screen.Lookup is { Finding: { OutsidePlace: true } outside } looked && AddressLookupRun.Sendable(where) == looked.Address)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
@@ -420,15 +441,10 @@ internal sealed class SetupView : C.StackPanel
                 ? "As set up (its use, or designed to the Building Code), the NY Building Code governs this building's egress."
                 : "Which of the Residential and Building Codes governs this building is decided when it is checked (R101.2): its results say which.", top: 6));
         }
-        var notYet = codes.Where(c => !c.Checks).ToList();
-        if (notYet.Count > 0)
-        {
-            Children.Add(Overline("NOT CHECKED BY GORDIUM YET", top: 14));
-            Children.Add(Muted("Still law here: check these yourself.", top: 0, bottom: 2));
-            foreach (var c in notYet)
-                Children.Add(CodeRow(c));
-        }
     }
+
+    /// <summary>The Codes tab's line under its heading: only the codes Gordium checks are listed, and others may apply.</summary>
+    internal const string OthersApply = "The codes Gordium checks here, and what it checks of each. Other codes and local laws may apply too: check those yourself.";
 
     /// <summary>A code's tag (the renders count the rows by it).</summary>
     internal const string CodeTag = "setup.code";
@@ -481,15 +497,17 @@ internal sealed class SetupView : C.StackPanel
         set.Visibility = step.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
         C.DockPanel.SetDock(set, C.Dock.Right);
         title.Children.Add(set);
-        // the calm Setup (docs/decisions/2026-12-07_calm_pane.md): each fact's help sentence in its ⓘ, beside its title
+        // each fact's help sentence and the law's words on its title's hover, and said to a screen reader with its step
+        // (GOD-7, Ben 2026-12-07: the ⓘ beside the title did nothing when clicked, so it is gone)
         var helps = new[] { step.Field, step.Second }.OfType<SetupField>().ToList();
-        if (helps.Count > 0)
+        var help = helps.Count > 0 ? string.Join("\n\n", helps.Select(f => HelpOf(f))) : null;
+        var name = Words(step.Title, Body, semibold: true);
+        if (help is not null)
         {
-            var info = Info(step.Title, string.Join("\n\n", helps.Select(f => HelpOf(f))));
-            C.DockPanel.SetDock(info, C.Dock.Right);
-            title.Children.Add(info);
+            name.ToolTip = Tip(help);
+            name.Tag = HelpTag;
         }
-        title.Children.Add(Words(step.Title, Body, semibold: true));
+        title.Children.Add(name);
         body.Children.Add(title);
         if (step.Field is { } f)
             FieldBody(body, f);
@@ -503,6 +521,8 @@ internal sealed class SetupView : C.StackPanel
         row.Children.Add(slot);
         row.Children.Add(body);
         W.Automation.AutomationProperties.SetName(row, $"Step {number}: {step.Title}{(step.Done ? ", set" : "")}");
+        if (help is not null)
+            W.Automation.AutomationProperties.SetHelpText(row, help);
         _stepParts.Add(new StepParts(step.Key, step.Title, number, row, slot, set, step.Done));
         return row;
     }
@@ -534,7 +554,7 @@ internal sealed class SetupView : C.StackPanel
 
     // ---- a project fact ------------------------------------------------------------------------------------------
 
-    /// <summary>A step's field: its control, its problem, its one help line with the law behind ⓘ.</summary>
+    /// <summary>A step's field: its control, its problem; its help on the step title's hover.</summary>
     private void FieldBody(C.StackPanel box, SetupField f)
     {
         var chosen = _draft.Chosen(f.Mark);
@@ -546,7 +566,7 @@ internal sealed class SetupView : C.StackPanel
         // level is told and the ground is known: Ben's tweak), folded under the field
         if (f.Mark == Marks.StoriesAboveGradePlane && _screen.Stories is { Lines.Count: > 0 } stories && stories.Suggested is null)
             box.Children.Add(StoriesWorking(stories));
-        // a consequence that weakens the check is never only in the ⓘ: traced from the tax map, lot area and coverage need
+        // a consequence that weakens the check is never only in the hover: traced from the tax map, lot area and coverage need
         // review (review round 1 of PR B)
         if (f.Mark == Marks.LotSurveyed && shown == "No" && SetupSteps.Help(f, shown) is { } weaker)
             box.Children.Add(Muted(weaker, top: 3, wrap: true));
@@ -554,33 +574,15 @@ internal sealed class SetupView : C.StackPanel
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
     }
 
-    /// <summary>A fact's help as its ⓘ says it: the one help sentence, then the law's whole words.</summary>
+    /// <summary>A fact's help as its title's hover says it: the one help sentence, then the law's whole words.</summary>
     private string HelpOf(SetupField f)
     {
         var shown = _draft.Chosen(f.Mark) ?? f.CurrentChoice?.Value ?? f.Current;
         return SetupSteps.Help(f, shown) is { Length: > 0 } help ? help + "\n\n" + f.Law : f.Law;
     }
 
-    /// <summary>The ⓘ beside a fact's title: its help and the law's words on hover (and to a screen reader).</summary>
-    private static C.Label Info(string title, string words)
-    {
-        var mark = Muted("ⓘ", wrap: false);
-        mark.Tag = InfoTag;
-        mark.ToolTip = Tip(words);
-        // a Control with a name that stays as the choice changes: reached by Tab (WPF shows a focused element's tooltip),
-        // and given the keyboard back after a redraw nobody clicked (review rounds 1 and 2 of PR B)
-        var info = new C.Label
-        {
-            Content = mark, Padding = new W.Thickness(0), Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Top,
-            Focusable = true, IsTabStop = true, Cursor = W.Input.Cursors.Help, ToolTip = Tip(words), Tag = InfoTag,
-        };
-        W.Automation.AutomationProperties.SetName(info, "Help: " + title);
-        W.Automation.AutomationProperties.SetHelpText(info, words);
-        return info;
-    }
-
-    /// <summary>A fact's ⓘ's tag (the renders find it by it).</summary>
-    internal const string InfoTag = "setup.info";
+    /// <summary>A step title's tag where it carries its fact's help on hover (the renders find it by it).</summary>
+    internal const string HelpTag = "setup.help";
 
     /// <summary>A suggestion with its source on hover, chosen only by Accept (still written only on Save).</summary>
     private W.UIElement Suggested(FactSuggestion g)
