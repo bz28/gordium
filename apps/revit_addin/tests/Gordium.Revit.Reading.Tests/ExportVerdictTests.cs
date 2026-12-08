@@ -134,6 +134,17 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         Assert.Equal("12 rules comply · 2 don't apply", CalmPane.Calmed("12 rules comply · 2 don't apply", mayComply: true));
     }
 
+    /// <summary>The client-model eval of 2026-12-07: the export's dialog read "Gordium - Gordium" (Revit puts the add-in's
+    /// name before a dialog's title). The Summary's and the export's dialogs are titled by what they are.</summary>
+    [Fact]
+    public void The_exports_dialogs_never_read_gordium_twice()
+    {
+        var src = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "PaneExtras.cs"));
+        Assert.DoesNotContain("TaskDialog.Show(\"Gordium\"", src, StringComparison.Ordinal);
+        Assert.DoesNotContain("TaskDialog(\"Gordium\")", src, StringComparison.Ordinal);
+        Assert.Contains("TaskDialog(ExportTitle)", src, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void On_the_apartment_the_workbook_says_the_panes_verdict_and_count_line()
     {
