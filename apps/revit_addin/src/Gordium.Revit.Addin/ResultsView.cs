@@ -1311,9 +1311,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>The Setup form while a check runs, its progress card in the form's foot: the card at the top, where the
-    /// results' progress is (change 12: one thing on screen while waiting), the form under it read only (its tabs and
-    /// fields wait), hidden but for the Codes tab (after Save it lists the codes in force at the address while they are
-    /// checked: GOD-6), and Cancel in the header. Called again whenever the form is shown anew during the check (Save's
+    /// results' progress is (change 12: one thing on screen while waiting), the form under it read only below its tabs,
+    /// which stay usable (SetupView.ReadOnly: GOD-7), on whichever tab, and Cancel in the header. Called again whenever the form is shown anew during the check (Save's
     /// own write reads the facts again, and so does an edit in Revit: the form then came back with the card at its foot
     /// and no Cancel, 2026-12-02); the form comes back as it was when the check ends (cancelled, or a fact still
     /// missing).</summary>
@@ -1450,16 +1449,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The Setup form in place of the results: "what to fill in" for a cancelled check to go back to (its
     /// content has no rows, as the missing state's: CheckFlow.Had says Missing).</summary>
     internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open,
-                            string? key = null)
+                            string? key = null, bool fresh = false)
     {
         // the same project's form shown anew on the same tab with the same notice (a write read its facts again: Accept,
         // Select, a value set in Revit): kept where it was scrolled (GOD-7 item 5: Accept on the escape openings or exit
         // doors line sent it to the top). Opened afresh (another tab, a new notice: a check refused, Mark facts): its top,
         // where the notice says why (review round 1 of the GOD-7 Setup)
-        var sameView = ShowsSetup && _setup is not null && notice == _setupNotice
+        // (round 3: a check refused again with the same notice is opened afresh too, SetupFlow.Show's fresh, so the notice
+        // saying why is in view; the kept offset less the gap under the tabs, which the form shown anew no longer has)
+        var sameView = !fresh && ShowsSetup && _setup is not null && notice == _setupNotice
                        && (_setup.ShowsRooms, _setup.ShowsCodes) == (open.Contains(SetupView.RoomsTab), !open.Contains(SetupView.RoomsTab) && open.Contains(SetupView.CodesTab));
         var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
-                                         _setupScroll?.VerticalOffset ?? 0);
+                                         PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));
         _setupNotice = notice;
         // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);

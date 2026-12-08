@@ -436,7 +436,9 @@ internal sealed class SetupView : C.StackPanel
             return;
         }
         var checks = codes.Where(c => c.Checks).ToList();
-        if (checks.Count > 0)
+        if (checks.Count == 0)
+            Children.Add(Muted(NoneChecked, top: 10));
+        else
         {
             Children.Add(Overline("GORDIUM CHECKS", top: 12));
             foreach (var c in checks)
@@ -447,6 +449,10 @@ internal sealed class SetupView : C.StackPanel
         }
     }
 
+    /// <summary>The Codes tab when Gordium checks none of the codes listed for the place (round 3 of the GOD-7 Setup: a
+    /// heading over nothing).</summary>
+    internal const string NoneChecked = "Gordium checks none of the codes here yet: check them yourself.";
+
     /// <summary>The Codes tab's line under its heading: only the codes Gordium checks are listed, and others may apply.</summary>
     internal const string OthersApply = "The codes Gordium checks here, and what it checks of each. Other codes and local laws may apply too: check those yourself.";
 
@@ -456,7 +462,7 @@ internal sealed class SetupView : C.StackPanel
     private W.UIElement CodeRow(CodeInForce c)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = CodeTag };
-        var title = Words(c.Title, Body, semibold: c.Checks, wrap: true);
+        var title = Words(c.Title, Body, semibold: true, wrap: true);
         if (c.Url is { } url)
             title.ToolTip = url;
         box.Children.Add(title);
@@ -464,9 +470,7 @@ internal sealed class SetupView : C.StackPanel
         if (by.Length > 0)
             box.Children.Add(Muted(by, top: 1));
         box.Children.Add(Muted(c.Covers, top: 1));
-        box.Children.Add(c.Checks
-            ? Words("Gordium checks: " + (c.CheckedPart ?? "its rules"), Caption, wrap: true, top: 1)
-            : Muted("Not checked by Gordium yet", top: 1));
+        box.Children.Add(Words("Gordium checks: " + (c.CheckedPart ?? "its rules"), Caption, wrap: true, top: 1));
         return box;
     }
 

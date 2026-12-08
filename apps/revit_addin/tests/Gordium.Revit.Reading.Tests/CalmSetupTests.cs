@@ -95,12 +95,22 @@ public sealed class CalmSetupTests
         // item 5: the kept scroll applied when the form is shown anew
         Assert.Contains("if (kept is { } at)\n            setupScroll.ScrollToVerticalOffset(at);", view, StringComparison.Ordinal);
         // only on the same tab with the same notice: a form opened afresh (a check refused, its notice) starts at its top
-        Assert.Contains("var sameView = ShowsSetup && _setup is not null && notice == _setupNotice", view, StringComparison.Ordinal);
+        Assert.Contains("var sameView = !fresh && ShowsSetup && _setup is not null && notice == _setupNotice", view, StringComparison.Ordinal);
+        // round 3: a check refused again (the same notice) opens afresh, at its top; the kept offset less the dropped gap
+        var flow = Source("SetupFlow.cs");
+        Assert.Contains("ShowKept(ui, doc, screen, notice, fresh: true);", flow, StringComparison.Ordinal);
+        Assert.Contains("ResultsPane.ShowSetup(ui, doc, screen, Draft, Handlers, notice, Open, fresh);", flow, StringComparison.Ordinal);
+        Assert.Contains("View().ShowSetup(doc.Title, screen, draft, handlers, notice, open, DocKeys.Of(doc), fresh);", Source("ResultsPane.cs"), StringComparison.Ordinal);
+        Assert.Contains("PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));", view, StringComparison.Ordinal);
+        Assert.Equal((double?)560.0, PaneScroll.KeptOnShow(true, "doc-a", "doc-a", PaneScroll.Release(600, 40)));
         // the form's tab as it was built, never read live from the shared open set (round 2: always the new tab then)
         Assert.Contains("internal bool ShowsRooms { get; }", setup, StringComparison.Ordinal);
         Assert.Contains("internal bool ShowsCodes { get; }", setup, StringComparison.Ordinal);
         // C: the Codes tab lists only the codes Gordium checks, and says others may apply
         Assert.DoesNotContain("NOT CHECKED BY GORDIUM YET", setup, StringComparison.Ordinal);
         Assert.Contains("Other codes and local laws may apply too: check those yourself.", setup, StringComparison.Ordinal);
+        // round 3: none checked is said, never a heading over nothing
+        Assert.Contains("if (checks.Count == 0)\n            Children.Add(Muted(NoneChecked, top: 10));", setup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Not checked by Gordium yet", setup, StringComparison.Ordinal);
     }
 }

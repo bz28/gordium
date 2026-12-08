@@ -142,12 +142,12 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     /// <summary>Shows the Setup form for <paramref name="doc"/> in the pane and brings the pane up (Revit's thread).</summary>
     internal static void ShowSetup(UIApplication ui, Document doc, SetupScreen screen, SetupDraft draft, SetupHandlers handlers,
-                                   string? notice, HashSet<string> open)
+                                   string? notice, HashSet<string> open, bool fresh = false)
     {
         _checked = doc;
         if (!CheckRun.Flow.Running)
             View().EndProgress();
-        View().ShowSetup(doc.Title, screen, draft, handlers, notice, open, DocKeys.Of(doc));
+        View().ShowSetup(doc.Title, screen, draft, handlers, notice, open, DocKeys.Of(doc), fresh);
         ui.GetDockablePane(Id).Show();
     }
 
