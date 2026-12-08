@@ -2153,11 +2153,99 @@ def export_view(view: dict) -> dict:
     # A1 (review round 2 of the calm exports: it was rule_summary's count by kind, "13 comply" under Needs review)
     # each law's line under a verdict that isn't Complies says no pass word (calmed, as the printed Summary's counts:
     # review round 4 of PR C, Codes summary said "1 rule complies" under "Needs review: 1 rule waits on you")
+    # each law's line is its code book's line in the pane, word for word (book_line: client-model eval of 2026-12-08,
+    # Codes summary said 73 Residential Code rules where the pane and the Summary said 128, setting apart the rules all
+    # of whose places Gordium can't read; Ben: the same counts in the pane, the badge, the Summary and Excel)
     may = verdict(view["items"], view.get("state"))[0] == "Complies"
+    books = {d.get("key"): d for d in view.get("contents") or [] if isinstance(d, dict)}
     return {**view, "summary": export_line(view), "sections": [
-        {**sc, "summary": calmed(law_rule_summary(by_law[sc["key"]]), may)}
+        {**sc, "summary": calmed(book_line(by_law[sc["key"]], books.get(sc["key"])), may)}
         if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
         for sc in view.get("sections") or []]}
+
+
+# ---- a code book's line, as the Revit pane says it (Gordium.Revit.Reading: ResultViews.CodeTree's Line) --------------
+# The same words as the pane's line under each code book, so Codes summary, the pane and the printed Summary give each
+# book the same counts. The cross-language test (apps/revit_addin/tests/Gordium.Revit.Reading.Tests/
+# SameCountsEverywhereTests.cs) runs this copy beside the pane's on the real permit models' answers.
+
+_UNCHECKED_COVERAGE = ("not_checked_yet", "not_brought_in")       # ResultViews.UncheckedCoverage
+_SAID_VERBS = {FAILS: ("fails", "fail"), REVIEW: ("needs review", "need review"),
+               NOT_CHECKED: ("not checked yet", "not checked yet"), COMPLIES: ("complies", "comply"),
+               MET: ("met (as you stated)", "met (as you stated)"), NOT_APPLICABLE: ("doesn't apply", "don't apply")}
+
+
+def rule_tallies_line(items: list[dict]) -> str:
+    """"2 rules fail · 600 need review · 41 comply · 22 don't apply" (RuleCounts.Line): each rule once, under the worst
+    verdict any of its places has (as the pane reads a status: _verdict_of), in the pane's order, zero counts left out,
+    the first naming rules, no places; "No results" for none."""
+    worst = {}
+    for i in items:
+        k, v = _rule_key(i), _verdict_of(i)
+        if k not in worst or _RULE_WORST.index(v) < _RULE_WORST.index(worst[k]):
+            worst[k] = v
+    parts = []
+    for v in RULE_SAID:
+        n = sum(1 for w in worst.values() if w == v)
+        if n:
+            verb = _SAID_VERBS[v][0 if n == 1 else 1]
+            parts.append(f"{n} {verb}" if parts else f"{'1 rule' if n == 1 else f'{n} rules'} {verb}")
+    return " · ".join(parts) or "No results"
+
+
+def _nothing_in(section: dict) -> bool:
+    """A section with nothing to check (ResultViews.NothingIn): its contents say so, all of it brought in, no piece of
+    it waiting for rules."""
+    return ((section.get("coverage") or NOT_IN_CONTENTS) == "not_for_checking" and section.get("whole") is True
+            and not _unchecked_pieces(section))
+
+
+NOT_IN_CONTENTS = "not_brought_in"
+
+
+def _unchecked_pieces(section: dict) -> list:
+    return [p for p in section.get("pieces") or [] if isinstance(p, dict)
+            and (p.get("coverage") or NOT_IN_CONTENTS) in _UNCHECKED_COVERAGE]
+
+
+def _plural_kind(kind: str, n: int) -> str:
+    return kind if n == 1 else "appendices" if kind == "appendix" else kind + "s"
+
+
+def book_line(items: list[dict], book: dict | None) -> str:
+    """A code book's line as the pane says it under the book (ResultViews.CodeTree, Line): its rules by verdict
+    (rule_tallies_line), then the parts of the book Gordium hasn't checked, by what they are ("43 chapters not checked
+    yet · 36 appendices not checked yet, nor parts of the others"), from the book's contents (view.contents) and where
+    its rules are in it (in_code). A book with no contents (the Existing Building Code's aren't read yet): its rules
+    alone."""
+    parts = [rule_tallies_line(items)] if items else []
+    chapters = [c for c in (book or {}).get("chapters") or [] if isinstance(c, dict)]
+    placed = {}                                     # chapter number -> the sections its rows are in
+    for i in items:
+        where = i.get("in_code") if isinstance(i.get("in_code"), dict) else None
+        if where and where.get("document") == (book or {}).get("document"):
+            placed.setdefault(where.get("chapter"), set()).add(where.get("section"))
+    here, inside = [], False                        # the greyed chapters not checked yet; parts of the others
+    for c in chapters:
+        sections = [x for x in c.get("sections") or [] if isinstance(x, dict)]
+        if c.get("number") not in placed:          # no rule here: the chapter greyed, not checked unless nothing in it is
+            if not (sections and all(_nothing_in(x) for x in sections)):
+                here.append(c.get("kind") or "chapter")
+            continue
+        mine = placed[c.get("number")]
+        for x in sections:
+            if ((x.get("number") not in mine and not _nothing_in(x))
+                    or (x.get("number") in mine and (_unchecked_pieces(x) or x.get("whole") is not True))):
+                inside = True
+    for kind in dict.fromkeys(here):
+        n = here.count(kind)
+        parts.append(f"{n} {_plural_kind(kind, n)} not checked yet")
+    if inside:
+        if len(parts) == (1 if items else 0):
+            parts.append("parts inside not checked yet")
+        else:
+            parts[-1] += ", nor parts of the others"
+    return " · ".join(parts) or "Nothing to check here"
 
 
 def calmed(words: str, may_comply: bool) -> str:
@@ -2218,6 +2306,23 @@ def _law_down(i: dict) -> bool:
     return _text(i.get("rule")) is None and _text(i.get("law_key")) is not None and i["id"].endswith((".rules", ".waiting"))
 
 
+def _code_not_checked(i: dict) -> bool:
+    """A whole code book Gordium doesn't check here (RuleWork.NotCheckedBooks): the worker's `code_not_checked` line,
+    of no rule, with its name ("Local zoning: not checked")."""
+    return i.get("code_not_checked") is True and _text(i.get("rule")) is None and isinstance(i.get("name"), str)         and bool(i["name"])
+
+
+def _books_not_checked(items: list[dict], worst: dict, down: set) -> list[str]:
+    """The names of the whole code books not checked here (RuleWork.NotCheckedBooks): each rule key once, in the
+    answer's order, named by its first line."""
+    names = {}
+    for i in items:
+        k = _rule_key(i)
+        if _verdict_of(i) == NOT_CHECKED and _code_not_checked(i) and worst[k] == NOT_CHECKED and k not in down:
+            names.setdefault(k, i["name"])
+    return list(names.values())
+
+
 def verdict_counts(items: list[dict]) -> dict:
     """Every rule once, at its worst place: the rules that fail (and their places), wait on you, are to check by hand,
     aren't checked yet, and the laws that didn't run (ResultViews.WorkOf). An older checker that sends no asks: every
@@ -2240,6 +2345,7 @@ def verdict_counts(items: list[dict]) -> dict:
             "fail_places": sum(1 for i in items if _verdict_of(i) == FAILS),
             "from_you": len(from_you), "by_hand": len(review - from_you),
             "not_checked": len({k for k, v in worst.items() if v == NOT_CHECKED} - down), "laws_down": len(down),
+            "not_checked_books": _books_not_checked(items, worst, down),
             "complies": len([k for k, v in worst.items() if v == COMPLIES]),
             "settled": len([k for k, v in worst.items() if v in (COMPLIES, MET, NOT_APPLICABLE)]), "told": told,
             "met": len([k for k, v in worst.items() if v == MET]),
@@ -2259,8 +2365,9 @@ def settled_line(c: dict) -> str:
 
 
 def verdict_line(c: dict) -> str:
-    """"1 fail · 166 rules wait on you · 244 to check by hand · 8 not checked yet · 1 law didn't run" (CalmPane.CountLine):
-    zero counts left out, the first count after the fails naming rules."""
+    """"1 fail · 166 rules wait on you · 244 to check by hand · 8 not checked yet · Local zoning: not checked · 1 law
+    didn't run" (CalmPane.CountLine): zero counts left out, the first count after the fails naming rules, a whole code
+    book not checked here named by its line, never counted as a rule."""
     parts = []
     if c["fails"]:
         parts.append("1 fail" if c["fails"] == 1 else f"{c['fails']} fails")
@@ -2277,8 +2384,11 @@ def verdict_line(c: dict) -> str:
                      else f"{rules(n)} {'needs' if n == 1 else 'need'} review")
     if c["by_hand"]:
         parts.append(f"{rules(c['by_hand'])} to check by hand")
-    if c["not_checked"]:
-        parts.append(f"{rules(c['not_checked'])} not checked yet")
+    # the rules not checked yet counted; a whole code book not checked here named by its own line (CalmPane.CountLine)
+    books = c.get("not_checked_books") or []
+    if c["not_checked"] - len(books):
+        parts.append(f"{rules(c['not_checked'] - len(books))} not checked yet")
+    parts += books
     if c["laws_down"]:
         parts.append("1 law didn't run" if c["laws_down"] == 1 else f"{c['laws_down']} laws didn't run")
     return " · ".join(parts)
