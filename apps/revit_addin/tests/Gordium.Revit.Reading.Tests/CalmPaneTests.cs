@@ -517,6 +517,11 @@ public sealed class CalmPaneTests
             item["in_code"] = new JsonObject { ["document"] = ZoningBook, ["chapter"] = "325", ["chapter_title"] = "Zoning", ["section"] = "325-8" };
             return item;
         }
+        static JsonObject Lost(JsonObject item)                  // a real zoning rule the contents give no place
+        {
+            item["rule"] = "rz-lost";
+            return item;
+        }
         IEnumerable<string> Rows(CodeNode n) => n.Rows.Select(r => r.Id).Concat(n.Children.SelectMany(Rows));
         JsonObject Law(JsonObject item, string? document)
         {
@@ -529,14 +534,19 @@ public sealed class CalmPaneTests
         var r = Answer("needs_review",
             In(null, Law(UxAnswers.Item("egress.interior#1", "needs_review"), null)), In(null, Law(UxAnswers.Item("e1", "needs_review"), Bc)),
             In(null, Law(UxAnswers.Item("e2", "complies"), Bc)), In(null, UxAnswers.Item("scope.not_included", "needs_review")),
+            In("zoning", UxAnswers.Item("release.overlays", "not_checked")), In("zoning", Lost(UxAnswers.Item("zr", "needs_review"))),
             In("zoning", Zoned(UxAnswers.Item("z1", "complies"))));
         var m = Model(r, CheckSetChoice.All);
         var bookOf = CalmPane.BookOf(m.Views!);
         Assert.Equal(Bc, bookOf["egress.interior#1"]);
         Assert.Equal(ZoningBook, bookOf["scope.not_included"]);
         Assert.DoesNotContain(ResultViews.Unplaced, bookOf.Values);
-        Assert.Contains(m.Views!.Code.Single(b => b.Title == ZoningBook).Children,
-                        c => c.Title == ResultViews.AboutTitle && Rows(c).Any(id => id == "scope.not_included"));
+        // each moved line under its own heading, never under the first one's (the final pass's review round: the twelve-unit
+        // answer's objects-not-included line came first and the seven not-checked gaps sat under About this check)
+        var zoning = m.Views!.Code.Single(b => b.Title == ZoningBook).Children;
+        Assert.Equal(["scope.not_included"], zoning.Where(c => c.Title == ResultViews.AboutTitle).SelectMany(Rows));
+        Assert.Equal(["release.overlays"], zoning.Where(c => c.Title == ResultViews.NotCheckedYetTitle).SelectMany(Rows));
+        Assert.Equal(["zr"], zoning.Where(c => c.Title == ResultViews.OtherRulesTitle).SelectMany(Rows));
         var bc = m.Views!.Code.Single(b => b.Title == Bc);
         Assert.Contains(bc.Children, c => c.Title == ResultViews.AboutTitle && c.Children.Any(x => x.Rows.Any(row => row.Id == "egress.interior#1")));
         // the pane: never the first-check card, whatever the caller says; a result's way found in By code opens in the
