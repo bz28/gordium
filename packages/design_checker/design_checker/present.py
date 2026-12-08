@@ -2137,13 +2137,16 @@ def law_waits(items: list[dict]) -> bool:
 
 
 def export_view(view: dict) -> dict:
-    """The view as the export says it (check._report's workbook): its line and each law's line on the codes summary
-    counted by rule (rule_summary, law_rule_summary), a law that only waits keeping its section's words (law_waits)."""
+    """The view as the export says it (check._report's workbook): its line the pane's verdict line (export_line), each
+    law's line on the codes summary counted by rule (law_rule_summary), a law that only waits keeping its section's
+    words (law_waits)."""
     by_law = {}
     for i in view["items"]:
         if i.get("law_key"):
             by_law.setdefault(i["law_key"], []).append(i)
-    return {**view, "summary": rule_summary(view["items"]), "sections": [
+    # its line, on the tab the workbook opens on (the zoning worksheet), is the pane's verdict line, as the Check tab's
+    # A1 (review round 2 of the calm exports: it was rule_summary's count by kind, "13 comply" under Needs review)
+    return {**view, "summary": export_line(view), "sections": [
         {**sc, "summary": law_rule_summary(by_law[sc["key"]])}
         if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
         for sc in view.get("sections") or []]}
@@ -2276,8 +2279,14 @@ def workbook_title(view: dict) -> str:
     """The Check tab's title (A1): the pane's verdict and its one count line, as the pane, its badge and its Summary say
     them ("GORDIUM | Does not comply: 1 fail · 166 rules wait on you · 244 to check by hand"); with nothing open, the
     verdict and the export's own line counted by rule (rule_summary) only when the verdict is Complies."""
+    return "GORDIUM | " + export_line(view)
+
+
+def export_line(view: dict) -> str:
+    """The pane's verdict and its one count line, as the export says them on every tab that gives the check's count (the
+    Check tab's title, the zoning worksheet's line): "Does not comply: 1 fail · 166 rules wait on you"."""
     title, line = verdict(view["items"], view.get("state"))
-    return f"GORDIUM | {title}: {line or rule_summary(view['items'])}"
+    return f"{title}: {line or rule_summary(view['items'])}"
 
 
 def law_rule_summary(items: list[dict]) -> str:

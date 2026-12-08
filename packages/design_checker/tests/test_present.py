@@ -1589,6 +1589,22 @@ def test_the_report_opens_on_the_check_sheet_and_every_tab_says_what_the_panel_s
 
 
 
+def test_the_tab_the_export_opens_on_says_the_panes_verdict_line_as_the_check_tab_does(surveyed, tmp_path):
+    """Review round 2 of the calm exports (GOD-7): the workbook opens on the zoning worksheet, whose line was the older
+    count by kind (rule_summary: "9 rules not checked yet · 13 comply (14 places)" under Needs review), not the pane's
+    verdict line that the Check tab's A1, the pane, its badge and the Summary give (the calm pane's safety rule 4)."""
+    report = tmp_path / "r.xlsx"
+    check(MODEL, {**surveyed, "lot_surveyed": False, "address": "106 Ithaca Rd, Ithaca, NY"}, report)
+    wb = openpyxl.load_workbook(report)
+    a1 = wb["Check"]["A1"].value
+    assert a1.startswith("GORDIUM | ")
+    line = a1.removeprefix("GORDIUM | ")
+    opened = [c.value for r in wb.active.iter_rows() for c in r if isinstance(c.value, str)]
+    assert wb.active.title == "Zoning worksheet" and line in opened, opened
+    # never the count by kind beside it, which says "comply" while the verdict is Needs review
+    assert "Complies" in line or not any(re.search(r"\b\d+ comply\b", v) for v in opened), opened
+
+
 def test_a_limit_waiting_on_the_lot_depth_shows_its_range_and_says_once_why():
     """Architect review in Rhino (P1-3): on the sample 106 lot the rear yard's detail repeated "the readings give
     different values … isn't settled yet" two or three times and showed "—" as Required. Now Required is the
