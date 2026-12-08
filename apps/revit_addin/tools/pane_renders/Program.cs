@@ -487,7 +487,9 @@ internal static class Program
                                                                                && TextOf(t).Contains("to start the check", StringComparison.Ordinal)),
                                           "02j5: the footer says why, as it is typed, and still what the check waits for");
                                     var foot5 = FindAll<Border>(p.View).Single(b => b.IsVisible && Equals(b.Tag, SetupView.FootTag));
-                                    Check(foot5.ActualHeight <= 70, $"02j5: with the emptied box said, the foot is at most 70 px ({foot5.ActualHeight:0} px)");
+                                    // the foot's buttons and three lines (what Save writes, the emptied box, what waits), as any
+                                    // footer saying a Save and what waits; never more (02g's 70 px is the blank form's two lines)
+                                    Check(foot5.ActualHeight <= 80, $"02j5: with the emptied box said, the foot is at most three lines ({foot5.ActualHeight:0} px)");
                                     Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.UndoTag)), "02j5: Undo changes brings the 0 back");
                                     Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag)),
                                           "02j5: no Check zoning only, whose Save would refuse the emptied box");
