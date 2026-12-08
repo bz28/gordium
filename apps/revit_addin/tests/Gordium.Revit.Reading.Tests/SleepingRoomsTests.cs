@@ -196,7 +196,7 @@ public sealed class SleepingRoomsTests
         var screen = SetupScreen.Build(model, [], null, draft);
         Assert.Equal(3, PaneWords.Unsaved(screen, draft));
         Assert.Contains("Marks 2 rooms as sleeping rooms and 1 as not. One undo.", PaneWords.SetupFooter(screen, draft), StringComparison.Ordinal);
-        Assert.Equal("Save 3 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(screen, draft)));
+        Assert.Equal("Save and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(screen, draft)));
         // a room drawn after the tab was shown is never written, statement or not, until the tab shows it
         var later = Model([new BedInRoom("den", "Bed", "Queen")],
             Room("bed1", "Bedroom 1"), Room("den", "Den"), Room("living", "Living"), Room("guest", "Guest", sleeping: true),

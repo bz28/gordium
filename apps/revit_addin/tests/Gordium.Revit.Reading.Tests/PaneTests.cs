@@ -230,7 +230,7 @@ public sealed class PaneTests
     public void Setup_save_is_pinned_at_the_foot()
     {
         Assert.Equal("Save and check", PaneWords.SaveAndCheck(0));
-        Assert.Equal("Save 4 and check", PaneWords.SaveAndCheck(4));
+        Assert.Equal("Save and check", PaneWords.SaveAndCheck(4));          // never a count beside the steps' (the calm Setup)
         Assert.Equal("Saves 4 facts to Project Information (one undo). Escape openings and exit doors still need marking: their rules will need review.",
                      PaneWords.SetupFooter(4, [], ["escape openings", "exit doors"]));
         Assert.Equal("Saves 1 fact to Project Information (one undo). Street edge isn't set yet: its rules will need review.",
