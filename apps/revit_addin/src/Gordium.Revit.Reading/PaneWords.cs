@@ -280,9 +280,12 @@ public static class PaneWords
     /// <summary>What the footer says while the street edge kept is no longer an edge of the lot.</summary>
     public const string NoStreet = "Pick the street edge again: nothing can be checked until then.";
 
-    /// <summary>The Setup form's one button: "Save and check" (greyed with nothing chosen) or "Save 4 and check".
-    /// Save writes the facts chosen, then checks (anything still unset makes its rules need review, never a pass).</summary>
-    public static string SaveAndCheck(int chosen) => chosen == 0 ? "Save and check" : $"Save {chosen} and check";
+    /// <summary>The Setup form's one button: "Save and check". Save writes the facts chosen, then checks (anything still
+    /// unset makes its rules need review, never a pass). Never a count on it (the calm Setup, client-model eval of
+    /// 2026-12-07): Save writes every fact chosen (the address and More facts too; sprinklers and new-or-existing are two
+    /// in one step), so "Save 6 and check" stood under "5 facts decide which laws apply"; what it writes is said on its
+    /// hover ("Saves 6 facts to Project Information").</summary>
+    public static string SaveAndCheck(int _) => "Save and check";
 
     /// <summary>Start's words while it waits (eval of the UX stack: a greyed "Save 2 and check" read as an action
     /// refused): what the architect still sets, "3 steps left to set" or "1 step left to set" (the numbered steps, as the

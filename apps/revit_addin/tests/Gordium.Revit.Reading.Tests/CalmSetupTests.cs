@@ -32,4 +32,17 @@ public sealed class CalmSetupTests
         Assert.DoesNotContain("nothing yet", GoverningCode.Of(null, null, false, "multiple_family", null, EditionChoice.InForce).ChecksAgainst,
                               StringComparison.Ordinal);
     }
+
+    /// <summary>The client-model eval of 2026-12-07: "5 facts decide which laws apply" over "Save 6 and check" (step 5
+    /// holds two facts, and Save writes the address and More facts too). The button says no count; the steps' count is
+    /// the only one.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void The_button_says_no_count_beside_the_steps(int chosen)
+    {
+        Assert.Equal("Save and check", PaneWords.SaveAndCheck(chosen));
+        Assert.DoesNotMatch("[0-9]", PaneWords.SaveAndCheck(chosen));
+    }
 }
