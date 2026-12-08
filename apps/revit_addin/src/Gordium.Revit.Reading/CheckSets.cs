@@ -87,7 +87,7 @@ public sealed record CheckSetCatalog(IReadOnlyList<CheckSet> Sets, IReadOnlyList
     /// <summary>The preset a set is in, or null.</summary>
     public PhasePreset? PresetOf(string set) => Presets.FirstOrDefault(p => p.Sets.Contains(set));
 
-    private static string? Text(JsonElement o, string name) =>
+    internal static string? Text(JsonElement o, string name) =>
         o.ValueKind == JsonValueKind.Object && o.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
         && v.GetString() is { Length: > 0 } s ? s : null;
 }
@@ -126,6 +126,12 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
         order.Insert(Math.Clamp(index, 0, order.Count), set);
         return this with { Order = order };
     }
+    /// <summary>One code book alone shown (the code menu's pick of a book: Linear GOD-7, "codes meaning which code books
+    /// the architect selected in the set up phase, not the type"), by its key (<see cref="CodeBook.Key"/>), or null for
+    /// every book. Only what the pane lists: never kept on Project Information (<see cref="Words"/> leaves it out), never
+    /// sent to the checker, and a fail in another book is still shown (ResultViews.Build).</summary>
+    public string? Book { get; init; }
+
     /// <summary>Every set on: the permit view, and what a project with nothing stored shows.</summary>
     public static CheckSetChoice All { get; } = new(CheckSetCatalog.All, new HashSet<string>(StringComparer.Ordinal),
                                                     new Dictionary<string, string>(StringComparer.Ordinal));
@@ -146,8 +152,8 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
         return [.. catalog.Sets.Select(s => s.Key).Where(k => !Off.Contains(k))];
     }
 
-    /// <summary>Whether every set is on (only then may a summary say anything complies).</summary>
-    public bool IsAll(CheckSetCatalog catalog) => On(catalog).Count == catalog.Sets.Count;
+    /// <summary>Whether every set is on and every code book shown (only then may a summary say anything complies).</summary>
+    public bool IsAll(CheckSetCatalog catalog) => Book is null && On(catalog).Count == catalog.Sets.Count;
 
     /// <summary>The preset a choice is (its key), else null for the architect's own mix: All when every set is on, a
     /// preset when exactly its sets are.</summary>
@@ -296,10 +302,42 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
 }
 
 /// <summary>One line of the code menu (the results' filter, at the top of the pane): its words and the choice it makes.</summary>
-/// <param name="Words">"All codes", a phase's name, a set's name.</param>
-/// <param name="Choice">The check sets it turns on.</param>
-/// <param name="Group">What it is: "all", "phase" or "set".</param>
+/// <param name="Words">"All codes", a code book's name, a phase's name, a set's name.</param>
+/// <param name="Choice">The check sets it turns on, and the book it shows alone.</param>
+/// <param name="Group">What it is: "all", "book", "phase" or "set".</param>
 public sealed record CodeMenuItem(string Words, CheckSetChoice Choice, string Group);
+
+/// <summary>One code book a check ran (the worker's <c>view.code_books</c>: design_checker/code_books.py), by name: the
+/// books chosen in Setup that ran, as the law names each ("2025 Building Code of New York State (BCNYS)").</summary>
+/// <param name="Key">"zoning", or the state law's key ("new_york/new_york_state_building").</param>
+/// <param name="Title">Its name as the law names it.</param>
+public sealed record CodeBook(string Key, string Title)
+{
+    /// <summary>The books an answer says ran, chosen in Setup, in its order; empty from an older worker (then the menu
+    /// lists phases and topics, as before) or when a line can't be read.</summary>
+    public static IReadOnlyList<CodeBook> Of(JsonElement result)
+    {
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("view", out var view)
+            || view.ValueKind != JsonValueKind.Object || !view.TryGetProperty("code_books", out var books)
+            || books.ValueKind != JsonValueKind.Array)
+            return [];
+        var out_ = new List<CodeBook>();
+        foreach (var b in books.EnumerateArray())
+        {
+            if (b.ValueKind != JsonValueKind.Object || CheckSetCatalog.Text(b, "key") is not { } key || CheckSetCatalog.Text(b, "title") is not { } title)
+                return [];
+            if (b.TryGetProperty("chosen", out var c) && c.ValueKind == JsonValueKind.True
+                && b.TryGetProperty("ran", out var r) && r.ValueKind == JsonValueKind.True)
+                out_.Add(new CodeBook(key, title));
+        }
+        return out_;
+    }
+
+    /// <summary>The book a result line is of: the worker's <c>code_book</c> (a book not checked), else its law's key
+    /// (<c>law_key</c>), else zoning (the place's own law's lines carry neither).</summary>
+    public static string BookOf(JsonElement raw) =>
+        CheckSetCatalog.Text(raw, "code_book") ?? CheckSetCatalog.Text(raw, "law_key") ?? "zoning";
+}
 
 /// <summary>The code menu (Ben, 2026-12-01: every code that applies is checked; a menu at the top filters the results,
 /// never a starting choice): All codes, then the phases, then each check set alone, the existing check sets as its
@@ -310,12 +348,20 @@ public static class CodeMenu
     /// <summary>The words of the menu's first line, every set on.</summary>
     public const string AllWords = "All codes";
 
-    /// <summary>The menu's lines for the sets shown: All codes, each phase (the team's names), each set.</summary>
+    /// <summary>The menu's lines for the sets shown: All codes, then each code book the check ran, by name (Linear GOD-7:
+    /// the books chosen in Setup, never the type); from an older worker that names no books, each phase (the team's
+    /// names) and each set, as before.</summary>
     public static IReadOnlyList<CodeMenuItem> Items(CheckSetsShown sets)
     {
         ArgumentNullException.ThrowIfNull(sets);
         var c = sets.Choice;
-        var items = new List<CodeMenuItem> { new(AllWords, c.Pick(CheckSetCatalog.All), "all") };
+        var all = c.Pick(CheckSetCatalog.All) with { Book = null };
+        var items = new List<CodeMenuItem> { new(AllWords, all, "all") };
+        if (sets.Books.Count > 0)
+        {
+            items.AddRange(sets.Books.Select(b => new CodeMenuItem(b.Title, all with { Book = b.Key }, "book")));
+            return items;
+        }
         items.AddRange(sets.Catalog.Presets.Select(p => new CodeMenuItem(c.NameOf(p.Key, sets.Catalog), c.Pick(p.Key), "phase")));
         items.AddRange(sets.Catalog.Sets.Select(s => new CodeMenuItem(s.Name, c.Only(s.Key, sets.Catalog), "set")));
         return items;
@@ -326,7 +372,8 @@ public static class CodeMenu
     {
         ArgumentNullException.ThrowIfNull(choice);
         ArgumentNullException.ThrowIfNull(sets);
-        return choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal).SetEquals(sets.Choice.On(sets.Catalog));
+        return choice.Book == sets.Choice.Book
+               && choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal).SetEquals(sets.Choice.On(sets.Catalog));
     }
 
     /// <summary>The line the choice shown is (the same sets on), or -1 for the architect's own mix (the menu then
@@ -337,7 +384,7 @@ public static class CodeMenu
         ArgumentNullException.ThrowIfNull(sets);
         var on = sets.Choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal);
         for (var i = 0; i < items.Count; i++)
-            if (items[i].Choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal).SetEquals(on))
+            if (items[i].Choice.Book == sets.Choice.Book && items[i].Choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal).SetEquals(on))
                 return i;
         return -1;
     }

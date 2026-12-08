@@ -173,6 +173,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>Why the worker couldn't make the codes list, or null.</summary>
     public string? CodesProblem { get; init; }
 
+    /// <summary>The place the project's address is in, as the worker decided it (<see cref="PlaceOptions.Place"/>: Ben's
+    /// adjustment 6), or null until it answers (an older worker: the City of Ithaca).</summary>
+    public PlaceInfo? Place { get; init; }
+
     /// <summary>The districts Gordium has rules for (the place's options), or null until the worker answers: an address
     /// lookup's district is offered only when it is one of them.</summary>
     public IReadOnlyList<string>? Zones { get; init; }
@@ -251,7 +255,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, Rooms = SleepingRooms.Rows(model, draft),
-            Codes = options?.Codes, CodesProblem = options?.CodesProblem, Zones = options?.Zones, Lookup = lookup,
+            Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
@@ -368,7 +372,7 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(read);
         var left = new List<MarkDefinition>();
         foreach (var (m, key) in new[] { (Marks.Zone, "zone"), (Marks.Use, "use"), (Marks.LotSurveyed, "lot_surveyed") })
-            if (read.Facts[key] is null)
+            if (read.Facts[key] is null && (m != Marks.Zone || read.Zoning))     // no zone at a place with no zoning
                 left.Add(m);
         if (read.StreetEdges is null)
             left.Add(Marks.StreetEdge);
@@ -433,6 +437,10 @@ public static class SetupFacts
         var unsendable = ProjectFacts.HouseFacts(model).ToDictionary(p => p.Mark.Guid, p => p.Problem);
         foreach (var m in Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)))
         {
+            // the district only where Gordium has the place's zoning (the address decides: Ben's adjustment 6); at a place
+            // with none (New York State outside Ithaca) it isn't asked, so it is no step and nothing waits for it
+            if (m == Marks.Zone && options?.Place is { Zoning: false })
+                continue;
             var v = Get(model, m);
             var required = Required.Contains(m);
             if (!Shown(m, settles, required, v, draft?.Chosen(m)))

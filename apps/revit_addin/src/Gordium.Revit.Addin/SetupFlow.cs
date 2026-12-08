@@ -20,6 +20,7 @@ internal static class SetupRun
     private static RevitModel? _model;
     private static List<OpeningSides>? _sides;
     private static PlaceOptions? _options;
+    private static string? _optionsAddress;                // the address _options are for (the worker placed it)
     private static Task? _asking;
     private static string? _notice;
     private static IReadOnlyList<string>? _noticeFor;     // the facts needed when the notice was made (SetupNotice)
@@ -193,6 +194,7 @@ internal static class SetupRun
         _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
+        AskOptions();                                        // an address changed since: its place's options asked for
     }
 
     /// <summary>The project shown in the form changed (Revit's DocumentChanged: a value set in Properties after Select
@@ -215,19 +217,29 @@ internal static class SetupRun
     /// waiting for the checker's start).</summary>
     internal static bool HasOptions => _options is not null;
 
+    /// <summary>The place the options are for: the one the project's address is in, as the worker decided it (Ben's
+    /// adjustment 6, "the address decides the codes"), or null until known (then the City of Ithaca, as before).</summary>
+    internal static PlaceInfo? Place => _options?.Place;
+
+    /// <summary>The address the form holds now: the one chosen and not saved yet, else the project's (ProjectFacts.Address).</summary>
+    private static string? AddressNow() =>
+        Draft.Chosen(Marks.Address) is { } chosen && chosen.Trim().Length > 0 ? chosen.Trim() : _model is null ? null : ProjectFacts.Address(_model);
+
     /// <summary>The place's districts and uses before Check project's gate decides (Revit's thread: the worker being
     /// started is waited for, at most <see cref="OptionsWait"/>), so the gate checks a stated zone or use against them
     /// whether or not the form was opened before. A worker that can't answer is logged; the check then goes on and its
     /// own answer says what is wrong (an unknown zone is refused by the checker, an unknown use needs review).</summary>
-    internal static void Options(Task<WorkerClient> worker, Dictionary<string, object?> log)
+    internal static void Options(Task<WorkerClient> worker, Dictionary<string, object?> log, Document doc)
     {
-        if (_options is not null)
+        // the project's saved address decides the place the check is for (a new one since: asked again)
+        var address = ProjectFacts.Address(RevitMarks.Model(doc));
+        if (_options is not null && _optionsAddress == address)
             return;
         try
         {
-            var asked = Task.Run(async () => await (await worker.ConfigureAwait(false)).OptionsAsync(ProjectFacts.Jurisdiction).ConfigureAwait(false));
+            var asked = Task.Run(async () => await (await worker.ConfigureAwait(false)).OptionsForAddressAsync(address).ConfigureAwait(false));
             if (asked.Wait(OptionsWait))
-                _options = asked.Result;
+                (_options, _optionsAddress) = (asked.Result, address);
             else
                 log["setup_options"] = $"not known after {OptionsWait.TotalSeconds:0} s: the zone and use are checked by the checker";
         }
@@ -244,17 +256,19 @@ internal static class SetupRun
     /// zone and use are typed fields. A worker that can't answer leaves them typed, and says so in the log.</summary>
     private static void AskOptions()
     {
-        if (_options is not null || _asking is { IsCompleted: false })
+        // asked again when the address the form holds changes (typed and looked up, or saved): it decides the place
+        var address = AddressNow();
+        if (_options is not null && _optionsAddress == address || _asking is { IsCompleted: false })
             return;
         _asking = Task.Run(async () =>
         {
             try
             {
                 var worker = await Trial.WorkerAsync().ConfigureAwait(false);
-                var options = await worker.OptionsAsync(ProjectFacts.Jurisdiction).ConfigureAwait(false);
+                var options = await worker.OptionsForAddressAsync(address).ConfigureAwait(false);
                 ResultsPane.Ui(() =>
                 {
-                    _options = options;
+                    (_options, _optionsAddress) = (options, address);
                     Redraw();
                 });
             }

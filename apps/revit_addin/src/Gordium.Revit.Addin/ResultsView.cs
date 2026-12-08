@@ -2475,7 +2475,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (item.Group != group && item.Group != "all")
                 menu.Items.Add(new C.ComboBoxItem
                 {
-                    Content = Typed(new C.TextBlock { Text = item.Group == "phase" ? "PHASES" : "CHECK SETS" }, "type.overline"),
+                    Content = Typed(new C.TextBlock { Text = item.Group == "phase" ? "PHASES" : item.Group == "book" ? "CODE BOOKS" : "CHECK SETS" }, "type.overline"),
                     IsEnabled = false, Focusable = false,
                 });
             group = item.Group;

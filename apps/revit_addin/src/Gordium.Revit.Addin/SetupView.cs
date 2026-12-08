@@ -394,12 +394,18 @@ internal sealed class SetupView : C.StackPanel
     {
         // at the address only when the lookup found that lot in the place; else the place's own list, by its name
         var where = _draft.Chosen(Marks.Address) ?? _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address)?.Current ?? _screen.ProjectAddress;
-        var place = _screen.Codes?.FirstOrDefault(c => c.Part is null)?.By;
+        // the place the address is in (the worker's: never the City of Ithaca for an address elsewhere), else the city's own
+        var place = _screen.Place?.Name ?? _screen.Codes?.FirstOrDefault(c => c.Part is null)?.By;
         var found = _screen.Lookup is { Finding.Found: true } l && AddressLookupRun.Sendable(where) == l.Address;
         var head = new C.StackPanel();
         head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
         head.Children.Add(Muted("The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet.", top: 3));
         Children.Add(Card(head, top: 4));
+        // what the address decides (Ben's adjustment 6): local zoning not checked where Gordium has none, an address it
+        // can't place, or no address yet; each said plainly, never a code shown as checked that isn't
+        if ((_screen.Place?.Problem ?? (_screen.Place is { Zoning: false } p ? p.NoZoningWords : null) ?? _screen.Place?.Why) is { } said)
+            Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
+                                Words(said, Caption, wrap: true), bottom: 0, top: 8));
         if (_screen.Lookup is { Finding: { OutsidePlace: true } outside } looked && AddressLookupRun.Sendable(where) == looked.Address)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(outside.Message, Caption, wrap: true), bottom: 0, top: 8));

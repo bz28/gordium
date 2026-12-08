@@ -184,6 +184,9 @@ public sealed record SetCount(CheckSet Set, bool On, int Fails, int Review, int 
 public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choice, IReadOnlyList<SetCount> Counts, int Off,
                                     IReadOnlyList<ResultRow> OffFails, PhasePreset? Next)
 {
+    /// <summary>The code books the check ran, by name (<see cref="CodeBook.Of"/>): the code menu's lines.</summary>
+    public IReadOnlyList<CodeBook> Books { get; init; } = [];
+
     /// <summary>Whether every set is on: the permit view.</summary>
     public bool IsAll => Choice.IsAll(Catalog);
 
@@ -350,8 +353,10 @@ public static class ResultViews
         var on = catalog is null ? null : choice.On(catalog).ToHashSet(StringComparer.Ordinal);
         // a row is off only when its set is one the catalog knows and the choice turned off: a row of no set, or of a
         // set the add-in doesn't know (a later worker's), is always shown
+        // ... and a row of another code book than the one picked in the code menu (choice.Book), whatever its set
         bool IsOff((CheckItem Item, ResultRow Row) r) =>
-            on is not null && CheckSetCatalog.SetOf(r.Item.Raw) is { } s && catalog!.Set(s) is not null && !on.Contains(s);
+            on is not null && (choice.Book is { } book && CodeBook.BookOf(r.Item.Raw) != book
+                               || CheckSetCatalog.SetOf(r.Item.Raw) is { } s && catalog!.Set(s) is not null && !on.Contains(s));
         var off = rows.Where(IsOff).ToList();
         var shown = off.Count == 0 ? rows : rows.Where(r => !IsOff(r)).ToList();
         var offFails = off.Where(r => r.Row.Verdict == Verdict.DoesNotComply).ToList();
@@ -435,6 +440,7 @@ public static class ResultViews
                 OffFailRules = offFails.Select(r => r.Row.RuleKey).Distinct(StringComparer.Ordinal).Count(),
                 OffRules = off.Select(r => r.Row.RuleKey).Distinct(StringComparer.Ordinal).Count(),
                 OffIds = off.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal),
+                Books = CodeBook.Of(result.Raw),
             };
         }
         var model = new ResultViewsModel(SummaryOf(said.Select(r => r.Row), sets),
