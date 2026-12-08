@@ -1457,7 +1457,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // where the notice says why (review round 1 of the GOD-7 Setup)
         // (round 3: a check refused again with the same notice is opened afresh too, SetupFlow.Show's fresh, so the notice
         // saying why is in view; the kept offset less the gap under the tabs, which the form shown anew no longer has)
-        var sameView = !fresh && ShowsSetup && _setup is not null && notice == _setupNotice
+        // (round 4: the notice compared is the one the form shows, which RedrawSetup keeps too; a notice that went away,
+        // the refusal settled by the write itself, keeps the place: only a new notice opens at the top)
+        var sameView = !fresh && ShowsSetup && _setup is not null && (notice is null || notice == _setupNotice)
                        && (_setup.ShowsRooms, _setup.ShowsCodes) == (open.Contains(SetupView.RoomsTab), !open.Contains(SetupView.RoomsTab) && open.Contains(SetupView.CodesTab));
         var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
                                          PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));
@@ -1532,6 +1534,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var anchor = SetupAnchor(_setup, _setupScroll);
         (bool Rooms, bool Codes)? tab = _setup is null ? null : (_setup.ShowsRooms, _setup.ShowsCodes);
         _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning };
+        _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
         if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
             _setupPad = 0;                                      // another tab: its page starts at the top, no gap
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back

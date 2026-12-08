@@ -10,7 +10,7 @@ public static class PaneScroll
 {
     /// <summary>Where the Setup form shown anew starts: where the same project's form was scrolled, when it was the one in
     /// view (a write read the facts again: an Accept of suggestions, a Select, a value set in Revit); else the top (GOD-7
-    /// item 7: Accept on the escape openings or exit doors line sent the form back to its top).</summary>
+    /// item 5: Accept on the escape openings or exit doors line sent the form back to its top).</summary>
     public static double? KeptOnShow(bool formShown, string? before, string? now, double offset) =>
         formShown && before is not null && before == now ? offset : null;
 
