@@ -346,6 +346,14 @@ public sealed class SetupTests
         Assert.Empty(ready.Needed);
         Assert.True(SetupGate.RunsByItself(s, ready));                 // the form was waiting: the check runs
         Assert.False(SetupGate.RunsByItself(ready, ready));            // nothing was waiting (Mark facts, all set): an edit runs nothing
+        // a Look up's place not saved: never by itself either (the check reads the place saved, the Codes tab the new one)
+        var placed = new SetupDraft();
+        placed.Choose(Marks.Place, "");                                 // found outside the place the project holds
+        Assert.NotEqual("", ready.PlaceHeld);
+        Assert.False(SetupGate.RunsByItself(s, ready, placed));
+        var heldPlace = new SetupDraft();
+        heldPlace.Choose(Marks.Place, ready.PlaceHeld);                      // the place the project holds: nothing unsaved
+        Assert.True(SetupGate.RunsByItself(s, ready, heldPlace));
         // the final pass's live run (2026-12-08): never by itself over a choice the form holds unsaved (Stories typed 3,
         // the model holding 2; or the box emptied): the check would run on what the model holds, not what the form shows
         var typed = new SetupDraft();
@@ -570,7 +578,7 @@ public sealed class SetupTests
         Assert.DoesNotContain("LostKeyboardFocus", view, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         var type = flow[flow.IndexOf("Type: (mark, value) =>", StringComparison.Ordinal)..];
-        type = type[..type.IndexOf("},", StringComparison.Ordinal)];
+        type = type[..type.IndexOf('\n', StringComparison.Ordinal)];
         Assert.DoesNotContain("Redraw", type, StringComparison.Ordinal);
         var draft = new SetupDraft();
         draft.Choose(Marks.Stories, "3");

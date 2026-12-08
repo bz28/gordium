@@ -343,16 +343,8 @@ internal static class SetupRun
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
             Redraw();
         },
-        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen, except a number or length
-        // box, kept emptied so Save refuses it over a value the model holds (SetupDraft.Emptied; the final pass's live
-        // run, 2026-12-08: Stories emptied over 0 was forgotten, still "Set", and checked as 0 with nothing said)
-        Type: (mark, value) =>
-        {
-            if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
-                Draft.Forget(mark);
-            else
-                Draft.Choose(mark, value);
-        },
+        // a box typed in: the draft only (no redraw while typing); the address typed forgets a Look up's place
+        Type: (mark, value) => SetupFacts.Typed(Draft, mark, value),
         // Save and check: the facts chosen written (one undo), then the check, whatever is still unset (each makes its
         // rules need review, never a pass: UI polish change 7)
         Save: SaveAndCheck,
@@ -454,11 +446,7 @@ internal static class SetupRun
     {
         if (_lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
             return;
-        var held = _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address));
-        if (held != sent)
-            Draft.Choose(Marks.Address, sent);
-        else
-            Draft.Forget(Marks.Address);
+        SetupFacts.LookingUp(Draft, _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)), sent);
         _lookup = new AddressLookupState(sent, null, null);
         Redraw();
         WorkerOptions python;
