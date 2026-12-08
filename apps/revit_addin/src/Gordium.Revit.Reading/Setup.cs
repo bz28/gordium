@@ -847,11 +847,9 @@ public static class SetupGate
 /// <summary>The form's words by building type.</summary>
 public static class SetupWords
 {
-    /// <summary>The Codes tab's lead line: the city's zoning named only where the place has a zoning rulebook (live
-    /// eval of Buffalo's 288 Linwood: "the city's zoning" headed a list with none, under "Local zoning isn't checked").</summary>
-    /// <summary>The Codes tab's lead while no place is known (no address, or one Gordium can't place): never a state's
-    /// or a city's codes named (cold review of the blank address).</summary>
-    public const string CodesLeadNowhere = "Which codes apply depends on where the project is: the list shows once Gordium knows its address.";
+    /// <summary>The Codes tab's lead while no place is known (no address, one Gordium can't place, or its answer not
+    /// back yet): never a state's or a city's codes named (cold review of the blank address).</summary>
+    public const string CodesLeadNowhere = "Which codes apply depends on where the project is: the list shows once Gordium can tell where its address is.";
 
     /// <summary>Which lead the Codes tab says: no place known (the worker placed no address: none given, or one it can't
     /// place), or none asked yet with no list → null; else whether the place has zoning (a list with no place answer is
@@ -859,6 +857,9 @@ public static class SetupWords
     public static bool? CodesZoning(PlaceInfo? place, bool listed) =>
         place is { Jurisdiction: null } ? null : place?.Zoning ?? (listed ? true : null);
 
+    /// <summary>The Codes tab's lead line: the city's zoning named only where the place has a zoning rulebook (live
+    /// eval of Buffalo's 288 Linwood: "the city's zoning" headed a list with none, under "Local zoning isn't checked");
+    /// null: no place known (<see cref="CodesLeadNowhere"/>).</summary>
     public static string CodesLead(bool? zoning) => zoning is null ? CodesLeadNowhere : zoning.Value
         ? "The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet."
         : "The state's building codes, and what Gordium checks of each. Local zoning and other local laws apply too: Gordium doesn't list them.";
@@ -900,10 +901,12 @@ public static class SetupWords
         return InBuildingWords(name, noun) + (unit is not null ? $" ({unit})" : "");
     }
 
-    /// <summary>The form's notice when a check sent nothing, in plain words from what is missing (never the marks'
-    /// typing instructions): the street edge kept no longer on the lot (or matching two edges), or the facts not set.</summary>
     /// <summary>What a check started with no address says: nothing is sent without it (Ben, 2026-12-08).</summary>
     public const string NoAddressSent = "Type the project's address first: it decides which codes apply. Nothing was checked.";
+
+    /// <summary>The form's notice when a check sent nothing, in plain words from what is missing (never the marks'
+    /// typing instructions): the street edge kept no longer on the lot (or matching two edges), the address, or the
+    /// facts not set.</summary>
 
     public static string NothingSent(StreetRefusal refused, IReadOnlyList<MarkDefinition> notSet, string noun, string? lengthUnit = null,
                                      string? areaUnit = null)

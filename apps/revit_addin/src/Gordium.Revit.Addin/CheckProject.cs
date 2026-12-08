@@ -389,7 +389,7 @@ public sealed class CheckProjectCommand : IExternalCommand
     {
         // (its two readers timed apart, prepare.interior_reader and prepare.site_reader, the worker's left-out answer in
         // the second as prepare.left_out_ask)
-        // the place the address is in, as the worker decided it with the Setup options (null: the City of Ithaca, as before)
+        // the place the address is in, as the worker decided it with the Setup options (null: none known, so the worker places the address itself; with no address nothing is sent)
         return ReadSteps.Time("prepare", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,
                                                                          timed: name => ReadSteps.Step(name), place: SetupRun.Place).GetAwaiter().GetResult());
     }

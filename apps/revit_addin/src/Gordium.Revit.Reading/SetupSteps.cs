@@ -262,6 +262,10 @@ public static class SetupSteps
         if (f.Many && draft?.Chosen(f.Mark) is { } ticked)
             return OccupancyGroupWords.Normal(ticked) == OccupancyGroupWords.Normal(f.Current) ? f.IsSet
                 : OccupancyGroupWords.Parse(ticked) is not null && draft.Writes([f]).Problems.Count == 0;
+        // the address: given by the one rule the gate reads (never Revit's placeholder, typed or kept: cold review
+        // round 7, the step was ticked while the check waited for an address)
+        if (f.Mark == Marks.Address)
+            return draft?.Chosen(f.Mark) is { } typed && typed.Trim().Length > 0 ? ProjectFacts.Given(typed) : f.IsSet && ProjectFacts.Given(f.Current);
         if (draft?.Chosen(f.Mark) is not { } raw || raw.Trim().Length == 0)
             return f.IsSet;
         var (writes, problems) = draft.Writes([f]);

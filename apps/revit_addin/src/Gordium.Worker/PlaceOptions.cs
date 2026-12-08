@@ -37,7 +37,7 @@ public sealed record CodeInForce(string Title, string? By, string? Part, string 
 }
 
 /// <summary>The place the options are for (the worker's <c>place</c>, check.place_answer): the place the project's address
-/// is in, or the one it is checked as with no address.</summary>
+/// is in; with no address, or one Gordium can't place, no place (<see cref="Jurisdiction"/> null: never one assumed).</summary>
 /// <param name="Jurisdiction">The lot facts' jurisdiction for it, or null when the address can't be placed
 /// (<see cref="Problem"/> says why: a check is then refused in the same words, never sent as another place's).</param>
 /// <param name="Name">Its name ("City of Ithaca", "New York State"), or null.</param>
@@ -104,8 +104,8 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
     /// that sends none (an older one): then no topics card shows before the answer.</summary>
     public JsonElement? CheckSets { get; init; }
 
-    /// <summary>The place these options are for (the worker's <c>place</c>), or null from an older worker (then the City of
-    /// Ithaca, as before: <see cref="PlaceInfo.Ithaca"/>).</summary>
+    /// <summary>The place these options are for (the worker's <c>place</c>), or null from an older worker or before it
+    /// answers (then none is assumed: the worker places the address itself).</summary>
     public PlaceInfo? Place { get; init; }
 
     /// <summary>Reads the answer strictly: a field missing or of another kind is refused (the worker is then stopped

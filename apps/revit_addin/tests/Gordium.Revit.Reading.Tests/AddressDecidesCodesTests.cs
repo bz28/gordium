@@ -281,6 +281,16 @@ public sealed class AddressDecidesCodesTests
         var none = SetupScreen.Build(Model(marks), [], null);
         Assert.Contains(Marks.Address.Name, none.Needed);
         Assert.NotNull(SetupSteps.AddressStep(none));
+        // ... and its step is never ticked for the placeholder, kept or typed (cold review round 7: Start lit while the
+        // check waited for an address); a real address typed is
+        var step = SetupSteps.Of(none, new SetupDraft()).Single(st => st.Field?.Mark == Marks.Address);
+        Assert.False(step.Done);
+        Assert.False(SetupSteps.CanStart(none));
+        var typed = new SetupDraft();
+        typed.Choose(Marks.Address, ProjectFacts.RevitPlaceholder);
+        Assert.False(SetupSteps.Of(none, typed).Single(st => st.Field?.Mark == Marks.Address).Done);
+        typed.Choose(Marks.Address, "408 Franklin St, Ithaca, NY 14850");
+        Assert.True(SetupSteps.Of(none, typed).Single(st => st.Field?.Mark == Marks.Address).Done);
     }
 
     [Fact]

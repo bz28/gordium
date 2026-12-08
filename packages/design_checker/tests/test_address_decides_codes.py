@@ -221,10 +221,21 @@ def test_a_state_read_with_the_address_never_lets_the_place_named_stand(address)
                                      "106 Ithaca Rd Ithaca", "1 Cayuga St N", "106 Ithaca Rd, Apt 2",
                                      # a number and one word is a street ("1 Broadway"), and the place's own town
                                      # after a street with no street word is its own
-                                     "1 Broadway", "1 The Commons Ithaca", "Ithaca"])
+                                     "1 Broadway", "1 The Commons Ithaca", "Ithaca",
+                                     # round 7: street words in a row are the street's, and a town's name inside a
+                                     # street's is no town
+                                     "100 Spring Hill Rd", "1 E Hill Ter Ithaca", "106 Ithaca Rd, Apt 2, Ithaca",
+                                     "1 Lansing Rd", "1 Brooklyn Ave"])
 def test_a_street_alone_leaves_the_place_named(address):
     """A Rhino test lot's address, typed with no state: its place named stands ("Ct" is Court, never Connecticut)."""
     assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"
+
+
+def test_a_compass_word_before_the_place_s_own_town_asks_for_the_comma_that_tells_them_apart():
+    """Cold review round 7: "1 Cayuga St N Ithaca" was refused as a town "N Ithaca", with a Lansing example; the comma
+    tells the street's compass word from a town ("East Ithaca")."""
+    with pytest.raises(ValueError, match=r"Put a comma before the town.*1 Cayuga St N, Ithaca, \.\.\."):
+        code_books.place_of({"jurisdiction": ITHACA, "address": "1 Cayuga St N Ithaca"})
 
 
 @pytest.mark.parametrize("address", ["350 5th Ave, Manhattan", "1 Main St, Brooklyn", "1 Main St, Lansing",
@@ -237,7 +248,14 @@ def test_a_street_alone_leaves_the_place_named(address):
                                      "1 Main St East Ithaca", "1 Main St South Ithaca", "1 Main St N Ithaca",
                                      "1 Broadway Brooklyn", "350 Broadway Manhattan", "1 Cascadilla Park Lansing",
                                      "1 The Commons Buffalo", "1 Main East Ithaca", "Brooklyn", "Lansing",
-                                     "Cayuga Heights", "East Ithaca", "Town of Ithaca"])
+                                     "Cayuga Heights", "East Ithaca", "Town of Ithaca",
+                                     # round 7: a number and a town's name, a town whose name ends in a street word, and
+                                     # a town beside a unit (figures hid it)
+                                     "1 Brooklyn", "1 Bronx", "1 Lansing", "1 Dryden", "1 Main St Richmond Hill",
+                                     "1 Richmond Hill", "1 Main St Rock Hill", "1 Main St Union Square",
+                                     "1 Main St, Apt 2 Lansing", "1 Main St, Unit 3 Brooklyn", "1 Main St, Suite 100 Brooklyn",
+                                     "1 Main St, Lansing, Apt 2", "1 Main St, Brooklyn, Apt 2", "1 Main St, Brooklyn 2",
+                                     "1 Main St, #2 Brooklyn", "1 Main St, Lansing Apt 2"])
 def test_a_town_written_with_no_state_that_isnt_the_place_named_is_refused(address):
     """Review round 4: an address with no state but a town that is New York City, or a town near Ithaca with its own
     law, was checked as the City of Ithaca named beside it."""

@@ -218,7 +218,7 @@ internal static class SetupRun
     internal static bool HasOptions => _options is not null;
 
     /// <summary>The place the options are for: the one the project's address is in, as the worker decided it (Ben's
-    /// adjustment 6, "the address decides the codes"), or null until known (then the City of Ithaca, as before).</summary>
+    /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
     internal static PlaceInfo? Place => _options?.Place;
 
     /// <summary>The address the form holds now: the one chosen and not saved yet, else the project's (ProjectFacts.Address).</summary>

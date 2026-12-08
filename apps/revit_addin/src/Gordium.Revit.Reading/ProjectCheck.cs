@@ -399,8 +399,7 @@ public static class ProjectFacts
         var address = Address(model);
         // the place the worker decided from the address is never one the add-in assumes: with an address but no place
         // known (the options not answered yet, or an address typed since: review round 1), no jurisdiction is sent and
-        // the worker places the address itself, refusing one it can't place in its own words; with no address, the City
-        // of Ithaca, as before
+        // the worker places the address itself, refusing one it can't place in its own words
         // (and a place decided for another address than the project's now: review round 2)
         // with no address, no place at all: the address is what is missing (Ben, 2026-12-08: never the City of Ithaca
         // by default), and nothing is sent without it
