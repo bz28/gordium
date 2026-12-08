@@ -324,7 +324,7 @@ public static class PaneWords
 
     /// <summary>Check project or Check again over a form holding changes not saved (SetupRun.Unsaved): nothing checked,
     /// never a check of what the model holds while the form shows otherwise.</summary>
-    public const string CheckUnsaved = "The Setup form holds changes not saved. Save them (Save and check), or Undo changes, then check. Nothing was checked.";
+    public const string CheckUnsaved = "The Setup form shows facts not saved: the check would read what the model holds. Save and check them in the form, or Undo changes. Nothing was checked.";
 
     /// <summary>The results' foot (PR 7 of the redesign of 2026-12-06): what Summary and Excel say of the results shown,
     /// each as it prints it: the Summary stamps "Partial check" with topics off; the Excel workbook is the checker's own,
