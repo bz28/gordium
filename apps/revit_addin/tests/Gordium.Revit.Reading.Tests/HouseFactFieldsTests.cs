@@ -298,7 +298,16 @@ public sealed class HouseFactFieldsTests
         // the view's Save count and the footer's use the same rule (Unsaved: draft.Changes)
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
         Assert.Contains("private int Changes() => PaneWords.Unsaved(_screen, _draft);", view, StringComparison.Ordinal);
-        Assert.Contains("screen.Fields.Count(draft.Changes)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "PaneWords.cs")), StringComparison.Ordinal);
+        // a box emptied over a held length (blank: never written, never counted; Save refuses it, saying why), beside a
+        // fact typed: the count and the writes still agree (the final pass: a cleared value is not set, never a write)
+        var emptied = new SetupDraft();
+        emptied.Choose(Marks.StreamDistance, "");
+        emptied.Choose(Marks.StoriesAboveGradePlane, "2");
+        var (writes, problems) = emptied.Writes(feetScreen.Fields);
+        Assert.Equal(1, PaneWords.Unsaved(feetScreen, emptied));
+        Assert.Equal(PaneWords.Unsaved(feetScreen, emptied), writes.Count);
+        Assert.DoesNotContain(writes, w => w.Mark == Marks.StreamDistance);
+        Assert.Contains(problems, w => w.StartsWith("Distance from stream: left blank, but the model still holds 20", StringComparison.Ordinal));
     }
 
     [Fact]
