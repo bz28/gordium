@@ -457,6 +457,33 @@ internal static class Program
                                     Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j2: emptied, the count goes back");
                                     Check(ZoningLink(), "02j2: emptied again, Check zoning only is back");
                                 });
+                                // the final pass's live run (2026-12-08, the 4-unit copy): Stories held 0, the box emptied and
+                                // Save and check pressed: still "Set", and checked as 0 with nothing said. Emptied over a held
+                                // count, the step is not set, Start waits, and Save would refuse it saying what the model holds
+                                var heldZero = am with { ProjectMarks = new Dictionary<Guid, MarkValue>(am.ProjectMarks) { [Marks.StoriesAboveGradePlane.Guid] = new(true, 0) } };
+                                var zeroDraft = new SetupDraft();
+                                zeroDraft.Choose(Marks.Zone, "R-3a");
+                                zeroDraft.Choose(Marks.Use, "multiple_family");
+                                zeroDraft.Choose(Marks.OccupancyGroups, "R-2");
+                                zeroDraft.Choose(Marks.SprinklerSystem, "None");
+                                zeroDraft.Choose(Marks.ProjectWork, "New building");
+                                var zeroScreen = SetupScreen.Build(heldZero, asides, real, zeroDraft);
+                                Step(make(theme, []), "02j5_a_held_count_emptied_waits", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", zeroScreen, zeroDraft);
+                                    Settle(p.View);
+                                    var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                                    var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                        && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                    Check(start.IsEnabled && stories.Text == "0", $"02j5: Stories held 0 and the five set: Start offered ({stories.Text})");
+                                    stories.Text = "";
+                                    Settle(p.View);
+                                    Check(!start.IsEnabled && (start.Content as string) == "1 step left to set",
+                                          $"02j5: emptied over the held 0, Start waits ({start.Content})");
+                                    Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j5: emptied over the held 0, 4 of 5 set");
+                                    Check(zeroDraft.Writes(zeroScreen.Fields).Problems.Any(w => w.StartsWith("Stories above grade plane: left blank, but the model still holds 0", StringComparison.Ordinal)),
+                                          "02j5: Save would refuse it, saying the model still holds 0");
+                                });
                                 // eval of the UX stack: drawn with nothing chosen, a typed fact brings Undo changes (and an emptied
                                 // box takes it away), the step's circle and "1 of 5 set", without a redraw
                                 var nothing = new SetupDraft();

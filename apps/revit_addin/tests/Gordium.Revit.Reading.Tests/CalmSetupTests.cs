@@ -122,9 +122,13 @@ public sealed class CalmSetupTests
             .Fields.Single(f => f.Mark == Marks.StoriesAboveGradePlane);
         Assert.False(draft.Emptied(none));
         Assert.Empty(draft.Writes([none]).Problems);
-        // the check waits on any Save problem
+        // the check waits on any Save problem; the form keeps an emptied number box in the draft (never forgotten, which
+        // left the step "Set" and Start check offered over the held value: the live run)
         var flow = Source("SetupFlow.cs");
         Assert.Contains("if (checkAfter && problems.Count == 0 && refused.Count == 0", flow, StringComparison.Ordinal);
+        Assert.Contains("if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))\n                Draft.Forget(mark);",
+                        flow, StringComparison.Ordinal);
+        Assert.Equal(MarkValueKind.Integer, Marks.StoriesAboveGradePlane.Kind);
     }
 
     [Theory]
