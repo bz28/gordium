@@ -65,6 +65,32 @@ public sealed class CalmSetupTests
         Assert.Contains(negative.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Name + " is -1: type the stories above grade plane, 0 or more", StringComparison.Ordinal));
     }
 
+    /// <summary>The coordinator's final pass (2026-12-08): blank must never read as 0 stories. Revit gives a whole-number
+    /// parameter that was never set as HasValue false with AsInteger() 0 (RevitMarks.ProjectMarks); once set, Revit's own
+    /// Project Information dialog refuses an empty value ("Enter a value or a formula starting with \"=\"", seen live on
+    /// the 4-unit copy, 2026-12-08), and Setup's Save refuses an emptied box, so blank is only ever never set. Blank: not
+    /// sent (the worker's stories_bound says "not known" and asks), the form's box empty and the step not done. Only a
+    /// stored 0 is 0.</summary>
+    [Fact]
+    public void Blank_stories_above_grade_plane_is_not_set_never_0_and_only_a_stored_0_is_0()
+    {
+        static RevitModel With(MarkValue v) => new() { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.StoriesAboveGradePlane.Guid] = v } };
+        var blank = With(new MarkValue(false, 0));          // as RevitMarks reads a never-set Integer parameter
+        var read = BuildingFacts.Read(blank);
+        Assert.False(read.Building?.ContainsKey("stories_above_grade_plane") ?? false);
+        Assert.DoesNotContain(read.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Name, StringComparison.Ordinal));
+        var box = SetupScreen.Build(blank, [], null).Fields.Single(f => f.Mark == Marks.StoriesAboveGradePlane);
+        Assert.Null(box.Current);
+        Assert.False(box.IsSet);
+        var zero = SetupScreen.Build(With(new MarkValue(true, 0)), [], null).Fields.Single(f => f.Mark == Marks.StoriesAboveGradePlane);
+        Assert.Equal("0", zero.Current);
+        Assert.True(zero.IsSet);
+        Assert.Equal(0, BuildingFacts.Read(With(new MarkValue(true, 0))).Building!["stories_above_grade_plane"]!.GetValue<int>());
+        // the reader passes Revit's own HasValue, never the integer alone
+        var marks = Source("RevitMarks.cs");
+        Assert.Contains("values[m.Guid] = new MarkValue(\n                p.HasValue,\n                p.StorageType == StorageType.Integer ? p.AsInteger() : null,", marks, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(true, "doc-a", "doc-a", 640.0, 640.0)]       // the same project's form shown anew (Accept, Select): kept
     [InlineData(true, "doc-a", "doc-b", 640.0, null)]        // another project's form: its top
