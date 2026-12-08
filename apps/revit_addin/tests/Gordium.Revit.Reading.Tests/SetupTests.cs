@@ -590,10 +590,11 @@ public sealed class SetupTests
     public void The_gate_decides_with_the_places_options()
     {
         var check = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
-        var options = check.IndexOf("SetupRun.Options(check.Worker, log);", StringComparison.Ordinal);
+        var options = check.IndexOf("SetupRun.Options(check.Worker, log, doc);", StringComparison.Ordinal);
         Assert.True(options > 0 && options < check.IndexOf("SetupRun.Needs(doc)", StringComparison.Ordinal));
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("if (asked.Wait(OptionsWait))\n                _options = asked.Result;", flow, StringComparison.Ordinal);
+        // (kept with the address they were asked for: the address decides the place, 2026-12-07)
+        Assert.Contains("if (asked.Wait(OptionsWait))\n                (_options, _optionsAddress) = (asked.Result, address);", flow, StringComparison.Ordinal);
         // with the options known, a zone in another case is caught by the gate
         var s = Screen(Model(new(AllStated()) { [Marks.Zone.Guid] = new(true, Text: "r-1b") }));
         Assert.Contains(Marks.Zone.Name, s.Needed);

@@ -518,7 +518,11 @@ public sealed class CheckProjectCommand : IExternalCommand
         SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other
         // topic off (a fail anywhere still shows, and the check is stamped partial); never kept on Project Information
-        var zoningOnly = FiveFacts.ZoningOnly(RevitMarks.Model(doc), SetupRun.Place?.Zoning ?? true);
+        // whether zoning ran is the answer's own (its code books), never a place kept from an earlier address (review
+        // round 5); an older worker names no books: the place as known, else zoning as before
+        var zoningRan = model?.Views?.Sets?.Books is { Count: > 0 } ranBooks
+            ? ranBooks.Any(b => b.Key == "zoning") : SetupRun.Place?.Zoning ?? true;
+        var zoningOnly = FiveFacts.ZoningOnly(RevitMarks.Model(doc), zoningRan);
         var sets = model?.Views?.Sets is { } shownSets ? CheckSetsMark.Read(doc) : null;
         if (zoningOnly && sets is not null && model?.Views?.Sets?.Catalog is { } cat && cat.Set(FiveFacts.ZoningSet) is not null)
             sets = sets.Only(FiveFacts.ZoningSet, cat);

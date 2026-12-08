@@ -62,7 +62,8 @@ def test_a_street_ending_with_a_period_before_the_town_is_still_read(address):
 
 
 @pytest.mark.parametrize("address", ["400 Mitchell St Apt 2 Ithaca NY 14850", "1 Cascadilla Park Ithaca NY 14850",
-                                     "1 Cayuga St N Ithaca NY 14850"])
+                                     "1 Cayuga St N Ithaca NY 14850",
+                                     "400 Mitchell St, Apt 2 Ithaca, NY 14850", "400 Mitchell St, Apt 2 Ithaca NY 14850"])
 def test_a_town_that_cant_be_told_from_the_street_is_asked_never_taken_as_the_state(address):
     """Review round 4: these City addresses were placed in New York State, so the City's zoning wasn't checked."""
     with pytest.raises(UnknownPlace, match="Put a comma before the town"):

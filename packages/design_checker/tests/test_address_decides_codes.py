@@ -207,13 +207,17 @@ def test_a_state_read_with_the_address_never_lets_the_place_named_stand(address)
         code_books.place_of({"jurisdiction": ITHACA, "address": address})
 
 
-@pytest.mark.parametrize("address", ["106 Ithaca Rd", "5 Highland Ct", "10 Oak La", "1 Main St, Ithaca"])
+@pytest.mark.parametrize("address", ["106 Ithaca Rd", "5 Highland Ct", "10 Oak La", "1 Main St, Ithaca",
+                                     "106 Ithaca Rd Ithaca", "1 Cayuga St N", "106 Ithaca Rd, Apt 2"])
 def test_a_street_alone_leaves_the_place_named(address):
     """A Rhino test lot's address, typed with no state: its place named stands ("Ct" is Court, never Connecticut)."""
     assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"
 
 
-@pytest.mark.parametrize("address", ["350 5th Ave, Manhattan", "1 Main St, Brooklyn", "1 Main St, Lansing"])
+@pytest.mark.parametrize("address", ["350 5th Ave, Manhattan", "1 Main St, Brooklyn", "1 Main St, Lansing",
+                                     # review round 5: any town that isn't the place's own, with or without a comma
+                                     "1 Main St, Cayuga Heights", "1 Main St, Village of Lansing", "1 Main St, Ithaca Town",
+                                     "1 Main St, Buffalo", "1 Main St Brooklyn", "1 Main St Lansing"])
 def test_a_town_written_with_no_state_that_isnt_the_place_named_is_refused(address):
     """Review round 4: an address with no state but a town that is New York City, or a town near Ithaca with its own
     law, was checked as the City of Ithaca named beside it."""

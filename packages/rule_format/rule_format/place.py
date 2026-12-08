@@ -448,6 +448,10 @@ STREET_ENDS = set(
     "hwy highway cir circle aly alley plz plaza sq square row trl trail walk path ext hl hill".split())
 
 
+# the compass words written after a street ("1 Cayuga St N"): part of the street, never a town
+DIRECTIONS = set("n s e w ne nw se sw north south east west".split())
+
+
 class NoState(UnknownPlace):
     """An address whose state can't be read at all (no state words, no ZIP code: a street alone, "106 Ithaca Rd"): the
     one address a place named in the lot facts may stand beside (code_books.place_of; the Rhino plugin's test lots)."""
@@ -558,8 +562,12 @@ def place_for_address(text, repo: Path = REPO) -> Place | None:
             # no comma before the town, and the words end with the place's name after something that isn't a street's
             # last word ("400 Mitchell St Apt 2 Ithaca NY"): which town it is can't be told, so it is asked, never
             # taken as the State's (review round 4: City addresses lost their zoning)
-            if " , " not in before and any(_ends(before, n) for n in [*(a.get("own_words") or []),
-                                                                       *(a.get("also_written") or [])]):
+            # ... nor in the last comma's part ("400 Mitchell St, Apt 2 Ithaca, NY": a unit or a street, its figures or
+            # a street's word, never a town such as "East Ithaca")
+            tail = _words(before.rsplit(" , ", 1)[1]) if " , " in before else before
+            if any(_ends(tail, n) for n in [*(a.get("own_words") or []), *(a.get("also_written") or [])]) and (
+                    " , " not in before or re.search(r"\d", tail)
+                    or any(w.rstrip(".") in STREET_ENDS for w in tail.split())):
                 raise UnknownPlace(f"{shown!r}: Gordium can't tell the town from the street. Put a comma before the "
                                    f"town (\"400 Mitchell St Apt 2, Ithaca, NY 14850\")")
         if not zips:
@@ -573,19 +581,26 @@ def place_for_address(text, repo: Path = REPO) -> Place | None:
     if zips or " , " in rest and any(_ends(rest, w) for w in US_STATES):
         raise OtherState(f"{shown!r} is in a state Gordium doesn't check yet. Gordium checks addresses in "
                          f"{', '.join(s.name for s in states) or 'none'}")
-    # no state read, but a town written that is New York City, or a town near a zoning place (its neighbour or one
-    # sharing its mail): never left to a place named beside it (review round 4: "1 Main St, Brooklyn" was checked as
-    # the City of Ithaca's); only a street alone, or the place's own town, is NoState
+    # no state read: only a street alone, or one with a zoning place's own town, is NoState (a place named beside it
+    # stands); any other town written is never left to a place named beside it (review rounds 4 and 5: "1 Main St,
+    # Brooklyn" and "1 Main St, Cayuga Heights" were checked as the City of Ithaca's)
+    own = {_words(n) for p in places(repo) for n in [*(p.addresses.get("own_words") or []),
+                                                     *(p.addresses.get("also_written") or [])]}
     if " , " in rest:
         town = _words(rest.rsplit(" , ", 1)[1])
+        named = town not in own and not re.search(r"\d", town)          # figures: a street or a unit, not a town
+    else:
+        words = rest.split()
+        ends = [i for i, w in enumerate(words) if w.rstrip(".") in STREET_ENDS]
+        after = [w for w in words[ends[-1] + 1:] if w.rstrip(".") not in DIRECTIONS] if ends else []
+        town = _words(" ".join(after))
+        named = bool(after) and town not in own
+    if named:
         for s in states:
             for n in s.settings.get("not_covered") or []:
                 if town in {_words(w) for w in n.get("words") or []}:
                     raise NotCovered(" ".join(n["why"].split()))
-        for p in places(repo):
-            others = [*p.neighbours.values(), *(p.addresses.get("nearby_places") or [])]
-            if town in {_words(o) for o in others}:
-                raise UnknownPlace(f"{shown!r} names {town.strip().title()}, not {p.name}: add the state and ZIP code "
-                                   "(\"..., Lansing, NY 14882\")")
+        raise UnknownPlace(f"{shown!r} names {town.strip().title()} with no state: add the state and ZIP code "
+                           "(\"..., Lansing, NY 14882\"), so the town's own codes are used")
     raise NoState(f"Gordium can't tell which state {shown!r} is in: add the town, state and ZIP code (\"..., "
                        f"Buffalo, NY 14201\"). Gordium checks addresses in {', '.join(s.name for s in states) or 'none'}")

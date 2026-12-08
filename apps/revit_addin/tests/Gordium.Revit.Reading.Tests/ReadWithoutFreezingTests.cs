@@ -89,7 +89,7 @@ public sealed class ReadWithoutFreezingTests
         var begin = Between(check, "    internal static void ReadAndSend(", "\n    }\n");
         // (only when the gate will ask it: with the districts known the read overlaps the start, review round 1)
         var wait = begin.IndexOf("if (!check.Anyway && !SetupRun.HasOptions && !check.Worker.IsCompleted)", StringComparison.Ordinal);
-        Assert.True(wait >= 0 && wait < begin.IndexOf("SetupRun.Options(check.Worker, log);", StringComparison.Ordinal));
+        Assert.True(wait >= 0 && wait < begin.IndexOf("SetupRun.Options(check.Worker, log, doc);", StringComparison.Ordinal));
         Assert.Contains("internal static bool HasOptions => _options is not null;", Addin("SetupFlow.cs"));
         Assert.DoesNotContain("ReadModel(", begin);
     }

@@ -181,7 +181,8 @@ public sealed class AddressDecidesCodesTests
         var shown = Views(existing);
         Assert.Equal(2, CodeMenu.Selected(CodeMenu.Items(shown.Sets!), shown.Sets!));
         Assert.False(shown.Sets!.IsAll);                                    // never "the whole check" while one book shows
-        Assert.Equal(["b1", "code_books.zoning"], shown.Sets.OffIds.Order(StringComparer.Ordinal));
+        // every row of another book is off the view, its fail included (OffIds), and the fail is listed all the same
+        Assert.Equal(["b1", "b2", "code_books.zoning"], shown.Sets.OffIds.Order(StringComparer.Ordinal));
         Assert.Contains(shown.Sets.OffFails, r => r.Id == "b2");             // a fail in another book is still shown
         Assert.DoesNotContain(Eb, existing.Words(), StringComparison.Ordinal);   // never kept on Project Information
         // review round 1: the fail shown from another book is named by its book, never as from "a set you've turned off"
