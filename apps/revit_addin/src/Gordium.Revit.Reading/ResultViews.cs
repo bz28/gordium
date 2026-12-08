@@ -379,6 +379,10 @@ public static class ResultViews
     /// in its book (By code's tree).</summary>
     public const string AboutTitle = "About this check";
 
+    /// <summary>The part of a book holding its real rules the code's contents give no place (never "Not checked yet", never
+    /// a catch-all of no book).</summary>
+    public const string OtherRulesTitle = "Other rules";
+
     /// <summary>Both views of a check's answer. Every row of the answer is in both, once per place it is asked about
     /// in "What to fix" (a row waiting on two asks is in both cards, and once in each group's count) and exactly once
     /// in "By code".</summary>
@@ -1067,25 +1071,31 @@ public static class ResultViews
     {
         var placed = rows.Select(r => (r.Row, In: InCodeOf(r.Item.Raw), Rule: Str(r.Item.Raw, "rule") ?? r.Row.Id,
                                        RuleName: Str(r.Item.Raw, "rule_name") ?? r.Row.Name)).ToList();
-        // a row of no rule (so no in_code) is in the book its law's other results are in (GOD-7: the results by code
-        // book, each book one line of the calm list, never a book of its own called "Other results"): a place's own lines
-        // of what it doesn't check yet under "Not checked yet", a chapter of its own in the place's book; a state
-        // law's own lines (the interior drawing, which code governs) under "About this check" in that law's book. A row of
-        // neither (a building's own line) stays in Other results.
+        // a row the contents don't place is in the book its law's other results are in (GOD-7: the results by code
+        // book, each book one line of the calm list, never a catch-all called "Other results"): a state law's by its
+        // law_key; the place's own (no law_key: its zoning rules, and its check's own lines, such as the objects on the
+        // lot not included or lot facts that disagree; live eval 2026-12-08) in the place's zoning book. A place's own
+        // line of what it doesn't check yet goes under "Not checked yet"; a real rule that lost its place under "Other
+        // rules" (never "Not checked yet": review round 2); any other line of no rule under "About this check". Other
+        // results only where no book of its law is listed at all.
         var homes = rows.Select(r => Str(r.Item.Raw, "law_key") is { Length: > 0 } law ? "law:" + law
-            : CheckSetCatalog.SetOf(r.Item.Raw) is { } s && CheckFirst.PlaceSets.Contains(s) ? "set:" + s : null).ToList();
-        var bookOf = placed.Select((p, i) => (p.In, Home: homes[i])).Where(x => x.In is not null && x.Home is not null)
+            : CheckSetCatalog.SetOf(r.Item.Raw) is { } s && !CheckFirst.PlaceSets.Contains(s) ? null : "place").ToList();
+        // the place's book is the one its zoning rules are in (a row of the place's own topic), never one a row of no
+        // topic happens to sit in
+        var votes = rows.Select((r, i) => homes[i] == "place" && !(CheckSetCatalog.SetOf(r.Item.Raw) is { } s && CheckFirst.PlaceSets.Contains(s))
+                                          ? null : homes[i]).ToList();
+        var bookOf = placed.Select((p, i) => (p.In, Home: votes[i])).Where(x => x.In is not null && x.Home is not null)
             .GroupBy(x => x.Home!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.GroupBy(x => x.In!.Document, StringComparer.Ordinal).OrderByDescending(d => d.Count()).First().Key,
                           StringComparer.Ordinal);
         for (var i = 0; i < placed.Count; i++)
         {
-            // only a row of no rule (a rule that lost its place stays in Other results: never said "Not checked yet")
-            if (placed[i].In is not null || homes[i] is not { } home || !bookOf.TryGetValue(home, out var book)
-                || Str(rows[i].Item.Raw, "rule") is { Length: > 0 } rule && rule != "—")
+            if (placed[i].In is not null || homes[i] is not { } home || !bookOf.TryGetValue(home, out var book))
                 continue;
+            var real = Str(rows[i].Item.Raw, "rule") is { Length: > 0 } rule && rule != "—";
             var moved = placed[i];
-            moved.In = new InCode(book, null, home.StartsWith("set:", StringComparison.Ordinal) ? NotCheckedYetTitle : AboutTitle,
+            moved.In = new InCode(book, null, real ? OtherRulesTitle
+                                  : home == "place" && rows[i].Row.Verdict == Verdict.NotChecked ? NotCheckedYetTitle : AboutTitle,
                                   null, null, null, null);
             placed[i] = moved;
         }

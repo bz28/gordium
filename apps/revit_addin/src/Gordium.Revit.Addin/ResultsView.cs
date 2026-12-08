@@ -898,13 +898,21 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             line.ToolTip = PaneWords.CountsMean;
             box.Children.Add(line);
         }
-        W.Automation.AutomationProperties.SetName(box, $"{verdict.Title}. {verdict.Line}");
+        // a zoning-only check: what the list shows, under the count line, which stays as it is (counted over every rule)
+        var showing = CalmPane.Showing(model, verdict);
+        if (showing is not null)
+            box.Children.Add(Ink(Typed(new C.TextBlock { Text = showing, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 0, 0, 2), Tag = ShowingTag },
+                                       Caption), PanelTokens.TextMuted));
+        W.Automation.AutomationProperties.SetName(box, $"{verdict.Title}. {verdict.Line}{(showing is null ? "" : ". " + showing)}");
         summary.Children.Add(box);
         return summary;
     }
 
     /// <summary>The verdict's tag (the renders find it by it).</summary>
     internal const string VerdictTag = "pane.verdict";
+
+    /// <summary>The tag of the line saying what a partial check shows (CalmPane.Showing).</summary>
+    internal const string ShowingTag = "pane.showing";
 
     /// <summary>The top of the open Details (CalmPane): the code menu and Search; the facts the check was sent
     /// without; what changed since the check before; which code; the full sentence of the topics shown, the bar and every
