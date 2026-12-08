@@ -100,8 +100,7 @@ public sealed class CalmSetupTests
         // (review round 4: compared with the notice the form shows, which RedrawSetup keeps; a notice gone keeps the place)
         Assert.Contains("var sameView = !fresh && ShowsSetup && _setup is not null && (notice is null || notice == _setupNotice)", view, StringComparison.Ordinal);
         Assert.Contains("_setupNotice = notice;                                  // the notice the form shows", view, StringComparison.Ordinal);
-        Assert.Contains("if (value)
-                ShowTipsDisabled(this);", setup, StringComparison.Ordinal);
+        Assert.Contains("if (value)\n                ShowTipsDisabled(this);", setup, StringComparison.Ordinal);
         // round 3: a check refused again (the same notice) opens afresh, at its top; the kept offset less the dropped gap
         var flow = Source("SetupFlow.cs");
         Assert.Contains("ShowKept(ui, doc, screen, notice, fresh: true);", flow, StringComparison.Ordinal);
