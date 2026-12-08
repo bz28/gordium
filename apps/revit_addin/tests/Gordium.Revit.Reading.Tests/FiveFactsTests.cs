@@ -164,9 +164,19 @@ public sealed class FiveFactsTests
         // a fact holding what the check would refuse is a step too (a street edge typed by hand): said, so 5 + 1 = 6
         var typed = Screen(model: Model(new Dictionary<Guid, MarkValue> { [Marks.StreetEdge.Guid] = new(true, Text: "the south one") }));
         Assert.Equal(("5 facts decide which laws apply", "5 facts and 1 to correct: 0 of 6 set", "6 steps left to set"), Said(typed));
-        // ... and the footer counts them apart as the count does, never "the 6 facts left" (review round 1)
-        Assert.Equal("Answer the 5 facts left and correct street edge to start the check.", PaneWords.FactsFooter(typed, new SetupDraft()));
-        Assert.Equal("Answer the 5 facts left to start the check.", PaneWords.FactsFooter(Screen(), new SetupDraft()));
+        // ... and the footer counts them apart as the count does, never "the 5 facts left" (review round 1). The district is
+        // chosen first: while it is blank the footer says only that nothing is checked without it (review round 2)
+        var zone = Draft((Marks.Zone, "R-3a"));
+        Assert.Equal("5 facts and 1 to correct: 1 of 6 set", SetupSteps.Progress(SetupSteps.Of(typed, zone)));
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer the 4 facts left and correct street edge to start the check.",
+                     PaneWords.FactsFooter(typed, zone));
+        // the edge picked on the plan (in the form, before Save): corrected, never still "to correct" under "Everything the
+        // check needs is set" (review round 2)
+        var all = Draft([.. AllFive, (Marks.StreetEdge, StreetEdges.Format([(new Xyz(0, 0, 0), new Xyz(10, 0, 0))]))]);
+        var done = SetupSteps.Of(typed, all);
+        Assert.Equal(("Everything the check needs is set", "5 facts and 1 corrected: 6 of 6 set"), (SetupSteps.Headline(done, typed.FactCount), SetupSteps.Progress(done)));
+        // a place with no district (an address given, New York State's own law): the four facts, nothing blocking
+        Assert.Equal("Answer the 4 facts left to start the check.", PaneWords.FactsFooter(given, new SetupDraft()));
         // the form as drawn says what it says as redrawn (SetupView: the headline, its count and Start all from `live`)
         Assert.Equal(buffalo.Headline, Said(buffalo).Headline);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));

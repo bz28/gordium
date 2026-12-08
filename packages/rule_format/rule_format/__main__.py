@@ -117,7 +117,7 @@ def main() -> int:
         for problem in conflicts:
             print(f"✗ {place}: {problem}")
         failed += bool(conflicts)
-    for state_wide in places.statewide_places():          # a state-wide place's own use words, each quoting a law
+    for state_wide in places.statewide_places(REPO):      # a state-wide place's own use words, each quoting a law
         checked += 1                                      # it inherits (place.statewide_use_problems)
         shown_uses = (state_wide.folder / places.USES).relative_to(REPO)
         problems, skipped = places.statewide_use_problems(state_wide.folder)

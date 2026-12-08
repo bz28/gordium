@@ -308,15 +308,19 @@ public static class SetupSteps
     /// are more than the facts the headline counts, it says what else they are, so the two numbers never disagree
     /// (client-model eval of 2026-12-08: "4 facts decide which laws apply" over "0 of 5 set"): the address, while none is
     /// given ("Address and 4 facts: 0 of 5 set"), and any other fact holding what the check would refuse ("4 facts and 1
-    /// to correct: 0 of 5 set").</summary>
+    /// to correct: 0 of 5 set"; "1 corrected" once the form holds the correction, before Save).</summary>
     public static string Progress(IReadOnlyList<SetupTask> steps)
     {
         ArgumentNullException.ThrowIfNull(steps);
         var counted = $"{steps.Count(s => s.Done)} of {steps.Count} set";
         var address = steps.Count(s => s.Field?.Mark == Marks.Address);
         var facts = steps.Count(s => s.Field is { Required: true });
-        var fix = steps.Count - address - facts;
-        if (address == 0 && fix == 0)
+        // a fact to correct, once corrected in the form (before Save writes it), is said corrected, never still "to correct"
+        // beside "Everything the check needs is set" (review round 2)
+        var others = steps.Where(s => s.Field?.Mark != Marks.Address && s.Field is not { Required: true }).ToList();
+        var fix = others.Count(s => !s.Done);
+        var corrected = others.Count - fix;
+        if (address == 0 && others.Count == 0)
             return counted;                               // the facts alone: the headline above names them
         var parts = new List<string>();
         if (address > 0)
@@ -325,6 +329,8 @@ public static class SetupSteps
             parts.Add(facts == 1 ? "1 fact" : $"{facts} facts");
         if (fix > 0)
             parts.Add($"{fix} to correct");
+        if (corrected > 0)
+            parts.Add($"{corrected} corrected");
         return $"{PaneWords.And(parts)}: {counted}";
     }
 
