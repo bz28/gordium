@@ -1513,9 +1513,6 @@ internal static class Program
 
     internal static int Failures;
 
-    /// <summary>Each clause drawn says its own state with one glyph (never two), and a clause that fails or needs
-    /// review never wears the complies glyph (never a false pass).</summary>
-
     /// <summary>Details opened (the calm pane: the phase menu and the topics are under it), drawn.</summary>
     static void OpenDetails(Pane p)
     {
@@ -1546,6 +1543,8 @@ internal static class Program
                       $"{tag}: no line opens on \"{w}\" while anything is open");
     }
 
+    /// <summary>Each clause drawn says its own state with one glyph (never two), and a clause that fails or needs
+    /// review never wears the complies glyph (never a false pass).</summary>
     private static void ClausesSayTheirState(FrameworkElement view, string what)
     {
         Settle(view);

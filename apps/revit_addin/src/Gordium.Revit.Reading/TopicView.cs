@@ -125,8 +125,7 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
         }.OfType<string>().ToList();
         if (open.Count > 0)
             return string.Join(" · ", open);
-        if (OnlyWaits)
-
+        
             return WaitsOn!;
         return Rows.Count + SettledRows.Count == 0 ? "No results" : NothingOpen;
     }

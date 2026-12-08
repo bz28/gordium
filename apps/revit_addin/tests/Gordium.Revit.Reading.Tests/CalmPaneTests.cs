@@ -232,6 +232,9 @@ public sealed class CalmPaneTests
         var off = CalmPane.Verdict(Model(whole, DesignDevelopment), At);
         Assert.Equal(CalmPane.NeedsReview, off.Title);
         Assert.Contains("turned off", off.Line, StringComparison.Ordinal);
+        // review round 2 (safety rule 4): the badge says what the verdict says, never Complies with a topic off
+        Assert.Equal(BadgeKind.Complies, RibbonBadge.Of(Model(whole, CheckSetChoice.All), At).Kind);
+        Assert.Equal(BadgeKind.Unclear, RibbonBadge.Of(Model(whole, DesignDevelopment), At).Kind);
         // the checker not saying the design complies
         var checker = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")));
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(Model(checker, CheckSetChoice.All), At).Title);
@@ -393,7 +396,6 @@ public sealed class CalmPaneTests
 
     [Fact]
     public void An_older_checker_with_no_asks_says_need_review_never_wait_on_you()
-
     {
         var r = Answer("needs_review", In("zoning", UxAnswers.Item("x1", "needs_review")), In("zoning", UxAnswers.Item("x2", "needs_review")));
         Assert.Equal("2 rules need review", CalmPane.Verdict(Model(r, CheckSetChoice.All), At).Line);
