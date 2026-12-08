@@ -60,7 +60,9 @@ internal static class SetupRun
     private static string? _streetWords;
     private static bool? _streetOnLot;
 
-    private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot,
+    private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides,
+                                                             SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace, AddressNow(), PlaceNow()),
+                                                             Draft, _streetWords, _streetOnLot,
                                                              _doc is null ? null : Settled(_doc),
                                                              SetupFacts.LookupShown(_lookup, Draft, PlaceSaved(), AddressNow()),
                                                              _doc is null ? null : OffTopic(_doc),
@@ -146,7 +148,9 @@ internal static class SetupRun
         {
             // every fact (never the last check's settles): the pane's cards name the fields their asks need, and
             // What changed compares every fact before and after
-            return SetupScreen.Build(RevitMarks.Model(doc), null, _options).Fields;
+            var model = RevitMarks.Model(doc);
+            return SetupScreen.Build(model, null, SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace,
+                                                                        ProjectFacts.Address(model), ProjectFacts.Placed(model))).Fields;
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
@@ -468,9 +472,8 @@ internal static class SetupRun
                     if (!ReferenceEquals(doc, _doc) || _lookup?.Address != sent)
                         return;                              // another project, or another address looked up since
                     _lookup = new AddressLookupState(sent, null, found);
-                    // the place its parcel map found the lot in, for this address (saved on Save), only while the
-                    // box still shows it; a lookup that found it in none takes back one found before for it (a lookup
-                    // that failed changes nothing)
+                    // the place its parcel map found the lot in, or outside it, for this address (saved on Save with
+                    // it); a lookup that failed or doubts the lot changes nothing
                     SetupFacts.LookedUp(Draft, found, sent);
                     Redraw();
                 });

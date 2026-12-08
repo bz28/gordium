@@ -79,7 +79,7 @@ public static class RibbonPlan
              "Tabs: the project's facts, its sleeping rooms, and the codes in force at the address.",
              "Adds Gordium's fields if missing (and a maker's clear opening as a draft)."],
             RibbonIcons.MarkFacts),
-        new(CheckProject, "Check\nproject", "Check this design against the codes in force at its address",
+        new(CheckProject, "Check\nproject", "Check this design's egress, and zoning where Gordium has it, at its address",
             ["Results open in the Gordium pane.",
              "Adds Gordium's fields if missing (and a maker's clear opening as a draft), then reads the model.",
              "If a fact is missing (zone, use…), the pane asks for it first."],

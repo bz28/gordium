@@ -9,9 +9,9 @@ namespace Gordium.Revit.Reading.Tests;
 /// a new order of steps where the place the Setup form showed and the one the check sent parted. This replays thousands
 /// of seeded random sequences of the architect's real steps through the functions the pane calls (SetupFlow: Type,
 /// LookUpAddress and its late answer, Save and check, Undo changes, Revit's Undo and Redo, a Properties edit, Check
-/// again, a check starting by itself, a code book ticked or unticked) and, after every step, holds the one rule: what
-/// the form shows of the place and the books ticked is what a check would send, and a City place is sent only for the
-/// address a lookup found it at.</summary>
+/// again, a check starting by itself, the worker's options answering late or not at all, a code book ticked or
+/// unticked) and, after every step, holds the one rule: what the form shows of the place (the Codes tab, the district
+/// asked, the lookup's lines) and the books ticked is what a check would send, and a City place is sent only for the address a lookup found it at.</summary>
 public sealed class PlaceActionsTests
 {
     private const string J = ProjectFacts.Jurisdiction;
@@ -34,7 +34,7 @@ public sealed class PlaceActionsTests
         Book("2025 Fire Code of New York State", null),
     ];
 
-    /// <summary>The options the worker answers for the place the form shows (SetupFlow asks them for PlaceNow): the
+    /// <summary>The worker's options for a place (SetupFlow asks them for the address and place the form holds): the
     /// City's books with its zoning, else the State's.</summary>
     private static PlaceOptions Options(string? place) =>
         new(["R-1b"], [("one_family_detached", "One-family detached")], new Dictionary<string, IReadOnlyList<UseChoice>>())
@@ -53,6 +53,9 @@ public sealed class PlaceActionsTests
         public SetupDraft Draft = new();
         public AddressLookupState? Lookup;                   // the pane's _lookup: its words only
         public readonly HashSet<(string, string)> FoundAt = []; // every (place, address) a lookup found for sure
+        public PlaceOptions? Opts;                           // the pane's _options, and what they were asked for
+        public string? OptsAddress, OptsPlace;
+        public (string? Address, string? Place)? Asking;     // an ask of the worker not answered yet
 
         public Run(int seed)
         {
@@ -80,7 +83,18 @@ public sealed class PlaceActionsTests
 
         public string? Held => Model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) : null;
 
-        public SetupScreen Screen() => SetupScreen.Build(Model, [], Options(Shown(this)), Draft);
+        public string? AddressNow() => SetupFacts.AddressNow(Draft, ProjectFacts.Address(Model));
+
+        public SetupScreen Screen() =>
+            SetupScreen.Build(Model, [], SetupFacts.OptionsFor(Opts, OptsAddress, OptsPlace, AddressNow(), Shown(this)), Draft,
+                              lookup: SetupFacts.LookupShown(Lookup, Draft, Held, AddressNow()));
+
+        /// <summary>The pane's redraw: the options asked for what the form holds, unless known or being asked.</summary>
+        public void Redraw()
+        {
+            if (Asking is null && !(Opts is not null && OptsAddress == AddressNow() && OptsPlace == Shown(this)))
+                Asking = (AddressNow(), Shown(this));
+        }
 
         /// <summary>A Revit transaction: the redo past it dropped, the new model shown.</summary>
         public void Commit(IEnumerable<MarkWrite> writes)
@@ -136,8 +150,9 @@ public sealed class PlaceActionsTests
         {
             Fail(r, step, ProjectFacts.Placed(r.Model) == Shown(r),
                  $"Check again would send {ProjectFacts.Placed(r.Model) ?? "no place"} while the form shows {Shown(r) ?? "none"}");
-            Fail(r, step, BooksSent(r).SetEquals(CodeBookTicks.Ticked(screen, r.Draft)),
-                 $"Check again would send the books {Books(BooksSent(r))} while the form ticks {Books(CodeBookTicks.Ticked(screen, r.Draft))}");
+            if (screen.Codes is not null)
+                Fail(r, step, BooksSent(r).SetEquals(CodeBookTicks.Ticked(screen, r.Draft)),
+                     $"Check again would send the books {Books(BooksSent(r))} while the form ticks {Books(CodeBookTicks.Ticked(screen, r.Draft))}");
         }
         // a check starting by itself (the form was waiting, nothing needed now), when allowed, sends what it shows
         var waiting = screen with { Needed = ["a fact"] };
@@ -145,9 +160,21 @@ public sealed class PlaceActionsTests
         {
             Fail(r, step, ProjectFacts.Placed(r.Model) == Shown(r),
                  $"a check by itself would send {ProjectFacts.Placed(r.Model) ?? "no place"} while the form shows {Shown(r) ?? "none"}");
-            Fail(r, step, BooksSent(r).SetEquals(CodeBookTicks.Ticked(screen, r.Draft)),
-                 $"a check by itself would send the books {Books(BooksSent(r))} while the form ticks {Books(CodeBookTicks.Ticked(screen, r.Draft))}");
+            if (screen.Codes is not null)
+                Fail(r, step, BooksSent(r).SetEquals(CodeBookTicks.Ticked(screen, r.Draft)),
+                     $"a check by itself would send the books {Books(BooksSent(r))} while the form ticks {Books(CodeBookTicks.Ticked(screen, r.Draft))}");
         }
+        // the Codes tab and the district asked: of THE place, never of options asked for another (round 6)
+        if (screen.Place is { } p)
+            Fail(r, step, (p.Jurisdiction == J) == (Shown(r) == J), $"the Codes tab is for {p.Name} while the place is {Shown(r) ?? "none"}");
+        // (zoning unticked: no district asked, as the check runs none)
+        if (Shown(r) == J && !(screen.Codes is not null && !CodeBookTicks.Ticked(screen, r.Draft).Contains(CodeBookTicks.Zoning)))
+            Fail(r, step, screen.Fields.Any(f => f.Mark == Marks.Zone), "the City is the place, its zoning ticked, but its district isn't asked");
+        // the lookup's lines say "for this address" exactly when what it found applies to the address held (round 6: the
+        // view compared exactly, the place case and spaces aside)
+        if (screen.Lookup is { Finding: { } lf } lw && SetupFacts.PlaceFound(lf, lw.Address) is { } found)
+            Fail(r, step, SetupFacts.LookupFor(lw, address) == (SavedPlace.Found(found, address) is not null),
+                 $"the lookup's lines for {lw.Address} say {(SetupFacts.LookupFor(lw, address) ? "this address" : "another address")} while the form holds {address}");
         Sent(r, step);
     }
 
@@ -166,13 +193,16 @@ public sealed class PlaceActionsTests
 
     private static string Step(Run r)
     {
-        switch (r.Rng.Next(11))
+        switch (r.Rng.Next(13))
         {
-            case 10:
+            case 12:
             {
-                // a code book ticked or unticked in the Codes tab (refused for the last one ticked)
+                // a code book ticked or unticked in the Codes tab (shown only with the place's options; refused for the
+                // last one ticked)
                 var screen = r.Screen();
                 var books = CodeBookTicks.Books(screen);
+                if (books.Count == 0)
+                    return "no books shown to tick";
                 var key = books[r.Rng.Next(books.Count)].Key!;
                 var on = r.Rng.Next(2) == 0;
                 if (CodeBookTicks.Tick(screen, r.Draft, key, on) is not { } text)
@@ -180,6 +210,20 @@ public sealed class PlaceActionsTests
                 r.Draft.Choose(Marks.CodeBooks, text);
                 return $"{(on ? "tick" : "untick")} {key}";
             }
+            case 10:
+            {
+                // the worker answers the options asked (late: any steps after the ask)
+                if (r.Asking is not { } ask)
+                    return "no options asked";
+                (r.Opts, r.OptsAddress, r.OptsPlace, r.Asking) = (Options(ask.Place), ask.Address, ask.Place, null);
+                return $"options answered for {ask.Place ?? "no place"} at \"{ask.Address}\"";
+            }
+            case 11:
+                // the worker fails: logged, nothing redrawn (the next redraw asks again)
+                if (r.Asking is null)
+                    return "no options asked";
+                r.Asking = null;
+                return "options failed";
             case 0:
             case 1:
             {
@@ -227,14 +271,16 @@ public sealed class PlaceActionsTests
                 // Save and check: the writes in one undo, then the check sends what the model holds
                 var before = Shown(r);
                 var screen = r.Screen();
-                var ticked = CodeBookTicks.Ticked(screen, r.Draft);
+                var ticked = screen.Codes is null ? null : CodeBookTicks.Ticked(screen, r.Draft);
                 var (writes, _) = SetupFacts.SaveWrites(r.Model, r.Draft, screen);
                 if (writes.Count > 0)
                     r.Commit(writes);
+                (r.Opts, r.OptsAddress, r.OptsPlace) = (Options(ProjectFacts.Placed(r.Model)), ProjectFacts.Address(r.Model), ProjectFacts.Placed(r.Model));
                 Fail(r, "Save and check", ProjectFacts.Placed(r.Model) == before,
                      $"Save and check sent {ProjectFacts.Placed(r.Model) ?? "no place"} where the form showed {before ?? "none"}");
-                Fail(r, "Save and check", BooksSent(r).SetEquals(ticked),
-                     $"Save and check sent the books {Books(BooksSent(r))} where the form ticked {Books(ticked)}");
+                if (ticked is not null)
+                    Fail(r, "Save and check", BooksSent(r).SetEquals(ticked),
+                         $"Save and check sent the books {Books(BooksSent(r))} where the form ticked {Books(ticked)}");
                 return $"Save and check ({writes.Count} written)";
             }
             case 5:
@@ -263,6 +309,8 @@ public sealed class PlaceActionsTests
                 // Check again from the header: refused while the form holds anything unsaved
                 if (SetupGate.Unsaved(r.Screen(), r.Draft))
                     return "Check again (refused: unsaved)";
+                // the check's own options, for the saved address and place (SetupRun.Options)
+                (r.Opts, r.OptsAddress, r.OptsPlace) = (Options(ProjectFacts.Placed(r.Model)), ProjectFacts.Address(r.Model), ProjectFacts.Placed(r.Model));
                 Fail(r, "Check again", ProjectFacts.Placed(r.Model) == Shown(r), "Check again sent another place than the form showed");
                 return "Check again";
             }
@@ -276,10 +324,12 @@ public sealed class PlaceActionsTests
         {
             var r = new Run(seed);
             r.Log.AppendLine($"  seed {seed}: saved {Marks.Text(SetupFacts.Value(r.Model, Marks.Address)) ?? "no address"}, place {r.Held ?? "none"}");
+            r.Redraw();
             Holds(r, "start");
             for (var i = 0; i < 40; i++)
             {
                 var step = Step(r);
+                r.Redraw();
                 r.Log.AppendLine("  " + step);
                 Holds(r, step);
             }

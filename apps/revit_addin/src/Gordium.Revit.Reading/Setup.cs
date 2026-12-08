@@ -407,6 +407,20 @@ public static class SetupFacts
             ? null : lookup;
     }
 
+    /// <summary>Whether <paramref name="lookup"/> is for the address the box shows (<paramref name="box"/>), compared as
+    /// the place is (SavedPlace.SameAddress: case and spaces aside): the view's test for the lines found, the Codes tab's
+    /// "at" heading and the outside banner, so it never says "Found for …, not the address above" over the place it
+    /// applies (review round 6 of the place).</summary>
+    public static bool LookupFor(AddressLookupState? lookup, string? box) =>
+        lookup is not null && SavedPlace.SameAddress(AddressLookupRun.Sendable(box), lookup.Address);
+
+    /// <summary>The place's options as the form shows them: only those asked for the address and place the form holds
+    /// now (<paramref name="address"/>, <paramref name="place"/>), else none until the worker answers for them, so the
+    /// Codes tab, its books and the district asked never describe a place the form no longer holds (review round 6 of
+    /// the place: a lookup answering outside left the City's options, heading and district question on screen).</summary>
+    public static PlaceOptions? OptionsFor(PlaceOptions? options, string? askedAddress, string? askedPlace, string? address, string? place) =>
+        options is not null && askedAddress == address && askedPlace == place ? options : null;
+
     /// <summary>The write of the place chosen and not saved, for <paramref name="addressSaved"/> (the address the
     /// project holds once this Save is written), or null: none chosen, one found for another address (never saved
     /// over this one's), or the mark holds it already. Never a field: the architect never types it.</summary>
@@ -1099,12 +1113,6 @@ public static class SetupGate
     public static bool ShowSetup(IReadOnlyCollection<string> needed, IReadOnlyCollection<string>? anywayFor) =>
         needed.Count > 0 && (NeverSent(needed) || !(anywayFor is not null && needed.All(anywayFor.Contains)));
 
-    /// <summary>After a write or an edit (a Save, an accept, a value set in Properties, an undo): the check runs by
-    /// itself only when the form was waiting for something needed and now nothing needed is missing; never on an edit
-    /// to a form that had nothing to wait for (Mark facts opened on a project already set), and never over a choice the
-    /// form holds unsaved (<paramref name="draft"/>: the final pass's live run, 2026-12-08: Stories typed 3 and not saved,
-    /// the edition written back to 2025, and the check ran by itself on the 0 the model held; an emptied box the same).
-    /// Save and check writes the choices first.</summary>
     /// <summary>Whether a check from the header is refused while the form is shown: what the check reads (the model)
     /// differs from what the form shows (a fact typed, a box emptied over what the model holds, a place not saved). A
     /// room's tick not saved is read blank, its rules in review, never a pass: never a block for looking.</summary>
@@ -1116,6 +1124,12 @@ public static class SetupGate
         return screen.Fields.Any(draft.Changes) || SetupFacts.PlaceChanged(screen, draft) || CodeBookTicks.Changed(screen, draft);
     }
 
+    /// <summary>After a write or an edit (a Save, an accept, a value set in Properties, an undo): the check runs by
+    /// itself only when the form was waiting for something needed and now nothing needed is missing; never on an edit
+    /// to a form that had nothing to wait for (Mark facts opened on a project already set), and never over a choice the
+    /// form holds unsaved (<paramref name="draft"/>: the final pass's live run, 2026-12-08: Stories typed 3 and not saved,
+    /// the edition written back to 2025, and the check ran by itself on the 0 the model held; an emptied box the same).
+    /// Save and check writes the choices first.</summary>
     public static bool RunsByItself(SetupScreen before, SetupScreen after, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(before);
