@@ -507,11 +507,15 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>A code book's tick's tag (the renders and the live eval find the ticks by it).</summary>
     internal const string CodeTickTag = "setup.code_tick";
 
+    /// <summary>The "Not checked" beside an unticked book's title (the renders find it by this).</summary>
+    internal const string CodeOffTag = "setup.code_off";
+
     /// <summary>The tick's name for screen readers and UI automation: "Check code book: " and the book's title.</summary>
     internal static string CodeTickName(CodeInForce c) => "Check code book: " + c.Title;
 
     /// <summary>A code's row; with <paramref name="ticked"/> given (a book that takes a tick), its tick beside its title,
-    /// which can't be taken off while it is the only book ticked (<paramref name="onlyOne"/>).</summary>
+    /// which can't be taken off while it is the only book ticked (<paramref name="onlyOne"/>). An unticked book's title
+    /// and lines are faded, "Not checked" beside its title; its tick stays as clear as the others, to tick it again.</summary>
     private W.UIElement CodeRow(CodeInForce c, bool? ticked = null, bool onlyOne = false)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = CodeTag };
@@ -539,6 +543,15 @@ internal sealed class SetupView : C.StackPanel
             var line = new C.DockPanel { LastChildFill = true };
             C.DockPanel.SetDock(tick, C.Dock.Left);
             line.Children.Add(tick);
+            if (!on)
+            {
+                var off = Words(CodeBookTicks.NotChecked, Caption);
+                off.Tag = CodeOffTag;
+                off.Margin = new W.Thickness(8, 1, 0, 0);
+                off.VerticalAlignment = W.VerticalAlignment.Top;
+                C.DockPanel.SetDock(off, C.Dock.Right);
+                line.Children.Add(off);
+            }
             line.Children.Add(title);
             box.Children.Add(line);
         }
@@ -549,6 +562,12 @@ internal sealed class SetupView : C.StackPanel
             box.Children.Add(Muted(by, top: 1));
         box.Children.Add(Muted(c.Covers, top: 1));
         box.Children.Add(Words("Gordium checks: " + (c.CheckedPart ?? "its rules"), Caption, wrap: true, top: 1));
+        if (ticked == false)
+        {
+            title.Opacity = CodeBookTicks.Faded;
+            foreach (var line in box.Children.OfType<C.TextBlock>())
+                line.Opacity = CodeBookTicks.Faded;
+        }
         return box;
     }
 

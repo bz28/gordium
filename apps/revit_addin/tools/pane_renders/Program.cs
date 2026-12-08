@@ -361,6 +361,26 @@ internal static class Program
                                 Check(!only.IsEnabled && System.Windows.Automation.AutomationProperties.GetName(only) == SetupView.CodeTickName(books[0]),
                                       "06b: the only book ticked can't be unticked");
                                 Check(ticks.Where(c => c.IsChecked != true).All(c => c.IsEnabled), "06b: a book unticked can be ticked again");
+                                // an unticked book's row is greyed: its title and lines faded, "Not checked" beside its title
+                                // (at full strength), its tick as clear as the others; a ticked book's row is untouched
+                                var greyed = 0;
+                                foreach (var row in FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag)))
+                                {
+                                    var tick = FindAll<CheckBox>(row).Single();
+                                    var texts = FindAll<TextBlock>(row).Where(t => t.IsVisible && TextOf(t).Length > 0).ToList();
+                                    var off = texts.Where(t => Equals(t.Tag, SetupView.CodeOffTag)).ToList();
+                                    var rest = texts.Except(off).ToList();
+                                    if (tick.IsChecked == true)
+                                        Check(off.Count == 0 && texts.All(t => t.Opacity == 1), "06b: the book ticked is drawn in full, nothing said off");
+                                    else
+                                    {
+                                        greyed++;
+                                        Check(off.Count == 1 && TextOf(off[0]) == CodeBookTicks.NotChecked && off[0].Opacity == 1
+                                              && rest.Count >= 3 && rest.All(t => t.Opacity == CodeBookTicks.Faded) && tick.Opacity == 1,
+                                              $"06b: an unticked book is greyed, \"Not checked\" beside its title ({string.Join(" | ", texts.Select(t => $"{TextOf(t)}@{t.Opacity}"))})");
+                                    }
+                                }
+                                Check(greyed == books.Count - 1, $"06b: every unticked book is greyed ({greyed} of {books.Count - 1})");
                             });
                         }
                         // the five facts (Ben's decisions of 2026-12-06), on the apartment's records with the real worker's

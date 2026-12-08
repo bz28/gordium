@@ -143,6 +143,13 @@ public static class CodeBookTicks
         return Chosen(screen, draft) is { } chosen && Written(screen, chosen) != (screen.BooksHeld ?? "");
     }
 
+    /// <summary>The words beside an unticked book's title: it is left out of the check.</summary>
+    public const string NotChecked = "Not checked";
+
+    /// <summary>How an unticked book's row is drawn: its title and lines faded to this (its tick and "Not checked" not),
+    /// so a book left out reads as out at a glance (Luke's polish of the ticks).</summary>
+    public const double Faded = 0.5;
+
     /// <summary>The words beside a tick that can't be taken off: the only book still ticked.</summary>
     public const string LastOne = "At least one code book is checked: tick another before unticking this one.";
 
