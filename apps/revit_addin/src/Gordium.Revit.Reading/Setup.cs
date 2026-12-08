@@ -742,7 +742,28 @@ public sealed class SetupDraft
         if (f.Many)
             return Chosen(f.Mark) is { } ticked && OccupancyGroupWords.Normal(ticked) != OccupancyGroupWords.Normal(f.Current)
                    && !(OccupancyGroupWords.Normal(ticked).Length == 0 && f.Problem is not null);
-        return Chosen(f.Mark) is { } raw && raw.Trim() is { Length: > 0 } chosen && !(f.Problem is null && Holds(f, chosen));
+        return Emptied(f) || Chosen(f.Mark) is { } raw && raw.Trim() is { Length: > 0 } chosen && !(f.Problem is null && Holds(f, chosen));
+    }
+
+    /// <summary>A number or length box emptied over a value the model holds (the coordinator's final pass, 2026-12-08:
+    /// Stories above grade plane emptied over 0 was checked as 0, nothing said). Revit can't empty a number once set (its
+    /// own Project Information dialog refuses: "Enter a value or a formula starting with \"=\""), so Save never writes
+    /// it: it is refused with what the model still holds, and the check waits (SetupFlow starts it only with no problem).
+    /// Blank is never read as 0.</summary>
+    public bool Emptied(SetupField f)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        return f.Kind is FieldKind.Number or FieldKind.Feet && f.Current is not null
+               && Chosen(f.Mark) is { } raw && raw.Trim().Length == 0;
+    }
+
+    /// <summary>What Save says of an emptied number or length box (<see cref="Emptied"/>).</summary>
+    public static string EmptiedWords(SetupField f)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        return $"{f.Label}: left blank, but the model still holds {f.Current} (Revit can't empty a number once set): type " +
+               (f.Kind == FieldKind.Number ? $"the right whole number, {SetupFacts.Least(f.Mark)} or more" : $"the right one, in {f.LengthUnit.Words}") +
+               ": not saved";
     }
 
     /// <summary>The writes a Save makes: each field the architect chose a value for that differs from what the mark
@@ -757,6 +778,11 @@ public sealed class SetupDraft
         {
             if (!Changes(f))
                 continue;                                   // nothing chosen, or what it holds already
+            if (Emptied(f))
+            {
+                problems.Add(EmptiedWords(f));              // never written, never read as 0: the check waits
+                continue;
+            }
             var chosen = Chosen(f.Mark)!.Trim();
             MarkValue? value = f.Kind switch
             {
