@@ -65,7 +65,14 @@ exactly:
   unloaded link, no coordination model (for rooms: the completeness rule below); and (b) for stairs and
   guards, the architect has ticked "these are all the stairs" / "all the guards" in the marking list. Otherwise that
   kind's list is left out (not read, needs review). Windows and doors don't need it: one missed can only make a
-  bedroom or the house fail (no escape opening, no exit door), never pass.
+  bedroom or the house fail (no escape opening, no exit door), never pass. **The stairs found** (2026-12-08, the live
+  eval on the real permit models, where every model's stairs went unread for want of the tick or beside a shelf, a
+  dispenser or a smoke detector): Revit's own stairs are still read flight by flight without (a) or (b), sent as
+  `stairs_found` with why they may not be all (`stairs_not_complete`), never as `stairs`. Each flight is measured as
+  any; the measuring adds a part for the stairs the model may leave out, nothing measured, so no stair rule passes the
+  building on the flights found, and every question about the building's stairs as a whole (a story reached, "no
+  stairs", a window with none below) reads `stairs` alone (docs/interior/interior_description_format.md). Guards stay
+  on (a) and (b).
 - **A part found is never dropped.** The format has no place for a reader to report a problem, so the only safe ways
   to say "can't read this" are the format's own: a part found but not readable exactly is sent **with only the
   values it can't read left out** (a winder flight with no `nosings`), so those measures get no value and their rules
@@ -367,8 +374,22 @@ table above needed settling:
   Beside a flight, an element with only flat straight-edged faces is judged face by face (an upper floor's box spans
   its opening, so its box alone would stand it in the width). Every top group's height and extent is kept in the evidence.
 - *Generic Models*: under section 2's rule any Generic Model anywhere in a project stops stairs being read, unless it
-  is nested inside a window or door, or the architect marks it `Gordium: Not a stair` (section 3); each one cleared
-  is listed with its id.
+  is nested inside a window or door, the architect marks it `Gordium: Not a stair` (section 3), or its own family says
+  it is no stair (`StairReader.NotAStairByItsFamily`, 2026-12-08: every real permit model's stairs were kept from
+  being all by such families). Only a loadable family in Generic Models is ever cleared so (an in-place family, a
+  DirectShape, or anything in Stairs or Railings may be a stair modelled by hand), and only on evidence Revit gives
+  (`RevitInterior.FamilyOf`, each candidate's evidence in the log): nothing in it solid (a void cutting a wall);
+  narrower than 12 in along both of its own horizontal axes, too small to stand on (Gordium's reading: the narrowest
+  stair any code here allows is 17 in, BCNYS 1011.14's alternating tread device); its type's OmniClass Number a door
+  or a window (23.30.10, 23.30.20); or its family or type name holding, as a whole word, a fixture no one walks up
+  (drain, dispenser, eyewash, window, radiator, umbrella, shelving, shelf, detector, cooktop, hood, grab bar,
+  opening), unless it also holds a word of something walked up anywhere (stair, step, ladder, ramp, tread, riser,
+  landing, platform, deck, bleacher, seat). The live eval's families, as Revit's layer read them: a trench drain 24 x
+  5 x 4 in (Auburn x14), toilet paper dispensers 6 x 6 x 11 in, an eyewash, glass block windows, industrial shelving
+  36 x 18 x 65 in (Europa x26), cast iron radiators, umbrellas, arched and cased openings (no solid; OmniClass
+  23.30.10.00), a grab bar, smoke detectors 10 x 10 x 3 in, a cooktop, a range hood. Each one cleared is listed with
+  its reason ("Not a stair (its family): ...") beside the architect's own, every id in the log. A family none of
+  these clears ("36" x 84"" with no evidence read) still stops the stairs being all, and the stairs found are read.
 - *A stair sketched the old way* (Revit's legacy Stair by Sketch, the real permit models' 8 stairs; the live probe,
   Revit 2027.4, 2026-12-02): the API gives it as a plain element in Stairs, not a `Stairs`, so it has no
   `GetStairsRuns`; its treads, risers, stringers and landings are one fused solid (5 of the 8 with rounded nosings, so

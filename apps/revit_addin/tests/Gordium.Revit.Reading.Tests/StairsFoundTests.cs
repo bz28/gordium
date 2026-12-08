@@ -80,4 +80,76 @@ public sealed class StairsFoundTests
         Assert.Null(read.Interior["stairs"]);
         Assert.Null(read.Interior["stairs_found"]);
     }
+
+    // ---- what a generic family's own family says (the live eval's real permit models, 2026-12-08) -----------------
+
+    private static StairCandidate Generic(string name, FamilyEvidence family, string kind = "a loadable family",
+                                         string category = "OST_GenericModel") =>
+        new("gm-" + name, category, name, kind, Family: family);
+
+    private static FamilyEvidence Fam(string family, double xIn, double yIn, double zIn, string? omni = null, bool nothingSolid = false) =>
+        new(family, "OneLevelBasedHosted", "OST_Walls", omni, null, nothingSolid ? null : new Xyz(xIn / 12, yIn / 12, zIn / 12), nothingSolid);
+
+    [Theory]
+    // each as the Revit layer read it in a real permit model: family, its own size (in), what clears it
+    [InlineData("Bobrick_Toilet_Paper_Dispenser_B-2888_748", 6.06, 6, 11, null, false, "too small to stand on")]
+    [InlineData("Trench_Drain_3936", 24, 5, 4, null, false, "named a drain")]
+    [InlineData("Shower_and_Eyewash_Science_Lab_8958", 16.19, 41.22, 92.33, null, false, "named an eyewash")]
+    [InlineData("Glass_block_window_6063", 32.02, 9.5, 32.02, null, false, "named a window")]
+    [InlineData("Global_Industries-Industrial_Shelving_10022", 36, 18, 65, null, false, "named shelving")]
+    [InlineData("Cast_Iron_Radiator_8182", 41.62, 9.62, 36.81, null, false, "named a radiator")]
+    [InlineData("umbrella", 89.58, 89.58, 99.68, null, false, "named an umbrella")]
+    [InlineData("Grab_Bar_-_L-Shaped_Piece_3355", 33, 29, 1.95, null, false, "named a grab bar")]
+    [InlineData("Cased", 41.5, 6, 87, "23.30.10.00", false, "classed a door (OmniClass 23.30.10.00)")]
+    [InlineData("Arched", 0, 0, 0, null, true, "nothing in it is solid")]
+    public void A_generic_family_its_own_family_says_is_no_stair_is_cleared_and_says_why(
+        string family, double x, double y, double z, string? omni, bool nothingSolid, string why)
+    {
+        var c = Generic(family, Fam(family, x, y, z, omni, nothingSolid));
+        Assert.Contains(why, StairReader.NotAStairByItsFamily(c), StringComparison.Ordinal);
+        // with the tick and nothing else: the stairs are all read, and the clearing is listed, traceable
+        var house = FakeHouse.Draw(Two);
+        house.StairCandidates.Add(c);
+        var read = InteriorReader.Read(house.Model());
+        Assert.NotNull(read.Interior["stairs"]);
+        Assert.Contains(read.NotAStair, l => l.StartsWith("Not a stair (its family): GenericModel", StringComparison.Ordinal) && l.Contains(why, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    // never cleared: a name of something walked up, an in-place family or a DirectShape (a stair modelled by hand), a
+    // railing or stair category, a family with no evidence read, or one big enough with an unknown name
+    [InlineData("Stair_window", "a loadable family", "OST_GenericModel", true)]
+    [InlineData("Step_shelf", "a loadable family", "OST_GenericModel", true)]
+    [InlineData("Shelving", "an in-place family", "OST_GenericModel", true)]
+    [InlineData("Shelving", "a DirectShape", "OST_GenericModel", true)]
+    [InlineData("Shelving", "an in-place family", "OST_StairsRailing", true)]
+    [InlineData("Shelving", "a loadable family", "OST_GenericModel", false)]
+    [InlineData("36\" x 84\"", "a loadable family", "OST_GenericModel", true)]
+    public void Anything_that_may_be_walked_up_is_never_cleared_by_its_family(string name, string kind, string category, bool stays)
+    {
+        var c = Generic(name, Fam(name, 36, 18, 65), kind, category);
+        Assert.Equal(stays, StairReader.NotAStairByItsFamily(c) is null);
+        // no family evidence read at all (an element that isn't a family instance): never cleared
+        Assert.Null(StairReader.NotAStairByItsFamily(c with { Family = null }));
+        // its size not read (Revit refused its geometry): not "too small"
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Box", new FamilyEvidence("Box", null, null, null, null, null))));
+        // 12 in across one way, 6 the other: wide enough to stand on along one, so not too small
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Box", Fam("Box", 12, 6, 7))));
+    }
+
+    [Fact]
+    public void A_generic_family_cleared_by_its_family_no_longer_keeps_the_stairs_from_being_all()
+    {
+        // the live eval's Rhode Island pattern: the stairs ticked, only fixtures in Generic Models beside them
+        var house = FakeHouse.Draw(Two);
+        house.StairCandidates.Add(Generic("Smoke detector", Fam("Smoke_Detector", 6, 6, 2)));
+        house.StairCandidates.Add(Generic("Bosch cooktop", Fam("Bosch_Cooktop", 30, 21, 4)));
+        var read = InteriorReader.Read(house.Model());
+        Assert.NotNull(read.Interior["stairs"]);
+        Assert.Null(read.Interior["stairs_found"]);
+        Assert.Empty(StairReader.Blockers(house.Model()));
+        // one it can't clear keeps them found only
+        house.StairCandidates.Add(Generic("36\" x 84\"", Fam("Panel", 36, 2, 84)));
+        Assert.Null(InteriorReader.Read(house.Model()).Interior["stairs"]);
+    }
 }

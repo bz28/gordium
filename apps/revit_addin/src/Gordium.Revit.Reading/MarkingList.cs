@@ -318,7 +318,7 @@ public static class MarkingList
             StairBlockers = stairBlockers,
             LevelConflicts = InteriorReader.LevelConflicts(model),
             NotAStairConflicts = StairReader.NotAStairConflicts(model),
-            NotAStair = StairReader.NotAStairLines(model),
+            NotAStair = [.. StairReader.NotAStairLines(model), .. StairReader.NotAStairByFamilyLines(model)],
             UnknownAreas = unknown,
             HasNoneConflicts = ticks.Where(t => t.Ticked is true && t.Conflicts.Count > 0)
                 .SelectMany(t => t.WhyNot.Take(t.Conflicts.Count)).ToList(),

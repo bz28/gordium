@@ -919,7 +919,8 @@ internal static class RevitInterior
                             .Select(c => $"{c.Name} in {string.Join(" in ", c.NestedIn!.Select(h => h.BuiltInCategory.Replace("OST_", "")))}")));
         foreach (var c in candidates.Where(c => c.Family is not null).Take(200))
         {
-            var size = c.Family!.Size is { } z ? FormattableString.Invariant($"{z.X * 12:0.##} x {z.Y * 12:0.##} x {z.Z * 12:0.##} in") : "not read";
+            var size = c.Family!.Size is { } z ? FormattableString.Invariant($"{z.X * 12:0.##} x {z.Y * 12:0.##} x {z.Z * 12:0.##} in")
+                : c.Family.NothingSolid ? "nothing solid" : "not read";
             diagnostics.Add($"stair candidate {c.UniqueId} \"{c.Name}\": family \"{c.Family.FamilyName}\", {c.Family.Placement}, " +
                             $"host {c.Family.HostCategory ?? "none"}, OmniClass {c.Family.OmniClass ?? "-"}, Assembly {c.Family.AssemblyCode ?? "-"}, " +
                             $"own size {size}" + (c.NestedIn is { Count: > 0 } n ? $", nested in {n[0].BuiltInCategory}" : ""));
@@ -980,14 +981,18 @@ internal static class RevitInterior
         string? placement = null;
         try { placement = fi.Symbol?.Family?.FamilyPlacementType.ToString(); }
         catch (Autodesk.Revit.Exceptions.InvalidOperationException) { }
+        var size = OwnSize(fi, out var read);
         return new FamilyEvidence(fi.Symbol?.Family?.Name, placement, fi.Host?.Category?.BuiltInCategory.ToString(),
-                                  Text("OMNICLASS_CODE", "CLASSIFICATION_CODE"), Text("UNIFORMAT_CODE", "ASSEMBLY_CODE"), OwnSize(fi));
+                                  Text("OMNICLASS_CODE", "CLASSIFICATION_CODE"), Text("UNIFORMAT_CODE", "ASSEMBLY_CODE"),
+                                  size, read && size is null);
     }
 
     /// <summary>A family instance's extent along its own axes: its geometry's points (each solid's edges' ends and each
-    /// mesh's vertices) taken into its own coordinates; null when it has none.</summary>
-    private static Xyz? OwnSize(FamilyInstance fi)
+    /// mesh's vertices) taken into its own coordinates; null when it has none (<paramref name="read"/> true) or Revit
+    /// refused (false).</summary>
+    private static Xyz? OwnSize(FamilyInstance fi, out bool read)
     {
+        read = false;
         try
         {
             var t = fi.GetTransform();
@@ -1024,7 +1029,9 @@ internal static class RevitInterior
                             break;
                     }
             }
-            Walk(fi.get_Geometry(Fine));
+            var geometry = fi.get_Geometry(Fine);
+            Walk(geometry);
+            read = geometry is not null;
             return any ? new Xyz(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) : null;
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException

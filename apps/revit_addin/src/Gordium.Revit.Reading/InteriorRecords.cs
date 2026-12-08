@@ -334,9 +334,11 @@ public sealed record StairCandidate(string UniqueId, string BuiltInCategory, str
 /// <param name="OmniClass">Its type's OmniClass Number (<c>OMNICLASS_CODE</c>), or null when blank.</param>
 /// <param name="AssemblyCode">Its type's Assembly Code (<c>UNIFORMAT_CODE</c>), or null when blank.</param>
 /// <param name="Size">Its extent along its own axes (<c>FamilyInstance.GetTransform</c>'s X, Y and Z: the box of its
-/// geometry in its own coordinates), internal feet, or null when Revit gives none.</param>
+/// solids' edges and meshes' vertices in its own coordinates), internal feet, or null when it has none or Revit refused.</param>
+/// <param name="NothingSolid">True when Revit gave its geometry and none of it is a solid with volume or a mesh (a void
+/// cutting its host, lines): nothing in it can be stood on. False when it has some, or its geometry couldn't be read.</param>
 public sealed record FamilyEvidence(string? FamilyName, string? Placement, string? HostCategory, string? OmniClass,
-                                    string? AssemblyCode, Xyz? Size);
+                                    string? AssemblyCode, Xyz? Size, bool NothingSolid = false);
 
 /// <summary>A family instance another is nested in (<c>FamilyInstance.SuperComponent</c>).</summary>
 /// <param name="UniqueId"><c>Element.UniqueId</c>.</param>
