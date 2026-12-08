@@ -1615,13 +1615,37 @@ def test_the_exports_verdict_line_is_the_panes_under_complies_too_and_names_deta
             item("n", present.NOT_APPLICABLE, "n")]
     assert present.verdict(done, present.COMPLIES) == (
         "Complies", "2 rules comply · 1 doesn't apply. " + present.COMPLY_CAVEAT)
-    assert present.export_line({"items": done, "state": present.COMPLIES}) ==         "Complies: 2 rules comply · 1 doesn't apply. " + present.COMPLY_CAVEAT
+    # the workbook lists no code books below the line: it names Codes summary, which does (review round 4)
+    assert present.export_line({"items": done, "state": present.COMPLIES}) == \
+        "Complies: 2 rules comply · 1 doesn't apply. " + \
+        present.COMPLY_CAVEAT.replace("the code books below show", "the Codes summary tab shows")
     one = [item("a", present.COMPLIES, "a"), item("m", present.MET, "m")]
     assert present.verdict(one, present.COMPLIES)[1].startswith("1 rule complies · 1 met (as you stated). ")
     # nothing open, the checker not saying it complies: the pane's words, Details named as the pane's
-    assert present.export_line({"items": done, "state": present.REVIEW}) ==         "Needs review: Gordium can't say this design meets the code yet: see Details in Gordium's pane."
-    assert present.export_line({"items": [], "state": present.FAILS}) ==         "Does not comply: The checker says the design does not comply: see Details in Gordium's pane."
+    assert present.export_line({"items": done, "state": present.REVIEW}) == \
+        "Needs review: Gordium can't say this design meets the code yet: see Details in Gordium's pane."
+    assert present.export_line({"items": [], "state": present.FAILS}) == \
+        "Does not comply: The checker says the design does not comply: see Details in Gordium's pane."
     assert present.workbook_title({"items": done, "state": present.REVIEW}).endswith("see Details in Gordium's pane.")
+
+
+def test_codes_summary_says_no_pass_word_under_a_verdict_that_isnt_complies():
+    """Review round 4 of the calm exports: Codes summary gave each law's own count ("1 rule complies") under the verdict
+    line "Needs review: 1 rule waits on you" (the calm pane's safety rule 2: a pass word only when nothing is open). Each
+    law's line is now said as the printed Summary says its counts (CalmPane.Calmed); under Complies it is unchanged."""
+    def item(i, status, law, asks=()):
+        return {"id": i, "rule": i, "status": status, "reason": "r", "law_key": law, "group": "law", "name": i,
+                "asks": [{"kind": k, "key": f"{k}:{i}", "headline": k} for k in asks]}
+    sections = [{"key": "zoning", "title": "Zoning", "summary": "s"}, {"key": "bc", "title": "Building code", "summary": "s"}]
+    open_ = {"items": [item("z1", present.REVIEW, "zoning", ["mark"]), item("b1", present.COMPLIES, "bc"),
+                       item("b2", present.COMPLIES, "bc"), item("b3", present.REVIEW, "bc", ["confirm"])],
+             "state": present.REVIEW, "sections": sections}
+    lines = [s["summary"] for s in present.export_view(open_)["sections"]]
+    assert not any(re.search(r"\b\d+ (rules? )?compl(y|ies)\b|Complies", s) for s in lines), lines
+    assert any("meet" in s for s in lines), lines
+    done = {"items": [item("b1", present.COMPLIES, "bc")], "state": present.COMPLIES, "sections": sections[1:]}
+    assert present.export_view(done)["sections"][0]["summary"] == present.law_rule_summary(done["items"])
+    assert present.calmed("2 rules do not comply · 3 comply", False) == "2 rules do not comply · 3 meet the code"
 
 
 def test_a_limit_waiting_on_the_lot_depth_shows_its_range_and_says_once_why():

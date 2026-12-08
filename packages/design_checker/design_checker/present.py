@@ -2146,10 +2146,28 @@ def export_view(view: dict) -> dict:
             by_law.setdefault(i["law_key"], []).append(i)
     # its line, on the tab the workbook opens on (the zoning worksheet), is the pane's verdict line, as the Check tab's
     # A1 (review round 2 of the calm exports: it was rule_summary's count by kind, "13 comply" under Needs review)
+    # each law's line under a verdict that isn't Complies says no pass word (calmed, as the printed Summary's counts:
+    # review round 4 of PR C, Codes summary said "1 rule complies" under "Needs review: 1 rule waits on you")
+    may = verdict(view["items"], view.get("state"))[0] == "Complies"
+    sections = [{**sc, "summary": law_rule_summary(by_law[sc["key"]])}
+                if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
+                for sc in view.get("sections") or []]
     return {**view, "summary": export_line(view), "sections": [
-        {**sc, "summary": law_rule_summary(by_law[sc["key"]])}
-        if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
-        for sc in view.get("sections") or []]}
+        {**sc, "summary": calmed(sc["summary"], may)} if isinstance(sc.get("summary"), str) else sc for sc in sections]}
+
+
+def calmed(words: str, may_comply: bool) -> str:
+    """Words said as the calm pane says them (CalmPane.Calmed): "to check by hand" for "for you to confirm against the
+    code"; unless the design may be said to comply, no pass word ("complies" said as "meets the code", "13 comply" as
+    "13 meet the code", never "does not comply")."""
+    s = words.replace("for you to confirm against the code", "to check by hand")
+    if may_comply:
+        return s
+    s = (s.replace("Nothing fails yet. ", "").replace("Nothing fails and nothing needs review", "Nothing needs review")
+         .replace("Every result Gordium checked complies.", "Nothing is open in the topics shown.")
+         .replace("complies", "meets the code").replace("Complies", "Meets the code").replace("All comply", "All meet the code"))
+    s = re.sub(r"(?<=\d )comply\b|(?<=\d rule )comply\b|(?<=\d rules )comply\b", "meet the code", s)
+    return s[:1].upper() + s[1:]
 
 
 # ---- the verdict the Revit pane says (the calm pane, docs/decisions/2026-12-07_calm_pane.md) ------------------------
@@ -2305,12 +2323,18 @@ def printed(line: str) -> str:
         "see Details.", "see Details in Gordium's pane.")
 
 
+def _in_workbook(line: str) -> str:
+    """The line as a workbook says it: no code books are listed below it there (review round 4 of PR C): Codes summary
+    lists them."""
+    return line.replace("the code books below show", "the Codes summary tab shows")
+
+
 def export_line(view: dict) -> str:
     """The pane's verdict and its one count line, as the export says them on every tab that gives the check's count (the
     Check tab's title, the zoning worksheet's line, Codes summary where no worksheet is written), as the printed Summary
     says them (printed): "Does not comply: 1 fail · 166 rules wait on you"."""
     title, line = verdict(view["items"], view.get("state"))
-    return f"{title}: {printed(line)}"
+    return f"{title}: {_in_workbook(printed(line))}"
 
 
 def law_rule_summary(items: list[dict]) -> str:
