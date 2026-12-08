@@ -503,9 +503,12 @@ public sealed class ResultViewsTests
     public void By_code_shows_the_governing_book_with_why_and_not_the_one_that_doesn_t_govern()
     {
         var m = ResultViews.Build(Apartment());
-        // the rows the checker sends without a place in the code (the not-checked-yet gaps, the code choice) last
-        Assert.Equal(["City of Ithaca Code, Chapter 325 Zoning (full text)", "2025 Building Code of New York State (BCNYS)",
-                      ResultViews.Unplaced], m.Code.Select(d => d.Title));
+        // the rows the checker sends with no rule are in their law's book (GOD-7: the zoning's not-checked-yet gaps under
+        // "Not checked yet", the Building Code's own lines under "About this check"), never a book called Other results
+        Assert.Equal(["City of Ithaca Code, Chapter 325 Zoning (full text)", "2025 Building Code of New York State (BCNYS)"],
+                     m.Code.Select(d => d.Title));
+        Assert.Contains(m.Code[0].Children, c => c.Title == ResultViews.NotCheckedYetTitle);
+        Assert.Contains(m.Code[1].Children, c => c.Title == ResultViews.AboutTitle);
         Assert.StartsWith("Governs this building: ", m.Code[1].Note, StringComparison.Ordinal);
         Assert.Null(m.Code[0].Note);
         // the chapters Gordium has no rows in are greyed and folded, never hidden
@@ -694,15 +697,54 @@ public sealed class ResultViewsTests
     }
 
     [Fact]
-    public void A_row_the_contents_can_t_place_is_shown_on_its_own_never_dropped()
+    public void A_rule_the_contents_can_t_place_is_in_its_own_book_under_other_rules_never_a_catch_all_never_dropped()
     {
+        // the real answer: no row in a catch-all of no book (coordinator's final pass: "a real rule never sits in a
+        // catch-all")
+        Assert.DoesNotContain(ResultViews.Build(Apartment()).Code, b => b.Title == ResultViews.Unplaced);
         var result = Answer();
         var item = Items(result)[0]!;
+        var book = (string)item["in_code"]!["document"]!;
         item.AsObject().Remove("in_code");
         var m = ResultViews.Build(Parse(result));
-        var last = m.Code[^1];
-        Assert.Equal(ResultViews.Unplaced, last.Title);
-        Assert.Contains(RowsIn(last), r => r.Id == (string?)item["id"]);
+        Assert.DoesNotContain(m.Code, b => b.Title == ResultViews.Unplaced);
+        var other = m.Code.Single(b => b.Title == book).Children.Single(c => c.Title == ResultViews.OtherRulesTitle);
+        Assert.Contains(RowsIn(other), r => r.Id == (string?)item["id"]);
         Assert.Equal(Items(result).Count, m.Code.SelectMany(RowsIn).Count());
+    }
+
+    [Fact]
+    public void Lines_moved_into_a_listed_book_are_each_under_their_own_heading_never_the_first_ones()
+    {
+        // the final pass's review round: in the twelve-unit answer "Objects on the lot not included" (no rule, no place)
+        // came before the zoning's not-checked gaps, and a book's unlisted chapters were grouped by number alone, so
+        // every gap sat under "About this check". Here on the real answer (its books have contents): that line first,
+        // and a real zoning rule that lost its place
+        var result = Answer();
+        var items = Items(result);
+        var zoningBook = ResultViews.Build(Parse(result)).Code[0].Title;
+        var gaps = ResultViews.Build(Parse(result)).Code[0].Children.Where(c => c.Title == ResultViews.NotCheckedYetTitle)
+            .SelectMany(RowsIn).Select(r => r.Id).ToList();
+        Assert.NotEmpty(gaps);
+        var lost = items.First(i => i!["in_code"]?["document"]?.GetValue<string>() == zoningBook
+                                    && i["rule"] is JsonValue v && v.GetValue<string>() is { Length: > 0 } s && s != "—")!;
+        lost.AsObject().Remove("in_code");
+        var scope = items[0]!.DeepClone().AsObject();
+        foreach (var k in new[] { "in_code", "law_key", "check_set", "asks" })
+            scope.Remove(k);
+        scope["id"] = "scope.not_included";
+        scope["name"] = "Objects on the lot not included";
+        scope["rule"] = null;
+        scope["status"] = "needs_review";
+        items.Insert(0, scope);
+        // in a group and its line, as the worker places every row (CheckResult refuses a row in no group)
+        var group = result["view"]!["groups"]![0]!;
+        group["items"]!.AsArray().Add("scope.not_included");
+        if (group["lines"] is JsonArray { Count: > 0 } lines)
+            lines[0]!["items"]!.AsArray().Add("scope.not_included");
+        var zoning = ResultViews.Build(Parse(result)).Code.Single(b => b.Title == zoningBook).Children;
+        Assert.Equal(["scope.not_included"], zoning.Where(c => c.Title == ResultViews.AboutTitle).SelectMany(RowsIn).Select(r => r.Id));
+        Assert.Equal(gaps, zoning.Where(c => c.Title == ResultViews.NotCheckedYetTitle).SelectMany(RowsIn).Select(r => r.Id));
+        Assert.Contains((string)lost["id"]!, zoning.Where(c => c.Title == ResultViews.OtherRulesTitle).SelectMany(RowsIn).Select(r => r.Id));
     }
 }

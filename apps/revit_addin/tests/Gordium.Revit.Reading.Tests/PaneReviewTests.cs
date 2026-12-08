@@ -67,7 +67,7 @@ public sealed class PaneReviewTests
         var ready = new SetupScreen("house", [stories], [], [], []);
         var draft = new SetupDraft();
         draft.Choose(Marks.Stories, "3");
-        Assert.Equal("Save 1 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(ready, draft)));
+        Assert.Equal("Save and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(ready, draft)));
         // the five facts' footer (Ben's decisions 1 and 3 of 2026-12-06): what Save writes, then that it checks
         Assert.Equal("Saves 1 fact to Project Information (one undo). Then checks; marks and rooms come later, in their topics.",
                      PaneWords.SetupFooter(ready with { Steps = SetupSteps.Of(ready, draft) }, draft));

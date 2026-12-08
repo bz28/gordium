@@ -320,7 +320,7 @@ public sealed record CodeMenuItem(string Words, CheckSetChoice Choice, string Gr
 public sealed record CodeBookRun(string Key, string Title)
 {
     /// <summary>The books an answer says ran, chosen in Setup, in its order; empty from an older worker (then the menu
-    /// lists phases and topics, as before) or when a line can't be read.</summary>
+    /// lists All codes alone) or when a line can't be read.</summary>
     public static IReadOnlyList<CodeBookRun> Of(JsonElement result)
     {
         if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("view", out var view)
@@ -354,22 +354,15 @@ public static class CodeMenu
     /// <summary>The words of the menu's first line, every set on.</summary>
     public const string AllWords = "All codes";
 
-    /// <summary>The menu's lines for the sets shown: All codes, then each code book the check ran, by name (Linear GOD-7:
-    /// the books chosen in Setup, never the type); from an older worker that names no books, each phase (the team's
-    /// names) and each set, as before.</summary>
+    /// <summary>The menu's lines: All codes, then each code book the check ran, by name (Linear GOD-7: the books
+    /// ticked in Setup, never the type). No phase, and no pick that turns a topic off (Ben 2026-12-07): a book picked
+    /// shows its own lines with every topic listed. An older worker that names no books gives All codes only.</summary>
     public static IReadOnlyList<CodeMenuItem> Items(CheckSetsShown sets)
     {
         ArgumentNullException.ThrowIfNull(sets);
-        var c = sets.Choice;
-        var all = c.Pick(CheckSetCatalog.All) with { Book = null, BookTitle = null };
+        var all = sets.Choice.Pick(CheckSetCatalog.All) with { Book = null, BookTitle = null };
         var items = new List<CodeMenuItem> { new(AllWords, all, "all") };
-        if (sets.Books.Count > 0)
-        {
-            items.AddRange(sets.Books.Select(b => new CodeMenuItem(b.Title, all with { Book = b.Key, BookTitle = b.Title }, "book")));
-            return items;
-        }
-        items.AddRange(sets.Catalog.Presets.Select(p => new CodeMenuItem(c.NameOf(p.Key, sets.Catalog), c.Pick(p.Key), "phase")));
-        items.AddRange(sets.Catalog.Sets.Select(s => new CodeMenuItem(s.Name, c.Only(s.Key, sets.Catalog), "set")));
+        items.AddRange(sets.Books.Select(b => new CodeMenuItem(b.Title, all with { Book = b.Key, BookTitle = b.Title }, "book")));
         return items;
     }
 

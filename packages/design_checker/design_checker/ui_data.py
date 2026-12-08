@@ -33,9 +33,12 @@ New fields on an item:
               facts or measures the limit reads that the row has no value for.
 
   check_set   on a row of a rule: the check set it is in (rule_format/check_sets.py: a zoning rule's "zoning", a
-              state law's by where its first quote is in its book), a key of the view's check_sets. Left out for a
-              row of no rule, which the pane always shows. Words only: the pane filters what it lists first by it;
-              nothing reads it for a verdict (docs/decisions/2026-11-29_check_sets.md).
+              state law's by where its first quote is in its book), a key of the view's check_sets; on a place's own
+              line of what it doesn't check yet (its not_checked_yet.yaml: "gap.", "release."), the place's set, as
+              its rules (the calm pane, docs/decisions/2026-12-07_calm_pane.md: zoning's "not checked yet" lines
+              stood under "Other results" with Zoning off). Left out for any other row of no rule, which the pane
+              always shows. Words only: the pane filters what it lists first by it; nothing reads it for a verdict
+              (docs/decisions/2026-11-29_check_sets.md).
 
 New fields on the view:
 
@@ -685,15 +688,25 @@ def limit_words(item: dict, rule: dict | None, values: dict) -> str | None:
     return "Limit depends on " + (said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1])
 
 
+PLACE_GAPS = ("gap.", "release.")
+
+
 def _check_set(item: dict, rule, law: bool, folders: dict, data) -> str | None:
     """The check set of a row's rule: zoning for a place's rule, a state law's by where its first quote is in its
     book (its folder's sections files); None for a row of no rule or a rule nothing places. The one line saying zoning
     wasn't checked (code_books.zoning_item: no rulebook at the address, or zoning left out) is zoning's: the pane lists
     it under its Zoning topic, never "Zoning: No results" with the line elsewhere (live eval of Buffalo's 288 Linwood)."""
     from design_checker.code_books import ZONING_ID
-    if data is not None and item.get("id") == ZONING_ID:
+    if data is None:
+        return None
+    if item.get("id") == ZONING_ID:
         return data.get("places")
-    if data is None or not item.get("rule") or not isinstance(rule, dict):
+    # a place's own line of what it doesn't check yet (present.py: "gap." and "release." from the place's
+    # not_checked_yet.yaml) is the place's topic, as its rules are: with that topic off it goes under Details, never
+    # "Other results" (counted in the verdict all the same: the calm pane's safety rule 1)
+    if not law and not item.get("rule") and str(item.get("id") or "").startswith(PLACE_GAPS):
+        return check_sets.set_of({}, True, data=data)
+    if not item.get("rule") or not isinstance(rule, dict):
         return None
     if not law:
         return check_sets.set_of(rule, True, data=data)

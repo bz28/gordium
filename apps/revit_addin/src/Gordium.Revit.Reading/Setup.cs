@@ -61,6 +61,10 @@ public sealed record SetupField(MarkDefinition Mark, string Label, FieldKind Kin
     /// <summary>For a length field: the unit it is shown and typed in (the project's, as Revit's dialogs show it).</summary>
     public LengthUnit LengthUnit { get; init; } = LengthUnits.Feet;
 
+    /// <summary>The use asked where no zoning district is (a place whose zoning Gordium doesn't check: the address decides,
+    /// #456): said in the building code's words, never the zoning chart's (<see cref="SetupFacts.WithoutDistrict"/>).</summary>
+    public bool NoZoning { get; init; }
+
     /// <summary>For a length field: the feet the mark holds, exactly (null when blank).</summary>
     public double? HeldFeet { get; init; }
 
@@ -207,8 +211,13 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The suggestions for the five facts (<see cref="FactSuggestions"/>), each chosen only by Accept.</summary>
     public IReadOnlyList<FactSuggestion> Suggestions { get; init; } = [];
 
-    /// <summary>The form's headline: "5 facts decide which laws apply".</summary>
-    public string Headline => Edition.Blocked ? "5 facts decide which laws apply" : SetupSteps.Headline(Steps);   // never "everything set" while the edition blocks it
+    /// <summary>How many facts decide which laws apply: the five, or four where no zoning district is asked (a place whose
+    /// zoning Gordium doesn't check: the address decides, #456; Buffalo's permit models). Never a count that grows as the
+    /// form is filled.</summary>
+    public int FactCount => Fields.Count == 0 || Fields.Any(f => f.Mark == Marks.Zone) ? 5 : 4;
+
+    /// <summary>The form's headline: "5 facts decide which laws apply" ("4 facts" where no district is asked).</summary>
+    public string Headline => Edition.Blocked ? SetupSteps.FactsWords(FactCount) : SetupSteps.Headline(Steps, FactCount);   // never "everything set" while the edition blocks it
 
     /// <summary>Made from the model's marks, the openings' sides, the place's options (null while the worker hasn't
     /// answered: the zone and use are then typed), what the architect has chosen but not saved, the kept street edge in words (null when not known), and
@@ -230,7 +239,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var governs = SetupSteps.BuildingCodeGoverns(use, follows, options);
         // a core fact chosen but not saved (an occupancy group, the sprinkler system...) may change what settles: every
         // fact shown until the next check says again
-        if (draft is not null && SetupFacts.AlwaysAsked.Append(Marks.Use).Any(m => draft.Chosen(m) is not null))
+        if (draft is not null && SetupFacts.AlwaysAsked.Append(Marks.Use).Any(draft.Chose))
             settles = offTopic = null;                    // the use chosen may change which code governs, too
         var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles, offTopic).Select(f =>
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
@@ -560,7 +569,8 @@ public static class SetupFacts
         // a building fact that settles only results of topics turned off: folded in the form, never dropped
         if (offTopic is { Count: > 0 })
             fields = [.. fields.Select(f => OffTopic(f, offTopic) ? f with { OffTopic = true } : f)];
-        return fields.OrderBy(f => Order(f.Group)).ToList();      // stable: Marks.All's order within each heading
+        // stable: Marks.All's order within each heading; the use in the building code's words where no district is asked
+        return WithoutDistrict(fields.OrderBy(f => Order(f.Group)).ToList());
     }
 
     /// <summary>The marks the checker reads word for word (it chooses the rulebook by the zone and matches the use
@@ -580,8 +590,35 @@ public static class SetupFacts
     /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups.</summary>
     public static bool Many(MarkDefinition m) => m == Marks.OccupancyGroups;
 
+    /// <summary>The fields as a place with no zoning district asks them (none of them the district: a place whose zoning
+    /// Gordium doesn't check, the address deciding, #456): the use in the building code's words, never the zoning chart's
+    /// (live eval of Buffalo's 288 Linwood: "As the zoning chart names it" where no zoning is checked). Unchanged where
+    /// the district is asked.</summary>
+    public static IReadOnlyList<SetupField> WithoutDistrict(IReadOnlyList<SetupField> fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        if (fields.Count == 0 || fields.Any(f => f.Mark == Marks.Zone))
+            return fields;
+        // the address's help too (no district to suggest: review of this change)
+        return [.. fields.Select(f => f.Mark == Marks.Address ? f with { NoZoning = true } : f.Mark != Marks.Use ? f : f with
+        {
+            Law = UseNoZoning, NoZoning = true,
+            Problem = f.Problem?.Replace("one of the City's uses", "one of the uses", StringComparison.Ordinal),
+        })];
+    }
+
+    /// <summary>The use's help where no zoning is checked: what it decides there, in the building code's words.</summary>
+    /// (review of this change: R101.2 covers its dwellings only up to three stories above grade plane, each unit with a
+    /// separate means of egress, and its exception lets the Building Code be applied instead; code_scope.py quotes it)
+    public const string UseNoZoning = "What the building is used for. Where Gordium checks no zoning, the use helps decide which code " +
+                                      "governs: detached one- and two-family dwellings, townhouses and the other buildings R101.2 lists " +
+                                      "are the Residential Code's when no more than three stories above grade plane, each unit with a " +
+                                      "separate means of egress (or the Building Code where you apply it: R101.2's exception); every " +
+                                      "other building is the Building Code's.";
+
     /// <summary>The form's own help for a mark whose tooltip is written in Gordium's words (the use: its tooltip names the
     /// stored words and the room uses too). The tooltip in Revit stays as it is.</summary>
+
     private static readonly Dictionary<Guid, string> Plain = new()
     {
         [Marks.Use.Guid] = "What the building is used for, as the City of Ithaca's zoning chart names it. A use the district's " +
@@ -743,7 +780,52 @@ public sealed class SetupDraft
         if (f.Many)
             return Chosen(f.Mark) is { } ticked && OccupancyGroupWords.Normal(ticked) != OccupancyGroupWords.Normal(f.Current)
                    && !(OccupancyGroupWords.Normal(ticked).Length == 0 && f.Problem is not null);
-        return Chosen(f.Mark) is { } raw && raw.Trim() is { Length: > 0 } chosen && !(f.Problem is null && Holds(f, chosen));
+        return Emptied(f) || Chosen(f.Mark) is { } raw && raw.Trim() is { Length: > 0 } chosen && !(f.Problem is null && Holds(f, chosen));
+    }
+
+    /// <summary>A number or length box emptied over a value the model holds (the coordinator's final pass, 2026-12-08:
+    /// Stories above grade plane emptied over 0 was checked as 0, nothing said). Revit can't empty a number once set (its
+    /// own Project Information dialog refuses: "Enter a value or a formula starting with \"=\""), so Save never writes
+    /// it: it is refused with what the model still holds, and the check waits (SetupFlow starts it only with no problem).
+    /// Blank is never read as 0.</summary>
+    public bool Emptied(SetupField f)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        return f.Kind is FieldKind.Number or FieldKind.Feet && f.Current is not null
+               && Chosen(f.Mark) is { } raw && raw.Trim().Length == 0;
+    }
+
+    /// <summary>Whether the architect chose something for <paramref name="mark"/> that may change what the form shows:
+    /// any choice, blank too (every occupancy group unticked clears the mark), except a number or length box left blank
+    /// (an emptied box is never written: <see cref="Emptied"/>). Review round 2 of the final pass: "non-blank only" missed
+    /// every group unticked.</summary>
+    public bool Chose(MarkDefinition mark)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return Chosen(mark) is { } c
+               && (c.Trim().Length > 0 || mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area));
+    }
+
+    /// <summary>The footer's short words for an emptied number or length box (<see cref="Emptied"/>), said as it is typed;
+    /// Save's refusal says the whole of it (<see cref="EmptiedWords"/>).</summary>
+    public static string EmptiedShort(SetupField f)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        return $"{Named(f)} left blank: the model holds {f.Current}.";
+    }
+
+    /// <summary>A field's name in words, without the label's unit ("Stories above grade plane (count)": the pane renders'
+    /// 02j5, final pass review round 4: the words read "(count): left blank" and the foot grew past 70 px).</summary>
+    private static string Named(SetupField f) =>
+        f.Label.LastIndexOf(" (", StringComparison.Ordinal) is var i and > 0 && f.Label.EndsWith(')') ? f.Label[..i] : f.Label;
+
+    /// <summary>What Save says of an emptied number or length box (<see cref="Emptied"/>).</summary>
+    public static string EmptiedWords(SetupField f)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        return $"{Named(f)}: left blank, but the model still holds {f.Current} (Revit can't empty a number once set): type " +
+               (f.Kind == FieldKind.Number ? $"the right whole number, {SetupFacts.Least(f.Mark)} or more" : $"the right one, in {f.LengthUnit.Words}") +
+               ": not saved";
     }
 
     /// <summary>The writes a Save makes: each field the architect chose a value for that differs from what the mark
@@ -758,6 +840,11 @@ public sealed class SetupDraft
         {
             if (!Changes(f))
                 continue;                                   // nothing chosen, or what it holds already
+            if (Emptied(f))
+            {
+                problems.Add(EmptiedWords(f));              // never written, never read as 0: the check waits
+                continue;
+            }
             var chosen = Chosen(f.Mark)!.Trim();
             MarkValue? value = f.Kind switch
             {
@@ -860,12 +947,18 @@ public static class SetupGate
 
     /// <summary>After a write or an edit (a Save, an accept, a value set in Properties, an undo): the check runs by
     /// itself only when the form was waiting for something needed and now nothing needed is missing; never on an edit
-    /// to a form that had nothing to wait for (Mark facts opened on a project already set).</summary>
-    public static bool RunsByItself(SetupScreen before, SetupScreen after)
+    /// to a form that had nothing to wait for (Mark facts opened on a project already set), and never over a choice the
+    /// form holds unsaved (<paramref name="draft"/>: the final pass's live run, 2026-12-08: Stories typed 3 and not saved,
+    /// the edition written back to 2025, and the check ran by itself on the 0 the model held; an emptied box the same).
+    /// Save and check writes the choices first.</summary>
+    public static bool RunsByItself(SetupScreen before, SetupScreen after, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
-        return !before.Ready && after.Ready;
+        // a room ticked in the Sleeping rooms tab is a choice unsaved too (final pass, review round 3: the gate looked at
+        // the fields only, where Undo changes and the footer count the ticks)
+        return !before.Ready && after.Ready
+            && !(draft is not null && (after.Fields.Any(draft.Changes) || SleepingRooms.Writes(after.Rooms, draft).Count > 0));
     }
 }
 

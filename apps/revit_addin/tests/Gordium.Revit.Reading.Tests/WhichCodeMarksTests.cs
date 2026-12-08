@@ -46,7 +46,7 @@ public sealed class WhichCodeMarksTests(RealWorker worker) : IClassFixture<RealW
     [Theory]
     [InlineData("groups", "R-2, office")]
     [InlineData("sprinkler", "wet pipe")]
-    [InlineData("stories", "0")]
+    [InlineData("stories", "-1")]     // 0 is a count read (GOD-7: no story above grade plane), -1 never is
     public void A_word_that_isnt_one_of_the_marks_words_is_asked_again_never_sent(string which, string value)
     {
         var house = FakeHouse.Draw("1_ranch_compliant");

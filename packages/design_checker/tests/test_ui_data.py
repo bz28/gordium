@@ -527,11 +527,13 @@ def test_every_rule_row_has_its_place_in_its_document(apartment):
 
 def test_every_rule_row_has_its_check_set_and_the_view_lists_them(apartment):
     """Each row of a rule carries the check set its rule is in, the same placement `python -m rule_format` validates
-    (rule_format/check_sets.py), and the view carries the sets and presets; a row of no rule has none (the pane always
-    shows it). Words only: no status is read from it (docs/decisions/2026-11-29_check_sets.md)."""
+    (rule_format/check_sets.py), and the view carries the sets and presets; a place's own line of what it doesn't check
+    yet is in the place's set, and the apartment has some; any other row of no rule has none (the pane always shows it). Words only: no status is read from it (docs/decisions/2026-11-29_check_sets.md)."""
     _check_sets_hold(apartment)
     two = next(i for i in apartment["view"]["items"] if i.get("rule") == "general.bc_1006_2_1_two_exits")
     assert two["check_set"] == "occupant_load_and_exits"
+    gaps = [i for i in apartment["view"]["items"] if i["id"].startswith(("gap.", "release."))]
+    assert gaps and all(i["check_set"] == "zoning" and i["status"] == "not_checked" for i in gaps)
     assert [p["key"] for p in apartment["view"]["check_sets"]["presets"]] == [
         "schematic_design", "design_development", "construction_documents"]
 
@@ -552,7 +554,12 @@ def _check_sets_hold(result):
     for i in ruled:
         folder = "new_york/ithaca_city" if i.get("group") != present.LAW_GROUP else i["law_key"]
         assert i["check_set"] == placed[(folder, i["rule"])], i["id"]
-    assert all("check_set" not in i for i in items if not i.get("rule"))
+    # a place's own line of what it doesn't check yet is the place's topic (the calm pane, 2026-12-07: zoning's "not
+    # checked yet" lines stood under "Other results" with Zoning off); any other row of no rule has none
+    from design_checker.ui_data import PLACE_GAPS
+    gaps = [i for i in items if not i.get("rule") and i.get("group") != present.LAW_GROUP and i["id"].startswith(PLACE_GAPS)]
+    assert all(i.get("check_set") == check_sets.mapping()["places"] for i in gaps), [i["id"] for i in gaps][:5]
+    assert all("check_set" not in i for i in items if not i.get("rule") and i not in gaps)
     assert {i["check_set"] for i in ruled if i.get("group") != present.LAW_GROUP} == {"zoning"}
     assert result["view"]["check_sets"] == check_sets.catalog()
 
@@ -873,7 +880,7 @@ def test_a_code_choices_ask_facts_are_the_marks_its_ask_names():
 
 
 def test_a_code_choice_on_facts_it_cant_read_asks_for_those_facts():
-    got = code_scope.decide({"use": "one_family_detached"}, {"stories_above_grade_plane": 0})
+    got = code_scope.decide({"use": "one_family_detached"}, {"stories_above_grade_plane": -1})
     assert got["code"] is None and got["ask_facts"] == ["stories_above_grade_plane"]
     got = code_scope.decide({"use": "one_family_detached", "dwelling_units": "x"}, None)
     assert got["ask_facts"] == ["dwelling_units"]

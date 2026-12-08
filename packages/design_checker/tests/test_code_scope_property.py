@@ -142,7 +142,8 @@ def law(f):
                                     "discharge_vestibule_fire_partition")]
     kinds += [f[k] is None or count(f[k]) for k in ("dwelling_units", "attached_units_in_building", "adus_on_parcel",
                                                     "rooms_let_for_profit", "stories")]
-    kinds += [f["stories_above_grade_plane"] is None or count(f["stories_above_grade_plane"], 1),
+    # 0 is a count (GOD-7, Ben 2026-12-07: no story above grade plane; R101.2's "not more than three" includes it)
+    kinds += [f["stories_above_grade_plane"] is None or count(f["stories_above_grade_plane"], 0),
               f["occupancy_groups"] is None or (isinstance(f["occupancy_groups"], list) and f["occupancy_groups"]
                                                 and set(f["occupancy_groups"]) <= GROUPS),
               f["sprinkler_system"] in (None, *code_scope.SPRINKLERS),

@@ -787,9 +787,10 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     wb = build({**t, "output": rows, "inputs": inputs, "title": view["header"].get("place") or t["title"]})
     ws = wb.create_sheet("Check")
     h = view["header"]
-    # the workbook is what the Revit pane exports: its headline counts rules, as the pane does, places alongside (eval
-    # of the UX stack: "626 to review" of places beside the pane's rules); the panel's own line is view["summary"]
-    title(ws, f"GORDIUM | {present.rule_summary(view['items'])}")
+    # the workbook is what the Revit pane exports: its title is the pane's verdict and count line, over every rule,
+    # counted by rule as the pane counts (the calm pane's safety rule 4, 2026-12-07); the panel's own line is
+    # view["summary"]
+    title(ws, present.workbook_title(view))
     lines = [h["place"], h["code"], h["draft"], h["lot"], h["grade"]] + ([h["main"]] if h.get("main") else []) + \
         (h.get("sources") or [])   # where each fact came from
     # which interior the egress rows were worked out from (its fingerprint), so a saved report is traceable to it
@@ -818,8 +819,8 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     wb.active = 0
     for ws_ in wb.worksheets:
         ws_.sheet_view.tabSelected = ws_.title == "Check"
-    # the export's lines in the same words: the zoning worksheet's line and each code's line on the codes summary,
-    # counted by rule (a law still waiting keeps its words)
+    # the export's lines in the same words: the zoning worksheet's line the pane's verdict line (as A1), each code's
+    # line on the codes summary counted by rule (a law still waiting keeps its words)
     excel_export.add_to(wb, present.export_view(view), facts or {}, rule_ids,
                         [r[col["Rule id"]] for r in t.get("not_applicable") or []], which_code)
     # written beside it, then moved into place: a write that fails half way never leaves a broken report there

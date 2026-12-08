@@ -51,7 +51,7 @@ internal sealed record SetupHandlers(
 /// <summary>
 /// The Setup form in the Gordium pane (docs/decisions/2026-11-22_setup_form.md; UI polish changes 1 to 8, Ben
 /// approved 2026-11-23): only the things the check needs, as numbered steps above the fold ("Set 6 things to check
-/// this project", "0 of 6 set"), each with one help line and the law behind ⓘ; a step's circle turns ✓ once set
+/// this project", "0 of 6 set"), each with its help and the law on its title's hover; a step's circle turns ✓ once set
 /// (never an amber "needed": status colours are for results); every optional fact in one fold, "More facts
 /// (optional)"; one sticky footer: Start check (enabled only with the five facts: Ben's decision 1 of 2026-12-06), Check zoning only
 /// while only the district is known, and one line on what Save writes. Every
@@ -80,6 +80,10 @@ internal sealed class SetupView : C.StackPanel
         _draft = draft;
         _do = handlers;
         _open = open;
+        // the tab this form draws, kept as it was built: the open set is shared and changes before the next form is made
+        // (review round 2 of the GOD-7 Setup: read live, the form shown before always seemed to be on the new tab)
+        ShowsRooms = open.Contains(RoomsTab);
+        ShowsCodes = !ShowsRooms && open.Contains(CodesTab);
         Margin = new W.Thickness(12, 4, 12, 16);
         Tabs();
         Children.Add(_gap);
@@ -106,13 +110,45 @@ internal sealed class SetupView : C.StackPanel
     internal const string CodesTab = "tab:codes";
 
     /// <summary>The Sleeping rooms tab is shown.</summary>
-    internal bool ShowsRooms => _open.Contains(RoomsTab);
+    internal bool ShowsRooms { get; }
 
     /// <summary>The Codes tab is shown (a check's progress then leaves it in view: ResultsView.Progress).</summary>
-    internal bool ShowsCodes => !ShowsRooms && _open.Contains(CodesTab);
+    internal bool ShowsCodes { get; }
 
     /// <summary>A tab's tag (the renders find the tabs by it).</summary>
     internal const string TabTag = "setup.tab";
+
+    private C.Grid? _tabs;
+
+    /// <summary>Read only while a check runs (GOD-7: the facts can be looked at during the check): every field, button and
+    /// fold below the tabs is disabled, the tabs themselves stay usable. Before, the whole form was disabled, its tabs too,
+    /// so Project, Sleeping rooms and Codes did nothing when clicked during a check (Luke's GOD-7 item 2).</summary>
+    internal bool ReadOnly
+    {
+        get => _readOnly;
+        set
+        {
+            _readOnly = value;
+            // a fact's help, a code's address, a suggestion's source still shown on hover while the form is read only
+            // (review round 4 of the GOD-7 Setup: only the step titles had it): set on each control that has one
+            if (value)
+                ShowTipsDisabled(this);
+            foreach (var child in Children.OfType<W.UIElement>())
+                if (!ReferenceEquals(child, _tabs))
+                    child.IsEnabled = !value;
+        }
+    }
+
+    private bool _readOnly;
+
+    /// <summary>Every control under <paramref name="root"/> with a tooltip shows it while disabled (the form read only).</summary>
+    private static void ShowTipsDisabled(W.DependencyObject root)
+    {
+        if (root is W.FrameworkElement { ToolTip: not null } tipped)
+            C.ToolTipService.SetShowOnDisabled(tipped, true);
+        foreach (var child in W.LogicalTreeHelper.GetChildren(root).OfType<W.DependencyObject>())
+            ShowTipsDisabled(child);
+    }
 
     // ---- the tabs: Project · Sleeping rooms · Codes (GOD-6) ---------------------------------------------------
 
@@ -140,6 +176,7 @@ internal sealed class SetupView : C.StackPanel
             C.Grid.SetColumn(t, i);
             grid.Children.Add(t);
         }
+        _tabs = grid;
         Children.Add(grid);
     }
 
@@ -388,8 +425,9 @@ internal sealed class SetupView : C.StackPanel
 
     // ---- the Codes tab (GOD-6) -------------------------------------------------------------------------------
 
-    /// <summary>Every code in force at the address, the worker's list: the ones Gordium checks (and which part), then
-    /// the ones it doesn't check yet, named as such; never a code left off because Gordium doesn't check it.</summary>
+    /// <summary>The codes in force at the address that Gordium checks, from the worker's list (and which part of each);
+    /// the ones it doesn't check aren't listed (GOD-7, Ben 2026-12-07), and the heading says other codes and local laws
+    /// may apply, to check by hand.</summary>
     private void CodesPage()
     {
         // at the address only when the lookup found that lot in the place; else the place's own list, by its name
@@ -399,7 +437,8 @@ internal sealed class SetupView : C.StackPanel
         var found = _screen.Lookup is { Finding.Found: true } l && AddressLookupRun.Sendable(where) == l.Address;
         var head = new C.StackPanel();
         head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
-        head.Children.Add(Muted(SetupWords.CodesLead(SetupWords.CodesZoning(_screen.Place, _screen.Codes is not null)), top: 3));
+        // no place known yet: names no state's or city's codes (#456); else only the codes Gordium checks, others may apply
+        head.Children.Add(Muted(SetupWords.CodesZoning(_screen.Place, _screen.Codes is not null) is null ? SetupWords.CodesLeadNowhere : OthersApply, top: 3));
         Children.Add(Card(head, top: 4));
         // what the address decides (Ben's adjustment 6): local zoning not checked where Gordium has none, an address it
         // can't place, or no address yet; each said plainly, never a code shown as checked that isn't
@@ -421,7 +460,9 @@ internal sealed class SetupView : C.StackPanel
             return;
         }
         var checks = codes.Where(c => c.Checks).ToList();
-        if (checks.Count > 0)
+        if (checks.Count == 0)
+            Children.Add(Muted(NoneChecked, top: 10));
+        else
         {
             Children.Add(Overline("GORDIUM CHECKS", top: 12));
             foreach (var c in checks)
@@ -430,15 +471,14 @@ internal sealed class SetupView : C.StackPanel
                 ? "As set up (its use, or designed to the Building Code), the NY Building Code governs this building's egress."
                 : "Which of the Residential and Building Codes governs this building is decided when it is checked (R101.2): its results say which.", top: 6));
         }
-        var notYet = codes.Where(c => !c.Checks).ToList();
-        if (notYet.Count > 0)
-        {
-            Children.Add(Overline("NOT CHECKED BY GORDIUM YET", top: 14));
-            Children.Add(Muted("Still law here: check these yourself.", top: 0, bottom: 2));
-            foreach (var c in notYet)
-                Children.Add(CodeRow(c));
-        }
     }
+
+    /// <summary>The Codes tab when Gordium checks none of the codes listed for the place (round 3 of the GOD-7 Setup: a
+    /// heading over nothing).</summary>
+    internal const string NoneChecked = "Gordium checks none of the codes here yet: check them yourself.";
+
+    /// <summary>The Codes tab's line under its heading: only the codes Gordium checks are listed, and others may apply.</summary>
+    internal const string OthersApply = "The codes Gordium checks here, and what it checks of each. Other codes and local laws may apply too: check those yourself.";
 
     /// <summary>A code's tag (the renders count the rows by it).</summary>
     internal const string CodeTag = "setup.code";
@@ -446,7 +486,7 @@ internal sealed class SetupView : C.StackPanel
     private W.UIElement CodeRow(CodeInForce c)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = CodeTag };
-        var title = Words(c.Title, Body, semibold: c.Checks, wrap: true);
+        var title = Words(c.Title, Body, semibold: true, wrap: true);
         if (c.Url is { } url)
             title.ToolTip = url;
         box.Children.Add(title);
@@ -454,9 +494,7 @@ internal sealed class SetupView : C.StackPanel
         if (by.Length > 0)
             box.Children.Add(Muted(by, top: 1));
         box.Children.Add(Muted(c.Covers, top: 1));
-        box.Children.Add(c.Checks
-            ? Words("Gordium checks: " + (c.CheckedPart ?? "its rules"), Caption, wrap: true, top: 1)
-            : Muted("Not checked by Gordium yet", top: 1));
+        box.Children.Add(Words("Gordium checks: " + (c.CheckedPart ?? "its rules"), Caption, wrap: true, top: 1));
         return box;
     }
 
@@ -491,7 +529,23 @@ internal sealed class SetupView : C.StackPanel
         set.Visibility = step.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
         C.DockPanel.SetDock(set, C.Dock.Right);
         title.Children.Add(set);
-        title.Children.Add(Words(step.Title, Body, semibold: true));
+        // each fact's help sentence and the law's words on its title's hover, and said to a screen reader with its step
+        // (GOD-7, Ben 2026-12-07: the circled info icon beside the title did nothing when clicked, so it is gone); the
+        // title takes the keyboard (its help shown on focus, as the icon's was) and shows it while the form is read only
+        // during a check (review round 1 of the GOD-7 Setup)
+        var helps = new[] { step.Field, step.Second }.OfType<SetupField>().ToList();
+        var help = helps.Count > 0 ? string.Join("\n\n", helps.Select(f => HelpOf(f))) : null;
+        var name = Words(step.Title, Body, semibold: true);
+        if (help is not null)
+        {
+            name.ToolTip = Tip(help);
+            name.Tag = HelpTag;
+            name.Focusable = true;
+            C.ToolTipService.SetShowOnDisabled(name, true);
+            W.Automation.AutomationProperties.SetName(name, step.Title);
+            W.Automation.AutomationProperties.SetHelpText(name, help);
+        }
+        title.Children.Add(name);
         body.Children.Add(title);
         if (step.Field is { Mark: var am } && am == Marks.Address)
             body.Children.Add(Muted(SetupSteps.AddressAsk, top: 2));     // the box is the form's first input, above
@@ -507,6 +561,8 @@ internal sealed class SetupView : C.StackPanel
         row.Children.Add(slot);
         row.Children.Add(body);
         W.Automation.AutomationProperties.SetName(row, $"Step {number}: {step.Title}{(step.Done ? ", set" : "")}");
+        if (help is not null)
+            W.Automation.AutomationProperties.SetHelpText(row, help);
         _stepParts.Add(new StepParts(step.Key, step.Title, number, row, slot, set, step.Done));
         return row;
     }
@@ -538,7 +594,7 @@ internal sealed class SetupView : C.StackPanel
 
     // ---- a project fact ------------------------------------------------------------------------------------------
 
-    /// <summary>A step's field: its control, its problem, its one help line with the law behind ⓘ.</summary>
+    /// <summary>A step's field: its control, its problem; its help on the step title's hover.</summary>
     private void FieldBody(C.StackPanel box, SetupField f)
     {
         var chosen = _draft.Chosen(f.Mark);
@@ -550,10 +606,23 @@ internal sealed class SetupView : C.StackPanel
         // level is told and the ground is known: Ben's tweak), folded under the field
         if (f.Mark == Marks.StoriesAboveGradePlane && _screen.Stories is { Lines.Count: > 0 } stories && stories.Suggested is null)
             box.Children.Add(StoriesWorking(stories));
+        // a consequence that weakens the check is never only in the hover: traced from the tax map, lot area and coverage need
+        // review (review round 1 of PR B)
+        if (f.Mark == Marks.LotSurveyed && shown == "No" && SetupSteps.Help(f, shown) is { } weaker)
+            box.Children.Add(Muted(weaker, top: 3, wrap: true));
         if (f.Problem is not null && (chosen is null || !_draft.Changes(f)))      // shown until a choice writes over it
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
-        box.Children.Add(HelpLine(SetupSteps.Help(f, shown), f.Law));
     }
+
+    /// <summary>A fact's help as its title's hover says it: the one help sentence, then the law's whole words.</summary>
+    private string HelpOf(SetupField f)
+    {
+        var shown = _draft.Chosen(f.Mark) ?? f.CurrentChoice?.Value ?? f.Current;
+        return SetupSteps.Help(f, shown) is { Length: > 0 } help ? help + "\n\n" + f.Law : f.Law;
+    }
+
+    /// <summary>A step title's tag where it carries its fact's help on hover (the renders find it by it).</summary>
+    internal const string HelpTag = "setup.help";
 
     /// <summary>A suggestion with its source on hover, chosen only by Accept (still written only on Save).</summary>
     private W.UIElement Suggested(FactSuggestion g)
@@ -609,13 +678,32 @@ internal sealed class SetupView : C.StackPanel
     {
         if (_screen.Governing is not { } g)
             return;
+        // the calm Setup (docs/decisions/2026-12-07_calm_pane.md): one line naming the code, "Checks against: 2025 Building
+        // Code of New York State (BCNYS) ›", opening the card as it was; an edition Gordium doesn't cover is said always
         var card = new C.StackPanel { Tag = GoverningTag };
-        card.Children.Add(Words(g.Headline, Body, semibold: true, wrap: true));
-        card.Children.Add(Muted(g.Why, top: 2, wrap: true));
+        var whole = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        whole.Children.Add(Words(g.Headline, Body, semibold: true, wrap: true));
+        whole.Children.Add(Muted(g.Why, top: 2, wrap: true));
         foreach (var law in g.Law)
-            card.Children.Add(Muted(law, top: 2, wrap: true));
+            whole.Children.Add(Muted(law, top: 2, wrap: true));
         if (g.Plus is { } plus)
-            card.Children.Add(Muted("Plus " + plus + ".", top: 2, wrap: true));
+            whole.Children.Add(Muted("Plus " + plus + ".", top: 2, wrap: true));
+        // an edition Gordium doesn't check opens it, and it stays open once the edition is taken back (review round 2 of
+        // PR B: opened only while blocked, it snapped shut on the very choice made in it)
+        if (_screen.Edition.Blocked)
+        {
+            _open.Add(ChecksAgainstKey);
+            _open.Add(GoverningKey);          // and Why / Change, where the edition's list is (review round 3 of PR B)
+        }
+        var line = new C.Expander
+        {
+            Header = Words(g.ChecksAgainst, Body, wrap: true), IsExpanded = _open.Contains(ChecksAgainstKey), Content = whole, Tag = ChecksAgainstTag,
+        };
+        // an edition Gordium doesn't check opens it, so the edition's list (under Why / Change) is in sight to take it back
+        // (review round 1 of PR B)
+        line.Expanded += (_, _) => _open.Add(ChecksAgainstKey);
+        line.Collapsed += (_, _) => _open.Remove(ChecksAgainstKey);
+        card.Children.Add(line);
         if (g.NotCovered is { } not)
             card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 6));
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
@@ -635,11 +723,15 @@ internal sealed class SetupView : C.StackPanel
         var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(GoverningKey), Content = inside, Margin = new W.Thickness(0, 4, 0, 0) };
         fold.Expanded += (_, _) => _open.Add(GoverningKey);
         fold.Collapsed += (_, _) => _open.Remove(GoverningKey);
-        card.Children.Add(fold);
+        whole.Children.Add(fold);
         Children.Add(Card(card, top: 12));
     }
 
     internal const string GoverningKey = "governing";
+
+    /// <summary>The "Checks against" line's open key and tag.</summary>
+    internal const string ChecksAgainstKey = "checks_against";
+    internal const string ChecksAgainstTag = "setup.checks_against";
 
     /// <summary>The edition: a list of the editions Gordium has rulebooks for here (typing a letter jumps to it), and "An
     /// earlier edition", whose year is typed (said plainly not covered; nothing is checked against the wrong edition).
@@ -900,21 +992,6 @@ internal sealed class SetupView : C.StackPanel
         return grid;
     }
 
-    /// <summary>One short help line (≤ 1 line at 340 px), the law's whole words behind ⓘ on hover.</summary>
-    private static W.UIElement HelpLine(string? help, string law)
-    {
-        var row = new C.DockPanel { Margin = new W.Thickness(0, 3, 0, 0) };
-        var info = Muted("ⓘ");
-        info.ToolTip = Tip(law);
-        info.Margin = new W.Thickness(6, 0, 0, 0);
-        info.VerticalAlignment = W.VerticalAlignment.Top;
-        W.Automation.AutomationProperties.SetName(info, "The law behind it");
-        C.DockPanel.SetDock(info, C.Dock.Right);
-        row.Children.Add(info);
-        row.Children.Add(Muted(help ?? "", wrap: true));
-        return row;
-    }
-
     // ---- a fact inside the building ------------------------------------------------------------------------------
 
     private void LineBody(C.StackPanel box, ChecklistLine l)
@@ -1026,11 +1103,11 @@ internal sealed class SetupView : C.StackPanel
         info.HorizontalAlignment = W.HorizontalAlignment.Left;
         inside.Children.Add(info);
         inside.Children.Add(Muted("Each answer is saved to Project Information when you click Save. Blank is fine: Gordium says what it couldn't decide.", top: 6, wrap: true));
-        var head = new C.StackPanel();
-        head.Children.Add(Words(SetupSteps.MoreTitle, Body, semibold: true));
-        if (!_open.Contains(MoreKey))
-            head.Children.Add(Muted(SetupSteps.MoreSummary(_screen), top: 2, wrap: true));
+        // one line folded (the calm Setup): what it holds on hover
+        var head = Words(SetupSteps.MoreTitle, Body, semibold: true);
+        head.ToolTip = Tip(SetupSteps.MoreSummary(_screen));
         var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(MoreKey), Content = inside };
+        W.Automation.AutomationProperties.SetHelpText(fold, SetupSteps.MoreSummary(_screen));     // review round 2 of PR B
         fold.Expanded += (_, _) => _open.Add(MoreKey);
         fold.Collapsed += (_, _) => _open.Remove(MoreKey);
         Children.Add(Card(fold, top: 18));
@@ -1050,11 +1127,11 @@ internal sealed class SetupView : C.StackPanel
         inside.Children.Add(Muted(ProjectQuestions.OffBlank, top: 2, wrap: true));
         foreach (var f in fields)
             inside.Children.Add(MoreField(f));
-        var head = new C.StackPanel();
-        head.Children.Add(Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true));
-        if (!_open.Contains(OffTopicKey))
-            head.Children.Add(Muted("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank, top: 2, wrap: true));
+        var head = Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true);
+        head.ToolTip = Tip("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank);
+        var offWords = "Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank;
         var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(OffTopicKey), Content = inside, Tag = OffTopicTag };
+        W.Automation.AutomationProperties.SetHelpText(fold, offWords);                            // review round 2 of PR B
         fold.Expanded += (_, _) => _open.Add(OffTopicKey);
         fold.Collapsed += (_, _) => _open.Remove(OffTopicKey);
         Children.Add(Card(fold, top: 12));
@@ -1146,8 +1223,7 @@ internal sealed class SetupView : C.StackPanel
     {
         var p = new C.StackPanel();
         var line = new C.WrapPanel();                           // the links under Save in a narrow pane
-        var save = Button(PaneWords.SaveAndCheck(0), primary: true,
-                          $"Writes what you chose to Project Information as one undo step ({SetupWrites.FactsTransaction}), then checks");
+        var save = Button(PaneWords.SaveAndCheck(0), primary: true, SaveTip);
         _save = save;
         save.Click += (_, _) => _do.Save();
         // a slim button (GOD-6: "a lot smaller in vertical size"): the foot keeps more of the form in view
@@ -1179,6 +1255,8 @@ internal sealed class SetupView : C.StackPanel
             _undo = undo;
         }
         p.Children.Add(line);
+        // the calm Setup: one button, its sentence (what Save writes, what the check waits for) on its hover, and said
+        // under it only when something blocks the check (a fact missing, an edition Gordium doesn't cover)
         _footWords = Muted("", top: 0, wrap: true);
         p.Children.Add(_footWords);
         SaveWords();
@@ -1187,6 +1265,9 @@ internal sealed class SetupView : C.StackPanel
         foot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         return foot;
     }
+
+    private static readonly string SaveTip =
+        $"Writes what you chose to Project Information as one undo step ({SetupWrites.FactsTransaction}), then checks";
 
     private int Changes() => PaneWords.Unsaved(_screen, _draft);      // the footer's count too
 
@@ -1217,9 +1298,9 @@ internal sealed class SetupView : C.StackPanel
         if (_bar is not null && live.Count > 0)
             _bar.Child = ProgressBar(live.Count(s => s.Done), live.Count);
         if (_headline is not null)
-            _headline.Text = _screen.Edition.Blocked ? _screen.Headline : SetupSteps.Headline(live);
+            _headline.Text = _screen.Edition.Blocked ? _screen.Headline : SetupSteps.Headline(live, _screen.FactCount);
         if (_undo is not null)
-            _undo.Visibility = changes > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+            _undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
         _save.Content = !start ? PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)
             : changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
@@ -1230,7 +1311,14 @@ internal sealed class SetupView : C.StackPanel
         if (_zoningOnly is not null)
             _zoningOnly.Visibility = SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         if (_footWords is not null)
-            _footWords.Text = PaneWords.FactsFooter(_screen, _draft);
+        {
+            var said = PaneWords.FactsFooter(_screen, _draft);
+            _footWords.Text = said;
+            _footWords.Visibility = start ? W.Visibility.Collapsed : W.Visibility.Visible;
+            // ready, the sentence already says what Save writes and that it checks; waiting, it says why, then what Save does
+            // (review round 1 of PR B: "then checks" was said twice, and the tooltip didn't wrap)
+            _save.ToolTip = Tip(start ? said : said + "\n\n" + SaveTip);
+        }
     }
 
     // ---- small pieces --------------------------------------------------------------------------------------------

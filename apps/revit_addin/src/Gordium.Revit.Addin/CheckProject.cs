@@ -33,7 +33,7 @@ namespace Gordium.Revit.Addin;
 [Transaction(TransactionMode.Manual)]
 public sealed class CheckProjectCommand : IExternalCommand
 {
-    private const string Title = "Gordium: check my project";
+    private const string Title = "Check my project";       // Revit puts "Gordium - " before it (client-model eval, 2026-12-07)
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
@@ -52,6 +52,11 @@ public sealed class CheckProjectCommand : IExternalCommand
         if (doc is null || doc.IsFamilyDocument)
         {
             TaskDialog.Show(Title, "Gordium checks projects. Open a project (not a family) to check it.");
+            return (Result.Cancelled, null);
+        }
+        if (!CheckRun.Flow.Running && SetupRun.Unsaved(doc) is { } unsaved)
+        {
+            TaskDialog.Show(Title, unsaved);                 // never a check of what the model holds under a form showing otherwise
             return (Result.Cancelled, null);
         }
         if (CheckRun.Start(ui, doc) is { } refused)

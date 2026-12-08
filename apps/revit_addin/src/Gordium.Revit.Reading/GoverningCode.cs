@@ -161,6 +161,8 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
                 Code = null,
                 BlockedHeadline = edition.Earlier is { } y ? $"This building: its {y} code, which Gordium doesn't check yet"
                                                            : "This building: the edition isn't known yet",
+                BlockedChecks = edition.Earlier is { } e ? $"nothing yet: the {e} edition isn't one Gordium checks"
+                                                         : "nothing yet: the edition isn't known",
                 // never the last check's reason and the law's words of the edition Gordium has under another edition's
                 // headline (independent review round 2 of PR 2)
                 Why = BlockedWhy,
@@ -182,6 +184,10 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
 
     /// <summary>The headline when the edition is blocked (<see cref="EditionChoice.Blocked"/>), or null.</summary>
     public string? BlockedHeadline { get; init; }
+
+    /// <summary>What "Checks against" says when the edition is blocked ("nothing yet: the 2020 edition isn't one Gordium
+    /// checks"), or null.</summary>
+    public string? BlockedChecks { get; init; }
 
     private static GoverningCode OfEdition(PlaceOptions? options, WhichCode? checkedUnder, bool decidingChangedSince, string? use, bool? follows,
                                            EditionChoice edition)
@@ -219,4 +225,11 @@ public sealed record GoverningCode(CodeEditionLine? Code, string Why, IReadOnlyL
     /// <summary>The card's first line: "This building: 2025 Building Code of New York State (BCNYS) · in force since
     /// 2025-12-31", or that the check decides it.</summary>
     public string Headline => BlockedHeadline ?? (Code is { } c ? "This building: " + c.Words : "This building: decided when it is checked");
+
+    /// <summary>Setup's one line naming the code (the calm Setup, docs/decisions/2026-12-07_calm_pane.md): "Checks against:
+    /// 2025 Building Code of New York State (BCNYS)", or that the check decides it, or that nothing is checked yet while the
+    /// edition isn't one Gordium checks; the card's whole words (<see cref="Headline"/>, why, the law) open under it (the
+    /// fold's own arrow is its "›").</summary>
+    public string ChecksAgainst => "Checks against: " +
+        (BlockedChecks ?? (Code is { } c ? c.Title : "decided when it is checked"));
 }

@@ -24,7 +24,7 @@ public sealed class AboutCommand : IExternalCommand
             ["revit"] = revit, ["build"] = Trial.Build(), ["runtime"] = Trial.Runtime(),
             ["addin"] = typeof(AboutCommand).Assembly.Location,
         });
-        TaskDialog.Show("Gordium",
+        TaskDialog.Show("About",                       // Revit puts "Gordium - " before it
             $"Revit: {revit}\nAdd-in build: {Trial.Build()}\nRuntime: {Trial.Runtime()}\n\nLogged to {Trial.LogPath()}");
         return Result.Succeeded;
     }
