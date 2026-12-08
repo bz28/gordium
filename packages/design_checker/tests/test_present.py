@@ -59,7 +59,8 @@ def test_the_report_counts_rules_as_the_pane_it_is_exported_from(tax_map, survey
     report = tmp_path / "r.xlsx"
     result = check(MODEL, {**surveyed, "lot_surveyed": False}, report)
     title = openpyxl.load_workbook(report)["Check"]["A1"].value
-    assert title == "GORDIUM | " + present.rule_summary(result["view"]["items"])
+    assert title == present.workbook_title(result["view"])
+    assert present.verdict(result["view"]["items"], result["view"]["state"])[0] in title
 
 
 def test_the_rule_line_counts_each_rule_once_at_its_worst_places_alongside():
@@ -1588,6 +1589,65 @@ def test_the_report_opens_on_the_check_sheet_and_every_tab_says_what_the_panel_s
 
 
 
+def test_the_tab_the_export_opens_on_says_the_panes_verdict_line_as_the_check_tab_does(surveyed, tmp_path):
+    """Review round 2 of the calm exports (GOD-7): the workbook opens on the zoning worksheet, whose line was the older
+    count by kind (rule_summary: "9 rules not checked yet · 13 comply (14 places)" under Needs review), not the pane's
+    verdict line that the Check tab's A1, the pane, its badge and the Summary give (the calm pane's safety rule 4)."""
+    report = tmp_path / "r.xlsx"
+    check(MODEL, {**surveyed, "lot_surveyed": False, "address": "106 Ithaca Rd, Ithaca, NY"}, report)
+    wb = openpyxl.load_workbook(report)
+    a1 = wb["Check"]["A1"].value
+    assert a1.startswith("GORDIUM | ")
+    line = a1.removeprefix("GORDIUM | ")
+    opened = [c.value for r in wb.active.iter_rows() for c in r if isinstance(c.value, str)]
+    assert wb.active.title == "Zoning worksheet" and line in opened, opened
+    # never the count by kind beside it, which says "comply" while the verdict is Needs review
+    assert "Complies" in line or not any(re.search(r"\b\d+ comply\b", v) for v in opened), opened
+
+
+def test_the_exports_verdict_line_is_the_panes_under_complies_too_and_names_details_as_the_panes():
+    """Review round 3 of the calm exports: under Complies the export said its own line by law with places ("Complies:
+    Zoning: 12 rules comply (14 places) · ..."), not the pane's settled count and caveat; and with nothing open it said
+    "see Details." where a workbook has none (the printed Summary says "in Gordium's pane": CalmPane.Printed)."""
+    def item(i, status, rule, reason="r"):
+        return {"id": i, "rule": rule, "status": status, "reason": reason}
+    done = [item("a1", present.COMPLIES, "a"), item("a2", present.COMPLIES, "a"), item("b", present.COMPLIES, "b"),
+            item("n", present.NOT_APPLICABLE, "n")]
+    assert present.verdict(done, present.COMPLIES) == (
+        "Complies", "2 rules comply · 1 doesn't apply. " + present.COMPLY_CAVEAT)
+    # the workbook lists no code books below the line: it names Codes summary, which does (review round 4)
+    assert present.export_line({"items": done, "state": present.COMPLIES}) == \
+        "Complies: 2 rules comply · 1 doesn't apply. " + \
+        present.COMPLY_CAVEAT.replace("the code books below show", "the Codes summary tab shows")
+    one = [item("a", present.COMPLIES, "a"), item("m", present.MET, "m")]
+    assert present.verdict(one, present.COMPLIES)[1].startswith("1 rule complies · 1 met (as you stated). ")
+    # nothing open, the checker not saying it complies: the pane's words, Details named as the pane's
+    assert present.export_line({"items": done, "state": present.REVIEW}) == \
+        "Needs review: Gordium can't say this design meets the code yet: see Details in Gordium's pane."
+    assert present.export_line({"items": [], "state": present.FAILS}) == \
+        "Does not comply: The checker says the design does not comply: see Details in Gordium's pane."
+    assert present.workbook_title({"items": done, "state": present.REVIEW}).endswith("see Details in Gordium's pane.")
+
+
+def test_codes_summary_says_no_pass_word_under_a_verdict_that_isnt_complies():
+    """Review round 4 of the calm exports: Codes summary gave each law's own count ("1 rule complies") under the verdict
+    line "Needs review: 1 rule waits on you" (the calm pane's safety rule 2: a pass word only when nothing is open). Each
+    law's line is now said as the printed Summary says its counts (CalmPane.Calmed); under Complies it is unchanged."""
+    def item(i, status, law, asks=()):
+        return {"id": i, "rule": i, "status": status, "reason": "r", "law_key": law, "group": "law", "name": i,
+                "asks": [{"kind": k, "key": f"{k}:{i}", "headline": k} for k in asks]}
+    sections = [{"key": "zoning", "title": "Zoning", "summary": "s"}, {"key": "bc", "title": "Building code", "summary": "s"}]
+    open_ = {"items": [item("z1", present.REVIEW, "zoning", ["mark"]), item("b1", present.COMPLIES, "bc"),
+                       item("b2", present.COMPLIES, "bc"), item("b3", present.REVIEW, "bc", ["confirm"])],
+             "state": present.REVIEW, "sections": sections}
+    lines = [s["summary"] for s in present.export_view(open_)["sections"]]
+    assert not any(re.search(r"\b\d+ (rules? )?compl(y|ies)\b|Complies", s) for s in lines), lines
+    assert any("meet" in s for s in lines), lines
+    done = {"items": [item("b1", present.COMPLIES, "bc")], "state": present.COMPLIES, "sections": sections[1:]}
+    assert present.export_view(done)["sections"][0]["summary"] == present.law_rule_summary(done["items"])
+    assert present.calmed("2 rules do not comply · 3 comply", False) == "2 rules do not comply · 3 meet the code"
+
+
 def test_a_limit_waiting_on_the_lot_depth_shows_its_range_and_says_once_why():
     """Architect review in Rhino (P1-3): on the sample 106 lot the rear yard's detail repeated "the readings give
     different values … isn't settled yet" two or three times and showed "—" as Required. Now Required is the
@@ -2309,3 +2369,63 @@ def test_a_raised_yard_that_passes_is_never_short():
     t = {"measure": "rear_yard", "status": present.COMPLIES, "name": "Rear yard", "detail": {}, "_expr": None}
     present._raise_yards([i, t], {"rear_yard": {"unit": "ft"}}, values, {"lot_surveyed": True})
     assert t["margin"] == "at limit" and "short" not in t["detail"]["line"], (t["margin"], t["detail"]["line"])
+
+
+# ---- the pane's verdict in the workbook (the calm pane, docs/decisions/2026-12-07_calm_pane.md) ----------------------
+
+def _item(i, status, rule=None, asks=(), reason="r", **more):
+    return {"id": i, "status": status, "rule": rule, "reason": reason, "group": "law",
+            "asks": [{"kind": k, "key": f"{k}:{i}", "headline": f"{k} {i}"} for k in asks], **more}
+
+
+def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
+    # counted by hand: rule F fails in 2 places; q1 asks a mark (waits on you); h1 and h2 are one rule to confirm; d1's
+    # ask is a kind no one knows (decide: to check by hand); n1 not checked; egress.waiting a law that didn't run; a1
+    # "doesn't apply" without a reason is needs review, never set aside (to check by hand: it asks nothing)
+    items = [_item("f1", "does_not_comply", "F"), _item("f2", "does_not_comply", "F"),
+             _item("q1", "needs_review", asks=["mark"]), _item("h1", "needs_review", "H", ["confirm"]),
+             _item("h2", "needs_review", "H", ["confirm"]), _item("d1", "needs_review", asks=["no_such_kind"]),
+             _item("n1", "not_checked"), _item("egress.waiting", "not_checked", law_key="egress"),
+             _item("a1", "not_applicable", reason=""), _item("c1", "complies")]
+    c = present.verdict_counts(items)
+    assert (c["fails"], c["fail_places"], c["from_you"], c["by_hand"], c["not_checked"], c["laws_down"]) == (1, 2, 1, 3, 1, 1)
+    assert present.verdict(items, present.FAILS) == (
+        "Does not comply", "1 fail · 1 rule waits on you · 3 to check by hand · 1 not checked yet · 1 law didn't run")
+    # only rules to check by hand left: needs review, saying them, never complies
+    by_hand = [_item("h1", "needs_review", "H", ["confirm"]), _item("c1", "complies")]
+    assert present.verdict(by_hand, present.COMPLIES) == ("Needs review", "1 rule to check by hand")
+    # an older checker that sends no asks: rules in review need review, never "wait on you" with nothing asked
+    assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules need review")
+    # complies only with nothing open, the checker saying so, and a rule complying (not applicable alone is no pass)
+    # (review round 3 of PR C: its line the pane's, the settled count and the caveat, never empty)
+    assert present.verdict([_item("c1", "complies")], present.COMPLIES) == (
+        "Complies", "1 rule complies. " + present.COMPLY_CAVEAT)
+    assert present.verdict([_item("a1", "not_applicable")], present.COMPLIES)[0] == "Needs review"
+    assert present.verdict([_item("c1", "complies")], present.REVIEW)[0] == "Needs review"
+    assert present.verdict([], present.COMPLIES)[0] == "Needs review"
+    # the checker's "does not comply" with no failing row: never softened
+    assert present.verdict([_item("c1", "complies")], present.FAILS) == (
+        "Does not comply", "The checker says the design does not comply: see Details.")
+    # review round 1 of PR C: nothing open but no pass, the pane's own words, never the export's line saying "complies"
+    assert present.verdict([_item("c1", "complies")], present.REVIEW) == ("Needs review", present.NOT_WHOLE)
+    assert present.verdict([_item("a1", "not_applicable", reason="No mezzanine")], present.COMPLIES) == (
+        "Needs review", present.NOT_WHOLE)
+    title = present.workbook_title({"items": [_item("c1", "complies")], "state": present.REVIEW})
+    assert "compl" not in title.split("Needs review", 1)[1]
+    # the worker's "—" is no rule (ResultRows.Text): each item its own; with a law key, a law that didn't run
+    dashes = [_item("d1", "needs_review", "—"), _item("d2", "needs_review", "—"),
+              _item("egress.waiting", "not_checked", "—", law_key="egress")]
+    c = present.verdict_counts(dashes)
+    assert (c["from_you"], c["laws_down"]) == (2, 1)
+
+
+def test_the_workbook_keeps_every_result_as_a_row(surveyed, tmp_path):
+    # the calm pane folds the rules to check by hand; the workbook never does: each result its own row on the Check tab
+    report = tmp_path / "rows.xlsx"
+    result = check(MODEL, {**surveyed, "lot_surveyed": False}, report)
+    ws = openpyxl.load_workbook(report)["Check"]
+    rows = [r for r in ws.iter_rows(values_only=True) if r and len(r) > 2 and isinstance(r[2], str)]
+    items = result["view"]["items"]
+    assert len(rows) - 1 == len(items)                       # its header row, then one row per result
+    for i in items:
+        assert sum(1 for r in rows if r[2].startswith(i["name"])) >= 1, i["id"]
