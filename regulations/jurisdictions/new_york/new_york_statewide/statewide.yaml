@@ -7,9 +7,9 @@
 
 name: New York State                  # how results name where the lot is ("Codes in force in New York State")
 
-no_zoning_words: >-                   # what the results say of zoning here, word for word: never a pass
-  Local zoning is not checked: Gordium has no zoning rulebook for this address's town or city. Check the local
-  zoning code by hand
+# why zoning isn't checked here, word for word, after "Local zoning: not checked: " (never a pass)
+no_zoning_words: >-
+  Gordium has no zoning rulebook for this address's town or city. Check the local zoning code by hand
 
 inherits:                             # the state law in force at every New York address the Uniform Code covers
   - new_york/new_york_state           # 2025 Residential Code of New York State (19 NYCRR Part 1220)
@@ -38,8 +38,9 @@ not_covered:                          # New York addresses the Uniform Code does
             jackson heights, corona, woodside, sunnyside, ridgewood, maspeth, middle village, glendale, bayside,
             whitestone, college point, fresh meadows, kew gardens, richmond hill, south richmond hill, ozone park,
             south ozone park, howard beach, woodhaven, far rockaway, rockaway park, arverne, breezy point,
-            belle harbor, hollis, queens village, st. albans, saint albans, springfield gardens, rosedale,
-            cambria heights, laurelton, little neck, douglaston, oakland gardens, glen oaks]
+            belle harbor, hollis, queens village, st. albans, st albans, saint albans, springfield gardens, rosedale,
+            cambria heights, laurelton, little neck, douglaston, oakland gardens, glen oaks, bellerose,
+            rockaway beach, kew gardens hills, harlem, riverdale]
     # Manhattan 100-102, Staten Island 103, the Bronx 104, Queens 111, 113, 114, 116 and Glen Oaks and Floral Park's
     # Queens side (11004, 11005), Brooklyn 112; the rest of 110 is Nassau County, under the Uniform Code
     zip_prefixes: ["100", "101", "102", "103", "104", "11004", "11005", "111", "112", "113", "114", "116"]

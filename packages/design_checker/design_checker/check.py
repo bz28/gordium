@@ -1247,8 +1247,11 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
     if report_path is not None:      # a report that can't be written never takes the check's result with it
         try:
             say(STEPS["report"])
-            empty = {"output": [], "inputs": [], "title": facts.get("title") or place_here.name, "rules": [],
-                     "uses": allowed["use"], "not_applicable": []}
+            # the zoning tables, empty (no zoning rule ran): every key the workbook reads (review round 2: a missing
+            # one crashed every Revit check here, which always asks for the workbook)
+            empty = {"output": [], "inputs": [], "parameters": [], "not_applicable": [], "output_links": [],
+                     "parameter_links": [], "not_applicable_links": [], "title": facts.get("title") or place_here.name,
+                     "rules": [], "uses": allowed["use"]}
             _report(empty, v, Path(report_path), site_file, law["interior_sha256"], law["waiting"], facts=facts,
                     rule_ids={}, which_code=egress.which_code(law))
         except OSError as e:

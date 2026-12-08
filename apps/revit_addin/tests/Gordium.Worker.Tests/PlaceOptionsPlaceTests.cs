@@ -20,7 +20,10 @@ public sealed class PlaceOptionsPlaceTests
     public void The_place_is_read_whether_gordium_has_its_zoning_and_why()
     {
         var o = Parse(""", "place": {"jurisdiction": "regulations/jurisdictions/new_york/new_york_statewide", "name": "New York State", "zoning": false, "address": "288 Linwood Ave, Buffalo, NY", "why": null, "no_zoning_words": "Local zoning is not checked", "problem": null}""");
-        Assert.Equal(new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null), o.Place);
+        Assert.Equal(new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null)
+                     { Address = "288 Linwood Ave, Buffalo, NY" }, o.Place);
+        Assert.True(o.Place!.IsFor(" 288  Linwood Ave, buffalo, NY "));
+        Assert.False(o.Place.IsFor("106 Ithaca Rd, Ithaca, NY"));
         var nowhere = Parse(""", "place": {"jurisdiction": null, "name": null, "zoning": false, "address": "Brooklyn, NY", "why": null, "no_zoning_words": null, "problem": "New York City has its own building code"}""");
         Assert.Null(nowhere.Place!.Jurisdiction);
         Assert.Equal("New York City has its own building code", nowhere.Place.Problem);

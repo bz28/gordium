@@ -389,7 +389,8 @@ public static class ProjectFacts
         // known (the options not answered yet, or an address typed since: review round 1), no jurisdiction is sent and
         // the worker places the address itself, refusing one it can't place in its own words; with no address, the City
         // of Ithaca, as before
-        var known = address is null ? place ?? PlaceInfo.Ithaca : place is { Why: null } ? place : null;
+        // (and a place decided for another address than the project's now: review round 2)
+        var known = address is null ? place ?? PlaceInfo.Ithaca : place is { Why: null } && place.IsFor(address) ? place : null;
         var facts = known?.Jurisdiction is { } j ? new JsonObject { ["jurisdiction"] = j } : new JsonObject();
         // the address always (review round 1: it was left out while the options said "no address yet", so an address
         // typed since was never placed): the worker refuses one that isn't in the place named

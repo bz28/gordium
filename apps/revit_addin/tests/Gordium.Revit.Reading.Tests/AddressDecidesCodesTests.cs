@@ -59,7 +59,9 @@ public sealed class AddressDecidesCodesTests
     public void An_address_the_worker_has_not_placed_is_sent_with_no_place_assumed()
     {
         var noAddressYet = new PlaceInfo(ProjectFacts.Jurisdiction, "City of Ithaca", true, "No address yet", null, null);
-        foreach (var place in new PlaceInfo?[] { null, noAddressYet })
+        // ... nor one decided for an earlier address (review round 2)
+        var earlier = PlaceInfo.Ithaca with { Address = "106 Ithaca Rd, Ithaca, NY" };
+        foreach (var place in new PlaceInfo?[] { null, noAddressYet, earlier })
         {
             var read = ProjectFacts.Read(Model(Facts(false)), place);
             Assert.Null(read.Facts["jurisdiction"]);

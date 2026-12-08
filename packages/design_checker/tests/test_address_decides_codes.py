@@ -48,7 +48,7 @@ def test_a_buffalo_check_runs_the_state_law_alone_with_no_district_and_never_nam
     assert [s["key"] for s in v["sections"]][0] == "zoning"
     zoning = v["sections"][0]
     assert zoning["title"] == "Local zoning" and zoning["state"] == present.NOT_CHECKED
-    assert zoning["summary"].startswith("Local zoning is not checked: Gordium has no zoning rulebook")
+    assert zoning["summary"].startswith("Gordium has no zoning rulebook")
     # one zoning line, not checked: never a zoning rule's row, never a pass
     others = [i for i in v["items"] if i["group"] != present.LAW_GROUP]
     assert [(i["id"], i["status"]) for i in others] == [(code_books.ZONING_ID, present.NOT_CHECKED)]
@@ -82,9 +82,9 @@ def test_the_egress_answer_is_the_stand_in_check_s_line_for_line(model, address)
 
 def test_a_book_left_out_in_setup_is_never_run_and_is_said_not_checked():
     d = _request("288_linwood_ave")
-    full = check_description(d["site"], _in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY"), None, None,
+    full = check_description(d["site"], _in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY 14209"), None, None,
                              interior=d["interior"])["view"]
-    facts = {**_in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY"), "code_books": [BC]}
+    facts = {**_in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY 14209"), "code_books": [BC]}
     v = check_description(d["site"], facts, None, None, interior=d["interior"])["view"]
     run = {i.get("law_key") for i in v["items"] if i["group"] == present.LAW_GROUP and not i.get("code_not_checked")}
     assert run == {BC}                                                      # no line of a book left out
@@ -117,7 +117,7 @@ def test_zoning_left_out_at_ithaca_checks_no_zoning_rule_and_says_so():
     others = [i for i in v["items"] if i["group"] != present.LAW_GROUP]
     assert [i["id"] for i in others] == [code_books.ZONING_ID]
     assert v["sections"][0]["title"] == "Zoning (City of Ithaca)" and v["sections"][0]["state"] == present.NOT_CHECKED
-    assert "out of the code books to check" in others[0]["reason"]
+    assert "was left out of the code books chosen for this check" in others[0]["reason"]
     # with zoning chosen (or nothing said): the zoning rows, as before
     v = check_description(d["site"], d["facts"], None, None, interior=None)["view"]
     assert any(i["group"] != present.LAW_GROUP and i.get("rule") for i in v["items"])
@@ -129,14 +129,14 @@ def test_zoning_left_out_at_ithaca_checks_no_zoning_rule_and_says_so():
                                           "doesn't check at New York State"), ("x", "must be a list")])
 def test_a_choice_of_books_that_cant_be_used_is_refused_in_words(books, words):
     d = _request("288_linwood_ave")
-    facts = {**_in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY"), "code_books": books}
+    facts = {**_in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY 14209"), "code_books": books}
     with pytest.raises(ValueError, match=words):
         check_description(d["site"], facts, None, None, interior=None)
 
 
 def test_an_address_in_another_place_than_the_jurisdiction_named_is_refused():
     d = _request("288_linwood_ave")
-    facts = {**d["facts"], "address": "288 Linwood Ave, Buffalo, NY"}       # Ithaca named, a Buffalo address
+    facts = {**d["facts"], "address": "288 Linwood Ave, Buffalo, NY 14209"}       # Ithaca named, a Buffalo address
     with pytest.raises(ValueError, match="is in New York State, but the facts name City of Ithaca"):
         check_description(d["site"], facts, None, None, interior=None)
     with pytest.raises(ValueError, match="New York City has its own building code"):
@@ -150,9 +150,9 @@ def test_an_address_in_another_place_than_the_jurisdiction_named_is_refused():
 
 
 def test_the_options_answer_is_for_the_address_s_place():
-    got = answer({"cmd": "options", "address": "288 Linwood Ave, Buffalo, NY", "codes": True})["result"]
+    got = answer({"cmd": "options", "address": "288 Linwood Ave, Buffalo, NY 14209", "codes": True})["result"]
     assert got["place"] == {"jurisdiction": STATEWIDE, "name": "New York State", "zoning": False,
-                            "address": "288 Linwood Ave, Buffalo, NY", "why": None, "problem": None,
+                            "address": "288 Linwood Ave, Buffalo, NY 14209", "why": None, "problem": None,
                             "no_zoning_words": got["place"]["no_zoning_words"]}
     assert got["zones"] == [] and got["district_uses"] == {} and got["uses"] == answer({"cmd": "options", "jurisdiction": ITHACA})["result"]["uses"]
     assert "multiple_family" in got["building_code_uses"]                   # a use the Building Code covers (101.2)
@@ -170,3 +170,29 @@ def test_the_options_answer_is_for_the_address_s_place():
     # an older host naming its jurisdiction gets the same answer as before, with its place said
     old = answer({"cmd": "options", "jurisdiction": ITHACA})["result"]
     assert old["place"]["jurisdiction"] == ITHACA and old["zones"] == ithaca["zones"]
+
+
+def test_a_check_with_no_zoning_writes_the_workbook_with_no_zoning_sheet_and_no_ithaca(tmp_path):
+    """Review round 2: the Revit add-in always asks for the workbook, and a check with no zoning crashed writing it."""
+    from openpyxl import load_workbook
+    d = _request("288_linwood_ave")
+    out = check_description(d["site"], _in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY 14209"),
+                            tmp_path / "report.xlsx", None, interior=d["interior"])
+    assert out["report_error"] is None and out["view"]["state"] != present.COMPLIES
+    wb = load_workbook(tmp_path / "report.xlsx")
+    words = " ".join(str(c.value) for ws in wb for row in ws.iter_rows() for c in row if c.value is not None)
+    assert "Codes summary" in wb.sheetnames and "BCNYS Ch 10" in wb.sheetnames
+    assert "Ithaca" not in words and "R-3a" not in words
+    assert "Zoning: no worksheet. Gordium has no zoning rulebook for this address's town or city" in words
+
+
+def test_an_address_in_another_state_is_refused_even_with_a_place_named():
+    """Review round 2: a stale place (the Revit add-in's options for an earlier address) never checks an address that
+    names another state, or whose town and ZIP code disagree, as the place named."""
+    d = _request("288_linwood_ave")
+    for address in ("10 Elm St, Portland, ME 04101", "1 Main St, Ithaca, MI 48847", "1 Main St, Ithaca, NY 14201"):
+        with pytest.raises(ValueError, match="check the address|a state Gordium doesn't check yet"):
+            check_description(d["site"], {**d["facts"], "address": address}, None, None, interior=None)
+    # an address naming no state (a Rhino test lot's) leaves the place named, as before
+    assert check_description(d["site"], {**d["facts"], "address": "106 Ithaca Rd"}, None, None,
+                             interior=None)["view"]["sections"][0]["title"] == "Zoning (City of Ithaca)"

@@ -50,6 +50,17 @@ public sealed record PlaceInfo(string? Jurisdiction, string? Name, bool Zoning, 
     /// <summary>The place Gordium checked before the address decided (an older worker sends no <c>place</c>).</summary>
     public static PlaceInfo Ithaca { get; } = new("regulations/jurisdictions/new_york/ithaca_city", "City of Ithaca", true, null, null, null);
 
+    /// <summary>The address the worker placed (the options asked for it), or null: a place is the project's only while
+    /// its address is the one placed (review round 2: options kept from an earlier address named its place).</summary>
+    public string? Address { get; init; }
+
+    /// <summary>Whether this is the place of <paramref name="address"/>: the address it was decided for (spaces and
+    /// case aside), or one not said (an older worker's, or the add-in's own default).</summary>
+    public bool IsFor(string? address) =>
+        Address is null || string.Equals(Squeeze(Address), Squeeze(address), StringComparison.OrdinalIgnoreCase);
+
+    private static string Squeeze(string? s) => string.Join(' ', (s ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     /// <summary>Reads the worker's <c>place</c> strictly (a field of another kind is refused).</summary>
     internal static PlaceInfo Parse(JsonElement p, string where)
     {
@@ -60,7 +71,7 @@ public sealed record PlaceInfo(string? Jurisdiction, string? Name, bool Zoning, 
             throw new WorkerProtocolException($"{where}.zoning is {StrictJson.Kind(zoning)}, not true or false");
         string? Opt(string name) => p.TryGetProperty(name, out _) ? StrictJson.StringOrNull(p, name, where) : null;
         return new PlaceInfo(Opt("jurisdiction"), Opt("name"), zoning.ValueKind == JsonValueKind.True, Opt("why"),
-                             Opt("no_zoning_words"), Opt("problem"));
+                             Opt("no_zoning_words"), Opt("problem")) { Address = Opt("address") };
     }
 }
 

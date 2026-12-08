@@ -428,6 +428,26 @@ def _zips(address: str) -> list[str]:
 
 _ZIP_AT_END = re.compile(r" (\d{5})(?: \d{4})?(?: ,)?(?: (?:usa|u\.s\.a\.|united states))? $")
 _COUNTRY_AT_END = re.compile(r"(?: ,)? (?:usa|u\.s\.a\.|united states) $")
+# the states as an address writes them (USPS's two letters, and their names): an address ending in one Gordium has no
+# state-wide place for is in another state, whatever its ZIP code says ("Dallas, TX 14201" is never New York)
+US_STATES = (
+    "al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa "
+    "ri sc sd tn tx ut vt va wa wv wi wy dc pr").split() + [
+    "alabama", "alaska", "arizona", "arkansas", "california", "colorado", "connecticut", "delaware", "florida",
+    "georgia", "hawaii", "idaho", "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine", "maryland",
+    "massachusetts", "michigan", "minnesota", "mississippi", "missouri", "montana", "nebraska", "nevada",
+    "new hampshire", "new jersey", "new mexico", "new york", "north carolina", "north dakota", "ohio", "oklahoma",
+    "oregon", "pennsylvania", "rhode island", "south carolina", "south dakota", "tennessee", "texas", "utah", "vermont",
+    "virginia", "washington", "west virginia", "wisconsin", "wyoming", "district of columbia", "puerto rico"]
+# the last word of a street before its town, where an address has no commas ("106 Ithaca Rd Ithaca NY")
+STREET_ENDS = set(
+    "st street rd road ave av avenue dr drive ln lane pl place blvd boulevard way ct court ter terrace pkwy parkway "
+    "hwy highway cir circle aly alley plz plaza sq square row trl trail walk path ext hl hill".split())
+
+
+class OtherState(UnknownPlace):
+    """An address whose state Gordium can read and that isn't one it checks, or whose state, town and ZIP code
+    disagree: refused whatever place is named (never checked as the place named)."""
 
 
 def _ends(words: str, phrase: str) -> bool:
@@ -440,58 +460,99 @@ def _trim(words: str) -> str:
     return re.sub(r"(?: ,)+ $", " ", words)
 
 
-def _town_part(before: str) -> str:
-    """The words before the state that may be the town: the last comma's part, or every word with no comma."""
-    return " " + before.rsplit(" , ", 1)[1] if " , " in before else before
+def _drop(words: str, phrase: str) -> str:
+    """The words with the phrase they end with taken off (and the commas then at their end)."""
+    return _trim(words[:len(words) - len(_words(phrase)) + 1])
+
+
+def _town_named(before: str, name: str) -> bool:
+    """Whether the town (the words just before the state) is `name`: the whole of the last comma's part ("..., East
+    Ithaca, NY" is not Ithaca); with no comma, the words end with it just after a street's last word ("106 Ithaca Rd
+    Ithaca NY") or it is every word ("Brooklyn NY")."""
+    if " , " in before:
+        return _words(before.rsplit(" , ", 1)[1]) == _words(name)
+    if not _ends(before, name):
+        return False
+    ahead = before[:len(before) - len(_words(name)) + 1].split()
+    return not ahead or ahead[-1] in STREET_ENDS
+
+
+def _no_town(before: str, known: list[str]) -> bool:
+    """Whether the address names no town: nothing before the state, the last comma's part a street (it starts with a
+    house number), or, with no comma, a street that ends with no town Gordium knows."""
+    if not before.strip(" ,"):
+        return True
+    if " , " in before:
+        return bool(re.match(r" \d", " " + before.rsplit(" , ", 1)[1]))
+    return bool(re.match(r" \d", before)) and not any(_ends(before, k) for k in known)
 
 
 def place_for_address(text, repo: Path = REPO) -> Place | None:
     """The place an address is in, from its words alone (no map is asked; the Setup form's lookup still checks a lot
     against its place's own map): None for no address (blank, or Revit's placeholder). An address is read from its end,
-    as it is written: "<street>, <town>, <state> <ZIP>" (a line break is a comma). In order:
+    as it is written: "<street>, <town>, [<county>,] <state> <ZIP>" (a line break is a comma). Never a place guessed:
+    whatever can't be told is a plain error saying what to add (UnknownPlace; OtherState for another state, or a state,
+    town and ZIP code that disagree). In order:
 
-    1. its state: a state-wide place's state words at its end (before the ZIP), or its ZIP code's first figures; a ZIP
-       code of another state, or neither, is a plain error (UnknownPlace) saying what to add: never a place guessed;
-    2. an address the state's `not_covered` names (New York City: its town, borough or ZIP code) is refused in its words
-       (NotCovered);
-    3. a place in that state Gordium has a zoning rulebook for, when the town (the words just before the state) is its
-       name (own_words or also_written) and not a neighbour of its name (boundary.neighbours: the Town of Ithaca). A
-       street named for a place ("10 Ithaca St, Buffalo") never makes the address that place. An address naming no town
-       but one of the place's ZIP codes (shared with nearby towns) is a plain error asking for the town, unless it names
-       one of those towns (addresses.nearby_places);
-    4. else the state-wide place: the state law alone, no zoning."""
-    address = _words(re.sub(r"[\r\n]+", ",", str(text or "")))
+    1. its state: a state-wide place's state words at its end, or its ZIP code's first figures (a ZIP code of another
+       state, or another state's name at the end, is another state);
+    2. an address the state's `not_covered` names (New York City: its town, borough or neighbourhood, or ZIP code) is
+       refused in its words (NotCovered);
+    3. a place in that state Gordium has a zoning rulebook for, when the town is its name (own_words or also_written)
+       and not a neighbour's (boundary.neighbours: the Town of Ithaca); its ZIP code, where given, must be one of the
+       place's. An address naming no town in a ZIP code a place shares with nearby towns asks for the town;
+    4. else the state-wide place (the state law alone, no zoning), which needs the ZIP code: it is what tells New York
+       City's many neighbourhoods from the rest of the State."""
+    raw = re.sub(r"[\r\n]+", ",", str(text or ""))
+    address = _words(raw)
     if address.strip(" ,") in NO_ADDRESS:
         return None
+    shown = " ".join(str(text).split())
     zips = _zips(address)
     rest = _trim(address[:_ZIP_AT_END.search(address).start()] + " " if zips else _COUNTRY_AT_END.sub(" ", address))
     states = statewide_places(repo)
     for s in states:
         a = s.settings["addresses"]
         word = next((w for w in sorted(a["state_words"], key=len, reverse=True) if _ends(rest, w)), None)
-        zip_here = any(z.startswith(tuple(a["zip_prefixes"])) for z in zips)
-        if not (zip_here or word and not zips):
+        other = None if word else next((w for w in US_STATES if _ends(rest, w)), None)
+        if zips and not any(z.startswith(tuple(a["zip_prefixes"])) for z in zips) or not zips and not word:
             continue
-        before = _trim(rest[:len(rest) - len(_words(word)) + 1]) if word else rest
-        town = _town_part(before)
+        if other:
+            raise OtherState(f"{shown!r} names {other.upper() if len(other) == 2 else other.title()} but a {s.name} ZIP "
+                             f"code ({zips[0]}): check the address")
+        before = _drop(rest, word) if word else rest
+        if " , " in before and before.rsplit(" , ", 1)[1].strip().endswith(" county"):
+            before = _trim(before.rsplit(" , ", 1)[0] + " ")      # "..., Ithaca, Tompkins County, NY"
         for n in s.settings.get("not_covered") or []:
-            if any(_ends(before, w) for w in n.get("words") or []) or any(
+            if any(_town_named(before, w) for w in n.get("words") or []) or any(
                     z.startswith(tuple(str(x) for x in n.get("zip_prefixes") or [])) for z in zips):
                 raise NotCovered(" ".join(n["why"].split()))
-        for p in places(repo):
-            if p.folder.parent.resolve() != s.folder.parent.resolve():
-                continue
+        zoned = [p for p in places(repo) if p.folder.parent.resolve() == s.folder.parent.resolve()]
+        known = [w for p in zoned for w in [*(p.addresses.get("own_words") or []), *(p.addresses.get("also_written") or []),
+                                            *p.neighbours.values(), *(p.addresses.get("nearby_places") or [])]]
+        no_town = _no_town(before, known)
+        for p in zoned:
             a = p.addresses
-            if any(_ends(before, o) for o in p.neighbours.values()):
+            if no_town:
+                if any(z in (a.get("zip_codes") or []) for z in zips):
+                    raise UnknownPlace(f"{shown!r} gives no town, and its ZIP code is shared by {p.name} and towns "
+                                       f"near it: add the town (\"..., Ithaca, NY {zips[0]}\")")
                 continue
-            if any(_ends(before, n) for n in list(a.get("own_words") or []) + list(a.get("also_written") or [])):
+            if any(_town_named(before, o) for o in p.neighbours.values()):
+                continue
+            if any(_town_named(before, n) for n in [*(a.get("own_words") or []), *(a.get("also_written") or [])]):
+                if zips and not any(z in (a.get("zip_codes") or []) for z in zips):
+                    raise OtherState(f"{shown!r} names {p.name} but the ZIP code {zips[0]}, which isn't one of its "
+                                     "own: check the address")
                 return p
-            if any(z in (a.get("zip_codes") or []) for z in zips) and not any(
-                    _has(town, o) for o in list(p.neighbours.values()) + list(a.get("nearby_places") or [])) and (
-                    re.match(r" \d", town) or " , " not in before):
-                raise UnknownPlace(f"{str(text).strip()!r} gives no town, and its ZIP code is shared by {p.name} and "
-                                   f"towns near it: add the town (\"..., Ithaca, NY {zips[0]}\")")
+        if not zips:
+            raise UnknownPlace(f"{shown!r} has no ZIP code: add it (\"..., Buffalo, NY 14201\"). Outside the places "
+                               f"Gordium has zoning for, the ZIP code tells which of {s.name}'s codes apply (New York "
+                               "City has its own)" if not no_town else
+                               f"{shown!r} names no town: add the town and ZIP code (\"..., Buffalo, NY 14201\")")
         return s
-    names = ", ".join(s.name for s in states) or "none"
-    raise UnknownPlace(f"Gordium can't tell which state {str(text).strip()!r} is in, or checks no place there: add the "
-                       f"town and state (\"..., Buffalo, NY\"). Gordium checks addresses in {names}")
+    if any(_ends(rest, w) for w in US_STATES) or zips:
+        raise OtherState(f"{shown!r} is in a state Gordium doesn't check yet. Gordium checks addresses in "
+                         f"{', '.join(s.name for s in states) or 'none'}")
+    raise UnknownPlace(f"Gordium can't tell which state {shown!r} is in: add the town, state and ZIP code (\"..., "
+                       f"Buffalo, NY 14201\"). Gordium checks addresses in {', '.join(s.name for s in states) or 'none'}")

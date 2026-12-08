@@ -19,7 +19,7 @@ code book an architect selects"). Plain code over the registry, no AI; it decide
 
 from pathlib import Path
 
-from rule_format.place import NotCovered, Place, UnknownPlace, place, place_for_address
+from rule_format.place import NotCovered, OtherState, Place, UnknownPlace, place, place_for_address
 
 from design_checker import present
 
@@ -27,10 +27,11 @@ ZONING = "zoning"                     # the place's own zoning code's key (a sta
 FACT = "code_books"                   # the lot fact: the keys chosen in Setup (a list), or not given: every one
 ZONING_ID = "code_books.zoning"       # the item saying zoning wasn't checked (no rulebook here, or left out)
 LEFT_OUT_ID = "code_books.left_out#"  # ... and one per state book left out, its key after the #
-LEFT_OUT_WHY = ("You left the {title} out of the code books to check (Setup, Codes): it wasn't checked, so the design "
-                "isn't said to comply with it. Tick it in Setup to check it")
-ZONING_LEFT_OUT_WHY = ("You left zoning ({title}) out of the code books to check (Setup, Codes): it wasn't checked, so "
-                       "the design isn't said to comply with it. Tick it in Setup to check it")
+# (review round 2: no Setup tick chooses the books yet, so the words name none: the choice is the lot fact code_books)
+LEFT_OUT_WHY = ("The {title} was left out of the code books chosen for this check: it wasn't checked, so the design "
+                "isn't said to comply with it. Check it by hand, or check again with it chosen")
+ZONING_LEFT_OUT_WHY = ("Zoning ({title}) was left out of the code books chosen for this check: it wasn't checked, so "
+                       "the design isn't said to comply with it. Check it by hand, or check again with it chosen")
 NOT_CHECKED_SHORT = "not checked"
 
 
@@ -41,7 +42,8 @@ def place_of(facts: dict) -> Place:
     named, address = facts.get("jurisdiction"), facts.get("address")
     try:
         found = place_for_address(address) if isinstance(address, str) else None
-    except NotCovered as e:           # New York City: refused whatever place is named (never checked as another's)
+    except (NotCovered, OtherState) as e:   # New York City, another state, or a town and ZIP code that disagree:
+        #                                     refused whatever place is named (never checked as the place named)
         raise ValueError(f"lot facts: {e}") from None
     except UnknownPlace as e:
         if not named:
@@ -54,6 +56,8 @@ def place_of(facts: dict) -> Place:
             raise ValueError("lot facts: no jurisdiction given, and no address to find it from: type the project's "
                              "address (it decides which codes apply)")
         return found
+    from design_checker.egress import refuse_state_alone
+    refuse_state_alone(named)         # a state law's folder named as the place: refused in its own words
     try:
         p = place(named)
     except UnknownPlace as e:
@@ -129,7 +133,7 @@ def zoning_item(facts: dict, p) -> dict | None:
     if zoning_runs(facts, p):
         return None
     if not p.has_zoning:
-        words = p.no_zoning_words or f"Local zoning is not checked: Gordium has no zoning rulebook for {p.name}"
+        words = p.no_zoning_words or f"Gordium has no zoning rulebook for {p.name}"
         return _item(ZONING_ID, "Local zoning: not checked", words, code_book=ZONING)
     title = next((b["title"] for b in books(p) if b["key"] == ZONING), zoning_title(p))
     return _item(ZONING_ID, f"{zoning_title(p)}: not checked", ZONING_LEFT_OUT_WHY.format(title=title),
