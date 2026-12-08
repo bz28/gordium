@@ -277,7 +277,9 @@ public static class SetupSteps
     public static IReadOnlyList<SetupField> MoreFields(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Fields.Where(f => !f.Required && f.Problem is null && f.Mark != Marks.Address && !f.OffTopic).ToList();
+        // never a field drawn as a step (a number box emptied over a held value: final pass, review round 4: drawn twice)
+        return screen.Fields.Where(f => !f.Required && f.Problem is null && f.Mark != Marks.Address && !f.OffTopic
+                                        && !screen.Steps.Any(s => s.Field?.Mark == f.Mark)).ToList();
     }
 
     /// <summary>The optional facts that settle only results of topics turned off (<see cref="SetupField.OffTopic"/>):
