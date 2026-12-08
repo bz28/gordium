@@ -241,6 +241,8 @@ public static class SetupSteps
         if (f.Many && draft?.Chosen(f.Mark) is { } ticked)
             return OccupancyGroupWords.Normal(ticked) == OccupancyGroupWords.Normal(f.Current) ? f.IsSet
                 : OccupancyGroupWords.Parse(ticked) is not null && draft.Writes([f]).Problems.Count == 0;
+        if (draft is not null && draft.Emptied(f))
+            return false;                                 // a number emptied over one held: not set (Save refuses it)
         if (draft?.Chosen(f.Mark) is not { } raw || raw.Trim().Length == 0)
             return f.IsSet;
         var (writes, problems) = draft.Writes([f]);

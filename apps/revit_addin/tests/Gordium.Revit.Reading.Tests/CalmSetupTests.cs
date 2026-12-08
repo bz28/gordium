@@ -68,9 +68,8 @@ public sealed class CalmSetupTests
     /// <summary>The coordinator's final pass (2026-12-08): blank must never read as 0 stories. Revit gives a whole-number
     /// parameter that was never set as HasValue false with AsInteger() 0 (RevitMarks.ProjectMarks); once set, Revit's own
     /// Project Information dialog refuses an empty value ("Enter a value or a formula starting with \"=\"", seen live on
-    /// the 4-unit copy, 2026-12-08), and Setup's Save refuses an emptied box, so blank is only ever never set. Blank: not
-    /// sent (the worker's stories_bound says "not known" and asks), the form's box empty and the step not done. Only a
-    /// stored 0 is 0.</summary>
+    /// the 4-unit copy, 2026-12-08). Blank: not sent (the worker's stories_bound says "not known" and asks), the form's
+    /// box empty and the step not done. Only a stored 0 is 0.</summary>
     [Fact]
     public void Blank_stories_above_grade_plane_is_not_set_never_0_and_only_a_stored_0_is_0()
     {
@@ -89,6 +88,43 @@ public sealed class CalmSetupTests
         // the reader passes Revit's own HasValue, never the integer alone
         var marks = Source("RevitMarks.cs");
         Assert.Contains("values[m.Guid] = new MarkValue(\n                p.HasValue,\n                p.StorageType == StorageType.Integer ? p.AsInteger() : null,", marks, StringComparison.Ordinal);
+    }
+
+    /// <summary>The live run of the final pass (2026-12-08, the 4-unit copy): Stories above grade plane held 0, the box
+    /// was emptied and Save and check pressed: nothing was written or said, and the check ran with 0. An emptied number
+    /// box over a held value is now refused, said with what the model holds, the step not set, the check waiting.</summary>
+    [Theory]
+    [InlineData(0, "")]
+    [InlineData(3, "  ")]
+    public void A_stories_box_emptied_over_a_held_count_is_refused_and_said_never_checked_as_that_count(int held, string typed)
+    {
+        var model = new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.StoriesAboveGradePlane.Guid] = new(true, held) } };
+        var draft = new SetupDraft();
+        draft.Choose(Marks.StoriesAboveGradePlane, typed);
+        var screen = SetupScreen.Build(model, [], draft);
+        var box = screen.Fields.Single(f => f.Mark == Marks.StoriesAboveGradePlane);
+        Assert.True(draft.Emptied(box));
+        Assert.True(draft.Changes(box));
+        var (writes, problems) = draft.Writes([box]);
+        Assert.Empty(writes);
+        Assert.Equal($"Stories above grade plane: left blank, but the model still holds {held} (Revit can't empty a number once set): type the right whole number, 0 or more: not saved",
+                     Assert.Single(problems));
+        Assert.False(SetupSteps.Done(box, draft));
+        // a box never touched, or one typed: as before
+        Assert.False(new SetupDraft().Emptied(box));
+        Assert.True(SetupSteps.Done(box, new SetupDraft()));
+        var typedOne = new SetupDraft();
+        typedOne.Choose(Marks.StoriesAboveGradePlane, "2");
+        Assert.False(typedOne.Emptied(box));
+        Assert.Single(typedOne.Writes([box]).Writes);
+        // a blank box over nothing held: nothing to refuse (a blank stays blank)
+        var none = SetupScreen.Build(new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], draft)
+            .Fields.Single(f => f.Mark == Marks.StoriesAboveGradePlane);
+        Assert.False(draft.Emptied(none));
+        Assert.Empty(draft.Writes([none]).Problems);
+        // the check waits on any Save problem
+        var flow = Source("SetupFlow.cs");
+        Assert.Contains("if (checkAfter && problems.Count == 0 && refused.Count == 0", flow, StringComparison.Ordinal);
     }
 
     [Theory]
