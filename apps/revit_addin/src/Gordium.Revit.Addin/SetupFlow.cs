@@ -161,7 +161,10 @@ internal static class SetupRun
     {
         if (_doc is null || !_doc.Equals(doc) || _model is null || !ResultsPane.ShowsSetup())
             return null;
-        return PaneWords.AnyUnsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
+        // a fact typed or a box emptied only: what the check reads differs from what the form shows; a room's tick not
+        // saved is read blank, its rules in review, never a pass (and Gordium's own pre-ticks count once the tab is seen:
+        // review, never a block for looking)
+        return Screen().Fields.Any(Draft.Changes) ? PaneWords.CheckUnsaved : null;
     }
 
     /// <summary>Check project's gate (Revit's thread, during the check's read): the form's screen, and what to do
