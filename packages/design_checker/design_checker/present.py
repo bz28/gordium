@@ -2149,11 +2149,10 @@ def export_view(view: dict) -> dict:
     # each law's line under a verdict that isn't Complies says no pass word (calmed, as the printed Summary's counts:
     # review round 4 of PR C, Codes summary said "1 rule complies" under "Needs review: 1 rule waits on you")
     may = verdict(view["items"], view.get("state"))[0] == "Complies"
-    sections = [{**sc, "summary": law_rule_summary(by_law[sc["key"]])}
-                if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
-                for sc in view.get("sections") or []]
     return {**view, "summary": export_line(view), "sections": [
-        {**sc, "summary": calmed(sc["summary"], may)} if isinstance(sc.get("summary"), str) else sc for sc in sections]}
+        {**sc, "summary": calmed(law_rule_summary(by_law[sc["key"]]), may)}
+        if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
+        for sc in view.get("sections") or []]}
 
 
 def calmed(words: str, may_comply: bool) -> str:
