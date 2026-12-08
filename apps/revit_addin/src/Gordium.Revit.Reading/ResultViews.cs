@@ -184,10 +184,10 @@ public sealed record SetCount(CheckSet Set, bool On, int Fails, int Review, int 
 public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choice, IReadOnlyList<SetCount> Counts, int Off,
                                     IReadOnlyList<ResultRow> OffFails, PhasePreset? Next)
 {
-    /// <summary>The code books the check ran, by name (<see cref="CodeBook.Of"/>): the code menu's lines.</summary>
-    public IReadOnlyList<CodeBook> Books { get; init; } = [];
+    /// <summary>The code books the check ran, by name (<see cref="CodeBookRun.Of"/>): the code menu's lines.</summary>
+    public IReadOnlyList<CodeBookRun> Books { get; init; } = [];
 
-    /// <summary>The code books the fails left out of the view are in (<see cref="CodeBook.BookOf"/>), when one book is
+    /// <summary>The code books the fails left out of the view are in (<see cref="CodeBookRun.BookOf"/>), when one book is
     /// shown alone (<see cref="CheckSetChoice.Book"/>): the headline names them by book, never by a topic that is on
     /// (review round 1).</summary>
     public IReadOnlyList<string> OffFailBooks { get; init; } = [];
@@ -377,7 +377,7 @@ public static class ResultViews
         // set the add-in doesn't know (a later worker's), is always shown
         // ... and a row of another code book than the one picked in the code menu (choice.Book), whatever its set
         bool IsOff((CheckItem Item, ResultRow Row) r) =>
-            on is not null && (choice.Book is { } book && CodeBook.BookOf(r.Item.Raw) != book
+            on is not null && (choice.Book is { } book && CodeBookRun.BookOf(r.Item.Raw) != book
                                || CheckSetCatalog.SetOf(r.Item.Raw) is { } s && catalog!.Set(s) is not null && !on.Contains(s));
         var off = rows.Where(IsOff).ToList();
         var shown = off.Count == 0 ? rows : rows.Where(r => !IsOff(r)).ToList();
@@ -461,11 +461,11 @@ public static class ResultViews
                 // a fail of another book may be in no set (review round 1: a null was listed as a set)
                 OffFailSets = [.. offFails.Select(r => CheckSetCatalog.SetOf(r.Item.Raw)).OfType<string>().Distinct(StringComparer.Ordinal)],
                 OffFailBooks = choice.Book is null ? []
-                    : [.. offFails.Select(r => CodeBook.BookOf(r.Item.Raw)).Where(b => b != choice.Book).Distinct(StringComparer.Ordinal)],
+                    : [.. offFails.Select(r => CodeBookRun.BookOf(r.Item.Raw)).Where(b => b != choice.Book).Distinct(StringComparer.Ordinal)],
                 OffFailRules = offFails.Select(r => r.Row.RuleKey).Distinct(StringComparer.Ordinal).Count(),
                 OffRules = off.Select(r => r.Row.RuleKey).Distinct(StringComparer.Ordinal).Count(),
                 OffIds = off.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal),
-                Books = CodeBook.Of(result.Raw),
+                Books = CodeBookRun.Of(result.Raw),
             };
         }
         var model = new ResultViewsModel(SummaryOf(said.Select(r => r.Row), sets),

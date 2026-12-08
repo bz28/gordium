@@ -127,12 +127,12 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
         return this with { Order = order };
     }
     /// <summary>One code book alone shown (the code menu's pick of a book: Linear GOD-7, "codes meaning which code books
-    /// the architect selected in the set up phase, not the type"), by its key (<see cref="CodeBook.Key"/>), or null for
+    /// the architect selected in the set up phase, not the type"), by its key (<see cref="CodeBookRun.Key"/>), or null for
     /// every book. Only what the pane lists: never kept on Project Information (<see cref="Words"/> leaves it out), never
     /// sent to the checker, and a fail in another book is still shown (ResultViews.Build).</summary>
     public string? Book { get; init; }
 
-    /// <summary>The book's name as the check named it (<see cref="CodeBook.Title"/>), set with <see cref="Book"/>: what
+    /// <summary>The book's name as the check named it (<see cref="CodeBookRun.Title"/>), set with <see cref="Book"/>: what
     /// the choice is called (<see cref="Title"/>), never "All sets" for one book (review round 3).</summary>
     public string? BookTitle { get; init; }
 
@@ -317,24 +317,24 @@ public sealed record CodeMenuItem(string Words, CheckSetChoice Choice, string Gr
 /// books chosen in Setup that ran, as the law names each ("2025 Building Code of New York State (BCNYS)").</summary>
 /// <param name="Key">"zoning", or the state law's key ("new_york/new_york_state_building").</param>
 /// <param name="Title">Its name as the law names it.</param>
-public sealed record CodeBook(string Key, string Title)
+public sealed record CodeBookRun(string Key, string Title)
 {
     /// <summary>The books an answer says ran, chosen in Setup, in its order; empty from an older worker (then the menu
     /// lists phases and topics, as before) or when a line can't be read.</summary>
-    public static IReadOnlyList<CodeBook> Of(JsonElement result)
+    public static IReadOnlyList<CodeBookRun> Of(JsonElement result)
     {
         if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("view", out var view)
             || view.ValueKind != JsonValueKind.Object || !view.TryGetProperty("code_books", out var books)
             || books.ValueKind != JsonValueKind.Array)
             return [];
-        var out_ = new List<CodeBook>();
+        var out_ = new List<CodeBookRun>();
         foreach (var b in books.EnumerateArray())
         {
             if (b.ValueKind != JsonValueKind.Object || CheckSetCatalog.Text(b, "key") is not { } key || CheckSetCatalog.Text(b, "title") is not { } title)
                 return [];
             if (b.TryGetProperty("chosen", out var c) && c.ValueKind == JsonValueKind.True
                 && b.TryGetProperty("ran", out var r) && r.ValueKind == JsonValueKind.True)
-                out_.Add(new CodeBook(key, title));
+                out_.Add(new CodeBookRun(key, title));
         }
         return out_;
     }
