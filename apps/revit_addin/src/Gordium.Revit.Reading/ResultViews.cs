@@ -1080,7 +1080,9 @@ public static class ResultViews
                           StringComparer.Ordinal);
         for (var i = 0; i < placed.Count; i++)
         {
-            if (placed[i].In is not null || homes[i] is not { } home || !bookOf.TryGetValue(home, out var book))
+            // only a row of no rule (a rule that lost its place stays in Other results: never said "Not checked yet")
+            if (placed[i].In is not null || homes[i] is not { } home || !bookOf.TryGetValue(home, out var book)
+                || Str(rows[i].Item.Raw, "rule") is { Length: > 0 } rule && rule != "—")
                 continue;
             var moved = placed[i];
             moved.In = new InCode(book, null, home.StartsWith("set:", StringComparison.Ordinal) ? NotCheckedYetTitle : AboutTitle,
