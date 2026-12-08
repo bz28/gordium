@@ -23,11 +23,17 @@ internal static class RevitMarks
 
     /// <summary>The model's phases, design options and marked elements, with the project's bindings: what the
     /// marking list and (later) the interior reader need.</summary>
-    internal static RevitModel Model(Document doc) => new()
+    internal static RevitModel Model(Document doc) => Model(doc, RevitPhases.Checked(doc));
+
+    private static RevitModel Model(Document doc, (string? Id, string? Why) phase) => new()
     {
         Document = doc.Title,
         Phases = doc.Phases.Cast<Phase>().Select(p => Id(p.Id)!).ToList(),
         PhaseNames = doc.Phases.Cast<Phase>().Select(p => p.Name).ToList(),
+        // the phase checked (the proposed building: the last phase anything is built or demolished in, or an empty one
+        // after it holding the Rooms), the same for the outside, the inside and the Setup form
+        PhaseChecked = phase.Id,
+        PhaseCheckedWhy = phase.Why,
         OptionSets = new FilteredElementCollector(doc).OfClass(typeof(DesignOption)).Cast<DesignOption>()
             .GroupBy(o => o.get_Parameter(BuiltInParameter.OPTION_SET_ID)?.AsElementId() ?? ElementId.InvalidElementId)
             .Select(g => new OptionSet(Id(g.Key) ?? "", doc.GetElement(g.Key)?.Name ?? "",
@@ -236,11 +242,12 @@ internal static class RevitMarks
         return (applied, refused, t.Commit().ToString());
     }
 
-    /// <summary>Each window's and door's rooms on its two sides in the last phase (<c>FromRoom</c>, <c>ToRoom</c>) and
-    /// its level: what the Setup checklist's escape-opening and exit-door suggestions are based on (never sent).</summary>
+    /// <summary>Each window's and door's rooms on its two sides in the phase checked (<c>FromRoom</c>, <c>ToRoom</c>:
+    /// RevitPhases) and its level: what the Setup checklist's escape-opening and exit-door suggestions are based on
+    /// (never sent).</summary>
     internal static List<OpeningSides> Sides(Document doc)
     {
-        var last = doc.Phases.Cast<Phase>().LastOrDefault();
+        var last = RevitPhases.CheckedPhase(doc);
         var sides = new List<OpeningSides>();
         foreach (var c in new[] { BuiltInCategory.OST_Windows, BuiltInCategory.OST_Doors })
             foreach (var fi in new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().OfType<FamilyInstance>())

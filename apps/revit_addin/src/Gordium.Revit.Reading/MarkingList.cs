@@ -35,15 +35,16 @@ public sealed record DoorMarks(string Id, bool? Exit, string? Operation, string?
 public static class MarkReading
 {
     public static IEnumerable<MarkedElement> InDesign(RevitModel model) =>
-        model.Marked.Where(e => SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption) && InLastPhase(model, e));
+        model.Marked.Where(e => SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption) && InPhaseChecked(model, e));
 
-    /// <summary>A room belongs to one phase: only the last phase's rooms are the design checked (an earlier phase's
-    /// room is the house as it was). A window or door created in any phase is there by the last one unless
-    /// demolished (<see cref="SiteReader.InDesignChecked"/>). A phase the document doesn't list, or none, is kept: an
-    /// extra room can only make the check more cautious.</summary>
-    private static bool InLastPhase(RevitModel model, MarkedElement e) =>
+    /// <summary>A room belongs to one phase: only the phase checked's rooms are the design checked
+    /// (<see cref="PhaseChecked"/>; an earlier phase's room is the house as it was). A window or door created in any
+    /// phase is there by the phase checked unless demolished (<see cref="SiteReader.InDesignChecked"/>: nothing is built
+    /// or demolished after it). A phase the document doesn't list, or none, is kept: an extra room can only make the
+    /// check more cautious.</summary>
+    private static bool InPhaseChecked(RevitModel model, MarkedElement e) =>
         KindOf(e) != MarkedKind.Room || model.Phases.Count == 0 || e.PhaseCreated is not { } phase
-        || !model.Phases.Contains(phase) || phase == model.Phases[^1];
+        || !model.Phases.Contains(phase) || phase == PhaseChecked.Of(model);
 
     /// <summary>The rooms in the design checked that are on the plan but can't be read there: not enclosed, redundant,
     /// or a placement the Revit layer didn't give. Each is sent with no floor (<see cref="InteriorReader"/>), so every

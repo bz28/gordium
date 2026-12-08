@@ -52,12 +52,21 @@ are for the architect's reading only (proposed).
 | Lines, annotations, levels, grids, reference planes, rooms, areas, views, a 2D CAD import | Not looked at (no solid: not a building) | Curves, points, text | 01 to 17 (none is sent) |
 | Toposolid | Proposed: `left_out` (it is a closed solid that could be a building until the architect says it is the ground; then it gives the grade, section 5) | A terrain the architect hasn't picked | **New scene I** (scene 16's terrain is an open flat mesh, drawn in Revit as an open mesh DirectShape, not a Toposolid) |
 
-**Phases (proposed).** The check is of the last phase (the finished design). The reader leaves out only what is
-not on the lot then: elements demolished by that phase or temporary in it (and past ones, if Revit has that
-status). Everything else is read as above, including elements with no phase at all. It is never built as a list of
+**Phases (proposed).** The check is of the proposed building, the phase checked (`PhaseChecked.cs`, **decided
+2026-12-08** after the live eval on real permit models): the last phase anything is built or demolished in (the
+finished building), or, of that phase and the empty ones after it, the last that holds a Room on the plan. A phase
+after the last one anything is built in changes nothing (a template's "Project Completion" left empty: the Auburn
+permit model's 21 Rooms were in "Existing" and "New Construction", and checking its empty last phase read none). A
+Room belongs to one phase, so only the phase checked's Rooms are read; an earlier phase's Room is the space as it was
+(its use may have changed), never carried into the proposed building, and its area with no Room of the phase checked
+is a space whose use isn't known. Never the phase of the view open (the same model gives the same answer whatever
+view is open), and the last phase where Revit couldn't tell which phases are built in. Nothing is built or demolished
+after the phase checked, so the reader leaves out only what is not on the lot then: elements demolished by that phase
+or temporary in it (and past ones, if Revit has that status). Everything else is read as above, including elements with no phase at all. It is never built as a list of
 statuses to keep, which would quietly drop any element with a status not on the list (`ElementPhaseStatusFilter`;
 the exact `ElementOnPhaseStatus` values are **to check**). **New scene C**, which includes an element with no
-phase. The panel and the report name the phase checked, as for design options (Ben to agree).
+phase. The panel and the report name the phase checked, as for design options: the pane's header says "Read the New
+Construction phase", and Details says why it is that one.
 
 **Design options (proposed).** The main model, plus one option from **every** option set: the option being edited
 if it belongs to that set (`DesignOption.GetActiveDesignOptionId`), otherwise that set's primary option, as Revit's
@@ -313,7 +322,7 @@ the … layer", `not_a_solid` says "explode it". Host-neutral wording for those 
 **What it does.** One button, *Check my project*, checks the open project: the outside (this note: `RevitRead`,
 then `SiteReader`) and the inside (the [interior note](revit_interior_reading_design.md): `RevitInterior`, then
 `InteriorReader`), read one after the other from the same document, sent as **one** `check_site` with the site, the
-lot facts and the `interior`. The two reads must name the same phases and design options (the last phase; each
+lot facts and the `interior`. The two reads must name the same phases and design options (the phase checked; each
 set's option being edited, else its primary), or nothing is sent. Code: `ProjectCheck.cs`, `ResultRows.cs` and
 `ResultText.cs` in `Gordium.Revit.Reading` (tested on fake records against the real worker: scene 01 with interior
 houses 1 and 5), `CheckProject.cs` and the results panel (`ResultsPane.cs`, `ResultsView.cs`, `PanelActions.cs`)

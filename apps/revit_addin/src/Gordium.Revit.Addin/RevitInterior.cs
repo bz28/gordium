@@ -67,7 +67,9 @@ internal static class RevitInterior
     /// reach, for the next read. Everything else is read again every time.</remarks>
     private static IEnumerable<string?> ReadSlices(Document doc, Action<InteriorRecords> done, InsideReuse? reuse = null)
     {
-        var phase = doc.Phases.Cast<Phase>().LastOrDefault();
+        // the phase checked (RevitPhases: the proposed building), never simply the last: its plan circuits, its rooms on
+        // each door's two sides and its walls standing
+        var phase = RevitPhases.CheckedPhase(doc);
         List<RoomRecord> rooms;
         List<OpeningRecord> openings;
         var diagnostics = new List<string>();
@@ -607,7 +609,7 @@ internal static class RevitInterior
     /// read-back (ModelBuild): read as the check reads them, nothing else of the model.</summary>
     internal static RevitModel DoorsModel(Document doc)
     {
-        var phase = doc.Phases.Cast<Phase>().LastOrDefault();
+        var phase = RevitPhases.CheckedPhase(doc);
         var options = new Options { DetailLevel = ViewDetailLevel.Fine, IncludeNonVisibleObjects = false };
         var doors = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors).WhereElementIsNotElementType()
             .OfType<FamilyInstance>().Select(fi => OpeningOf(doc, fi, phase, false)).ToList();   // swings only: no ground read

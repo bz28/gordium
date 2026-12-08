@@ -395,16 +395,17 @@ public static class InteriorReader
     /// <summary>The same, as the checker says it inside its reason on every rule over the building's spaces.</summary>
     public const string NoRoomsSent = "no Rooms are drawn in the model";
 
-    /// <summary>Where no Room is in the phase checked (the last) but the model has Rooms in another phase, why in words:
-    /// "No room is in the phase Gordium checks, \"New Construction\" (the last): the model's 12 Rooms are in
-    /// \"Existing\"" (Europa, the live eval: an architect reads "no rooms are drawn" as wrong); null otherwise. Only the
-    /// Rooms in the design checked otherwise (the main model and the options checked, not demolished).</summary>
+    /// <summary>Where no Room is in the phase checked (<see cref="PhaseChecked"/>) but the model has Rooms in another
+    /// phase, why in words: "No room is in the phase Gordium checks, \"New Construction\" (the last): the model's
+    /// 12 Rooms are in \"Existing\"" (Europa, the live eval: an architect reads "no rooms are drawn" as wrong); null
+    /// otherwise. Only the Rooms in the design checked otherwise (the main model and the options checked, not
+    /// demolished).</summary>
     public static string? RoomsInOtherPhases(RevitModel model)
     {
-        if (model.Phases.Count < 2)
+        if (model.Phases.Count < 2 || PhaseChecked.Of(model) is not { } phase)
             return null;
         var elsewhere = model.Marked
-            .Where(e => MarkReading.KindOf(e) == MarkedKind.Room && e.PhaseCreated is { } p && p != model.Phases[^1]
+            .Where(e => MarkReading.KindOf(e) == MarkedKind.Room && e.PhaseCreated is { } p && p != phase
                         && model.Phases.Contains(p) && SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption))
             .GroupBy(e => e.PhaseCreated!, StringComparer.Ordinal).ToList();
         if (elsewhere.Count == 0)
@@ -414,7 +415,8 @@ public static class InteriorReader
         var count = elsewhere.Sum(g => g.Count());
         var where = string.Join(", ", elsewhere.OrderBy(g => model.Phases.ToList().IndexOf(g.Key))
                                                .Select(g => $"\"{Name(g.Key)}\"" + (elsewhere.Count > 1 ? $" ({g.Count()})" : "")));
-        return $"No room is in the phase Gordium checks, \"{Name(model.Phases[^1])}\" (the last): the model's " +
+        var why = PhaseChecked.WhyOf(model) is { } w && w != "the last phase" ? w : "the last";
+        return $"No room is in the phase Gordium checks, \"{Name(phase)}\" ({why}): the model's " +
                (count == 1 ? "1 Room is" : $"{count} Rooms are") + $" in {where}";
     }
 

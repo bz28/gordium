@@ -22,8 +22,8 @@ internal static class SetMarks
     private static string TrialDir => Path.GetDirectoryName(Trial.LogPath())!;
 
     /// <summary>Places one Room (<c>NewRoom(level, UV)</c>) and names and numbers it; null when it stands where asked,
-    /// else why, and it is taken back: a Room already there, one that isn't enclosed (no area), or one not in the last
-    /// phase (the design the reader reads).</summary>
+    /// else why, and it is taken back: a Room already there, one that isn't enclosed (no area), or one not in the phase
+    /// checked (RevitPhases: the design the reader reads).</summary>
     private static string? Place(Document doc, RoomToPlace p, Phase last)
     {
         if (doc.GetElement(p.Level) is not Level level)
@@ -36,7 +36,7 @@ internal static class SetMarks
         doc.Regenerate();
         var phase = room.get_Parameter(BuiltInParameter.ROOM_PHASE)?.AsElementId();
         var why = room.Area <= 0 ? "it isn't in an enclosed area (Revit gives it no area)"
-            : phase is not null && phase != last.Id ? $"Revit put it in phase {doc.GetElement(phase)?.Name}, not the last ({last.Name})"
+            : phase is not null && phase != last.Id ? $"Revit put it in phase {doc.GetElement(phase)?.Name}, not the one checked ({last.Name})"
             : null;
         if (why is not null)
             doc.Delete(room.Id);
@@ -75,7 +75,7 @@ internal static class SetMarks
                 using (var t = new Transaction(doc, "Gordium: the eval's Rooms (standing in for the architect)"))
                 {
                     t.Start();
-                    var last = doc.Phases.Cast<Phase>().Last();
+                    var last = RevitPhases.CheckedPhase(doc) ?? doc.Phases.Cast<Phase>().Last();   // the phase the reader reads
                     foreach (var p in places)
                     {
                         var words = FormattableString.Invariant($"{p.Name} {p.Number} at ({p.X:0.###}, {p.Y:0.###})");

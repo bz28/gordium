@@ -99,7 +99,9 @@ internal sealed class CheckRead
         _outside = _inside = null;
         _next = null;
         RevitModel? outside = null, inside = null;
-        var settled = Settled(_doc) + "|bindings " + Bindings(_doc);
+        // the phase checked too: an edit anywhere can move it (a wall built in an empty last phase), and what is kept
+        // from the last read (each door's rooms on its sides) was read in the phase checked then
+        var settled = Settled(_doc) + "|bindings " + Bindings(_doc) + "|phase checked " + RevitPhases.Checked(_doc).Id;
         var last = ReadCache.For(_doc);
         var whole = last is null ? "no earlier read of this project is kept"
             // a teammate's changes come in by Reload Latest and Synchronize, which Gordium doesn't follow element by element
