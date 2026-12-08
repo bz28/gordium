@@ -35,9 +35,14 @@ public sealed class ResultViewListTests
         Assert.Equal(FixKind.Answer, groups[0].Group.Kind);
         Assert.All(groups.Skip(1), g => Assert.False(g.Open));
         Assert.Equal(ProjectQuestions.Of(groups[0].Group, null).Count, fix.OfType<FixCardEntry>().Count());   // the follow-ups held back (FollowUpQuestionsTests)
+        // By code's own view (no check sets) opens each book; with check sets the calm list's books start folded (GOD-7)
         var code = Layout(m, ResultsViewKind.ByCode, open).OfType<CodeNodeEntry>().ToList();
-        Assert.All(code.Where(n => n.Depth == 0), n => Assert.True(n.Open));
+        Assert.All(code.Where(n => n.Depth == 0), n => Assert.Equal(m.Views!.Sets is null, n.Open));
         Assert.Equal(m.Views!.Code.Count, code.Count(n => n.Depth == 0));
+        var bare = m.Views! with { Sets = null };
+        var byCode = ResultViewList.Layout(bare, ResultList.Place(m), ResultsViewKind.ByCode, ResultViewList.OpenAtFirst(bare).ToHashSet(), null, null, false)
+            .OfType<CodeNodeEntry>().Where(n => n.Depth == 0).ToList();
+        Assert.All(byCode, n => Assert.True(n.Open));
     }
 
     [Fact]

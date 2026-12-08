@@ -503,9 +503,12 @@ public sealed class ResultViewsTests
     public void By_code_shows_the_governing_book_with_why_and_not_the_one_that_doesn_t_govern()
     {
         var m = ResultViews.Build(Apartment());
-        // the rows the checker sends without a place in the code (the not-checked-yet gaps, the code choice) last
-        Assert.Equal(["City of Ithaca Code, Chapter 325 Zoning (full text)", "2025 Building Code of New York State (BCNYS)",
-                      ResultViews.Unplaced], m.Code.Select(d => d.Title));
+        // the rows the checker sends with no rule are in their law's book (GOD-7: the zoning's not-checked-yet gaps under
+        // "Not checked yet", the Building Code's own lines under "About this check"), never a book called Other results
+        Assert.Equal(["City of Ithaca Code, Chapter 325 Zoning (full text)", "2025 Building Code of New York State (BCNYS)"],
+                     m.Code.Select(d => d.Title));
+        Assert.Contains(m.Code[0].Children, c => c.Title == ResultViews.NotCheckedYetTitle);
+        Assert.Contains(m.Code[1].Children, c => c.Title == ResultViews.AboutTitle);
         Assert.StartsWith("Governs this building: ", m.Code[1].Note, StringComparison.Ordinal);
         Assert.Null(m.Code[0].Note);
         // the chapters Gordium has no rows in are greyed and folded, never hidden
