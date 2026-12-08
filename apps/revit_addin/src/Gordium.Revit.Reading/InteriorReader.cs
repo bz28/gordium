@@ -24,6 +24,10 @@ public sealed record InteriorReadResult(JsonObject Interior, IReadOnlyList<strin
     /// <summary>Why <c>stairs</c> was left out (empty when it was sent; step 4).</summary>
     public IReadOnlyList<string> StairsNotRead { get; init; } = [];
 
+    /// <summary>How many flights were sent as found only (<c>stairs_found</c>: read without the stairs being known to be
+    /// all), 0 where none was; <see cref="StairsNotRead"/> then says why they may not be all.</summary>
+    public int StairsFound { get; init; }
+
     /// <summary>Each escape-route value left out (section 10), apart from <see cref="InteriorReadResult.Notes"/>: a house
     /// never sets the route marks, so its count of values left out stays as it was (review round 1).</summary>
     public IReadOnlyList<InteriorNote> RouteNotes { get; init; } = [];
@@ -253,6 +257,7 @@ public static class InteriorReader
         var noStairs = HasNone.Read(model, HasNone.Stairs);
         var stairsNotRead = StairReader.NotRead(model);
         var stairEvidence = new JsonObject();
+        var stairsFound = 0;
         StairReader.RailingUse? use = null;
         if (noStairs.Sent)
         {
@@ -270,6 +275,20 @@ public static class InteriorReader
                 stairsNotRead = ["No stairs are drawn: no stair is read for egress (never read as a house with none)"];
             else
                 interior["stairs"] = flights;
+        }
+        else if (model.Interior is { Stairs: not null })
+        {
+            // the stairs Revit knows as stairs, read without the architect's tick or beside something that may be a
+            // stair the reader doesn't walk: each flight measured (`stairs_found`), never the building's stairs (the
+            // list stays not given, so no rule over every stair passes, and nothing reads "none"); the measuring adds
+            // a part for the stairs the model may leave out, saying why (`stairs_not_complete`: these reasons)
+            var found = StairReader.Flights(model, notes, stairEvidence);
+            if (found.Count > 0)
+            {
+                interior["stairs_found"] = found;
+                interior["stairs_not_complete"] = new JsonArray(stairsNotRead.Select(w => (JsonNode?)w).ToArray());
+                stairsFound = found.Count;
+            }
         }
         if (stairEvidence.Count > 0)
             evidence["stairs"] = stairEvidence;
@@ -332,7 +351,7 @@ public static class InteriorReader
         return new(interior, roomsNotRead, openingsNotRead, notes, evidence)
         {
             RouteNotes = routeNotes,
-            StairsNotRead = stairsNotRead, DoorsNotRead = doorsNotRead, GuardsNotRead = guardsNotRead, Ticks = ticks,
+            StairsNotRead = stairsNotRead, StairsFound = stairsFound, DoorsNotRead = doorsNotRead, GuardsNotRead = guardsNotRead, Ticks = ticks,
             UnknownSpaces = unknown.Count > 0 ? UnknownAreaWords(model) : [], LevelConflicts = LevelConflicts(model),
             NotAStair = StairReader.NotAStairLines(model), NotAStairConflicts = StairReader.NotAStairConflicts(model),
         };

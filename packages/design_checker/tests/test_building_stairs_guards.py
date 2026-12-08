@@ -94,3 +94,26 @@ def test_the_two_readings_are_kept_apart():
     without = egress._measured(_law(STORY_RULE), copy.deepcopy(d), readings)
     assert "stair" in with_stairs["parts"] and "stair" not in without["parts"]
     assert len(readings) == 2
+
+
+def test_stairs_found_are_measured_flight_by_flight_and_never_settle_the_buildings_stairs():
+    """The stairs found (`stairs_found`: the Revit reader's flights without the tick "these are all the stairs") reach the
+    Building Code's stair rules flight by flight, each with the Building Code's own values worked out as for `stairs`
+    (stair_rooms.apply reads them), and one more part for the stairs the model may leave out, nothing measured: no
+    stair rule passes the building on them (review: a false pass). The routes never read them as the building's."""
+    d = _description()
+    whole = egress._measured(_law(STAIR_RULE), copy.deepcopy(d), {})["parts"]["stair"]
+    found = copy.deepcopy(d)
+    found["stairs_found"] = found.pop("stairs")
+    found["stairs_not_complete"] = ["Gordium: These are all the stairs is not set on Project Information"]
+    del found["guards"]
+    got = egress._measured(_law(STAIR_RULE), found, {})
+    parts = got["parts"]["stair"]
+    assert [p["id"] for p in parts] == [p["id"] for p in whole] + ["stairs the model may leave out"]
+    for p, w in zip(parts, whole):
+        assert p["measures"] == w["measures"], p["id"]       # the Building Code's own values too, as for `stairs`
+    left = parts[-1]
+    assert left["measures"] == {}
+    assert all(k in left["not_measured"] for k in BUILDING_OWN)
+    assert all(v.startswith("the model may leave out stairs") for v in left["not_measured"].values())
+    assert not any("stairs weren't read" in p for p in got["problems"])

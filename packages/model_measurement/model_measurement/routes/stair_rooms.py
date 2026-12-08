@@ -13,9 +13,10 @@ flight unknown (Stop), never in an enclosure. Definitions: docs/interior/interio
 
 from shapely.geometry import Point
 
-from model_measurement.interior.read import Reader, tidy
+from model_measurement.interior.read import Reader, flights_given, tidy
 from model_measurement.interior.stairs import Flight, headroom_past_bottom
 from model_measurement.interior.rooms import floor_elevation
+from model_measurement.interior import STAIRS_LEFT_OUT
 from model_measurement.interior.stops import Stop as Unread
 from model_measurement.routes.stops import Stop
 
@@ -40,7 +41,7 @@ def in_exit_enclosure(description: dict, spaces) -> dict:
         except Unread:
             rooms.append((r, None, None))
     out = {}
-    for st in description.get("stairs") or []:
+    for st in flights_given(description) or []:
         if isinstance(st, dict) and isinstance(st.get("id"), str):
             try:
                 out[st["id"]] = _in_exit(st, rooms, exits, reader)
@@ -121,6 +122,8 @@ def apply(stairs, description, spaces) -> None:
     except Unread as s:                                        # the description's units: every flight unknown
         where = {p["id"]: s for p in stairs}
     for p in stairs:
+        if p["id"] == STAIRS_LEFT_OUT:
+            continue                         # the stairs the model may leave out: nothing of theirs is known
         got = where.get(p["id"], Stop("stair_no_nosings"))
         if isinstance(got, bool):
             p["measures"]["stair_in_exit_enclosure"] = got
@@ -144,7 +147,7 @@ def apply(stairs, description, spaces) -> None:
 
 
 def _past_bottom(description: dict, sid: str) -> float:
-    same = [st for st in description.get("stairs") or [] if isinstance(st, dict) and st.get("id") == sid]
+    same = [st for st in flights_given(description) or [] if isinstance(st, dict) and st.get("id") == sid]
     if len(same) != 1:
         raise Stop("stair_no_nosings")
     reader = Reader(description["units"])

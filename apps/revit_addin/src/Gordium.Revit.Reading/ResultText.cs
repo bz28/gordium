@@ -180,7 +180,11 @@ public static class ResultText
         {
             if (why.Count == 0)
                 continue;
-            s.Append($"{what} not read from the model:\n");
+            // the stairs found are read flight by flight, never as all the stairs: said so, then why they may not be all
+            s.Append(what == "Stairs" && inside.StairsFound > 0
+                ? $"Stairs: {inside.StairsFound} {(inside.StairsFound == 1 ? "flight" : "flights")} found and read, but not " +
+                  "known to be every stair (each stair rule needs review for the rest):\n"
+                : $"{what} not read from the model:\n");
             foreach (var w in why)
                 s.Append($"  - {w}\n");
         }

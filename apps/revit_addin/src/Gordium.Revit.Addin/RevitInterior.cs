@@ -917,6 +917,13 @@ internal static class RevitInterior
                         "nested and not inside their window or door: " + string.Join(", ", candidates
                             .Where(c => c.NestedIn is { Count: > 0 } && !StairReader.InsideWindowOrDoor(c)).Take(10)
                             .Select(c => $"{c.Name} in {string.Join(" in ", c.NestedIn!.Select(h => h.BuiltInCategory.Replace("OST_", "")))}")));
+        foreach (var c in candidates.Where(c => c.Family is not null).Take(200))
+        {
+            var size = c.Family!.Size is { } z ? FormattableString.Invariant($"{z.X * 12:0.##} x {z.Y * 12:0.##} x {z.Z * 12:0.##} in") : "not read";
+            diagnostics.Add($"stair candidate {c.UniqueId} \"{c.Name}\": family \"{c.Family.FamilyName}\", {c.Family.Placement}, " +
+                            $"host {c.Family.HostCategory ?? "none"}, OmniClass {c.Family.OmniClass ?? "-"}, Assembly {c.Family.AssemblyCode ?? "-"}, " +
+                            $"own size {size}" + (c.NestedIn is { Count: > 0 } n ? $", nested in {n[0].BuiltInCategory}" : ""));
+        }
         return (stairs, candidates);
     }
 
@@ -955,7 +962,77 @@ internal static class RevitInterior
         Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id), BoxOf(e), NestedIn(e), RevitMarks.Values(e),
         // Gordium's own spot and finished grade markers (RevitRead.Mark): points it placed, never a stair (the
         // twelve-unit test building, 2026-11-29: its four spot grades stopped every stair being read)
-        GradeMarker: e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark });
+        GradeMarker: e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark },
+        Family: e is FamilyInstance fi ? FamilyOf(fi) : null);
+
+    /// <summary>What a family instance's family says of it (FamilyEvidence); a field Revit refuses is left null.</summary>
+    private static FamilyEvidence FamilyOf(FamilyInstance fi)
+    {
+        // by name: Revit 2027 calls the OmniClass Number CLASSIFICATION_CODE, earlier versions OMNICLASS_CODE
+        string? Text(params string[] names)
+        {
+            foreach (var name in names)
+                if (Enum.TryParse<BuiltInParameter>(name, out var p)
+                    && fi.Symbol?.get_Parameter(p)?.AsString() is { } t && !string.IsNullOrWhiteSpace(t))
+                    return t.Trim();
+            return null;
+        }
+        string? placement = null;
+        try { placement = fi.Symbol?.Family?.FamilyPlacementType.ToString(); }
+        catch (Autodesk.Revit.Exceptions.InvalidOperationException) { }
+        return new FamilyEvidence(fi.Symbol?.Family?.Name, placement, fi.Host?.Category?.BuiltInCategory.ToString(),
+                                  Text("OMNICLASS_CODE", "CLASSIFICATION_CODE"), Text("UNIFORMAT_CODE", "ASSEMBLY_CODE"), OwnSize(fi));
+    }
+
+    /// <summary>A family instance's extent along its own axes: its geometry's points (each solid's edges' ends and each
+    /// mesh's vertices) taken into its own coordinates; null when it has none.</summary>
+    private static Xyz? OwnSize(FamilyInstance fi)
+    {
+        try
+        {
+            var t = fi.GetTransform();
+            var back = t.Inverse;
+            double[] lo = [double.MaxValue, double.MaxValue, double.MaxValue], hi = [double.MinValue, double.MinValue, double.MinValue];
+            var any = false;
+            void Add(XYZ p)
+            {
+                var q = back.OfPoint(p);
+                double[] v = [q.X, q.Y, q.Z];
+                for (var i = 0; i < 3; i++)
+                {
+                    lo[i] = Math.Min(lo[i], v[i]);
+                    hi[i] = Math.Max(hi[i], v[i]);
+                }
+                any = true;
+            }
+            void Walk(GeometryElement? g)
+            {
+                foreach (var o in g ?? Enumerable.Empty<GeometryObject>())
+                    switch (o)
+                    {
+                        case Solid s when s.Volume > 0:
+                            foreach (Edge edge in s.Edges)
+                                foreach (var p in edge.Tessellate())
+                                    Add(p);
+                            break;
+                        case Mesh m:
+                            foreach (var p in m.Vertices)
+                                Add(p);
+                            break;
+                        case GeometryInstance gi:
+                            Walk(gi.GetInstanceGeometry());
+                            break;
+                    }
+            }
+            Walk(fi.get_Geometry(Fine));
+            return any ? new Xyz(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) : null;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                       or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>The family instances <paramref name="e"/> is nested in, innermost first (<c>FamilyInstance.SuperComponent</c>
     /// to the top), each with its category and box; empty when it isn't nested.</summary>
