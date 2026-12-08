@@ -226,4 +226,13 @@ public sealed class AddressDecidesCodesTests
         var rows = topics.Topics.SelectMany(t => t.Rows.Concat(t.SettledRows)).Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(["b2", "e1"], rows);
     }
+
+    /// <summary>Live eval of 288 Linwood: the Codes tab names the city's zoning only where the place has a rulebook.</summary>
+    [Fact]
+    public void The_codes_tab_names_the_city_s_zoning_only_where_the_place_has_a_rulebook()
+    {
+        Assert.Contains("the city's zoning", SetupWords.CodesLead(true), StringComparison.Ordinal);
+        Assert.DoesNotContain("city's zoning", SetupWords.CodesLead(false), StringComparison.Ordinal);
+        Assert.Contains("Local zoning", SetupWords.CodesLead(false), StringComparison.Ordinal);
+    }
 }

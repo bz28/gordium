@@ -838,6 +838,12 @@ public static class SetupGate
 /// <summary>The form's words by building type.</summary>
 public static class SetupWords
 {
+    /// <summary>The Codes tab's lead line: the city's zoning named only where the place has a zoning rulebook (live
+    /// eval of Buffalo's 288 Linwood: "the city's zoning" headed a list with none, under "Local zoning isn't checked").</summary>
+    public static string CodesLead(bool zoning) => zoning
+        ? "The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet."
+        : "The state's building codes, and what Gordium checks of each. Local zoning and other local laws apply too: Gordium doesn't list them.";
+
     /// <summary>Whether a use word is a dwelling the residential code calls a house (one- or two-family).</summary>
     public static bool IsDwelling(string? use) =>
         use is { } u && (u.StartsWith("one_family", StringComparison.Ordinal) || u.StartsWith("two_family", StringComparison.Ordinal));

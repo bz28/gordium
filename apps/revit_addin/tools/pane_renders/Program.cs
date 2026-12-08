@@ -783,8 +783,14 @@ internal static class Program
                             Check(shown.Off > 0 && FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("more rules are in sets you haven't turned on", StringComparison.Ordinal)),
                                   "13c: the headline counts what is off");
                             var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
-                            Check(menu.Items.OfType<ComboBoxItem>().Count(i => i.Tag is CheckSetChoice) == 1 + shown.Catalog.Presets.Count + shown.Catalog.Sets.Count,
-                                  "13c: the code menu has All codes, each phase and each set");
+                            // Linear GOD-7: an answer that names the code books it ran lists them by name (All codes,
+                            // then each book), never the topics; an older answer that names none, each phase and each set
+                            Check(menu.Items.OfType<ComboBoxItem>().Count(i => i.Tag is CheckSetChoice) == 1 + (shown.Books.Count > 0
+                                      ? shown.Books.Count : shown.Catalog.Presets.Count + shown.Catalog.Sets.Count),
+                                  shown.Books.Count > 0 ? "13c: the code menu has All codes and each code book by name"
+                                                        : "13c: the code menu has All codes, each phase and each set");
+                            Check(shown.Books.Count == 0 || shown.Books.All(b => menu.Items.OfType<ComboBoxItem>().Any(i => Equals(i.Content, b.Title))),
+                                  "13c: each code book the check ran is a line of the menu, by its name");
                             Check(menu.SelectedItem is ComboBoxItem { Content: string picked } && picked == shown.Choice.Title(shown.Catalog),
                                   "13c: the code menu shows the phase picked");
                         });
@@ -1205,10 +1211,15 @@ internal static class Program
                         Step(make(theme, []), $"43_code_menu_zoning_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels);
-                            p.Sets(menuSets.Choice.Only("zoning", menuSets.Catalog));
+                            // Linear GOD-7: the zoning code book picked by its name where the answer names its books
+                            // ("City of Ithaca Code, Chapter 325 Zoning"); an older answer, the Zoning set
+                            var book = menuSets.Books.FirstOrDefault(b => b.Key == "zoning");
+                            var all = menuSets.Choice.Pick(CheckSetCatalog.All);
+                            p.Sets(book is not null ? all with { Book = book.Key, BookTitle = book.Title } : menuSets.Choice.Only("zoning", menuSets.Catalog));
                             Settle(p.View);
                             var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
-                            Check(menu.SelectedItem is ComboBoxItem { Content: "Zoning" }, $"43 {tag}: the code menu shows Zoning");
+                            var named = book?.Title ?? "Zoning";
+                            Check(menu.SelectedItem is ComboBoxItem { Content: string shownName } && shownName == named, $"43 {tag}: the code menu shows {named}");
                             var shownRows = p.ShownChapters.SelectMany(b => b.Chapters).SelectMany(c => c.Clauses).SelectMany(c => c.Rows).ToList();
                             var fails = rows.Groups.SelectMany(g => g.AllRows).Count(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply);
                             Check(shownRows.Count(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply) == fails, $"43 {tag}: every fail still listed, in whatever set ({fails})");
