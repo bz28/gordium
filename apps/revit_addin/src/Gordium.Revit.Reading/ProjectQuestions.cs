@@ -227,7 +227,7 @@ public static class ProjectQuestions
     public static string AskedByWords(IReadOnlyCollection<ResultRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return "Asked by " + RuleCounts.RulesWords(RuleCounts.Rules(rows));
+        return PaneWords.RulesAndPlaces(rows);   // REVERT CHECK
     }
 
     /// <summary>The fields the questions answer, each once.</summary>

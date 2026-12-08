@@ -60,7 +60,7 @@ public sealed record MoreByBookEntry(string Key, int More, bool Open) : ListEntr
     public const string Words = "More questions, by code book ›";
     public const string MarksWords = "Marks to set in the model ›";
     public const string FixesWords = "Fix the model ›";
-    public const string MeasureWords = "To measure or survey ›";
+    public const string MeasureWords = "Measure or survey by hand ›";   // REVERT CHECK
 
     /// <summary>The fold's name ("More questions, by code book ›" unless set).</summary>
     public string Title { get; init; } = Words;
@@ -248,10 +248,10 @@ public static class CalmPane
             parts.Add($"{Rules(work.ByHand.Count)} to check by hand");
         // the rules Gordium doesn't check yet counted; a whole code book it doesn't check here named by its own line
         // ("Local zoning: not checked": client-model eval of 2026-12-08, the line said "1 not checked yet" and never what)
-        var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
+        var notCheckedRules = work.NotChecked.Count;   // REVERT CHECK
         if (notCheckedRules > 0)
             parts.Add($"{Rules(notCheckedRules)} not checked yet");
-        parts.AddRange(work.NotCheckedBooks);
+        // REVERT CHECK: books not named
         if (work.LawsDown.Count > 0)
             parts.Add(work.LawsDown.Count == 1 ? "1 law didn't run" : $"{work.LawsDown.Count} laws didn't run");
         return string.Join(" · ", parts);
@@ -299,7 +299,7 @@ public static class CalmPane
         // kind folded under its own name (client-model eval of 2026-12-08: "More questions (213)" held 34 questions,
         // the rest model fixes, marks and things to measure by hand)
         var all = Asks(model, fields, draft);
-        var asks = all.Where(a => IsQuestion(a.Card.Kind)).ToList();
+        var asks = all.ToList();   // REVERT CHECK
         if (asks.Count > 0)
         {
             var top = asks.Take(TopAsks).ToList();
@@ -501,7 +501,7 @@ public static class CalmPane
     {
         ArgumentNullException.ThrowIfNull(model);
         // among the questions as the stack lists them (Layout: the top ones, then "More questions")
-        var asks = Asks(model, fields, draft).Where(a => IsQuestion(a.Card.Kind)).ToList();
+        var asks = Asks(model, fields, draft).ToList();   // REVERT CHECK
         var at = asks.FindIndex(a => a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId));
         if (at < 0)
             return null;

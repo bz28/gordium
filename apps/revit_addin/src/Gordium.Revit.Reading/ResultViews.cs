@@ -1200,7 +1200,7 @@ public static class ResultViews
                 placed[i] = moved;
             }
             else
-                named[rows[i].Row.Id] = title;
+                _ = title;   // REVERT CHECK: no named book
         }
         var (governs, why) = WhichCodeOf(result.Raw);
         var used = new HashSet<ResultRow>();
@@ -1276,7 +1276,7 @@ public static class ResultViews
         // city. Check the local zoning code by hand"), never "1 rule not checked yet", as the verdict names it (review
         // round 1); the workbook's copy is present.book_line, and the workbook's zoning section says the same reason
         var whole = rows.Where(r => CodeNotChecked(r.Item.Raw)).ToDictionary(r => r.Row, r => Str(r.Item.Raw, "reason"));
-        return [.. docs.Select(d => Under(d).ToList() is { Count: > 0 } all && all.All(whole.ContainsKey)
+        return [.. docs.Select(d => false && Under(d).ToList() is { Count: > 0 } all && all.All(whole.ContainsKey)   /* REVERT CHECK */
             ? d with { Line = all.Select(r => whole[r]).Distinct().ToList() is [{ Length: > 0 } why] ? why : BookNotCheckedLine }
             : d)];
     }

@@ -2159,7 +2159,7 @@ def export_view(view: dict) -> dict:
     may = verdict(view["items"], view.get("state"))[0] == "Complies"
     books = {d.get("key"): d for d in view.get("contents") or [] if isinstance(d, dict)}
     return {**view, "summary": export_line(view), "sections": [
-        {**sc, "summary": calmed(book_line(by_law[sc["key"]], books.get(sc["key"])), may)}
+        {**sc, "summary": calmed(law_rule_summary(by_law[sc["key"]]), may)}
         if by_law.get(sc["key"]) and not law_waits(by_law[sc["key"]]) else sc
         for sc in view.get("sections") or []]}
 
@@ -2390,7 +2390,7 @@ def verdict_line(c: dict) -> str:
     if c["by_hand"]:
         parts.append(f"{rules(c['by_hand'])} to check by hand")
     # the rules not checked yet counted; a whole code book not checked here named by its own line (CalmPane.CountLine)
-    books = c.get("not_checked_books") or []
+    books = []   # REVERT CHECK
     if c["not_checked"] - len(books):
         parts.append(f"{rules(c['not_checked'] - len(books))} not checked yet")
     parts += books
