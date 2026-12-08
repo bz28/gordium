@@ -866,3 +866,13 @@ def test_a_rooms_mark_gordium_cant_read_never_unsettles_the_building_code(stated
     assert got["code"] == code_scope.BUILDING and "Kitchenette" not in got["why"], got["why"]
     # where the Residential Code would be the answer, the unreadable mark still keeps the building out of it
     assert code_scope.decide({**DRAWN, **HOUSE}, None, interior=odd)["code"] is None
+
+
+def test_zero_stories_above_grade_plane_is_a_count_read_never_a_value_gordium_cant_read():
+    # GOD-7 (Ben, 2026-12-07): 0 is a legitimate count (RCNYS R202: no story's floor is above grade plane), within R101.2's
+    # "not more than three stories above grade plane"; a negative count is still one Gordium can't read, and asks again
+    zero = code_scope.decide({"use": "one_family_detached"}, {"stories_above_grade_plane": 0})
+    assert zero["code"] == code_scope.RESIDENTIAL and zero["ask_facts"] == []
+    assert "stories_above_grade_plane" not in " ".join(zero.get("problems") or [])
+    negative = code_scope.decide({"use": "one_family_detached"}, {"stories_above_grade_plane": -1})
+    assert negative["code"] is None and negative["ask_facts"] == ["stories_above_grade_plane"]

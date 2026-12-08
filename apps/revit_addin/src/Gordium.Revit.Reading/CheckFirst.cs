@@ -133,10 +133,14 @@ public static class CheckFirst
     /// <summary>How many of a topic's code sections its reason names before "and N more".</summary>
     public const int SectionsNamed = 3;
 
-    /// <summary>Whether the card is shown for a project: only on its first check, while the words Project Information
-    /// keeps (<c>Gordium: Check sets</c>) are blank or missing, so a choice once made (any choice, every topic
-    /// included) is never asked again; a teammate's choice, kept in the model, counts as made.</summary>
-    public static bool Asks(string? words) => string.IsNullOrWhiteSpace(words);
+    /// <summary>Whether the card is shown for a project: never (GOD-7, Ben 2026-12-07: "Which phase are you in?" is
+    /// gone; every topic is always checked and listed), whatever Project Information keeps.</summary>
+    public static bool Asks(string? words) => false;
+
+    /// <summary>The topics a project's results list, whatever its kept words (<c>Gordium: Check sets</c>): every one
+    /// (GOD-7: no phase or preset turns a topic off, so egress and every other topic is always listed and counted). A
+    /// phase an older build kept on Project Information is read as every set on.</summary>
+    public static CheckSetChoice Kept(string? words) => CheckSetChoice.All;
 
     /// <summary>The choice the card starts from: <see cref="FirstPreset"/>, the team's phase names kept.</summary>
     public static CheckSetChoice FirstChoice(CheckSetCatalog catalog, CheckSetChoice? kept = null)
@@ -296,8 +300,11 @@ public static class CheckFirst
 
     private static bool Open(CheckItem i) => i.Status is Verdict.NeedsReview or Verdict.NotChecked;
 
-    private static bool LawDown(CheckItem i) =>
-        Text(i.Raw, "rule") is null && Text(i.Raw, "law_key") is not null
+    /// <summary>Whether a result is a law's own line saying its rules didn't run ("…rules", "…waiting": no rule of its own).</summary>
+    /// The worker's "—" is no rule, as the row's own rule key reads it (ResultRows.Text; review round 3 of the calm exports:
+    /// a ".waiting" line with rule "—" was a law that didn't run to the workbook and a rule not checked to the pane).
+    internal static bool LawDown(CheckItem i) =>
+        ResultRows.Text(i.Raw, "rule") is null && ResultRows.Text(i.Raw, "law_key") is not null
         && (i.Id.EndsWith(".rules", StringComparison.Ordinal) || i.Id.EndsWith(".waiting", StringComparison.Ordinal));
 
     private static readonly string[] AskLists = ["asks", "causes"];

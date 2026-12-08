@@ -435,7 +435,7 @@ Anything not read exactly is left out with its reason. **How we know:** `RouteTe
 
 (Design pass pieces 7 and 9, merged and built; [decision](../../docs/decisions/2026-11-22_setup_form.md); redrawn as
 numbered steps by the UI polish, changes 1 to 11, Ben 2026-11-23: only what the check needs, numbered, each with one
-help line and the law behind ⓘ; the occupancy group and the sprinkler system required where the Building Code governs,
+help line and the law on its title's hover (the ⓘ removed: GOD-7); the occupancy group and the sprinkler system required where the Building Code governs,
 from the worker's `options.building_code_uses`; every optional fact in one "More facts (optional)" fold; one footer,
 **Save and check**; the street pick's confirmation says the edge by its side and length and ends the pick with **Use
 this edge**, **Use it, and pick another street edge** or **Pick a different edge**, the pane saying what Revit waits
@@ -916,7 +916,7 @@ polish change 48, Ben 2026-11-23):
 | Check | **Set up** (was Mark facts) | the Setup form in the Gordium pane (the numbered steps and More facts) |
 | Check | **Check project** | the check above |
 | Results | **Results** (was Panel) | shows the Gordium pane, or hides it when it is showing; usable with no project open |
-| Results | **Summary** | the printable summary of the last check: the whole check with every check set on; of the sets the pane shows otherwise, stamped "Partial check: <phase>" with the sets off listed, every fail kept, and never "complies" ([check sets](../../docs/decisions/2026-11-29_check_sets.md)) |
+| Results | **Summary** | the printable summary of the last check: the whole check with every check set on (no phase since GOD-7: a phase an older build kept is read as every topic); only a zoning-only check (some of the five facts blank) is stamped "Partial check: Zoning only" with the sets off listed, every fail kept, and never "complies" ([check sets](../../docs/decisions/2026-11-29_check_sets.md)) |
 | Results | **Export to Excel** | the last check's workbook, as the checker wrote it when it checked: the City's zoning worksheet filled in, one tab per building code chapter checked, then the full check ([excel_export](../../packages/excel_export/README.md)); saved where you choose and opened; refused when the results no longer stand |
 | Help | **About** | shows and logs which build Revit loaded and on which .NET runtime; usable with no project open |
 | Help | **Trial** pull-down: **Check box house**, **Record scenes**, **Read inside**, **Record houses** | the trial's test tools, only in a trial build or with `GORDIUM_TRIAL=1` |

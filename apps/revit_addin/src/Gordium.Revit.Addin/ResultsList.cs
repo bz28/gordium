@@ -54,6 +54,10 @@ internal interface IListHost
 
     /// <summary>"Reorder or change topics": "What should Gordium check first?" again, from the choice shown.</summary>
     void ChooseTopics();
+
+    /// <summary>A fail's Show (the calm pane): every place of its rule zoomed to and selected at once.</summary>
+    void ShowPlaces(IReadOnlyList<ResultRow> rows);
+
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -268,6 +272,68 @@ internal sealed class OffFailsItem(IListHost host, OffFailsEntry entry) : ListIt
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+// ---- the calm pane's entries (2026-12-07: CalmPane) --------------------------------------------------------------
+
+/// <summary>"FAILS (2)": the head of the fails, always open (never selected).</summary>
+internal sealed class FailsHeadItem(IListHost host, FailsHeadEntry entry) : ListItem(host)
+{
+    internal FailsHeadEntry Entry { get; } = entry;
+
+    internal override string? Spoken => Entry.Words;
+}
+
+/// <summary>One failing rule on one line, with Show; opened, its places.</summary>
+internal sealed class FailLineItem(IListHost host, FailLineEntry entry) : ListItem(host)
+{
+    internal FailLineEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>"QUESTIONS FOR YOU" (never selected).</summary>
+internal sealed class QuestionsHeadItem(IListHost host, QuestionsHeadEntry entry) : ListItem(host)
+{
+    internal QuestionsHeadEntry Entry { get; } = entry;
+
+    internal override string? Spoken => QuestionsHeadEntry.Words;
+}
+
+/// <summary>"More questions, by code book ›".</summary>
+internal sealed class MoreByBookItem(IListHost host, MoreByBookEntry entry) : ListItem(host)
+{
+    internal MoreByBookEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>"› Check by hand (244 rules)".</summary>
+internal sealed class ByHandItem(IListHost host, ByHandEntry entry) : ListItem(host)
+{
+    internal ByHandEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+
+    internal override string? Tip => ByHandEntry.Means;
+}
+
+/// <summary>"› Details: counts and facts".</summary>
+internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem(host)
+{
+    internal DetailsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>The top of the open Details (the code menu, Search, the facts, the full counts), made by the pane afresh
+/// each time it scrolls into view.</summary>
+internal sealed class DetailsTopItem(IListHost host, Func<W.UIElement> build) : ListItem(host)
+{
+    internal Func<W.UIElement> Build { get; } = build;
+
+    internal override string? Spoken => DetailsTopEntry.Spoken;
+}
+
+
 /// <summary>The list's first entry: the worker's state and counts, made afresh each time it scrolls into view.</summary>
 internal sealed class SummaryItem(IListHost host, Func<W.UIElement> build) : ListItem(host)
 {
@@ -318,6 +384,7 @@ internal sealed class EntryStyles : C.StyleSelector
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
             TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
+            FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's openers
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -373,6 +440,13 @@ public sealed class EntryView : C.Border
             SetToggleItem s => SetToggleView(s),
             PhaseNamesItem n => PhaseNamesView(n),
             OffFailsItem f => OffFailsView(f),
+            FailsHeadItem h => FailsHeadView(h),
+            FailLineItem f => FailLineView(f),
+            QuestionsHeadItem q => QuestionsHeadView(q),
+            MoreByBookItem m => MoreByBookView(m),
+            ByHandItem b => ByHandView(b),
+            DetailsItem d => DetailsView(d),
+            DetailsTopItem t => DetailsTopView(t),
             CodeBookItem b => ChapterEntries.Book(b),
             ChapterItem c => ChapterEntries.Chapter(c),
             ClauseItem c => ChapterEntries.Clause(c),
@@ -791,7 +865,8 @@ public sealed class EntryView : C.Border
         var bars = new C.Primitives.UniformGrid { Rows = 1, Height = 5, Margin = new W.Thickness(0, 0, 0, 6) };
         foreach (var t in v.On)
         {
-            var bar = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(0, 0, 3, 0), ToolTip = $"{t.Title}: {t.Badge(stale)}" };
+            var bar = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(0, 0, 3, 0), ToolTip = $"{t.Title}: {t.Left(stale)}" };   // what is left, never a pass word (the calm pane's rule 2)
+
             bar.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Colour(t.Status(stale)));
             bars.Children.Add(bar);
         }
@@ -985,6 +1060,124 @@ public sealed class EntryView : C.Border
         pi.Margin = new W.Thickness(0, 6, 0, 0);
         box.Children.Add(pi);
         box.MouseLeftButtonDown += (_, a) => a.Handled = true;              // never selected
+        return box;
+    }
+
+    // ---- the calm pane (2026-12-07: CalmPane) -----------------------------------------------------------------
+
+    /// <summary>The calm pane's tags (the renders find them by them).</summary>
+    internal const string FailsHeadTag = "pane.fails_head";
+    internal const string FailLineTag = "pane.fail_line";
+    internal const string QuestionsHeadTag = "pane.questions_head";
+    internal const string MoreByBookTag = "pane.more_by_book";
+    internal const string ByHandTag = "pane.by_hand";
+    internal const string DetailsTag = "pane.details";
+    internal const string DetailsTopTag = "pane.details_top";
+
+    /// <summary>A stack's head: an overline in its colour (fails: the fails' red, the clock's grey once stale).</summary>
+    private static C.DockPanel StackHead(string words, string ink, PanelStatus? glyphStatus, object tag)
+    {
+        var line = new C.DockPanel { Margin = new W.Thickness(0, 14, 0, 4), Tag = tag };
+        if (glyphStatus is { } st)
+        {
+            var glyph = PanelLook.Glyph(st, 12);
+            glyph.Margin = new W.Thickness(0, 1, 6, 0);
+            glyph.VerticalAlignment = W.VerticalAlignment.Top;
+            C.DockPanel.SetDock(glyph, C.Dock.Left);
+            line.Children.Add(glyph);
+        }
+        line.Children.Add(Ink(Typed(new C.TextBlock { Text = words.ToUpperInvariant(), TextWrapping = W.TextWrapping.Wrap }, "type.overline"), ink));
+        line.MouseLeftButtonDown += (_, a) => a.Handled = true;              // a heading, never selected
+        return line;
+    }
+
+    private static W.UIElement FailsHeadView(FailsHeadItem item) =>
+        StackHead(item.Entry.Words, item.Entry.Stale ? PanelTokens.TextMuted : PanelTokens.StatusFail,
+                  item.Entry.Stale ? PanelStatus.Stale : PanelStatus.Fails, FailsHeadTag);
+
+    private static W.UIElement QuestionsHeadView(QuestionsHeadItem item) =>
+        StackHead(QuestionsHeadEntry.Words, PanelTokens.Accent, null, QuestionsHeadTag);
+
+    /// <summary>A failing rule: a card with the fails' outline, its name, its section and places under it, Show at its
+    /// right (every place's elements); a click opens its places, each its row.</summary>
+    private static W.UIElement FailLineView(FailLineItem item)
+    {
+        var e = item.Entry;
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14, new W.Thickness(0));
+
+        var show = new C.Button
+        {
+            Content = "Show", Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
+            VerticalAlignment = W.VerticalAlignment.Top, Focusable = false,
+            ToolTip = e.Rows.Count == 1 ? "Zoom to it in the model" : $"Zoom to its {e.Rows.Count} places in the model",
+            IsEnabled = e.Rows.Any(r => r.Elements.Count > 0),
+        };
+        show.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ShowPlaces(e.Rows);
+        };
+        C.DockPanel.SetDock(show, C.Dock.Right);
+        line.Children.Add(show);
+        var words = new C.StackPanel();
+        words.Children.Add(Typed(new C.TextBlock { Text = e.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        words.Children.Add(Muted(e.Sub, top: 2));
+        line.Children.Add(words);
+        var card = new C.Border
+        {
+            Child = line, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(8, 6, 8, 6),
+            Margin = new W.Thickness(0, 2, 0, 2), Tag = FailLineTag,
+        };
+        card.SetResourceReference(BorderBrushProperty, e.Status == PanelStatus.Stale ? PanelTokens.Line : PanelTokens.StatusFail);
+        return card;
+    }
+
+    /// <summary>"More questions, by code book ›": a link opening (or folding) every other ask, by code book.</summary>
+    private static W.UIElement MoreByBookView(MoreByBookItem item)
+    {
+        var words = item.Entry.Open ? MoreByBookEntry.Words.TrimEnd('›', ' ') : $"{MoreByBookEntry.Words.TrimEnd('›', ' ')} ({item.Entry.More}) ›";
+        var t = Typed(new C.TextBlock { Text = words, Margin = new W.Thickness(28, 6, 0, 4), Cursor = I.Cursors.Hand, Tag = MoreByBookTag }, Body);
+        Ink(t, PanelTokens.Accent);
+        t.MouseLeftButtonDown += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ToggleOpen(item.Entry.Key);
+        };
+        return t;
+    }
+
+    /// <summary>A folded stack's one line: a chevron, its words, a frame (the check-by-hand stack on the surface's tint).</summary>
+    private static W.UIElement Folded(IListHost host, string key, bool open, string words, string? sub, bool tinted, object tag)
+    {
+        var line = Opener(host, key, canOpen: true, open, PanelStatus.NotApplicable, 12, new W.Thickness(0));
+        line.Children[1].Visibility = W.Visibility.Collapsed;              // a fold, not a status: no glyph
+        var text = new C.StackPanel();
+        text.Children.Add(Typed(new C.TextBlock { Text = words, TextWrapping = W.TextWrapping.Wrap }, Body));
+        if (sub is not null)
+            text.Children.Add(Muted(sub, top: 2));
+        line.Children.Add(text);
+        var frame = new C.Border
+        {
+            Child = line, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(8, 8, 8, 8),
+            Margin = new W.Thickness(0, 10, 0, 2), Tag = tag,
+        };
+        frame.SetResourceReference(BorderBrushProperty, PanelTokens.Line);
+        if (tinted)
+            frame.SetResourceReference(BackgroundProperty, PanelTokens.BgSurface);
+        return frame;
+    }
+
+    private static W.UIElement ByHandView(ByHandItem item) =>
+        Folded(item.Host, item.Entry.Key, item.Entry.Open, item.Entry.Words, item.Entry.Open ? ByHandEntry.Means : null, tinted: true, ByHandTag);
+
+    private static W.UIElement DetailsView(DetailsItem item) =>
+        Folded(item.Host, item.Entry.Key, item.Entry.Open, DetailsEntry.Words, null, tinted: false, DetailsTag);
+
+    private static W.UIElement DetailsTopView(DetailsTopItem item)
+    {
+        var box = new C.Border { Child = item.Build(), Tag = DetailsTopTag, Margin = new W.Thickness(0, 6, 0, 0) };
+        box.SetResourceReference(BackgroundProperty, PanelTokens.BgPane);
+        box.MouseLeftButtonDown += (_, e) => e.Handled = true;              // never selected
         return box;
     }
 

@@ -156,6 +156,49 @@ public sealed record ResultViewsModel(string Summary, string Headline, IReadOnly
     /// asked: <see cref="ProjectQuestions.ByTopic"/>), folded under the questions card's "N more for topics that are
     /// off", never dropped; null when there are none (every topic on, or every question asked).</summary>
     public FixGroup? OffAnswers { get; init; }
+
+    /// <summary>What every rule of the answer leaves to do, whatever the check sets (<see cref="RuleWork"/>): the one
+    /// place the verdict line, the stacks, the ribbon's counts and the exports take their counts from.</summary>
+    public RuleWork Work { get; init; } = RuleWork.None;
+}
+
+/// <summary>Every rule of an answer by what it leaves to do (the calm pane, Ben's approval of 2026-12-07): each rule once,
+/// at its worst place, over every result (ticked and unticked topics alike: a phase or a tick never changes it). Made once,
+/// in <see cref="ResultViews.Build"/>, from the checker's own verdicts and asks, by the same test as the headline's split
+/// (<see cref="ResultViews.FromYou(FixKind)"/>): a rule in review "waits on you" when one of its places in review asks
+/// something the architect does (a question, a mark, a model fix, a survey, a measure, an open question about the law);
+/// the rest in review are "to check by hand" (the code's words to check, a decision the code leaves to judgment): the
+/// group the headline called "for you to confirm against the code". An answer with no asks at all (an older checker) isn't
+/// told apart: every rule in review waits on you, none is said to be by hand.</summary>
+/// <param name="Fails">The rules that fail in some place.</param>
+/// <param name="FailPlaces">How many places fail (the rows that do not comply).</param>
+/// <param name="FromYou">The rules in review that wait on something from the architect.</param>
+/// <param name="ByHand">The rules in review the architect checks by hand against the code.</param>
+/// <param name="NotChecked">The rules Gordium doesn't check yet.</param>
+/// <param name="Settled">The rules settled everywhere, by their worst verdict (complies, met as stated, doesn't apply).</param>
+public sealed record RuleWork(IReadOnlySet<string> Fails, int FailPlaces, IReadOnlySet<string> FromYou, IReadOnlySet<string> ByHand,
+                              IReadOnlySet<string> NotChecked, IReadOnlyList<RuleTally> Settled)
+{
+    /// <summary>No rule at all (a model made without an answer).</summary>
+    public static RuleWork None { get; } = new(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string>(), new HashSet<string>(), []);
+
+    /// <summary>The lines of a law whose rules didn't run on this check (its "rules" or "waiting" line: no rule of its own,
+    /// in review), said apart ("1 law didn't run"), never counted as a rule to check by hand.</summary>
+    public IReadOnlySet<string> LawsDown { get; init; } = new HashSet<string>();
+
+    /// <summary>Whether the answer tells the work apart (some result in review sends asks); false for an older checker,
+    /// whose rules in review are then said to need review, never "wait on you" with nothing asked.</summary>
+    public bool Told { get; init; } = true;
+
+    /// <summary>How many rules are still open: they fail, wait on the architect, are to check by hand, aren't checked,
+    /// or are a law's that didn't run.</summary>
+    public int Open => Fails.Count + Review;
+
+    /// <summary>How many rules are in review or not checked (what the ribbon's amber count says).</summary>
+    public int Review => FromYou.Count + ByHand.Count + NotChecked.Count + LawsDown.Count;
+
+    /// <summary>How many rules comply everywhere.</summary>
+    public int Complies => Settled.FirstOrDefault(t => t.Verdict == Verdict.Complies)?.Rules ?? 0;
 }
 
 /// <summary>One check set as the picker lists it: its set, whether it is on, and its rules (each counted once, at its
@@ -354,6 +397,17 @@ public static class ResultViews
     /// not-checked-yet gaps, the code choice. Shown last, never dropped.</summary>
     public const string Unplaced = "Other results";
 
+    /// <summary>The chapter a place's own not-checked-yet lines are listed under in its book (By code's tree).</summary>
+    public const string NotCheckedYetTitle = "Not checked yet";
+
+    /// <summary>The chapter a state law's own lines of no rule (the interior drawing, which code governs) are listed under
+    /// in its book (By code's tree).</summary>
+    public const string AboutTitle = "About this check";
+
+    /// <summary>The part of a book holding its real rules the code's contents give no place (never "Not checked yet", never
+    /// a catch-all of no book).</summary>
+    public const string OtherRulesTitle = "Other rules";
+
     /// <summary>Both views of a check's answer. Every row of the answer is in both, once per place it is asked about
     /// in "What to fix" (a row waiting on two asks is in both cards, and once in each group's count) and exactly once
     /// in "By code".</summary>
@@ -483,8 +537,38 @@ public static class ResultViews
             OffAnswers = offAnswers,
             // the rows the check sets list and every fail, wherever it is (a fail is never filtered), each once
             Chapters = ChapterView.Build(result.Raw, said, rows),
+            // every rule, whatever the check sets (the calm pane's verdict: never only the topics ticked)
+            Work = WorkOf(rows, wholeFix ?? fix),
         };
         return model with { Headline = WithSets(model.Headline, sets, fix.Any(g => g.Kind == FixKind.Answer && g.Cards.Count > 0)) };
+    }
+
+    /// <summary>What every rule leaves to do (<see cref="RuleWork"/>), from every row and What to fix's groups of every
+    /// row (<paramref name="groups"/>): each rule once at its worst verdict; a rule in review waits on you when one of its
+    /// places in review is in a group of work the architect does (<see cref="FromYou(FixKind)"/>), else it is to check by
+    /// hand; with no ask on any row in review, every rule in review waits on you (as the headline counts it).</summary>
+    internal static RuleWork WorkOf(IReadOnlyList<(CheckItem Item, ResultRow Row)> rows, IReadOnlyList<FixGroup> groups)
+    {
+        var worst = RuleCounts.ByRule(rows.Select(r => (r.Row.Verdict, r.Row.RuleKey)));
+        HashSet<string> Worst(Verdict v) => worst.Where(w => w.Value == v).Select(w => w.Key).ToHashSet(StringComparer.Ordinal);
+        // a law that didn't run: its own line, said apart (never a rule to check by hand, nor one not checked yet)
+        var down = rows.Where(r => r.Row.Verdict is Verdict.NeedsReview or Verdict.NotChecked && CheckFirst.LawDown(r.Item))
+                       .Select(r => r.Row.RuleKey).Where(k => worst[k] is Verdict.NeedsReview or Verdict.NotChecked)
+                       .ToHashSet(StringComparer.Ordinal);
+        var review = Worst(Verdict.NeedsReview);
+        review.ExceptWith(down);
+        var told = rows.Any(r => r.Row.Verdict == Verdict.NeedsReview && Asks(r.Item.Raw).Count > 0);
+        var fromYou = !told ? review
+            : groups.Where(g => FromYou(g.Kind)).SelectMany(g => g.Rows)
+                    .Where(r => r.Verdict == Verdict.NeedsReview && review.Contains(r.RuleKey))
+                    .Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
+        var byHand = review.Where(k => !fromYou.Contains(k)).ToHashSet(StringComparer.Ordinal);
+        var settled = RuleCounts.Of(rows.Select(r => (r.Row.Verdict, r.Row.RuleKey)))
+                                .Where(t => t.Verdict is Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable).ToList();
+        var notChecked = Worst(Verdict.NotChecked);
+        notChecked.ExceptWith(down);
+        return new RuleWork(Worst(Verdict.DoesNotComply), rows.Count(r => r.Row.Verdict == Verdict.DoesNotComply), fromYou, byHand,
+                            notChecked, settled) { LawsDown = down, Told = told };
     }
 
     /// <summary>A questions group of some of the questions (<see cref="ProjectQuestions.ByTopic"/>): its cards, their
@@ -1019,6 +1103,34 @@ public static class ResultViews
     {
         var placed = rows.Select(r => (r.Row, In: InCodeOf(r.Item.Raw), Rule: Str(r.Item.Raw, "rule") ?? r.Row.Id,
                                        RuleName: Str(r.Item.Raw, "rule_name") ?? r.Row.Name)).ToList();
+        // a row the contents don't place is in the book its law's other results are in (GOD-7: the results by code
+        // book, each book one line of the calm list, never a catch-all called "Other results"): a state law's by its
+        // law_key; the place's own (no law_key: its zoning rules, and its check's own lines, such as the objects on the
+        // lot not included or lot facts that disagree; live eval 2026-12-08) in the place's zoning book. A place's own
+        // line of what it doesn't check yet goes under "Not checked yet"; a real rule that lost its place under "Other
+        // rules" (never "Not checked yet": review round 2); any other line of no rule under "About this check". Other
+        // results only where no book of its law is listed at all.
+        var homes = rows.Select(r => Str(r.Item.Raw, "law_key") is { Length: > 0 } law ? "law:" + law
+            : CheckSetCatalog.SetOf(r.Item.Raw) is { } s && !CheckFirst.PlaceSets.Contains(s) ? null : "place").ToList();
+        // the place's book is the one its zoning rules are in (a row of the place's own topic), never one a row of no
+        // topic happens to sit in
+        var votes = rows.Select((r, i) => homes[i] == "place" && !(CheckSetCatalog.SetOf(r.Item.Raw) is { } s && CheckFirst.PlaceSets.Contains(s))
+                                          ? null : homes[i]).ToList();
+        var bookOf = placed.Select((p, i) => (p.In, Home: votes[i])).Where(x => x.In is not null && x.Home is not null)
+            .GroupBy(x => x.Home!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.GroupBy(x => x.In!.Document, StringComparer.Ordinal).OrderByDescending(d => d.Count()).First().Key,
+                          StringComparer.Ordinal);
+        for (var i = 0; i < placed.Count; i++)
+        {
+            if (placed[i].In is not null || homes[i] is not { } home || !bookOf.TryGetValue(home, out var book))
+                continue;
+            var real = Str(rows[i].Item.Raw, "rule") is { Length: > 0 } rule && rule != "—";
+            var moved = placed[i];
+            moved.In = new InCode(book, null, real ? OtherRulesTitle
+                                  : home == "place" && rows[i].Row.Verdict == Verdict.NotChecked ? NotCheckedYetTitle : AboutTitle,
+                                  null, null, null, null);
+            placed[i] = moved;
+        }
         var contents = ContentsOf(result.Raw);
         var (governs, why) = WhichCodeOf(result.Raw);
         var used = new HashSet<ResultRow>();
@@ -1050,10 +1162,13 @@ public static class ResultViews
                     : Node(CodeLevel.Chapter, cn, ct, null, Fold(secNodes), [])) with { Kind = chapter.Kind });
                 used.UnionWith(inChapter.Select(p => p.Row));
             }
-            // a row whose chapter the contents don't list: its own chapter, never dropped
-            foreach (var g in mine.Where(p => doc.Chapters.All(c => c.Number != p.In!.Chapter)).GroupBy(p => p.In!.Chapter ?? ""))
+            // a row whose chapter the contents don't list: its own chapter, never dropped; grouped by number and title,
+            // so the rows moved into a book under different titles (Other rules, Not checked yet, About this check: all of
+            // no number) are each under their own, never under the first one's (the final pass's review round)
+            foreach (var g in mine.Where(p => doc.Chapters.All(c => c.Number != p.In!.Chapter))
+                                  .GroupBy(p => (Number: p.In!.Chapter ?? "", Title: p.In!.ChapterTitle ?? "Other rules")))
             {
-                chapters.Add(Node(CodeLevel.Chapter, g.Key.Length == 0 ? null : g.Key, g.First().In!.ChapterTitle ?? "Other rules", null, Rules(g.ToList()), []));
+                chapters.Add(Node(CodeLevel.Chapter, g.Key.Number.Length == 0 ? null : g.Key.Number, g.Key.Title, null, Rules(g.ToList()), []));
                 used.UnionWith(g.Select(p => p.Row));
             }
             var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
@@ -1073,8 +1188,8 @@ public static class ResultViews
     }
 
     private static List<CodeNode> Chapters(List<(ResultRow Row, InCode? In, string Rule, string RuleName)> rows) =>
-        rows.GroupBy(p => p.In?.Chapter ?? "").Select(g => Node(CodeLevel.Chapter, g.Key.Length == 0 ? null : g.Key,
-            g.First().In?.ChapterTitle ?? "Other rules", null, Rules(g.ToList()), [])).ToList();
+        rows.GroupBy(p => (Number: p.In?.Chapter ?? "", Title: p.In?.ChapterTitle ?? "Other rules"))
+            .Select(g => Node(CodeLevel.Chapter, g.Key.Number.Length == 0 ? null : g.Key.Number, g.Key.Title, null, Rules(g.ToList()), [])).ToList();
 
     /// <summary>A section's rules, each with its rows (a rule's parts: "8 spaces"), in the answer's order.</summary>
     private static List<CodeNode> Rules(List<(ResultRow Row, InCode? In, string Rule, string RuleName)> rows) =>

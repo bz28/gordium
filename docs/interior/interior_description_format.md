@@ -223,7 +223,7 @@ the decision needs it the check says which to state. A value of the wrong kind i
 ```yaml
 building:
   follows_building_code: true          # RCNYS R101.2's exception: the Building Code applied to a house it covers
-  stories_above_grade_plane: 2         # RCNYS R202 STORY ABOVE GRADE PLANE, a whole number 1 or more
+  stories_above_grade_plane: 2         # RCNYS R202 STORY ABOVE GRADE PLANE, a whole number 0 or more
   separate_means_of_egress: true       # each dwelling unit has its own (R101.2 item 2)
   townhouse_units: true                # every unit is an R202 TOWNHOUSE UNIT
   care_facility: false                 # people outside the household receive care here (BCNYS 308.2.4, 310.4.1)

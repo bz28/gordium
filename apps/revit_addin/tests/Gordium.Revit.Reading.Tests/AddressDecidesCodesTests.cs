@@ -206,8 +206,9 @@ public sealed class AddressDecidesCodesTests
                      items.Select(i => i.Words));
         Assert.Equal(["all", "book", "book"], items.Select(i => i.Group));
         Assert.Equal(0, CodeMenu.Selected(items, all.Sets!));
-        // an older worker's answer (no books named): the phases and topics, as before
-        Assert.Equal(["All codes", "Stairs"], CodeMenu.Items(Views(books: false).Sets!).Select(i => i.Words));
+        // an older worker's answer (no books named): All codes alone (the calm pane, Ben 2026-12-07: no phase, and no
+        // pick that turns a topic off)
+        Assert.Equal(["All codes"], CodeMenu.Items(Views(books: false).Sets!).Select(i => i.Words));
     }
 
     [Fact]

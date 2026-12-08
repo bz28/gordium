@@ -198,7 +198,7 @@ public sealed class CheckOnSaveTests
         Assert.Equal(SetupHolds.CardOverCodes, CheckPreview.Holds(running: true, card: true, codesTab: true));
         Assert.Equal(SetupHolds.Card, CheckPreview.Holds(running: true, card: true, codesTab: false));
         Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: true));
-        Assert.Equal(SetupHolds.Hidden, CheckPreview.Holds(running: true, card: false, codesTab: false));
+        Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: false));     // GOD-7: in view
         Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: false, card: true, codesTab: true));
         Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: false, card: false, codesTab: false));
     }

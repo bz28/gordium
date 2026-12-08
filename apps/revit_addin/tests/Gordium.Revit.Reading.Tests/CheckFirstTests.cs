@@ -333,15 +333,19 @@ public sealed class CheckFirstTests
     }
 
     [Theory]
-    [InlineData(null, true)]
-    [InlineData("", true)]
-    [InlineData("  ", true)]
-    [InlineData("preset=all", false)]                     // every topic, chosen: never asked again
-    [InlineData("preset=design_development", false)]
-    [InlineData("off=zoning", false)]
-    [InlineData("names=design_development:DD", false)]    // a team that named its phases has been here
-    public void The_card_is_asked_only_while_no_choice_is_kept(string? words, bool asks) =>
-        Assert.Equal(asks, CheckFirst.Asks(words));
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("preset=all")]
+    [InlineData("preset=design_development")]
+    [InlineData("off=zoning")]
+    [InlineData("names=design_development:DD")]
+    public void The_card_is_never_asked_and_every_topic_is_on_whatever_is_kept(string? words)
+    {
+        // GOD-7 (Ben, 2026-12-07): "Which phase are you in?" is gone, and no kept phase turns a topic off
+        Assert.False(CheckFirst.Asks(words));
+        Assert.Same(CheckSetChoice.All, CheckFirst.Kept(words));
+    }
 
     [Fact]
     public void An_answer_with_no_check_sets_has_no_card()

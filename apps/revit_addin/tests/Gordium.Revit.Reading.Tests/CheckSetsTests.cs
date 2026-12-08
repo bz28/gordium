@@ -371,8 +371,14 @@ public sealed class CheckSetsTests
         var allComply = UxAnswers.Model(Parse(Answer(Catalog(), In("zoning", UxAnswers.Item("z2", "complies")),
             In("interior_finishes", UxAnswers.Item("i2", "complies")))));
         Assert.Equal(Verdict.Complies, allComply.State);
-        var partial = ComplianceSummary.Html(allComply with { Views = ResultViews.Filtered(allComply.Views!, CheckSetChoice.All.Pick("schematic_design")) }, "House", at, at);
-        Assert.Contains("<p id=\"state\"><b>Partial check</b></p>", partial, StringComparison.Ordinal);
+        var part = ResultViews.Filtered(allComply.Views!, CheckSetChoice.All.Pick("schematic_design"));
+        var partial = ComplianceSummary.Html(allComply with { Views = part }, "House", at, at);
+        // the pane's verdict (the calm pane, 2026-12-07): part of the code checked is never a pass, its line says how to
+        // finish (round 3 of GOD-7: never "turn every topic on under Details", a control the pane no longer has)
+        Assert.Contains("<p id=\"state\"><b>Needs review</b></p>\n<p id=\"verdict-counts\">" + System.Net.WebUtility.HtmlEncode(CalmPane.PartWords(part.Sets!)),
+                        partial, StringComparison.Ordinal);
+        Assert.DoesNotContain("turn every topic on", partial, StringComparison.Ordinal);
+
         Assert.DoesNotContain("<p id=\"state\"><b>Complies</b></p>", partial, StringComparison.Ordinal);
         Assert.Contains("<p id=\"state\"><b>Complies</b></p>", ComplianceSummary.Html(allComply, "House", at, at), StringComparison.Ordinal);
     }

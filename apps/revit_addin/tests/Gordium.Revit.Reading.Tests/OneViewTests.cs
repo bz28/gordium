@@ -61,13 +61,14 @@ public sealed class OneViewTests
     [Fact]
     public void Topics_is_the_one_default_view_with_by_code_and_search()
     {
-        Assert.Equal([ResultsViewKind.Topics, ResultsViewKind.ByCode], ResultViewList.SwitchFor(hasSets: true));
+        // GOD-7 (Ben, 2026-12-07): the calm list alone, by code book (its books are By code's tree)
+        Assert.Equal([ResultsViewKind.Topics], ResultViewList.SwitchFor(hasSets: true));
         // an older worker sends no topics: What to fix and By code, as before
         Assert.Equal([ResultsViewKind.WhatToFix, ResultsViewKind.ByCode], ResultViewList.SwitchFor(hasSets: false));
         // a view remembered from before opens on what is offered
         Assert.Equal(ResultsViewKind.Topics, ResultViewList.Shown(ResultsViewKind.Chapters, hasSets: true));
         Assert.Equal(ResultsViewKind.Topics, ResultViewList.Shown(ResultsViewKind.WhatToFix, hasSets: true));
-        Assert.Equal(ResultsViewKind.ByCode, ResultViewList.Shown(ResultsViewKind.ByCode, hasSets: true));
+        Assert.Equal(ResultsViewKind.Topics, ResultViewList.Shown(ResultsViewKind.ByCode, hasSets: true));
         Assert.Equal(ResultsViewKind.WhatToFix, ResultViewList.Shown(ResultsViewKind.Topics, hasSets: false));
         Assert.Equal(ResultsViewKind.Topics, new ViewChoices(null).Of("a project never shown"));
         // the headline points where the questions are

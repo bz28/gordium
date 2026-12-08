@@ -59,7 +59,12 @@ def test_the_rows_have_their_check_sets(result):
     for i in ruled:
         folder = "new_york/ithaca_city" if i.get("group") != present.LAW_GROUP else i["law_key"]
         assert i["check_set"] == placed[(folder, i["rule"])], i["id"]
-    assert all("check_set" not in i for i in items if not i.get("rule"))
+    # a place's own line of what it doesn't check yet is the place's topic (the calm pane, 2026-12-07); any other row of
+    # no rule has none (as test_ui_data._check_sets_hold)
+    from design_checker.ui_data import PLACE_GAPS
+    gaps = [i for i in items if not i.get("rule") and i.get("group") != present.LAW_GROUP and i["id"].startswith(PLACE_GAPS)]
+    assert all(i.get("check_set") == check_sets.mapping()["places"] for i in gaps), [i["id"] for i in gaps][:5]
+    assert all("check_set" not in i for i in items if not i.get("rule") and i not in gaps)
     assert {i["check_set"] for i in ruled if i.get("group") != present.LAW_GROUP} == {"zoning"}
     assert result["view"]["check_sets"] == check_sets.catalog()
 

@@ -32,6 +32,18 @@ def test_zoning_not_checked_gets_no_worksheet_and_says_why_in_its_own_words():
             "or city. Check the local zoning code by hand.") in _summary_text(wb)
 
 
+def test_with_no_worksheet_the_tab_it_opens_on_says_the_checks_verdict_line():
+    """Review round 3 of the calm exports: with no zoning worksheet the workbook opens on Codes summary, which gave only
+    each law's own count ("Building code: 40 rules comply") under a check that needs review; it now says the check's
+    verdict line (the export view's summary, present.export_line), as the worksheet and the Check tab's A1 do."""
+    line = "Needs review: 1 rule waits on you"
+    view = {"items": [], "sections": [ZONING, EGRESS], "summary": line}
+    wb = Workbook()
+    wb.remove(wb.active)
+    add_to(wb, view, {"zone": "B-2a", "zone_stand_in": True}, [])
+    assert wb.active.title == code_tabs.SUMMARY and line in _summary_text(wb)
+
+
 def test_a_check_with_no_zoning_section_gets_no_worksheet():
     view = {"items": [], "sections": [EGRESS]}
     assert zoning_left_out(view, {"zone": "R-1b"}) == NO_ZONING

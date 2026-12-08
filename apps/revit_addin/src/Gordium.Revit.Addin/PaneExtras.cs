@@ -277,13 +277,17 @@ public sealed class SaveSummaryCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);
 
+    /// <summary>Its dialogs' title: Revit puts the add-in's name before it ("Gordium - Summary"), so never "Gordium" again
+    /// (the client-model eval of 2026-12-07 read "Gordium - Gordium").</summary>
+    internal const string SummaryTitle = "Summary";
+
     /// <summary>The ribbon's Summary and the pane's foot's (PR 7 of the redesign): one action, reading only the pane's state.</summary>
     internal static Result Run()
     {
         var message = "";
         var result = Run(ref message);
         if (result == Result.Failed && message.Length > 0)
-            Autodesk.Revit.UI.TaskDialog.Show("Gordium", message);
+            Autodesk.Revit.UI.TaskDialog.Show(SummaryTitle, message);
         return result;
     }
 
@@ -292,7 +296,7 @@ public sealed class SaveSummaryCommand : IExternalCommand
         var state = PaneExtras.State;
         if (state.SummaryRefusal is { } why || state.Check is not { } check)
         {
-            Autodesk.Revit.UI.TaskDialog.Show("Gordium", state.SummaryRefusal ?? "Nothing to summarise.");
+            Autodesk.Revit.UI.TaskDialog.Show(SummaryTitle, state.SummaryRefusal ?? "Nothing to summarise.");
             return Result.Succeeded;
         }
         var path = Ask(check.Project, check.When, check.Model?.Views?.Sets);
@@ -338,6 +342,10 @@ public sealed class ExportExcelCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);
 
+    /// <summary>Its dialogs' title: Revit puts the add-in's name before it ("Gordium - Export to Excel"), never "Gordium -
+    /// Gordium" (the client-model eval of 2026-12-07).</summary>
+    internal const string ExportTitle = "Export to Excel";
+
     /// <summary>The ribbon's Export to Excel and the pane's foot's (PR 7 of the redesign): one action, reading only the
     /// pane's state.</summary>
     internal static Result Run()
@@ -345,7 +353,7 @@ public sealed class ExportExcelCommand : IExternalCommand
         var message = "";
         var result = Run(ref message);
         if (result == Result.Failed && message.Length > 0)
-            Autodesk.Revit.UI.TaskDialog.Show("Gordium", message);
+            Autodesk.Revit.UI.TaskDialog.Show(ExportTitle, message);
         return result;
     }
 
@@ -358,7 +366,7 @@ public sealed class ExportExcelCommand : IExternalCommand
                                       written is null ? null : ExcelExport.ErrorOf(written));
         if (why is not null || check is null || written is null)
         {
-            Autodesk.Revit.UI.TaskDialog.Show("Gordium", why ?? "Nothing to export.");
+            Autodesk.Revit.UI.TaskDialog.Show(ExportTitle, why ?? "Nothing to export.");
             return Result.Succeeded;
         }
         var dialog = new Microsoft.Win32.SaveFileDialog
@@ -389,7 +397,7 @@ public sealed class ExportExcelCommand : IExternalCommand
         try
         {
             var (title, where) = ExcelExport.Saved(dialog.FileName);
-            var saved = new Autodesk.Revit.UI.TaskDialog("Gordium") { MainInstruction = title, MainContent = where,
+            var saved = new Autodesk.Revit.UI.TaskDialog(ExportTitle) { MainInstruction = title, MainContent = where,
                                                                       CommonButtons = TaskDialogCommonButtons.Close };
             saved.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, ExcelExport.SavedChoices[0]);
             saved.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, ExcelExport.SavedChoices[1]);
@@ -402,7 +410,7 @@ public sealed class ExportExcelCommand : IExternalCommand
         catch (Exception x)
         {
             Trial.Log("export_excel", new Dictionary<string, object?> { ["open_error"] = $"{x.GetType().Name}: {x.Message}" });
-            Autodesk.Revit.UI.TaskDialog.Show("Gordium", ExcelExport.OpenFailed(dialog.FileName, x.Message));
+            Autodesk.Revit.UI.TaskDialog.Show(ExportTitle, ExcelExport.OpenFailed(dialog.FileName, x.Message));
         }
         return Result.Succeeded;
     }

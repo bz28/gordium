@@ -73,6 +73,15 @@ public static class RibbonBadge
         var failPlaces = placed.Count(r => Kind(r) == 0);
         var review = Rules(1);
         int met = Rules(2), complies = Rules(3), aside = Rules(4);
+        // the counts the pane's verdict says, where the answer has its views (the calm pane's safety rule 4: one count,
+        // RuleWork, for the verdict, the badge and the exports: the Summary and Excel in PR C): every rule of the answer, each once at its worst
+        if (model.Views is { Source: not null, Work: { } work })
+        {
+            int Settled(Gordium.Worker.Verdict v) => work.Settled.FirstOrDefault(t => t.Verdict == v)?.Rules ?? 0;
+            (fails, failPlaces, review) = (work.Fails.Count, work.FailPlaces, work.Review);
+            (met, complies, aside) = (Settled(Gordium.Worker.Verdict.MetAsStated), Settled(Gordium.Worker.Verdict.Complies),
+                                      Settled(Gordium.Worker.Verdict.NotApplicable));
+        }
         var said = new List<string>();
         // the first count names rules, the rest follow it ("1 rule fails (3 places), 2 need review")
         string First(int n) => said.Count == 0 ? RuleCounts.RulesWords(n) : n.ToString(CultureInfo.InvariantCulture);
@@ -90,6 +99,13 @@ public static class RibbonBadge
         if (fails > 0 || review > 0)
             return new(BadgeKind.Counts, fails, review,
                        $"Checked {at}: {words}. Click to check again.");
+        // part of the code checked (zoning only): the pane says Needs review with how to finish (CalmPane.PartWords), so
+        // the badge never says Complies (review round 2 of the calm pane)
+        if (model.Views?.Sets is { IsAll: false } sets)
+        {
+            return new(BadgeKind.Unclear, 0, 0,
+                       $"Checked {at}: {words}; {CalmPane.PartWords(sets).TrimEnd('.')}{(model.State == Gordium.Worker.Verdict.Complies ? "" : "; the checker says " + ResultText.StateWords(model.State).ToLowerInvariant())}. Click to check again.");
+        }
         if (model.State == Gordium.Worker.Verdict.Complies && complies > 0)
             return new(BadgeKind.Complies, 0, 0, $"Checked {at}: {words}. Click to check again.");
         return new(BadgeKind.Unclear, 0, 0,
