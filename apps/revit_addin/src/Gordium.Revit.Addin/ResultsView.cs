@@ -1496,7 +1496,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setupPad = 0;                                          // shown anew: no gap kept from an earlier form
         RedrawSetup(screen, draft, handlers, notice, open, force: true);
         if (kept is { } at)
+        {
             setupScroll.ScrollToVerticalOffset(at);
+            // laid out now, so the offset is the form's at once: a write shows the form anew twice before WPF lays it out
+            // (the write's own read, then Revit's DocumentChanged read), and the second kept the new scroll's 0, sending
+            // the form to its top (live in Revit, 2026-12-08: the code edition written)
+            setupScroll.UpdateLayout();
+        }
         if (_checkAgainState.IsRunning)
         {
             // shown anew while a check runs (Save's own write reads the facts again): its progress stays on top, with

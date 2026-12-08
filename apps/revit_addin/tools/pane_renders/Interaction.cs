@@ -178,6 +178,28 @@ internal static class Interaction
                           && System.Windows.Automation.AutomationProperties.GetName(focused) == name,
                           $"setup redraw with the keyboard on “{name}”, half cut off at the top: the view stays ({at:0} → {scroll.VerticalOffset:0}) and it keeps the keyboard");
         }
+        // GOD-7 item 5, live in Revit (2026-12-08): a write shows the form anew twice before WPF lays it out (the write's
+        // own read, then Revit's DocumentChanged read); the second kept the new scroll's 0, so the form went to its top
+        {
+            view.ReleaseGap();
+            Program.Settle(view);
+            var before = Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
+            before.ScrollToVerticalOffset(before.ScrollableHeight / 2);
+            Program.Settle(view);
+            var at = before.VerticalOffset;
+            const string refused = "Gordium couldn't check yet: set what is missing below, then check again.";
+            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, refused, open);
+            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, refused, open);
+            Program.Settle(view);
+            var after = Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
+            Program.Check(at > 0 && !ReferenceEquals(after, before) && Math.Abs(after.VerticalOffset - at) < 1,
+                          $"setup shown anew twice before it is laid out (a write's read, then Revit's): the scroll kept at {at:0} ({after.VerticalOffset:0})");
+            // opened afresh (a check refused again: SetupFlow.Show's fresh) it starts at its top, where the notice says why
+            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, refused, open, fresh: true);
+            Program.Settle(view);
+            Program.Check(Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView).VerticalOffset < 1,
+                          "setup opened afresh with the same notice: at its top, where the notice says why");
+        }
         window.Close();
     }
 

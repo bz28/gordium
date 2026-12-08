@@ -93,7 +93,9 @@ public sealed class CalmSetupTests
         // item 3: the form stays in view while the check runs, on every tab
         Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: false));
         // item 5: the kept scroll applied when the form is shown anew
-        Assert.Contains("if (kept is { } at)\n            setupScroll.ScrollToVerticalOffset(at);", view, StringComparison.Ordinal);
+        Assert.Contains("if (kept is { } at)\n        {\n            setupScroll.ScrollToVerticalOffset(at);", view, StringComparison.Ordinal);
+        // laid out at once: shown anew twice before WPF lays it out, the second kept 0 (live in Revit; the render pins it)
+        Assert.Contains("the form to its top (live in Revit, 2026-12-08: the code edition written)\n            setupScroll.UpdateLayout();", view, StringComparison.Ordinal);
         // only on the same tab with the same notice: a form opened afresh (a check refused, its notice) starts at its top
         Assert.Contains("var sameView = !fresh && ShowsSetup && _setup is not null && notice == _setupNotice", view, StringComparison.Ordinal);
         // round 3: a check refused again (the same notice) opens afresh, at its top; the kept offset less the dropped gap
