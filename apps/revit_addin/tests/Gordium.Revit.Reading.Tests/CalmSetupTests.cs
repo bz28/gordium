@@ -123,7 +123,6 @@ public sealed class CalmSetupTests
         // a number box emptied is no choice where a choice changes what the form shows (all facts, the code the last check
         // decided); every occupancy group unticked is one (it clears the mark): review rounds 1 and 2
         Assert.False(draft.Chose(Marks.StoriesAboveGradePlane));
-        Assert.True(typedOne.Chose(Marks.StoriesAboveGradePlane));
         var unticked = new SetupDraft();
         unticked.Choose(Marks.OccupancyGroups, "");
         Assert.True(unticked.Chose(Marks.OccupancyGroups));
@@ -137,6 +136,7 @@ public sealed class CalmSetupTests
         var typedOne = new SetupDraft();
         typedOne.Choose(Marks.StoriesAboveGradePlane, "2");
         Assert.False(typedOne.Emptied(box));
+        Assert.True(typedOne.Chose(Marks.StoriesAboveGradePlane));
         Assert.Single(typedOne.Writes([box]).Writes);
         // a blank box over nothing held: nothing to refuse (a blank stays blank)
         var none = SetupScreen.Build(new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], draft)

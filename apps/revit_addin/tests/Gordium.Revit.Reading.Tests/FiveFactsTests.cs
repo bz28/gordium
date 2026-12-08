@@ -175,6 +175,15 @@ public sealed class FiveFactsTests
         Assert.True(SetupSteps.CanStart(before, drawn));
         Assert.False(SetupSteps.ZoningOnly(before, drawn));                              // never beside Start
         Assert.True(SetupSteps.ZoningOnly(before, Draft([.. AllFive.Where(f => f.Item1 != Marks.StoriesAboveGradePlane)])));
+        // the district chosen and Stories emptied over a held count: never Check zoning only, whose Save would refuse the
+        // emptied box (final pass, review round 2: the only pin of this had no district, so it held without the guard)
+        var held = Model(new Dictionary<Guid, MarkValue> { [Marks.StoriesAboveGradePlane.Guid] = new(true, 3) });
+        var zoned = Draft((Marks.Zone, "R-3a"));
+        Assert.True(SetupSteps.ZoningOnly(Screen(zoned, held), zoned));
+        var emptied = Draft((Marks.Zone, "R-3a"), (Marks.StoriesAboveGradePlane, ""));
+        var emptiedScreen = Screen(emptied, held);
+        Assert.True(SetupSteps.ZoningOnly(SetupSteps.Of(emptiedScreen, emptied)));         // the steps alone would offer it
+        Assert.False(SetupSteps.ZoningOnly(emptiedScreen, emptied));
         Assert.StartsWith("Saves", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         Assert.Contains("Then checks;", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         drawn.Choose(Marks.StoriesAboveGradePlane, "two");
