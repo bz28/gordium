@@ -294,10 +294,12 @@ internal static class SetupRun
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
             Redraw();
         },
-        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen
+        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen, except a number or length
+        // box, kept emptied so Save refuses it over a value the model holds (SetupDraft.Emptied; the final pass's live
+        // run, 2026-12-08: Stories emptied over 0 was forgotten, still "Set", and checked as 0 with nothing said)
         Type: (mark, value) =>
         {
-            if (value.Trim().Length == 0)
+            if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
                 Draft.Forget(mark);
             else
                 Draft.Choose(mark, value);

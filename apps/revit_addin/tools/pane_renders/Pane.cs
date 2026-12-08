@@ -22,9 +22,16 @@ internal sealed class Pane
 
     public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null)
     {
-        // a box typed in follows the draft as the flow's does (SetupFlow's Type: no redraw; emptied, nothing chosen)
+        // a box typed in follows the draft as the flow's does (SetupFlow's Type: no redraw; emptied, nothing chosen,
+        // except a number or length box, kept emptied: SetupDraft.Emptied)
         var h = new SetupHandlers((_, _) => { },
-                                  (mark, value) => { if (value.Trim().Length == 0) draft.Forget(mark); else draft.Choose(mark, value); },
+                                  (mark, value) =>
+                                  {
+                                      if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
+                                          draft.Forget(mark);
+                                      else
+                                          draft.Choose(mark, value);
+                                  },
                                   () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
         _view.ShowSetup(title, screen, draft, h, null, open ?? [], key);
     }
