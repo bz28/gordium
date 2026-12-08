@@ -1417,6 +1417,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// any more: GOD-7, Ben 2026-12-07, no phase).</summary>
     private readonly CheckPreview _preview = new();
 
+    /// <summary>The notice the Setup form was last shown with (ShowSetup: a new one opens the form at its top).</summary>
+    private string? _setupNotice;
+
     /// <summary>The Setup form's scroll filled: the form, on whichever tab, always in view, a check running or not
     /// (GOD-7: the Setup facts can be looked at while the check runs, read only, its tabs usable: SetupView.ReadOnly). No
     /// topics card is drawn in its place any more (no phase).</summary>
@@ -1449,10 +1452,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void ShowSetup(string project, SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open,
                             string? key = null)
     {
-        // the same project's form shown anew (a write read its facts again: Accept, Select, a value set in Revit): kept
-        // where it was scrolled (GOD-7 item 5: Accept on the escape openings or exit doors line sent it to the top)
-        var kept = PaneScroll.KeptOnShow(ShowsSetup, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
+        // the same project's form shown anew on the same tab with the same notice (a write read its facts again: Accept,
+        // Select, a value set in Revit): kept where it was scrolled (GOD-7 item 5: Accept on the escape openings or exit
+        // doors line sent it to the top). Opened afresh (another tab, a new notice: a check refused, Mark facts): its top,
+        // where the notice says why (review round 1 of the GOD-7 Setup)
+        var sameView = ShowsSetup && _setup is not null && notice == _setupNotice
+                       && (_setup.ShowsRooms, _setup.ShowsCodes) == (open.Contains(SetupView.RoomsTab), !open.Contains(SetupView.RoomsTab) && open.Contains(SetupView.CodesTab));
+        var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
                                          _setupScroll?.VerticalOffset ?? 0);
+        _setupNotice = notice;
         // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
         _failed = false;

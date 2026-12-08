@@ -83,6 +83,8 @@ public sealed class CalmSetupTests
         Assert.DoesNotContain("\u24D8", setup, StringComparison.Ordinal);
         Assert.DoesNotContain("private static C.Label Info(", setup, StringComparison.Ordinal);
         Assert.Contains("name.ToolTip = Tip(help);", setup, StringComparison.Ordinal);
+        // its help reached by the keyboard and shown while the form is read only during a check (review round 1)
+        Assert.Contains("name.Focusable = true;\n            C.ToolTipService.SetShowOnDisabled(name, true);", setup, StringComparison.Ordinal);
         // item 2 (root cause): while a check ran the whole form was disabled, its tabs too; now read only below the tabs
         Assert.Contains("if (!ReferenceEquals(child, _tabs))\n                    child.IsEnabled = !value;", setup, StringComparison.Ordinal);
         Assert.DoesNotContain("_setup.IsEnabled = false", view, StringComparison.Ordinal);
@@ -92,6 +94,8 @@ public sealed class CalmSetupTests
         Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: false));
         // item 5: the kept scroll applied when the form is shown anew
         Assert.Contains("if (kept is { } at)\n            setupScroll.ScrollToVerticalOffset(at);", view, StringComparison.Ordinal);
+        // only on the same tab with the same notice: a form opened afresh (a check refused, its notice) starts at its top
+        Assert.Contains("var sameView = ShowsSetup && _setup is not null && notice == _setupNotice", view, StringComparison.Ordinal);
         // C: the Codes tab lists only the codes Gordium checks, and says others may apply
         Assert.DoesNotContain("NOT CHECKED BY GORDIUM YET", setup, StringComparison.Ordinal);
         Assert.Contains("Other codes and local laws may apply too: check those yourself.", setup, StringComparison.Ordinal);
