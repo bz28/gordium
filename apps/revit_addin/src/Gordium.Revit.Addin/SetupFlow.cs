@@ -515,7 +515,7 @@ internal static class SetupRun
     {
         var before = _shown;
         var screen = Read(doc);
-        if (before is not null && SetupGate.RunsByItself(before, screen))
+        if (before is not null && SetupGate.RunsByItself(before, screen, Draft))     // never over a choice not saved
         {
             _shown = null;
             ResultsPane.Say(said);
