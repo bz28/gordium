@@ -351,7 +351,7 @@ internal sealed class SetupView : C.StackPanel
         }
         foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
             lines.Children.Add(line.Doubt ? Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview) : Words(line.Words, Caption, wrap: true));
-        var offers = found.Offers(_screen.Zones);
+        var offers = found.Offers(_screen.ZoningLeftOut ? null : _screen.Zones);   // zoning unticked: no district offered (review round 2 of the ticks)
         if (AddressFinding.UseWords(offers) is { } use && offers.Any(o => (_draft.Chosen(o.Mark) ?? _screen.Fields.FirstOrDefault(x => x.Mark == o.Mark)?.Current) != o.Value))
         {
             var take = Button(use, primary: false, "Chooses them here, as yours; they are written only when you click Save");
@@ -453,7 +453,7 @@ internal sealed class SetupView : C.StackPanel
         var head = new C.StackPanel();
         head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
         // no place known yet: names no state's or city's codes (#456); else only the codes Gordium checks, others may apply
-        head.Children.Add(Muted(SetupWords.CodesZoning(_screen.Place, _screen.Codes is not null) is null ? SetupWords.CodesLeadNowhere : OthersApply, top: 3));
+        head.Children.Add(Muted(SetupWords.CodesLead(SetupWords.CodesZoning(_screen.Place, _screen.Codes is not null)), top: 3));
         Children.Add(Card(head, top: 4));
         // what the address decides (Ben's adjustment 6): local zoning not checked where Gordium has none, an address it
         // can't place, or no address yet; each said plainly, never a code shown as checked that isn't
@@ -480,8 +480,15 @@ internal sealed class SetupView : C.StackPanel
         else
         {
             Children.Add(Overline("GORDIUM CHECKS", top: 12));
+            // a tick per code book Gordium checks here (Linear GOD-7 item 4): all ticked until one is unticked, at least
+            // one always; the choice is the draft's until Save writes it (Gordium: Code books)
+            // one book alone takes no tick: it can't be unticked, and nothing else could be ticked (review of #457)
+            var tickable = CodeBookTicks.Books(_screen) is { Count: > 1 } several ? several : [];
+            var ticked = CodeBookTicks.Ticked(_screen, _draft);
+            if (tickable.Count > 0)
+                Children.Add(Muted(CodeBookTicks.Lead, top: 2));
             foreach (var c in checks)
-                Children.Add(CodeRow(c));
+                Children.Add(CodeRow(c, tickable.Contains(c) ? ticked.Contains(c.Key!) : null, ticked.Count == 1));
             Children.Add(Muted(_screen.BuildingCode
                 ? "As set up (its use, or designed to the Building Code), the NY Building Code governs this building's egress."
                 : "Which of the Residential and Building Codes governs this building is decided when it is checked (R101.2): its results say which.", top: 6));
@@ -493,23 +500,75 @@ internal sealed class SetupView : C.StackPanel
     internal const string NoneChecked = "Gordium checks none of the codes here yet: check them yourself.";
 
     /// <summary>The Codes tab's line under its heading: only the codes Gordium checks are listed, and others may apply.</summary>
-    internal const string OthersApply = "The codes Gordium checks here, and what it checks of each. Other codes and local laws may apply too: check those yourself.";
+    internal const string OthersApply = SetupWords.OthersApply;
 
     /// <summary>A code's tag (the renders count the rows by it).</summary>
     internal const string CodeTag = "setup.code";
 
-    private W.UIElement CodeRow(CodeInForce c)
+    /// <summary>A code book's tick's tag (the renders and the live eval find the ticks by it).</summary>
+    internal const string CodeTickTag = "setup.code_tick";
+
+    /// <summary>The "Not checked" beside an unticked book's title (the renders find it by this).</summary>
+    internal const string CodeOffTag = "setup.code_off";
+
+    /// <summary>The tick's name for screen readers and UI automation: "Check code book: " and the book's title.</summary>
+    internal static string CodeTickName(CodeInForce c) => "Check code book: " + c.Title;
+
+    /// <summary>A code's row; with <paramref name="ticked"/> given (a book that takes a tick), its tick beside its title,
+    /// which can't be taken off while it is the only book ticked (<paramref name="onlyOne"/>). An unticked book's title
+    /// and lines are faded, "Not checked" beside its title; its tick stays as clear as the others, to tick it again.</summary>
+    private W.UIElement CodeRow(CodeInForce c, bool? ticked = null, bool onlyOne = false)
     {
         var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = CodeTag };
         var title = Words(c.Title, Body, semibold: true, wrap: true);
         if (c.Url is { } url)
             title.ToolTip = url;
-        box.Children.Add(title);
+        if (ticked is { } on)
+        {
+            var tick = new C.CheckBox
+            {
+                IsChecked = on, Tag = CodeTickTag, Margin = new W.Thickness(0, 1, 6, 0), VerticalAlignment = W.VerticalAlignment.Top,
+                // the only book ticked stays ticked (at least one checked): said on hover, never a click that does nothing
+                IsEnabled = !(on && onlyOne), ToolTip = on && onlyOne ? Tip(CodeBookTicks.LastOne) : null,
+            };
+            C.ToolTipService.SetShowOnDisabled(tick, true);
+            W.Automation.AutomationProperties.SetName(tick, CodeTickName(c));
+            var key = c.Key!;
+            tick.Click += (_, _) =>
+            {
+                if (CodeBookTicks.Tick(_screen, _draft, key, tick.IsChecked == true) is { } text)
+                    ChooseFrom(tick, Marks.CodeBooks, text);   // the form drawn again anchors on the tick
+                else
+                    tick.IsChecked = true;                      // refused (the last one): drawn as it is
+            };
+            var line = new C.DockPanel { LastChildFill = true };
+            C.DockPanel.SetDock(tick, C.Dock.Left);
+            line.Children.Add(tick);
+            if (!on)
+            {
+                var off = Words(CodeBookTicks.NotChecked, Caption);
+                off.Tag = CodeOffTag;
+                off.Margin = new W.Thickness(8, 1, 0, 0);
+                off.VerticalAlignment = W.VerticalAlignment.Top;
+                C.DockPanel.SetDock(off, C.Dock.Right);
+                line.Children.Add(off);
+            }
+            line.Children.Add(title);
+            box.Children.Add(line);
+        }
+        else
+            box.Children.Add(title);
         var by = string.Join(" · ", new[] { c.By, c.Part }.Where(x => !string.IsNullOrWhiteSpace(x)));
         if (by.Length > 0)
             box.Children.Add(Muted(by, top: 1));
         box.Children.Add(Muted(c.Covers, top: 1));
         box.Children.Add(Words("Gordium checks: " + (c.CheckedPart ?? "its rules"), Caption, wrap: true, top: 1));
+        if (ticked == false)
+        {
+            title.Opacity = CodeBookTicks.Faded;
+            foreach (var line in box.Children.OfType<C.TextBlock>())
+                line.Opacity = CodeBookTicks.Faded;
+        }
         return box;
     }
 

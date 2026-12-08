@@ -314,7 +314,7 @@ public static class PaneWords
         // a number box emptied over a held value is never written (SetupDraft.Emptied: Save refuses it), so never counted
         // as a fact Save writes (the final pass's live run: "Saves 1 fact" stood over the emptied Stories)
         return screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + SleepingRooms.Writes(screen.Rooms, draft).Count
-               + (PlaceAlone(screen, draft) ? 1 : 0);
+               + (CodeBookTicks.Changed(screen, draft) ? 1 : 0) + (PlaceAlone(screen, draft) ? 1 : 0);
     }
 
     /// <summary>A Look up's place not saved, its address not changed with it (with the address, one fact: the place goes
@@ -370,7 +370,8 @@ public static class PaneWords
             return not;
         // what Save writes (the same count the button says; never a number box emptied over a held value, which Save
         // refuses), then what the check waits for
-        var chosen = screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + (PlaceAlone(screen, draft) ? 1 : 0);
+        var chosen = screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + (CodeBookTicks.Changed(screen, draft) ? 1 : 0)
+                     + (PlaceAlone(screen, draft) ? 1 : 0);
         var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
         var save = chosen > 0 || rooms is not null ? SetupFooter(chosen, [], [], [], rooms) + " " : "";
         // a number box emptied over a held value: said, short, as it is typed (never only after a refused Save: the final

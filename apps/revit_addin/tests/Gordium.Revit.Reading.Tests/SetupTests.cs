@@ -83,8 +83,9 @@ public sealed class SetupTests
     public void Every_project_information_mark_is_a_field_once()
     {
         var fields = Screen(Model()).Fields;
-        // but the place, which goes with the address a Look up found (SetupFacts.PlaceWrite), never typed
-        var want = Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation) && m != Marks.Place).Select(m => m.Guid).Order().ToList();
+        // but the code books, ticked in the Codes tab, and the place, which goes with the address a Look up found
+        // (SetupFacts.PlaceWrite): never typed
+        var want = Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation) && m != Marks.CodeBooks && m != Marks.Place).Select(m => m.Guid).Order().ToList();
         Assert.Equal(want, fields.Select(f => f.Mark.Guid).Order().ToList());
         // the five facts (Ben's decision 1 of 2026-12-06), in Marks.All's order; the lot's facts are optional now
         Assert.Equal([Marks.Zone, Marks.Use, Marks.StoriesAboveGradePlane, Marks.OccupancyGroups, Marks.SprinklerSystem, Marks.ProjectWork],

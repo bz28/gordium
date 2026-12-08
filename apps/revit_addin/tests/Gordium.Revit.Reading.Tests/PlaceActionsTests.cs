@@ -9,9 +9,9 @@ namespace Gordium.Revit.Reading.Tests;
 /// a new order of steps where the place the Setup form showed and the one the check sent parted. This replays thousands
 /// of seeded random sequences of the architect's real steps through the functions the pane calls (SetupFlow: Type,
 /// LookUpAddress and its late answer, Save and check, Undo changes, Revit's Undo and Redo, a Properties edit, Check
-/// again, a check starting by itself, the worker's options answering late or not at all) and, after every step, holds
-/// the one rule: what the form shows of the place (the Codes tab, the district asked, the lookup's lines) is what a check
-/// would send, and a City place is sent only for the address a lookup found it at.</summary>
+/// again, a check starting by itself, the worker's options answering late or not at all, a code book ticked or
+/// unticked) and, after every step, holds the one rule: what the form shows of the place (the Codes tab, the district
+/// asked, the lookup's lines) and the books ticked is what a check would send, and a City place is sent only for the address a lookup found it at.</summary>
 public sealed class PlaceActionsTests
 {
     private const string J = ProjectFacts.Jurisdiction;
@@ -23,12 +23,25 @@ public sealed class PlaceActionsTests
         "953 Danby Rd, Ithaca, NY 14850", "", "  ",
     ];
 
-    /// <summary>The worker's options for a place (SetupFlow asks them for the address and place the form holds).</summary>
+    private static CodeInForce Book(string title, string? key) =>
+        new(title, "New York State", null, "covers", key is null ? "not_yet" : "checks", "Egress", null) { Key = key };
+
+    private static readonly IReadOnlyList<CodeInForce> StateCodes =
+    [
+        Book("2025 Residential Code of New York State", "new_york/new_york_state_residential"),
+        Book("2025 Building Code of New York State", "new_york/new_york_state_building"),
+        Book("2025 Existing Building Code of New York State", "new_york/new_york_state_existing_building"),
+        Book("2025 Fire Code of New York State", null),
+    ];
+
+    /// <summary>The worker's options for a place (SetupFlow asks them for the address and place the form holds): the
+    /// City's books with its zoning, else the State's.</summary>
     private static PlaceOptions Options(string? place) =>
         new(["R-1b"], [("one_family_detached", "One-family detached")], new Dictionary<string, IReadOnlyList<UseChoice>>())
         {
             Place = place == J ? PlaceInfo.Ithaca
                 : new("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null),
+            Codes = place == J ? [Book("City of Ithaca Code, Chapter 325 Zoning", CodeBookTicks.Zoning), .. StateCodes] : StateCodes,
         };
 
     private sealed class Run
@@ -110,6 +123,22 @@ public sealed class PlaceActionsTests
         return SetupFacts.PlaceAt(r.Draft, r.Held, address) is { Length: > 0 } j ? j : null;
     }
 
+    /// <summary>The books a check sends now, read by the check's own code (ProjectFacts.Read, with the options the pane
+    /// holds as the check passes them, SetupRun.Place): its code_books, else every book at the place it is for (the
+    /// worker's, for the place saved).</summary>
+    private static IReadOnlySet<string> BooksSent(Run r)
+    {
+        var known = r.Opts?.Place is { } p ? p with { Books = CodeBookTicks.Keys(r.Opts.Codes), Address = r.OptsAddress } : null;
+        if (ProjectFacts.Read(r.Model, known).Facts["code_books"] is System.Text.Json.Nodes.JsonArray chosen)
+            return chosen.Select(k => k!.GetValue<string>()).ToHashSet();
+        return CodeBookTicks.Keys(Options(ProjectFacts.Placed(r.Model)).Codes)!.ToHashSet();
+    }
+
+    /// <summary>Whether a check would be sent at all: never without an address (ProjectFacts.Read's AddressNeeded).</summary>
+    private static bool Sends(Run r) => ProjectFacts.Address(r.Model) is not null;
+
+    private static string Books(IEnumerable<string> keys) => string.Join(", ", keys.Order());
+
     /// <summary>The rule after every step.</summary>
     private static void Holds(Run r, string step)
     {
@@ -122,18 +151,29 @@ public sealed class PlaceActionsTests
         // a check from the header, when allowed, sends what the form shows
         var screen = r.Screen();
         if (!SetupGate.Unsaved(screen, r.Draft))
+        {
             Fail(r, step, ProjectFacts.Placed(r.Model) == Shown(r),
                  $"Check again would send {ProjectFacts.Placed(r.Model) ?? "no place"} while the form shows {Shown(r) ?? "none"}");
+            if (screen.Codes is not null && Sends(r))
+                Fail(r, step, BooksSent(r).SetEquals(CodeBookTicks.Ticked(screen, r.Draft)),
+                     $"Check again would send the books {Books(BooksSent(r))} while the form ticks {Books(CodeBookTicks.Ticked(screen, r.Draft))}");
+        }
         // a check starting by itself (the form was waiting, nothing needed now), when allowed, sends what it shows
         var waiting = screen with { Needed = ["a fact"] };
         if (SetupGate.RunsByItself(waiting, screen with { Needed = [] }, r.Draft))
+        {
             Fail(r, step, ProjectFacts.Placed(r.Model) == Shown(r),
                  $"a check by itself would send {ProjectFacts.Placed(r.Model) ?? "no place"} while the form shows {Shown(r) ?? "none"}");
+            if (screen.Codes is not null && Sends(r))
+                Fail(r, step, BooksSent(r).SetEquals(CodeBookTicks.Ticked(screen, r.Draft)),
+                     $"a check by itself would send the books {Books(BooksSent(r))} while the form ticks {Books(CodeBookTicks.Ticked(screen, r.Draft))}");
+        }
         // the Codes tab and the district asked: of THE place, never of options asked for another (round 6)
         if (screen.Place is { } p)
             Fail(r, step, (p.Jurisdiction == J) == (Shown(r) == J), $"the Codes tab is for {p.Name} while the place is {Shown(r) ?? "none"}");
-        if (Shown(r) == J)
-            Fail(r, step, screen.Fields.Any(f => f.Mark == Marks.Zone), "the City is the place but its district isn't asked");
+        // (zoning unticked: no district asked, as the check runs none)
+        if (Shown(r) == J && !(screen.Codes is not null && !CodeBookTicks.Ticked(screen, r.Draft).Contains(CodeBookTicks.Zoning)))
+            Fail(r, step, screen.Fields.Any(f => f.Mark == Marks.Zone), "the City is the place, its zoning ticked, but its district isn't asked");
         // the lookup's lines say "for this address" exactly when what it found applies to the address held (round 6: the
         // view compared exactly, the place case and spaces aside)
         if (screen.Lookup is { Finding: { } lf } lw && SetupFacts.PlaceFound(lf, lw.Address) is { } found)
@@ -157,8 +197,23 @@ public sealed class PlaceActionsTests
 
     private static string Step(Run r)
     {
-        switch (r.Rng.Next(12))
+        switch (r.Rng.Next(13))
         {
+            case 12:
+            {
+                // a code book ticked or unticked in the Codes tab (shown only with the place's options; refused for the
+                // last one ticked)
+                var screen = r.Screen();
+                var books = CodeBookTicks.Books(screen);
+                if (books.Count == 0)
+                    return "no books shown to tick";
+                var key = books[r.Rng.Next(books.Count)].Key!;
+                var on = r.Rng.Next(2) == 0;
+                if (CodeBookTicks.Tick(screen, r.Draft, key, on) is not { } text)
+                    return $"untick {key} (refused: the last one)";
+                r.Draft.Choose(Marks.CodeBooks, text);
+                return $"{(on ? "tick" : "untick")} {key}";
+            }
             case 10:
             {
                 // the worker answers the options asked (late: any steps after the ask)
@@ -219,12 +274,17 @@ public sealed class PlaceActionsTests
             {
                 // Save and check: the writes in one undo, then the check sends what the model holds
                 var before = Shown(r);
-                var (writes, _) = SetupFacts.SaveWrites(r.Model, r.Draft, r.Screen());
+                var screen = r.Screen();
+                var ticked = screen.Codes is null ? null : CodeBookTicks.Ticked(screen, r.Draft);
+                var (writes, _) = SetupFacts.SaveWrites(r.Model, r.Draft, screen);
                 if (writes.Count > 0)
                     r.Commit(writes);
                 (r.Opts, r.OptsAddress, r.OptsPlace) = (Options(ProjectFacts.Placed(r.Model)), ProjectFacts.Address(r.Model), ProjectFacts.Placed(r.Model));
                 Fail(r, "Save and check", ProjectFacts.Placed(r.Model) == before,
                      $"Save and check sent {ProjectFacts.Placed(r.Model) ?? "no place"} where the form showed {before ?? "none"}");
+                if (ticked is not null && Sends(r))
+                    Fail(r, "Save and check", BooksSent(r).SetEquals(ticked),
+                         $"Save and check sent the books {Books(BooksSent(r))} where the form ticked {Books(ticked)}");
                 return $"Save and check ({writes.Count} written)";
             }
             case 5:

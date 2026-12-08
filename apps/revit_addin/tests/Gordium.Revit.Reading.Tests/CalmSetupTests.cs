@@ -211,7 +211,8 @@ public sealed class CalmSetupTests
         Assert.Contains("internal bool ShowsCodes { get; }", setup, StringComparison.Ordinal);
         // C: the Codes tab lists only the codes Gordium checks, and says others may apply
         Assert.DoesNotContain("NOT CHECKED BY GORDIUM YET", setup, StringComparison.Ordinal);
-        Assert.Contains("Other codes and local laws may apply too: check those yourself.", setup, StringComparison.Ordinal);
+        Assert.Contains("Other codes and local laws may apply too: check those yourself.", SetupWords.OthersApply, StringComparison.Ordinal);
+        Assert.Contains("head.Children.Add(Muted(SetupWords.CodesLead(", setup, StringComparison.Ordinal);
         // round 3: none checked is said, never a heading over nothing
         Assert.Contains("if (checks.Count == 0)\n            Children.Add(Muted(NoneChecked, top: 10));", setup, StringComparison.Ordinal);
         Assert.DoesNotContain("Not checked by Gordium yet", setup, StringComparison.Ordinal);

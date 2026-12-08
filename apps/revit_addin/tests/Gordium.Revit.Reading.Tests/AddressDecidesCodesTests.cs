@@ -322,9 +322,11 @@ public sealed class AddressDecidesCodesTests
     [Fact]
     public void The_codes_tab_names_the_city_s_zoning_only_where_the_place_has_a_rulebook()
     {
-        Assert.Contains("the city's zoning", SetupWords.CodesLead(true), StringComparison.Ordinal);
+        // the calm Setup's line wherever a place is known: no city's zoning named, other laws said to apply
+        Assert.Equal(SetupWords.OthersApply, SetupWords.CodesLead(true));
+        Assert.Equal(SetupWords.OthersApply, SetupWords.CodesLead(false));
         Assert.DoesNotContain("city's zoning", SetupWords.CodesLead(false), StringComparison.Ordinal);
-        Assert.Contains("Local zoning", SetupWords.CodesLead(false), StringComparison.Ordinal);
+        Assert.Contains("local laws may apply", SetupWords.CodesLead(false), StringComparison.Ordinal);
     }
 
     /// <summary>Cold review of the blank address: with no place known the Codes tab named "the state's building codes",

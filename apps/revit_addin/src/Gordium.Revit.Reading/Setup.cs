@@ -196,6 +196,13 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The address lookup: none yet, running, or what it found.</summary>
     public AddressLookupState? Lookup { get; init; }
 
+    /// <summary>What the Gordium: Code books mark holds now (SavedBooks), or null: blank, every book.</summary>
+    public string? BooksHeld { get; init; }
+
+    /// <summary>Whether the code books ticked leave zoning out (<see cref="CodeBookTicks.ZoningLeftOut(RevitModel, PlaceOptions?, SetupDraft?)"/>):
+    /// then no district is asked, nor offered by a Look up.</summary>
+    public bool ZoningLeftOut { get; init; }
+
     /// <summary>Revit's own Project Address, shown in the address box while Gordium: Address is blank (null: none).</summary>
     public string? ProjectAddress { get; init; }
 
@@ -274,6 +281,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             BuildingCode = governs, StreetWords = streetWords, Rooms = SleepingRooms.Rows(model, draft),
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
+            BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
+            ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
             PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
             AddressSaved = ProjectFacts.Address(model),
         };
@@ -424,8 +433,21 @@ public static class SetupFacts
         return chosen == held ? null : new MarkWrite(ProjectInformation, false, Marks.Place, new MarkValue(true, Text: chosen), "Project Information");
     }
 
+    /// <summary>The write of the code books ticked in the Codes tab (chosen in <paramref name="draft"/> at the place
+    /// <paramref name="screen"/> is at, not saved yet; every book ticked: blank), or null when none is chosen here or the
+    /// mark holds it already. Never a field: the books are ticked, not typed.</summary>
+    public static MarkWrite? BooksWrite(RevitModel? model, SetupDraft draft, SetupScreen screen)
+    {
+        // only when the books sent change (Changed), so the footer, the gate and Save agree
+        if (CodeBookTicks.Chosen(screen, draft) is not { } chosen || !CodeBookTicks.Changed(screen, draft))
+            return null;
+        var text = CodeBookTicks.Written(screen, chosen);
+        var held = model is not null && model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var v) ? Marks.Text(v) ?? "" : "";
+        return text == held ? null : new MarkWrite(ProjectInformation, false, Marks.CodeBooks, new MarkValue(true, Text: text), "Project Information");
+    }
+
     /// <summary>What Save and check writes, in one undo: the facts chosen (each forgotten once written), the place for
-    /// the address saved with them, and the Sleeping rooms tab's ticks; with what it refuses. The one list the pane
+    /// the address saved with them, the code books ticked, and the Sleeping rooms tab's ticks; with what it refuses. The one list the pane
     /// writes and the place's action test replays.</summary>
     public static (IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems) SaveWrites(RevitModel model, SetupDraft draft, SetupScreen screen)
     {
@@ -443,6 +465,12 @@ public static class SetupFacts
         {
             writes = [.. writes, place];
             draft.Forget(Marks.Place);
+        }
+        // the code books ticked in the Codes tab (Linear GOD-7 item 4): in the same one undo
+        if (BooksWrite(model, draft, screen) is { } books)
+        {
+            writes = [.. writes, books];
+            draft.Forget(Marks.CodeBooks);
         }
         return (writes.Concat(SleepingRooms.Writes(screen.Rooms, draft)).ToList(), problems);
     }
@@ -611,7 +639,11 @@ public static class SetupFacts
         {
             // the district only where Gordium has the place's zoning (the address decides: Ben's adjustment 6); at a place
             // with none (New York State outside Ithaca) it isn't asked, so it is no step and nothing waits for it
-            if (m == Marks.Zone && options?.Place is { Zoning: false })
+            if (m == Marks.Zone && (options?.Place is { Zoning: false } || CodeBookTicks.ZoningLeftOut(model, options, draft)))
+                continue;
+            // the code books are ticked in the Codes tab, never typed (review round 1 of the ticks: as a field the raw
+            // text showed under More facts and Save counted one untick twice)
+            if (m == Marks.CodeBooks)
                 continue;
             // the place a Look up found goes with its address, never typed (PlaceWrite saves it): as a field its raw text
             // showed under More facts, and Save counted the address and the place as two facts
@@ -1089,7 +1121,8 @@ public static class SetupGate
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
-        return screen.Fields.Any(draft.Changes) || SetupFacts.PlaceChanged(screen, draft);
+        // a code book ticked or unticked and not saved too: the check reads the books saved (review of the ticks)
+        return screen.Fields.Any(draft.Changes) || SetupFacts.PlaceChanged(screen, draft) || CodeBookTicks.Changed(screen, draft);
     }
 
     /// <summary>After a write or an edit (a Save, an accept, a value set in Properties, an undo): the check runs by
@@ -1108,7 +1141,9 @@ public static class SetupGate
             && !(draft is not null && (after.Fields.Any(draft.Changes) || SleepingRooms.Writes(after.Rooms, draft).Count > 0
                                        // a Look up's place not saved too (review round 2 of the place: a Properties edit
                                        // ran the check by itself under the place saved, the Codes tab showing the new one)
-                                       || SetupFacts.PlaceChanged(after, draft)));
+                                       || SetupFacts.PlaceChanged(after, draft)
+                                       // a code book ticked or unticked and not saved: the check reads the books saved
+                                       || CodeBookTicks.Changed(after, draft)));
     }
 }
 
@@ -1125,12 +1160,14 @@ public static class SetupWords
     public static bool? CodesZoning(PlaceInfo? place, bool listed) =>
         place is { Jurisdiction: null } ? null : place?.Zoning ?? (listed ? true : null);
 
-    /// <summary>The Codes tab's lead line: the city's zoning named only where the place has a zoning rulebook (live
-    /// eval of Buffalo's 288 Linwood: "the city's zoning" headed a list with none, under "Local zoning isn't checked");
-    /// null: no place known (<see cref="CodesLeadNowhere"/>).</summary>
-    public static string CodesLead(bool? zoning) => zoning is null ? CodesLeadNowhere : zoning.Value
-        ? "The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet."
-        : "The state's building codes, and what Gordium checks of each. Local zoning and other local laws apply too: Gordium doesn't list them.";
+    /// <summary>The Codes tab's line under its heading once a place is known: only the codes Gordium checks are listed,
+    /// and others may apply (the calm Setup, GOD-7). It names no city's zoning (live eval of Buffalo's 288 Linwood: "the
+    /// city's zoning" headed a list with none).</summary>
+    public const string OthersApply = "The codes Gordium checks here, and what it checks of each. Other codes and local laws may apply too: check those yourself.";
+
+    /// <summary>The Codes tab's lead line: <see cref="OthersApply"/>; null (no place known): <see cref="CodesLeadNowhere"/>,
+    /// never a state's or a city's codes named.</summary>
+    public static string CodesLead(bool? zoning) => zoning is null ? CodesLeadNowhere : OthersApply;
 
     /// <summary>Whether a use word is a dwelling the residential code calls a house (one- or two-family).</summary>
     public static bool IsDwelling(string? use) =>

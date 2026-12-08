@@ -166,8 +166,13 @@ internal static class SetupRun
     /// the 0 with the form showing the box blank); null: check as ever.</summary>
     internal static string? Unsaved(Document doc)
     {
-        if (_doc is null || !_doc.Equals(doc) || _model is null || !ResultsPane.ShowsSetup())
+        if (_doc is null || !_doc.Equals(doc) || _model is null)
             return null;
+        // the form not on screen: only code books ticked or unticked and not saved stop the check, since Check
+        // project's gate asks with them (zoning unticked: no district asked) while the check reads the books saved
+        // (review of #457: the form reopened asking for a district it hid)
+        if (!ResultsPane.ShowsSetup())
+            return CodeBookTicks.Changed(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
         // a fact typed or a box emptied only: what the check reads differs from what the form shows; a room's tick not
         // saved is read blank, its rules in review, never a pass (and Gordium's own pre-ticks count once the tab is seen:
         // review, never a block for looking)
@@ -240,7 +245,7 @@ internal static class SetupRun
 
     /// <summary>The place the options are for: the one the project's address is in, as the worker decided it (Ben's
     /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
-    internal static PlaceInfo? Place => _options?.Place;
+    internal static PlaceInfo? Place => _options?.Place is { } p ? p with { Books = CodeBookTicks.Keys(_options.Codes) } : null;
 
     /// <summary>The place mark's text the project holds, or null.</summary>
     private static string? PlaceSaved() =>
