@@ -8,6 +8,7 @@ only the stairs and guards, whatever the rooms are."""
 import copy
 from pathlib import Path
 
+import pytest
 import yaml
 
 from design_checker import code_scope, egress
@@ -120,10 +121,22 @@ def test_stairs_found_are_measured_flight_by_flight_and_never_settle_the_buildin
 
 
 
-def test_stairs_found_ask_the_tick_once_never_a_card_per_measure():
-    """The stairs the model may leave out make one card, the tick "These are all the stairs" (field `stairs`), naming no
-    element, never one "fix the model" card per stair measure naming a part that is no element (review round 2), on
-    every stair rule of the Building Code's chapter 10."""
+TICK_NOT_SET = ("Gordium: These are all the stairs is not set on Project Information: until it says Yes, a stair not "
+                "drawn as one would go unchecked")
+TICK_NO = TICK_NOT_SET.replace("is not set", "is No")
+BLOCKER = 'GenericModel "36" x 84"" is a loadable family: a stair or its railing drawn this way is not read'
+
+
+@pytest.mark.parametrize("reasons, tick", [
+    (None, True),                       # no reason given: the tick is asked
+    ([TICK_NOT_SET], True),
+    ([TICK_NO, BLOCKER], True),
+    ([BLOCKER], False),                 # the tick set, a blocker left: the model's fix, never the tick (review round 3)
+])
+def test_stairs_found_make_one_card_the_tick_where_it_is_a_reason(reasons, tick):
+    """The stairs the model may leave out make one card, naming no element, never one "fix the model" card per stair
+    measure naming a part that is no element (review round 2), on every stair rule of the Building Code's chapter 10:
+    the tick "These are all the stairs" (field `stairs`) where it is among the reasons, else the model's own fix."""
     from design_checker import panel_data
     from design_checker.each_part import GORDIUM_GAPS
     from model_measurement.interior import STAIRS_LEFT_OUT
@@ -134,6 +147,8 @@ def test_stairs_found_ask_the_tick_once_never_a_card_per_measure():
     allowed = Context.for_jurisdiction(ny).allowed()
     d = _description()
     d["stairs_found"] = d.pop("stairs")
+    if reasons is not None:
+        d["stairs_not_complete"] = reasons
     del d["guards"]
     left = egress._measured(_law(STAIR_RULE), d, {})["parts"]["stair"][-1]
     assert left["id"] == STAIRS_LEFT_OUT and rules
@@ -142,7 +157,10 @@ def test_stairs_found_ask_the_tick_once_never_a_card_per_measure():
         row = {"outcome": "needs_review", "id": left["id"], "values": dict(left["measures"])}
         cards += panel_data.causes(rule, row, None, left, left["more"], left["not_measured"], {}, allowed,
                                    GORDIUM_GAPS)
-    asks = [c for c in cards if c.get("measure") or c.get("field")]
+    asks = [c for c in cards if c["key"].startswith(("drawing:", "model:"))]
     assert asks and {c["key"] for c in asks} == {"drawing:stairs_found"}
-    assert all(c["kind"] == panel_data.MARK and c["field"] == "stairs" and c["elements"] == [] for c in asks)
-    assert not [c for c in cards if c["kind"] == panel_data.FIX_MODEL]
+    assert all(c["elements"] == [] for c in asks)
+    if tick:
+        assert all(c["kind"] == panel_data.MARK and c["field"] == "stairs" for c in asks)
+    else:
+        assert all(c["kind"] == panel_data.FIX_MODEL and "field" not in c and BLOCKER[:20] in c["words"] for c in asks)

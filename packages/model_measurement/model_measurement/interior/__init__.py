@@ -538,6 +538,10 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
 
 
 STAIRS_LEFT_OUT = "stairs the model may leave out"
+# the host's mark saying the stairs are all (Revit: a reason "Gordium: These are all the stairs is not set ..." or "is
+# No ..."), and the left-out part's `more` key saying it is among the reasons (the pane's card asks for it)
+ALL_STAIRS_TICK = "These are all the stairs is "
+TICK_ASKED = "stairs_tick_asked"
 
 
 def _found(description: dict, problems: list) -> list | None:
@@ -558,8 +562,11 @@ def _left_out_part(description: dict) -> dict:
     why = ("; ".join(said[:3]) + (f"; and {len(said) - 3} more" if len(said) > 3 else "")) if said \
         else "the model doesn't say these are all its stairs"
     reason = Stop("stairs_left_out", why=why).reason
-    return {"id": STAIRS_LEFT_OUT, "name": "Stairs the model may leave out", "measures": {}, "more": {},
-            "not_measured": {m: reason for m in measure_kinds("stair")}}
+    # the architect's tick is what's missing (Revit's "Gordium: These are all the stairs" not Yes), or the host gave no
+    # reason: the tick is asked; else the tick is set and only the model's own reasons are left (a blocker, a link...)
+    asked = not said or any(ALL_STAIRS_TICK in w for w in said)
+    return {"id": STAIRS_LEFT_OUT, "name": "Stairs the model may leave out", "measures": {},
+            "more": {TICK_ASKED: asked}, "not_measured": {m: reason for m in measure_kinds("stair")}}
 
 
 def _claimed(parts: dict, claims: dict) -> None:

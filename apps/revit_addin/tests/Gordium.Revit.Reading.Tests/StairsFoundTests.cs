@@ -93,7 +93,7 @@ public sealed class StairsFoundTests
     [Theory]
     // each as the Revit layer read it in a real permit model: family, its own size (in), what clears it
     [InlineData("Bobrick_Toilet_Paper_Dispenser_B-2888_748", 6.06, 6, 11, null, false, "named a dispenser")]
-    [InlineData("Bracket_1123", 4, 5.5, 3, null, false, "it is 4 by 5.5 in across, too small to stand on")]
+    [InlineData("Bracket_1123", 4, 5.5, 3, null, false, "it is 4 by 5.5 by 3 in, too small to stand on")]
     [InlineData("Trench_Drain_3936", 24, 5, 4, null, false, "named a drain")]
     [InlineData("Shower_and_Eyewash_Science_Lab_8958", 16.19, 41.22, 92.33, null, false, "named an eyewash")]
     [InlineData("Glass_block_window_6063", 32.02, 9.5, 32.02, null, false, "named a window")]
@@ -143,6 +143,12 @@ public sealed class StairsFoundTests
         Assert.Null(StairReader.NotAStairByItsFamily(Generic("Block", Fam("Block", 8, 11, 2))));
         // a pull-down attic stair named an opening: never cleared (review round 2)
         Assert.Null(StairReader.NotAStairByItsFamily(Generic("Attic Access Opening", Fam("Attic_Access_Opening", 30, 54, 8))));
+        // a stair inside a structure named a fixture: never cleared by the name (review round 3)
+        foreach (var n in new[] { "Multi-Tier Shelving", "Wide Span Shelving Mezzanine", "Catwalk Shelving", "Shelving Mezz",
+                                  "Gallery Shelving", "Spiral Shelving", "Rung Shelving", "Climbing Shelving", "Balcony Shelving", "Bridge Shelving" })
+            Assert.Null(StairReader.NotAStairByItsFamily(Generic(n, Fam(n, 36, 18, 65))));
+        // 5 by 1.5 in in its own X and Y, 30 in along its own Z: a tread on a wall's face, never too small (round 3)
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Wall plank", Fam("Wall_Plank", 5, 1.5, 30))));
     }
 
     [Fact]

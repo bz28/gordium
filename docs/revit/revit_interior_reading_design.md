@@ -379,13 +379,14 @@ table above needed settling:
   being all by such families). Only a loadable family in Generic Models is ever cleared so (an in-place family, a
   DirectShape, or anything in Stairs or Railings may be a stair modelled by hand), and only on evidence Revit gives
   (`RevitInterior.FamilyOf`, each candidate's evidence in the log): nothing in it solid (a void cutting a wall);
-  narrower than 6 in along both of its own X and Y axes, too small to stand on (Gordium's reading: a foot is about 4 in
+  smaller than 6 in along all three of its own axes (its own Z lies flat on a wall's face), too small to stand on (Gordium's reading: a foot is about 4 in
   wide, an alternating tread device's or ship's ladder's tread about 7 in or more), and only where it holds no shared
   nested family (whose geometry isn't its own); its type's OmniClass Number a door
   or a window (23.30.10, 23.30.20); or its family or type name holding, as a whole word (or its plural), a fixture no one walks up
   (drain, dispenser, eyewash, window, radiator, umbrella, shelving, shelf, detector, cooktop, hood, grab bar,
   opening), unless it also holds a word of something walked up anywhere (stair, step, ladder, ramp, tread, riser,
-  landing, platform, deck, bleacher, seat, attic, access, hatch, stoop, porch, loft). The live eval's families, as Revit's layer read them: a trench drain 24 x
+  landing, platform, deck, bleacher, seat, attic, access, hatch, stoop, porch, loft, mezz, walk, gallery, spiral, rung,
+  climb, tier, balcony, bridge). The live eval's families, as Revit's layer read them: a trench drain 24 x
   5 x 4 in (Auburn x14), toilet paper dispensers 6 x 6 x 11 in (named a dispenser), an eyewash, glass block windows, industrial shelving
   36 x 18 x 65 in (Europa x26), cast iron radiators, umbrellas, arched and cased openings (no solid; OmniClass
   23.30.10.00), a grab bar, smoke detectors 10 x 10 x 3 in (named a detector), a cooktop, a range hood. Each one cleared is listed with

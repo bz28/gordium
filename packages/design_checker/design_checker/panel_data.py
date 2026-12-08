@@ -37,7 +37,7 @@ import re
 from rule_format import formula, parts
 from rule_format.rulebook import _kinds
 
-from model_measurement.interior import STAIRS_LEFT_OUT
+from model_measurement.interior import STAIRS_LEFT_OUT, TICK_ASKED
 from model_measurement.interior.openings import WELL_FIELDS
 from model_measurement.interior.stops import STOPS as INTERIOR_STOPS
 from model_measurement.routes import discharge_level, room_use
@@ -926,9 +926,13 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             add({"kind": BY_HAND, "key": f"gap:{kind}:{m}", "words": f"{_words(rule, m)}: Gordium doesn't measure "
                  "this yet: measure it by hand", "elements": own_id})
         elif (part or {}).get("id") == STAIRS_LEFT_OUT and isinstance(why, str) and why.startswith(LEFT_OUT_WORDS):
-            # the stairs the model may leave out (the stairs found only): one card, the tick that says they are all,
-            # never a card per stair measure naming a part that is no element (review round 2 of the stairs found)
-            add({"kind": MARK, "key": "drawing:stairs_found", "words": why, "elements": [], "field": "stairs"})
+            # the stairs the model may leave out (the stairs found only): one card, never a card per stair measure
+            # naming a part that is no element (review round 2 of the stairs found): the tick that says they are all
+            # where it is a reason, else the model's own fix (the tick set, a blocker left: review round 3)
+            if ((part or {}).get("more") or {}).get(TICK_ASKED):
+                add({"kind": MARK, "key": "drawing:stairs_found", "words": why, "elements": [], "field": "stairs"})
+            else:
+                add({"kind": FIX_MODEL, "key": "drawing:stairs_found", "words": why, "elements": []})
         elif m == "sprinklered_903_3_1_2" and known.get("nfpa_13r_stated") is True:
             from design_checker import code_scope    # a stated 13R system whose count waits on 903.3.1.2's limits
             field = code_scope.field_of(m, known)

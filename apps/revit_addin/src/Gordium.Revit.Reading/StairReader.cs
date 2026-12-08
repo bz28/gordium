@@ -220,7 +220,8 @@ public static class StairReader
 
     // ---- what a generic family's own family says (the live eval on real permit models, 2026-12-08) ----------------
 
-    /// <summary>Along both of its own X and Y axes, an element narrower than this (in) can't be stood on, so it holds no
+    /// <summary>Along all three of its own axes (its own Z lies flat in a family placed on a wall's face), an element
+    /// smaller than this (in) can't be stood on, so it holds no
     /// tread or landing: a foot is about 4 in wide, and a tread of an alternating tread device or a ship's ladder (the
     /// narrowest things climbed as stairs: BCNYS 1011.14, 1011.15) is about 7 in wide or more. Gordium's reading, kept
     /// below both (review round 2: 12 in would clear a loose block of such a tread).</summary>
@@ -245,7 +246,10 @@ public static class StairReader
     /// <summary>Words that may name something walked up: a family whose name holds one (anywhere, any case) is never
     /// cleared by its name ("Stair window", "Step shelf").</summary>
     private static readonly string[] WalkWords = ["stair", "step", "ladder", "ramp", "tread", "riser", "landing", "platform", "deck", "bleacher", "seat",
-                                                  "attic", "access", "hatch", "stoop", "porch", "loft"];
+                                                  "attic", "access", "hatch", "stoop", "porch", "loft",
+                                                  // a stair inside a structure's own geometry (review round 3: "Multi-Tier
+                                                  // Shelving", "Wide Span Shelving Mezzanine", "Catwalk Shelving")
+                                                  "mezz", "walk", "gallery", "spiral", "rung", "climb", "tier", "balcony", "bridge"];
 
     /// <summary>Why a Generic Model loadable family is no stair by its own family's evidence, or null when nothing says so
     /// (then it still stops the stairs being known to be all). Only a loadable family in Generic Models (never an
@@ -272,8 +276,9 @@ public static class StairReader
         // stringers and treads nested families of their own) isn't "nothing solid" or "too small" for its own solids
         if (f.NothingSolid && !f.HasSubComponents)
             return "nothing in it is solid (a cut or lines), so nothing in it can be stood on";
-        if (f.Size is { } z && !f.HasSubComponents && z.X * 12 < StandOnInches && z.Y * 12 < StandOnInches)
-            return FormattableString.Invariant($"it is {z.X * 12:0.#} by {z.Y * 12:0.#} in across, too small to stand on");
+        // all three of its own sizes: its own Z lies flat in a family placed on a wall's face (review round 3)
+        if (f.Size is { } z && !f.HasSubComponents && z.X * 12 < StandOnInches && z.Y * 12 < StandOnInches && z.Z * 12 < StandOnInches)
+            return FormattableString.Invariant($"it is {z.X * 12:0.#} by {z.Y * 12:0.#} by {z.Z * 12:0.#} in, too small to stand on");
         if (f.OmniClass is { } omni && NotStairClasses.FirstOrDefault(k => omni.StartsWith(k.Prefix, StringComparison.Ordinal)) is { What: { } cls })
             return $"its type is classed {cls} (OmniClass {omni})";
         foreach (var n in names)
