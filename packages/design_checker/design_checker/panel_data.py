@@ -37,7 +37,9 @@ import re
 from rule_format import formula, parts
 from rule_format.rulebook import _kinds
 
+from model_measurement.interior import STAIRS_LEFT_OUT
 from model_measurement.interior.openings import WELL_FIELDS
+from model_measurement.interior.stops import STOPS as INTERIOR_STOPS
 from model_measurement.routes import discharge_level, room_use
 from model_measurement.routes.work_area import PERSON_CHECK_MARK, UNMARKED
 
@@ -758,6 +760,10 @@ PART = "{part}"
 ASK_KEY = "ask_key"
 
 
+# the words every measure of the stairs the model may leave out stops with (model_measurement/interior: stairs_left_out)
+LEFT_OUT_WORDS = INTERIOR_STOPS["stairs_left_out"].split("{")[0]
+
+
 def same_fix(why: str | None, part: dict | None) -> str:
     """A model fix's reason as its card's key: the part's own name, wherever the reason says it as a whole name (not
     inside a longer word or number), stands as PART, so the same fix asked of several parts is one card naming them
@@ -919,6 +925,10 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         if why in gaps:
             add({"kind": BY_HAND, "key": f"gap:{kind}:{m}", "words": f"{_words(rule, m)}: Gordium doesn't measure "
                  "this yet: measure it by hand", "elements": own_id})
+        elif (part or {}).get("id") == STAIRS_LEFT_OUT and isinstance(why, str) and why.startswith(LEFT_OUT_WORDS):
+            # the stairs the model may leave out (the stairs found only): one card, the tick that says they are all,
+            # never a card per stair measure naming a part that is no element (review round 2 of the stairs found)
+            add({"kind": MARK, "key": "drawing:stairs_found", "words": why, "elements": [], "field": "stairs"})
         elif m == "sprinklered_903_3_1_2" and known.get("nfpa_13r_stated") is True:
             from design_checker import code_scope    # a stated 13R system whose count waits on 903.3.1.2's limits
             field = code_scope.field_of(m, known)

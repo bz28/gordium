@@ -1029,7 +1029,9 @@ internal static class RevitInterior
                 foreach (var o in g ?? Enumerable.Empty<GeometryObject>())
                     switch (o)
                     {
-                        case Solid s when s.Volume > 0:
+                        // any solid with faces, a surface (an imported CAD's 3D faces: no volume) too: something
+                        // may be stood on (review round 2)
+                        case Solid s when s.Faces.Size > 0:
                             foreach (Edge edge in s.Edges)
                                 foreach (var p in edge.Tessellate())
                                     Add(p);

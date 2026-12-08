@@ -1896,6 +1896,23 @@ def test_stairs_found_are_measured_and_never_settle_the_stairs():
     assert next(iter(many["not_measured"].values())).endswith("(a; b; c; and 2 more)")
 
 
+def test_a_found_flight_below_the_ground_refuses_no_basements():
+    """A flight's foot below the ground outside is a question about the flight alone: a found one refuses "no
+    basements" as a listed one does (review round 2 of the stairs found)."""
+    from model_measurement.interior import has_none
+    d = base()
+    d["stairs"][0]["bottom_elevation"] = -60
+    d["has_none"] = [{"kind": "basement", "source": "A-1"}]
+    level = copy.deepcopy(d)
+    level["stairs"][0]["bottom_elevation"] = 0
+    level["stairs_found"] = level.pop("stairs")
+    assert "basement" in has_none.read(level)[0]          # nothing below the ground: the claim is taken
+    found = copy.deepcopy(d)
+    found["stairs_found"] = found.pop("stairs")
+    assert "basement" not in has_none.read(d)[0]
+    assert "basement" not in has_none.read(found)[0]
+
+
 def test_stairs_found_never_stand_for_the_stairs_list():
     """`stairs` given wins (a complete list: no part for stairs left out); an empty `stairs_found` is nothing found,
     the stairs not read as before (never "none")."""

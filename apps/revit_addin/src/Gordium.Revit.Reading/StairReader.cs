@@ -220,10 +220,11 @@ public static class StairReader
 
     // ---- what a generic family's own family says (the live eval on real permit models, 2026-12-08) ----------------
 
-    /// <summary>Along both of its own X and Y axes, an element narrower than this (in) can't be stood on, so it holds
-    /// no tread or landing: a foot is about 4 in wide and 10 in long, and the narrowest stair any code here allows is 17 in
-    /// (an alternating tread device, BCNYS 1011.14; a stairway 36 in, R318.7.1 and BCNYS 1011.2). Gordium's reading.</summary>
-    public const double StandOnInches = 12;
+    /// <summary>Along both of its own X and Y axes, an element narrower than this (in) can't be stood on, so it holds no
+    /// tread or landing: a foot is about 4 in wide, and a tread of an alternating tread device or a ship's ladder (the
+    /// narrowest things climbed as stairs: BCNYS 1011.14, 1011.15) is about 7 in wide or more. Gordium's reading, kept
+    /// below both (review round 2: 12 in would clear a loose block of such a tread).</summary>
+    public const double StandOnInches = 6;
 
     /// <summary>The words that make a family's name say what it is, each a fixture, furnishing or opening no one walks up
     /// (whole words of its family or type name, any case): those the live eval found blocking the stairs of every real
@@ -243,7 +244,8 @@ public static class StairReader
 
     /// <summary>Words that may name something walked up: a family whose name holds one (anywhere, any case) is never
     /// cleared by its name ("Stair window", "Step shelf").</summary>
-    private static readonly string[] WalkWords = ["stair", "step", "ladder", "ramp", "tread", "riser", "landing", "platform", "deck", "bleacher", "seat"];
+    private static readonly string[] WalkWords = ["stair", "step", "ladder", "ramp", "tread", "riser", "landing", "platform", "deck", "bleacher", "seat",
+                                                  "attic", "access", "hatch", "stoop", "porch", "loft"];
 
     /// <summary>Why a Generic Model loadable family is no stair by its own family's evidence, or null when nothing says so
     /// (then it still stops the stairs being known to be all). Only a loadable family in Generic Models (never an
@@ -254,7 +256,7 @@ public static class StairReader
     /// <item>too small to stand on: narrower than <see cref="StandOnInches"/> along both of its own X and Y axes, and it
     /// holds no shared nested family;</item>
     /// <item>classed a door or a window: its type's OmniClass Number (<see cref="NotStairClasses"/>);</item>
-    /// <item>named a fixture: its family or type name holds a word of <see cref="FixtureWords"/> as a whole word, and no word
+    /// <item>named a fixture: its family or type name holds a word of <see cref="FixtureWords"/> (or its plural) as a whole word, and no word
     /// of anything walked up (<see cref="WalkWords"/>).</item>
     /// </list></summary>
     public static string? NotAStairByItsFamily(StairCandidate c)
@@ -276,7 +278,9 @@ public static class StairReader
             return $"its type is classed {cls} (OmniClass {omni})";
         foreach (var n in names)
             foreach (var word in System.Text.RegularExpressions.Regex.Split(n!, "[^A-Za-z]+"))
-                if (FixtureWords.TryGetValue(word, out var what))
+                // the word or its plural ("Bosch Cooktops NGMP055UC", Rhode Island's live read)
+                if (FixtureWords.TryGetValue(word, out var what)
+                    || (word.Length > 3 && word.EndsWith('s') && FixtureWords.TryGetValue(word[..^1], out what)))
                     return $"its family is named {what} (\"{f.FamilyName ?? c.Name}\"), which no one walks up";
         return null;
     }

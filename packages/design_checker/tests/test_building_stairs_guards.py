@@ -117,3 +117,32 @@ def test_stairs_found_are_measured_flight_by_flight_and_never_settle_the_buildin
     assert all(k in left["not_measured"] for k in BUILDING_OWN)
     assert all(v.startswith("the model may leave out stairs") for v in left["not_measured"].values())
     assert not any("stairs weren't read" in p for p in got["problems"])
+
+
+
+def test_stairs_found_ask_the_tick_once_never_a_card_per_measure():
+    """The stairs the model may leave out make one card, the tick "These are all the stairs" (field `stairs`), naming no
+    element, never one "fix the model" card per stair measure naming a part that is no element (review round 2), on
+    every stair rule of the Building Code's chapter 10."""
+    from design_checker import panel_data
+    from design_checker.each_part import GORDIUM_GAPS
+    from model_measurement.interior import STAIRS_LEFT_OUT
+    from rule_format.rulebook import Context, load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    rules = [r for r in load(ny / "5_building_code_rules/drafted/general/chapter_10.yaml")["rules"]
+             if r.get("for_each") == "stair"]
+    allowed = Context.for_jurisdiction(ny).allowed()
+    d = _description()
+    d["stairs_found"] = d.pop("stairs")
+    del d["guards"]
+    left = egress._measured(_law(STAIR_RULE), d, {})["parts"]["stair"][-1]
+    assert left["id"] == STAIRS_LEFT_OUT and rules
+    cards = []
+    for rule in rules:
+        row = {"outcome": "needs_review", "id": left["id"], "values": dict(left["measures"])}
+        cards += panel_data.causes(rule, row, None, left, left["more"], left["not_measured"], {}, allowed,
+                                   GORDIUM_GAPS)
+    asks = [c for c in cards if c.get("measure") or c.get("field")]
+    assert asks and {c["key"] for c in asks} == {"drawing:stairs_found"}
+    assert all(c["kind"] == panel_data.MARK and c["field"] == "stairs" and c["elements"] == [] for c in asks)
+    assert not [c for c in cards if c["kind"] == panel_data.FIX_MODEL]

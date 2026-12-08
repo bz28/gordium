@@ -92,7 +92,8 @@ public sealed class StairsFoundTests
 
     [Theory]
     // each as the Revit layer read it in a real permit model: family, its own size (in), what clears it
-    [InlineData("Bobrick_Toilet_Paper_Dispenser_B-2888_748", 6.06, 6, 11, null, false, "too small to stand on")]
+    [InlineData("Bobrick_Toilet_Paper_Dispenser_B-2888_748", 6.06, 6, 11, null, false, "named a dispenser")]
+    [InlineData("Bracket_1123", 4, 5.5, 3, null, false, "it is 4 by 5.5 in across, too small to stand on")]
     [InlineData("Trench_Drain_3936", 24, 5, 4, null, false, "named a drain")]
     [InlineData("Shower_and_Eyewash_Science_Lab_8958", 16.19, 41.22, 92.33, null, false, "named an eyewash")]
     [InlineData("Glass_block_window_6063", 32.02, 9.5, 32.02, null, false, "named a window")]
@@ -100,6 +101,9 @@ public sealed class StairsFoundTests
     [InlineData("Cast_Iron_Radiator_8182", 41.62, 9.62, 36.81, null, false, "named a radiator")]
     [InlineData("umbrella", 89.58, 89.58, 99.68, null, false, "named an umbrella")]
     [InlineData("Grab_Bar_-_L-Shaped_Piece_3355", 33, 29, 1.95, null, false, "named a grab bar")]
+    [InlineData("Smoke_Detector_2458", 10, 10, 2.76, null, false, "named a detector")]
+    [InlineData("Bosch Cooktops NGMP055UC", 31.02, 21.26, 4.17, null, false, "named a cooktop")]
+    [InlineData("Canopy_Range_Hood_2309", 36, 19.25, 31.5, null, false, "named a hood")]
     [InlineData("Cased", 41.5, 6, 87, "23.30.10.00", false, "classed a door (OmniClass 23.30.10.00)")]
     [InlineData("Arched", 0, 0, 0, null, true, "nothing in it is solid")]
     public void A_generic_family_its_own_family_says_is_no_stair_is_cleared_and_says_why(
@@ -133,8 +137,12 @@ public sealed class StairsFoundTests
         Assert.Null(StairReader.NotAStairByItsFamily(c with { Family = null }));
         // its size not read (Revit refused its geometry): not "too small"
         Assert.Null(StairReader.NotAStairByItsFamily(Generic("Box", new FamilyEvidence("Box", null, null, null, null, null))));
-        // 12 in across one way, 6 the other: wide enough to stand on along one, so not too small
-        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Box", Fam("Box", 12, 6, 7))));
+        // 6 in across one way, 4 the other: wide enough for a foot along one, so not too small; nor a loose block of an
+        // alternating tread device's tread, 8 by 11 in (review round 2: 12 in cleared it)
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Box", Fam("Box", 6, 4, 7))));
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Block", Fam("Block", 8, 11, 2))));
+        // a pull-down attic stair named an opening: never cleared (review round 2)
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Attic Access Opening", Fam("Attic_Access_Opening", 30, 54, 8))));
     }
 
     [Fact]
@@ -142,8 +150,8 @@ public sealed class StairsFoundTests
     {
         // the live eval's Rhode Island pattern: the stairs ticked, only fixtures in Generic Models beside them
         var house = FakeHouse.Draw(Two);
-        house.StairCandidates.Add(Generic("Smoke detector", Fam("Smoke_Detector", 6, 6, 2)));
-        house.StairCandidates.Add(Generic("Bosch cooktop", Fam("Bosch_Cooktop", 30, 21, 4)));
+        house.StairCandidates.Add(Generic("Smoke_Detector_2458", Fam("Smoke_Detector_2458", 10, 10, 2.76)));
+        house.StairCandidates.Add(Generic("Bosch_Cooktops_NGMP055UC", Fam("Bosch Cooktops NGMP055UC", 31.02, 21.26, 4.17)));
         var read = InteriorReader.Read(house.Model());
         Assert.NotNull(read.Interior["stairs"]);
         Assert.Null(read.Interior["stairs_found"]);
@@ -160,7 +168,7 @@ public sealed class StairsFoundTests
         // geometry isn't all of it (review round 1), so neither "nothing solid" nor "too small" clears it
         var parent = new FamilyEvidence("Maker_Steel_Assembly", "OneLevelBased", null, null, null, null, NothingSolid: true, HasSubComponents: true);
         Assert.Null(StairReader.NotAStairByItsFamily(Generic("Maker_Steel_Assembly", parent)));
-        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Anchor", Fam("Anchor", 6, 6, 6) with { HasSubComponents = true })));
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Anchor", Fam("Anchor", 4, 4, 4) with { HasSubComponents = true })));
         // a name of anything walked up comes first: a "Stair" family with nothing solid of its own is never cleared
         Assert.Null(StairReader.NotAStairByItsFamily(Generic("Stair_Kit", Fam("Stair_Kit", 0, 0, 0, nothingSolid: true))));
     }
