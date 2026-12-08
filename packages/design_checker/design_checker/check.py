@@ -850,8 +850,9 @@ def check_tab_rows(view: dict) -> list[list]:
     Citation, Link. A zoning row's Group is its group's title, as before. A state law's row is tagged by its own topic,
     as the Revit pane names it (excel_export.topics: its check set's name, else its book's title), then its group's
     result ("Alarms, standpipes and smoke control · Needs review"), never the law's short name ("Egress · Needs
-    review" on a smoke alarm's row: live eval of four client models, 2026-12-08); its Item never starts with that name
-    either. The result words are the group's own, so a row's status is never changed."""
+    review" on a smoke alarm's row: live eval of four client models, 2026-12-08); a law's own line (no part) never
+    has that name in front of its Item either. The result words are the group's own, so a row's status is never
+    changed."""
     sets, books = topics.set_names(view), topics.book_titles(view)
     by_id = {i["id"]: i for i in view["items"]}
     out = []

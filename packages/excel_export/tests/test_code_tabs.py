@@ -271,3 +271,16 @@ def test_a_parts_line_keeps_its_parts_name_even_one_named_like_the_law():
     part = {"name": "Egress · Ceiling height (R305.1)", "law_short": "Egress", "element": "Egress"}
     assert topics.item_name(own) == "Smoke alarms interconnected"
     assert topics.item_name(part) == "Egress · Ceiling height (R305.1)"
+
+
+@pytest.mark.parametrize("view, item", [
+    ({"check_sets": {"sets": 5}, "code_books": 7}, {"check_set": ["x"], "law_key": {"a": 1}}),
+    ({"check_sets": [1], "code_books": [{"key": ["k"], "title": "T"}]}, {"check_set": None, "law_key": None}),
+])
+def test_names_of_an_odd_shape_never_stop_the_report(view, item):
+    """Review round 2: a catalog or a key of an odd shape gives no name (the law's own words stand), never a crash."""
+    from excel_export import topics
+    sets, books = topics.set_names(view), topics.book_titles(view)
+    assert sets == {} and books == {}
+    assert topics.topic(item, {"x": "X"}, {"k": "K"}) is None
+    assert topics.book(item["law_key"], {"k": "K"}, "Egress (law)") == "Egress (law)"

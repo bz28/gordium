@@ -22,9 +22,10 @@ SEP = " · "
 
 def set_names(view: dict) -> dict:
     """{check set key: its name} from the view's catalog; {} where there is none or it can't be read."""
-    sets = ((view or {}).get("check_sets") or {}).get("sets") if isinstance((view or {}).get("check_sets"), dict) else None
-    return {s["key"]: s["name"].strip() for s in sets or [] if isinstance(s, dict) and isinstance(s.get("key"), str)
-            and isinstance(s.get("name"), str) and s["name"].strip()}
+    sets = (view or {}).get("check_sets")
+    sets = sets.get("sets") if isinstance(sets, dict) else None
+    return {s["key"]: s["name"].strip() for s in sets if isinstance(s, dict) and isinstance(s.get("key"), str)
+            and isinstance(s.get("name"), str) and s["name"].strip()} if isinstance(sets, list) else {}
 
 
 def book_titles(view: dict) -> dict:
@@ -36,12 +37,17 @@ def book_titles(view: dict) -> dict:
 
 def topic(item: dict, sets: dict, books: dict) -> str | None:
     """A law's line's topic: its check set's name, else its book's title, else None (the caller keeps its own words)."""
-    return sets.get(item.get("check_set")) or books.get(item.get("law_key"))
+    return _get(sets, item.get("check_set")) or _get(books, item.get("law_key"))
 
 
 def book(item_or_section_key: str | None, books: dict, fallback: str) -> str:
     """A law's book by its title (the pane's), else `fallback` (the law's own heading)."""
-    return books.get(item_or_section_key) or fallback
+    return _get(books, item_or_section_key) or fallback
+
+
+def _get(names: dict, key) -> str | None:
+    """names[key] for a key that is words; None for anything else (a key of an odd shape never stops the report)."""
+    return names.get(key) if isinstance(key, str) else None
 
 
 def item_name(item: dict) -> str:
