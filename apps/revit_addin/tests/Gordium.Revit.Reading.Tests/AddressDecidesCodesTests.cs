@@ -45,10 +45,12 @@ public sealed class AddressDecidesCodesTests
         Assert.Contains(ithaca.Missing, m => m.StartsWith(Marks.Zone.Name, StringComparison.Ordinal));
         Assert.Equal(ProjectFacts.Jurisdiction, (string?)ithaca.Facts["jurisdiction"]);
         Assert.Equal("R-3a", (string?)ProjectFacts.Read(Model(Facts(true)), PlaceInfo.Ithaca).Facts["zone"]);
-        // no address: the City of Ithaca, as before
-        var none = new Dictionary<Guid, MarkValue>(Facts(false));
+        // no address: no place assumed (Ben, 2026-12-08), the address asked for: never the City of Ithaca by default
+        var none = new Dictionary<Guid, MarkValue>(Facts(true));
         none.Remove(Marks.Address.Guid);
-        Assert.Equal(ProjectFacts.Jurisdiction, (string?)ProjectFacts.Read(Model(none)).Facts["jurisdiction"]);
+        var blank = ProjectFacts.Read(Model(none));
+        Assert.Null(blank.Facts["jurisdiction"]);
+        Assert.Equal(ProjectFacts.AddressNeeded, blank.Missing[0]);
     }
 
     /// <summary>Live eval of 288 Linwood (Buffalo): the lot's own facts, surveyed or traced and the street edge, are
@@ -114,12 +116,17 @@ public sealed class AddressDecidesCodesTests
         Assert.Equal("1 Other St, Buffalo, NY", ProjectFacts.Address(Model(none, " 1 Other St, Buffalo, NY ")));
         Assert.Null(ProjectFacts.Address(Model(none, "Enter address here")));      // Revit's placeholder
         Assert.Null(ProjectFacts.Address(Model(none, "  ")));
-        // no address (the four-unit test model): none sent, the place the worker said it is checked as named
-        var noAddress = new PlaceInfo(ProjectFacts.Jurisdiction, "City of Ithaca", true, "No address yet", null, null);
-        Assert.Null(ProjectFacts.Read(Model(none), noAddress).Facts["address"]);
-        // review round 4: the address cleared since the place was decided for it: the City of Ithaca, never that place
+        // no address, whatever place the options said (the worker's "no address yet", one decided for an address
+        // cleared since: review round 4, or the City of Ithaca): nothing placed, the address asked for (Ben, 2026-12-08)
+        var noAddress = new PlaceInfo(null, null, false, "Address: needed to know which codes apply", null, null);
         var stale = NewYorkState with { Address = "288 Linwood Ave, Buffalo, NY 14209" };
-        Assert.Equal(ProjectFacts.Jurisdiction, (string?)ProjectFacts.Read(Model(none), stale).Facts["jurisdiction"]);
+        foreach (var place in new PlaceInfo?[] { null, noAddress, stale, PlaceInfo.Ithaca, NewYorkState })
+        {
+            var read = ProjectFacts.Read(Model(none), place);
+            Assert.Null(read.Facts["address"]);
+            Assert.Null(read.Facts["jurisdiction"]);
+            Assert.Contains(ProjectFacts.AddressNeeded, read.Missing);
+        }
     }
 
     [Fact]
@@ -227,6 +234,73 @@ public sealed class AddressDecidesCodesTests
         Assert.Equal(["b2", "e1"], rows);
     }
 
+    /// <summary>Ben, 2026-12-08: a blank address no longer checks as the City of Ithaca. With neither Gordium: Address
+    /// nor Revit's Project Address, the address is a step in Setup, first ("needed to know which codes apply"), the gate
+    /// waits for it, nothing is sent (anyway neither), and Check zoning only isn't offered; Revit's own Project Address
+    /// counts as given.</summary>
+    [Fact]
+    public void With_no_address_setup_asks_for_it_first_and_the_check_waits_for_it_anyway_too()
+    {
+        var marks = new Dictionary<Guid, MarkValue>(Facts(true));
+        marks.Remove(Marks.Address.Guid);
+        var screen = SetupScreen.Build(Model(marks), [], null);
+        var first = screen.Steps[0];
+        Assert.Equal(Marks.Address, first.Field?.Mark);
+        Assert.Equal(SetupSteps.Where, first.Section);
+        Assert.False(first.Done);
+        Assert.Contains(Marks.Address.Name, screen.Needed);
+        Assert.False(screen.Ready);
+        Assert.False(SetupSteps.CanStart(screen));
+        Assert.False(SetupSteps.ZoningOnly(screen));                        // the district is set: still not without the address
+        Assert.True(SetupGate.NeverSent(screen.Needed));                    // never "Check now anyway" without it
+        Assert.Equal(PaneWords.NoAddress, PaneWords.FactsFooter(screen, new SetupDraft()));   // the footer: the address first, alone
+        Assert.Equal(SetupStep.Show, SetupGate.Decide(screen.Needed, screen.Needed.ToHashSet()));
+        // typed in the box (not saved yet): the step is done
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Address, "408 Franklin St, Ithaca, NY 14850");
+        Assert.True(SetupSteps.Of(screen, draft)[0].Done);
+        // Revit's own Project Address counts; its placeholder doesn't
+        Assert.DoesNotContain(SetupScreen.Build(Model(marks, "408 Franklin St, Ithaca, NY 14850"), [], null).Steps, s => s.Field?.Mark == Marks.Address);
+        Assert.DoesNotContain(Marks.Address.Name, SetupScreen.Build(Model(marks, "408 Franklin St, Ithaca, NY 14850"), [], null).Needed);
+        Assert.Contains(SetupScreen.Build(Model(marks, ProjectFacts.RevitPlaceholder), [], null).Steps, s => s.Field?.Mark == Marks.Address);
+        Assert.Contains(Marks.Address.Name, SetupScreen.Build(Model(marks, ProjectFacts.RevitPlaceholder), [], null).Needed);
+    }
+
+    [Fact]
+    public void A_mark_holding_revit_s_placeholder_is_no_address_so_revit_s_own_is_read_by_the_gate_and_the_form_alike()
+    {
+        // cold review of the blank address: the gate waited for an address the form showed as given, so Save and check
+        // only redrew the form
+        var marks = new Dictionary<Guid, MarkValue>(Facts(true)) { [Marks.Address.Guid] = new(true, Text: ProjectFacts.RevitPlaceholder) };
+        var given = Model(marks, "408 Franklin St, Ithaca, NY 14850");
+        Assert.Equal("408 Franklin St, Ithaca, NY 14850", ProjectFacts.Address(given));
+        var screen = SetupScreen.Build(given, [], null);
+        Assert.DoesNotContain(Marks.Address.Name, screen.Needed);
+        Assert.Null(SetupSteps.AddressStep(screen));
+        // with Revit's own not given either, both wait for it
+        var none = SetupScreen.Build(Model(marks), [], null);
+        Assert.Contains(Marks.Address.Name, none.Needed);
+        Assert.NotNull(SetupSteps.AddressStep(none));
+    }
+
+    [Fact]
+    public async Task With_no_address_nothing_is_sent_even_anyway()
+    {
+        var marks = new Dictionary<Guid, MarkValue>(Facts(true));
+        marks.Remove(Marks.Address.Guid);
+        var model = Model(marks);
+        var prepared = await ProjectCheck.PrepareAsync(model, model, new NoAsk(), anyway: true, place: PlaceInfo.Ithaca);
+        Assert.Null(prepared.Request);
+        Assert.Contains(ProjectFacts.AddressNeeded, prepared.Missing);
+    }
+
+    private sealed class NoAsk : ILeftOutAsker
+    {
+        public Task<IReadOnlyList<LeftOutDecision>> AskAsync(JsonObject? lot, JsonArray objects, JsonArray buildings,
+                                                             JsonObject definitions, CancellationToken cancel) =>
+            throw new InvalidOperationException("never asked: nothing is read without the address");
+    }
+
     /// <summary>Live eval of 288 Linwood: the Codes tab names the city's zoning only where the place has a rulebook.</summary>
     [Fact]
     public void The_codes_tab_names_the_city_s_zoning_only_where_the_place_has_a_rulebook()
@@ -234,5 +308,26 @@ public sealed class AddressDecidesCodesTests
         Assert.Contains("the city's zoning", SetupWords.CodesLead(true), StringComparison.Ordinal);
         Assert.DoesNotContain("city's zoning", SetupWords.CodesLead(false), StringComparison.Ordinal);
         Assert.Contains("Local zoning", SetupWords.CodesLead(false), StringComparison.Ordinal);
+    }
+
+    /// <summary>Cold review of the blank address: with no place known the Codes tab named "the state's building codes",
+    /// and a check started anyway with no address said only "Set the facts above".</summary>
+    [Fact]
+    public void With_no_address_the_codes_tab_names_no_place_s_codes_and_a_check_anyway_names_the_address()
+    {
+        var nowhere = new PlaceInfo(null, null, false, "Address: needed to know which codes apply.", null, null);
+        Assert.Null(SetupWords.CodesZoning(nowhere, listed: false));
+        Assert.Null(SetupWords.CodesZoning(null, listed: false));
+        Assert.Equal(SetupWords.CodesLeadNowhere, SetupWords.CodesLead(null));
+        Assert.DoesNotContain("state", SetupWords.CodesLead(null), StringComparison.OrdinalIgnoreCase);
+        Assert.True(SetupWords.CodesZoning(PlaceInfo.Ithaca, listed: true));
+        Assert.False(SetupWords.CodesZoning(NewYorkState, listed: true));
+        Assert.True(SetupWords.CodesZoning(null, listed: true));          // a list with no place answer: the City's, as before
+        var marks = new Dictionary<Guid, MarkValue>(Facts(true));
+        marks.Remove(Marks.Address.Guid);
+        var model = Model(marks);
+        var notSet = SetupFacts.NotSent(model, ProjectFacts.Read(model, PlaceInfo.Ithaca));
+        Assert.Equal(Marks.Address, notSet[0]);
+        Assert.Equal(SetupWords.NoAddressSent, SetupWords.NothingSent(StreetRefusal.None, notSet, "building"));
     }
 }

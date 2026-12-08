@@ -106,7 +106,7 @@ def test_an_address_in_another_state_or_that_disagrees_with_itself_is_refused(ad
 
 
 @pytest.mark.parametrize("address, words", [
-    ("10 Elm St", "can't tell which state"), ("Buffalo", "can't tell which state"),
+    ("10 Elm St", "can't tell which state"), ("Buffalo", "names Buffalo with no state"),   # a town alone is that town (cold review of round 5)
     ("350 5th Ave, New York", "names no town"), ("350 5th Ave New York", "names no town"),   # the city, or the state?
     ("350 Fifth Avenue, New York, USA", "names no town"),
     # outside a zoning place, the ZIP code is needed: New York City's neighbourhoods are too many to list

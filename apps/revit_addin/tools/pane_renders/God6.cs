@@ -83,6 +83,7 @@ internal static class God6Data
             ],
             Beds = [new BedInRoom("den", "Bunk Bed", "Twin")],
             ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            ProjectAddress = "106 Ithaca Rd, Ithaca, NY 14850",          // never a place assumed (Ben, 2026-12-08)
         };
     }
 }

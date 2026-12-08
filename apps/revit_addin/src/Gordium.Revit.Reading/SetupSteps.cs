@@ -33,6 +33,12 @@ public static class SetupSteps
     /// <summary>The five facts' heading (Ben's decision 1 of 2026-12-06).</summary>
     public const string Facts = "5 FACTS DECIDE WHICH LAWS APPLY";
 
+    /// <summary>The address's heading, when it is a step (none given yet: <see cref="AddressStep"/>).</summary>
+    public const string Where = "WHERE THE PROJECT IS";
+
+    /// <summary>The address step's words under its title: the box is the form's first input, above.</summary>
+    public const string AddressAsk = "Needed to know which codes apply: type it above, with its town, state and ZIP code.";
+
     public const string Lot = "THE LOT";
     public const string Building = "THE BUILDING";
     public const string InModel = "IN THE MODEL";
@@ -79,12 +85,14 @@ public static class SetupSteps
     }
 
     /// <summary>The open steps whose absence stops the whole check, never only their rules (said so in the footer):
-    /// the zoning district not chosen (it chooses the rules), or a kept street edge no longer on the lot (a check
+    /// the address not given (it decides the place and its codes: Ben, 2026-12-08), the zoning district not chosen (it
+    /// chooses the rules), or a kept street edge no longer on the lot (a check
     /// refuses it). Each with the footer's sentence.</summary>
     public static IReadOnlyList<(SetupTask Step, string Words)> Blockers(IReadOnlyList<SetupTask> open)
     {
         ArgumentNullException.ThrowIfNull(open);
-        return open.Select(s => (Step: s, Words: s.Field?.Mark == Marks.Zone ? PaneWords.NoZone
+        return open.Select(s => (Step: s, Words: s.Field?.Mark == Marks.Address ? PaneWords.NoAddress
+                                           : s.Field?.Mark == Marks.Zone ? PaneWords.NoZone
                                            : s.Field is { } f && f.Mark == Marks.StreetEdge && f.Problem == StreetOffLot ? PaneWords.NoStreet
                                            : null))
                    .Where(x => x.Words is not null).Select(x => (x.Step, x.Words!)).ToList();
@@ -170,8 +178,11 @@ public static class SetupSteps
         ArgumentNullException.ThrowIfNull(screen);
         var steps = new List<SetupTask>();
         // the five facts, in the decision's order (Ben's decision 1 of 2026-12-06); the sprinklers and new-or-existing
-        // one step with two answers. The address is no step: it is the form's first input, above them
+        // one step with two answers. The address is the form's first input, above them; with none given it is a step
+        // too, first (Ben, 2026-12-08: it decides which codes apply, so the check waits for it)
         SetupField? Field(MarkDefinition m) => screen.Fields.FirstOrDefault(f => f.Mark == m);
+        if (AddressStep(screen) is { } where)
+            steps.Add(new(where.Mark.Name, "Address", Where, where, null, Done(where, draft)));
         foreach (var m in SetupFacts.Required.Where(m => m != Marks.ProjectWork))
         {
             if (Field(m) is not { } f)
@@ -183,6 +194,15 @@ public static class SetupSteps
         foreach (var f in screen.Fields.Where(f => !f.Required && f.Problem is not null && f.Mark != Marks.Address))
             steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), Facts, f, null, Done(f, draft)));
         return steps;
+    }
+
+    /// <summary>The address field when no address is given yet (neither Gordium: Address nor Revit's Project Address):
+    /// a step, which the check waits for; null once one is given.</summary>
+    public static SetupField? AddressStep(SetupScreen screen)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        var f = screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address);
+        return f is null || ProjectFacts.Given(f.Current) || ProjectFacts.Given(screen.ProjectAddress) ? null : f;
     }
 
     /// <summary>Whether the check can start: every step done (the five facts set, or chosen in the form and still to
@@ -216,6 +236,7 @@ public static class SetupSteps
     /// review, never a pass.</summary>
     public static bool ZoningOnly(IReadOnlyList<SetupTask> steps) =>
         !CanStart(steps) && steps.Any(s => s.Field?.Mark == Marks.Zone && s.Done)
+        && steps.All(s => s.Field?.Mark != Marks.Address || s.Done)          // never without the address (Ben, 2026-12-08)
         && steps.Where(s => s.Field?.Mark != Marks.Zone).All(s => s.Field?.Problem is null && s.Second?.Problem is null);
 
     /// <summary>The needed facts inside the building already set in the model (every one of their elements marked).</summary>

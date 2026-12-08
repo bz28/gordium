@@ -399,11 +399,12 @@ internal sealed class SetupView : C.StackPanel
         var found = _screen.Lookup is { Finding.Found: true } l && AddressLookupRun.Sendable(where) == l.Address;
         var head = new C.StackPanel();
         head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
-        head.Children.Add(Muted(SetupWords.CodesLead(_screen.Place?.Zoning ?? true), top: 3));
+        head.Children.Add(Muted(SetupWords.CodesLead(SetupWords.CodesZoning(_screen.Place, _screen.Codes is not null)), top: 3));
         Children.Add(Card(head, top: 4));
         // what the address decides (Ben's adjustment 6): local zoning not checked where Gordium has none, an address it
         // can't place, or no address yet; each said plainly, never a code shown as checked that isn't
-        if ((_screen.Place?.Problem ?? (_screen.Place is { Zoning: false } p ? p.NoZoningWords : null) ?? _screen.Place?.Why) is { } said)
+        var said = _screen.Place?.Problem ?? (_screen.Place is { Zoning: false } p ? p.NoZoningWords : null) ?? _screen.Place?.Why;
+        if (said is not null)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(said, Caption, wrap: true), bottom: 0, top: 8));
         if (_screen.Lookup is { Finding: { OutsidePlace: true } outside } looked && AddressLookupRun.Sendable(where) == looked.Address
@@ -412,9 +413,11 @@ internal sealed class SetupView : C.StackPanel
                                 Words(outside.Message, Caption, wrap: true), bottom: 0, top: 8));
         if (_screen.Codes is not { } codes)
         {
-            Children.Add(Muted(_screen.CodesProblem is { } problem
-                ? "The list couldn't be made: " + problem
-                : "The list comes from Gordium's checker: it shows once the checker has started.", top: 10));
+            // the banner above already says why (the address needed, or one Gordium can't place): never twice
+            if (_screen.CodesProblem is not { } shown || shown != said)
+                Children.Add(Muted(_screen.CodesProblem is { } problem
+                    ? "The list couldn't be made: " + problem
+                    : "The list comes from Gordium's checker: it shows once the checker has started.", top: 10));
             return;
         }
         var checks = codes.Where(c => c.Checks).ToList();
@@ -490,7 +493,9 @@ internal sealed class SetupView : C.StackPanel
         title.Children.Add(set);
         title.Children.Add(Words(step.Title, Body, semibold: true));
         body.Children.Add(title);
-        if (step.Field is { } f)
+        if (step.Field is { Mark: var am } && am == Marks.Address)
+            body.Children.Add(Muted(SetupSteps.AddressAsk, top: 2));     // the box is the form's first input, above
+        else if (step.Field is { } f)
             FieldBody(body, f);
         if (step.Second is { } second)
             FieldBody(body, second);

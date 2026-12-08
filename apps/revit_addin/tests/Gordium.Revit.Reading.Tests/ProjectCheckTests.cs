@@ -57,10 +57,14 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         return (h, outside);
     }
 
+    /// <summary>The place the Setup options decided for the test houses' address (TestPlaces.IthacaAddress): the City of
+    /// Ithaca, whose zoning asks for the district (Ben, 2026-12-08: no place is assumed without an address).</summary>
+    private static readonly PlaceInfo Here = PlaceInfo.Ithaca with { Address = TestPlaces.IthacaAddress };
+
     private async Task<(ProjectPrepared Prepared, CheckResult Result)> Check(FakeHouse house, RevitModel outside)
     {
         var client = await worker.RunningAsync();
-        var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client));
+        var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client), place: Here);
         Assert.Empty(prepared.Missing);
         return (prepared, await ProjectCheck.SendAsync(client, prepared.Request!));
     }
@@ -227,7 +231,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var m = Marks.All.Single(x => x.Name == mark);
         Assert.Contains(fact, m.Feeds);
         house.ProjectMarks[m.Guid] = m.Kind == MarkValueKind.YesNo ? new MarkValue(false, 0) : new MarkValue(true, Text: "  ");   // never set; blank
-        var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new NeverAsked());
+        var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new NeverAsked(), place: Here);
         Assert.Null(prepared.Request);
         Assert.StartsWith(mark + ":", Assert.Single(prepared.Missing), StringComparison.Ordinal);
     }
@@ -276,7 +280,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
     {
         var (house, outside) = Project("1_ranch_compliant");
         house.ProjectMarks.Remove(Marks.Zone.Guid);
-        var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new NeverAsked(), anyway: true);
+        var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new NeverAsked(), anyway: true, place: Here);
         Assert.Null(prepared.Request);
         Assert.StartsWith("Gordium: Zone:", Assert.Single(prepared.Missing), StringComparison.Ordinal);
     }
@@ -287,7 +291,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var (house, outside) = Project("1_ranch_compliant");
         foreach (var m in new[] { Marks.Zone, Marks.Use, Marks.LotSurveyed, Marks.CornerLot, Marks.StreetEdge, Marks.GroundFrom })
             house.ProjectMarks.Remove(m.Guid);
-        var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new NeverAsked());
+        var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new NeverAsked(), place: Here);
         Assert.Null(prepared.Request);
         Assert.Equal(["Gordium: Zone", "Gordium: Use", "Gordium: Lot surveyed", "Gordium: Street edge"],
                      prepared.Missing.Select(w => w[..w.IndexOf(':', "Gordium: ".Length)]));

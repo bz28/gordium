@@ -371,6 +371,9 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(read);
         var left = new List<MarkDefinition>();
+        // no address: nothing is sent at all, and it is what is missing first (cold review of the blank address)
+        if (read.Facts["address"] is null)
+            left.Add(Marks.Address);
         // at a place with no zoning rulebook, no zone and none of the lot's own facts (zoning's alone: never "checked
         // without" them there)
         foreach (var (m, key) in new[] { (Marks.Zone, "zone"), (Marks.Use, "use"), (Marks.LotSurveyed, "lot_surveyed") })
@@ -804,8 +807,13 @@ public static class SetupGate
         ArgumentNullException.ThrowIfNull(fields);
         ArgumentNullException.ThrowIfNull(lines);
         // the five facts and what the check would refuse (a fact holding what Gordium can't read); the marks in the model
-        // are asked in the topics that use them, never a gate (Ben's decision 1 of 2026-12-06)
-        return fields.Where(f => f.Required && !f.IsSet || f.Problem is not null).Select(f => f.Mark.Name).ToList();
+        // are asked in the topics that use them, never a gate (Ben's decision 1 of 2026-12-06); and the address, which
+        // decides the place (Ben, 2026-12-08: never assumed)
+        ArgumentNullException.ThrowIfNull(model);
+        var needed = fields.Where(f => f.Required && !f.IsSet || f.Problem is not null).Select(f => f.Mark.Name).ToList();
+        if (ProjectFacts.Address(model) is null)
+            needed.Insert(0, Marks.Address.Name);
+        return needed;
     }
 
     /// <summary>What Check project does: shows the form (something needed missing), sends anyway (missing only what the
@@ -817,7 +825,8 @@ public static class SetupGate
     /// <summary>Whether nothing may be checked at all, whatever was checked anyway before: the project is said to be under
     /// an earlier edition than Gordium has (review round 1 of the five facts: "anyway" once sent it against the 2025 books).</summary>
     public static bool NeverSent(IReadOnlyCollection<string> needed) =>
-        (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey);
+        (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey)
+        || needed.Contains(Marks.Address.Name);       // nor with no address: it decides the place (Ben, 2026-12-08)
 
     /// <summary>Whether Check project shows the form: something needed is missing, unless the architect already chose
     /// "Check now anyway" for exactly what is missing (or more) in this session: a fact newly missing shows it again.</summary>
@@ -840,7 +849,17 @@ public static class SetupWords
 {
     /// <summary>The Codes tab's lead line: the city's zoning named only where the place has a zoning rulebook (live
     /// eval of Buffalo's 288 Linwood: "the city's zoning" headed a list with none, under "Local zoning isn't checked").</summary>
-    public static string CodesLead(bool zoning) => zoning
+    /// <summary>The Codes tab's lead while no place is known (no address, or one Gordium can't place): never a state's
+    /// or a city's codes named (cold review of the blank address).</summary>
+    public const string CodesLeadNowhere = "Which codes apply depends on where the project is: the list shows once Gordium knows its address.";
+
+    /// <summary>Which lead the Codes tab says: no place known (the worker placed no address: none given, or one it can't
+    /// place), or none asked yet with no list → null; else whether the place has zoning (a list with no place answer is
+    /// the City's, as before the worker answered with its place).</summary>
+    public static bool? CodesZoning(PlaceInfo? place, bool listed) =>
+        place is { Jurisdiction: null } ? null : place?.Zoning ?? (listed ? true : null);
+
+    public static string CodesLead(bool? zoning) => zoning is null ? CodesLeadNowhere : zoning.Value
         ? "The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet."
         : "The state's building codes, and what Gordium checks of each. Local zoning and other local laws apply too: Gordium doesn't list them.";
 
@@ -883,6 +902,9 @@ public static class SetupWords
 
     /// <summary>The form's notice when a check sent nothing, in plain words from what is missing (never the marks'
     /// typing instructions): the street edge kept no longer on the lot (or matching two edges), or the facts not set.</summary>
+    /// <summary>What a check started with no address says: nothing is sent without it (Ben, 2026-12-08).</summary>
+    public const string NoAddressSent = "Type the project's address first: it decides which codes apply. Nothing was checked.";
+
     public static string NothingSent(StreetRefusal refused, IReadOnlyList<MarkDefinition> notSet, string noun, string? lengthUnit = null,
                                      string? areaUnit = null)
     {
@@ -892,6 +914,8 @@ public static class SetupWords
         if (refused == StreetRefusal.Ambiguous)
             return "The street edge matches two edges of the lot (an arc and its chord), so it needs picking again. Nothing was checked.";
         var names = notSet.Select(m => SetupSteps.Title(m, Label(m, noun, lengthUnit, areaUnit)).ToLowerInvariant()).ToList();
+        if (notSet.Contains(Marks.Address))
+            return NoAddressSent;
         if (notSet.Contains(Marks.Zone))
             return "Choose the zoning district first: it decides which rules apply. Nothing was checked" +
                    (names.Count > 1 ? $"; also not set: {string.Join(", ", names.Where(n => n != "zoning district"))}." : ".");

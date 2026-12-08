@@ -444,7 +444,7 @@ US_STATES = (
     "virginia", "washington", "west virginia", "wisconsin", "wyoming", "district of columbia", "puerto rico"]
 # the last word of a street before its town, where an address has no commas ("106 Ithaca Rd Ithaca NY")
 STREET_ENDS = set(
-    "st street rd road ave av avenue dr drive ln lane pl place blvd boulevard way ct court ter terrace pkwy parkway "
+    "st street rd road ave av avenue dr drive ln la lane pl place blvd boulevard way ct court ter terrace pkwy parkway "
     "hwy highway cir circle aly alley plz plaza sq square row trl trail walk path ext hl hill".split())
 
 
@@ -592,9 +592,33 @@ def place_for_address(text, repo: Path = REPO) -> Place | None:
     else:
         words = rest.split()
         ends = [i for i, w in enumerate(words) if w.rstrip(".") in STREET_ENDS]
-        after = [w for w in words[ends[-1] + 1:] if w.rstrip(".") not in DIRECTIONS] if ends else []
-        town = _words(" ".join(after))
-        named = bool(after) and town not in own
+        if ends:
+            # compass words only where they end the street ("1 Cayuga St N"); before more words they may start a town's
+            # name, so those words are the town ("1 Main St East Ithaca": the Town's hamlet, never the City; cold review
+            # of the round-5 fixes)
+            after = words[ends[-1] + 1:]
+            after = [] if all(w.rstrip(".") in DIRECTIONS for w in after) else after
+            town = _words(" ".join(after))
+            named = bool(after) and town not in own
+        else:
+            # no street word: the street can't be told from a town written after it ("1 Broadway Brooklyn"), so only a
+            # number and one word ("1 Broadway"), or a town that is the place's own, stands; a town alone ("Lansing")
+            # is that town; anything else is asked with its town, state and ZIP code (the same cold review)
+            body = words[1:] if words and re.search(r"\d", words[0]) else words
+            town = _words(" ".join(body))
+            own_after = any(_words(" ".join(body[i:])) in own and (i == 0 or body[i - 1].rstrip(".") not in DIRECTIONS)
+                            for i in range(1, len(body)))
+            if body is words or town in own:
+                named = bool(body) and town not in own
+            elif len(body) <= 1 or own_after:
+                named = False
+            else:
+                for st in states:
+                    for n in st.settings.get("not_covered") or []:
+                        if any(_ends(town, _words(w)) for w in n.get("words") or []):
+                            raise NotCovered(" ".join(n["why"].split()))
+                raise UnknownPlace(f"{shown!r}: Gordium can't tell the town from the street. Add the town, state and "
+                                   "ZIP code (\"..., Ithaca, NY 14850\")")
     if named:
         for s in states:
             for n in s.settings.get("not_covered") or []:

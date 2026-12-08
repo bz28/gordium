@@ -58,7 +58,8 @@ public static class ProjectCheck
         IReadOnlyList<string> missing = [.. read.Missing, .. building.Missing];
         // sent anyway only with what chooses the rules: the zone, where the place's zoning is checked (a place with no
         // zoning rulebook asks none: the address decides, Ben's adjustment 6)
-        if (missing.Count > 0 && !(anyway && (read.Facts["zone"] is not null || !read.Zoning)))
+        // never without the address, which decides the place (Ben, 2026-12-08), anyway or not
+        if (missing.Count > 0 && !(anyway && read.Facts["address"] is not null && (read.Facts["zone"] is not null || !read.Zoning)))
             return new ProjectPrepared(null, missing, null, [], null);
         // sent anyway: a building fact Gordium can't read goes as typed, so the code decision says it can't read it
         // (needs review), never takes it as not stated (a where-provided feature's own rows say it instead:
@@ -351,8 +352,9 @@ public sealed record ProjectFactsRead(JsonObject Facts, IReadOnlyList<KeptEdge>?
 }
 
 /// <summary>The lot facts from the marks. The place is the one the project's address is in, as the worker decided it (Ben's
-/// adjustment 6, "the address decides the codes": <see cref="PlaceInfo"/>, from the Setup options); with none known, the
-/// City of Ithaca, as before. Where Gordium has no zoning rulebook for the place (New York State outside Ithaca), no zone
+/// adjustment 6, "the address decides the codes": <see cref="PlaceInfo"/>, from the Setup options); with no address, no
+/// place: the address is missing and nothing is sent (Ben, 2026-12-08: Gordium never assumes a place, a blank address no
+/// longer checks as the City of Ithaca). Where Gordium has no zoning rulebook for the place (New York State outside Ithaca), no zone
 /// is asked or sent. Every required fact (the checker's own list, host_core.facts.REQUIRED: zone, use,
 /// street_line, lot_surveyed) unset, and it is listed as missing; an unset optional one (corner lot, the ground, the
 /// stories) is not sent, so the rows it decides need review.</summary>
@@ -366,6 +368,11 @@ public static class ProjectFacts
     public static readonly string StreetNotSet = $"{Marks.StreetEdge.Name}: click the lot edge along the street when Check " +
                                                  "project asks (in a plan or site view; with no property line drawn, draw it first).";
 
+    /// <summary>No address (neither Gordium: Address nor Revit's Project Address): what the check waits for (Ben,
+    /// 2026-12-08: it decides which codes apply, and Gordium never assumes a place).</summary>
+    public static readonly string AddressNeeded = $"{Marks.Address.Name}: needed to know which codes apply. Type the " +
+                                                  "project's address, with its town, state and ZIP code, in Set up.";
+
     /// <summary>Revit's own Project Address placeholder: no address given.</summary>
     public const string RevitPlaceholder = "Enter address here";
 
@@ -374,11 +381,16 @@ public static class ProjectFacts
     public static string? Address(RevitModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
+        // a mark holding Revit's placeholder is no address, so Revit's own is read then (cold review of the blank
+        // address: the gate waited for an address the Setup form, reading the same rule, showed as given)
         var marked = model.ProjectMarks.TryGetValue(Marks.Address.Guid, out var v) ? Marks.Text(v) : null;
-        var text = marked ?? model.ProjectAddress;
-        return string.IsNullOrWhiteSpace(text) || string.Equals(text.Trim(), RevitPlaceholder, StringComparison.OrdinalIgnoreCase)
-            ? null : text.Trim();
+        return Given(marked) ? marked!.Trim() : Given(model.ProjectAddress) ? model.ProjectAddress!.Trim() : null;
     }
+
+    /// <summary>Whether an address is written: not blank, not Revit's placeholder. The one rule the check's gate and
+    /// the Setup form's Address step both read.</summary>
+    public static bool Given(string? address) =>
+        !string.IsNullOrWhiteSpace(address) && !string.Equals(address.Trim(), RevitPlaceholder, StringComparison.OrdinalIgnoreCase);
 
     public static ProjectFactsRead Read(RevitModel model, PlaceInfo? place = null)
     {
@@ -390,9 +402,11 @@ public static class ProjectFacts
         // the worker places the address itself, refusing one it can't place in its own words; with no address, the City
         // of Ithaca, as before
         // (and a place decided for another address than the project's now: review round 2)
-        // with no address, a place decided for one (the options before it was cleared: review round 4) is never used
-        var known = address is null ? place is { Address: null or "" } ? place : PlaceInfo.Ithaca
-            : place is { Why: null } && place.IsFor(address) ? place : null;
+        // with no address, no place at all: the address is what is missing (Ben, 2026-12-08: never the City of Ithaca
+        // by default), and nothing is sent without it
+        var known = address is null ? null : place is { Why: null } && place.IsFor(address) ? place : null;
+        if (address is null)
+            missing.Add(AddressNeeded);
         var facts = known?.Jurisdiction is { } j ? new JsonObject { ["jurisdiction"] = j } : new JsonObject();
         // the address always (review round 1: it was left out while the options said "no address yet", so an address
         // typed since was never placed): the worker refuses one that isn't in the place named

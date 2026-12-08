@@ -23,7 +23,7 @@ public sealed class HouseFactFieldsTests
         (Marks.PrivateGarages, "private_garages", new(true, 1), "1"),
     ];
 
-    private static RevitModel Model(Dictionary<Guid, MarkValue> marks) => new() { Document = "house.rvt", ProjectMarks = marks };
+    private static RevitModel Model(Dictionary<Guid, MarkValue> marks) => new() { Document = "house.rvt", ProjectMarks = marks, ProjectAddress = TestPlaces.IthacaAddress };
 
     /// <summary>The Project Information facts a check needs set, so only the house facts are in question.</summary>
     private static Dictionary<Guid, MarkValue> Needed() => new()
@@ -206,7 +206,7 @@ public sealed class HouseFactFieldsTests
         var marks = Needed();
         if (streamFeet is { } f)
             marks[Marks.StreamDistance.Guid] = new(true, Number: f);
-        return new() { Document = "house.rvt", ProjectMarks = marks, DisplayUnits = displayUnits };
+        return new() { Document = "house.rvt", ProjectMarks = marks, DisplayUnits = displayUnits, ProjectAddress = TestPlaces.IthacaAddress };
     }
 
     /// <summary>The Setup form's length field follows the project's length units, as Revit's dialogs do: labelled with

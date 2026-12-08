@@ -42,7 +42,7 @@ public sealed class FiveFactsTests
     };
 
     private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null, IReadOnlyList<StoryLevel>? levels = null, double? grade = null) =>
-        new() { Document = "x.rvt", Marked = Building, ProjectMarks = project ?? [], StoryLevels = levels, GradePlane = grade };
+        new() { Document = "x.rvt", Marked = Building, ProjectMarks = project ?? [], StoryLevels = levels, GradePlane = grade, ProjectAddress = TestPlaces.IthacaAddress };
 
     private static SetupDraft Draft(params (MarkDefinition Mark, string Value)[] chosen)
     {

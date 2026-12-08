@@ -100,7 +100,8 @@ def answer(request: dict, step=None) -> dict:
             # the place: the jurisdiction named (an older host), else the address's (Ben's adjustment 6): "place" says
             # which, whether Gordium has its zoning (the Setup form asks a district only there) and why
             where, about_place = place_answer(request)
-            result = {**(options(where) if where else options_nowhere(about_place["problem"])), "place": about_place}
+            result = {**(options(where) if where else options_nowhere(about_place["problem"] or about_place["why"])),
+                      "place": about_place}
             if request.get("codes") is True and where:   # the Revit Setup form's Codes view asks for them
                 result = {**result, **codes_answer(where)}
             if request.get("check_sets") is True:  # the topics card shown while the first check runs (2026-12-06)

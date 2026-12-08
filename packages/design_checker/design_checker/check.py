@@ -2384,10 +2384,11 @@ def _options_no_zoning(p) -> dict:
 def place_answer(request: dict) -> tuple[str | None, dict]:
     """The place an options request is for, and what the Setup form is told of it: (its jurisdiction, {jurisdiction,
     name, zoning, address, why, no_zoning_words, problem}). The request's "jurisdiction" where given (an older host),
-    else its "address" decides (rule_format.place.place_for_address); with no address at all, the one place Gordium has
-    zoning for (the City of Ithaca), said so in `why` so the form can ask for the address. An address Gordium can't
-    place gives no place: (None, {jurisdiction: None, problem: why in words}), and a check of it is refused in the same
-    words (code_books.place_of), never checked against a place guessed."""
+    else its "address" decides (rule_format.place.place_for_address). With no address at all, no place: Gordium never
+    assumes one (Ben, 2026-12-08: a blank address no longer checks as the City of Ithaca): (None, {jurisdiction: None,
+    why: NO_ADDRESS}), so the Setup form asks for the address and the check waits for it. An address Gordium can't
+    place gives no place either: (None, {jurisdiction: None, problem: why in words}), and a check of it is refused in
+    the same words (code_books.place_of), never checked against a place guessed."""
     from rule_format.place import place_for_address
     if request.get("jurisdiction"):
         p = place_of_folder(request["jurisdiction"])
@@ -2400,14 +2401,17 @@ def place_answer(request: dict) -> tuple[str | None, dict]:
         except UnknownPlace as e:
             return None, {"jurisdiction": None, "name": None, "zoning": False, "address": typed, "why": None,
                           "no_zoning_words": None, "problem": str(e)}
-        why = None
         if p is None:
-            p = plugin_place()
-            why = (f"No address yet: Gordium checks the project under the codes of {p.name}. Type the project's "
-                   "address: it decides which codes apply")
+            return None, {"jurisdiction": None, "name": None, "zoning": False, "address": typed, "why": NO_ADDRESS,
+                          "no_zoning_words": None, "problem": None}
+        why = None
     return p.jurisdiction, {"jurisdiction": p.jurisdiction, "name": p.name, "zoning": p.has_zoning,
                             "address": request.get("address") if isinstance(request.get("address"), str) else None,
                             "why": why, "no_zoning_words": p.no_zoning_words, "problem": None}
+
+
+NO_ADDRESS = ("Address: needed to know which codes apply. Type the project's address, with its town, state and ZIP "
+              "code")
 
 
 def options_nowhere(problem: str) -> dict:

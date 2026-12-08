@@ -38,6 +38,9 @@ internal sealed class FakeHouse
     public List<RailingRecord>? Railings { get; set; } = [];
     public List<RampRecord>? Ramps { get; set; } = [];
     public Dictionary<Guid, MarkValue> ProjectMarks { get; } = new() { [Marks.AllStairs.Guid] = new(true, 1) };   // ticked
+
+    /// <summary>Revit's Project Address: an Ithaca lot's by default (the test houses are the City's), null for none.</summary>
+    public string? ProjectAddress { get; set; } = TestPlaces.IthacaAddress;
     public int CoordinationModels { get; set; }
 
     /// <summary>The grounds drawn (Toposolids), none by default (no ground: nothing read at the openings).</summary>
@@ -51,6 +54,7 @@ internal sealed class FakeHouse
         Marked = Marked,
         UserWorksets = Worksets,
         ProjectMarks = ProjectMarks,
+        ProjectAddress = ProjectAddress,
         Interior = new InteriorRecords
         {
             Rooms = Rooms, Openings = Openings, EnclosedAreas = Areas, Links = Links, Stairs = Stairs,

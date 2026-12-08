@@ -167,8 +167,13 @@ def test_the_options_answer_is_for_the_address_s_place():
     ithaca = answer({"cmd": "options", "address": "106 Ithaca Rd, Ithaca, NY", "codes": True})["result"]
     assert ithaca["place"]["jurisdiction"] == ITHACA and ithaca["place"]["zoning"] is True and ithaca["zones"]
     assert ithaca["codes"][0]["key"] == "zoning"
-    blank = answer({"cmd": "options", "address": "", "codes": True})["result"]
-    assert blank["place"]["jurisdiction"] == ITHACA and blank["place"]["why"].startswith("No address yet")
+    # no address: no place assumed (Ben, 2026-12-08: never the City of Ithaca by default); the form is told to ask
+    # for the address, and lists no district and no code as checked until it is typed
+    for none in ({"cmd": "options", "address": "", "codes": True}, {"cmd": "options", "codes": True}):
+        blank = answer(none)["result"]
+        assert blank["place"]["jurisdiction"] is None and blank["place"]["name"] is None
+        assert blank["place"]["why"].startswith("Address: needed to know which codes apply")
+        assert blank["zones"] == [] and blank["codes"] is None and blank["codes_problem"] == blank["place"]["why"]
     nyc = answer({"cmd": "options", "address": "Brooklyn, NY", "codes": True})
     assert nyc["ok"] and nyc["result"]["place"]["jurisdiction"] is None and nyc["result"]["zones"] == []
     assert nyc["result"]["codes"] is None and nyc["result"]["codes_problem"].startswith("New York City")
@@ -213,7 +218,10 @@ def test_a_state_read_with_the_address_never_lets_the_place_named_stand(address)
 
 
 @pytest.mark.parametrize("address", ["106 Ithaca Rd", "5 Highland Ct", "10 Oak La", "1 Main St, Ithaca",
-                                     "106 Ithaca Rd Ithaca", "1 Cayuga St N", "106 Ithaca Rd, Apt 2"])
+                                     "106 Ithaca Rd Ithaca", "1 Cayuga St N", "106 Ithaca Rd, Apt 2",
+                                     # a number and one word is a street ("1 Broadway"), and the place's own town
+                                     # after a street with no street word is its own
+                                     "1 Broadway", "1 The Commons Ithaca", "Ithaca"])
 def test_a_street_alone_leaves_the_place_named(address):
     """A Rhino test lot's address, typed with no state: its place named stands ("Ct" is Court, never Connecticut)."""
     assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"
@@ -222,7 +230,14 @@ def test_a_street_alone_leaves_the_place_named(address):
 @pytest.mark.parametrize("address", ["350 5th Ave, Manhattan", "1 Main St, Brooklyn", "1 Main St, Lansing",
                                      # review round 5: any town that isn't the place's own, with or without a comma
                                      "1 Main St, Cayuga Heights", "1 Main St, Village of Lansing", "1 Main St, Ithaca Town",
-                                     "1 Main St, Buffalo", "1 Main St Brooklyn", "1 Main St Lansing"])
+                                     "1 Main St, Buffalo", "1 Main St Brooklyn", "1 Main St Lansing",
+                                     # cold review of round 5: a compass word before a town is the town's ("East
+                                     # Ithaca" is the Town's hamlet), and a street with no street word can't be told
+                                     # from a town written after it, nor a town alone from a street
+                                     "1 Main St East Ithaca", "1 Main St South Ithaca", "1 Main St N Ithaca",
+                                     "1 Broadway Brooklyn", "350 Broadway Manhattan", "1 Cascadilla Park Lansing",
+                                     "1 The Commons Buffalo", "1 Main East Ithaca", "Brooklyn", "Lansing",
+                                     "Cayuga Heights", "East Ithaca", "Town of Ithaca"])
 def test_a_town_written_with_no_state_that_isnt_the_place_named_is_refused(address):
     """Review round 4: an address with no state but a town that is New York City, or a town near Ithaca with its own
     law, was checked as the City of Ithaca named beside it."""

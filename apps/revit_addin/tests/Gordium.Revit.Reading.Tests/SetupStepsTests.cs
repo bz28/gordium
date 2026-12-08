@@ -24,7 +24,7 @@ public sealed class SetupStepsTests
     ];
 
     private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null) =>
-        new() { Document = "x.rvt", Marked = Building, ProjectMarks = project ?? [] };
+        new() { Document = "x.rvt", Marked = Building, ProjectMarks = project ?? [], ProjectAddress = TestPlaces.IthacaAddress };
 
     /// <summary>The checker's options for Ithaca as the worker answers them (building_code_uses from check.options:
     /// multiple family is one, a one-family house isn't).</summary>

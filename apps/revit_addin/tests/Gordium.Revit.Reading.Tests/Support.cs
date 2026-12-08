@@ -6,6 +6,15 @@ using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
 
+/// <summary>The project addresses the tests give their models (Ben, 2026-12-08: Gordium never assumes a place, so a
+/// model with no address is checked nowhere; the City of Ithaca's test projects say their address, as an architect's
+/// do). A real City of Ithaca lot (the NYS tax parcel 500700-25.-1-5, in B-2a on the City's zoning map, looked up
+/// 2026-12-08); the address only places the project: each test's district is its own.</summary>
+public static class TestPlaces
+{
+    public const string IthacaAddress = "408 Franklin St, Ithaca, NY 14850";
+}
+
 /// <summary>Where the tests find Python and the repository (as Gordium.Worker.Tests' Env).</summary>
 internal static class Env
 {

@@ -277,6 +277,9 @@ public static class PaneWords
 
     public const string NoZone = "Choose the zoning district: nothing can be checked without it.";
 
+    /// <summary>What the footer says while no address is given (Ben, 2026-12-08: it decides which codes apply).</summary>
+    public const string NoAddress = "Type the project's address: it decides which codes apply, so nothing can be checked without it.";
+
     /// <summary>What the footer says while the street edge kept is no longer an edge of the lot.</summary>
     public const string NoStreet = "Pick the street edge again: nothing can be checked until then.";
 

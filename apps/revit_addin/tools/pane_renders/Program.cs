@@ -85,6 +85,41 @@ internal static class Program
                     var (_, model, sides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
                     const string title = "Four-unit apartment";
                     var blank = SetupScreen.Build(model, sides, options, new SetupDraft());
+                    // no address (Ben, 2026-12-08: never a place assumed): the address is the first step, said needed to
+                    // know which codes apply, and the check waits for it
+                    // the worker's answer with no address (check.place_answer's NO_ADDRESS): no place, no list, why
+                    const string noAddressWhy = "Address: needed to know which codes apply. Type the project's address, with its town, state and ZIP code";
+                    var nowhereOptions = options with
+                    {
+                        Zones = [], Place = new PlaceInfo(null, null, false, noAddressWhy, null, null), Codes = null, CodesProblem = noAddressWhy,
+                    };
+                    var nowhere = SetupScreen.Build(model with { ProjectAddress = null }, sides, nowhereOptions, new SetupDraft());
+                    Step(make(theme, []), "02_setup_apartment_no_address", 740, dark, p =>
+                    {
+                        p.Setup(title, nowhere, new SetupDraft());
+                        Settle(p.View);
+                        var rows = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).ToList();
+                        Check(rows.Count > 0 && System.Windows.Automation.AutomationProperties.GetName(rows[0]) == "Step 1: Address",
+                              "02 no address: the address is the first step");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == SetupSteps.AddressAsk),
+                              "02 no address: it says the address is needed to know which codes apply");
+                        Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02 no address: the check waits for it");
+                        Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly),
+                              "02 no address: no Check zoning only");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(PaneWords.NoAddress, StringComparison.Ordinal)),
+                              "02 no address: the footer says the address comes first");
+                    });
+                    // its Codes tab: no state's or city's codes named, and why said once (cold review of the blank address)
+                    Step(make(theme, []), "02_setup_codes_no_address", 600, dark, p =>
+                    {
+                        p.Setup(title, nowhere, new SetupDraft(), [SetupView.CodesTab]);
+                        Settle(p.View);
+                        var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said.Contains(SetupWords.CodesLeadNowhere), "02 codes, no address: the lead names no place's codes");
+                        Check(said.Count(t => t.Contains("needed to know which codes apply", StringComparison.Ordinal)) == 1,
+                              "02 codes, no address: why is said once");
+                        Check(!said.Any(t => t.StartsWith("The list couldn't be made", StringComparison.Ordinal)), "02 codes, no address: never repeated as the list's problem");
+                    });
                     Step(make(theme, []), "02_setup_apartment", 740, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());
@@ -1018,7 +1053,7 @@ internal static class Program
                     var (_, houseModel, houseSides) = Fixture(Path.Combine(fix, "setup_ithaca106.json"));
                     var houseAnswered = new RevitModel
                     {
-                        Document = houseModel.Document, Marked = houseModel.Marked, DisplayUnits = houseModel.DisplayUnits,
+                        Document = houseModel.Document, Marked = houseModel.Marked, DisplayUnits = houseModel.DisplayUnits, ProjectAddress = houseModel.ProjectAddress,
                         ProjectMarks = new Dictionary<Guid, MarkValue>(houseModel.ProjectMarks)
                         {
                             [Marks.AccessoryDwellingUnit.Guid] = new(true, 0),
@@ -2018,6 +2053,17 @@ internal static class Program
         var sides = j.GetProperty("sides").EnumerateArray().Select(s => new OpeningSides(s.GetProperty("id").GetString()!,
             s.GetProperty("from").ValueKind == JsonValueKind.String ? s.GetProperty("from").GetString() : null,
             s.GetProperty("to").ValueKind == JsonValueKind.String ? s.GetProperty("to").GetString() : null, "L1", "Level 1", 0)).ToList();
-        return (j.GetProperty("title").GetString()!, new RevitModel { Document = file, Marked = marked, ProjectMarks = new Dictionary<Guid, MarkValue>() }, sides);
+        return (j.GetProperty("title").GetString()!, new RevitModel { Document = file, Marked = marked, ProjectMarks = new Dictionary<Guid, MarkValue>(),
+                                                                       ProjectAddress = AddressOf(file) }, sides);
     }
+
+    /// <summary>Each fixture project's address, as Revit's Project Address gives it (Ben, 2026-12-08: Gordium never
+    /// assumes a place, so a project with none has the address asked first): 106 Ithaca Rd's own, and the four-unit
+    /// apartment's, the demo model's (a City of Ithaca lot, 408 Franklin St, looked up 2026-12-08).</summary>
+    internal static string? AddressOf(string file) => Path.GetFileName(file) switch
+    {
+        "setup_ithaca106.json" => "106 Ithaca Rd, Ithaca, NY 14850",
+        "setup_apartment.json" => "408 Franklin St, Ithaca, NY 14850",
+        _ => null,
+    };
 }

@@ -32,7 +32,7 @@ public sealed class LotFactFieldsTests(RealWorker worker) : IClassFixture<RealWo
     public static TheoryData<string> Keys => [.. Each.Select(e => e.Key)];
 
     private static RevitModel Model(Dictionary<Guid, MarkValue> marks, string areaUnits = "SquareFeet") =>
-        new() { Document = "house.rvt", ProjectMarks = marks, AreaDisplayUnits = areaUnits };
+        new() { Document = "house.rvt", ProjectMarks = marks, AreaDisplayUnits = areaUnits, ProjectAddress = TestPlaces.IthacaAddress };
 
     private static Dictionary<Guid, MarkValue> Needed() => new()
     {

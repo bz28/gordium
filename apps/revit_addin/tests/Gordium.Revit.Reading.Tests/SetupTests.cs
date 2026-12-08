@@ -50,7 +50,7 @@ public sealed class SetupTests
     ];
 
     private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null, params MarkedElement[] marked) =>
-        new() { Document = "house.rvt", Marked = marked.Length == 0 ? House : marked, ProjectMarks = project ?? [] };
+        new() { Document = "house.rvt", Marked = marked.Length == 0 ? House : marked, ProjectMarks = project ?? [], ProjectAddress = TestPlaces.IthacaAddress };
 
     private static readonly PlaceOptions Options = new(
         ["R-1a", "R-1b", "R-2a"],
