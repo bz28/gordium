@@ -70,6 +70,10 @@ public sealed record ByHandEntry(string Key, int Rules, bool Open) : ListEntry
 public sealed record DetailsEntry(string Key, bool Open) : ListEntry
 {
     public const string Words = "Details: phase, topics, counts, facts";
+
+    /// <summary>The older fold at the list's foot (the phase, options and street line the check ran with, and the files it
+    /// read): never called "Details" too, so the pane never shows two folds named the same (live eval, 2026-12-07).</summary>
+    public const string HowCheckedWords = "How it was checked: options and files";
 }
 
 /// <summary>The top of the open Details: the phase menu, the views' switch and Search, the facts not set, what changed,

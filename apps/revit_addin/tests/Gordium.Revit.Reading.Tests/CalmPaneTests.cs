@@ -399,6 +399,17 @@ public sealed class CalmPaneTests
     /// (ui_data._check_set, pinned in test_ui_data.py), so with Zoning off they are under Details with Zoning, counted in the
     /// verdict all the same; a fail of Zoning's stays first, in the fails stack.</summary>
     [Fact]
+    public void The_folds_at_the_lists_foot_are_never_called_details_beside_the_calm_details()
+    {
+        // live eval on the four-unit apartment (2026-12-07): "Details: phase, topics, counts, facts" and a second fold
+        // called "Details" at the list's foot, two folds the architect couldn't tell apart
+        Assert.False(DetailsEntry.HowCheckedWords.StartsWith("Details", StringComparison.Ordinal));
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.DoesNotContain("new FoldItem(this, \"Details\"", view);
+        Assert.Contains("new FoldItem(this, DetailsEntry.HowCheckedWords", view);
+    }
+
+    [Fact]
     public void A_topic_turned_offs_not_checked_lines_are_under_details_never_other_results()
     {
         var r = Answer("does_not_comply",

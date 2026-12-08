@@ -588,7 +588,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     folds.Add(new FoldItem(this, "What wasn't read from the model", () => Small(model.Inside)));
                     break;
                 case PanelPart.Details:
-                    folds.Add(new FoldItem(this, "Details", () =>
+                    folds.Add(new FoldItem(this, DetailsEntry.HowCheckedWords, () =>
                     {
                         var d = new C.StackPanel();
                         d.Children.Add(Small(model.Checked, top: 2));
