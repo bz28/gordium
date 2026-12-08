@@ -146,11 +146,10 @@ public static class ComplianceSummary
             var mayComply = verdict.Title == CalmPane.ComplyTitle;
             h.Append("<p id=\"state\"><b>").Append(E(verdict.Title)).Append("</b></p>\n");
             if (verdict.Line.Length > 0)
-                h.Append("<p id=\"verdict-counts\">").Append(E(verdict.Line)).Append("</p>\n");
+                h.Append("<p id=\"verdict-counts\">").Append(E(CalmPane.Printed(verdict.Line))).Append("</p>\n");
             h.Append("<p id=\"headline\">").Append(E(CalmPane.Calmed(PrintedHeadline(top), mayComply))).Append("</p>\n");
             h.Append("<p id=\"counts\" class=\"muted\">").Append(E(CalmPane.Calmed(top.Summary, mayComply))).Append("</p>\n");
         }
-
         else
             h.Append("<p><b>").Append(E(model.Headline)).Append("</b></p>\n");
         if (model.Checked.Length > 0)

@@ -2345,6 +2345,17 @@ def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
     # the checker's "does not comply" with no failing row: never softened
     assert present.verdict([_item("c1", "complies")], present.FAILS) == (
         "Does not comply", "The checker says the design does not comply: see Details.")
+    # review round 1 of PR C: nothing open but no pass, the pane's own words, never the export's line saying "complies"
+    assert present.verdict([_item("c1", "complies")], present.REVIEW) == ("Needs review", present.NOT_WHOLE)
+    assert present.verdict([_item("a1", "not_applicable", reason="No mezzanine")], present.COMPLIES) == (
+        "Needs review", present.NOT_WHOLE)
+    title = present.workbook_title({"items": [_item("c1", "complies")], "state": present.REVIEW})
+    assert "compl" not in title.split("Needs review", 1)[1]
+    # the worker's "—" is no rule (ResultRows.Text): each item its own; with a law key, a law that didn't run
+    dashes = [_item("d1", "needs_review", "—"), _item("d2", "needs_review", "—"),
+              _item("egress.waiting", "not_checked", "—", law_key="egress")]
+    c = present.verdict_counts(dashes)
+    assert (c["from_you"], c["laws_down"]) == (2, 1)
 
 
 def test_the_workbook_keeps_every_result_as_a_row(surveyed, tmp_path):

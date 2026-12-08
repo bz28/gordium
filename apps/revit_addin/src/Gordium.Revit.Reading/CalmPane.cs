@@ -321,7 +321,18 @@ public static class CalmPane
              .Replace("complies", "meets the code", StringComparison.Ordinal)
              .Replace("Complies", "Meets the code", StringComparison.Ordinal)
              .Replace("All comply", "All meet the code", StringComparison.Ordinal);
+        // "13 comply" too (review round 1 of PR C), never "does not comply"
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<=\d )comply\b", "meet the code");
         return s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
+    }
+
+    /// <summary>The verdict's line as the printed Summary says it: the pane's Details named as the pane's (paper has no
+    /// Details; review round 1 of PR C). The counts are the pane's, word for word.</summary>
+    public static string Printed(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.Replace("under Details", "under Details in Gordium's pane", StringComparison.Ordinal)
+                   .Replace("see Details.", "see Details in Gordium's pane.", StringComparison.Ordinal);
     }
 
     // ---- the way to a result ----------------------------------------------------------------------------------

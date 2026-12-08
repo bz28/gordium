@@ -35,11 +35,12 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
             var r = UxAnswers.Parse(answer);
             var pane = CalmPane.Verdict(UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.All) }, At);
             Assert.Equal(pane.Title, py[0]);
-            // the checker's line is the pane's count line; empty only when nothing is open (its own line by rule then)
+            // the checker's line is the pane's line, word for word; empty only under "Complies" (the workbook then says its
+            // own line by rule: review round 1 of PR C, it once said "1 rule complies" under "Needs review")
             if (py[1].Length > 0)
                 Assert.Equal(pane.Line, py[1]);
             else
-                Assert.Equal(0, r.Items.Count == 0 ? 0 : ResultViews.Build(r).Work.Open);
+                Assert.Equal(CalmPane.ComplyTitle, pane.Title);
         }
         finally
         {
@@ -102,6 +103,22 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         Same(Answer("needs_review", UxAnswers.Item("c1", "complies")));
         // the checker's "does not comply" with no failing row: never softened, by either
         Same(Answer("does_not_comply", UxAnswers.Item("c1", "complies")));
+        // nothing open but no pass: only "met as stated" with its reason (no rule complies)
+        Same(Answer("complies", UxAnswers.Item("m1", "met_as_stated", reason: "As you stated")));
+        // review round 1 of PR C: the edges both copies read the same way, pinned
+        // a status word not known and "met as stated" without its reason: needs review
+        Same(Answer("needs_review", UxAnswers.Item("u1", "no_such_status"), UxAnswers.Item("m1", "met_as_stated", reason: ""), UxAnswers.Item("c1", "complies")));
+        // an ask without its headline: no ask (an older checker's review then)
+        var bare = Asking(UxAnswers.Item("b1", "needs_review"), "survey");
+        bare["asks"]![0]!.AsObject().Remove("headline");
+        Same(Answer("needs_review", bare, Asking(UxAnswers.Item("s1", "needs_review"), "survey"), UxAnswers.Item("c1", "complies")));
+        // a mark on a project fact: a question to answer
+        Same(Answer("needs_review", Asking(UxAnswers.Item("q1", "needs_review"), "mark", "facts.lot_surveyed"), UxAnswers.Item("c1", "complies")));
+        // the worker's "—" for a rule is no rule: each item its own, and a law's waiting line with it still a law that didn't run
+        var dashWaiting = Rule(UxAnswers.Item("egress.waiting", "not_checked"), "—");
+        dashWaiting["law_key"] = "egress";
+        Same(Answer("needs_review", Rule(UxAnswers.Item("d1", "needs_review"), "—"), Rule(UxAnswers.Item("d2", "needs_review"), "—"), dashWaiting,
+                    UxAnswers.Item("c1", "complies")));
     }
 
     [Fact]

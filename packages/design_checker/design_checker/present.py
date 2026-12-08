@@ -2171,19 +2171,25 @@ def _verdict_of(i: dict) -> str:
     return st
 
 
+def _text(v) -> str | None:
+    """A text field as the pane reads it (ResultRows.Text): a non-empty string other than the worker's "—", else None."""
+    return v if isinstance(v, str) and v and v != "—" else None
+
+
 def _asks(i: dict) -> list[dict]:
-    """An item's asks as the pane reads them (ResultViews.Asks): each with a key and a headline."""
-    return [a for a in (i.get("asks") or []) if isinstance(a, dict) and a.get("key") and a.get("headline")]
+    """An item's asks as the pane reads them (ResultViews.Asks): each with a key and a headline, both text."""
+    return [a for a in (i.get("asks") or []) if isinstance(a, dict) and isinstance(a.get("key"), str) and a["key"]
+            and isinstance(a.get("headline"), str) and a["headline"]]
 
 
 def _rule_key(i: dict) -> str:
-    return i.get("rule") or i["id"]
+    return _text(i.get("rule")) or i["id"]
 
 
 def _law_down(i: dict) -> bool:
     """A law's own line saying its rules didn't run (CheckFirst.LawDown): no rule, a law key, an id ending ".rules" or
     ".waiting"."""
-    return not i.get("rule") and bool(i.get("law_key")) and i["id"].endswith((".rules", ".waiting"))
+    return _text(i.get("rule")) is None and _text(i.get("law_key")) is not None and i["id"].endswith((".rules", ".waiting"))
 
 
 def verdict_counts(items: list[dict]) -> dict:
@@ -2251,15 +2257,24 @@ def verdict(items: list[dict], state: str) -> tuple[str, str]:
         return "Does not comply", line or "The checker says the design does not comply: see Details."
     if line:
         return "Needs review", line
-    if not c["settled"] or state != COMPLIES or not c["complies"]:
-        return "Needs review", ""
+    # nothing open, still no pass: the pane's own words (review round 1 of PR C: the export's own line, which can say
+    # "1 rule complies", stood under "Needs review")
+    if not c["settled"]:
+        return "Needs review", NO_RESULTS
+    if state != COMPLIES or not c["complies"]:
+        return "Needs review", NOT_WHOLE
     return "Complies", ""
+
+
+# the pane's words when nothing is open but it can't say the design complies (ResultViews.NoResults, CalmPane.NotWhole)
+NO_RESULTS = "Gordium gave no results for this project."
+NOT_WHOLE = "Gordium can't say this design meets the code yet: see Details."
 
 
 def workbook_title(view: dict) -> str:
     """The Check tab's title (A1): the pane's verdict and its one count line, as the pane, its badge and its Summary say
     them ("GORDIUM | Does not comply: 1 fail · 166 rules wait on you · 244 to check by hand"); with nothing open, the
-    verdict and the export's own line counted by rule (rule_summary)."""
+    verdict and the export's own line counted by rule (rule_summary) only when the verdict is Complies."""
     title, line = verdict(view["items"], view.get("state"))
     return f"GORDIUM | {title}: {line or rule_summary(view['items'])}"
 
