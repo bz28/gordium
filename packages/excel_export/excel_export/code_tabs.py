@@ -26,6 +26,7 @@ import re
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from excel_export import topics
 from excel_export.worksheet import (COMPLIES, FAILS, MET, MET_WORDS, NEEDS_REVIEW, NOT_APPLICABLE, NOT_CHECKED,
                                     NOT_CHECKED_WORDS, _clean, _limit, _review_like, fail_rests_on, noted)
 
@@ -194,12 +195,16 @@ def code_tabs(view: dict, which_code: dict | None = None) -> dict:
                              "not_checked": not_yet.get(number, [])})
         out.append({"key": key, "document": law["document"], "short": _abbreviation(law["document"]),
                     "law": law["law"], "chapters": chapters})
-    sections = [s for s in view.get("sections") or [] if s.get("key") != "zoning"]
-    return {"laws": out, "general": [_general(i) for i in general], "sections": sections,
+    # each book by its own title, as the pane's code menu names it (excel_export.topics), never its law's results
+    # heading ("Egress (NY State Building Code 2025)" over smoke alarms and sprinklers); its counts as they are
+    books = topics.book_titles(view)
+    sections = [{**s, "title": topics.book(s.get("key"), books, s.get("title"))}
+                for s in view.get("sections") or [] if s.get("key") != "zoning"]
+    return {"laws": out, "general": [_general(i, books) for i in general], "sections": sections,
             "which_code": which_code or None}
 
 
-def _general(item: dict) -> dict:
+def _general(item: dict, books: dict | None = None) -> dict:
     status = item.get("status")
     if status == FAILS:
         said = YES
@@ -211,7 +216,8 @@ def _general(item: dict) -> dict:
         said = MET_WORDS
     else:
         said = NOT_CHECKED_WORDS if status == NOT_CHECKED else NEEDS_REVIEW
-    return {"law": _clean(item.get("law")), "line": _clean(item.get("name")), "non_conforming": said,
+    return {"law": _clean(topics.book(item.get("law_key"), books or {}, item.get("law"))),
+            "line": _clean(topics.item_name(item)), "non_conforming": said,
             "why": _clean(item.get("reason")), "id": item.get("id")}
 
 

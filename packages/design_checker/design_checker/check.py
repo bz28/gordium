@@ -27,6 +27,7 @@ import shapely
 import yaml
 
 import excel_export
+from excel_export import topics
 from design_checker import code_books, code_scope, egress, present, reading_set, site_json, ui_data
 from design_checker import rhino_logic as logic
 from design_checker.rhino_logic import COLUMN_DELTA
@@ -802,16 +803,7 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
         lines.append("Lot lines: " + note)
     for n, text in enumerate(lines, start=2):
         ws.cell(row=n, column=1, value=text)
-    by_id = {i["id"]: i for i in view["items"]}
-    out = []
-    for g in present.grouped(view["items"]):
-        for item_id in g["items"]:
-            i = by_id[item_id]
-            # the note ("assuming flat ground") with the item, as the panel shows it; that column is reasons only
-            out.append([g["title"], i["mark"], i["name"] + (" · " + i["note"] if i.get("note") else ""), i["proposed"],
-                        i["required"], i.get("delta") or "", i.get("reason") or "",
-                        i["detail"].get("citation") or "",
-                        (i["detail"].get("links") or [""])[0]])
+    out = check_tab_rows(view)
     write_block(ws, len(lines) + 3, [("Group", 22), ("Mark", 6), ("Item", 34), ("Proposed", 12), ("Required", 12),
                                      (COLUMN_DELTA, 10), ("Why it needs review", 60), ("Citation", 50), ("Link", 40)], out)
     # the Check sheet first of the check's own tabs (the export's tabs go in front of it; it opens on the worksheet)
@@ -851,6 +843,38 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     finally:
         if part.exists():
             part.unlink()
+
+
+def check_tab_rows(view: dict) -> list[list]:
+    """The Check tab's rows, every item in the panel's groups' order: Group, Mark, Item, Proposed, Required, Delta, Why,
+    Citation, Link. A zoning row's Group is its group's title, as before. A state law's row is tagged by its own topic,
+    as the Revit pane names it (excel_export.topics: its check set's name, else its book's title), then its group's
+    result ("Alarms, standpipes and smoke control · Needs review"), never the law's short name ("Egress · Needs
+    review" on a smoke alarm's row: live eval of four client models, 2026-12-08); its Item never starts with that name
+    either. The result words are the group's own, so a row's status is never changed."""
+    sets, books = topics.set_names(view), topics.book_titles(view)
+    by_id = {i["id"]: i for i in view["items"]}
+    out = []
+    for g in present.grouped(view["items"]):
+        # a law's tier group is titled "<law's short name> · <its result>" (present.grouped); its result words alone
+        prefix = f"{g['name']} · " if g.get("lines") is not None and isinstance(g.get("name"), str) else None
+        result = g["title"][len(prefix):] if prefix and g["title"].startswith(prefix) else None
+        for item_id in g["items"]:
+            i = by_id[item_id]
+            tag, name = g["title"], i["name"]
+            if i.get("group") == present.LAW_GROUP:
+                mine = topics.topic(i, sets, books)
+                if mine and result:
+                    tag = mine + " · " + result
+                elif mine and g.get("lines") is None:    # a law still waiting for rooms: its book, as before its law
+                    tag = mine
+                name = topics.item_name(i)
+            # the note ("assuming flat ground") with the item, as the panel shows it; that column is reasons only
+            out.append([tag, i["mark"], name + (" · " + i["note"] if i.get("note") else ""), i["proposed"],
+                        i["required"], i.get("delta") or "", i.get("reason") or "",
+                        i["detail"].get("citation") or "",
+                        (i["detail"].get("links") or [""])[0]])
+    return out
 
 
 def _put_back(aside: list) -> None:
