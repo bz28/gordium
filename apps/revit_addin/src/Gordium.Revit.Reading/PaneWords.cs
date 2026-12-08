@@ -617,7 +617,7 @@ public static class PaneWords
     /// 14:32" for a model with no phases.</summary>
     public static string CheckedSub(DateTime checkedAt, string? phase) =>
         $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}" +
-        (string.IsNullOrWhiteSpace(phase) ? "" : $" · Read the {phase} phase");
+        (string.IsNullOrWhiteSpace(phase) ? "" : $" · Read {ResultText.PhaseWords(phase)}");
 
     /// <summary>The header's second line once stale (UI polish change 39): "Checked 14:32 · model changed since".</summary>
     public static string StaleSub(StaleReason reason, DateTime checkedAt) => reason switch

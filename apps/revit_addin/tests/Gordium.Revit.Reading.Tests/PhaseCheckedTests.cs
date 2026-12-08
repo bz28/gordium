@@ -153,6 +153,9 @@ public class PhaseCheckedTests
         var at = new DateTime(2026, 12, 8, 14, 32, 0, DateTimeKind.Local);
         Assert.Equal("Checked 14:32 · Read the New Construction phase", PaneWords.CheckedSub(at, "New Construction"));
         Assert.Equal("Checked 14:32", PaneWords.CheckedSub(at, null));
+        // a phase named "Phase 2" is never "the Phase 2 phase" (review round 2)
+        Assert.Equal("Checked 14:32 · Read \"Phase 2\"", PaneWords.CheckedSub(at, "Phase 2"));
+        Assert.StartsWith("Checked: \"Phase 2\" (the last phase);", ResultText.CheckedWords("Phase 2", [], null, "the last phase"), StringComparison.Ordinal);
         Assert.Equal("Checked: the New Construction phase (the last phase anything is built or demolished in: nothing is in " +
                      "\"Project Completion\"); design options: the main model (no design options).",
                      ResultText.CheckedWords("New Construction", [], null,

@@ -31,6 +31,14 @@ internal static class SetMarks
         if (doc.GetRoomAtPoint(new XYZ(p.X, p.Y, level.ProjectElevation + 1), last) is { } there)
             return $"Room \"{there.Name}\" is already there";
         var room = doc.Create.NewRoom(level, new UV(p.X, p.Y));
+        doc.Regenerate();
+        if (room.get_Parameter(BuiltInParameter.ROOM_PHASE)?.AsElementId() is { } put && put != last.Id)
+        {
+            // Revit put it in another phase than the one checked (the last, where an empty phase follows the work): placed
+            // instead in the phase checked, in the enclosed area of that phase's plan holding the point
+            doc.Delete(room.Id);
+            room = InPhase(doc, level, last, new XYZ(p.X, p.Y, level.ProjectElevation + 1)) ?? doc.Create.NewRoom(level, new UV(p.X, p.Y));
+        }
         room.Name = p.Name;
         room.Number = p.Number;
         doc.Regenerate();
@@ -41,6 +49,29 @@ internal static class SetMarks
         if (why is not null)
             doc.Delete(room.Id);
         return why;
+    }
+
+    /// <summary>A Room of <paramref name="phase"/> in the enclosed area of its plan holding <paramref name="at"/>: each
+    /// enclosed area with no Room tried in turn (<c>NewRoom(phase)</c>, then <c>NewRoom(room, circuit)</c>), the one
+    /// whose Room holds the point kept; null when none does.</summary>
+    private static Room? InPhase(Document doc, Level level, Phase phase, XYZ at)
+    {
+        foreach (PlanCircuit circuit in doc.get_PlanTopology(level, phase).Circuits)
+        {
+            if (circuit.IsRoomLocated)
+                continue;
+            var room = doc.Create.NewRoom(phase);
+            try
+            {
+                doc.Create.NewRoom(room, circuit);
+                doc.Regenerate();
+                if (room.IsPointInRoom(at))
+                    return room;
+            }
+            catch (Exception x) when (x is Autodesk.Revit.Exceptions.ArgumentException or Autodesk.Revit.Exceptions.InvalidOperationException) { }
+            doc.Delete(room.Id);
+        }
+        return null;
     }
 
     internal static void Run(RevitApplication app, string requestFile)

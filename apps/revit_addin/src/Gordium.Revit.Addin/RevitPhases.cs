@@ -56,8 +56,10 @@ internal static class RevitPhases
         }
     }
 
-    /// <summary>The phase of each Room on the plan (it has a place: <c>Location</c>) in the main model or the option checked
-    /// of its set (the one being edited, else the set's primary), not demolished: the Rooms a phase holds for the rule.</summary>
+    /// <summary>The phase of each Room on the plan with an area (placed in an enclosed area: <c>Location</c>, <c>Area</c>
+    /// above 0; a Room placed outside every wall, or redundant, holds no space and never moves the phase checked) in the
+    /// main model or the option checked of its set (the one being edited, else the set's primary), not demolished: the
+    /// Rooms a phase holds for the rule.</summary>
     private static List<string?> RoomPhases(Document doc)
     {
         var active = DesignOption.GetActiveDesignOptionId(doc);
@@ -67,7 +69,7 @@ internal static class RevitPhases
         bool Checked(DesignOption? o) => o is null || o.Id == active
             || o.IsPrimary && !sets[o.get_Parameter(BuiltInParameter.OPTION_SET_ID)?.AsElementId()?.Value ?? -1].Any(x => x.Id == active);
         return new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>()
-            .Where(r => r.Location is not null && r.DemolishedPhaseId == ElementId.InvalidElementId && Checked(r.DesignOption))
+            .Where(r => r.Location is not null && r.Area > 0 && r.DemolishedPhaseId == ElementId.InvalidElementId && Checked(r.DesignOption))
             .Select(r => Id(r.get_Parameter(BuiltInParameter.ROOM_PHASE)?.AsElementId()))
             .Distinct().ToList();
     }

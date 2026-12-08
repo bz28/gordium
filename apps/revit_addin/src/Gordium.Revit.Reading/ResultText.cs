@@ -107,13 +107,19 @@ public static class ResultText
         return $"{StateWords(result.State)}: {result.Summary}";
     }
 
+    /// <summary>A phase by its name: "the New Construction phase"; a name that says phase itself, as it is, quoted
+    /// ("\"Phase 2\"", never "the Phase 2 phase").</summary>
+    public static string PhaseWords(string phase) =>
+        System.Text.RegularExpressions.Regex.IsMatch(phase, @"\bphase\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            ? $"\"{phase}\"" : $"the {phase} phase";
+
     /// <summary>What was checked: the phase (with why it is that one: PhaseChecked), the design options and the street
     /// line.</summary>
     public static string CheckedWords(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         return "Checked: " + (phase is null ? "the model (it has no phases)"
-                              : $"the {phase} phase" + (phaseWhy is null ? "" : $" ({phaseWhy})")) + "; design options: " +
+                              : PhaseWords(phase) + (phaseWhy is null ? "" : $" ({phaseWhy})")) + "; design options: " +
                (options.Count == 0 ? "the main model (no design options)" : "the main model and " + string.Join(", ", options)) +
                (street is null ? "" : $"; street line: {street}") + ".";
     }
