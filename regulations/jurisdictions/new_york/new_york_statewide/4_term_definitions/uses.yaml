@@ -24,6 +24,19 @@ one_family_detached:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 
+one_family_detached_zero_lot_line:
+  name: "Detached one-family dwelling on a zero lot line"
+  sources:
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 24
+      lines: [25, 25]
+      quote: "1. Detached one-family dwellings."
+  notes: "R101.2 item 1 (RCNYS 2025): a detached one-family dwelling built on one of its lot lines; read as R101.2's
+    detached one-family dwelling (code_scope.HOUSES)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
 two_family:
   name: "Detached two-family dwelling"
   sources:
@@ -33,6 +46,19 @@ two_family:
       lines: [26, 26]
       quote: "2. Detached two-family dwellings in which each dwelling unit has a separate means of egress."
   notes: "R101.2 item 2 (RCNYS 2025)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+one_family_semi_detached:
+  name: "Semi-detached one-family dwelling (one of a pair sharing a wall)"
+  sources:
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 40
+      lines: [21, 21]
+      quote: "DWELLING. Any building that contains one or two dwelling units"
+  notes: "R202 DWELLING counts the dwelling units of the building, lot lines aside, so a pair of one-family dwellings
+    joined by a common wall is one two-family dwelling: R101.2 item 2 (code_scope.HOUSES)."
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 
@@ -193,7 +219,7 @@ parking_garage:
   status: draft
 
 motor_vehicle_sales_and_service:
-  name: "Motor vehicle sales or service (a repair garage)"
+  name: "Motor vehicle repair or service (a repair garage)"
   sources:
     - law: new_york/new_york_state_building
       file: gov.ny.building.2025.pdf

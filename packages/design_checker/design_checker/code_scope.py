@@ -607,14 +607,15 @@ GROUPS_SHOW = {"I-3": "a correctional or detention occupancy (308.4)", "R-1": "a
                "house (310.2)"}
 
 
-def lot_shows(values: dict) -> dict:
+def lot_shows(values: dict, place=None) -> dict:
     """{fact: (sure, words)} the check's own lot facts show (LODGING_USES and rooms let for profit, surely; the uses
-    of SPECIAL_USE_MAY, maybe): never a "none"."""
+    of SPECIAL_USE_MAY, maybe): never a "none". `place`: the checked place's folder, whose own names say the use (as
+    Setup offered it: New York State's "Hotel or motel", never Ithaca's "Hotel, motel"); None, every place's."""
     values = values if isinstance(values, dict) else {}
     out = {}
     use = values.get("use")
     if use in LODGING_USES:
-        out["special_rooms_or_uses"] = (True, f"the building's stated use, {use_words(use)}, is a hotel, motel or "
+        out["special_rooms_or_uses"] = (True, f"the building's stated use, {use_words(use, use_names(place) if place is not None else None)}, is a hotel, motel or "
                                               "lodging house (907.2.11.8)")
     let = values.get("rooms_let_for_profit")
     if type(let) is int and let >= 1:
