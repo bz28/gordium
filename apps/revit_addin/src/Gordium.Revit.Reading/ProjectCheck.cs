@@ -127,8 +127,8 @@ public static class ProjectCheck
 /// <summary>The interior description's <c>building</c> block, from the marks on Project Information that say which
 /// New York code governs the building and what the Building Code's egress rules read (design_checker/code_scope.py
 /// FACTS): each only when set, so an unset one is not stated. <see cref="Building"/> is null when none is set (the
-/// description is then exactly as before). A word that isn't one of a mark's words, or a count under 1, is listed in
-/// <see cref="Missing"/> and nothing is sent: never sent as something near it.</summary>
+/// description is then exactly as before). A word that isn't one of a mark's words, or a count under its least (0
+/// stories above grade plane is a count since GOD-7; a negative one isn't), is listed in <see cref="Missing"/> and nothing is sent: never sent as something near it.</summary>
 public sealed record BuildingFactsRead(JsonObject? Building, IReadOnlyList<string> Missing)
 {
     /// <summary>The marks holding what Gordium can't read (each also in <see cref="Missing"/>, and in

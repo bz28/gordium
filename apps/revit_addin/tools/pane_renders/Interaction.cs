@@ -188,12 +188,36 @@ internal static class Interaction
             Program.Settle(view);
             var at = before.VerticalOffset;
             const string refused = "Gordium couldn't check yet: set what is missing below, then check again.";
-            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, refused, open);
-            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, refused, open);
+            // the write's reads pass no notice, as the form on screen has none (SetupFlow.Refreshed → ShowKept)
+            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, null, open);
+            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, null, open);
             Program.Settle(view);
             var after = Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
             Program.Check(at > 0 && !ReferenceEquals(after, before) && Math.Abs(after.VerticalOffset - at) < 1,
                           $"setup shown anew twice before it is laid out (a write's read, then Revit's): the scroll kept at {at:0} ({after.VerticalOffset:0})");
+            // a new notice (a check refused) opens at the top, where it says why
+            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, refused, open);
+            Program.Settle(view);
+            var refusedAt = Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
+            Program.Check(refusedAt.VerticalOffset < 1, $"setup shown with a new notice: at its top ({refusedAt.VerticalOffset:0})");
+            // review round 4: the notice went away (the write set what the refusal asked for), the form scrolled down
+            // meanwhile: kept where it was, compared with the notice the form shows, never a stale one
+            refusedAt.ScrollToVerticalOffset(refusedAt.ScrollableHeight / 2);
+            Program.Settle(view);
+            var down = refusedAt.VerticalOffset;
+            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, null, open);
+            Program.Settle(view);
+            var settled = Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
+            Program.Check(down > 0 && Math.Abs(settled.VerticalOffset - down) < 80,
+                          $"setup's notice gone with the write that settled it: the place kept ({down:0} → {settled.VerticalOffset:0}, less the notice)");
+            // read only (a check running): the hover help still shows on every disabled control that has one (review round 4)
+            var readOnly = (SetupView)settled.Content;
+            readOnly.ReadOnly = true;
+            var tipped = Program.FindAll<FrameworkElement>(readOnly).Where(e => e.ToolTip is not null).ToList();
+            var hidden = tipped.Where(e => !ToolTipService.GetShowOnDisabled(e)).Select(e => e.GetType().Name).ToList();
+            Program.Check(tipped.Count > 0 && hidden.Count == 0,
+                          $"setup read only: every tooltip shows while disabled ({tipped.Count} tooltips; hidden: {string.Join(", ", hidden)})");
+            readOnly.ReadOnly = false;
             // opened afresh (a check refused again: SetupFlow.Show's fresh) it starts at its top, where the notice says why
             view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h!, refused, open, fresh: true);
             Program.Settle(view);

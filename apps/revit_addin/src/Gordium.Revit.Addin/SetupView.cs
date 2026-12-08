@@ -129,6 +129,10 @@ internal sealed class SetupView : C.StackPanel
         set
         {
             _readOnly = value;
+            // a fact's help, a code's address, a suggestion's source still shown on hover while the form is read only
+            // (review round 4 of the GOD-7 Setup: only the step titles had it): set on each control that has one
+            if (value)
+                ShowTipsDisabled(this);
             foreach (var child in Children.OfType<W.UIElement>())
                 if (!ReferenceEquals(child, _tabs))
                     child.IsEnabled = !value;
@@ -136,6 +140,15 @@ internal sealed class SetupView : C.StackPanel
     }
 
     private bool _readOnly;
+
+    /// <summary>Every control under <paramref name="root"/> with a tooltip shows it while disabled (the form read only).</summary>
+    private static void ShowTipsDisabled(W.DependencyObject root)
+    {
+        if (root is W.FrameworkElement { ToolTip: not null } tipped)
+            C.ToolTipService.SetShowOnDisabled(tipped, true);
+        foreach (var child in W.LogicalTreeHelper.GetChildren(root).OfType<W.DependencyObject>())
+            ShowTipsDisabled(child);
+    }
 
     // ---- the tabs: Project · Sleeping rooms · Codes (GOD-6) ---------------------------------------------------
 
