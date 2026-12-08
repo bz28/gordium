@@ -2314,7 +2314,8 @@ def _law_down(i: dict) -> bool:
 def _code_not_checked(i: dict) -> bool:
     """A whole code book Gordium doesn't check here (RuleWork.NotCheckedBooks): the worker's `code_not_checked` line,
     of no rule, with its name ("Local zoning: not checked")."""
-    return i.get("code_not_checked") is True and _text(i.get("rule")) is None and isinstance(i.get("name"), str)         and bool(i["name"])
+    return (i.get("code_not_checked") is True and _text(i.get("rule")) is None and isinstance(i.get("name"), str)
+            and bool(i["name"]))
 
 
 def _books_not_checked(items: list[dict], worst: dict, down: set) -> list[str]:
