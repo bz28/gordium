@@ -74,7 +74,7 @@ public static class RibbonBadge
         var review = Rules(1);
         int met = Rules(2), complies = Rules(3), aside = Rules(4);
         // the counts the pane's verdict says, where the answer has its views (the calm pane's safety rule 4: one count,
-        // RuleWork, for the verdict, the badge and the exports): every rule of the answer, each once at its worst
+        // RuleWork, for the verdict, the badge and the exports: the Summary and Excel in PR C): every rule of the answer, each once at its worst
         if (model.Views is { Source: not null, Work: { } work })
         {
             int Settled(Gordium.Worker.Verdict v) => work.Settled.FirstOrDefault(t => t.Verdict == v)?.Rules ?? 0;
@@ -99,6 +99,14 @@ public static class RibbonBadge
         if (fails > 0 || review > 0)
             return new(BadgeKind.Counts, fails, review,
                        $"Checked {at}: {words}. Click to check again.");
+        // a topic off: the pane says Needs review ("turn every topic on under Details to finish the check"), so the badge
+        // never says Complies (review round 2 of the calm pane)
+        if (model.Views?.Sets is { IsAll: false } sets)
+        {
+            var off = sets.Counts.Count(c => !c.On);
+            return new(BadgeKind.Unclear, 0, 0,
+                       $"Checked {at}: {words}; {(off == 1 ? "1 topic" : $"{off} topics")} turned off: turn every topic on to finish the check. Click to check again.");
+        }
         if (model.State == Gordium.Worker.Verdict.Complies && complies > 0)
             return new(BadgeKind.Complies, 0, 0, $"Checked {at}: {words}. Click to check again.");
         return new(BadgeKind.Unclear, 0, 0,
