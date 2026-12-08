@@ -130,7 +130,7 @@ public static class SetupSteps
         if (f.Mark == Marks.Zone)
             return "As the City's zoning map shows it.";
         if (f.Mark == Marks.Use)
-            return "As the zoning chart names it.";
+            return f.NoZoning ? "Decides the code: a house or townhouse, or another building." : "As the zoning chart names it.";
         if (f.Mark == Marks.LotSurveyed)
             return shown switch
             {
@@ -248,13 +248,17 @@ public static class SetupSteps
     }
 
     /// <summary>"Set 6 things to check this project", or, all set, that the check has what it needs.</summary>
-    public static string Headline(IReadOnlyList<SetupTask> steps)
+    public static string Headline(IReadOnlyList<SetupTask> steps, int facts = 5)
     {
         ArgumentNullException.ThrowIfNull(steps);
         // the five facts (decision 1): the same words whatever is set, never a count that grows as you fill (UX audit
-        // of 2026-12-06: "Set 7 things" became "Set 9" as the use was chosen)
-        return steps.All(s => s.Done) ? "Everything the check needs is set" : "5 facts decide which laws apply";
+        // of 2026-12-06: "Set 7 things" became "Set 9" as the use was chosen); four where no district is asked
+        // (SetupScreen.FactCount)
+        return steps.All(s => s.Done) ? "Everything the check needs is set" : FactsWords(facts);
     }
+
+    /// <summary>"5 facts decide which laws apply".</summary>
+    public static string FactsWords(int facts) => $"{facts} facts decide which laws apply";
 
     /// <summary>"4 of 6 set".</summary>
     public static string Progress(IReadOnlyList<SetupTask> steps)

@@ -61,6 +61,10 @@ public sealed record SetupField(MarkDefinition Mark, string Label, FieldKind Kin
     /// <summary>For a length field: the unit it is shown and typed in (the project's, as Revit's dialogs show it).</summary>
     public LengthUnit LengthUnit { get; init; } = LengthUnits.Feet;
 
+    /// <summary>The use asked where no zoning district is (a place whose zoning Gordium doesn't check: the address decides,
+    /// #456): said in the building code's words, never the zoning chart's (<see cref="SetupFacts.WithoutDistrict"/>).</summary>
+    public bool NoZoning { get; init; }
+
     /// <summary>For a length field: the feet the mark holds, exactly (null when blank).</summary>
     public double? HeldFeet { get; init; }
 
@@ -203,8 +207,13 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The suggestions for the five facts (<see cref="FactSuggestions"/>), each chosen only by Accept.</summary>
     public IReadOnlyList<FactSuggestion> Suggestions { get; init; } = [];
 
-    /// <summary>The form's headline: "5 facts decide which laws apply".</summary>
-    public string Headline => Edition.Blocked ? "5 facts decide which laws apply" : SetupSteps.Headline(Steps);   // never "everything set" while the edition blocks it
+    /// <summary>How many facts decide which laws apply: the five, or four where no zoning district is asked (a place whose
+    /// zoning Gordium doesn't check: the address decides, #456; Buffalo's permit models). Never a count that grows as the
+    /// form is filled.</summary>
+    public int FactCount => Fields.Count == 0 || Fields.Any(f => f.Mark == Marks.Zone) ? 5 : 4;
+
+    /// <summary>The form's headline: "5 facts decide which laws apply" ("4 facts" where no district is asked).</summary>
+    public string Headline => Edition.Blocked ? SetupSteps.FactsWords(FactCount) : SetupSteps.Headline(Steps, FactCount);   // never "everything set" while the edition blocks it
 
     /// <summary>Made from the model's marks, the openings' sides, the place's options (null while the worker hasn't
     /// answered: the zone and use are then typed), what the architect has chosen but not saved, the kept street edge in words (null when not known), and
@@ -522,7 +531,8 @@ public static class SetupFacts
         // a building fact that settles only results of topics turned off: folded in the form, never dropped
         if (offTopic is { Count: > 0 })
             fields = [.. fields.Select(f => OffTopic(f, offTopic) ? f with { OffTopic = true } : f)];
-        return fields.OrderBy(f => Order(f.Group)).ToList();      // stable: Marks.All's order within each heading
+        // stable: Marks.All's order within each heading; the use in the building code's words where no district is asked
+        return WithoutDistrict(fields.OrderBy(f => Order(f.Group)).ToList());
     }
 
     /// <summary>The marks the checker reads word for word (it chooses the rulebook by the zone and matches the use
@@ -544,6 +554,27 @@ public static class SetupFacts
 
     /// <summary>The form's own help for a mark whose tooltip is written in Gordium's words (the use: its tooltip names the
     /// stored words and the room uses too). The tooltip in Revit stays as it is.</summary>
+    /// <summary>The fields as a place with no zoning district asks them (none of them the district: a place whose zoning
+    /// Gordium doesn't check, the address deciding, #456): the use in the building code's words, never the zoning chart's
+    /// (live eval of Buffalo's 288 Linwood: "As the zoning chart names it" where no zoning is checked). Unchanged where
+    /// the district is asked.</summary>
+    public static IReadOnlyList<SetupField> WithoutDistrict(IReadOnlyList<SetupField> fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        if (fields.Count == 0 || fields.Any(f => f.Mark == Marks.Zone))
+            return fields;
+        return [.. fields.Select(f => f.Mark != Marks.Use ? f : f with
+        {
+            Law = UseNoZoning, NoZoning = true,
+            Problem = f.Problem?.Replace("one of the City's uses", "one of the uses", StringComparison.Ordinal),
+        })];
+    }
+
+    /// <summary>The use's help where no zoning is checked: what it decides there, in the building code's words.</summary>
+    public const string UseNoZoning = "What the building is used for. Where Gordium checks no zoning, the use decides only which code " +
+                                      "governs: one- and two-family dwellings, townhouses and the other buildings R101.2 lists are the " +
+                                      "Residential Code's, every other building the Building Code's (then its occupancy group says more).";
+
     private static readonly Dictionary<Guid, string> Plain = new()
     {
         [Marks.Use.Guid] = "What the building is used for, as the City of Ithaca's zoning chart names it. A use the district's " +

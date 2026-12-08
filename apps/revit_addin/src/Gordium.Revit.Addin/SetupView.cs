@@ -1285,7 +1285,7 @@ internal sealed class SetupView : C.StackPanel
         if (_bar is not null && live.Count > 0)
             _bar.Child = ProgressBar(live.Count(s => s.Done), live.Count);
         if (_headline is not null)
-            _headline.Text = _screen.Edition.Blocked ? _screen.Headline : SetupSteps.Headline(live);
+            _headline.Text = _screen.Edition.Blocked ? _screen.Headline : SetupSteps.Headline(live, _screen.FactCount);
         if (_undo is not null)
             _undo.Visibility = changes > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
         // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
