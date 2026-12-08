@@ -451,6 +451,64 @@ STREET_ENDS = set(
 # the compass words written after a street ("1 Cayuga St N"): part of the street, never a town
 DIRECTIONS = set("n s e w ne nw se sw north south east west".split())
 
+# the words that name a unit in a building ("Apt 2", "Suite 100", "Rear"), never a town
+UNIT_WORDS = set("apt apartment unit suite ste rm room fl floor flr bldg building lot rear upper lower bsmt basement ph "
+                 "penthouse ofc office spc space trlr dept no".split())
+
+
+def _units_out(words: list[str]) -> list[str]:
+    """The words with a building's unit taken out: a unit word with what names it ("apt 2", "building c", "ste. 100"), a
+    figure or a single letter ("2", "3b", "b": "#2" is "2" once matched), and the marks left alone ("."): never a town."""
+    left, i = [], 0
+    while i < len(words):
+        w = words[i].strip(".")
+        if not re.search(r"\w", w) or re.search(r"\d", w) or len(w) == 1:
+            i += 1
+        elif w in UNIT_WORDS:
+            nxt = words[i + 1].strip(".") if i + 1 < len(words) else ""
+            i += 2 if nxt and (re.search(r"\d", nxt) or len(nxt) <= 2) else 1
+        else:
+            left.append(words[i])
+            i += 1
+    return left
+
+
+def _street_town(words: list[str], own: set[str], shown: str) -> str | None:
+    """The town written in an address's first part after its street, or None for a street alone (with its compass word,
+    unit, or the place's own town). The street ends at its first street word and the street words after it ("100
+    Spring Hill Rd"): what follows is the town ("1 Main St Rock Hill", "1 Main St East Ithaca"). With no street word,
+    only a number and one word is a street ("1 Broadway"); a town alone is that town ("Lansing"); else it is asked."""
+    ends = [i for i, w in enumerate(words) if w.rstrip(".") in STREET_ENDS]
+    if ends:
+        k = ends[0] + 1
+        while k < len(words) and words[k].rstrip(".") in STREET_ENDS:
+            k += 1
+        after = words[k:]
+        if after and after[0].rstrip(".") in DIRECTIONS:
+            rest_ = _units_out(after[1:])
+            if not rest_:
+                return None                                         # "1 Cayuga St N", "1 Cayuga St N Apt 2"
+            if _words(" ".join(rest_)) in own:
+                raise UnknownPlace(f"{shown!r}: Gordium can't tell the town from the street. Put a comma before the "
+                                   f"town, then its state and ZIP code (\"{' '.join(words[:k + 1]).title()}, "
+                                   f"{' '.join(rest_).title()}, ...\" if the compass word is the street's)")
+            return _words(" ".join(after))                         # "east ithaca", "n lansing"
+        left = _units_out(after)
+        return None if not left or _words(" ".join(left)) in own else _words(" ".join(left))
+    numbered = bool(words) and re.search(r"\d", words[0])
+    body = _units_out(words[1:]) if numbered else words
+    town = _words(" ".join(body))
+    if not body or town in own:
+        return None
+    if not numbered:
+        return town                                                 # "Lansing", "East Ithaca"
+    if len(body) == 1:
+        return None                                                 # "1 Broadway"
+    if any(_words(" ".join(body[i:])) in own and body[i - 1].rstrip(".") not in DIRECTIONS for i in range(1, len(body))):
+        return None                                                 # "1 The Commons Ithaca"
+    raise UnknownPlace(f"{shown!r}: Gordium can't tell the town from the street. Add the town, state and ZIP code "
+                       "(\"..., Ithaca, NY 14850\")")
+
 
 class NoState(UnknownPlace):
     """An address whose state can't be read at all (no state words, no ZIP code: a street alone, "106 Ithaca Rd"): the
@@ -591,61 +649,27 @@ def place_for_address(text, repo: Path = REPO) -> Place | None:
     # "1 Lansing", "1 Main St, Apt 2 Lansing": cold review round 7)
     nyc = [(n, {_words(w) for w in n.get("words") or []}) for st in states for n in st.settings.get("not_covered") or []]
     others = {_words(w) for p in places(repo) for w in [*p.neighbours.values(), *(p.addresses.get("nearby_places") or [])]}
+    tails = [_words(" ".join(_units_out(part.split()))) for part in rest.split(" , ")]   # each part, its unit out
     for n, ws in nyc:
-        if any(_ends(rest, w) for w in ws):
+        if any(_ends(t, w) for t in tails for w in ws):
             raise NotCovered(" ".join(n["why"].split()))
-    if any(_ends(rest, w) for w in others - own):
+    if any(_ends(t, w) for t in tails for w in others - own):
         raise UnknownPlace(f"{shown!r} names a town near {', '.join(sorted({p.name for p in places(repo)}))} with no "
                            "state: add the town, state and ZIP code (\"..., Lansing, NY 14882\"), so its own codes are used")
-    if " , " in rest:
-        # every part after the street, its unit words and figures taken out ("Apt 2", "Suite 100", "#2"): what is left
-        # is a town, unless the place's own (round 7: only the last part was read, and figures hid the town)
-        parts = [_words(" ".join(w for w in re.sub(r"\b(?:apt|apartment|unit|suite|ste|rm|room|fl|floor|bldg|"
-                                                    r"building|lot)\b", " ", part).split() if not re.search(r"[\d#]", w)))
-                 for part in rest.split(" , ")[1:]]
-        towns = [t for t in parts if t.strip() and t not in own]
-        town = towns[0] if towns else ""
-        named = bool(towns)
-    else:
-        words = rest.split()
-        ends = [i for i, w in enumerate(words) if w.rstrip(".") in STREET_ENDS]
-        if ends:
-            # the town is what follows the street's first street word, unless only more street words or compass
-            # words ending the street ("1 Cayuga St N", "100 Spring Hill Rd"): a compass word before a town starts the
-            # town's name ("1 Main St East Ithaca": the Town's hamlet, never the City), and a town whose name ends in a
-            # street word is a town ("1 Main St Rock Hill") (cold review rounds 6 and 7)
-            k = ends[0] + 1
-            while k < len(words) and words[k].rstrip(".") in STREET_ENDS:   # "1 E Hill Ter", "100 Spring Hill Rd"
-                k += 1
-            after = words[k:]
-            after = [] if all(w.rstrip(".") in DIRECTIONS for w in after) else after
-            if after and after[0].rstrip(".") in DIRECTIONS and _words(" ".join(after[1:])) in own:
-                # "1 Cayuga St N Ithaca": the street's compass word, or a town ("East Ithaca")? asked with the comma that
-                # tells them apart, never refused as a town the architect didn't mean (cold review round 7)
-                raise UnknownPlace(f"{shown!r}: Gordium can't tell the town from the street. Put a comma before the "
-                                   f"town, then its state and ZIP code (\"{' '.join(rest.split()[:k + 1]).title()}, "
-                                   f"{' '.join(after[1:]).title()}, ...\" if the compass word is the street's)")
-            town = _words(" ".join(after))
-            named = bool(after) and town not in own
-        else:
-            # no street word: the street can't be told from a town written after it ("1 Broadway Brooklyn"), so only a
-            # number and one word ("1 Broadway"), or a town that is the place's own, stands; a town alone ("Lansing")
-            # is that town; anything else is asked with its town, state and ZIP code (cold review round 6)
-            body = words[1:] if words and re.search(r"\d", words[0]) else words
-            town = _words(" ".join(body))
-            own_after = any(_words(" ".join(body[i:])) in own and (i == 0 or body[i - 1].rstrip(".") not in DIRECTIONS)
-                            for i in range(1, len(body)))
-            if body is words or town in own:
-                named = bool(body) and town not in own
-            elif len(body) <= 1 or own_after:
-                named = False
-            else:
-                raise UnknownPlace(f"{shown!r}: Gordium can't tell the town from the street. Add the town, state and "
-                                   "ZIP code (\"..., Ithaca, NY 14850\")")
+    # a street alone, read part by part (cold review rounds 6 to 8): the first part a street, its compass word and its
+    # unit, then the place's own town; every later part a unit or the place's own town. Anything else is a town (never
+    # left to the place named beside it), or, where the street can't be told from a town, asked for.
+    parts = [p.split() for p in rest.split(" , ")]
+    town = _street_town(parts[0], own, shown)
+    for part in parts[1:]:
+        left = _units_out(part)
+        if town is None and left and _words(" ".join(left)) not in own:
+            town = _words(" ".join(left))
+    named = town is not None
     if named:
         for s in states:
             for n in s.settings.get("not_covered") or []:
-                if town in {_words(w) for w in n.get("words") or []}:
+                if any(_ends(town, w) for w in n.get("words") or []):
                     raise NotCovered(" ".join(n["why"].split()))
         raise UnknownPlace(f"{shown!r} names {town.strip().title()} with no state: add the state and ZIP code "
                            "(\"..., Lansing, NY 14882\"), so the town's own codes are used")

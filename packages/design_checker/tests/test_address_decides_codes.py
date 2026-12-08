@@ -225,7 +225,12 @@ def test_a_state_read_with_the_address_never_lets_the_place_named_stand(address)
                                      # round 7: street words in a row are the street's, and a town's name inside a
                                      # street's is no town
                                      "100 Spring Hill Rd", "1 E Hill Ter Ithaca", "106 Ithaca Rd, Apt 2, Ithaca",
-                                     "1 Lansing Rd", "1 Brooklyn Ave"])
+                                     "1 Lansing Rd", "1 Brooklyn Ave",
+                                     # round 8: a building's unit is never a town, with or without a comma
+                                     "1 Cornell St, Apt. 3B", "1 Cornell St, Ste. 100", "1 Cornell St, Apt B",
+                                     "1 Cornell St, #B", "1 Cornell St, Building C", "1 Cornell St, Rear",
+                                     "100 W Seneca St #2", "400 Mitchell St Apt 2", "400 Mitchell St Apt 2 Ithaca",
+                                     "1 Main St, , Ithaca,", "1 Cayuga St N Apt 2"])
 def test_a_street_alone_leaves_the_place_named(address):
     """A Rhino test lot's address, typed with no state: its place named stands ("Ct" is Court, never Connecticut)."""
     assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"
@@ -255,7 +260,12 @@ def test_a_compass_word_before_the_place_s_own_town_asks_for_the_comma_that_tell
                                      "1 Richmond Hill", "1 Main St Rock Hill", "1 Main St Union Square",
                                      "1 Main St, Apt 2 Lansing", "1 Main St, Unit 3 Brooklyn", "1 Main St, Suite 100 Brooklyn",
                                      "1 Main St, Lansing, Apt 2", "1 Main St, Brooklyn, Apt 2", "1 Main St, Brooklyn 2",
-                                     "1 Main St, #2 Brooklyn", "1 Main St, Lansing Apt 2"])
+                                     "1 Main St, #2 Brooklyn", "1 Main St, Lansing Apt 2",
+                                     # round 8: a town in the first comma part, before a unit or the place's own name
+                                     "1 Main St Rochester, Apt 2", "1 Main St Brooklyn, 2nd Floor",
+                                     "1 Main St Town of Ithaca, Apt 2", "1 Main St Cayuga Heights, Ithaca",
+                                     "1 Main St Apt 2 Rochester, Ithaca", "1 Brooklyn, Apt 2", "Rochester, Apt 2",
+                                     "1 Richmond Hill, Apt 2"])
 def test_a_town_written_with_no_state_that_isnt_the_place_named_is_refused(address):
     """Review round 4: an address with no state but a town that is New York City, or a town near Ithaca with its own
     law, was checked as the City of Ithaca named beside it."""
