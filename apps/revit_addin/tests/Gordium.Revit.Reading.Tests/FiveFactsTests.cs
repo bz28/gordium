@@ -101,6 +101,9 @@ public sealed class FiveFactsTests
         Assert.Equal(4, elsewhere.FactCount);
         Assert.Equal("4 facts decide which laws apply", elsewhere.Headline);
         Assert.Equal("4 facts decide which laws apply", SetupSteps.Headline(ithaca.Steps, elsewhere.FactCount));
+        // one number everywhere (the demo-video filming of 288 Linwood: "4 facts decide" over a "5 FACTS DECIDE" heading)
+        Assert.All(SetupSteps.Of(elsewhere, null), s => Assert.Equal("4 FACTS DECIDE WHICH LAWS APPLY", s.Section));
+        Assert.All(SetupSteps.Of(ithaca, null), s => Assert.Equal(SetupSteps.Facts, s.Section));
         var plain = fields.Single(f => f.Mark == Marks.Use);
         Assert.True(plain.NoZoning);
         Assert.Equal(SetupFacts.UseNoZoning, plain.Law);
