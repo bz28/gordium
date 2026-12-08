@@ -77,12 +77,12 @@ public sealed class CheckPreview
     /// <paramref name="card"/>, whether this form has the topics card (<see cref="ShowsOn"/>, a catalog to draw);
     /// <paramref name="codesTab"/>, whether the form is on its Codes tab (where Save leaves it: GOD-6). No check: the
     /// form. A check with the card: the card in the form's place, or on the Codes tab the card over the codes, both in
-    /// view (decision 3 shows the card after Save, and GOD-6 the codes: review round 4). A check without it: the Codes
-    /// tab still in view, any other tab hidden under the progress.</summary>
+    /// view (decision 3 shows the card after Save, and GOD-6 the codes: review round 4). A check without it (every check
+    /// since GOD-7: the pane never draws the card): the form, on whichever tab, to look at while the check runs.</summary>
     public static SetupHolds Holds(bool running, bool card, bool codesTab) =>
-        !running ? SetupHolds.Form
-        : card ? codesTab ? SetupHolds.CardOverCodes : SetupHolds.Card
-        : codesTab ? SetupHolds.Form : SetupHolds.Hidden;
+        // GOD-7 (Ben, 2026-12-07): the form stays in view while a check runs, on whichever tab, to look at (read only)
+        !running || !card ? SetupHolds.Form
+        : codesTab ? SetupHolds.CardOverCodes : SetupHolds.Card;
 }
 
 /// <summary>What the Setup form's scroll holds (<see cref="CheckPreview.Holds"/>).</summary>

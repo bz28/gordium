@@ -104,6 +104,35 @@ public sealed record TopicBox(CheckSet? Set, int Number, bool On, IReadOnlyList<
         return SettledRule(Verdict.MetAsStated) ? "Complies or met as stated" : "All comply";
     }
 
+    /// <summary>What is left in the topic, as the calm pane's Details lists it ("16 to answer"): its fails first (never
+    /// left unsaid), else the questions it asks, else its rules in review, else those not checked yet; a topic waiting on a
+    /// question says so; a topic turned off, or one stale, says its badge's words; a topic with nothing open says
+    /// "Nothing open", never a pass word (the calm pane's safety rule 2: "complies" and "All comply" are the verdict's to say,
+    /// once nothing is open anywhere).</summary>
+    public string Left(bool stale)
+    {
+        if (stale || !On && Set is not null)
+            return Badge(stale);
+        // every part of what is open, as the badge says it (review round 1: "1 to answer" alone stood over 200 rules in
+        // review, the bug the badge's own eval of 2026-12-06 fixed): its questions first, as the design shows them
+        var inReview = Review - NotChecked;
+        var open = new[]
+        {
+            Fails == 0 ? null : RuleCounts.FailWords(Fails, FailPlaces),
+            ToAnswer == 0 ? null : $"{ToAnswer} to answer",
+            inReview == 0 ? null : $"{inReview} in review",
+            NotChecked == 0 ? null : $"{NotChecked} not checked yet",
+        }.OfType<string>().ToList();
+        if (open.Count > 0)
+            return string.Join(" · ", open);
+        if (OnlyWaits)
+            return WaitsOn!;
+        return Rows.Count + SettledRows.Count == 0 ? "No results" : NothingOpen;
+    }
+
+    /// <summary>What <see cref="Left"/> says of a topic with nothing open.</summary>
+    public const string NothingOpen = "Nothing open";
+
     /// <summary>Whether some settled rule of the topic has <paramref name="verdict"/> as its worst over the topic (each
     /// rule once at its worst place: Ben's decision 5 of 2026-12-06), as the fold under the topic names them.</summary>
     public bool SettledRule(Verdict verdict)

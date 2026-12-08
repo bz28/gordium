@@ -42,14 +42,13 @@ internal static class Interaction
         var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
         var window = Host(view, 900);
         view.Show(new PanelContent("Four-unit apartment", DateTime.Now, rows, [], 0, labels, "", "", Questions: fields));
-        if (rows.Views!.Sets is not null && TopicView.Of(rows.Views, fields, null) is { } topics)
+        if (rows.Views!.Sets is not null)
         {
-            // with check sets the questions are asked inside each topic (Ben's decision 4 of 2026-12-06; review round 1 of
-            // PR 5: this drove What to fix, a view the switch no longer offers then): Topics, as the architect sees it,
-            // each topic on opened to its questions (their boxes and lists) and its results
+            // the calm list (GOD-7: by code book), as an architect working through it has it: More questions, Check by
+            // hand and Details opened (the questions' boxes and lists among them)
             view.UseView(ResultsViewKind.Topics);
-            foreach (var box in topics.On.Where(b => !view.IsOpenKey(b.Key)))
-                view.ToggleOpen(box.Key);
+            foreach (var key in new[] { CalmPane.MoreKey, CalmPane.ByHandKey, CalmPane.DetailsKey }.Where(k => !view.IsOpenKey(k)))
+                view.ToggleOpen(key);
         }
         else
         {

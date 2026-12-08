@@ -327,12 +327,12 @@ public sealed class ChapterViewTests
         var all = Small().Views!;
         var cat = all.Sets!.Catalog;
         var items = CodeMenu.Items(all.Sets);
-        Assert.Equal(["All codes", "Schematic design", "Design development", "Zoning", "occupancy_and_special_uses", "occupant_load_and_exits",
-                      "stairs_ramps_and_doors", "door_hardware_and_labels"], items.Select(i => i.Words));
+        // GOD-7 (Ben, 2026-12-07): no phase and no pick that turns a topic off: All codes alone
+        Assert.Equal(["All codes"], items.Select(i => i.Words));
         Assert.Equal(0, CodeMenu.Selected(items, all.Sets));
         var zoning = Small(CheckSetChoice.All.Only("zoning", cat)).Views!;
         Assert.Equal("Zoning only", zoning.Sets!.Choice.Title(cat));
-        Assert.Equal(3, CodeMenu.Selected(CodeMenu.Items(zoning.Sets), zoning.Sets));
+        Assert.Equal(-1, CodeMenu.Selected(CodeMenu.Items(zoning.Sets), zoning.Sets));
         // the zoning's article, the fail in Chapter 10 (a fail is never filtered) with the rest of its clause, and the row
         // of no set; Chapter 10's box says how many of its clauses are in sets turned off
         var rows = Clauses(zoning).SelectMany(c => c.Rows).Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
@@ -400,8 +400,8 @@ public sealed class ChapterViewTests
         Assert.Equal(2, entries.OfType<NotCheckedEntry>().Count());
         Assert.IsType<LogoEntry>(entries[^1]);
         Assert.Equal("Chapters", ResultViewList.Words(ResultsViewKind.Chapters));
-        // retired where topics exist (Ben's decision 4 of 2026-12-06): Topics first, then By code
-        Assert.Equal(ResultsViewKind.Topics, ResultViewList.Switch[0]);
+        // retired where topics exist (Ben's decision 4 of 2026-12-06); since GOD-7 the calm list alone (kind Topics)
+        Assert.Equal([ResultsViewKind.Topics], ResultViewList.Switch);
         Assert.DoesNotContain(ResultsViewKind.Chapters, ResultViewList.Switch);
     }
 
@@ -518,7 +518,9 @@ public sealed class ChapterViewTests
         Assert.Contains("choose All codes in the ", summary, StringComparison.Ordinal);
         Assert.DoesNotContain("turn on All sets", summary + ResultViews.ShownSettled, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"ResultViews\.InView\(ResultViews\.HeadlineOf\(").Count);
+        // the pane's top and its words said again (HeadlineWords, which the calm pane's Details says in its words)
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"ResultViews\.InView\(ResultViews\.HeadlineOf\(").Count);
+
         Assert.DoesNotContain("= ResultViews.HeadlineOf(", view, StringComparison.Ordinal);
     }
 
