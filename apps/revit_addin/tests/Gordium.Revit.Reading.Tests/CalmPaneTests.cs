@@ -422,6 +422,19 @@ public sealed class CalmPaneTests
     }
 
     [Fact]
+    public void A_laws_waiting_line_with_the_workers_dash_for_a_rule_is_a_law_that_didnt_run()
+    {
+        // review round 3 of the calm exports: the worker's "—" is no rule, as the row's rule key and the workbook read it
+        var waiting = UxAnswers.Item("egress.waiting", "not_checked");
+        waiting["law_key"] = "egress";
+        waiting["rule"] = "—";
+        var r = Answer("needs_review", In(null, waiting), In("zoning", UxAnswers.Item("c1", "complies")));
+        var m = Model(r, CheckSetChoice.All);
+        Assert.Equal(1, m.Views!.Work.LawsDown.Count);
+        Assert.Equal("1 law didn't run", CalmPane.Verdict(m, At).Line);
+    }
+
+    [Fact]
     public void An_older_checker_with_no_asks_says_need_review_never_wait_on_you()
     {
         var r = Answer("needs_review", In("zoning", UxAnswers.Item("x1", "needs_review")), In("zoning", UxAnswers.Item("x2", "needs_review")));
