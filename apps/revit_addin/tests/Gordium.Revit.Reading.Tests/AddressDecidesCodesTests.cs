@@ -412,4 +412,20 @@ public sealed class AddressDecidesCodesTests
         Assert.Equal(SetupFacts.ProjectInformation, write.Element);
         Assert.Null(SetupFacts.PlaceWrite(Model(Placed(Facts(true))), draft));
     }
+    /// <summary>The place a Look up found is no form field (cold review of the code-book ticks, #457): its raw text
+    /// ("regulations/jurisdictions/… | address") showed as a box under More facts, and Save counted the address and
+    /// the place as two facts. It is written with the address, by PlaceWrite.</summary>
+    [Fact]
+    public void The_place_a_look_up_found_is_no_form_field_and_goes_with_its_address()
+    {
+        const string at = "408 Franklin St, Ithaca, NY 14850";
+        var model = Model(Facts(false));
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Address, at);
+        draft.Choose(Marks.Place, SavedPlace.Write(ProjectFacts.Jurisdiction, at));
+        var screen = SetupScreen.Build(model, [], null, draft);
+        Assert.DoesNotContain(screen.Fields, f => f.Mark == Marks.Place);
+        Assert.Equal(1, PaneWords.Unsaved(screen, draft));                  // the address alone
+        Assert.NotNull(SetupFacts.PlaceWrite(model, draft));                // still saved, with it
+    }
 }

@@ -471,6 +471,10 @@ public static class SetupFacts
             // with none (New York State outside Ithaca) it isn't asked, so it is no step and nothing waits for it
             if (m == Marks.Zone && options?.Place is { Zoning: false })
                 continue;
+            // the place a Look up found goes with its address, never typed (PlaceWrite saves it): as a field its raw text
+            // showed under More facts, and Save counted the address and the place as two facts
+            if (m == Marks.Place)
+                continue;
             var v = Get(model, m);
             var required = Required.Contains(m);
             if (!Shown(m, settles, required, v, draft?.Chosen(m)))
