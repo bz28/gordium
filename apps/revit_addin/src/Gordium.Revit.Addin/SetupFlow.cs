@@ -80,7 +80,7 @@ internal static class SetupRun
         changedSince = false;
         if (!Decided.TryGetValue(Key(doc), out var d) || _model is null)
             return null;
-        changedSince = d.Basis != DecidingBasis(_model) || GoverningCode.StaleFacts.Any(m => Draft.Chosen(m) is { } c && c.Trim().Length > 0);
+        changedSince = d.Basis != DecidingBasis(_model) || GoverningCode.StaleFacts.Any(Draft.Chose);
         return d.Code;
     }
 

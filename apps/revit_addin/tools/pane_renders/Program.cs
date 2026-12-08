@@ -483,8 +483,9 @@ internal static class Program
                                     Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j5: emptied over the held 0, 4 of 5 set");
                                     Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Saves 1 fact", StringComparison.Ordinal)),
                                           "02j5: the footer never says Save writes the emptied box");
-                                    Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left blank, but the model still holds 0", StringComparison.Ordinal)),
-                                          "02j5: the footer says why, as it is typed");
+                                    Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Stories above grade plane left blank: Revit still holds 0.", StringComparison.Ordinal)
+                                                                               && TextOf(t).Contains("to start the check", StringComparison.Ordinal)),
+                                          "02j5: the footer says why, as it is typed, and still what the check waits for");
                                     Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.UndoTag)), "02j5: Undo changes brings the 0 back");
                                     Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag)),
                                           "02j5: no Check zoning only, whose Save would refuse the emptied box");
