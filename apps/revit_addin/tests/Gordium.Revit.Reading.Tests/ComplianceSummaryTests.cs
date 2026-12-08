@@ -48,7 +48,8 @@ public sealed class ComplianceSummaryTests
         Assert.Contains("<p id=\"counts\" class=\"muted\">" + WebUtility.HtmlEncode(CalmPane.Calmed(views.Summary, false)) + "</p>", html, StringComparison.Ordinal);
         // safety rule 2: no pass word at the top while anything is open
         foreach (var w in CalmPane.PassWords)
-            Assert.DoesNotContain(w, html[..html.IndexOf("<p id=\"counts\"", StringComparison.Ordinal)], StringComparison.Ordinal);
+            Assert.DoesNotContain(w, html[html.IndexOf("<p id=\"state\"", StringComparison.Ordinal)..html.IndexOf("<p id=\"counts\"", StringComparison.Ordinal)],
+                                  StringComparison.Ordinal);       // the top, never the fixed intro above it (review round 2 of PR C)
         Assert.DoesNotContain(WebUtility.HtmlEncode(model.Headline), html, StringComparison.Ordinal);
         Assert.DoesNotContain("questions below", top, StringComparison.Ordinal);       // no questions card on paper
         Assert.Contains("need something from you", top, StringComparison.Ordinal);       // the split, as in the pane

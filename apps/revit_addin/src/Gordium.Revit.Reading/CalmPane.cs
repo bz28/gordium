@@ -321,8 +321,8 @@ public static class CalmPane
              .Replace("complies", "meets the code", StringComparison.Ordinal)
              .Replace("Complies", "Meets the code", StringComparison.Ordinal)
              .Replace("All comply", "All meet the code", StringComparison.Ordinal);
-        // "13 comply" too (review round 1 of PR C), never "does not comply"
-        s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<=\d )comply\b", "meet the code");
+        // "13 comply" and "12 rules comply" too (review rounds 1 and 2 of PR C), never "does not comply"
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<=\d (?:rules? )?)comply\b", "meet the code");
         return s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
     }
 

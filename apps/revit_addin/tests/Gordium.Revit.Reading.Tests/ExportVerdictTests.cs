@@ -99,12 +99,14 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         Same(Answer("needs_review", UxAnswers.Item("x1", "needs_review"), UxAnswers.Item("x2", "needs_review")));
         // nothing open: complies, and not when only "doesn't apply" or the checker doesn't say so
         Same(Answer("complies", UxAnswers.Item("c1", "complies")));
-        Same(Answer("complies", UxAnswers.Item("a1", "not_applicable", reason: "No mezzanine")));
+        // (an answer saying "complies" with no complying row is refused before the pane sees it: Answers.cs, review round
+        // 2 of PR C; so these are the checker's needs_review with nothing open, said NotWhole by both)
+        Same(Answer("needs_review", UxAnswers.Item("a1", "not_applicable", reason: "No mezzanine")));
         Same(Answer("needs_review", UxAnswers.Item("c1", "complies")));
         // the checker's "does not comply" with no failing row: never softened, by either
         Same(Answer("does_not_comply", UxAnswers.Item("c1", "complies")));
         // nothing open but no pass: only "met as stated" with its reason (no rule complies)
-        Same(Answer("complies", UxAnswers.Item("m1", "met_as_stated", reason: "As you stated")));
+        Same(Answer("needs_review", UxAnswers.Item("m1", "met_as_stated", reason: "As you stated")));
         // review round 1 of PR C: the edges both copies read the same way, pinned
         // a status word not known and "met as stated" without its reason: needs review
         Same(Answer("needs_review", UxAnswers.Item("u1", "no_such_status"), UxAnswers.Item("m1", "met_as_stated", reason: ""), UxAnswers.Item("c1", "complies")));
@@ -119,6 +121,17 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         dashWaiting["law_key"] = "egress";
         Same(Answer("needs_review", Rule(UxAnswers.Item("d1", "needs_review"), "—"), Rule(UxAnswers.Item("d2", "needs_review"), "—"), dashWaiting,
                     UxAnswers.Item("c1", "complies")));
+    }
+
+    /// <summary>Review round 2 of PR C: "complies" as a count, first in a line ("12 rules comply") or after it ("· 13
+    /// comply"), is said as meeting the code under any verdict but Complies; "does not comply" is left as it is.</summary>
+    [Fact]
+    public void A_count_of_rules_that_comply_is_no_pass_word_under_needs_review()
+    {
+        Assert.Equal("12 rules meet the code · 2 don't apply", CalmPane.Calmed("12 rules comply · 2 don't apply", mayComply: false));
+        Assert.Equal("1 needs review · 13 meet the code", CalmPane.Calmed("1 needs review · 13 comply", mayComply: false));
+        Assert.Equal("The design does not comply", CalmPane.Calmed("The design does not comply", mayComply: false));
+        Assert.Equal("12 rules comply · 2 don't apply", CalmPane.Calmed("12 rules comply · 2 don't apply", mayComply: true));
     }
 
     [Fact]
