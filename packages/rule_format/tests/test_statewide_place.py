@@ -61,7 +61,8 @@ def test_no_address_is_no_place(blank):
                                      "350 5th Ave\nNew York, NY", "350 5th Ave, New York NY", "350 5th Ave, New York, New York",
                                      "1 Main St\nBrooklyn, NY", "1 Main St, Flushing, NY", "1 Main St, Long Island City, NY",
                                      "1 Main St, The Bronx, NY", "1 Main St, St Albans, NY",
-                                     "1 Main St, Kew Gardens Hills, NY 11367", "1 Main St, Harlem, NY", "Riverdale, NY"])
+                                     "1 Main St, Kew Gardens Hills, NY 11367", "1 Main St, Harlem, NY", "Riverdale, NY",
+                                     "350 5th Ave, NY, NY"])
 def test_new_york_city_is_refused_in_its_own_words(address):
     with pytest.raises(NotCovered, match="New York City has its own building code"):
         place_for_address(address)
