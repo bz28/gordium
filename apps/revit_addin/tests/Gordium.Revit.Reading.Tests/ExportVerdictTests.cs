@@ -92,7 +92,7 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
             Asking(UxAnswers.Item("d1", "needs_review"), "no_such_kind"),
             UxAnswers.Item("r1", "needs_review"),
             UxAnswers.Item("n1", "not_checked"), waiting,
-            UxAnswers.Item("a1", "not_applicable", reason: ""), UxAnswers.Item("c1", "complies"))));
+            UxAnswers.Item("a1", "not_applicable", reason: ""), UxAnswers.Item("c1", "complies")));
         // only rules to check by hand left
         Same(Answer("needs_review", Asking(UxAnswers.Item("h1", "needs_review"), "confirm"), UxAnswers.Item("c1", "complies")));
         // an older checker: no asks at all
