@@ -387,6 +387,12 @@ internal static class Program
                                 Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "02l: the check's progress and Cancel show");
                                 Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)),
                                       "02l: the form's facts stay in view while the check runs (GOD-7: Setup can be looked at)");
+                                // GOD-7 item 2's root cause: the whole form was disabled, its tabs too; now the tabs work and
+                                // the fields under them are read only
+                                var tabs = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(b => b.IsVisible && Equals(b.Tag, SetupView.TabTag)).ToList();
+                                Check(tabs.Count == 3 && tabs.All(b => b.IsEnabled), $"02l: the three tabs are usable while the check runs ({tabs.Count(b => b.IsEnabled)} of {tabs.Count})");
+                                Check(FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).All(d => !d.IsEnabled),
+                                      "02l: the facts under the tabs are read only while the check runs");
                                 Check(!PhaseAsked(p), "02l: no phase is asked, ever (GOD-7)");
                                 // the results, even shown as a first check's (the card's old trigger): no card, the list at once
                                 p.Show("Four-unit apartment", DateTime.Now, ResultRows.Build(apartment, "New Construction", [], null), new Dictionary<string, string>(),
