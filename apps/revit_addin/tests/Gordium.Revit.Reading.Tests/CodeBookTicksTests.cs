@@ -164,6 +164,16 @@ public sealed class CodeBookTicksTests
         Assert.DoesNotContain(screen.Fields, f => f.Mark == Marks.CodeBooks);
         Assert.Equal(1, PaneWords.Unsaved(screen, draft));
         Assert.Contains("Saves 1 fact", PaneWords.FactsFooter(screen, draft), StringComparison.Ordinal);
+        // and unsaved for a check: the check reads the books saved, so neither the header's Check again nor a check
+        // starting by itself runs while a tick isn't saved (review of the ticks: they ran the saved books, the tab
+        // showing the new ticks)
+        Assert.True(CodeBookTicks.Changed(screen, draft));
+        var waiting = SetupScreen.Build(Model(null), [], Options(NewYorkState, StateCodes), null) with { Needed = ["Stories above grade plane"] };
+        var ready = screen with { Needed = [] };
+        Assert.False(SetupGate.RunsByItself(waiting, ready, draft));
+        Assert.True(SetupGate.RunsByItself(waiting, ready, new SetupDraft()));
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        Assert.Contains("|| CodeBookTicks.Changed(screen, Draft)\n            ? PaneWords.CheckUnsaved : null;", flow.Replace("\r\n", "\n"), StringComparison.Ordinal);
     }
 
     [Fact]

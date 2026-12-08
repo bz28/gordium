@@ -451,7 +451,7 @@ public sealed class AddressDecidesCodesTests
         Assert.True(SetupFacts.PlaceChanged(SetupScreen.Build(placed, [], null, outside), outside));
         Assert.False(SetupFacts.PlaceChanged(SetupScreen.Build(placed, [], null, new SetupDraft()), new SetupDraft()));
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("screen.Fields.Any(Draft.Changes) || SetupFacts.PlaceChanged(screen, Draft) ? PaneWords.CheckUnsaved : null", flow, StringComparison.Ordinal);
+        Assert.Contains("screen.Fields.Any(Draft.Changes) || SetupFacts.PlaceChanged(screen, Draft) || CodeBookTicks.Changed(screen, Draft)", flow, StringComparison.Ordinal);
     }
 
     [Fact]

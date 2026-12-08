@@ -1051,7 +1051,9 @@ public static class SetupGate
             && !(draft is not null && (after.Fields.Any(draft.Changes) || SleepingRooms.Writes(after.Rooms, draft).Count > 0
                                        // a Look up's place not saved too (review round 2 of the place: a Properties edit
                                        // ran the check by itself under the place saved, the Codes tab showing the new one)
-                                       || SetupFacts.PlaceChanged(after, draft)));
+                                       || SetupFacts.PlaceChanged(after, draft)
+                                       // a code book ticked or unticked and not saved: the check reads the books saved
+                                       || CodeBookTicks.Changed(after, draft)));
     }
 }
 

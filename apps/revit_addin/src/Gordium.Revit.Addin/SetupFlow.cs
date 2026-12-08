@@ -168,7 +168,9 @@ internal static class SetupRun
         // review, never a block for looking)
         // a Look up's place not saved too: the check reads the place saved, the Codes tab shows the new one
         var screen = Screen();
-        return screen.Fields.Any(Draft.Changes) || SetupFacts.PlaceChanged(screen, Draft) ? PaneWords.CheckUnsaved : null;
+        // a code book ticked or unticked and not saved too: the check reads the books saved (review of the ticks)
+        return screen.Fields.Any(Draft.Changes) || SetupFacts.PlaceChanged(screen, Draft) || CodeBookTicks.Changed(screen, Draft)
+            ? PaneWords.CheckUnsaved : null;
     }
 
     /// <summary>Check project's gate (Revit's thread, during the check's read): the form's screen, and what to do
