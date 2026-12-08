@@ -164,8 +164,22 @@ public sealed class FiveFactsTests
         // a fact holding what the check would refuse is a step too (a street edge typed by hand): said, so 5 + 1 = 6
         var typed = Screen(model: Model(new Dictionary<Guid, MarkValue> { [Marks.StreetEdge.Guid] = new(true, Text: "the south one") }));
         Assert.Equal(("5 facts decide which laws apply", "5 facts and 1 to correct: 0 of 6 set", "6 steps left to set"), Said(typed));
-        // ... and the footer counts them apart as the count does, never "the 5 facts left" (review round 1). The district is
-        // chosen first: while it is blank the footer says only that nothing is checked without it (review round 2)
+        // the form as drawn says what it says as redrawn (SetupView: the headline, its count and Start all from `live`)
+        Assert.Equal(buffalo.Headline, Said(buffalo).Headline);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("_count.Text = SetupSteps.Progress(live);", view, StringComparison.Ordinal);
+        Assert.Contains("PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)", view, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review rounds 1 to 3 of the honest counts: the footer counts the facts left and the facts to correct apart,
+    /// as the count line does ("5 facts and 1 to correct"), never every step a "fact" ("Answer the 5 facts left" stood
+    /// under "4 facts and 1 to correct"); a fact corrected in the form, before Save, is said "corrected", never still "to
+    /// correct" under "Everything the check needs is set".</summary>
+    [Fact]
+    public void The_footer_and_the_count_say_the_facts_and_the_corrections_apart()
+    {
+        var typed = Screen(model: Model(new Dictionary<Guid, MarkValue> { [Marks.StreetEdge.Guid] = new(true, Text: "the south one") }));
+        // the district chosen first: while it is blank the footer says only that nothing is checked without it (round 2)
         var zone = Draft((Marks.Zone, "R-3a"));
         Assert.Equal("5 facts and 1 to correct: 1 of 6 set", SetupSteps.Progress(SetupSteps.Of(typed, zone)));
         Assert.Equal("Saves 1 fact to Project Information (one undo). Answer the 4 facts left and correct street edge to start the check.",
@@ -175,13 +189,19 @@ public sealed class FiveFactsTests
         var all = Draft([.. AllFive, (Marks.StreetEdge, StreetEdges.Format([(new Xyz(0, 0, 0), new Xyz(10, 0, 0))]))]);
         var done = SetupSteps.Of(typed, all);
         Assert.Equal(("Everything the check needs is set", "5 facts and 1 corrected: 6 of 6 set"), (SetupSteps.Headline(done, typed.FactCount), SetupSteps.Progress(done)));
+        // three to correct (an edge typed by hand, two counts the check can't read): still never "facts" (round 3)
+        var three = Screen(model: Model(new Dictionary<Guid, MarkValue>
+        {
+            [Marks.StreetEdge.Guid] = new(true, Text: "the south one"), [Marks.DwellingUnits.Guid] = new(true, 0),
+            [Marks.UnitsInAttachedBuilding.Guid] = new(true, 0),
+        }));
+        Assert.Equal("5 facts and 3 to correct: 1 of 8 set", SetupSteps.Progress(SetupSteps.Of(three, zone)));
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer the 4 facts left and correct the 3 holding a problem to start the check.",
+                     PaneWords.FactsFooter(three, zone));
         // a place with no district (an address given, New York State's own law): the four facts, nothing blocking
+        var state = Options with { Place = new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null) };
+        var given = SetupScreen.Build(new RevitModel { Document = "x.rvt", Marked = Building, ProjectMarks = new Dictionary<Guid, MarkValue>(), ProjectAddress = "288 Main St, Buffalo, NY 14209" }, [], state);
         Assert.Equal("Answer the 4 facts left to start the check.", PaneWords.FactsFooter(given, new SetupDraft()));
-        // the form as drawn says what it says as redrawn (SetupView: the headline, its count and Start all from `live`)
-        Assert.Equal(buffalo.Headline, Said(buffalo).Headline);
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
-        Assert.Contains("_count.Text = SetupSteps.Progress(live);", view, StringComparison.Ordinal);
-        Assert.Contains("PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)", view, StringComparison.Ordinal);
     }
 
     [Fact]

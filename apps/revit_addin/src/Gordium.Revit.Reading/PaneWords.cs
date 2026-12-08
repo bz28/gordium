@@ -391,7 +391,7 @@ public static class PaneWords
         var fix = open.Where(s => s.Field is not { Required: true }).Select(s => s.Title.ToLowerInvariant()).ToList();
         var answer = facts.Count == 0 ? "" : facts.Count <= 2 && open.Count <= 2 ? $"answer {And(facts)}"
                      : facts.Count == 1 ? "answer the 1 fact left" : $"answer the {facts.Count} facts left";
-        var correct = fix.Count == 0 ? "" : fix.Count <= 2 ? $"correct {And(fix)}" : $"correct the {fix.Count} facts holding a problem";
+        var correct = fix.Count == 0 ? "" : fix.Count <= 2 ? $"correct {And(fix)}" : $"correct the {fix.Count} holding a problem";   // never "facts" (review round 3)
         return save + Capital(And([.. new[] { answer, correct }.Where(w => w.Length > 0)])) + " to start the check" +
                (SetupSteps.ZoningOnly(screen, draft) ? ", or check zoning only." : ".");
     }
