@@ -141,11 +141,11 @@ def test_a_choice_of_books_that_cant_be_used_is_refused_in_words(books, words):
 
 def test_an_address_in_another_place_than_the_jurisdiction_named_is_refused():
     d = _request("288_linwood_ave")
-    facts = {**d["facts"], "address": "288 Linwood Ave, Buffalo, NY 14209"}       # Ithaca named, a Buffalo address
-    with pytest.raises(ValueError, match="is in New York State, but the facts name City of Ithaca"):
+    facts = {**d["facts"], "address": "288 Linwood Ave, Buffalo, NY 14209"}       # Ithaca named, a Buffalo ZIP code
+    with pytest.raises(ValueError, match="14209, which isn't one of City of Ithaca's: look the address up again"):
         check_description(d["site"], facts, None, None, interior=None)
     with pytest.raises(ValueError, match="New York City has its own building code"):
-        check_description(d["site"], _in_buffalo(d["facts"], "Brooklyn, NY"), None, None, interior=None)
+        check_description(d["site"], _in_buffalo(d["facts"], "1 Main St, Brooklyn, NY 11201"), None, None, interior=None)
     # ... whatever place the facts name (review round 1: Ithaca named let a New York City address through)
     with pytest.raises(ValueError, match="New York City has its own building code"):
         check_description(d["site"], {**d["facts"], "address": "350 5th Ave, New York, NY 10118"}, None, None,
@@ -159,14 +159,22 @@ def test_the_options_answer_is_for_the_address_s_place():
     assert got["place"] == {"jurisdiction": STATEWIDE, "name": "New York State", "zoning": False,
                             "address": "288 Linwood Ave, Buffalo, NY 14209", "why": None, "problem": None,
                             "no_zoning_words": got["place"]["no_zoning_words"]}
+    assert "Look" not in got["place"]["no_zoning_words"]                  # 14209 is no zoning place's ZIP code
     assert got["zones"] == [] and got["district_uses"] == {} and got["uses"] == answer({"cmd": "options", "jurisdiction": ITHACA})["result"]["uses"]
     assert "multiple_family" in got["building_code_uses"]                   # a use the Building Code covers (101.2)
     assert [(c["key"], c["gordium"]) for c in got["codes"] if c["key"]] == [(RC, "checks_part"), (BC, "checks_part"),
                                                                              (EB, "checks_part")]
     assert not any("Ithaca" in json.dumps(c) for c in got["codes"])
-    ithaca = answer({"cmd": "options", "address": "106 Ithaca Rd, Ithaca, NY", "codes": True})["result"]
+    # the City only from its own parcel map: the host names it (a Look up that found the lot), with the address
+    ithaca = answer({"cmd": "options", "jurisdiction": ITHACA, "address": "408 Franklin St, Ithaca, NY 14850",
+                     "codes": True})["result"]
     assert ithaca["place"]["jurisdiction"] == ITHACA and ithaca["place"]["zoning"] is True and ithaca["zones"]
     assert ithaca["codes"][0]["key"] == "zoning"
+    # the same address with no place named: the State's codes alone, never the City's from its words, and the form
+    # told how the City's zoning is checked (its ZIP code is the Town of Ithaca's too)
+    words = answer({"cmd": "options", "address": "408 Franklin St, Ithaca, NY 14850", "codes": True})["result"]
+    assert words["place"]["jurisdiction"] == STATEWIDE and words["zones"] == []
+    assert "look its address up in Gordium's Setup" in words["place"]["no_zoning_words"]
     # no address: no place assumed (Ben, 2026-12-08: never the City of Ithaca by default); the form is told to ask
     # for the address, and lists no district and no code as checked until it is typed
     for none in ({"cmd": "options", "address": "", "codes": True}, {"cmd": "options", "codes": True}):
@@ -174,9 +182,12 @@ def test_the_options_answer_is_for_the_address_s_place():
         assert blank["place"]["jurisdiction"] is None and blank["place"]["name"] is None
         assert blank["place"]["why"].startswith("Address: needed to know which codes apply")
         assert blank["zones"] == [] and blank["codes"] is None and blank["codes_problem"] == blank["place"]["why"]
-    nyc = answer({"cmd": "options", "address": "Brooklyn, NY", "codes": True})
+    nyc = answer({"cmd": "options", "address": "1 Main St, Brooklyn, NY 11201", "codes": True})
     assert nyc["ok"] and nyc["result"]["place"]["jurisdiction"] is None and nyc["result"]["zones"] == []
     assert nyc["result"]["codes"] is None and nyc["result"]["codes_problem"].startswith("New York City")
+    # no state and ZIP code: asked for, never a place (Ben, 2026-12-08)
+    asked = answer({"cmd": "options", "address": "106 Ithaca Rd, Ithaca, NY", "codes": True})["result"]
+    assert asked["place"]["jurisdiction"] is None and "with its town, state and ZIP code" in asked["codes_problem"]
     # an older host naming its jurisdiction gets the same answer as before, with its place said
     old = answer({"cmd": "options", "jurisdiction": ITHACA})["result"]
     assert old["place"]["jurisdiction"] == ITHACA and old["zones"] == ithaca["zones"]
@@ -197,97 +208,94 @@ def test_a_check_with_no_zoning_writes_the_workbook_with_no_zoning_sheet_and_no_
 
 
 def test_an_address_in_another_state_is_refused_even_with_a_place_named():
-    """Review round 2: a stale place (the Revit add-in's options for an earlier address) never checks an address that
-    names another state, or whose town and ZIP code disagree, as the place named."""
+    """Review round 2: a stale place (one saved for an earlier address) never checks an address whose ending names
+    another state, or a state and ZIP code that disagree, as the place named."""
     d = _request("288_linwood_ave")
-    for address in ("10 Elm St, Portland, ME 04101", "1 Main St, Ithaca, MI 48847", "1 Main St, Ithaca, NY 14201"):
-        with pytest.raises(ValueError, match="check the address|a state Gordium doesn't check yet"):
+    for address in ("10 Elm St, Portland, ME 04101", "1 Main St, Ithaca, MI 48847", "1 Main St, Ithaca, NY 14201",
+                    "1 Main St, Ithaca, NY 06830", "1 Main St Ct 14850"):
+        with pytest.raises(ValueError, match="check the address|a state Gordium doesn't check yet|isn't one of"):
             check_description(d["site"], {**d["facts"], "address": address}, None, None, interior=None)
-    # an address naming no state (a Rhino test lot's) leaves the place named, as before
+    # an address with no state and ZIP code (a Rhino test lot's) leaves the place named: its parcel map's, not its words
     assert check_description(d["site"], {**d["facts"], "address": "106 Ithaca Rd"}, None, None,
                              interior=None)["view"]["sections"][0]["title"] == "Zoning (City of Ithaca)"
 
 
-@pytest.mark.parametrize("address", ["200 Main St, Buffalo, NY", "1 Main St, Town of Ithaca, NY", "1 Main St, Lansing, NY",
-                                     "350 5th Ave, NY, NY", "5 Elm St, Brooklyn NY 11201 United States of America"])
-def test_a_state_read_with_the_address_never_lets_the_place_named_stand(address):
-    """Review round 3: only an address with no state at all leaves the place named in charge; one whose state was read
-    but that names no town or ZIP code, or that is New York City, is refused (it was checked as the City of Ithaca)."""
-    with pytest.raises(ValueError):
-        code_books.place_of({"jurisdiction": ITHACA, "address": address})
+# Every address cold review rounds 3 to 11 found placed in the wrong place by reading its words (a town, a unit, a
+# compass word, a state's code). Under the rule that replaced the reading (Ben, 2026-12-08), none of them is placed
+# by its words: with no place named (the Revit add-in before a Look up finds the lot), each is asked for with its
+# town, state and ZIP code; none is ever the City of Ithaca.
+ROUNDS_3_TO_11 = [
+    # round 3
+    "200 Main St, Buffalo, NY", "1 Main St, Town of Ithaca, NY", "1 Main St, Lansing, NY", "350 5th Ave, NY, NY",
+    # rounds 4 and 5: a town that isn't the place's own, with or without a comma
+    "350 5th Ave, Manhattan", "1 Main St, Brooklyn", "1 Main St, Lansing", "1 Main St, Cayuga Heights",
+    "1 Main St, Village of Lansing", "1 Main St, Ithaca Town", "1 Main St, Buffalo", "1 Main St Brooklyn",
+    "1 Main St Lansing", "1 Main St East Ithaca", "1 Main St South Ithaca", "1 Main St N Ithaca", "1 Broadway Brooklyn",
+    "350 Broadway Manhattan", "1 Cascadilla Park Lansing", "1 The Commons Buffalo", "1 Main East Ithaca", "Brooklyn",
+    "Lansing", "Cayuga Heights", "East Ithaca", "Town of Ithaca",
+    # round 7
+    "1 Brooklyn", "1 Bronx", "1 Lansing", "1 Dryden", "1 Main St Richmond Hill", "1 Richmond Hill",
+    "1 Main St Rock Hill", "1 Main St Union Square", "1 Main St, Apt 2 Lansing", "1 Main St, Unit 3 Brooklyn",
+    "1 Main St, Suite 100 Brooklyn", "1 Main St, Lansing, Apt 2", "1 Main St, Brooklyn, Apt 2", "1 Main St, Brooklyn 2",
+    "1 Main St, #2 Brooklyn", "1 Main St, Lansing Apt 2", "1 Cayuga St N Ithaca",
+    # round 8
+    "1 Main St Rochester, Apt 2", "1 Main St Brooklyn, 2nd Floor", "1 Main St Town of Ithaca, Apt 2",
+    "1 Main St Cayuga Heights, Ithaca", "1 Main St Apt 2 Rochester, Ithaca", "1 Brooklyn, Apt 2", "Rochester, Apt 2",
+    "1 Richmond Hill, Apt 2",
+    # round 9
+    "1 Main St, E Ithaca", "1 Main St, W. Ithaca", "1 Main St Apt 2 E Ithaca", "1 Main St #2 E. Ithaca",
+    "1 Main St Apt 2 S. Ithaca, Apt 3", "1 Judd Falls E Ithaca", "1 Main N Ithaca", "1 Main St Ste PA",
+    "1 Main St Rear CT", "1 Main St Fl", "1 Main St, NYC10001", "1 Main St Brooklyn11201",
+    # round 10
+    "1 Main St, Rear E Ithaca", "1 Main St Rear E Ithaca", "1 Main St, Office E Ithaca", "1 Main St, Rear NE Ithaca",
+    "1 Cayuga St N, Rear E Ithaca", "1 Main St, Apt E Ithaca", "1 Main St, Unit E. Ithaca", "1 Main St, Apt NE Ithaca",
+    "No. Ithaca", "1 Main St, Apt PA",
+    # round 11 (and its sweep's 2,645 left: "1 Main St CT" and its kind)
+    "1 Main St, Ithaca, FL, Apt 2", "1 Main St Ithaca FL Apt 2", "1 Main St, FL, Apt 2", "1 Main St Apt 2 FL",
+    "1 Main St Ste 100 Fl", "1 Main St Ste NE", "1 Main St Ithaca apt NE", "1 Main St, T/O Ithaca",
+    "1 Main St, Apt 2, T/O Ithaca", "1 Broadway Lansing Ithaca", "1 Main Town Ithaca", "1 Main St CT", "1 Main St, CT",
+    "1 Cornell St, #B", "1 Main St, Fl 2, Ithaca", "1 Main St, Upper, Ithaca", "1 The Commons Ithaca",
+    # the streets the rounds kept as streets: no state and ZIP code, so asked for too
+    "106 Ithaca Rd", "5 Highland Ct", "1 Main St, Ithaca", "106 Ithaca Rd Ithaca", "1 Cayuga St N", "1 Broadway",
+    "400 Mitchell St Apt 2 Ithaca", "1 Main St, No. 2, Ithaca",
+]
 
 
-@pytest.mark.parametrize("address", ["106 Ithaca Rd", "5 Highland Ct", "10 Oak La", "1 Main St, Ithaca",
-                                     "106 Ithaca Rd Ithaca", "1 Cayuga St N", "106 Ithaca Rd, Apt 2",
-                                     # a number and one word is a street ("1 Broadway"), and the place's own town
-                                     # after a street with no street word is its own
-                                     "1 Broadway", "1 The Commons Ithaca", "Ithaca",
-                                     # round 7: street words in a row are the street's, and a town's name inside a
-                                     # street's is no town
-                                     "100 Spring Hill Rd", "1 E Hill Ter Ithaca", "106 Ithaca Rd, Apt 2, Ithaca",
-                                     "1 Lansing Rd", "1 Brooklyn Ave",
-                                     # round 8: a building's unit is never a town, with or without a comma
-                                     "1 Cornell St, Apt. 3B", "1 Cornell St, Ste. 100", "1 Cornell St, Apt B",
-                                     "1 Cornell St, #B", "1 Cornell St, Building C", "1 Cornell St, Rear",
-                                     "100 W Seneca St #2", "400 Mitchell St Apt 2", "400 Mitchell St Apt 2 Ithaca",
-                                     "1 Main St, , Ithaca,", "1 Cayuga St N Apt 2",
-                                     "1 Cornell St, Apt E", "1 Main St, Apt 2-B", "110 1/2 Main St", "1 Dryden Rd Apt 2",
-                                     # round 10: units starting with a letter, a floor, a number written "No."
-                                     "1 Main St, Apt B12, Ithaca", "1 Main St Unit B2", "1 Main St, Ste A100", "1 Main St, #B12",
-                                     "1 Main St, Fl 2, Ithaca", "1 Main St, 2nd Fl, Ithaca", "1 Main St, No. 2, Ithaca",
-                                     "1 Main St, Rear", "1 Main St, Upper, Ithaca"])
-def test_a_street_alone_leaves_the_place_named(address):
-    """A Rhino test lot's address, typed with no state: its place named stands ("Ct" is Court, never Connecticut)."""
-    assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"
+@pytest.mark.parametrize("address", ROUNDS_3_TO_11)
+def test_an_address_s_words_never_place_it_and_one_with_no_state_and_zip_code_is_asked_for(address):
+    with pytest.raises(ValueError, match="type the address with its town, state and ZIP code"):
+        code_books.place_of({"address": address})
+    place = answer({"cmd": "options", "address": address, "codes": True})["result"]["place"]
+    assert place["jurisdiction"] is None and "with its town, state and ZIP code" in place["problem"]
 
 
-def test_a_compass_word_before_the_place_s_own_town_asks_for_the_comma_that_tells_them_apart():
-    """Cold review round 7: "1 Cayuga St N Ithaca" was refused as a town "N Ithaca", with a Lansing example; the comma
-    tells the street's compass word from a town ("East Ithaca")."""
-    with pytest.raises(ValueError, match=r"Put a comma before the town.*1 Cayuga St N, Ithaca, \.\.\."):
-        code_books.place_of({"jurisdiction": ITHACA, "address": "1 Cayuga St N Ithaca"})
+@pytest.mark.parametrize("address", ROUNDS_3_TO_11)
+def test_with_a_state_and_zip_code_the_same_words_are_the_state_s_codes_never_the_city_s(address):
+    """The same words ending "NY 14850" (the City's ZIP code, and the Town of Ithaca's): the State's codes alone, local
+    zoning said not checked, and how the City's is checked said (Look up). Ending "NY 11201" (Brooklyn): refused."""
+    p = code_books.place_of({"address": address + ", NY 14850"})
+    assert p.key == "new_york/new_york_statewide" and not p.has_zoning
+    item = code_books.zoning_item({"address": address + ", NY 14850"}, p)
+    assert item["name"] == "Local zoning: not checked" and "look its address up in Gordium's Setup" in item["reason"]
+    with pytest.raises(ValueError, match="New York City has its own building code"):
+        code_books.place_of({"address": address + ", NY 11201"})
 
 
-@pytest.mark.parametrize("address", ["350 5th Ave, Manhattan", "1 Main St, Brooklyn", "1 Main St, Lansing",
-                                     # review round 5: any town that isn't the place's own, with or without a comma
-                                     "1 Main St, Cayuga Heights", "1 Main St, Village of Lansing", "1 Main St, Ithaca Town",
-                                     "1 Main St, Buffalo", "1 Main St Brooklyn", "1 Main St Lansing",
-                                     # cold review of round 5: a compass word before a town is the town's ("East
-                                     # Ithaca" is the Town's hamlet), and a street with no street word can't be told
-                                     # from a town written after it, nor a town alone from a street
-                                     "1 Main St East Ithaca", "1 Main St South Ithaca", "1 Main St N Ithaca",
-                                     "1 Broadway Brooklyn", "350 Broadway Manhattan", "1 Cascadilla Park Lansing",
-                                     "1 The Commons Buffalo", "1 Main East Ithaca", "Brooklyn", "Lansing",
-                                     "Cayuga Heights", "East Ithaca", "Town of Ithaca",
-                                     # round 7: a number and a town's name, a town whose name ends in a street word, and
-                                     # a town beside a unit (figures hid it)
-                                     "1 Brooklyn", "1 Bronx", "1 Lansing", "1 Dryden", "1 Main St Richmond Hill",
-                                     "1 Richmond Hill", "1 Main St Rock Hill", "1 Main St Union Square",
-                                     "1 Main St, Apt 2 Lansing", "1 Main St, Unit 3 Brooklyn", "1 Main St, Suite 100 Brooklyn",
-                                     "1 Main St, Lansing, Apt 2", "1 Main St, Brooklyn, Apt 2", "1 Main St, Brooklyn 2",
-                                     "1 Main St, #2 Brooklyn", "1 Main St, Lansing Apt 2",
-                                     # round 8: a town in the first comma part, before a unit or the place's own name
-                                     "1 Main St Rochester, Apt 2", "1 Main St Brooklyn, 2nd Floor",
-                                     "1 Main St Town of Ithaca, Apt 2", "1 Main St Cayuga Heights, Ithaca",
-                                     "1 Main St Apt 2 Rochester, Ithaca", "1 Brooklyn, Apt 2", "Rochester, Apt 2",
-                                     "1 Richmond Hill, Apt 2",
-                                     # round 9: a compass letter is never a unit letter before a town ("E Ithaca" is
-                                     # the Town's hamlet), a unit word never takes a state's code, figures after a
-                                     # town's name never hide it
-                                     "1 Main St, E Ithaca", "1 Main St, W. Ithaca", "1 Main St Apt 2 E Ithaca",
-                                     "1 Main St #2 E. Ithaca", "1 Main St Apt 2 S. Ithaca, Apt 3", "1 Judd Falls E Ithaca",
-                                     "1 Main N Ithaca", "1 Main St Ste PA", "1 Main St Rear CT", "1 Main St Fl",
-                                     "1 Main St, NYC10001", "1 Main St Brooklyn11201",
-                                     # round 10: a unit word that never takes a letter ("Rear") leaves the letter to the
-                                     # town, and a compass letter after a numbered one before a town is the town's
-                                     "1 Main St, Rear E Ithaca", "1 Main St Rear E Ithaca", "1 Main St, Office E Ithaca",
-                                     "1 Main St, Rear NE Ithaca", "1 Cayuga St N, Rear E Ithaca", "1 Main St, Apt E Ithaca",
-                                     "1 Main St, Unit E. Ithaca", "1 Main St, Apt NE Ithaca", "No. Ithaca", "1 Main St, Apt PA"])
-def test_a_town_written_with_no_state_that_isnt_the_place_named_is_refused(address):
-    """Review round 4: an address with no state but a town that is New York City, or a town near Ithaca with its own
-    law, was checked as the City of Ithaca named beside it."""
-    with pytest.raises(ValueError):
-        code_books.place_of({"jurisdiction": ITHACA, "address": address})
+def test_the_town_of_ithaca_is_the_state_s_codes_with_local_zoning_not_checked():
+    """The Town of Ithaca shares the City's 14850 but has its own zoning code: with no City lot found, the State's
+    codes alone, and its zoning one "not checked" line (Ben, 2026-12-08: that is correct)."""
+    p = code_books.place_of({"address": "1001 Hanshaw Rd, Ithaca, NY 14850"})
+    assert p.key == "new_york/new_york_statewide"
+    assert code_books.zoning_item({}, p)["status"] == present.NOT_CHECKED
+
+
+def test_a_saved_place_stands_for_its_own_zip_codes_and_never_for_another():
+    """A place named (its own parcel map's) with the address's ZIP code one of its own: it stands, the words unread."""
+    for address in ("408 Franklin St, Ithaca, NY 14850", "1 Main St, Lansing, NY 14850", "106 Ithaca Rd"):
+        assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"
+    for address in ("408 Franklin St, Ithaca, NY 14882", "1 Main St, Brooklyn, NY 11201", "1 Main St, Floral Park, NY 11001"):
+        with pytest.raises(ValueError):
+            code_books.place_of({"jurisdiction": ITHACA, "address": address})
 
 
 def test_a_state_wide_place_named_with_no_address_is_refused():

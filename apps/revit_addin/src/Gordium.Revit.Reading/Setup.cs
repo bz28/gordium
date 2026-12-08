@@ -280,6 +280,29 @@ public static class SetupFacts
     /// <c>Document.ProjectInformation</c>).</summary>
     public const string ProjectInformation = "gordium:project-information";
 
+    /// <summary>What a Look up of <paramref name="address"/> makes the Gordium: Place mark hold (Ben, 2026-12-08: a
+    /// lot is placed where Gordium has zoning only by that place's own parcel map): the place the map found the lot in,
+    /// for this address; "" (none) when the maps answered and found it in no such place (another town, no parcel,
+    /// more than one); null, nothing changed, when the lookup itself failed (the maps unreachable).</summary>
+    public static string? PlaceFound(AddressFinding found, string address)
+    {
+        ArgumentNullException.ThrowIfNull(found);
+        if (found.Found && found.Place is { } place)
+            return SavedPlace.Write(place, address);
+        return found.Status is "error" ? null : "";
+    }
+
+    /// <summary>The write of the place a Look up found (chosen in <paramref name="draft"/>, not saved yet), or null when
+    /// none is chosen or the mark holds it already. Never a field: the architect never types it.</summary>
+    public static MarkWrite? PlaceWrite(RevitModel? model, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        if (draft.Chosen(Marks.Place) is not { } chosen)
+            return null;
+        var held = model is not null && model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) ?? "" : "";
+        return chosen == held ? null : new MarkWrite(ProjectInformation, false, Marks.Place, new MarkValue(true, Text: chosen), "Project Information");
+    }
+
     /// <summary>The five facts a check starts with (Ben's decision 1 of 2026-12-06: required before checking): the zoning
     /// district, the use, the occupancy group(s), the stories above grade plane, and the sprinkler system with new or
     /// existing work. They decide which laws apply, so the check never floods every rule with every group's results.

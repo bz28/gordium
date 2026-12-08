@@ -50,7 +50,7 @@ public sealed class SetupTests
     ];
 
     private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null, params MarkedElement[] marked) =>
-        new() { Document = "house.rvt", Marked = marked.Length == 0 ? House : marked, ProjectMarks = project ?? [], ProjectAddress = TestPlaces.IthacaAddress };
+        new() { Document = "house.rvt", Marked = marked.Length == 0 ? House : marked, ProjectMarks = TestPlaces.Placed(project), ProjectAddress = TestPlaces.IthacaAddress };
 
     private static readonly PlaceOptions Options = new(
         ["R-1a", "R-1b", "R-2a"],
@@ -593,8 +593,10 @@ public sealed class SetupTests
         var options = check.IndexOf("SetupRun.Options(check.Worker, log, doc);", StringComparison.Ordinal);
         Assert.True(options > 0 && options < check.IndexOf("SetupRun.Needs(doc)", StringComparison.Ordinal));
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        // (kept with the address they were asked for: the address decides the place, 2026-12-07)
-        Assert.Contains("if (asked.Wait(OptionsWait))\n                (_options, _optionsAddress) = (asked.Result, address);", flow, StringComparison.Ordinal);
+        // (kept with the address they were asked for: the address decides the place, 2026-12-07; and with the place a
+        // Look up saved for it, never read from the address's words, 2026-12-08)
+        Assert.Contains("if (asked.Wait(OptionsWait))\n                (_options, _optionsAddress, _optionsPlace) = (asked.Result, address, placed);", flow, StringComparison.Ordinal);
+        Assert.Contains("OptionsForAddressAsync(address, placed)", flow, StringComparison.Ordinal);
         // with the options known, a zone in another case is caught by the gate
         var s = Screen(Model(new(AllStated()) { [Marks.Zone.Guid] = new(true, Text: "r-1b") }));
         Assert.Contains(Marks.Zone.Name, s.Needed);

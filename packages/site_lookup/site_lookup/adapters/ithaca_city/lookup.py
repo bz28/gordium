@@ -192,6 +192,9 @@ def _lookup(address: str, f: Fetcher, today: str, result: dict, say=lambda text:
                       matches=sorted({p["id"] for p in in_city}))
         return
     parcel = in_city[0]
+    # the one fact that places the lot in the City (Ben, 2026-12-08: never the address's words): its own parcel, by
+    # its SWIS code. The Revit add-in saves it with the project for this address, and its zoning is checked
+    result["place"] = PLACE.jurisdiction
     city_parcel = next((p for p in city if p["id"] == parcel["id"]), None)
     ring = max(parcel["rings"], key=g.area)
     origin = tuple(round(v, 2) for v in g.centroid(ring))

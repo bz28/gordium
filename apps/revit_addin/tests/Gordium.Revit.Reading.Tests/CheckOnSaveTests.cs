@@ -30,7 +30,7 @@ public sealed class CheckOnSaveTests
 
     private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null) => new()
     {
-        Document = "x.rvt", ProjectMarks = project ?? [], ProjectAddress = TestPlaces.IthacaAddress,
+        Document = "x.rvt", ProjectMarks = TestPlaces.Placed(project), ProjectAddress = TestPlaces.IthacaAddress,
         Marked =
         [
             new() { UniqueId = "b1", BuiltInCategory = Marks.Rooms, Name = "Bedroom 1", Number = "1", Placement = RoomPlacement.Placed,

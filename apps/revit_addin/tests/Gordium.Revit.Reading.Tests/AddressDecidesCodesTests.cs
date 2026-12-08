@@ -27,6 +27,11 @@ public sealed class AddressDecidesCodesTests
         [Marks.Zone.Guid] = zone ? new(true, Text: "R-3a") : new(false),
     };
 
+    /// <summary>The marks with the City of Ithaca saved for their own address, as a Look up that found the lot on a City
+    /// parcel saves it (Ben, 2026-12-08: the only way a lot is placed where Gordium has zoning).</summary>
+    private static Dictionary<Guid, MarkValue> Placed(Dictionary<Guid, MarkValue> marks) =>
+        new(marks) { [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, Marks.Text(marks[Marks.Address.Guid])!)) };
+
     [Fact]
     public void At_a_place_with_no_zoning_rulebook_no_district_is_needed_or_sent_and_the_address_s_place_is()
     {
@@ -40,11 +45,12 @@ public sealed class AddressDecidesCodesTests
             Assert.Equal("365 Connecticut St, Buffalo, NY", (string?)read.Facts["address"]);
             Assert.DoesNotContain(Marks.Zone, SetupFacts.NotSent(Model(Facts(zone)), read));
         }
-        // the City of Ithaca, as the worker said: the district needed, and sent
-        var ithaca = ProjectFacts.Read(Model(Facts(false)), PlaceInfo.Ithaca);
+        // the City of Ithaca, as its own parcel map found the lot (saved for this address) and the worker said: the
+        // district needed, and sent
+        var ithaca = ProjectFacts.Read(Model(Placed(Facts(false))), PlaceInfo.Ithaca);
         Assert.Contains(ithaca.Missing, m => m.StartsWith(Marks.Zone.Name, StringComparison.Ordinal));
         Assert.Equal(ProjectFacts.Jurisdiction, (string?)ithaca.Facts["jurisdiction"]);
-        Assert.Equal("R-3a", (string?)ProjectFacts.Read(Model(Facts(true)), PlaceInfo.Ithaca).Facts["zone"]);
+        Assert.Equal("R-3a", (string?)ProjectFacts.Read(Model(Placed(Facts(true))), PlaceInfo.Ithaca).Facts["zone"]);
         // no address: no place assumed (Ben, 2026-12-08), the address asked for: never the City of Ithaca by default
         var none = new Dictionary<Guid, MarkValue>(Facts(true));
         none.Remove(Marks.Address.Guid);
@@ -339,5 +345,66 @@ public sealed class AddressDecidesCodesTests
         var notSet = SetupFacts.NotSent(model, ProjectFacts.Read(model, PlaceInfo.Ithaca));
         Assert.Equal(Marks.Address, notSet[0]);
         Assert.Equal(SetupWords.NoAddressSent, SetupWords.NothingSent(StreetRefusal.None, notSet, "building"));
+    }
+
+    /// <summary>Ben, 2026-12-08: the place is never read from the address's words. A place with zoning is sent only as
+    /// a Look up found the lot there, saved for the address it was found at; a worker's answer naming the City for the
+    /// address alone (an older worker, one that read the words) is never sent.</summary>
+    [Fact]
+    public void The_city_is_sent_only_as_a_look_up_saved_it_for_this_address_never_from_the_worker_s_reading_of_the_words()
+    {
+        // a Look up's place, for this address: sent, with no answer from the worker yet
+        var saved = ProjectFacts.Read(Model(Placed(Facts(true))));
+        Assert.Equal(ProjectFacts.Jurisdiction, (string?)saved.Facts["jurisdiction"]);
+        Assert.Equal(ProjectFacts.Jurisdiction, ProjectFacts.Placed(Model(Placed(Facts(true)))));
+        // the City said by the worker with none saved: never sent (the worker places the address itself)
+        var unsaved = ProjectFacts.Read(Model(Facts(true)), PlaceInfo.Ithaca);
+        Assert.Null(unsaved.Facts["jurisdiction"]);
+        // saved for another address (retyped since): no place, the state-wide place's answer taken again
+        var moved = new Dictionary<Guid, MarkValue>(Placed(Facts(true))) { [Marks.Address.Guid] = new(true, Text: "1 Main St, Lansing, NY 14850") };
+        Assert.Null(ProjectFacts.Placed(Model(moved)));
+        Assert.Null(ProjectFacts.Read(Model(moved), PlaceInfo.Ithaca).Facts["jurisdiction"]);
+        Assert.Equal(Statewide, (string?)ProjectFacts.Read(Model(moved), NewYorkState).Facts["jurisdiction"]);
+        // ... and the state-wide answer never stands beside a place saved for this address
+        Assert.Equal(ProjectFacts.Jurisdiction, (string?)ProjectFacts.Read(Model(Placed(Facts(true))), NewYorkState).Facts["jurisdiction"]);
+    }
+
+    [Fact]
+    public void A_saved_place_holds_only_for_the_address_it_was_found_at()
+    {
+        var mark = SavedPlace.Write(ProjectFacts.Jurisdiction, "408 Franklin St, Ithaca, NY 14850");
+        Assert.Equal(ProjectFacts.Jurisdiction, SavedPlace.For(mark, "408 Franklin St, Ithaca, NY 14850"));
+        Assert.Equal(ProjectFacts.Jurisdiction, SavedPlace.For(mark, "408  franklin st\r\nIthaca, NY 14850"));   // Revit's two lines
+        Assert.Null(SavedPlace.For(mark, "408 Franklin St, Ithaca, NY 14851"));
+        Assert.Null(SavedPlace.For(mark, null));
+        Assert.Null(SavedPlace.For("regulations/jurisdictions/new_york/ithaca_city", "408 Franklin St, Ithaca, NY 14850"));  // typed by hand
+        Assert.Null(SavedPlace.For("", "408 Franklin St, Ithaca, NY 14850"));
+        Assert.Null(SavedPlace.For(" | 408 Franklin St, Ithaca, NY 14850", "408 Franklin St, Ithaca, NY 14850"));
+    }
+
+    [Fact]
+    public void A_look_up_saves_the_place_only_where_the_parcel_map_found_the_lot()
+    {
+        static AddressFinding Found(string status, string? place) =>
+            AddressFinding.Read(System.Text.Json.JsonDocument.Parse(
+                $$"""{"status": "{{status}}", "message": "", "facts": {}{{(place is null ? "" : $", \"place\": \"{place}\"")}}}""").RootElement);
+        const string at = "408 Franklin St, Ithaca, NY 14850";
+        Assert.Equal(SavedPlace.Write(ProjectFacts.Jurisdiction, at), SetupFacts.PlaceFound(Found("found", ProjectFacts.Jurisdiction), at));
+        // a place said beside any other answer is never taken (only a lot found on the place's own parcel)
+        Assert.Null(Found("outside_city", ProjectFacts.Jurisdiction).Place);
+        Assert.Equal("", SetupFacts.PlaceFound(Found("outside_city", ProjectFacts.Jurisdiction), at));
+        Assert.Equal("", SetupFacts.PlaceFound(Found("not_found", null), at));
+        Assert.Equal("", SetupFacts.PlaceFound(Found("multiple", null), at));
+        Assert.Equal("", SetupFacts.PlaceFound(Found("found", null), at));               // found, but no place said
+        Assert.Null(SetupFacts.PlaceFound(AddressFinding.Failed("The maps didn't answer"), at));   // nothing changed
+        // written on Save beside the facts, once (none when the mark holds it already)
+        var draft = new SetupDraft();
+        Assert.Null(SetupFacts.PlaceWrite(Model(Facts(true)), draft));
+        draft.Choose(Marks.Place, SavedPlace.Write(ProjectFacts.Jurisdiction, "365 Connecticut St, Buffalo, NY"));
+        var write = SetupFacts.PlaceWrite(Model(Facts(true)), draft);
+        Assert.NotNull(write);
+        Assert.Equal(Marks.Place, write.Mark);
+        Assert.Equal(SetupFacts.ProjectInformation, write.Element);
+        Assert.Null(SetupFacts.PlaceWrite(Model(Placed(Facts(true))), draft));
     }
 }

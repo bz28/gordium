@@ -31,7 +31,7 @@ public sealed class ChapterTenFactsTests(RealWorker worker) : IClassFixture<Real
 
     public static TheoryData<string> EveryYesNoKey => [.. EveryYesNo.Select(e => e.Key)];
 
-    private static RevitModel Model(Dictionary<Guid, MarkValue> marks) => new() { Document = "b.rvt", ProjectMarks = marks, ProjectAddress = TestPlaces.IthacaAddress };
+    private static RevitModel Model(Dictionary<Guid, MarkValue> marks) => new() { Document = "b.rvt", ProjectMarks = TestPlaces.Placed(marks), ProjectAddress = TestPlaces.IthacaAddress };
 
     [Fact]
     public void Each_is_a_yes_no_project_information_mark_feeding_its_building_fact()

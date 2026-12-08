@@ -275,6 +275,13 @@ public static class Marks
         [ProjectInformation], "",
         "The lot's street address (106 Ithaca Rd). Gordium's Setup looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not. It decides which codes apply: write the town, state and ZIP code (288 Linwood Ave, Buffalo, NY 14209).");
 
+    /// <summary>The place a Look up found the lot in, and the address it found it at (SavedPlace), written by Gordium:
+    /// the only way a lot is checked under a place's zoning (Ben, 2026-12-08: never from the address's words).</summary>
+    public static readonly MarkDefinition Place = new(
+        "Gordium: Place", new("cba76746-fde3-413f-8596-8d7dd94fa013"), MarkValueKind.Text, MarkBinding.Instance,
+        [ProjectInformation], "facts.jurisdiction",
+        "Written by Gordium when Look up, in Gordium's Setup, finds the lot on the City of Ithaca's own parcel map: the City's zoning is then checked. Don't type in it: it holds only for the address it was found at, so an address typed since is looked up again.");
+
     /// <summary>The zoning district, as the architect confirms it (never an address lookup's suggestion).</summary>
     public static readonly MarkDefinition Zone = new(
         "Gordium: Zone", new("7c0c478b-5959-44fd-bf53-ca89d9302bf0"), MarkValueKind.Text, MarkBinding.Instance,
@@ -1249,7 +1256,7 @@ public static class Marks
         ToposolidFinished, BelowGrade, WellArea, WellWidth, WellProjection, WellDepth, WellLadder, WellLadderWidth, WellRungProjection,
         WellRungSpacing, WellStepTread, WellStepRiser, WellLadderFullHeight, WellLadderEncroachment, WellOtherEncroachment,
         CorridorFireRating, SmokePartitionWalls,
-        Address,
+        Address, Place,
     ];
 
     /// <summary>What a number typed in a mark means, said before it is typed, true wherever it is read: "count" for a

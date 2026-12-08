@@ -9,7 +9,8 @@
 Requests (one JSON object per line): {"id": 1, "cmd": "check", "model": "<.3dm>", "facts": {...}, "report":
 "<.xlsx or null>", "today": "YYYY-MM-DD"} ("today": the day of the check, the place's own day; optional, and
 without it no saved address lookup counts as recent, so the overlays row stays: the checker never reads the clock), {"id": 2, "cmd": "options", "jurisdiction": "regulations/jurisdictions/..."} (or "address": "288 Linwood Ave,
-Buffalo, NY" in its stead: the address decides the place, check.place_answer; the answer's "place" says which; with
+Buffalo, NY 14209" in its stead, or beside it: check.place_answer, the place a lookup found, else the state-wide place of
+the address's state and ZIP code, never one read from its words; the answer's "place" says which; with
 "codes": true, also every code in
 force at the place's addresses and which Gordium checks: codes_in_force.codes; with "check_sets": true, also the place's
 topics and phases, the catalog a check's answer carries as view.check_sets), {"id": 3, "cmd": "facts",

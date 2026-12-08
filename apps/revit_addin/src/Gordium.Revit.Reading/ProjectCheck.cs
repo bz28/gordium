@@ -392,26 +392,41 @@ public static class ProjectFacts
     public static bool Given(string? address) =>
         !string.IsNullOrWhiteSpace(address) && !string.Equals(address.Trim(), RevitPlaceholder, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The place a Look up found the lot in, saved for the project's address now (the Gordium: Place mark,
+    /// <see cref="SavedPlace"/>), or null: none saved, or saved for another address. The only way a lot is checked
+    /// under a place's zoning (Ben, 2026-12-08: never from its address's words).</summary>
+    public static string? Placed(RevitModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return SavedPlace.For(model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) : null, Address(model));
+    }
+
     public static ProjectFactsRead Read(RevitModel model, PlaceInfo? place = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var missing = new List<string>();
         var address = Address(model);
+        var placed = Placed(model);
         // the place the worker decided from the address is never one the add-in assumes: with an address but no place
         // known (the options not answered yet, or an address typed since: review round 1), no jurisdiction is sent and
         // the worker places the address itself, refusing one it can't place in its own words
         // (and a place decided for another address than the project's now: review round 2)
         // with no address, no place at all: the address is what is missing (Ben, 2026-12-08: never the City of Ithaca
         // by default), and nothing is sent without it
-        var known = address is null ? null : place is { Why: null } && place.IsFor(address) ? place : null;
+        // (and, since 2026-12-08, a place with zoning only as a Look up found it, saved for this address: the
+        // worker's answer for the address alone is the state-wide place or none, never the City)
+        // a worker's answer naming a place with zoning is taken only for the place saved (so never from the address's
+        // words), and one with none only while none is saved
+        var known = address is null ? null : place is { Why: null } && place.IsFor(address)
+                                                 && (place.Zoning ? place.Jurisdiction == placed : placed is null) ? place : null;
         if (address is null)
             missing.Add(AddressNeeded);
-        var facts = known?.Jurisdiction is { } j ? new JsonObject { ["jurisdiction"] = j } : new JsonObject();
+        var facts = (placed ?? known?.Jurisdiction) is { } j && address is not null ? new JsonObject { ["jurisdiction"] = j } : new JsonObject();
         // the address always (review round 1: it was left out while the options said "no address yet", so an address
         // typed since was never placed): the worker refuses one that isn't in the place named
         if (address is not null)
             facts["address"] = address;
-        var zoning = known?.Zoning ?? true;
+        var zoning = known?.Zoning ?? true;                  // a place saved but not answered yet: zoning (the City's)
         MarkValue? Get(MarkDefinition m) => model.ProjectMarks.TryGetValue(m.Guid, out var v) ? v : null;
 
         if (!zoning)

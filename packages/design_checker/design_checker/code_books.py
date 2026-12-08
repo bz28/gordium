@@ -2,13 +2,14 @@
 them in Setup (Ben's adjustment 6, "the address decides the codes"; Linear GOD-7, "run checks dependent on whatever
 code book an architect selects"). Plain code over the registry, no AI; it decides no result, only which laws are run.
 
-    p = place_of(facts)          # the lot's place: its jurisdiction, else the place its address is in (rule_format.place)
+    p = place_of(facts)          # the lot's place: its jurisdiction (its parcel map's), else its address's state-wide one
     books(p)                     # [{key, title, by, kind}]: the place's zoning (where Gordium has it), then each state law
     chosen(facts, p)             # the keys of the books chosen (facts["code_books"]; none given: every one)
 
-- **The place.** Lot facts name their jurisdiction, or give only an address (the Revit add-in, from protocol 1.3 on): the
-  address decides (rule_format.place.place_for_address). Both given and the address in another place is refused, so a
-  Buffalo building is never checked or labelled as the City of Ithaca's.
+- **The place.** A place with zoning only from its own parcel map: the lot facts' jurisdiction, which a host names
+  only after that map found the lot (place_of). Otherwise the address's strict ending ("..., NY 14201") decides the
+  state-wide place (rule_format.place.place_for_address), and an address without one is asked for. An address's words
+  never place a lot (Ben, 2026-12-08: eleven review rounds showed reading towns from free text can't be made safe).
 - **No zoning here** (a state-wide place: New York State outside every place Gordium has a zoning rulebook for): no
   district is asked or checked; the results carry one "not checked" item in the place's own words (statewide.yaml
   `no_zoning_words`), so the design is never said to comply while its zoning wasn't checked (principle 4), and it is one
@@ -19,7 +20,8 @@ code book an architect selects"). Plain code over the registry, no AI; it decide
 
 from pathlib import Path
 
-from rule_format.place import NoState, Place, UnknownPlace, place, place_for_address
+from rule_format.place import (NoStateZip, Place, UnknownPlace, place, place_for_address, state_zip,
+                               zoning_places_for_zip)
 
 from design_checker import present
 
@@ -36,40 +38,51 @@ NOT_CHECKED_SHORT = "not checked"
 
 
 def place_of(facts: dict) -> Place:
-    """The lot's place (module docstring): its jurisdiction, else its address's. A lot with neither, an address Gordium
-    can't place, or one in another place than the jurisdiction named, is refused in plain words (ValueError)."""
+    """The lot's place (module docstring). Its words never place it in a place with zoning (Ben, 2026-12-08): that
+    place is the lot facts' jurisdiction, which a host names only from that place's own parcel map (the Revit add-in:
+    a Look up that found the lot there, saved with the project for that address; the Rhino plugin, the City's own:
+    its lookup, or the architect's yes to "is this lot in the City?"). Without one, the address's strict ending
+    decides the state-wide place (rule_format.place.place_for_address: "..., NY 14201"), else the lot is refused in
+    plain words (ValueError) asking for the address with its town, state and ZIP code.
+
+    A jurisdiction named beside an address whose ending contradicts it is refused, never checked: another state, New
+    York City, or a ZIP code that isn't one of the named place's own (a saved place kept after the address changed)."""
     facts = facts or {}
     named, address = facts.get("jurisdiction"), facts.get("address")
     try:
         found = place_for_address(address) if isinstance(address, str) else None
-    except NoState as e:
-        if not named:
-            raise ValueError(str(e)) from None
-        found = None                  # an address with no state at all (a Rhino test lot's "106 Ithaca Rd"), its place
-        #                               named: the place named stands (the Revit add-in names none unless the worker
-        #                               placed the address: ProjectFacts.Read)
-    except UnknownPlace as e:         # New York City, another state, a town and ZIP code that disagree, or a state read
-        #                               with no town or ZIP code: refused whatever place is named, never checked as the
-        #                               place named (review round 3: "200 Main St, Buffalo, NY" was checked as Ithaca)
+        unread = None
+    except NoStateZip as e:
+        found, unread = None, e       # no "<state> <ZIP code>" ending: asked for, unless a place is named
+    except UnknownPlace as e:         # another state, New York City, a state and ZIP code that disagree: refused
+        #                               whatever place is named, never checked as the place named
         raise ValueError(f"lot facts: {e}") from None
     if not named:
-        if found is None:
-            raise ValueError("lot facts: no jurisdiction given, and no address to find it from: type the project's "
-                             "address (it decides which codes apply)")
-        return found
+        if found is not None:
+            return found
+        if unread is not None:
+            raise ValueError(f"lot facts: {unread}")
+        raise ValueError("lot facts: no jurisdiction given, and no address to find it from: type the project's "
+                         "address, with its town, state and ZIP code (it decides which codes apply)")
     from design_checker.egress import refuse_state_alone
     refuse_state_alone(named)         # a state law's folder named as the place: refused in its own words
     try:
         p = place(named)
     except UnknownPlace as e:
         raise ValueError(f"lot facts: {e}") from None
-    if not p.has_zoning and found is None:   # a state-wide place is the place of an address, never of none (review
-        #                                     round 4: one named with no address skipped the ZIP code and New York City)
-        raise ValueError(f"lot facts: {p.name} is checked by the project's address: type it, with its town and ZIP "
-                         "code (it decides which codes apply)")
-    if found is not None and found.folder.resolve() != p.folder.resolve():
-        raise ValueError(f"lot facts: the address {address!r} is in {found.name}, but the facts name {p.name}: check "
-                         "again so the codes of the address are used")
+    if not p.has_zoning:              # a state-wide place is the place of an address, never of none (review round 4)
+        if found is None:
+            raise ValueError(f"lot facts: {p.name} is checked by the project's address: type it, with its town, "
+                             f"state and ZIP code (it decides which codes apply)")
+        if found.folder.resolve() != p.folder.resolve():
+            raise ValueError(f"lot facts: the address {address!r} is in {found.name}, but the facts name {p.name}: "
+                             "check again so the codes of the address are used")
+        return p
+    if found is not None:             # the place's own parcel map placed the lot: its ZIP code must be the place's
+        zip_code = state_zip(address)[1]
+        if zip_code not in (p.addresses.get("zip_codes") or []):
+            raise ValueError(f"lot facts: the address {address!r} has the ZIP code {zip_code}, which isn't one of "
+                             f"{p.name}'s: look the address up again in Setup, so the codes of the address are used")
     return p
 
 
@@ -132,13 +145,30 @@ def zoning_title(p) -> str:
     return f"Zoning ({p.name})" if p.has_zoning else "Local zoning"
 
 
+LOOK_UP_WORDS = (" If the lot is in the {name}, look its address up in Gordium's Setup: Gordium checks the {name}'s "
+                 "zoning only once the {name}'s own parcel map finds the lot (its ZIP code {zip} is shared with the "
+                 "towns around it)")
+
+
+def no_zoning_words(p, address) -> str:
+    """Why local zoning isn't checked at a state-wide place, in its own words (statewide.yaml no_zoning_words), and,
+    where the address's ZIP code is also one of a place Gordium has zoning for, how its zoning is checked there: only
+    its own parcel map tells its lots from its neighbours' (the Town of Ithaca shares the City's 14850)."""
+    p = place(p)
+    words = p.no_zoning_words or f"Gordium has no zoning rulebook for {p.name}"
+    found = state_zip(address) if isinstance(address, str) else None
+    for z in zoning_places_for_zip(found[1] if found else None):
+        words += LOOK_UP_WORDS.format(name=z.name, zip=found[1])
+    return words
+
+
 def zoning_item(facts: dict, p) -> dict | None:
     """The one item saying zoning wasn't checked (no rulebook here, or left out in Setup), or None where it runs."""
     p = place(p)
     if zoning_runs(facts, p):
         return None
     if not p.has_zoning:
-        words = p.no_zoning_words or f"Gordium has no zoning rulebook for {p.name}"
+        words = no_zoning_words(p, (facts or {}).get("address"))
         return _item(ZONING_ID, "Local zoning: not checked", words, code_book=ZONING)
     title = next((b["title"] for b in books(p) if b["key"] == ZONING), zoning_title(p))
     return _item(ZONING_ID, f"{zoning_title(p)}: not checked", ZONING_LEFT_OUT_WHY.format(title=title),

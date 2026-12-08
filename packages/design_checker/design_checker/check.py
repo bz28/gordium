@@ -2383,31 +2383,29 @@ def _options_no_zoning(p) -> dict:
 
 def place_answer(request: dict) -> tuple[str | None, dict]:
     """The place an options request is for, and what the Setup form is told of it: (its jurisdiction, {jurisdiction,
-    name, zoning, address, why, no_zoning_words, problem}). The request's "jurisdiction" where given (an older host),
-    else its "address" decides (rule_format.place.place_for_address). With no address at all, no place: Gordium never
-    assumes one (Ben, 2026-12-08: a blank address no longer checks as the City of Ithaca): (None, {jurisdiction: None,
-    why: NO_ADDRESS}), so the Setup form asks for the address and the check waits for it. An address Gordium can't
-    place gives no place either: (None, {jurisdiction: None, problem: why in words}), and a check of it is refused in
-    the same words (code_books.place_of), never checked against a place guessed."""
-    from rule_format.place import place_for_address
-    if request.get("jurisdiction"):
-        p = place_of_folder(request["jurisdiction"])
-        why = None
-    else:
-        address = request.get("address")
-        typed = address if isinstance(address, str) else None
-        try:
-            p = place_for_address(typed)
-        except UnknownPlace as e:
-            return None, {"jurisdiction": None, "name": None, "zoning": False, "address": typed, "why": None,
-                          "no_zoning_words": None, "problem": str(e)}
-        if p is None:
-            return None, {"jurisdiction": None, "name": None, "zoning": False, "address": typed, "why": NO_ADDRESS,
-                          "no_zoning_words": None, "problem": None}
-        why = None
-    return p.jurisdiction, {"jurisdiction": p.jurisdiction, "name": p.name, "zoning": p.has_zoning,
-                            "address": request.get("address") if isinstance(request.get("address"), str) else None,
-                            "why": why, "no_zoning_words": p.no_zoning_words, "problem": None}
+    name, zoning, address, why, no_zoning_words, problem}), decided as a check decides it (code_books.place_of): the
+    request's "jurisdiction" where the host names one (only from that place's own parcel map: a Look up that found the
+    lot), else the state-wide place of the address's strict ending ("..., NY 14201"). An address's words never place a
+    lot in a place with zoning (Ben, 2026-12-08). With no address and no place named, no place: (None, {jurisdiction:
+    None, why: NO_ADDRESS}), so the Setup form asks for the address and the check waits for it. An address Gordium
+    can't place gives no place either: (None, {jurisdiction: None, problem: why in words}), and a check of it is
+    refused in the same words, never checked against a place guessed."""
+    from rule_format.place import NO_ADDRESS as BLANK
+    address = request.get("address")
+    typed = address if isinstance(address, str) else None
+    named = request.get("jurisdiction") or None
+    blank = typed is None or " ".join(typed.split()).strip(" ,.").lower() in BLANK
+    if not named and blank:
+        return None, {"jurisdiction": None, "name": None, "zoning": False, "address": typed, "why": NO_ADDRESS,
+                      "no_zoning_words": None, "problem": None}
+    try:
+        p = code_books.place_of({"jurisdiction": named, "address": None if blank else typed})
+    except ValueError as e:
+        return None, {"jurisdiction": None, "name": None, "zoning": False, "address": typed, "why": None,
+                      "no_zoning_words": None, "problem": str(e).removeprefix("lot facts: ")}
+    return p.jurisdiction, {"jurisdiction": p.jurisdiction, "name": p.name, "zoning": p.has_zoning, "address": typed,
+                            "why": None, "no_zoning_words": None if p.has_zoning else code_books.no_zoning_words(p, typed),
+                            "problem": None}
 
 
 NO_ADDRESS = ("Address: needed to know which codes apply. Type the project's address, with its town, state and ZIP "

@@ -21,6 +21,7 @@ internal static class SetupRun
     private static List<OpeningSides>? _sides;
     private static PlaceOptions? _options;
     private static string? _optionsAddress;                // the address _options are for (the worker placed it)
+    private static string? _optionsPlace;                  // ... and the place a Look up found it in, saved or chosen (none: null)
     private static Task? _asking;
     private static string? _notice;
     private static IReadOnlyList<string>? _noticeFor;     // the facts needed when the notice was made (SetupNotice)
@@ -225,6 +226,15 @@ internal static class SetupRun
     private static string? AddressNow() =>
         Draft.Chosen(Marks.Address) is { } chosen && chosen.Trim().Length > 0 ? chosen.Trim() : _model is null ? null : ProjectFacts.Address(_model);
 
+    /// <summary>The place a Look up found the lot in, for the address the form holds now: the one found and not saved
+    /// yet, else the project's saved one (SavedPlace); null when none was found for this address. Ben, 2026-12-08: a
+    /// lot is placed where Gordium has zoning only by that place's own parcel map, never by its address's words.</summary>
+    private static string? PlaceNow()
+    {
+        var held = Draft.Chosen(Marks.Place) ?? (_model is not null && _model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) : null);
+        return SavedPlace.For(held, AddressNow());
+    }
+
     /// <summary>The place's districts and uses before Check project's gate decides (Revit's thread: the worker being
     /// started is waited for, at most <see cref="OptionsWait"/>), so the gate checks a stated zone or use against them
     /// whether or not the form was opened before. A worker that can't answer is logged; the check then goes on and its
@@ -232,14 +242,16 @@ internal static class SetupRun
     internal static void Options(Task<WorkerClient> worker, Dictionary<string, object?> log, Document doc)
     {
         // the project's saved address decides the place the check is for (a new one since: asked again)
-        var address = ProjectFacts.Address(RevitMarks.Model(doc));
-        if (_options is not null && _optionsAddress == address)
+        var model = RevitMarks.Model(doc);
+        var address = ProjectFacts.Address(model);
+        var placed = ProjectFacts.Placed(model);            // the place a Look up found, saved for this address
+        if (_options is not null && _optionsAddress == address && _optionsPlace == placed)
             return;
         try
         {
-            var asked = Task.Run(async () => await (await worker.ConfigureAwait(false)).OptionsForAddressAsync(address).ConfigureAwait(false));
+            var asked = Task.Run(async () => await (await worker.ConfigureAwait(false)).OptionsForAddressAsync(address, placed).ConfigureAwait(false));
             if (asked.Wait(OptionsWait))
-                (_options, _optionsAddress) = (asked.Result, address);
+                (_options, _optionsAddress, _optionsPlace) = (asked.Result, address, placed);
             else
                 log["setup_options"] = $"not known after {OptionsWait.TotalSeconds:0} s: the zone and use are checked by the checker";
         }
@@ -258,17 +270,18 @@ internal static class SetupRun
     {
         // asked again when the address the form holds changes (typed and looked up, or saved): it decides the place
         var address = AddressNow();
-        if (_options is not null && _optionsAddress == address || _asking is { IsCompleted: false })
+        var placed = PlaceNow();
+        if (_options is not null && _optionsAddress == address && _optionsPlace == placed || _asking is { IsCompleted: false })
             return;
         _asking = Task.Run(async () =>
         {
             try
             {
                 var worker = await Trial.WorkerAsync().ConfigureAwait(false);
-                var options = await worker.OptionsForAddressAsync(address).ConfigureAwait(false);
+                var options = await worker.OptionsForAddressAsync(address, placed).ConfigureAwait(false);
                 ResultsPane.Ui(() =>
                 {
-                    (_options, _optionsAddress) = (options, address);
+                    (_options, _optionsAddress, _optionsPlace) = (options, address, placed);
                     Redraw();
                 });
             }
@@ -295,6 +308,12 @@ internal static class SetupRun
                 Draft.Forget(w.Mark);
             if (writes.Any(w => w.Mark == Marks.StreetEdge))
                 Draft.PickedWords = null;
+            // the place a Look up found, for the address it was found at: in the same one undo (never typed: no field)
+            if (SetupFacts.PlaceWrite(_model, Draft) is { } place)
+            {
+                writes = [.. writes, place];
+                Draft.Forget(Marks.Place);
+            }
             // the Sleeping rooms tab's ticks, for the rooms it showed: in the same one undo (forgotten once written)
             var rooms = SleepingRooms.Writes(screen.Rooms, Draft);
             return (writes.Concat(rooms).ToList(), problems);
@@ -442,7 +461,7 @@ internal static class SetupRun
             try
             {
                 found = AddressFinding.Read(AddressLookupRun.Run(python, sent));
-                Log(new() { ["lookup_status"] = found.Status, ["lookup_zone"] = found.Zone });
+                Log(new() { ["lookup_status"] = found.Status, ["lookup_zone"] = found.Zone, ["lookup_place"] = found.Place });
             }
             catch (Exception e)                              // whatever went wrong, the form says so: never "Looking up…" for ever
             {
@@ -457,6 +476,10 @@ internal static class SetupRun
                     if (!ReferenceEquals(doc, _doc) || _lookup?.Address != sent)
                         return;                              // another project, or another address looked up since
                     _lookup = new AddressLookupState(sent, null, found);
+                    // the place its parcel map found the lot in, for this address (saved on Save); a lookup that
+                    // found it in none takes back one found before for it (a lookup that failed changes nothing)
+                    if (SetupFacts.PlaceFound(found, sent) is { } place)
+                        Draft.Choose(Marks.Place, place);
                     Redraw();
                 });
             }

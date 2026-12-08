@@ -37,7 +37,7 @@ internal sealed class FakeHouse
     public List<StairCandidate> StairCandidates { get; } = [];
     public List<RailingRecord>? Railings { get; set; } = [];
     public List<RampRecord>? Ramps { get; set; } = [];
-    public Dictionary<Guid, MarkValue> ProjectMarks { get; } = new() { [Marks.AllStairs.Guid] = new(true, 1) };   // ticked
+    public Dictionary<Guid, MarkValue> ProjectMarks { get; } = new() { [Marks.AllStairs.Guid] = new(true, 1), [Marks.Place.Guid] = TestPlaces.CityFound };   // ticked; the City found for its address
 
     /// <summary>Revit's Project Address: an Ithaca lot's by default (the test houses are the City's), null for none.</summary>
     public string? ProjectAddress { get; set; } = TestPlaces.IthacaAddress;
