@@ -1,0 +1,37 @@
+# Gordium's settings for an address in New York State outside every place Gordium has a zoning rulebook for (the City
+# of Ithaca is the only one): the state's own law is checked there, on its own, and local zoning is not (Ben's
+# adjustment 6, "the address decides the codes"; Linear GOD-7). Kept by hand. Read only through the registry
+# (packages/rule_format/rule_format/place.py: statewide), never as a place with a zoning code: this folder has no
+# jurisdiction.yaml, so places() and the Rhino plugin never list it. Decided 2026-12-07:
+# docs/decisions/2026-12-07_address_decides_codes.md.
+
+name: New York State                  # how results name where the lot is ("Codes in force in New York State")
+
+no_zoning_words: >-                   # what the results say of zoning here, word for word: never a pass
+  Local zoning is not checked: Gordium has no zoning rulebook for this address's town or city. Check the local
+  zoning code by hand
+
+inherits:                             # the state law in force at every New York address the Uniform Code covers
+  - new_york/new_york_state           # 2025 Residential Code of New York State (19 NYCRR Part 1220)
+  - new_york/new_york_state_building  # 2025 Building Code of New York State (Part 1221); code_scope.py picks one
+  - new_york/new_york_state_existing_building  # 2025 Existing Building Code of New York State (Part 1227)
+
+use_words_from: new_york/ithaca_city  # Gordium's use words (the Setup form's Use choices, and the words
+                                      # design_checker/code_scope.py reads to tell R101.2's dwellings from every other
+                                      # building) are drafted from that place's zoning chart; only the words and their
+                                      # names are read here, never a rule of that place
+
+addresses:                            # how an address is known to be in New York State (lowercase)
+  state_words: [ny, n.y., new york]   # the state as an address writes it, at its end ("..., Buffalo, NY 14201")
+  zip_prefixes: ["005", "06390", "10", "11", "12", "13", "14"]   # USPS: New York's ZIP codes are 005, 06390 (Fishers
+                                      # Island; the rest of 063 is Connecticut) and 100 to 149
+
+not_covered:                          # New York addresses the Uniform Code doesn't cover: refused in these words
+  - why: >-
+      New York City has its own building code (the NYC Construction Codes): the State's Uniform Code doesn't
+      govern there (Executive Law 383: in a city of more than one million people its own codes continue).
+      Gordium doesn't check New York City yet
+    words: [new york city, nyc, "new york, ny", manhattan, brooklyn, bronx, queens, staten island]
+    # Manhattan 100-102, Staten Island 103, the Bronx 104, Queens 111, 113, 114, 116 and Glen Oaks and Floral Park's
+    # Queens side (11004, 11005), Brooklyn 112; the rest of 110 is Nassau County, under the Uniform Code
+    zip_prefixes: ["100", "101", "102", "103", "104", "11004", "11005", "111", "112", "113", "114", "116"]
