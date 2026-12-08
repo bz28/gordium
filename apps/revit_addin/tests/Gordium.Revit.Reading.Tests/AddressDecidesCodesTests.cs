@@ -395,8 +395,8 @@ public sealed class AddressDecidesCodesTests
         Assert.Equal(SavedPlace.Write(ProjectFacts.Jurisdiction, at), SetupFacts.PlaceFound(Found("found", ProjectFacts.Jurisdiction), at));
         // a place said beside any other answer is never taken (only a lot found on the place's own parcel)
         Assert.Null(Found("outside_city", ProjectFacts.Jurisdiction).Place);
-        // the maps placing the lot in another town take a place back
-        Assert.Equal("", SetupFacts.PlaceFound(Found("outside_city", ProjectFacts.Jurisdiction), at));
+        // the maps placing the lot in another town take a place back, for this address (review round 6: with its address)
+        Assert.Equal(SavedPlace.Outside(at), SetupFacts.PlaceFound(Found("outside_city", ProjectFacts.Jurisdiction), at));
         // review of 000e13026: a point the lookup doubts never places the lot (it may be another address's parcel)...
         Assert.Null(SetupFacts.PlaceFound(Found("found", ProjectFacts.Jurisdiction, "needs_review"), at));
         // ... and an answer a service down can give changes nothing (a place found before for this address stays)
@@ -404,16 +404,18 @@ public sealed class AddressDecidesCodesTests
             Assert.Null(SetupFacts.PlaceFound(Found(status, null), at));
         Assert.Null(SetupFacts.PlaceFound(Found("found", null), at));                    // found, but no place said
         Assert.Null(SetupFacts.PlaceFound(AddressFinding.Failed("The maps didn't answer"), at));
-        // written on Save beside the facts, once (none when the mark holds it already)
+        // written on Save beside the facts, once (none when the mark holds it already), for the address saved
+        const string buffalo = "365 Connecticut St, Buffalo, NY";
         var draft = new SetupDraft();
-        Assert.Null(SetupFacts.PlaceWrite(Model(Facts(true)), draft));
-        draft.Choose(Marks.Place, SavedPlace.Write(ProjectFacts.Jurisdiction, "365 Connecticut St, Buffalo, NY"));
-        var write = SetupFacts.PlaceWrite(Model(Facts(true)), draft);
+        Assert.Null(SetupFacts.PlaceWrite(Model(Facts(true)), draft, buffalo));
+        draft.Choose(Marks.Place, SavedPlace.Write(ProjectFacts.Jurisdiction, buffalo));
+        var write = SetupFacts.PlaceWrite(Model(Facts(true)), draft, buffalo);
         Assert.NotNull(write);
         Assert.Equal(Marks.Place, write.Mark);
         Assert.Equal(SetupFacts.ProjectInformation, write.Element);
-        Assert.Null(SetupFacts.PlaceWrite(Model(Placed(Facts(true))), draft));
+        Assert.Null(SetupFacts.PlaceWrite(Model(Facts(true)), draft, at));               // another address saved: never
     }
+
     /// <summary>The place a Look up found is no form field (cold review of the code-book ticks, #457): its raw text
     /// ("regulations/jurisdictions/… | address") showed as a box under More facts, and Save counted the address and
     /// the place as two facts. It is written with the address, by PlaceWrite.</summary>
@@ -428,7 +430,7 @@ public sealed class AddressDecidesCodesTests
         var screen = SetupScreen.Build(model, [], null, draft);
         Assert.DoesNotContain(screen.Fields, f => f.Mark == Marks.Place);
         Assert.Equal(1, PaneWords.Unsaved(screen, draft));                  // the address alone
-        Assert.NotNull(SetupFacts.PlaceWrite(model, draft));                // still saved, with it
+        Assert.NotNull(SetupFacts.PlaceWrite(model, draft, at));            // still saved, with it
         // a Look up that changes only the place (the address saved already): one fact to save, unsaved for a check
         // from the header (review of 6ee3d2924: Check again ran under the saved place, the Codes tab showing the new one)
         var saved = Model(new Dictionary<Guid, MarkValue>(Facts(false)) { [Marks.Address.Guid] = new(true, Text: at) });
@@ -436,116 +438,95 @@ public sealed class AddressDecidesCodesTests
         placeOnly.Choose(Marks.Place, SavedPlace.Write(ProjectFacts.Jurisdiction, at));
         var only = SetupScreen.Build(saved, [], null, placeOnly);
         Assert.True(SetupFacts.PlaceChanged(only, placeOnly));
+        Assert.True(SetupGate.Unsaved(only, placeOnly));
         Assert.Equal(1, PaneWords.Unsaved(only, placeOnly));
         Assert.True(PaneWords.AnyUnsaved(only, placeOnly));
         Assert.Contains("Saves 1 fact", PaneWords.FactsFooter(only, placeOnly), StringComparison.Ordinal);
-        // the lot found outside the place since: "" over the place saved is a change too
+        // the lot found outside the place since: outside over the place saved is a change too
         var placed = Model(new Dictionary<Guid, MarkValue>(Facts(false))
         {
             [Marks.Address.Guid] = new(true, Text: at), [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, at)),
         });
         var outside = new SetupDraft();
-        outside.Choose(Marks.Place, "");
+        outside.Choose(Marks.Place, SavedPlace.Outside(at));
         Assert.True(SetupFacts.PlaceChanged(SetupScreen.Build(placed, [], null, outside), outside));
         Assert.False(SetupFacts.PlaceChanged(SetupScreen.Build(placed, [], null, new SetupDraft()), new SetupDraft()));
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("screen.Fields.Any(Draft.Changes) || SetupFacts.PlaceChanged(screen, Draft) ? PaneWords.CheckUnsaved : null", flow, StringComparison.Ordinal);
+        Assert.Contains("return SetupGate.Unsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;", flow, StringComparison.Ordinal);
     }
 
+    /// <summary>Review round 6 of the place: rounds 2 to 5 each found a way the form's place and the check's parted,
+    /// because a bare "" carried no address and the last lookup was remembered beside the place. Now the place is one
+    /// state, the place and the address it was found for, and each round's case is a consequence of it.</summary>
     [Fact]
-    public void A_place_is_saved_only_with_the_address_it_was_looked_up_for()
+    public void The_place_is_one_state_the_place_and_the_address_it_was_found_for()
     {
-        // review round 2 of the place: H held with its City place; A looked up (its place, or "" outside the City); then
-        // H typed back, the box emptied, or H looked up with the maps down: Save wrote A's place over H's, and H's
-        // City zoning stopped being checked with nothing said
         const string h = "408 Franklin St, Ithaca, NY 14850", a = "10 Main St, Buffalo, NY 14202";
+        const string j = ProjectFacts.Jurisdiction;
+        var cityH = SavedPlace.Write(j, h);
         var model = Model(new Dictionary<Guid, MarkValue>(Facts(false))
         {
-            [Marks.Address.Guid] = new(true, Text: h), [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, h)),
+            [Marks.Address.Guid] = new(true, Text: h), [Marks.Place.Guid] = new(true, Text: cityH),
         });
-        foreach (var foundForA in new[] { SavedPlace.Write(ProjectFacts.Jurisdiction, a), "" })
+        // a place says something only of the address it was found for (its case and spaces aside)
+        Assert.Equal(j, SavedPlace.Found(cityH, h));
+        Assert.Null(SavedPlace.Found(cityH, a));
+        Assert.Equal("", SavedPlace.Found(SavedPlace.Outside(a), "10 MAIN ST,  Buffalo, NY 14202"));
+        Assert.Null(SavedPlace.For(SavedPlace.Outside(a), a));                         // outside: no jurisdiction sent
+        Assert.Null(SavedPlace.Found("", a));                                          // a bare "" from before: nothing said
+        foreach (var foundForA in new[] { SavedPlace.Write(j, a), SavedPlace.Outside(a) })
         {
-            SetupDraft LookedUpA()
+            var d = new SetupDraft();
+            SetupFacts.LookingUp(d, h, a);
+            d.Choose(Marks.Place, foundForA);                                         // the lookup's answer for A
+            Assert.Equal(SavedPlace.Found(foundForA, a), SetupFacts.PlaceAt(d, cityH, SetupFacts.AddressNow(d, h)));
+            Assert.NotNull(SetupFacts.PlaceWrite(model, d, a));                       // saved with A: right
+            // round 2: H typed back, or the box emptied: THE place is H's saved one, and A's is never written over it
+            foreach (var typed in new[] { h, "" })
             {
-                var d = new SetupDraft();
-                SetupFacts.LookingUp(d, h, a);
-                Assert.Equal(a, d.Chosen(Marks.Address));
-                d.Choose(Marks.Place, foundForA);                          // the lookup's answer for A
-                Assert.NotNull(SetupFacts.PlaceWrite(model, d));            // saved with A: right
-                return d;
-            }
-            var retyped = LookedUpA();
-            SetupFacts.Typed(retyped, Marks.Address, h);
-            var emptied = LookedUpA();
-            SetupFacts.Typed(emptied, Marks.Address, "");
-            var offline = LookedUpA();
-            SetupFacts.LookingUp(offline, h, h);                            // and the maps don't answer: nothing chosen
-            foreach (var d in new[] { retyped, emptied, offline })
-            {
-                Assert.Null(d.Chosen(Marks.Place));
-                Assert.Null(SetupFacts.PlaceWrite(model, d));
+                SetupFacts.Typed(d, Marks.Address, typed);
+                Assert.Equal(j, SetupFacts.PlaceAt(d, cityH, SetupFacts.AddressNow(d, h)));
+                Assert.Null(SetupFacts.PlaceWrite(model, d, h));
                 var screen = SetupScreen.Build(model, [], null, d);
                 Assert.False(SetupFacts.PlaceChanged(screen, d));
                 Assert.Equal(0, PaneWords.Unsaved(screen, d));
             }
+            // round 4: the box back at A, a space typed: A's place again, as found
+            SetupFacts.Typed(d, Marks.Address, a + " ");
+            Assert.Equal(SavedPlace.Found(foundForA, a), SetupFacts.PlaceAt(d, cityH, SetupFacts.AddressNow(d, h)));
         }
-        // review round 3: H typed back while A's lookup runs; its answer, back after, keeps nothing for H
-        foreach (var answer in new[] { Found("found", ProjectFacts.Jurisdiction), Found("outside_city", ProjectFacts.Jurisdiction) })
+        // round 3: H typed back while A's lookup ran; the answer, back after, is A's and says nothing of H
+        foreach (var answer in new[] { Found("found", j), Found("outside_city", j) })
         {
             var racing = new SetupDraft();
             SetupFacts.LookingUp(racing, h, a);
             SetupFacts.Typed(racing, Marks.Address, h);
-            SetupFacts.LookedUp(racing, answer, a, h);                     // the box shows H now
-            Assert.Null(racing.Chosen(Marks.Place));
-            Assert.Null(SetupFacts.PlaceWrite(model, racing));
-            var waited = new SetupDraft();
-            SetupFacts.LookingUp(waited, h, a);
-            SetupFacts.LookedUp(waited, answer, a, a);                     // the box still shows A: its place, saved with it
-            Assert.NotNull(SetupFacts.PlaceWrite(model, waited));
+            SetupFacts.LookedUp(racing, answer, a);
+            Assert.Equal(j, SetupFacts.PlaceAt(racing, cityH, SetupFacts.AddressNow(racing, h)));
+            Assert.Null(SetupFacts.PlaceWrite(model, racing, h));
         }
-        // review round 4: the box edited back to the address looked up (a space typed, a letter typed and taken back):
-        // the lookup's place is chosen again, as the form shows its finding again; never while the box shows another
-        foreach (var answer in new[] { Found("found", ProjectFacts.Jurisdiction), Found("outside_city", ProjectFacts.Jurisdiction) })
-        {
-            var d = new SetupDraft();
-            SetupFacts.LookingUp(d, h, a);
-            SetupFacts.LookedUp(d, answer, a, a);
-            var looked = new AddressLookupState(a, null, answer);
-            var expected = d.Chosen(Marks.Place);
-            Assert.NotNull(expected);
-            foreach (var (typed, place) in new[] { (a + " ", expected), (a + "x", null), (a, expected), (h, null) })
-            {
-                SetupFacts.Typed(d, Marks.Address, typed, looked, () => typed.Trim());   // the box shows what was typed
-                Assert.Equal(place, d.Chosen(Marks.Place));
-            }
-        }
-        // review round 5: the form shows a lookup's finding only while the place it holds is the one found (Undo changes,
-        // or Revit's Undo of the place saved, put the saved City place back under an "outside the City" finding)
-        var cityA = SavedPlace.Write(ProjectFacts.Jurisdiction, a);
-        var outsideA = new AddressLookupState(a, null, Found("outside_city", ProjectFacts.Jurisdiction));
-        var inCityA = new AddressLookupState(a, null, Found("found", ProjectFacts.Jurisdiction));
-        Assert.Null(SetupFacts.Agreeing(outsideA, a, cityA));               // outside found, the City place held: not shown
-        Assert.Same(outsideA, SetupFacts.Agreeing(outsideA, a, ""));        // outside found and held (chosen or saved)
-        Assert.Null(SetupFacts.Agreeing(inCityA, a, ""));                   // the City found, none held: not shown
-        Assert.Same(inCityA, SetupFacts.Agreeing(inCityA, a, cityA));
-        Assert.Same(outsideA, SetupFacts.Agreeing(outsideA, h, cityA));     // another address in the box: "Found for A…" as before
+        // round 5: the lookup's words show only while what it found is THE place (Undo changes, Revit's Undo)
+        var outsideA = new AddressLookupState(a, null, Found("outside_city", j));
+        var inCityA = new AddressLookupState(a, null, Found("found", j));
+        var none = new SetupDraft();
+        Assert.Null(SetupFacts.LookupShown(outsideA, none, SavedPlace.Write(j, a), a));  // outside found, the City saved
+        Assert.Same(outsideA, SetupFacts.LookupShown(outsideA, none, SavedPlace.Outside(a), a));
+        Assert.Null(SetupFacts.LookupShown(inCityA, none, null, a));                      // the City found, none held
+        Assert.Same(inCityA, SetupFacts.LookupShown(inCityA, none, SavedPlace.Write(j, a), a));
+        Assert.Same(outsideA, SetupFacts.LookupShown(outsideA, none, cityH, h));          // another address: "Found for A…"
         var running = new AddressLookupState(a, null, null);
-        Assert.Same(running, SetupFacts.Agreeing(running, a, cityA));       // still running
-        var doubtful = new AddressLookupState(a, null, Found("found", ProjectFacts.Jurisdiction, "needs_review"));
-        Assert.Same(doubtful, SetupFacts.Agreeing(doubtful, a, ""));        // a point the lookup doubts places nothing
-        // another box typed keeps the place found, and so does the address untouched
-        var kept = new SetupDraft();
-        SetupFacts.LookingUp(kept, h, a);
-        kept.Choose(Marks.Place, "");
-        SetupFacts.Typed(kept, Marks.StoriesAboveGradePlane, "2");
-        Assert.Equal("", kept.Chosen(Marks.Place));
-        // the pane uses these, never its own copy
+        Assert.Same(running, SetupFacts.LookupShown(running, none, cityH, a));
+        var doubtful = new AddressLookupState(a, null, Found("found", j, "needs_review"));
+        Assert.Same(doubtful, SetupFacts.LookupShown(doubtful, none, null, a));           // it placed nothing for sure
+        // the pane uses these, and decides the place nowhere else
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("Type: (mark, value) => SetupFacts.Typed(Draft, mark, value, _lookup, () => AddressLookupRun.Sendable(AddressShown())),", flow, StringComparison.Ordinal);
+        Assert.Contains("Type: (mark, value) => SetupFacts.Typed(Draft, mark, value),", flow, StringComparison.Ordinal);
         Assert.Contains("SetupFacts.LookingUp(Draft, ", flow, StringComparison.Ordinal);
-        Assert.Contains("SetupFacts.LookedUp(Draft, found, sent, AddressLookupRun.Sendable(AddressShown()));", flow, StringComparison.Ordinal);
+        Assert.Contains("SetupFacts.LookedUp(Draft, found, sent);", flow, StringComparison.Ordinal);
+        Assert.Contains("SetupFacts.LookupShown(_lookup, Draft, PlaceSaved(), AddressNow()),", flow, StringComparison.Ordinal);
+        Assert.Contains("return SetupFacts.SaveWrites(_model!, Draft, Screen());", flow, StringComparison.Ordinal);
+        Assert.Contains("SetupFacts.PlaceAt(Draft, PlaceSaved(), AddressNow())", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("Draft.Choose(Marks.Place", flow, StringComparison.Ordinal);
-        Assert.Contains("SetupFacts.Agreeing(_lookup, AddressLookupRun.Sendable(AddressShown()), PlaceHeldNow()),", flow, StringComparison.Ordinal);
-        Assert.Contains("Draft.Clear();\n            _lookup = null;", flow.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.DoesNotContain("SavedPlace.For(", flow, StringComparison.Ordinal);
     }
 }

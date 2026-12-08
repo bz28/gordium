@@ -348,7 +348,7 @@ public sealed class SetupTests
         Assert.False(SetupGate.RunsByItself(ready, ready));            // nothing was waiting (Mark facts, all set): an edit runs nothing
         // a Look up's place not saved: never by itself either (the check reads the place saved, the Codes tab the new one)
         var placed = new SetupDraft();
-        placed.Choose(Marks.Place, "");                                 // found outside the place the project holds
+        placed.Choose(Marks.Place, SavedPlace.Outside(ready.AddressSaved!)); // found outside the place the project holds
         Assert.NotEqual("", ready.PlaceHeld);
         Assert.False(SetupGate.RunsByItself(s, ready, placed));
         var heldPlace = new SetupDraft();
