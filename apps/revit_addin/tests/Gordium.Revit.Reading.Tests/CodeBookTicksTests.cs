@@ -128,6 +128,43 @@ public sealed class CodeBookTicksTests
         Assert.Equal("", SetupFacts.BooksWrite(Model(text), draft, Screen(held: text))!.Value.Text);
     }
 
+    /// <summary>Review of #457: the ticks were compared with the mark by their text, so the same books sent read as a
+    /// change: Check again refused, "Saves 1 fact", and Save erased a choice saved for another place.</summary>
+    [Fact]
+    public void Ticks_that_send_the_books_the_mark_sends_are_no_change()
+    {
+        // a choice saved at another place: every book here; unticked and ticked again here, every book still
+        var elsewhere = SavedBooks.Write(ProjectFacts.Jurisdiction, [RC]);
+        var screen = Screen(held: elsewhere);
+        var draft = new SetupDraft();
+        draft.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, draft, EB, on: false)!);
+        draft.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, draft, EB, on: true)!);
+        Assert.False(CodeBookTicks.Changed(screen, draft));
+        Assert.False(SetupGate.Unsaved(screen, draft));
+        Assert.Equal(0, PaneWords.Unsaved(screen, draft));
+        Assert.Null(SetupFacts.BooksWrite(Model(elsewhere), draft, screen));           // the other place's choice kept
+        // a key the place no longer has: the same books sent, no change either
+        var gone = "regulations/jurisdictions/new_york/new_york_statewide | " + RC + "; new_york/gone";
+        var withGone = Screen(held: gone);
+        var same = new SetupDraft();
+        same.Choose(Marks.CodeBooks, SavedBooks.Write(Statewide, [RC]));
+        Assert.False(CodeBookTicks.Changed(withGone, same));
+        Assert.Null(SetupFacts.BooksWrite(Model(gone), same, withGone));
+        // other books: a change, written
+        same.Choose(Marks.CodeBooks, SavedBooks.Write(Statewide, [RC, BC]));
+        Assert.True(CodeBookTicks.Changed(withGone, same));
+        Assert.True(SetupGate.Unsaved(withGone, same));
+        Assert.NotNull(SetupFacts.BooksWrite(Model(gone), same, withGone));
+        // ticks not saved stop Check project with the form off screen too: its gate asks with them, the check reads the
+        // books saved (review of #457: zoning unticked, the form reopened asking for a district it hid)
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        Assert.Contains("if (!ResultsPane.ShowsSetup())\n            return CodeBookTicks.Changed(Screen(), Draft) ? PaneWords.CheckUnsaved : null;",
+                        flow.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        // one book alone at a place takes no tick (nothing else could be ticked)
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("var tickable = CodeBookTicks.Books(_screen) is { Count: > 1 } several ? several : [];", view, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_results_menu_lists_only_the_books_that_ran()
     {

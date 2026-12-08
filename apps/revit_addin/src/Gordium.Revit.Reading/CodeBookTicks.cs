@@ -137,10 +137,21 @@ public static class CodeBookTicks
         return SavedBooks.Write(screen.Place!.Jurisdiction!, books.Where(ticked.Contains));
     }
 
-    /// <summary>Whether the ticks differ from what the mark holds (Save writes them: counted with the facts).</summary>
+    /// <summary>Whether the ticks chosen send other books than the mark does (Save writes them: counted with the facts,
+    /// and a check waits for them). Compared by the books each sends here, never by their text (review of #457: a choice
+    /// for another place kept in the mark, or a key the place no longer has, refused Check again for the same books, and
+    /// Save erased the other place's choice). With no books shown, any choice made counts.</summary>
     public static bool Changed(SetupScreen screen, SetupDraft draft)
     {
-        return Chosen(screen, draft) is { } chosen && Written(screen, chosen) != (screen.BooksHeld ?? "");
+        if (Chosen(screen, draft) is not { } chosen)
+            return false;
+        var books = Books(screen).Select(b => b.Key!).ToList();
+        if (books.Count == 0)
+            return Written(screen, chosen) != (screen.BooksHeld ?? "");
+        var place = screen.Place?.Jurisdiction;
+        var now = Sent(chosen, place, books) ?? books;
+        var held = Sent(screen.BooksHeld, place, books) ?? books;
+        return !now.ToHashSet(StringComparer.Ordinal).SetEquals(held);
     }
 
     /// <summary>The words beside an unticked book's title: it is left out of the check.</summary>

@@ -482,7 +482,8 @@ internal sealed class SetupView : C.StackPanel
             Children.Add(Overline("GORDIUM CHECKS", top: 12));
             // a tick per code book Gordium checks here (Linear GOD-7 item 4): all ticked until one is unticked, at least
             // one always; the choice is the draft's until Save writes it (Gordium: Code books)
-            var tickable = CodeBookTicks.Books(_screen);
+            // one book alone takes no tick: it can't be unticked, and nothing else could be ticked (review of #457)
+            var tickable = CodeBookTicks.Books(_screen) is { Count: > 1 } several ? several : [];
             var ticked = CodeBookTicks.Ticked(_screen, _draft);
             if (tickable.Count > 0)
                 Children.Add(Muted(CodeBookTicks.Lead, top: 2));

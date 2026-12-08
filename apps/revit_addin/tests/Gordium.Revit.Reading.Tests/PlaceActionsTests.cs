@@ -123,15 +123,19 @@ public sealed class PlaceActionsTests
         return SetupFacts.PlaceAt(r.Draft, r.Held, address) is { Length: > 0 } j ? j : null;
     }
 
-    /// <summary>The books a check sends now (ProjectCheck: the mark's keys for the place sent that are books there, else
-    /// every book there).</summary>
+    /// <summary>The books a check sends now, read by the check's own code (ProjectFacts.Read, with the options the pane
+    /// holds as the check passes them, SetupRun.Place): its code_books, else every book at the place it is for (the
+    /// worker's, for the place saved).</summary>
     private static IReadOnlySet<string> BooksSent(Run r)
     {
-        var options = Options(ProjectFacts.Placed(r.Model));
-        var keys = CodeBookTicks.Keys(options.Codes)!;
-        var held = r.Model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var v) ? Marks.Text(v) : null;
-        return (CodeBookTicks.Sent(held, ProjectFacts.Placed(r.Model) ?? options.Place!.Jurisdiction, keys) ?? keys).ToHashSet();
+        var known = r.Opts?.Place is { } p ? p with { Books = CodeBookTicks.Keys(r.Opts.Codes), Address = r.OptsAddress } : null;
+        if (ProjectFacts.Read(r.Model, known).Facts["code_books"] is System.Text.Json.Nodes.JsonArray chosen)
+            return chosen.Select(k => k!.GetValue<string>()).ToHashSet();
+        return CodeBookTicks.Keys(Options(ProjectFacts.Placed(r.Model)).Codes)!.ToHashSet();
     }
+
+    /// <summary>Whether a check would be sent at all: never without an address (ProjectFacts.Read's AddressNeeded).</summary>
+    private static bool Sends(Run r) => ProjectFacts.Address(r.Model) is not null;
 
     private static string Books(IEnumerable<string> keys) => string.Join(", ", keys.Order());
 
@@ -150,7 +154,7 @@ public sealed class PlaceActionsTests
         {
             Fail(r, step, ProjectFacts.Placed(r.Model) == Shown(r),
                  $"Check again would send {ProjectFacts.Placed(r.Model) ?? "no place"} while the form shows {Shown(r) ?? "none"}");
-            if (screen.Codes is not null)
+            if (screen.Codes is not null && Sends(r))
                 Fail(r, step, BooksSent(r).SetEquals(CodeBookTicks.Ticked(screen, r.Draft)),
                      $"Check again would send the books {Books(BooksSent(r))} while the form ticks {Books(CodeBookTicks.Ticked(screen, r.Draft))}");
         }
@@ -160,7 +164,7 @@ public sealed class PlaceActionsTests
         {
             Fail(r, step, ProjectFacts.Placed(r.Model) == Shown(r),
                  $"a check by itself would send {ProjectFacts.Placed(r.Model) ?? "no place"} while the form shows {Shown(r) ?? "none"}");
-            if (screen.Codes is not null)
+            if (screen.Codes is not null && Sends(r))
                 Fail(r, step, BooksSent(r).SetEquals(CodeBookTicks.Ticked(screen, r.Draft)),
                      $"a check by itself would send the books {Books(BooksSent(r))} while the form ticks {Books(CodeBookTicks.Ticked(screen, r.Draft))}");
         }
@@ -278,7 +282,7 @@ public sealed class PlaceActionsTests
                 (r.Opts, r.OptsAddress, r.OptsPlace) = (Options(ProjectFacts.Placed(r.Model)), ProjectFacts.Address(r.Model), ProjectFacts.Placed(r.Model));
                 Fail(r, "Save and check", ProjectFacts.Placed(r.Model) == before,
                      $"Save and check sent {ProjectFacts.Placed(r.Model) ?? "no place"} where the form showed {before ?? "none"}");
-                if (ticked is not null)
+                if (ticked is not null && Sends(r))
                     Fail(r, "Save and check", BooksSent(r).SetEquals(ticked),
                          $"Save and check sent the books {Books(BooksSent(r))} where the form ticked {Books(ticked)}");
                 return $"Save and check ({writes.Count} written)";

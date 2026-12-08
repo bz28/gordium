@@ -438,7 +438,8 @@ public static class SetupFacts
     /// mark holds it already. Never a field: the books are ticked, not typed.</summary>
     public static MarkWrite? BooksWrite(RevitModel? model, SetupDraft draft, SetupScreen screen)
     {
-        if (CodeBookTicks.Chosen(screen, draft) is not { } chosen)
+        // only when the books sent change (Changed), so the footer, the gate and Save agree
+        if (CodeBookTicks.Chosen(screen, draft) is not { } chosen || !CodeBookTicks.Changed(screen, draft))
             return null;
         var text = CodeBookTicks.Written(screen, chosen);
         var held = model is not null && model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var v) ? Marks.Text(v) ?? "" : "";
