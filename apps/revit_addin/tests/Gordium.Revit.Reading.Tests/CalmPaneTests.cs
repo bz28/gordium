@@ -241,8 +241,13 @@ public sealed class CalmPaneTests
         // nothing complying (only met as stated or doesn't apply): never complies (review of the plan, P0); an answer with
         // no rows at all is refused before it is shown (WorkerProtocol), and with no views the verdict is the headline's
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(UxAnswers.Model(Answer("complies", In("zoning", UxAnswers.Item("c1", "complies")))) with { Views = null }, At).Title);
-        var aside = Answer("complies", In("zoning", UxAnswers.Item("a1", "not_applicable")), In("escape_windows", UxAnswers.Item("a2", "not_applicable")));
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(Model(aside, CheckSetChoice.All), At).Title);
+        // the worker refuses such an answer before the pane sees it; the pane's own guard holds if one ever got through
+        Assert.Throws<WorkerProtocolException>(() => Answer("complies", In("zoning", UxAnswers.Item("a1", "not_applicable")),
+                                                            In("escape_windows", UxAnswers.Item("a2", "not_applicable"))));
+        var aside = Answer("needs_review", In("zoning", UxAnswers.Item("a1", "not_applicable")), In("escape_windows", UxAnswers.Item("a2", "not_applicable")));
+        var asideModel = Model(aside, CheckSetChoice.All) with { State = Gordium.Worker.Verdict.Complies };
+        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(asideModel, At).Title);
+        Assert.Equal(CalmPane.NotWhole, CalmPane.Verdict(asideModel, At).Line);
         // a rule not checked yet, or a law that didn't run, is open
         var notChecked = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("n1", "not_checked")));
         Assert.Equal("1 rule not checked yet", CalmPane.Verdict(Model(notChecked, CheckSetChoice.All), At).Line);
