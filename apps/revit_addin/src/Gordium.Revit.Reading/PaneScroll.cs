@@ -55,7 +55,28 @@ public static class PaneScroll
         return (Math.Clamp(want - give, 0, Math.Max(0, scrollable - give)), pad - give);
     }
 
-    /// <summary>The offset once a gap <paramref name="pad"/> tall is taken from above the content (<see cref="Keep"/>'s,
+    /// <summary>The keep above, and a spacer under the form too: when what went
+    /// away was below the control with the view scrolled to the content's end (the 46 px suggestion under the occupancy
+    /// groups' box gone once a group is ticked, the form short since #456), the view can't stay scrolled where it was and
+    /// every row moved down. A spacer (<paramref name="bottom"/>, kept from the redraw before and counted in
+    /// <paramref name="scrollable"/>: the extent less the view, below 0 when the content is shorter than the view, never
+    /// the scroll's own ScrollableHeight, which stops at 0 and hid how much was missing) as tall as is missing holds them, as the gap at the top does; given back when the
+    /// content below grows again, and dropped on the next wheel turn or when the form is shown anew.</summary>
+    /// <returns>The offset to scroll to, the gap to keep above the form and the spacer to keep under it.</returns>
+    public static (double Offset, double Pad, double Bottom) Keep(double wasTop, double nowTop, double offset, double scrollable, double pad, double bottom)
+    {
+        pad = Math.Max(0, pad);
+        bottom = Math.Max(0, bottom);
+        var want = offset + (nowTop - wasTop);       // the offset that puts it back, if the content let it
+        if (want < 0)
+            return (0, pad - want, 0);               // more went away above than was scrolled: a gap holds the rows
+        var give = Math.Min(pad, want);              // the gap from before given back first, the rows staying put
+        var at = want - give;
+        var own = scrollable - bottom - give;        // how far the content scrolls without the spacer (below 0: shorter than the view)
+        return (at, pad - give, Math.Max(0, at - own));
+    }
+
+    /// <summary>The offset once a gap <paramref name="pad"/> tall is taken from above the content (<see cref="Keep(double, double, double, double, double)"/>'s,
     /// given back when no click is pending): up by as much, so nothing moves, never above the content's top.</summary>
     public static double Release(double offset, double pad) => Math.Max(0, offset - Math.Max(0, pad));
 
