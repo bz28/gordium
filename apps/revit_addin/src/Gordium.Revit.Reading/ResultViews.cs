@@ -1130,10 +1130,13 @@ public static class ResultViews
                     : Node(CodeLevel.Chapter, cn, ct, null, Fold(secNodes), [])) with { Kind = chapter.Kind });
                 used.UnionWith(inChapter.Select(p => p.Row));
             }
-            // a row whose chapter the contents don't list: its own chapter, never dropped
-            foreach (var g in mine.Where(p => doc.Chapters.All(c => c.Number != p.In!.Chapter)).GroupBy(p => p.In!.Chapter ?? ""))
+            // a row whose chapter the contents don't list: its own chapter, never dropped; grouped by number and title,
+            // so the rows moved into a book under different titles (Other rules, Not checked yet, About this check: all of
+            // no number) are each under their own, never under the first one's (the final pass's review round)
+            foreach (var g in mine.Where(p => doc.Chapters.All(c => c.Number != p.In!.Chapter))
+                                  .GroupBy(p => (Number: p.In!.Chapter ?? "", Title: p.In!.ChapterTitle ?? "Other rules")))
             {
-                chapters.Add(Node(CodeLevel.Chapter, g.Key.Length == 0 ? null : g.Key, g.First().In!.ChapterTitle ?? "Other rules", null, Rules(g.ToList()), []));
+                chapters.Add(Node(CodeLevel.Chapter, g.Key.Number.Length == 0 ? null : g.Key.Number, g.Key.Title, null, Rules(g.ToList()), []));
                 used.UnionWith(g.Select(p => p.Row));
             }
             var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
@@ -1153,8 +1156,8 @@ public static class ResultViews
     }
 
     private static List<CodeNode> Chapters(List<(ResultRow Row, InCode? In, string Rule, string RuleName)> rows) =>
-        rows.GroupBy(p => p.In?.Chapter ?? "").Select(g => Node(CodeLevel.Chapter, g.Key.Length == 0 ? null : g.Key,
-            g.First().In?.ChapterTitle ?? "Other rules", null, Rules(g.ToList()), [])).ToList();
+        rows.GroupBy(p => (Number: p.In?.Chapter ?? "", Title: p.In?.ChapterTitle ?? "Other rules"))
+            .Select(g => Node(CodeLevel.Chapter, g.Key.Number.Length == 0 ? null : g.Key.Number, g.Key.Title, null, Rules(g.ToList()), [])).ToList();
 
     /// <summary>A section's rules, each with its rows (a rule's parts: "8 spaces"), in the answer's order.</summary>
     private static List<CodeNode> Rules(List<(ResultRow Row, InCode? In, string Rule, string RuleName)> rows) =>
