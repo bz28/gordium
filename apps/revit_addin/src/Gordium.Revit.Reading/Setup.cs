@@ -906,7 +906,10 @@ public static class SetupGate
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
-        return !before.Ready && after.Ready && !(draft is not null && after.Fields.Any(draft.Changes));
+        // a room ticked in the Sleeping rooms tab is a choice unsaved too (final pass, review round 3: the gate looked at
+        // the fields only, where Undo changes and the footer count the ticks)
+        return !before.Ready && after.Ready
+            && !(draft is not null && (after.Fields.Any(draft.Changes) || SleepingRooms.Writes(after.Rooms, draft).Count > 0));
     }
 }
 

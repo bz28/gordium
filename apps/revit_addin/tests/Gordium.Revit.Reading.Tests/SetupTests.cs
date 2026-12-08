@@ -357,6 +357,14 @@ public sealed class SetupTests
         same.Choose(Marks.StoriesAboveGradePlane, "2");                // what it holds already: no choice unsaved
         Assert.True(SetupGate.RunsByItself(s, Screen(Model(AllStated(), marked), same), same));
         Assert.True(SetupGate.RunsByItself(s, ready, new SetupDraft()));
+        // a room ticked and not saved is a choice unsaved too (final pass, review round 3)
+        var readyModel = Model(AllStated(), marked);
+        var ticked = new SetupDraft();
+        ticked.SeeRooms(SleepingRooms.Rows(readyModel, ticked));
+        ticked.TickRoom("bed1", true);
+        var tickedScreen = Screen(readyModel, ticked);
+        Assert.NotEmpty(SleepingRooms.Writes(tickedScreen.Rooms, ticked));
+        Assert.False(SetupGate.RunsByItself(s, tickedScreen, ticked));
         Assert.Contains("SetupGate.RunsByItself(before, screen, Draft)",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs")), StringComparison.Ordinal);
         Assert.False(SetupGate.ShowSetup(ready.Needed, null));
