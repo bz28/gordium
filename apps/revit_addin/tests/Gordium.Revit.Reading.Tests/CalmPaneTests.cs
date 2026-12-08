@@ -394,6 +394,33 @@ public sealed class CalmPaneTests
         Assert.Equal("1 rule to check by hand", CalmPane.Verdict(m, At).Line);
     }
 
+    /// <summary>The client-model eval of 2026-12-07: with Zoning off, zoning's own "not checked yet" lines stood under a
+    /// visible "Other results". The checker now puts a place's lines of what it doesn't check yet in the place's topic
+    /// (ui_data._check_set, pinned in test_ui_data.py), so with Zoning off they are under Details with Zoning, counted in the
+    /// verdict all the same; a fail of Zoning's stays first, in the fails stack.</summary>
+    [Fact]
+    public void A_topic_turned_offs_not_checked_lines_are_under_details_never_other_results()
+    {
+        var r = Answer("does_not_comply",
+            In("zoning", UxAnswers.Item("gap.height_exceptions", "not_checked")), In("zoning", UxAnswers.Item("release.overlays", "not_checked")),
+            In("zoning", UxAnswers.Item("f1", "does_not_comply")),
+            In("stairs_ramps_and_doors", UxAnswers.Item("c1", "complies")), In("escape_windows", UxAnswers.Item("c2", "complies")));
+        var m = Model(r, DesignDevelopment);
+        var topics = TopicView.Of(m.Views!)!;
+        // no "Other results" box: every line has its topic, Zoning's in Zoning (off)
+        Assert.DoesNotContain(topics.Topics, t => t.Set is null);
+        var zoning = Assert.Single(topics.Topics, t => t.Set?.Key == "zoning");
+        Assert.False(zoning.On);
+        Assert.DoesNotContain(zoning.Rows, row => row.Verdict == Gordium.Worker.Verdict.NotChecked);    // off: only its fails listed
+        // counted in the verdict all the same (safety rule 1), and the fail first (safety rule 3)
+        Assert.Equal(2, m.Views!.Work.NotChecked.Count);
+        var v = CalmPane.Verdict(m, At);
+        Assert.Equal((CalmPane.DoesNotComply, "1 fail · 2 rules not checked yet"), (v.Title, v.Line));
+        var layout = Layout(m);
+        Assert.IsType<FailsHeadEntry>(layout[0]);
+        Assert.Contains(layout, e => e is FailLineEntry);
+    }
+
     [Fact]
     public void An_older_checker_with_no_asks_says_need_review_never_wait_on_you()
     {
