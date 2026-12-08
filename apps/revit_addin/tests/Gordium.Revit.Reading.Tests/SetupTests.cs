@@ -83,7 +83,8 @@ public sealed class SetupTests
     public void Every_project_information_mark_is_a_field_once()
     {
         var fields = Screen(Model()).Fields;
-        var want = Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)).Select(m => m.Guid).Order().ToList();
+        // but the code books, ticked in the Codes tab, never typed (review round 1 of the ticks)
+        var want = Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation) && m != Marks.CodeBooks).Select(m => m.Guid).Order().ToList();
         Assert.Equal(want, fields.Select(f => f.Mark.Guid).Order().ToList());
         // the five facts (Ben's decision 1 of 2026-12-06), in Marks.All's order; the lot's facts are optional now
         Assert.Equal([Marks.Zone, Marks.Use, Marks.StoriesAboveGradePlane, Marks.OccupancyGroups, Marks.SprinklerSystem, Marks.ProjectWork],

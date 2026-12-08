@@ -438,7 +438,7 @@ internal sealed class SetupView : C.StackPanel
         var head = new C.StackPanel();
         head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
         // no place known yet: names no state's or city's codes (#456); else only the codes Gordium checks, others may apply
-        head.Children.Add(Muted(SetupWords.CodesZoning(_screen.Place, _screen.Codes is not null) is null ? SetupWords.CodesLeadNowhere : OthersApply, top: 3));
+        head.Children.Add(Muted(SetupWords.CodesLead(SetupWords.CodesZoning(_screen.Place, _screen.Codes is not null)), top: 3));
         Children.Add(Card(head, top: 4));
         // what the address decides (Ben's adjustment 6): local zoning not checked where Gordium has none, an address it
         // can't place, or no address yet; each said plainly, never a code shown as checked that isn't
@@ -484,7 +484,7 @@ internal sealed class SetupView : C.StackPanel
     internal const string NoneChecked = "Gordium checks none of the codes here yet: check them yourself.";
 
     /// <summary>The Codes tab's line under its heading: only the codes Gordium checks are listed, and others may apply.</summary>
-    internal const string OthersApply = "The codes Gordium checks here, and what it checks of each. Other codes and local laws may apply too: check those yourself.";
+    internal const string OthersApply = SetupWords.OthersApply;
 
     /// <summary>A code's tag (the renders count the rows by it).</summary>
     internal const string CodeTag = "setup.code";

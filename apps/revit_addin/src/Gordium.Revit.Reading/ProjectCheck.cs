@@ -427,13 +427,17 @@ public static class ProjectFacts
         // typed since was never placed): the worker refuses one that isn't in the place named
         if (address is not null)
             facts["address"] = address;
-        var zoning = known?.Zoning ?? true;                  // a place saved but not answered yet: zoning (the City's)
         MarkValue? Get(MarkDefinition m) => model.ProjectMarks.TryGetValue(m.Guid, out var v) ? v : null;
         // the code books ticked in Setup (Linear GOD-7 item 4), only for the place they were ticked at and the one sent
-        // now: a project placed since, or with no place sent, checks every book there (more checked, never less)
-        if (facts["jurisdiction"]?.GetValue<string>() is { } sentPlace
-            && SavedBooks.For(Marks.Text(Get(Marks.CodeBooks)), sentPlace) is { } ticked)
+        // now: a project placed since, or with no place sent, checks every book there (more checked, never less); and only
+        // the books the place has, as the form shows them ticked (review round 1: a key saved that isn't one refused the check)
+        var ticked = facts["jurisdiction"]?.GetValue<string>() is { } sentPlace
+            ? CodeBookTicks.Sent(Marks.Text(Get(Marks.CodeBooks)), sentPlace, known?.Books) : null;
+        if (ticked is not null)
             facts["code_books"] = new JsonArray([.. ticked.Select(k => (JsonNode?)JsonValue.Create(k))]);
+        // a place saved but not answered yet: zoning (the City's); zoning unticked: none, as at a place with no zoning (no
+        // district or lot facts asked: review round 1 of the ticks, the form waited on a district the check never used)
+        var zoning = (known?.Zoning ?? true) && !CodeBookTicks.ZoningLeftOut(ticked);
 
         if (!zoning)
         {

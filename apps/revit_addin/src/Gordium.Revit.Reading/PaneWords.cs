@@ -361,7 +361,7 @@ public static class PaneWords
             return not;
         // what Save writes (the same count the button says; never a number box emptied over a held value, which Save
         // refuses), then what the check waits for
-        var chosen = screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f));
+        var chosen = screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + (CodeBookTicks.Changed(screen, draft) ? 1 : 0);
         var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
         var save = chosen > 0 || rooms is not null ? SetupFooter(chosen, [], [], [], rooms) + " " : "";
         // a number box emptied over a held value: said, short, as it is typed (never only after a refused Save: the final

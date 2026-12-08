@@ -133,4 +133,79 @@ public sealed class CodeBookTicksTests
             """).RootElement;
         Assert.Equal([RC, BC], CodeBookRun.Of(answer).Select(b => b.Key));
     }
+    // ---- review round 1 ---------------------------------------------------------------------------------------------
+
+    private static readonly PlaceInfo Ithaca = PlaceInfo.Ithaca;
+
+    private static PlaceOptions Options(PlaceInfo place, IReadOnlyList<CodeInForce> codes) =>
+        new(["R-3a"], [("multiple_family", "Multiple family dwelling")], new Dictionary<string, IReadOnlyList<UseChoice>>())
+        { Place = place, Codes = codes };
+
+    private static readonly IReadOnlyList<CodeInForce> IthacaCodes =
+        [Book("City of Ithaca Code, Chapter 325 Zoning", CodeBookTicks.Zoning), .. StateCodes];
+
+    [Fact]
+    public void The_ticks_are_no_form_field_and_one_untick_is_one_fact_saved()
+    {
+        // as a field the raw text showed under More facts, and one untick counted twice ("Save 2", "Saves 1 fact")
+        var model = Model(null);
+        var draft = new SetupDraft();
+        var screen = SetupScreen.Build(model, [], Options(NewYorkState, StateCodes), draft);
+        Assert.DoesNotContain(screen.Fields, f => f.Mark == Marks.CodeBooks);
+        draft.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, draft, EB, on: false)!);
+        screen = SetupScreen.Build(model, [], Options(NewYorkState, StateCodes), draft);
+        Assert.DoesNotContain(screen.Fields, f => f.Mark == Marks.CodeBooks);
+        Assert.Equal(1, PaneWords.Unsaved(screen, draft));
+        Assert.Contains("Saves 1 fact", PaneWords.FactsFooter(screen, draft), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_key_saved_that_is_no_book_here_is_never_sent_as_the_form_never_shows_it()
+    {
+        // the form showed RC and BC ticked while the check sent X too, and the worker refused the whole check
+        var held = Statewide + " | " + RC + "; " + BC + "; new_york/gone";
+        var place = NewYorkState with { Books = [RC, BC, EB] };
+        Assert.Equal([RC, BC], ProjectFacts.Read(Model(held), place).Facts["code_books"]!.AsArray().Select(n => (string?)n));
+        Assert.Equal(new HashSet<string> { RC, BC }, CodeBookTicks.Ticked(Screen(held), new SetupDraft()));
+        // none of them a book here: every book, sent as none chosen, shown all ticked
+        Assert.Null(ProjectFacts.Read(Model(Statewide + " | new_york/gone"), place).Facts["code_books"]);
+        // the books not known (the options not answered): as saved, the worker refusing a key it doesn't have in words
+        Assert.Equal(3, ProjectFacts.Read(Model(held), NewYorkState).Facts["code_books"]!.AsArray().Count);
+    }
+
+    [Fact]
+    public void Zoning_unticked_asks_no_district_and_waits_on_no_lot_fact()
+    {
+        // the form waited on a district the check never used, and offered "Check zoning only" for a check with no zoning
+        const string at = "408 Franklin St, Ithaca, NY 14850";
+        var noZoning = SavedBooks.Write(ProjectFacts.Jurisdiction, [RC, BC, EB]);
+        var marks = new Dictionary<Guid, MarkValue>(Model(noZoning, at).ProjectMarks)
+        {
+            [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, at)),
+        };
+        var model = new RevitModel { Document = "house.rvt", ProjectMarks = marks };
+        var place = Ithaca with { Books = [CodeBookTicks.Zoning, RC, BC, EB] };
+        var read = ProjectFacts.Read(model, place);
+        Assert.False(read.Zoning);
+        Assert.DoesNotContain(read.Missing, m => m.StartsWith(Marks.Zone.Name, StringComparison.Ordinal));
+        Assert.DoesNotContain(Marks.Zone, SetupFacts.NotSent(model, read));
+        Assert.DoesNotContain(Marks.LotSurveyed, SetupFacts.NotSent(model, read));
+        var screen = SetupScreen.Build(model, [], Options(Ithaca, IthacaCodes), new SetupDraft());
+        Assert.DoesNotContain(screen.Fields, f => f.Mark == Marks.Zone);
+        Assert.False(SetupSteps.ZoningOnly(screen.Steps));
+        // zoning ticked again (in the form, not saved yet): the district asked again
+        var again = new SetupDraft();
+        again.Choose(Marks.CodeBooks, "");
+        Assert.Contains(SetupScreen.Build(model, [], Options(Ithaca, IthacaCodes), again).Fields, f => f.Mark == Marks.Zone);
+        // with zoning ticked, the district is needed, as before
+        var ticked = new RevitModel { Document = "house.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>(marks) { [Marks.CodeBooks.Guid] = new(false) } };
+        Assert.True(ProjectFacts.Read(ticked, place).Zoning);
+    }
+
+    [Fact]
+    public void The_lead_promises_a_not_checked_line_only_where_the_book_applies()
+    {
+        // a book that doesn't apply to the building (the Residential Code where the Building Code governs) adds no line
+        Assert.Contains("if it applies to this building", CodeBookTicks.Lead, StringComparison.Ordinal);
+    }
 }

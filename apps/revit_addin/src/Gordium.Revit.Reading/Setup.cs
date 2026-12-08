@@ -493,7 +493,11 @@ public static class SetupFacts
         {
             // the district only where Gordium has the place's zoning (the address decides: Ben's adjustment 6); at a place
             // with none (New York State outside Ithaca) it isn't asked, so it is no step and nothing waits for it
-            if (m == Marks.Zone && options?.Place is { Zoning: false })
+            if (m == Marks.Zone && (options?.Place is { Zoning: false } || CodeBookTicks.ZoningLeftOut(model, options, draft)))
+                continue;
+            // the code books are ticked in the Codes tab, never typed (review round 1 of the ticks: as a field the raw
+            // text showed under More facts and Save counted one untick twice)
+            if (m == Marks.CodeBooks)
                 continue;
             var v = Get(model, m);
             var required = Required.Contains(m);
@@ -990,12 +994,14 @@ public static class SetupWords
     public static bool? CodesZoning(PlaceInfo? place, bool listed) =>
         place is { Jurisdiction: null } ? null : place?.Zoning ?? (listed ? true : null);
 
-    /// <summary>The Codes tab's lead line: the city's zoning named only where the place has a zoning rulebook (live
-    /// eval of Buffalo's 288 Linwood: "the city's zoning" headed a list with none, under "Local zoning isn't checked");
-    /// null: no place known (<see cref="CodesLeadNowhere"/>).</summary>
-    public static string CodesLead(bool? zoning) => zoning is null ? CodesLeadNowhere : zoning.Value
-        ? "The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet."
-        : "The state's building codes, and what Gordium checks of each. Local zoning and other local laws apply too: Gordium doesn't list them.";
+    /// <summary>The Codes tab's line under its heading once a place is known: only the codes Gordium checks are listed,
+    /// and others may apply (the calm Setup, GOD-7). It names no city's zoning (live eval of Buffalo's 288 Linwood: "the
+    /// city's zoning" headed a list with none).</summary>
+    public const string OthersApply = "The codes Gordium checks here, and what it checks of each. Other codes and local laws may apply too: check those yourself.";
+
+    /// <summary>The Codes tab's lead line: <see cref="OthersApply"/>; null (no place known): <see cref="CodesLeadNowhere"/>,
+    /// never a state's or a city's codes named.</summary>
+    public static string CodesLead(bool? zoning) => zoning is null ? CodesLeadNowhere : OthersApply;
 
     /// <summary>Whether a use word is a dwelling the residential code calls a house (one- or two-family).</summary>
     public static bool IsDwelling(string? use) =>

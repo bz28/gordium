@@ -234,7 +234,7 @@ internal static class SetupRun
 
     /// <summary>The place the options are for: the one the project's address is in, as the worker decided it (Ben's
     /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
-    internal static PlaceInfo? Place => _options?.Place;
+    internal static PlaceInfo? Place => _options?.Place is { } p ? p with { Books = CodeBookTicks.Keys(_options.Codes) } : null;
 
     /// <summary>The address the form holds now: the one chosen and not saved yet, else the project's (ProjectFacts.Address).</summary>
     private static string? AddressNow() =>

@@ -50,7 +50,41 @@ public static class CodeBookTicks
         ArgumentNullException.ThrowIfNull(screen);
         if (screen.Place?.Jurisdiction is null || screen.Codes is not { } codes)
             return [];
-        return codes.Where(c => c.Checks && !string.IsNullOrWhiteSpace(c.Key)).ToList();
+        return codes.Where(Ticks).ToList();
+    }
+
+    /// <summary>The keys of the books that take a tick in <paramref name="codes"/> (the options' list), or null with no
+    /// list: what the place's <see cref="PlaceInfo.Books"/> holds for the facts sent.</summary>
+    public static IReadOnlyList<string>? Keys(IReadOnlyList<CodeInForce>? codes) =>
+        codes?.Where(Ticks).Select(c => c.Key!).ToList();
+
+    /// <summary>Whether the books ticked leave zoning out (none of them "zoning"): then, as at a place with no zoning, no
+    /// district is asked and no lot fact waits (the worker runs no zoning rule, and says zoning not checked).</summary>
+    public static bool ZoningLeftOut(IReadOnlyList<string>? ticked) => ticked is not null && !ticked.Contains(Zoning);
+
+    /// <summary>Whether the books ticked now in the form (the draft's, else the mark's) leave zoning out.</summary>
+    public static bool ZoningLeftOut(RevitModel model, PlaceOptions? options, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var held = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var v) ? Marks.Text(v) : null;
+        return ZoningLeftOut(Sent(draft?.Chosen(Marks.CodeBooks) ?? held, options?.Place?.Jurisdiction, Keys(options?.Codes)));
+    }
+
+    /// <summary>The key a place's own zoning is ticked by.</summary>
+    public const string Zoning = "zoning";
+
+    private static bool Ticks(CodeInForce c) => c.Checks && !string.IsNullOrWhiteSpace(c.Key);
+
+    /// <summary>The keys of <paramref name="held"/> for <paramref name="jurisdiction"/> that are books there
+    /// (<paramref name="books"/>; null, not known: as saved), or null (every book): none saved for it, or none of them a
+    /// book there. The form shows these ticked and the check sends these, so the two never disagree.</summary>
+    public static IReadOnlyList<string>? Sent(string? held, string? jurisdiction, IReadOnlyList<string>? books)
+    {
+        var keys = SavedBooks.For(held, jurisdiction);
+        if (keys is null || books is null)
+            return keys;
+        var kept = keys.Where(books.Contains).ToList();
+        return kept.Count > 0 ? kept : null;
     }
 
     /// <summary>The keys ticked now: the draft's choice, else the mark's, for this place; each one a book here (a key
@@ -60,8 +94,7 @@ public static class CodeBookTicks
         ArgumentNullException.ThrowIfNull(draft);
         var books = Books(screen).Select(b => b.Key!).ToList();
         var chosen = draft.Chosen(Marks.CodeBooks) ?? screen.BooksHeld;
-        var kept = SavedBooks.For(chosen, screen.Place?.Jurisdiction)?.Where(books.Contains).ToHashSet(StringComparer.Ordinal);
-        return kept is { Count: > 0 } ? kept : books.ToHashSet(StringComparer.Ordinal);
+        return (Sent(chosen, screen.Place?.Jurisdiction, books) ?? books).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>The mark's text with <paramref name="key"/> ticked or not, or null when that can't be: the last book
@@ -93,5 +126,5 @@ public static class CodeBookTicks
     public const string LastOne = "At least one code book is checked: tick another before unticking this one.";
 
     /// <summary>The words under the ticks: what unticking does.</summary>
-    public const string Lead = "Untick a code book to leave it out of the check: it is said not checked, and the design is never said to comply.";
+    public const string Lead = "Untick a code book to leave it out of the check: if it applies to this building, it is listed as not checked and the design is never said to comply.";
 }

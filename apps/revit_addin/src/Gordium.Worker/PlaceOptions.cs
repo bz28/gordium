@@ -50,6 +50,10 @@ public sealed record PlaceInfo(string? Jurisdiction, string? Name, bool Zoning, 
     /// <summary>The place Gordium checked before the address decided (an older worker sends no <c>place</c>).</summary>
     public static PlaceInfo Ithaca { get; } = new("regulations/jurisdictions/new_york/ithaca_city", "City of Ithaca", true, null, null, null);
 
+    /// <summary>The keys of the code books Gordium checks here (the options' codes with a key), or null when not known: the
+    /// code books ticked in Setup are sent only among these (a key saved that isn't one never refuses the check).</summary>
+    public IReadOnlyList<string>? Books { get; init; }
+
     /// <summary>The address the worker placed (the options asked for it), or null: a place is the project's only while
     /// its address is the one placed (review round 2: options kept from an earlier address named its place).</summary>
     public string? Address { get; init; }
