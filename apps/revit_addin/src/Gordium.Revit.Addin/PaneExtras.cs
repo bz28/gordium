@@ -277,11 +277,11 @@ public sealed class SaveSummaryCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);
 
-    /// <summary>The ribbon's Summary and the pane's foot's (PR 7 of the redesign): one action, reading only the pane's state.</summary>
     /// <summary>Its dialogs' title: Revit puts the add-in's name before it ("Gordium - Summary"), so never "Gordium" again
     /// (the client-model eval of 2026-12-07 read "Gordium - Gordium").</summary>
     internal const string SummaryTitle = "Summary";
 
+    /// <summary>The ribbon's Summary and the pane's foot's (PR 7 of the redesign): one action, reading only the pane's state.</summary>
     internal static Result Run()
     {
         var message = "";
@@ -342,12 +342,12 @@ public sealed class ExportExcelCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);
 
-    /// <summary>The ribbon's Export to Excel and the pane's foot's (PR 7 of the redesign): one action, reading only the
-    /// pane's state.</summary>
     /// <summary>Its dialogs' title: Revit puts the add-in's name before it ("Gordium - Export to Excel"), never "Gordium -
     /// Gordium" (the client-model eval of 2026-12-07).</summary>
     internal const string ExportTitle = "Export to Excel";
 
+    /// <summary>The ribbon's Export to Excel and the pane's foot's (PR 7 of the redesign): one action, reading only the
+    /// pane's state.</summary>
     internal static Result Run()
     {
         var message = "";

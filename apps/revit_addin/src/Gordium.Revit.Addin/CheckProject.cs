@@ -33,7 +33,7 @@ namespace Gordium.Revit.Addin;
 [Transaction(TransactionMode.Manual)]
 public sealed class CheckProjectCommand : IExternalCommand
 {
-    private const string Title = "Gordium: check my project";
+    private const string Title = "Check my project";       // Revit puts "Gordium - " before it (client-model eval, 2026-12-07)
 
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
