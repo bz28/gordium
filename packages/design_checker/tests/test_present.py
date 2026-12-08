@@ -1605,6 +1605,25 @@ def test_the_tab_the_export_opens_on_says_the_panes_verdict_line_as_the_check_ta
     assert "Complies" in line or not any(re.search(r"\b\d+ comply\b", v) for v in opened), opened
 
 
+def test_the_exports_verdict_line_is_the_panes_under_complies_too_and_names_details_as_the_panes():
+    """Review round 3 of the calm exports: under Complies the export said its own line by law with places ("Complies:
+    Zoning: 12 rules comply (14 places) · ..."), not the pane's settled count and caveat; and with nothing open it said
+    "see Details." where a workbook has none (the printed Summary says "in Gordium's pane": CalmPane.Printed)."""
+    def item(i, status, rule, reason="r"):
+        return {"id": i, "rule": rule, "status": status, "reason": reason}
+    done = [item("a1", present.COMPLIES, "a"), item("a2", present.COMPLIES, "a"), item("b", present.COMPLIES, "b"),
+            item("n", present.NOT_APPLICABLE, "n")]
+    assert present.verdict(done, present.COMPLIES) == (
+        "Complies", "2 rules comply · 1 doesn't apply. " + present.COMPLY_CAVEAT)
+    assert present.export_line({"items": done, "state": present.COMPLIES}) ==         "Complies: 2 rules comply · 1 doesn't apply. " + present.COMPLY_CAVEAT
+    one = [item("a", present.COMPLIES, "a"), item("m", present.MET, "m")]
+    assert present.verdict(one, present.COMPLIES)[1].startswith("1 rule complies · 1 met (as you stated). ")
+    # nothing open, the checker not saying it complies: the pane's words, Details named as the pane's
+    assert present.export_line({"items": done, "state": present.REVIEW}) ==         "Needs review: Gordium can't say this design meets the code yet: see Details in Gordium's pane."
+    assert present.export_line({"items": [], "state": present.FAILS}) ==         "Does not comply: The checker says the design does not comply: see Details in Gordium's pane."
+    assert present.workbook_title({"items": done, "state": present.REVIEW}).endswith("see Details in Gordium's pane.")
+
+
 def test_a_limit_waiting_on_the_lot_depth_shows_its_range_and_says_once_why():
     """Architect review in Rhino (P1-3): on the sample 106 lot the rear yard's detail repeated "the readings give
     different values … isn't settled yet" two or three times and showed "—" as Required. Now Required is the
@@ -2354,7 +2373,9 @@ def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
     # an older checker that sends no asks: rules in review need review, never "wait on you" with nothing asked
     assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules need review")
     # complies only with nothing open, the checker saying so, and a rule complying (not applicable alone is no pass)
-    assert present.verdict([_item("c1", "complies")], present.COMPLIES) == ("Complies", "")
+    # (review round 3 of PR C: its line the pane's, the settled count and the caveat, never empty)
+    assert present.verdict([_item("c1", "complies")], present.COMPLIES) == (
+        "Complies", "1 rule complies. " + present.COMPLY_CAVEAT)
     assert present.verdict([_item("a1", "not_applicable")], present.COMPLIES)[0] == "Needs review"
     assert present.verdict([_item("c1", "complies")], present.REVIEW)[0] == "Needs review"
     assert present.verdict([], present.COMPLIES)[0] == "Needs review"

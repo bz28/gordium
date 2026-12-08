@@ -23,8 +23,7 @@ view = json.load(open(sys.argv[1], encoding="utf-8"))["result"]["view"]
 print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii=True))
 """;
 
-    /// <summary>The pane's and the checker's (title, line) of one answer, the pane's line left out where Python gives
-    /// none (nothing open: the workbook then says its own line by rule).</summary>
+    /// <summary>The pane's and the checker's (title, line) of one answer, the same words.</summary>
     private static void Same(JsonObject answer)
     {
         var file = Path.Combine(Path.GetTempPath(), $"gordium_verdict_{Guid.NewGuid():N}.json");
@@ -35,12 +34,9 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
             var r = UxAnswers.Parse(answer);
             var pane = CalmPane.Verdict(UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.All) }, At);
             Assert.Equal(pane.Title, py[0]);
-            // the checker's line is the pane's line, word for word; empty only under "Complies" (the workbook then says its
-            // own line by rule: review round 1 of PR C, it once said "1 rule complies" under "Needs review")
-            if (py[1].Length > 0)
-                Assert.Equal(pane.Line, py[1]);
-            else
-                Assert.Equal(CalmPane.ComplyTitle, pane.Title);
+            // the checker's line is the pane's line, word for word, under every verdict, Complies included (review round
+            // 3 of PR C: under Complies the workbook said its own line by law, with places and without the caveat)
+            Assert.Equal(pane.Line, py[1]);
         }
         finally
         {
@@ -99,6 +95,12 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         Same(Answer("needs_review", UxAnswers.Item("x1", "needs_review"), UxAnswers.Item("x2", "needs_review")));
         // nothing open: complies, and not when only "doesn't apply" or the checker doesn't say so
         Same(Answer("complies", UxAnswers.Item("c1", "complies")));
+        // Complies over many places, met as stated and doesn't apply: the settled count and the caveat, word for word
+        // (review round 3 of PR C)
+        Same(Answer("complies", Rule(UxAnswers.Item("c1", "complies"), "r1"), Rule(UxAnswers.Item("c2", "complies"), "r1"),
+                    Rule(UxAnswers.Item("c3", "complies"), "r2"), Rule(UxAnswers.Item("m1", "met_as_stated", reason: "stated"), "r3"),
+                    Rule(UxAnswers.Item("n1", "not_applicable", reason: "no stair"), "r4"),
+                    Rule(UxAnswers.Item("n2", "not_applicable", reason: "no lift"), "r5")));
         // (an answer saying "complies" with no complying row is refused before the pane sees it: Answers.cs, review round
         // 2 of PR C; so these are the checker's needs_review with nothing open, said NotWhole by both)
         Same(Answer("needs_review", UxAnswers.Item("a1", "not_applicable", reason: "No mezzanine")));

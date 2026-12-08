@@ -189,8 +189,8 @@ public static class ComplianceSummary
     }
 
     /// <summary>The pane's headline sentence as printed: the same counts and split (<see cref="ResultViews.Headline"/>),
-    /// with no "questions below", since the printout has no questions card; of a partial check, its phase first and
-    /// what is off after, never "complies" (<see cref="ResultViews.HeadlineOf"/>'s words).</summary>
+    /// with no "questions below", since the printout has no questions card; of a partial check, the check set it is said
+    /// of first and what is off after, never "complies" (<see cref="ResultViews.HeadlineOf"/>'s words).</summary>
     public static string PrintedHeadline(ResultViewsModel views)
     {
         ArgumentNullException.ThrowIfNull(views);

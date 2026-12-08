@@ -2219,7 +2219,21 @@ def verdict_counts(items: list[dict]) -> dict:
             "from_you": len(from_you), "by_hand": len(review - from_you),
             "not_checked": len({k for k, v in worst.items() if v == NOT_CHECKED} - down), "laws_down": len(down),
             "complies": len([k for k, v in worst.items() if v == COMPLIES]),
-            "settled": len([k for k, v in worst.items() if v in (COMPLIES, MET, NOT_APPLICABLE)]), "told": told}
+            "settled": len([k for k, v in worst.items() if v in (COMPLIES, MET, NOT_APPLICABLE)]), "told": told,
+            "met": len([k for k, v in worst.items() if v == MET]),
+            "not_applicable": len([k for k, v in worst.items() if v == NOT_APPLICABLE])}
+
+
+def settled_line(c: dict) -> str:
+    """"14 rules comply · 2 don't apply" (RuleCounts.Line of the settled rules, said Complies, met as stated, doesn't
+    apply): each rule once, zero counts left out, the first naming rules, no places."""
+    parts = []
+    for n, one, many in ((c["complies"], "complies", "comply"), (c["met"], "met (as you stated)", "met (as you stated)"),
+                         (c["not_applicable"], "doesn't apply", "don't apply")):
+        if n:
+            verb = one if n == 1 else many
+            parts.append(f"{n} {verb}" if parts else f"{'1 rule' if n == 1 else f'{n} rules'} {verb}")
+    return " · ".join(parts)
 
 
 def verdict_line(c: dict) -> str:
@@ -2251,7 +2265,8 @@ def verdict_line(c: dict) -> str:
 def verdict(items: list[dict], state: str) -> tuple[str, str]:
     """The pane's verdict of the whole check and its count line (CalmPane.Verdict, every topic on, not stale): "Does not
     comply" when any rule fails; "Needs review" while anything is open, nothing was checked, or the checker doesn't say
-    the design complies or no rule complies; "Complies" only otherwise (its line then the export's own, rule_summary)."""
+    the design complies or no rule complies; "Complies" only otherwise, its line the settled rules counted and the
+    caveat (review round 3 of PR C: it once fell back to the export's own line, by law with places, without the caveat)."""
     c = verdict_counts(items)
     line = verdict_line(c)
     if c["fails"]:
@@ -2267,9 +2282,11 @@ def verdict(items: list[dict], state: str) -> tuple[str, str]:
         return "Needs review", NO_RESULTS
     if state != COMPLIES or not c["complies"]:
         return "Needs review", NOT_WHOLE
-    return "Complies", ""
+    return "Complies", settled_line(c) + ". " + COMPLY_CAVEAT
 
 
+# the caveat said after a Complies line (CalmPane.ComplyCaveat)
+COMPLY_CAVEAT = "Gordium doesn't check every part of the code: the code books below show what it covers."
 # the pane's words when nothing is open but it can't say the design complies (ResultViews.NoResults, CalmPane.NotWhole)
 NO_RESULTS = "Gordium gave no results for this project."
 NOT_WHOLE = "Gordium can't say this design meets the code yet: see Details."
@@ -2277,16 +2294,23 @@ NOT_WHOLE = "Gordium can't say this design meets the code yet: see Details."
 
 def workbook_title(view: dict) -> str:
     """The Check tab's title (A1): the pane's verdict and its one count line, as the pane, its badge and its Summary say
-    them ("GORDIUM | Does not comply: 1 fail · 166 rules wait on you · 244 to check by hand"); with nothing open, the
-    verdict and the export's own line counted by rule (rule_summary) only when the verdict is Complies."""
+    them ("GORDIUM | Does not comply: 1 fail · 166 rules wait on you · 244 to check by hand")."""
     return "GORDIUM | " + export_line(view)
+
+
+def printed(line: str) -> str:
+    """The verdict's line as paper says it (CalmPane.Printed): the pane's Details named as the pane's, the counts word for
+    word (review round 3 of PR C: the workbook said "see Details." and has none)."""
+    return line.replace("under Details", "under Details in Gordium's pane").replace(
+        "see Details.", "see Details in Gordium's pane.")
 
 
 def export_line(view: dict) -> str:
     """The pane's verdict and its one count line, as the export says them on every tab that gives the check's count (the
-    Check tab's title, the zoning worksheet's line): "Does not comply: 1 fail · 166 rules wait on you"."""
+    Check tab's title, the zoning worksheet's line, Codes summary where no worksheet is written), as the printed Summary
+    says them (printed): "Does not comply: 1 fail · 166 rules wait on you"."""
     title, line = verdict(view["items"], view.get("state"))
-    return f"{title}: {line or rule_summary(view['items'])}"
+    return f"{title}: {printed(line)}"
 
 
 def law_rule_summary(items: list[dict]) -> str:
