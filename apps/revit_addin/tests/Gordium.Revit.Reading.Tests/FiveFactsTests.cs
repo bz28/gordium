@@ -200,6 +200,10 @@ public sealed class FiveFactsTests
         Assert.Contains(SetupDraft.EmptiedShort(unitsBox), unitsFoot, StringComparison.Ordinal);
         Assert.DoesNotContain("Then checks", unitsFoot, StringComparison.Ordinal);
         Assert.DoesNotContain("Checks;", unitsFoot, StringComparison.Ordinal);
+        // drawn once, as the step, never again in More facts (review round 4)
+        Assert.Contains(blankScreen.Steps, s => s.Field?.Mark == Marks.DwellingUnits);
+        Assert.DoesNotContain(SetupSteps.MoreFields(blankScreen), f => f.Mark == Marks.DwellingUnits);
+        Assert.Contains(SetupSteps.MoreFields(Screen(five, units)), f => f.Mark == Marks.DwellingUnits);
         Assert.StartsWith("Saves", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         Assert.Contains("Then checks;", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         drawn.Choose(Marks.StoriesAboveGradePlane, "two");
