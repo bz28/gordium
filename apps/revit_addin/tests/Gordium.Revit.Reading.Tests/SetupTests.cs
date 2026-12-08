@@ -345,6 +345,20 @@ public sealed class SetupTests
         Assert.Empty(ready.Needed);
         Assert.True(SetupGate.RunsByItself(s, ready));                 // the form was waiting: the check runs
         Assert.False(SetupGate.RunsByItself(ready, ready));            // nothing was waiting (Mark facts, all set): an edit runs nothing
+        // the final pass's live run (2026-12-08): never by itself over a choice the form holds unsaved (Stories typed 3,
+        // the model holding 2; or the box emptied): the check would run on what the model holds, not what the form shows
+        var typed = new SetupDraft();
+        typed.Choose(Marks.StoriesAboveGradePlane, "3");
+        Assert.False(SetupGate.RunsByItself(s, Screen(Model(AllStated(), marked), typed), typed));
+        var emptied = new SetupDraft();
+        emptied.Choose(Marks.StoriesAboveGradePlane, "");
+        Assert.False(SetupGate.RunsByItself(s, Screen(Model(AllStated(), marked), emptied), emptied));
+        var same = new SetupDraft();
+        same.Choose(Marks.StoriesAboveGradePlane, "2");                // what it holds already: no choice unsaved
+        Assert.True(SetupGate.RunsByItself(s, Screen(Model(AllStated(), marked), same), same));
+        Assert.True(SetupGate.RunsByItself(s, ready, new SetupDraft()));
+        Assert.Contains("SetupGate.RunsByItself(before, screen, Draft)",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs")), StringComparison.Ordinal);
         Assert.False(SetupGate.ShowSetup(ready.Needed, null));
         // an optional fact (the operations, the corner lot) never holds the check back
         Assert.False(Line(ready, "operation").Done);

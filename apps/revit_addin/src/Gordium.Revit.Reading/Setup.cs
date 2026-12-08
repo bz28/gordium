@@ -879,12 +879,15 @@ public static class SetupGate
 
     /// <summary>After a write or an edit (a Save, an accept, a value set in Properties, an undo): the check runs by
     /// itself only when the form was waiting for something needed and now nothing needed is missing; never on an edit
-    /// to a form that had nothing to wait for (Mark facts opened on a project already set).</summary>
-    public static bool RunsByItself(SetupScreen before, SetupScreen after)
+    /// to a form that had nothing to wait for (Mark facts opened on a project already set), and never over a choice the
+    /// form holds unsaved (<paramref name="draft"/>: the final pass's live run, 2026-12-08: Stories typed 3 and not saved,
+    /// the edition written back to 2025, and the check ran by itself on the 0 the model held; an emptied box the same).
+    /// Save and check writes the choices first.</summary>
+    public static bool RunsByItself(SetupScreen before, SetupScreen after, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
-        return !before.Ready && after.Ready;
+        return !before.Ready && after.Ready && !(draft is not null && after.Fields.Any(draft.Changes));
     }
 }
 
