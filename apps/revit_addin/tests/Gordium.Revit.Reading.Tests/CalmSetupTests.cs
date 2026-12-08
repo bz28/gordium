@@ -110,6 +110,8 @@ public sealed class CalmSetupTests
         Assert.Equal($"Stories above grade plane: left blank, but the model still holds {held} (Revit can't empty a number once set): type the right whole number, 0 or more: not saved",
                      Assert.Single(problems));
         Assert.False(SetupSteps.Done(box, draft));
+        Assert.Equal(0, PaneWords.Unsaved(screen, draft));                // never said "Saves 1 fact" (the live run)
+        Assert.DoesNotContain("Saves", PaneWords.FactsFooter(screen, draft), StringComparison.Ordinal);
         // a box never touched, or one typed: as before
         Assert.False(new SetupDraft().Emptied(box));
         Assert.True(SetupSteps.Done(box, new SetupDraft()));

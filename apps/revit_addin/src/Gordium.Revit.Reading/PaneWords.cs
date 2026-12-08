@@ -304,7 +304,9 @@ public static class PaneWords
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
-        return screen.Fields.Count(draft.Changes) + SleepingRooms.Writes(screen.Rooms, draft).Count;
+        // a number box emptied over a held value is never written (SetupDraft.Emptied: Save refuses it), so never counted
+        // as a fact Save writes (the final pass's live run: "Saves 1 fact" stood over the emptied Stories)
+        return screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + SleepingRooms.Writes(screen.Rooms, draft).Count;
     }
 
     /// <summary>Check zoning only: a link beside Start check while only the district is known (Ben's decision 1 of
