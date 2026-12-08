@@ -452,21 +452,28 @@ STREET_ENDS = set(
 DIRECTIONS = set("n s e w ne nw se sw north south east west".split())
 
 # the words that name a unit in a building ("Apt 2", "Suite 100", "Rear"), never a town
-UNIT_WORDS = set("apt apartment unit suite ste rm room fl floor flr bldg building lot rear upper lower bsmt basement ph "
-                 "penthouse ofc office spc space trlr dept no".split())
+UNIT_WORDS = set("apt apartment unit suite ste rm room floor flr bldg building lot rear upper lower bsmt basement ph "
+                 "penthouse ofc office spc space trlr dept".split())             # never "fl": Florida (round 9)
 
 
 def _units_out(words: list[str]) -> list[str]:
     """The words with a building's unit taken out: a unit word with what names it ("apt 2", "building c", "ste. 100"), a
-    figure or a single letter ("2", "3b", "b": "#2" is "2" once matched), and the marks left alone ("."): never a town."""
+    figure or a single letter ("2", "3b", "b": "#2" is "2" once matched), and the marks left alone ("."): never a town.
+    Kept (cold review round 9): a compass letter before more words ("e ithaca" is East Ithaca, never the City), a word
+    with figures that doesn't start with them ("brooklyn11201"), and a two-letter word ending the address after a unit
+    word ("ste pa": another state, never a suite)."""
     left, i = [], 0
     while i < len(words):
         w = words[i].strip(".")
-        if not re.search(r"\w", w) or re.search(r"\d", w) or len(w) == 1:
+        if len(w) == 1 and w in DIRECTIONS and i + 1 < len(words):
+            left.append(words[i])
+            i += 1
+        elif not re.search(r"\w", w) or re.match(r"\d", w) or len(w) == 1:
             i += 1
         elif w in UNIT_WORDS:
             nxt = words[i + 1].strip(".") if i + 1 < len(words) else ""
-            i += 2 if nxt and (re.search(r"\d", nxt) or len(nxt) <= 2) else 1
+            last = i + 2 == len(words)
+            i += 2 if nxt and (re.match(r"\d", nxt) or len(nxt) == 1 or len(nxt) == 2 and not last) else 1
         else:
             left.append(words[i])
             i += 1

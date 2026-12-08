@@ -230,7 +230,8 @@ def test_a_state_read_with_the_address_never_lets_the_place_named_stand(address)
                                      "1 Cornell St, Apt. 3B", "1 Cornell St, Ste. 100", "1 Cornell St, Apt B",
                                      "1 Cornell St, #B", "1 Cornell St, Building C", "1 Cornell St, Rear",
                                      "100 W Seneca St #2", "400 Mitchell St Apt 2", "400 Mitchell St Apt 2 Ithaca",
-                                     "1 Main St, , Ithaca,", "1 Cayuga St N Apt 2"])
+                                     "1 Main St, , Ithaca,", "1 Cayuga St N Apt 2",
+                                     "1 Cornell St, Apt E", "1 Main St, Apt 2-B", "110 1/2 Main St", "1 Dryden Rd Apt 2"])
 def test_a_street_alone_leaves_the_place_named(address):
     """A Rhino test lot's address, typed with no state: its place named stands ("Ct" is Court, never Connecticut)."""
     assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"
@@ -265,7 +266,14 @@ def test_a_compass_word_before_the_place_s_own_town_asks_for_the_comma_that_tell
                                      "1 Main St Rochester, Apt 2", "1 Main St Brooklyn, 2nd Floor",
                                      "1 Main St Town of Ithaca, Apt 2", "1 Main St Cayuga Heights, Ithaca",
                                      "1 Main St Apt 2 Rochester, Ithaca", "1 Brooklyn, Apt 2", "Rochester, Apt 2",
-                                     "1 Richmond Hill, Apt 2"])
+                                     "1 Richmond Hill, Apt 2",
+                                     # round 9: a compass letter is never a unit letter before a town ("E Ithaca" is
+                                     # the Town's hamlet), a unit word never takes a state's code, figures after a
+                                     # town's name never hide it
+                                     "1 Main St, E Ithaca", "1 Main St, W. Ithaca", "1 Main St Apt 2 E Ithaca",
+                                     "1 Main St #2 E. Ithaca", "1 Main St Apt 2 S. Ithaca, Apt 3", "1 Judd Falls E Ithaca",
+                                     "1 Main N Ithaca", "1 Main St Ste PA", "1 Main St Rear CT", "1 Main St Fl",
+                                     "1 Main St, NYC10001", "1 Main St Brooklyn11201"])
 def test_a_town_written_with_no_state_that_isnt_the_place_named_is_refused(address):
     """Review round 4: an address with no state but a town that is New York City, or a town near Ithaca with its own
     law, was checked as the City of Ithaca named beside it."""
