@@ -164,6 +164,9 @@ public sealed class FiveFactsTests
         // a fact holding what the check would refuse is a step too (a street edge typed by hand): said, so 5 + 1 = 6
         var typed = Screen(model: Model(new Dictionary<Guid, MarkValue> { [Marks.StreetEdge.Guid] = new(true, Text: "the south one") }));
         Assert.Equal(("5 facts decide which laws apply", "5 facts and 1 to correct: 0 of 6 set", "6 steps left to set"), Said(typed));
+        // ... and the footer counts them apart as the count does, never "the 6 facts left" (review round 1)
+        Assert.Equal("Answer the 5 facts left and correct street edge to start the check.", PaneWords.FactsFooter(typed, new SetupDraft()));
+        Assert.Equal("Answer the 5 facts left to start the check.", PaneWords.FactsFooter(Screen(), new SetupDraft()));
         // the form as drawn says what it says as redrawn (SetupView: the headline, its count and Start all from `live`)
         Assert.Equal(buffalo.Headline, Said(buffalo).Headline);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));

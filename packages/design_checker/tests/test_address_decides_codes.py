@@ -324,17 +324,18 @@ def test_a_book_unticked_alone_keeps_a_design_from_complying():
 
 
 # The Setup form's Use choices at an address with no zoning rulebook (Buffalo), typed from the two books' own words
-# (RCNYS 2025 R101.2 items 1 to 4, p.24; BCNYS 2025 202's definitions, 308.5 and 406.4, 907.2.11.8), each with the id
+# (RCNYS 2025 R101.2 items 1 to 4, p.24; BCNYS 2025 202's definitions, 308.5 and 406.4, 907.2.11.8, Table 1006.3.4(1)), each with the id
 # the code choice reads, never from Gordium's output: the client-model eval of 2026-12-08 found Ithaca's zoning chart
 # ("Urban beverage producer") offered there.
 STATE_USES = [("one_family_detached", "Detached one-family dwelling"), ("two_family", "Detached two-family dwelling"),
               ("one_family_attached", "Townhouse unit"), ("bed_and_breakfast_inn", "Bed and breakfast"),
+              ("multiple_family", "Apartment building (Group R-2 dwelling units)"),
               ("hotel_motel", "Hotel or motel"), ("dormitory", "Dormitory"),
-              ("fraternity_sorority_group_house", "Fraternity house"),
-              ("restaurant_or_tavern", "Drinking or dining establishment"),
+              ("fraternity_sorority_group_house", "Fraternity or sorority house"),
+              ("restaurant_or_tavern", "Restaurant or tavern (a drinking or dining establishment)"),
               ("hospital_or_sanitarium", "Hospital or psychiatric hospital"), ("nursing_home", "Nursing home"),
               ("adult_day_care_facility", "Adult day care"), ("nursery_school_or_child_day_care", "Child day care"),
-              ("parking_garage", "Public parking garage"), ("motor_vehicle_sales_and_service", "Repair garage"),
+              ("parking_garage", "Public parking garage"), ("motor_vehicle_sales_and_service", "Motor vehicle sales or service (a repair garage)"),
               ("other_building", "Any other building")]
 
 
@@ -372,6 +373,8 @@ def test_the_use_choices_where_no_zoning_is_checked_are_the_codes_words_never_a_
         assert said["code"] == code_scope.BUILDING, use
         assert got["uses"][use] in said["why"], use                                    # said in the codes' words
     assert code({"use": "urban_beverage_producer", "stories": 2})["code"] is None       # not a use here: needs review
+    # an apartment building keeps the id the Setup form's Group R-2 and room-function suggestions read (review round 1)
+    assert got["uses"]["multiple_family"].startswith("Apartment building")
     # the guards keep their ids: a lodging use surely, a special use maybe, a care use (code_scope's lists)
     assert set(code_scope.SPECIAL_USE_MAY) <= set(uses) and set(code_scope.LODGING_USES) <= set(uses)
     assert {"nursery_school_or_child_day_care", "adult_day_care_facility", "nursing_home",

@@ -68,6 +68,20 @@ bed_and_breakfast_inn:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 
+multiple_family:
+  name: "Apartment building (Group R-2 dwelling units)"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 317
+      lines: [30, 30]
+      quote: "This table is used for Group R-2 occupancies consisting of dwelling units."
+  notes: "Three or more dwelling units in one building that isn't a townhouse: Group R-2 (BCNYS 310.3; Table
+    1006.3.4(1) note b, quoted, names its dwelling units). Kept by this id so the Setup form still suggests Group R-2 and
+    the rooms' residential function (review round 1 of this file)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
 hotel_motel:
   name: "Hotel or motel"
   sources:
@@ -93,7 +107,7 @@ dormitory:
   status: draft
 
 fraternity_sorority_group_house:
-  name: "Fraternity house"
+  name: "Fraternity or sorority house"
   sources:
     - law: new_york/new_york_state_building
       file: gov.ny.building.2025.pdf
@@ -106,7 +120,7 @@ fraternity_sorority_group_house:
   status: draft
 
 restaurant_or_tavern:
-  name: "Drinking or dining establishment"
+  name: "Restaurant or tavern (a drinking or dining establishment)"
   sources:
     - law: new_york/new_york_state_building
       file: gov.ny.building.2025.pdf
@@ -179,7 +193,7 @@ parking_garage:
   status: draft
 
 motor_vehicle_sales_and_service:
-  name: "Repair garage"
+  name: "Motor vehicle sales or service (a repair garage)"
   sources:
     - law: new_york/new_york_state_building
       file: gov.ny.building.2025.pdf
@@ -199,7 +213,8 @@ other_building:
       quote: "R101.2 Scope. The provisions of this code shall apply to the construction, alteration, movement,
         enlargement, replacement, repair, equipment, use and occupancy, location, removal and demolition of the
         following buildings and structures"
-  notes: "None of the buildings R101.2 lists: the Building Code's (BCNYS 101.2, \"every building or structure\"; its
-    exception 1 sends only R101.2's list to the Residential Code). The occupancy groups ticked say which."
+  notes: "None of the buildings R101.2 lists, so the Building Code's: BCNYS 101.2 applies it to every building or
+    structure and its exception 1 sends only R101.2's list to the Residential Code (p.22, not brought in yet, so not
+    quoted here; read in docs/decisions/2026-11-22_which_ny_code.md). The occupancy groups ticked say which."
   drafted_by: claude_code/claude-opus-5-5
   status: draft
