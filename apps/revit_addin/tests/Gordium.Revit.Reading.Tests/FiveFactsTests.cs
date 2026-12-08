@@ -184,6 +184,22 @@ public sealed class FiveFactsTests
         var emptiedScreen = Screen(emptied, held);
         Assert.True(SetupSteps.ZoningOnly(SetupSteps.Of(emptiedScreen, emptied)));         // the steps alone would offer it
         Assert.False(SetupSteps.ZoningOnly(emptiedScreen, emptied));
+        // an optional number box (More facts) emptied over a held count: Start waits and the footer says why, never
+        // "Then checks" over a Save that refuses it and checks nothing (final pass, review round 3)
+        var units = Model(new Dictionary<Guid, MarkValue> { [Marks.DwellingUnits.Guid] = new(true, 2) });
+        var five = Draft(AllFive);
+        Assert.True(SetupSteps.CanStart(Screen(five, units), five));
+        var blankUnits = Draft([.. AllFive, (Marks.DwellingUnits, "")]);
+        var blankScreen = Screen(blankUnits, units);
+        var unitsBox = blankScreen.Fields.Single(f => f.Mark == Marks.DwellingUnits);
+        Assert.False(unitsBox.Required);
+        Assert.True(blankUnits.Emptied(unitsBox));
+        Assert.False(SetupSteps.CanStart(blankScreen, blankUnits));
+        Assert.False(SetupSteps.CanStart(blankScreen));
+        var unitsFoot = PaneWords.FactsFooter(blankScreen, blankUnits);
+        Assert.Contains(SetupDraft.EmptiedShort(unitsBox), unitsFoot, StringComparison.Ordinal);
+        Assert.DoesNotContain("Then checks", unitsFoot, StringComparison.Ordinal);
+        Assert.DoesNotContain("Checks;", unitsFoot, StringComparison.Ordinal);
         Assert.StartsWith("Saves", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         Assert.Contains("Then checks;", PaneWords.FactsFooter(before, drawn), StringComparison.Ordinal);
         drawn.Choose(Marks.StoriesAboveGradePlane, "two");

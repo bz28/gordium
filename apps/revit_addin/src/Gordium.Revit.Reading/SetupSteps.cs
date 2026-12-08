@@ -180,7 +180,9 @@ public static class SetupSteps
             steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), Facts, f, null, Done(f, draft) && (second is null || Done(second, draft))) { Second = second });
         }
         // any other fact holding what the check would refuse: a step too, so the form says what waits for it
-        foreach (var f in screen.Fields.Where(f => !f.Required && f.Problem is not null && f.Mark != Marks.Address))
+        // and any number box emptied over a value the model holds (Save refuses it: final pass, review round 3: an
+        // optional one left Start offered, its footer saying "Then checks" where Save refused it and checked nothing)
+        foreach (var f in screen.Fields.Where(f => !f.Required && (f.Problem is not null || draft?.Emptied(f) == true) && f.Mark != Marks.Address))
             steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), Facts, f, null, Done(f, draft)));
         return steps;
     }
