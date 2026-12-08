@@ -336,7 +336,7 @@ internal sealed class SetupView : C.StackPanel
         }
         foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
             lines.Children.Add(line.Doubt ? Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview) : Words(line.Words, Caption, wrap: true));
-        var offers = found.Offers(_screen.Zones);
+        var offers = found.Offers(_screen.ZoningLeftOut ? null : _screen.Zones);   // zoning unticked: no district offered (review round 2 of the ticks)
         if (AddressFinding.UseWords(offers) is { } use && offers.Any(o => (_draft.Chosen(o.Mark) ?? _screen.Fields.FirstOrDefault(x => x.Mark == o.Mark)?.Current) != o.Value))
         {
             var take = Button(use, primary: false, "Chooses them here, as yours; they are written only when you click Save");

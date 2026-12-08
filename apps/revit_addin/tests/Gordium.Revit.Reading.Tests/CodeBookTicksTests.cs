@@ -65,7 +65,12 @@ public sealed class CodeBookTicksTests
         Assert.Equal(new HashSet<string> { RC, BC }, CodeBookTicks.Ticked(screen, draft));
         Assert.True(CodeBookTicks.Changed(screen, draft));
         Assert.Equal(1, PaneWords.Unsaved(screen, draft));                  // Save writes it: counted with the facts
-        Assert.Equal("", CodeBookTicks.Tick(screen, draft, EB, on: true));  // every book ticked: blank, every book
+        // every book ticked again: the draft keeps its place, and Save writes blank (every book), nothing left to save
+        var all = CodeBookTicks.Tick(screen, draft, EB, on: true);
+        Assert.Equal(Statewide + " | " + RC + "; " + BC + "; " + EB, all);
+        draft.Choose(Marks.CodeBooks, all!);
+        Assert.Equal("", CodeBookTicks.Written(screen, all!));
+        Assert.False(CodeBookTicks.Changed(screen, draft));
     }
 
     [Fact]
@@ -108,17 +113,19 @@ public sealed class CodeBookTicksTests
     public void Save_writes_the_ticks_once_in_the_facts_undo()
     {
         var draft = new SetupDraft();
-        Assert.Null(SetupFacts.BooksWrite(Model(null), draft));
+        var screen = Screen();
+        Assert.Null(SetupFacts.BooksWrite(Model(null), draft, screen));
         var text = SavedBooks.Write(Statewide, [RC, BC]);
         draft.Choose(Marks.CodeBooks, text);
-        var write = SetupFacts.BooksWrite(Model(null), draft);
+        var write = SetupFacts.BooksWrite(Model(null), draft, screen);
         Assert.NotNull(write);
         Assert.Equal(Marks.CodeBooks, write.Mark);
         Assert.Equal(SetupFacts.ProjectInformation, write.Element);
-        Assert.Null(SetupFacts.BooksWrite(Model(text), draft));             // the mark holds it already
+        Assert.Equal(text, write.Value.Text);
+        Assert.Null(SetupFacts.BooksWrite(Model(text), draft, screen));     // the mark holds it already
         // every book ticked again over a choice saved: the mark emptied
-        draft.Choose(Marks.CodeBooks, "");
-        Assert.Equal("", SetupFacts.BooksWrite(Model(text), draft)!.Value.Text);
+        draft.Choose(Marks.CodeBooks, SavedBooks.Write(Statewide, [RC, BC, EB]));
+        Assert.Equal("", SetupFacts.BooksWrite(Model(text), draft, Screen(held: text))!.Value.Text);
     }
 
     [Fact]
@@ -195,7 +202,7 @@ public sealed class CodeBookTicksTests
         Assert.False(SetupSteps.ZoningOnly(screen.Steps));
         // zoning ticked again (in the form, not saved yet): the district asked again
         var again = new SetupDraft();
-        again.Choose(Marks.CodeBooks, "");
+        again.Choose(Marks.CodeBooks, SavedBooks.Write(ProjectFacts.Jurisdiction, [CodeBookTicks.Zoning, RC, BC, EB]));
         Assert.Contains(SetupScreen.Build(model, [], Options(Ithaca, IthacaCodes), again).Fields, f => f.Mark == Marks.Zone);
         // with zoning ticked, the district is needed, as before
         var ticked = new RevitModel { Document = "house.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>(marks) { [Marks.CodeBooks.Guid] = new(false) } };
@@ -207,5 +214,45 @@ public sealed class CodeBookTicksTests
     {
         // a book that doesn't apply to the building (the Residential Code where the Building Code governs) adds no line
         Assert.Contains("if it applies to this building", CodeBookTicks.Lead, StringComparison.Ordinal);
+    }
+    // ---- review round 2 ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void A_choice_made_at_another_place_before_saving_never_shows_here_nor_overwrites_the_one_saved()
+    {
+        // saved for the state's address with the Existing Building Code unticked; zoning unticked at an Ithaca address
+        // looked up since, then the address set back: the saved choice shows, and Save has nothing to write
+        var held = SavedBooks.Write(Statewide, [RC, BC]);
+        var screen = Screen(held: held);
+        var draft = new SetupDraft();
+        draft.Choose(Marks.CodeBooks, SavedBooks.Write(ProjectFacts.Jurisdiction, [RC, BC, EB]));
+        Assert.Null(CodeBookTicks.Chosen(screen, draft));
+        Assert.Equal(new HashSet<string> { RC, BC }, CodeBookTicks.Ticked(screen, draft));
+        Assert.False(CodeBookTicks.Changed(screen, draft));
+        Assert.Equal(0, PaneWords.Unsaved(screen, draft));
+        Assert.Null(SetupFacts.BooksWrite(Model(held), draft, screen));
+        // a tick made now starts from the saved choice here
+        Assert.Equal(SavedBooks.Write(Statewide, [RC]), CodeBookTicks.Tick(screen, draft, BC, on: false));
+    }
+
+    [Fact]
+    public void Zoning_unticked_a_look_up_offers_no_district()
+    {
+        // the form asks no district then; a "Use R-1b" a Look up offered chose one Save never wrote
+        const string at = "408 Franklin St, Ithaca, NY 14850";
+        var marks = new Dictionary<Guid, MarkValue>(Model(SavedBooks.Write(ProjectFacts.Jurisdiction, [RC, BC, EB]), at).ProjectMarks)
+        {
+            [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, at)),
+        };
+        var model = new RevitModel { Document = "house.rvt", ProjectMarks = marks };
+        Assert.True(SetupScreen.Build(model, [], Options(Ithaca, IthacaCodes), new SetupDraft()).ZoningLeftOut);
+        // a choice made at another place, not saved: the one saved here still decides
+        var elsewhere = new SetupDraft();
+        elsewhere.Choose(Marks.CodeBooks, SavedBooks.Write(Statewide, [RC]));
+        Assert.True(SetupScreen.Build(model, [], Options(Ithaca, IthacaCodes), elsewhere).ZoningLeftOut);
+        var ticked = new RevitModel { Document = "house.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>(marks) { [Marks.CodeBooks.Guid] = new(false) } };
+        Assert.False(SetupScreen.Build(ticked, [], Options(Ithaca, IthacaCodes), new SetupDraft()).ZoningLeftOut);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("found.Offers(_screen.ZoningLeftOut ? null : _screen.Zones)", view, StringComparison.Ordinal);
     }
 }

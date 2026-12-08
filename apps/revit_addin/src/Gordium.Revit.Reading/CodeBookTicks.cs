@@ -67,7 +67,10 @@ public static class CodeBookTicks
     {
         ArgumentNullException.ThrowIfNull(model);
         var held = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var v) ? Marks.Text(v) : null;
-        return ZoningLeftOut(Sent(draft?.Chosen(Marks.CodeBooks) ?? held, options?.Place?.Jurisdiction, Keys(options?.Codes)));
+        var place = options?.Place?.Jurisdiction;
+        // the draft's choice only if made here, as the ticks show it (Chosen)
+        var here = draft?.Chosen(Marks.CodeBooks) is { } text && SavedBooks.For(text, place) is not null ? text : null;
+        return ZoningLeftOut(Sent(here ?? held, place, Keys(options?.Codes)));
     }
 
     /// <summary>The key a place's own zoning is ticked by.</summary>
@@ -87,18 +90,36 @@ public static class CodeBookTicks
         return kept.Count > 0 ? kept : null;
     }
 
-    /// <summary>The keys ticked now: the draft's choice, else the mark's, for this place; each one a book here (a key
-    /// the place no longer has is dropped). None chosen, or none of them here: every book.</summary>
+    /// <summary>The keys ticked now: the draft's choice made here, else the mark's, for this place; each one a book here
+    /// (a key the place no longer has is dropped). None chosen, or none of them here: every book.</summary>
     public static IReadOnlySet<string> Ticked(SetupScreen screen, SetupDraft draft)
     {
-        ArgumentNullException.ThrowIfNull(draft);
         var books = Books(screen).Select(b => b.Key!).ToList();
-        var chosen = draft.Chosen(Marks.CodeBooks) ?? screen.BooksHeld;
+        var chosen = Chosen(screen, draft) ?? screen.BooksHeld;
         return (Sent(chosen, screen.Place?.Jurisdiction, books) ?? books).ToHashSet(StringComparer.Ordinal);
     }
 
-    /// <summary>The mark's text with <paramref name="key"/> ticked or not, or null when that can't be: the last book
-    /// ticked unticked (at least one is checked), or a key that isn't a book here. Every book ticked: "" (blank).</summary>
+    /// <summary>The ticks chosen in the form and not saved yet, only when made at the place the form is at now, else null:
+    /// a choice made at another place (the address changed since) never shows here, nor overwrites the one saved for
+    /// this place (review round 2 of the ticks: it showed every book ticked, and Save erased the saved choice).</summary>
+    public static string? Chosen(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        return draft.Chosen(Marks.CodeBooks) is { } text && SavedBooks.For(text, screen.Place?.Jurisdiction) is not null ? text : null;
+    }
+
+    /// <summary>What Save writes for a choice made here: blank when it ticks every book here (every book, the books the
+    /// place has later too), else the choice.</summary>
+    public static string Written(SetupScreen screen, string chosen)
+    {
+        var books = Books(screen).Select(b => b.Key!).ToList();
+        var ticked = Sent(chosen, screen.Place?.Jurisdiction, books) ?? books;
+        return books.All(ticked.Contains) ? "" : chosen;
+    }
+
+    /// <summary>The draft's text with <paramref name="key"/> ticked or not, for this place, or null when that can't be: the
+    /// last book ticked unticked (at least one is checked), or a key that isn't a book here.</summary>
     public static string? Tick(SetupScreen screen, SetupDraft draft, string key, bool on)
     {
         var books = Books(screen).Select(b => b.Key!).ToList();
@@ -111,15 +132,15 @@ public static class CodeBookTicks
             ticked.Remove(key);
         if (ticked.Count == 0)
             return null;
-        return ticked.Count == books.Count ? "" : SavedBooks.Write(screen.Place!.Jurisdiction!, books.Where(ticked.Contains));
+        // always for this place, every book ticked too (Save writes that blank: Written), so a choice is never taken
+        // for another place's
+        return SavedBooks.Write(screen.Place!.Jurisdiction!, books.Where(ticked.Contains));
     }
 
     /// <summary>Whether the ticks differ from what the mark holds (Save writes them: counted with the facts).</summary>
     public static bool Changed(SetupScreen screen, SetupDraft draft)
     {
-        ArgumentNullException.ThrowIfNull(screen);
-        ArgumentNullException.ThrowIfNull(draft);
-        return draft.Chosen(Marks.CodeBooks) is { } chosen && chosen != (screen.BooksHeld ?? "");
+        return Chosen(screen, draft) is { } chosen && Written(screen, chosen) != (screen.BooksHeld ?? "");
     }
 
     /// <summary>The words beside a tick that can't be taken off: the only book still ticked.</summary>

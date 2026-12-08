@@ -329,7 +329,7 @@ internal static class SetupRun
                 Draft.Forget(Marks.Place);
             }
             // the code books ticked in the Codes tab (Linear GOD-7 item 4): in the same one undo
-            if (SetupFacts.BooksWrite(_model, Draft) is { } books)
+            if (SetupFacts.BooksWrite(_model, Draft, screen) is { } books)
             {
                 writes = [.. writes, books];
                 Draft.Forget(Marks.CodeBooks);

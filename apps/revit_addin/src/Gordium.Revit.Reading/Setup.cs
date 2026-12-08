@@ -191,6 +191,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>What the Gordium: Code books mark holds now (SavedBooks), or null: blank, every book.</summary>
     public string? BooksHeld { get; init; }
 
+    /// <summary>Whether the code books ticked leave zoning out (<see cref="CodeBookTicks.ZoningLeftOut(RevitModel, PlaceOptions?, SetupDraft?)"/>):
+    /// then no district is asked, nor offered by a Look up.</summary>
+    public bool ZoningLeftOut { get; init; }
+
     /// <summary>Revit's own Project Address, shown in the address box while Gordium: Address is blank (null: none).</summary>
     public string? ProjectAddress { get; init; }
 
@@ -270,6 +274,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
+            ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
         var steps = SetupSteps.Of(screen, draft);
@@ -318,15 +323,16 @@ public static class SetupFacts
         return chosen == held ? null : new MarkWrite(ProjectInformation, false, Marks.Place, new MarkValue(true, Text: chosen), "Project Information");
     }
 
-    /// <summary>The write of the code books ticked in the Codes tab (chosen in <paramref name="draft"/>, not saved yet),
-    /// or null when none is chosen or the mark holds it already. Never a field: the books are ticked, not typed.</summary>
-    public static MarkWrite? BooksWrite(RevitModel? model, SetupDraft draft)
+    /// <summary>The write of the code books ticked in the Codes tab (chosen in <paramref name="draft"/> at the place
+    /// <paramref name="screen"/> is at, not saved yet; every book ticked: blank), or null when none is chosen here or the
+    /// mark holds it already. Never a field: the books are ticked, not typed.</summary>
+    public static MarkWrite? BooksWrite(RevitModel? model, SetupDraft draft, SetupScreen screen)
     {
-        ArgumentNullException.ThrowIfNull(draft);
-        if (draft.Chosen(Marks.CodeBooks) is not { } chosen)
+        if (CodeBookTicks.Chosen(screen, draft) is not { } chosen)
             return null;
+        var text = CodeBookTicks.Written(screen, chosen);
         var held = model is not null && model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var v) ? Marks.Text(v) ?? "" : "";
-        return chosen == held ? null : new MarkWrite(ProjectInformation, false, Marks.CodeBooks, new MarkValue(true, Text: chosen), "Project Information");
+        return text == held ? null : new MarkWrite(ProjectInformation, false, Marks.CodeBooks, new MarkValue(true, Text: text), "Project Information");
     }
 
     /// <summary>The five facts a check starts with (Ben's decision 1 of 2026-12-06: required before checking): the zoning
