@@ -51,6 +51,9 @@ public static class PhaseChecked
         var r = withRooms.Count > 0 ? withRooms.Max() : c;
         if (r == last)
             return (phases[last], "the last phase");
+        if (lastBuilt is null)
+            return (phases[r], r == c ? "nothing is built or demolished in any phase: the first phase"
+                                      : "the last phase with Rooms: nothing is built or demolished in any phase");
         var after = string.Join(", ", Enumerable.Range(c + 1, last - c).Select(i => $"\"{Name(i)}\""));
         return (phases[r], r == c
             ? $"the last phase anything is built or demolished in: nothing is in {after}"
@@ -74,6 +77,18 @@ public static class PhaseChecked
         if (model.Phases.Count == 0)
             return null;
         return model.PhaseChecked is { } p && model.Phases.Contains(p) ? p : model.Phases[^1];
+    }
+
+    /// <summary>The last phase anything is built or demolished in (<see cref="RevitModel.PhaseBuiltLast"/>) where the Revit
+    /// layer read it and it is the phase checked or one before it (the phase checked is it, or an empty phase after it
+    /// holding the Rooms), else the phase checked (<see cref="Of"/>): the phase the finished ground is built in
+    /// (GroundReader.PhasesShow). Null for a model with no phases.</summary>
+    public static string? BuiltLastOf(RevitModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var at = Of(model);
+        return at is not null && model.PhaseBuiltLast is { } b && IndexOf(model.Phases, b) is var i and >= 0
+               && i <= IndexOf(model.Phases, at) ? b : at;
     }
 
     /// <summary>A phase's name (<see cref="RevitModel.PhaseNames"/>), or its id where the names weren't read.</summary>

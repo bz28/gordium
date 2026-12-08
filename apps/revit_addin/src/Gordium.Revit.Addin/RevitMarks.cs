@@ -25,7 +25,7 @@ internal static class RevitMarks
     /// marking list and (later) the interior reader need.</summary>
     internal static RevitModel Model(Document doc) => Model(doc, RevitPhases.Checked(doc));
 
-    private static RevitModel Model(Document doc, (string? Id, string? Why) phase) => new()
+    private static RevitModel Model(Document doc, (string? Id, string? Why, string? BuiltLast) phase) => new()
     {
         Document = doc.Title,
         Phases = doc.Phases.Cast<Phase>().Select(p => Id(p.Id)!).ToList(),
@@ -34,6 +34,7 @@ internal static class RevitMarks
         // after it holding the Rooms), the same for the outside, the inside and the Setup form
         PhaseChecked = phase.Id,
         PhaseCheckedWhy = phase.Why,
+        PhaseBuiltLast = phase.BuiltLast,
         OptionSets = new FilteredElementCollector(doc).OfClass(typeof(DesignOption)).Cast<DesignOption>()
             .GroupBy(o => o.get_Parameter(BuiltInParameter.OPTION_SET_ID)?.AsElementId() ?? ElementId.InvalidElementId)
             .Select(g => new OptionSet(Id(g.Key) ?? "", doc.GetElement(g.Key)?.Name ?? "",
@@ -52,7 +53,7 @@ internal static class RevitMarks
         // the Setup form's address box shows Revit's own Project Address while Gordium: Address is blank (never
         // Revit's placeholder), and its Sleeping rooms tab pre-ticks a room a bed is drawn in
         ProjectAddress = ReadProjectAddress(doc.ProjectInformation?.Address),
-        Beds = ReadBeds(doc),
+        Beds = ReadBeds(doc, phase.Id),
         // the levels for the Setup form's stories count (StoryCount): the grade plane isn't read here yet, so the stories
         // step shows the working per level (each level said, none suggested) and asks (Ben's tweak: a suggestion only
         // when the ground level is known)
@@ -87,9 +88,12 @@ internal static class RevitMarks
         && !string.Equals(line, RevitPlaceholderAddress, StringComparison.OrdinalIgnoreCase) ? line : null;
 
     /// <summary>Each furniture instance whose family or type name says it is a bed (SleepingRooms.IsBed), with the room
-    /// it stands in in the last phase (<c>FamilyInstance.Room</c>); one with no room is left out (it pre-ticks nothing).</summary>
-    private static List<BedInRoom> ReadBeds(Document doc)
+    /// it stands in in the phase checked (<c>FamilyInstance.get_Room(phase)</c>: RevitPhases; the last phase where there is
+    /// none); one with no room is left out (it pre-ticks nothing).</summary>
+    private static List<BedInRoom> ReadBeds(Document doc, string? phaseChecked)
     {
+        var phase = phaseChecked is not null && long.TryParse(phaseChecked, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)
+            ? doc.GetElement(new ElementId(n)) as Phase : null;
         var beds = new List<BedInRoom>();
         foreach (var fi in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Furniture).WhereElementIsNotElementType().OfType<FamilyInstance>())
         {
@@ -100,7 +104,7 @@ internal static class RevitMarks
             Room? room = null;
             try
             {
-                room = fi.Room;
+                room = phase is null ? fi.Room : fi.get_Room(phase);
             }
             catch (Autodesk.Revit.Exceptions.ApplicationException) { }      // no room to say: it pre-ticks nothing
             if (room is not null)

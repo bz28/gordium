@@ -101,6 +101,7 @@ internal static class RevitRead
             // the phase checked: the same rule and the same phase as the inside's (RevitPhases)
             PhaseChecked = phase.Id,
             PhaseCheckedWhy = phase.Why,
+            PhaseBuiltLast = phase.BuiltLast,
             OptionSets = OptionSets(doc),
             ActiveOption = Id(DesignOption.GetActiveDesignOptionId(doc)),
             UserWorksets = doc.IsWorkshared

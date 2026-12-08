@@ -62,8 +62,10 @@ public class PhaseCheckedTests
     [Fact]
     public void Nothing_built_anywhere_checks_the_first_phase_or_the_last_holding_rooms()
     {
-        Assert.Equal("p-existing", PhaseChecked.Decide(Three, Names, true, null, []).Id);
-        Assert.Equal("p-new", PhaseChecked.Decide(Three, Names, true, null, ["p-new", null]).Id);
+        Assert.Equal(("p-existing", "nothing is built or demolished in any phase: the first phase"),
+                     PhaseChecked.Decide(Three, Names, true, null, []));
+        Assert.Equal(("p-new", "the last phase with Rooms: nothing is built or demolished in any phase"),
+                     PhaseChecked.Decide(Three, Names, true, null, ["p-new", null]));
         Assert.Equal((null, null), PhaseChecked.Decide([], [], true, null, []));
     }
 
@@ -123,6 +125,17 @@ public class PhaseCheckedTests
         Assert.Equal($"No room is in the phase Gordium checks, \"New Construction\" (the last phase anything is built or demolished " +
                      $"in: nothing is in \"Project Completion\"): the model's {rooms} Rooms are in \"Project Completion\"",
                      Assert.Single(InteriorReader.Read(model).RoomsNotRead));
+    }
+
+    [Fact]
+    public void The_finished_ground_is_built_in_the_last_phase_anything_is_built_in()
+    {
+        var model = FakeHouse.Draw("1_ranch_compliant").Model() with { Phases = ["a", "b", "c"], PhaseChecked = "c", PhaseBuiltLast = "b" };
+        Assert.Equal("b", PhaseChecked.BuiltLastOf(model));                        // Rooms in an empty phase after it
+        Assert.Equal("c", PhaseChecked.BuiltLastOf(model with { PhaseBuiltLast = null }));
+        Assert.Equal("c", PhaseChecked.BuiltLastOf(model with { PhaseBuiltLast = "gone" }));
+        // never a phase after the phase checked (a made record: nothing is built after it)
+        Assert.Equal("b", PhaseChecked.BuiltLastOf(model with { PhaseChecked = "b", PhaseBuiltLast = "c" }));
     }
 
     [Fact]

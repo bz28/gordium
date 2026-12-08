@@ -1017,7 +1017,7 @@ public static class InteriorReader
         e.BuiltInCategory is "OST_Windows" or "OST_Doors" && e.Host is { } h && bounding.Contains(h);
 
     /// <summary>In the design checked (the outside reader's one rule, as the stairs' and guards' surroundings): an
-    /// element demolished by the last phase, or in a design option that isn't the one checked of its set (a secondary
+    /// element demolished by the phase checked, or in a design option that isn't the one checked of its set (a secondary
     /// option's wall, roof or floor: Revit's collectors give every option's), isn't in, under or over the room.</summary>
     internal static bool InDesign(RevitModel model, NearbyElement e) => SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption);
 

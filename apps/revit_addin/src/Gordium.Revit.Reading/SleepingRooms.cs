@@ -105,7 +105,7 @@ public static class SleepingRooms
     /// "Bunk Bed", "Crib"; never "Bedside Table", whose word is "Bedside").</summary>
     public static bool IsBed(string? family, string? type) => Words(family).Concat(Words(type)).Any(BedWords.Contains);
 
-    /// <summary>The rooms of the design checked (placed, in the last phase, the main model and the option checked),
+    /// <summary>The rooms of the design checked (placed, in the phase checked, the main model and the option checked),
     /// each with its tick and why, in the order the model gives them, grouped by level as first met; the draft's ticks
     /// over what the model shows.</summary>
     public static IReadOnlyList<SleepingRoomRow> Rows(RevitModel model, SetupDraft? draft)

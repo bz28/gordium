@@ -14,13 +14,15 @@ internal static class RevitPhases
     private static readonly List<ElementOnPhaseStatus> Worked =
         [ElementOnPhaseStatus.New, ElementOnPhaseStatus.Demolished, ElementOnPhaseStatus.Temporary];
 
-    /// <summary>The phase checked, by id, and why in words; (null, null) for a model with no phases.</summary>
-    internal static (string? Id, string? Why) Checked(Document doc)
+    /// <summary>The phase checked, by id, and why in words, with the last phase anything is built or demolished in (null
+    /// where Revit couldn't tell); (null, null, null) for a model with no phases.</summary>
+    internal static (string? Id, string? Why, string? BuiltLast) Checked(Document doc)
     {
         var phases = doc.Phases.Cast<Phase>().ToList();
         var (built, lastBuilt) = LastBuilt(phases, doc);
-        return PhaseChecked.Decide(phases.Select(p => Id(p.Id)!).ToList(), phases.Select(p => p.Name).ToList(), built, lastBuilt,
-                                   RoomPhases(doc));
+        var (id, why) = PhaseChecked.Decide(phases.Select(p => Id(p.Id)!).ToList(), phases.Select(p => p.Name).ToList(), built,
+                                            lastBuilt, RoomPhases(doc));
+        return (id, why, built ? lastBuilt : null);
     }
 
     /// <summary>The phase checked as Revit's <see cref="Phase"/>, or null for a model with no phases.</summary>
@@ -59,19 +61,15 @@ internal static class RevitPhases
     private static List<string?> RoomPhases(Document doc)
     {
         var active = DesignOption.GetActiveDesignOptionId(doc);
+        // each option set's options, once (never a collector per Room)
+        var sets = new FilteredElementCollector(doc).OfClass(typeof(DesignOption)).Cast<DesignOption>()
+            .ToLookup(x => x.get_Parameter(BuiltInParameter.OPTION_SET_ID)?.AsElementId()?.Value ?? -1);
         bool Checked(DesignOption? o) => o is null || o.Id == active
-            || o.IsPrimary && !OptionsOfSet(doc, o).Any(x => x.Id == active);
+            || o.IsPrimary && !sets[o.get_Parameter(BuiltInParameter.OPTION_SET_ID)?.AsElementId()?.Value ?? -1].Any(x => x.Id == active);
         return new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>()
             .Where(r => r.Location is not null && r.DemolishedPhaseId == ElementId.InvalidElementId && Checked(r.DesignOption))
             .Select(r => Id(r.get_Parameter(BuiltInParameter.ROOM_PHASE)?.AsElementId()))
             .Distinct().ToList();
-    }
-
-    private static IEnumerable<DesignOption> OptionsOfSet(Document doc, DesignOption o)
-    {
-        var set = o.get_Parameter(BuiltInParameter.OPTION_SET_ID)?.AsElementId();
-        return new FilteredElementCollector(doc).OfClass(typeof(DesignOption)).Cast<DesignOption>()
-            .Where(x => x.get_Parameter(BuiltInParameter.OPTION_SET_ID)?.AsElementId() == set);
     }
 
     private static string? Id(ElementId? id) =>

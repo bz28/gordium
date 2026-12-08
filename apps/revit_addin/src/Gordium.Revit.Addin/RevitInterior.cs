@@ -1320,7 +1320,7 @@ internal static class RevitInterior
 
     // ---- enclosed areas and links -------------------------------------------------------------------------------
 
-    /// <summary>Every enclosed area (<c>PlanCircuit</c>) on every level for the last phase; null when Revit couldn't
+    /// <summary>Every enclosed area (<c>PlanCircuit</c>) on every level for the phase checked (RevitPhases); null when Revit couldn't
     /// give one level's (then no room can be read). Revit works out a level's plan topology only in a document it can
     /// change ("Accessing plan topology requires that document is modifiable", the API's own remark): a level never
     /// worked out yet (one with nothing on it: trial run 2, 2026-11-20) threw in a read-only moment. So it is read

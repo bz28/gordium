@@ -86,7 +86,7 @@ public sealed record SetupField(MarkDefinition Mark, string Label, FieldKind Kin
     public FieldChoice? CurrentChoice => Current is null ? null : Choices.FirstOrDefault(c => SetupFacts.Reads(Mark, Current, [c]));
 }
 
-/// <summary>A window's or door's rooms on each side and its level (FamilyInstance.FromRoom / ToRoom in the last phase,
+/// <summary>A window's or door's rooms on each side and its level (FamilyInstance.FromRoom / ToRoom in the phase checked,
 /// its LevelId): what the escape-opening and exit-door suggestions are based on. Read by the Revit layer; never sent.</summary>
 public sealed record OpeningSides(string Id, string? FromRoom, string? ToRoom, string? LevelId, string? LevelName, double? LevelElevation);
 

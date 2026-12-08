@@ -29,7 +29,7 @@ public sealed record OpeningMarks(string Id, MarkedKind Kind, bool? Escape, stri
 public sealed record DoorMarks(string Id, bool? Exit, string? Operation, string? ExitKind = null, string? ExitWord = null,
                                int? Leaves = null, string? Hardware = null, string? HardwareWord = null);
 
-/// <summary>What the reader takes from the marks: the rooms, windows and doors in the design checked (the last phase,
+/// <summary>What the reader takes from the marks: the rooms, windows and doors in the design checked (the phase checked,
 /// the main model and the option checked of each set: the outside reader's one rule), each mark read as stated or
 /// not. The interior reader (section 7, step 3 on) builds the description's flags from these alone.</summary>
 public static class MarkReading

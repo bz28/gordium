@@ -52,6 +52,11 @@ public sealed record RevitModel
     /// <summary>Why <see cref="PhaseChecked"/> is the phase checked, in words ("the last phase"), or null.</summary>
     public string? PhaseCheckedWhy { get; init; }
 
+    /// <summary>The last phase any model element is built or demolished in, by id (the Revit layer's RevitPhases), or
+    /// null where Revit couldn't tell or nothing is built: the phase the finished ground is built in
+    /// (PhaseChecked.BuiltLastOf).</summary>
+    public string? PhaseBuiltLast { get; init; }
+
     /// <summary>Every design option set (<c>DesignOption</c> elements grouped by their set).</summary>
     public IReadOnlyList<OptionSet> OptionSets { get; init; } = [];
 
@@ -91,7 +96,7 @@ public sealed record RevitModel
     public string? ProjectAddress { get; init; }
 
     /// <summary>The beds drawn: each furniture instance whose family or type name says it is a bed
-    /// (<see cref="SleepingRooms.IsBed"/>), with the room it stands in in the last phase (<c>FamilyInstance.Room</c>):
+    /// (<see cref="SleepingRooms.IsBed"/>), with the room it stands in in the phase checked (<c>FamilyInstance.get_Room</c>):
     /// what the Sleeping rooms tab pre-ticks a room by besides its name. Empty when none, or not read.</summary>
     public IReadOnlyList<BedInRoom> Beds { get; init; } = [];
 
