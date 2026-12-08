@@ -906,7 +906,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The verdict's tag (the renders find it by it).</summary>
     internal const string VerdictTag = "pane.verdict";
 
-    /// <summary>The top of the open Details (CalmPane): the phase menu, By code and Search; the facts the check was sent
+    /// <summary>The top of the open Details (CalmPane): the code menu and Search; the facts the check was sent
     /// without; what changed since the check before; which code; the full sentence of the topics shown, the bar and every
     /// count, as the pane's top said them before (in the calm pane's words: never a pass word while anything is open).</summary>
     private W.UIElement DetailsTop()
@@ -2382,6 +2382,21 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Relayout();
             if (calm.Focus is { } at)
                 FocusEntry(_items.FindIndex(i => i is QuestionItem q && q.Entry.Key == at || i is FixCardItem c && c.Entry.Key == at));
+            return;
+        }
+        // with check sets the calm list is the only view: a result whose question the top asks don't hold opens where
+        // the calm list lists the result itself (its code book), never a topic's keys it no longer draws (round 2 of GOD-7)
+        if (views.Sets is not null)
+        {
+            if (CalmPane.PathTo(views, id, _content?.Questions, _answers) is not { Count: > 0 } path)
+                return;
+            _detailId = null;
+            _bodyHost.Child = _results;
+            _view = ResultsViewKind.Topics;
+            _openView.UnionWith(path);
+            ShowSearch(false);
+            Chips(Stale);
+            Relayout();
             return;
         }
         if (ResultViewList.AnswerWay(views, id, _content?.Questions, _answers) is not { } way)
