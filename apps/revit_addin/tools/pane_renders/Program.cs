@@ -481,6 +481,8 @@ internal static class Program
                                     Check(!start.IsEnabled && (start.Content as string) == "1 step left to set",
                                           $"02j5: emptied over the held 0, Start waits ({start.Content})");
                                     Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j5: emptied over the held 0, 4 of 5 set");
+                                    Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Saves 1 fact", StringComparison.Ordinal)),
+                                          "02j5: the footer never says Save writes the emptied box");
                                     Check(zeroDraft.Writes(zeroScreen.Fields).Problems.Any(w => w.StartsWith("Stories above grade plane: left blank, but the model still holds 0", StringComparison.Ordinal)),
                                           "02j5: Save would refuse it, saying the model still holds 0");
                                 });
