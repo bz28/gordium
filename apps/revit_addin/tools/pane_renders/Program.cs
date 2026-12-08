@@ -641,7 +641,11 @@ internal static class Program
                         p.OpenResult(exits.Id);
                         p.Answer();
                         Settle(p.View);
-                        Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible), "18: Answer N questions goes back to the questions card, open");
+                        // a question's own answer control, whatever its kind (GOD-7: the top asks are the group ticks and Yes/No, no
+                        // dropdown among them; the topic it opened before showed other topics' dropdowns too)
+                        Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible)
+                              || FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(t => t.IsVisible && (Equals(t.Tag, SetupView.GroupsTag) || (t.Content as string) is "Yes" or "No")),
+                              "18: Answer N questions goes back to the questions card, open");
                         // review round 1 of PR 5: with check sets the questions are asked inside each topic, so Answer opens
                         // the result's topic in Topics (never the retired What to fix, no view's button pressed), the
                         // keyboard on its first question there
