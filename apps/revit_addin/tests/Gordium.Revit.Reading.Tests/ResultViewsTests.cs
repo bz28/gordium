@@ -712,4 +712,34 @@ public sealed class ResultViewsTests
         Assert.Contains(RowsIn(other), r => r.Id == (string?)item["id"]);
         Assert.Equal(Items(result).Count, m.Code.SelectMany(RowsIn).Count());
     }
+
+    [Fact]
+    public void Lines_moved_into_a_listed_book_are_each_under_their_own_heading_never_the_first_ones()
+    {
+        // the final pass's review round: in the twelve-unit answer "Objects on the lot not included" (no rule, no place)
+        // came before the zoning's not-checked gaps, and a book's unlisted chapters were grouped by number alone, so
+        // every gap sat under "About this check". Here on the real answer (its books have contents): that line first,
+        // and a real zoning rule that lost its place
+        var result = Answer();
+        var items = Items(result);
+        var zoningBook = ResultViews.Build(Parse(result)).Code[0].Title;
+        var gaps = ResultViews.Build(Parse(result)).Code[0].Children.Where(c => c.Title == ResultViews.NotCheckedYetTitle)
+            .SelectMany(RowsIn).Select(r => r.Id).ToList();
+        Assert.NotEmpty(gaps);
+        var lost = items.First(i => i!["in_code"]?["document"]?.GetValue<string>() == zoningBook
+                                    && i["rule"] is JsonValue v && v.GetValue<string>() is { Length: > 0 } s && s != "—")!;
+        lost.AsObject().Remove("in_code");
+        var scope = items[0]!.DeepClone().AsObject();
+        foreach (var k in new[] { "in_code", "law_key", "check_set", "asks" })
+            scope.Remove(k);
+        scope["id"] = "scope.not_included";
+        scope["name"] = "Objects on the lot not included";
+        scope["rule"] = null;
+        scope["status"] = "needs_review";
+        items.Insert(0, scope);
+        var zoning = ResultViews.Build(Parse(result)).Code.Single(b => b.Title == zoningBook).Children;
+        Assert.Equal(["scope.not_included"], zoning.Where(c => c.Title == ResultViews.AboutTitle).SelectMany(RowsIn).Select(r => r.Id));
+        Assert.Equal(gaps, zoning.Where(c => c.Title == ResultViews.NotCheckedYetTitle).SelectMany(RowsIn).Select(r => r.Id));
+        Assert.Contains((string)lost["id"]!, zoning.Where(c => c.Title == ResultViews.OtherRulesTitle).SelectMany(RowsIn).Select(r => r.Id));
+    }
 }
