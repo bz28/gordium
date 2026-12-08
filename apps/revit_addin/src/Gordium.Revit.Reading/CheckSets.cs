@@ -132,6 +132,10 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
     /// sent to the checker, and a fail in another book is still shown (ResultViews.Build).</summary>
     public string? Book { get; init; }
 
+    /// <summary>The book's name as the check named it (<see cref="CodeBook.Title"/>), set with <see cref="Book"/>: what
+    /// the choice is called (<see cref="Title"/>), never "All sets" for one book (review round 3).</summary>
+    public string? BookTitle { get; init; }
+
     /// <summary>Every set on: the permit view, and what a project with nothing stored shows.</summary>
     public static CheckSetChoice All { get; } = new(CheckSetCatalog.All, new HashSet<string>(StringComparer.Ordinal),
                                                     new Dictionary<string, string>(StringComparer.Ordinal));
@@ -175,6 +179,8 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
     public string Title(CheckSetCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
+        if (Book is { } book)
+            return $"{BookTitle ?? book} only";
         if (PresetShown(catalog) is { } p)
             return NameOf(p, catalog);
         var on = On(catalog);
@@ -355,11 +361,11 @@ public static class CodeMenu
     {
         ArgumentNullException.ThrowIfNull(sets);
         var c = sets.Choice;
-        var all = c.Pick(CheckSetCatalog.All) with { Book = null };
+        var all = c.Pick(CheckSetCatalog.All) with { Book = null, BookTitle = null };
         var items = new List<CodeMenuItem> { new(AllWords, all, "all") };
         if (sets.Books.Count > 0)
         {
-            items.AddRange(sets.Books.Select(b => new CodeMenuItem(b.Title, all with { Book = b.Key }, "book")));
+            items.AddRange(sets.Books.Select(b => new CodeMenuItem(b.Title, all with { Book = b.Key, BookTitle = b.Title }, "book")));
             return items;
         }
         items.AddRange(sets.Catalog.Presets.Select(p => new CodeMenuItem(c.NameOf(p.Key, sets.Catalog), c.Pick(p.Key), "phase")));

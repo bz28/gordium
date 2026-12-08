@@ -196,3 +196,18 @@ def test_an_address_in_another_state_is_refused_even_with_a_place_named():
     # an address naming no state (a Rhino test lot's) leaves the place named, as before
     assert check_description(d["site"], {**d["facts"], "address": "106 Ithaca Rd"}, None, None,
                              interior=None)["view"]["sections"][0]["title"] == "Zoning (City of Ithaca)"
+
+
+@pytest.mark.parametrize("address", ["200 Main St, Buffalo, NY", "1 Main St, Town of Ithaca, NY", "1 Main St, Lansing, NY",
+                                     "350 5th Ave, NY, NY", "5 Elm St, Brooklyn NY 11201 United States of America"])
+def test_a_state_read_with_the_address_never_lets_the_place_named_stand(address):
+    """Review round 3: only an address with no state at all leaves the place named in charge; one whose state was read
+    but that names no town or ZIP code, or that is New York City, is refused (it was checked as the City of Ithaca)."""
+    with pytest.raises(ValueError):
+        code_books.place_of({"jurisdiction": ITHACA, "address": address})
+
+
+@pytest.mark.parametrize("address", ["106 Ithaca Rd", "5 Highland Ct", "10 Oak La", "1 Main St, Ithaca"])
+def test_a_street_alone_leaves_the_place_named(address):
+    """A Rhino test lot's address, typed with no state: its place named stands ("Ct" is Court, never Connecticut)."""
+    assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"

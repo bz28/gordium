@@ -19,7 +19,7 @@ code book an architect selects"). Plain code over the registry, no AI; it decide
 
 from pathlib import Path
 
-from rule_format.place import NotCovered, OtherState, Place, UnknownPlace, place, place_for_address
+from rule_format.place import NoState, Place, UnknownPlace, place, place_for_address
 
 from design_checker import present
 
@@ -42,15 +42,16 @@ def place_of(facts: dict) -> Place:
     named, address = facts.get("jurisdiction"), facts.get("address")
     try:
         found = place_for_address(address) if isinstance(address, str) else None
-    except (NotCovered, OtherState) as e:   # New York City, another state, or a town and ZIP code that disagree:
-        #                                     refused whatever place is named (never checked as the place named)
-        raise ValueError(f"lot facts: {e}") from None
-    except UnknownPlace as e:
+    except NoState as e:
         if not named:
             raise ValueError(str(e)) from None
-        found = None                  # an address the words can't place (a Rhino test lot's "106 Ithaca Rd", no state,
-        #                               with its place named): the place named stands (the Revit add-in names none
-        #                               unless the worker placed the address: ProjectFacts.Read)
+        found = None                  # an address with no state at all (a Rhino test lot's "106 Ithaca Rd"), its place
+        #                               named: the place named stands (the Revit add-in names none unless the worker
+        #                               placed the address: ProjectFacts.Read)
+    except UnknownPlace as e:         # New York City, another state, a town and ZIP code that disagree, or a state read
+        #                               with no town or ZIP code: refused whatever place is named, never checked as the
+        #                               place named (review round 3: "200 Main St, Buffalo, NY" was checked as Ithaca)
+        raise ValueError(f"lot facts: {e}") from None
     if not named:
         if found is None:
             raise ValueError("lot facts: no jurisdiction given, and no address to find it from: type the project's "

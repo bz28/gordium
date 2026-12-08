@@ -510,7 +510,8 @@ public static class ResultViews
     {
         var words = Summary(rows);
         var more = sets is null || sets.IsAll ? 0 : sets.OffRules - sets.OffFailRules;
-        return more > 0 ? $"{words} · {more} in sets turned off" : words;
+        // one book shown: the rest are in other code books, not in sets turned off (review round 3)
+        return more > 0 ? $"{words} · {more} {(sets!.Choice.Book is null ? "in sets turned off" : "in other code books")}" : words;
     }
 
     /// <summary>The headline with the phase it is said of first ("Schematic design: …") and what is off after (safety

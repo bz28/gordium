@@ -265,14 +265,15 @@ public static class Marks
     // ---- the lot facts "Check my project" sends (reading design note, section 9): on Project Information, typed by
     // the architect (the street edge picked by Gordium). Unset is not stated: a required one unset and nothing is sent.
 
-    /// <summary>The lot's street address, as the architect types it (GOD-6: the Setup form's first input). Never sent to
-    /// the checker: the form looks it up (design_checker.lookup_box, site_lookup) and shows what the City's and State's
-    /// maps say (the zoning district, the tax parcel, the lot's area); each is only a suggestion until the architect
-    /// chooses it. Kept here so it isn't asked again.</summary>
+    /// <summary>The lot's street address, as the architect types it (GOD-6: the Setup form's first input). The form looks
+    /// it up (design_checker.lookup_box, site_lookup) and shows what the City's and State's maps say (the zoning district,
+    /// the tax parcel, the lot's area); each is only a suggestion until the architect chooses it. Sent to the checker as
+    /// the lot fact "address": it decides the place whose codes apply (Ben's adjustment 6, rule_format.place). Kept here
+    /// so it isn't asked again.</summary>
     public static readonly MarkDefinition Address = new(
         "Gordium: Address", new("df263bab-51d2-4591-89b4-d65d06452ff7"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "",
-        "The lot's street address (106 Ithaca Rd). Gordium's Setup looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not. Never sent to the checker.");
+        "The lot's street address (106 Ithaca Rd). Gordium's Setup looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not. It decides which codes apply: write the town, state and ZIP code (288 Linwood Ave, Buffalo, NY 14209).");
 
     /// <summary>The zoning district, as the architect confirms it (never an address lookup's suggestion).</summary>
     public static readonly MarkDefinition Zone = new(

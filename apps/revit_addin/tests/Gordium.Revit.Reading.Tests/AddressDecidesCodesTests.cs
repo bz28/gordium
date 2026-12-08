@@ -187,6 +187,11 @@ public sealed class AddressDecidesCodesTests
                      shown.Sets.OffFailsLead);
         Assert.DoesNotContain("set", shown.Sets.AlsoShownWords!, StringComparison.Ordinal);
         Assert.Equal(["stairs"], shown.Sets.OffFailSets);
+        // review round 3: the choice is called by its book, never "All sets" (the headline, the printout's stamp, the
+        // file's name), and the count line says the rest are in other books
+        Assert.Equal("2025 Existing Building Code of New York State (EBCNYS) only", shown.Sets.Choice.Title(shown.Sets.Catalog));
+        Assert.Contains("in other code books", shown.Summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("sets turned off", shown.Summary, StringComparison.Ordinal);
         var topics = TopicView.Of(shown)!;
         var rows = topics.Topics.SelectMany(t => t.Rows.Concat(t.SettledRows)).Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(["b2", "e1"], rows);

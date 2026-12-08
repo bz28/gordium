@@ -28,6 +28,10 @@ NY_LAW = ["new_york/new_york_state", "new_york/new_york_state_building", "new_yo
     ("1 Main St, East Ithaca, NY 14850", "new_york/new_york_statewide"),   # a hamlet of the Town, not the City
     ("1 Main St, Northeast Ithaca, NY 14850", "new_york/new_york_statewide"),
     ("1 Main St, Ithaca, Tompkins County, NY 14850", "new_york/ithaca_city"),   # the county named too
+    ("1 Main St, Ithaca, Tompkins Co., NY 14850", "new_york/ithaca_city"),
+    ("1 Main St, Ithaca, Tompkins, NY 14850", "new_york/ithaca_city"),
+    ("106 Ithaca Rd, Ithaca, N.Y 14850", "new_york/ithaca_city"),
+    ("106 Ithaca Rd, Ithaca, NY.", "new_york/ithaca_city"),
     ("106 Ithaca Rd, Ithaca, NY", "new_york/ithaca_city"),
     ("106 Ithaca Rd Ithaca NY 14850", "new_york/ithaca_city"),
     ("120 N Cayuga St Ithaca NY 14850", "new_york/ithaca_city"),              # no commas: the town is before the state

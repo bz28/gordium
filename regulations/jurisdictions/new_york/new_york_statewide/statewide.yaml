@@ -22,7 +22,7 @@ use_words_from: new_york/ithaca_city  # Gordium's use words (the Setup form's Us
                                       # names are read here, never a rule of that place
 
 addresses:                            # how an address is known to be in New York State (lowercase)
-  state_words: [ny, n.y., new york]   # the state as an address writes it, at its end, before the ZIP code
+  state_words: [ny, n.y., n.y, new york]   # the state as an address writes it, at its end, before the ZIP code
                                       # ("..., Buffalo, NY 14201"): place.py reads an address from its end
   zip_prefixes: ["005", "06390", "10", "11", "12", "13", "14"]   # USPS: New York's ZIP codes are 005, 06390 (Fishers
                                       # Island; the rest of 063 is Connecticut) and 100 to 149
@@ -33,7 +33,7 @@ not_covered:                          # New York addresses the Uniform Code does
       govern there (Executive Law 383: in a city of more than one million people its own codes continue).
       Gordium doesn't check New York City yet
     # the town before the state: the city, its boroughs, and the Queens neighbourhoods USPS writes as the town
-    words: [new york city, nyc, new york, manhattan, brooklyn, bronx, the bronx, queens, staten island,
+    words: [new york city, nyc, new york, ny, manhattan, brooklyn, bronx, the bronx, queens, staten island,
             astoria, long island city, flushing, jamaica, forest hills, rego park, elmhurst, east elmhurst,
             jackson heights, corona, woodside, sunnyside, ridgewood, maspeth, middle village, glendale, bayside,
             whitestone, college point, fresh meadows, kew gardens, richmond hill, south richmond hill, ozone park,
