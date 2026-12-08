@@ -483,6 +483,11 @@ internal static class Program
                                     Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j5: emptied over the held 0, 4 of 5 set");
                                     Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Saves 1 fact", StringComparison.Ordinal)),
                                           "02j5: the footer never says Save writes the emptied box");
+                                    Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left blank, but the model still holds 0", StringComparison.Ordinal)),
+                                          "02j5: the footer says why, as it is typed");
+                                    Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.UndoTag)), "02j5: Undo changes brings the 0 back");
+                                    Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag)),
+                                          "02j5: no Check zoning only, whose Save would refuse the emptied box");
                                     Check(zeroDraft.Writes(zeroScreen.Fields).Problems.Any(w => w.StartsWith("Stories above grade plane: left blank, but the model still holds 0", StringComparison.Ordinal)),
                                           "02j5: Save would refuse it, saying the model still holds 0");
                                 });

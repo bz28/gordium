@@ -112,6 +112,16 @@ public sealed class CalmSetupTests
         Assert.False(SetupSteps.Done(box, draft));
         Assert.Equal(0, PaneWords.Unsaved(screen, draft));                // never said "Saves 1 fact" (the live run)
         Assert.DoesNotContain("Saves", PaneWords.FactsFooter(screen, draft), StringComparison.Ordinal);
+        // said as it is typed (the footer), Undo offered, never Check zoning only (its Save would refuse it): review round
+        Assert.Contains(SetupDraft.EmptiedWords(box), PaneWords.FactsFooter(screen, draft), StringComparison.Ordinal);
+        Assert.True(PaneWords.AnyUnsaved(screen, draft));
+        Assert.False(SetupSteps.ZoningOnly(screen, draft));
+        Assert.Contains("_undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft)", Source("SetupView.cs"), StringComparison.Ordinal);
+        // a box emptied over nothing held is no choice where a choice changes what the form shows (all facts, the code
+        // the last check decided): review round
+        Assert.Contains("GoverningCode.StaleFacts.Any(m => Draft.Chosen(m) is { } c && c.Trim().Length > 0)", Source("SetupFlow.cs"), StringComparison.Ordinal);
+        Assert.Contains("SetupFacts.AlwaysAsked.Append(Marks.Use).Any(m => draft.Chosen(m) is { } c && c.Trim().Length > 0)",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "Setup.cs"), Encoding.UTF8), StringComparison.Ordinal);
         // a box never touched, or one typed: as before
         Assert.False(new SetupDraft().Emptied(box));
         Assert.True(SetupSteps.Done(box, new SetupDraft()));
