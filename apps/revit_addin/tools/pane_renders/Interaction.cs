@@ -47,7 +47,7 @@ internal static class Interaction
             // the calm list (GOD-7: by code book), as an architect working through it has it: More questions, Check by
             // hand and Details opened (the questions' boxes and lists among them)
             view.UseView(ResultsViewKind.Topics);
-            foreach (var key in new[] { CalmPane.MoreKey, CalmPane.ByHandKey, CalmPane.DetailsKey }.Where(k => !view.IsOpenKey(k)))
+            foreach (var key in new[] { CalmPane.MoreKey, CalmPane.MarksKey, CalmPane.FixesKey, CalmPane.ByHandAsksKey, CalmPane.ByHandKey, CalmPane.DetailsKey }.Where(k => !view.IsOpenKey(k)))
                 view.ToggleOpen(key);
         }
         else

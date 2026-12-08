@@ -52,11 +52,21 @@ public sealed record QuestionsHeadEntry(int Shown, int All) : ListEntry
     public const string Words = "Questions for you";
 }
 
-/// <summary>"More questions, by code book ›": opened, every other ask, under the code book its results are in (GOD-7:
-/// the results by code book only).</summary>
+/// <summary>"More questions, by code book (31) ›", "Fix the model (12) ›": a fold of the asks of one kind not in the
+/// questions stack, named for what it holds and counting it (client-model eval of 2026-12-08: "More questions (213)" held
+/// 34 questions); opened, those asks under the code book their results are in (GOD-7: the results by code book only).</summary>
 public sealed record MoreByBookEntry(string Key, int More, bool Open) : ListEntry
 {
     public const string Words = "More questions, by code book ›";
+    public const string MarksWords = "Marks to set in the model ›";
+    public const string FixesWords = "Fix the model ›";
+    public const string MeasureWords = "Measure or survey by hand ›";
+
+    /// <summary>The fold's name ("More questions, by code book ›" unless set).</summary>
+    public string Title { get; init; } = Words;
+
+    /// <summary>"More questions, by code book (31) ›" folded, "More questions, by code book" open.</summary>
+    public string Shown => Open ? Title.TrimEnd('›', ' ') : $"{Title.TrimEnd('›', ' ')} ({More}) ›";
 }
 
 /// <summary>"› Check by hand (244 rules)": the rules Gordium leaves to the architect's reading of the code, folded;
@@ -101,6 +111,14 @@ public static class CalmPane
     public const string ByHandKey = "calm:by_hand";
     public const string DetailsKey = "calm:details";
     public const string MoreKey = "calm:more_questions";
+    public const string MarksKey = "calm:more_marks";
+    public const string FixesKey = "calm:more_fixes";
+    public const string ByHandAsksKey = "calm:more_measures";
+
+    /// <summary>Whether an ask is a question for the architect (a fact about the project, or how the law reads here): what
+    /// the questions stack and "More questions" hold. Marks, fixes in the model and what to measure or survey by hand
+    /// are each in a fold of their own.</summary>
+    public static bool IsQuestion(FixKind kind) => kind is FixKind.Answer or FixKind.OpenQuestion;
 
     /// <summary>The scope of the top asks' keys (never the same key as the same ask inside its topic).</summary>
     public static string AskKey(FixCard card) => "you|" + ResultViewList.CardKey(card);
@@ -205,8 +223,9 @@ public static class CalmPane
     /// Gordium checked complies).</summary>
     public const string NotWhole = "Gordium can't say this design meets the code yet: see Details.";
 
-    /// <summary>"1 fail · 166 rules wait on you · 244 to check by hand · 8 not checked yet": every open rule, each once,
-    /// zero counts left out; the first count after the fails names rules.</summary>
+    /// <summary>"1 fail · 166 rules wait on you · 244 to check by hand · 8 not checked yet · Local zoning: not checked":
+    /// every open rule, each once, zero counts left out; the first count after the fails names rules; a whole code book
+    /// not checked here is named, never counted as a rule (<see cref="RuleWork.NotCheckedBooks"/>).</summary>
     public static string CountLine(RuleWork work)
     {
         ArgumentNullException.ThrowIfNull(work);
@@ -227,8 +246,12 @@ public static class CalmPane
                                 : $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
         if (work.ByHand.Count > 0)
             parts.Add($"{Rules(work.ByHand.Count)} to check by hand");
-        if (work.NotChecked.Count > 0)
-            parts.Add($"{Rules(work.NotChecked.Count)} not checked yet");
+        // the rules Gordium doesn't check yet counted; a whole code book it doesn't check here named by its own line
+        // ("Local zoning: not checked": client-model eval of 2026-12-08, the line said "1 not checked yet" and never what)
+        var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
+        if (notCheckedRules > 0)
+            parts.Add($"{Rules(notCheckedRules)} not checked yet");
+        parts.AddRange(work.NotCheckedBooks);
         if (work.LawsDown.Count > 0)
             parts.Add(work.LawsDown.Count == 1 ? "1 law didn't run" : $"{work.LawsDown.Count} laws didn't run");
         return string.Join(" · ", parts);
@@ -272,8 +295,11 @@ public static class CalmPane
                     Rows(line.Rows);
             }
         }
-        // 2. the questions for you: the asks that hold the most rules, from every topic
-        var asks = Asks(model, fields, draft);
+        // 2. the questions for you: the questions asked by the most rules, from every topic; then every other ask, each
+        // kind folded under its own name (client-model eval of 2026-12-08: "More questions (213)" held 34 questions,
+        // the rest model fixes, marks and things to measure by hand)
+        var all = Asks(model, fields, draft);
+        var asks = all.Where(a => IsQuestion(a.Card.Kind)).ToList();
         if (asks.Count > 0)
         {
             var top = asks.Take(TopAsks).ToList();
@@ -293,17 +319,27 @@ public static class CalmPane
             var questions = fields is null ? [] : top.Select(a => a.Question).OfType<ProjectQuestion>().Where(q => q.Field is not null).ToList();
             if (questions.Count > 0 && AnswersGroup(model) is { } group)
                 entries.Add(new AnswerFootEntry(group, questions, null) { Elsewhere = ResultViewList.Elsewhere(model, group, questions, fields, draft) });
-            // every other ask, under the code book its results are in (GOD-7), each asked once
-            var rest = asks.Skip(TopAsks).ToList();
+        }
+        // every other ask, under the code book its results are in (GOD-7), each asked once: the other questions, then
+        // each other kind of ask in its own fold, named for what it holds
+        foreach (var (foldKey, words, rest) in new[]
+                 {
+                     (MoreKey, MoreByBookEntry.Words, asks.Skip(TopAsks).ToList()),
+                     (MarksKey, MoreByBookEntry.MarksWords, all.Where(a => a.Card.Kind == FixKind.Mark).ToList()),
+                     (FixesKey, MoreByBookEntry.FixesWords, all.Where(a => a.Card.Kind == FixKind.FixModel).ToList()),
+                     (ByHandAsksKey, MoreByBookEntry.MeasureWords, all.Where(a => a.Card.Kind is FixKind.Measure or FixKind.Survey).ToList()),
+                 })
+        {
             if (rest.Count > 0)
             {
-                var moreOpen = open.Contains(MoreKey);
-                entries.Add(new MoreByBookEntry(MoreKey, rest.Count, moreOpen));
+                var moreOpen = open.Contains(foldKey);
+                entries.Add(new MoreByBookEntry(foldKey, rest.Count, moreOpen) { Title = words });
                 if (moreOpen)
                 {
                     foreach (var (book, mine) in ByBook(model, rest, a => a.Card.Rows))
                     {
-                        entries.Add(new ListSubheading("more:" + book, book, stale ? PanelStatus.Stale : PanelStatus.Review));
+                        entries.Add(new ListSubheading((foldKey == MoreKey ? "more" : foldKey) + ":" + book, book,
+                                                       stale ? PanelStatus.Stale : PanelStatus.Review));
                         foreach (var a in mine)
                         {
                             var key = AskKey(a.Card);
@@ -464,8 +500,9 @@ public static class CalmPane
                                                                         IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var asks = Asks(model, fields, draft);
-        var at = asks.ToList().FindIndex(a => a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId));
+        // among the questions as the stack lists them (Layout: the top ones, then "More questions")
+        var asks = Asks(model, fields, draft).Where(a => IsQuestion(a.Card.Kind)).ToList();
+        var at = asks.FindIndex(a => a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId));
         if (at < 0)
             return null;
         return (at < TopAsks ? [] : [MoreKey], AskKey(asks[at].Card));
@@ -494,12 +531,12 @@ public static class CalmPane
     }
 
     /// <summary>An ask of the questions stack: its card (every rule waiting on it), the question where it is one, and
-    /// how many rules in review it holds.</summary>
+    /// how many rules ask it (what is said beside it and what it is ranked by: never what answering it alone settles).</summary>
     public sealed record TopAsk(FixCard Card, ProjectQuestion? Question, int Rules);
 
     /// <summary>Every ask the architect can act on (<see cref="ResultViews.FromYou(FixKind)"/>), from every rule, ranked by
-    /// how many rules in review each holds (then the answer's order); the questions as the questions card asks them (a
-    /// follow-up held back until its parent is answered is asked on its parent).</summary>
+    /// how many rules ask each (then the answer's order): the number said beside it; the questions as the questions card
+    /// asks them (a follow-up held back until its parent is answered is asked on its parent).</summary>
     public static IReadOnlyList<TopAsk> Asks(ResultViewsModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -511,7 +548,10 @@ public static class CalmPane
                 : g.Cards.Select(c => (c, (ProjectQuestion?)null));
             foreach (var (c, q) in cards)
             {
-                var rules = RuleCounts.Rules(c.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview));
+                // the rules that ask it, each once: the number said beside it ("Asked by 67 rules": ProjectQuestions.AskedByWords
+                // of the same rows), so the ranking and the words are one number (client-model eval of 2026-12-08); a
+                // card's rows are all in review (ResultViews.FixGroups), so none is counted that isn't
+                var rules = c.Rows.Any(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview) ? RuleCounts.Rules(c.Rows) : 0;
                 if (rules > 0)
                     asks.Add(new TopAsk(c, q, rules));
             }
