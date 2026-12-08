@@ -975,11 +975,12 @@ internal static class Program
                             p.Toggle(CalmPane.DetailsKey);
                             ScrollToItem(p.View, i => i is DetailsTopItem);
                             var menu = FindAll<ComboBox>(p.View).SingleOrDefault(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag));
-                            // All codes, then each code book the check ran by its name (Linear GOD-7: the books ticked in
-                            // Setup), never a phase or a topic
+                            // All codes, then each code book the check ran by its name (#456: the address decides the
+                            // books), never a phase or a topic; the header rows aren't choices
                             string[] lines = [CodeMenu.AllWords, .. (views.Sets?.Books ?? []).Select(b => b.Title)];
-                            Check(menu is not null && menu.Items.OfType<ComboBoxItem>().Where(i => i.Tag is CheckSetChoice).Select(i => i.Content as string).SequenceEqual(lines),
-                                  $"40c {tag}: the code menu under Details holds All codes and each book that ran, no phase (GOD-7: {string.Join(", ", lines)}; shown: {(menu is null ? "no menu" : string.Join(", ", menu.Items.OfType<ComboBoxItem>().Where(i => i.Tag is CheckSetChoice).Select(i => i.Content as string)))})");
+                            var choices = menu?.Items.OfType<ComboBoxItem>().Where(i => i.Tag is CheckSetChoice).Select(i => i.Content as string).ToList();
+                            Check(choices is not null && choices.SequenceEqual(lines),
+                                  $"40c {tag}: the code menu under Details holds All codes and each book that ran, no phase (GOD-7: {string.Join(", ", lines)}; shown: {(choices is null ? "no menu" : string.Join(", ", choices))})");
                             Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)),
                                   $"40c {tag}: no topics under Details (GOD-7: by code book)");
                             Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.PinnedFailsTag)),

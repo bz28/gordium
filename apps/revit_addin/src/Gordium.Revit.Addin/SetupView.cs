@@ -84,7 +84,7 @@ internal sealed class SetupView : C.StackPanel
         // (review round 2 of the GOD-7 Setup: read live, the form shown before always seemed to be on the new tab)
         ShowsRooms = open.Contains(RoomsTab);
         ShowsCodes = !ShowsRooms && open.Contains(CodesTab);
-        Margin = new W.Thickness(12, 4, 12, 16);
+        Margin = new W.Thickness(12, 4, 12, FootPad);
         Tabs();
         Children.Add(_gap);
         if (notice is { Length: > 0 })
@@ -181,6 +181,21 @@ internal sealed class SetupView : C.StackPanel
     }
 
     private readonly C.Border _gap = new() { Height = 0 };
+    private const double FootPad = 16;
+    private double _bottomGap;
+
+    /// <summary>A spacer under the form where rows below the control just used went away with the view scrolled to the
+    /// end: the pane keeps the control, and every row, where they were (PaneScroll.Keep with a bottom). 0 unless the
+    /// pane sets it.</summary>
+    internal double BottomGap
+    {
+        get => _bottomGap;
+        set
+        {
+            _bottomGap = Math.Max(0, value);
+            Margin = new W.Thickness(Margin.Left, Margin.Top, Margin.Right, FootPad + _bottomGap);
+        }
+    }
 
     /// <summary>A gap under the tabs, where a banner that went away was: the pane keeps the control just used, and the
     /// rows above it, where they were on screen when more went away above them than the view was scrolled

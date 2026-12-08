@@ -30,8 +30,12 @@ public sealed record SetupTask(string Key, string Title, string Section, SetupFi
 /// <summary>The steps, the "More facts" fold and the words of each, from a <see cref="SetupScreen"/>.</summary>
 public static class SetupSteps
 {
-    /// <summary>The five facts' heading (Ben's decision 1 of 2026-12-06).</summary>
+    /// <summary>The five facts' heading (Ben's decision 1 of 2026-12-06), where the district is asked.</summary>
     public const string Facts = "5 FACTS DECIDE WHICH LAWS APPLY";
+
+    /// <summary>The facts' heading with the count the form's headline says (<see cref="SetupScreen.FactCount"/>): "4 FACTS"
+    /// where no district is asked (the demo-video filming of 288 Linwood: "4 facts decide" over "5 FACTS DECIDE").</summary>
+    public static string FactsHeading(int facts) => FactsWords(facts).ToUpperInvariant();
 
     /// <summary>The address's heading, when it is a step (none given yet: <see cref="AddressStep"/>).</summary>
     public const string Where = "WHERE THE PROJECT IS";
@@ -177,6 +181,7 @@ public static class SetupSteps
     {
         ArgumentNullException.ThrowIfNull(screen);
         var steps = new List<SetupTask>();
+        var facts = FactsHeading(screen.FactCount);
         // the five facts, in the decision's order (Ben's decision 1 of 2026-12-06); the sprinklers and new-or-existing
         // one step with two answers. The address is the form's first input, above them; with none given it is a step
         // too, first (Ben, 2026-12-08: it decides which codes apply, so the check waits for it)
@@ -188,13 +193,13 @@ public static class SetupSteps
             if (Field(m) is not { } f)
                 continue;
             var second = m == Marks.SprinklerSystem ? Field(Marks.ProjectWork) : null;
-            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), Facts, f, null, Done(f, draft) && (second is null || Done(second, draft))) { Second = second });
+            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), facts, f, null, Done(f, draft) && (second is null || Done(second, draft))) { Second = second });
         }
         // any other fact holding what the check would refuse: a step too, so the form says what waits for it
         // and any number box emptied over a value the model holds (Save refuses it: final pass, review round 3: an
         // optional one left Start offered, its footer saying "Then checks" where Save refused it and checked nothing)
         foreach (var f in screen.Fields.Where(f => !f.Required && (f.Problem is not null || draft?.Emptied(f) == true) && f.Mark != Marks.Address))
-            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), Facts, f, null, Done(f, draft)));
+            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), facts, f, null, Done(f, draft)));
         return steps;
     }
 

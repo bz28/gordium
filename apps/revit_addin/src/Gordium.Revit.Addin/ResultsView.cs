@@ -1450,9 +1450,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly C.Border _setupFoot = new();
 
     /// <summary>The gap kept under the Setup form's tabs (<see cref="SetupView.Gap"/>) so the control just used, and the
-    /// rows above it, never move when what was above them went away at the top of the view (<see cref="PaneScroll.Keep"/>);
+    /// rows above it, never move when what was above them went away at the top of the view (<see cref="PaneScroll.Keep(double, double, double, double, double)"/>);
     /// none when the form is shown anew.</summary>
     private double _setupPad;
+
+    /// <summary>The spacer kept under the Setup form (<see cref="SetupView.BottomGap"/>) so the control just used never
+    /// moves when rows below it went away with the view scrolled to the end; none when the form is shown anew.</summary>
+    private double _setupBelow;
 
     /// <summary>The Setup form in place of the results: "what to fill in" for a cancelled check to go back to (its
     /// content has no rows, as the missing state's: CheckFlow.Had says Missing).</summary>
@@ -1504,6 +1508,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setupPage = page;
         _bodyHost.Child = page;
         _setupPad = 0;                                          // shown anew: no gap kept from an earlier form
+        _setupBelow = 0;
         RedrawSetup(screen, draft, handlers, notice, open, force: true);
         if (kept is { } at)
         {
@@ -1544,26 +1549,35 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning };
         _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
         if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
+        {
             _setupPad = 0;                                      // another tab: its page starts at the top, no gap
+            _setupBelow = 0;
+        }
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
+        _setup.BottomGap = _setupBelow;
         // the scroll holds the form, on whichever tab, a check running or not (FillSetupScroll: GOD-7, no topics card)
         FillSetupScroll();
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
         _setupScroll.ScrollToVerticalOffset(offset);
         if (anchor is { } a)
+        {
             _setupPad = KeepAnchor(_setup, _setupScroll, a, _setupPad);
+            _setupBelow = _setup.BottomGap;
+        }
     }
 
     /// <summary>The gap under the Setup form's tabs taken away, the view scrolled up by as much so the rows stay where
     /// they are (PaneScroll.Release); at the form's top they move up once, with the pointer away from them.</summary>
     internal void ReleaseGap()
     {
-        if (_setup is null || _setupScroll is null || _setupPad <= 0)
+        if (_setup is null || _setupScroll is null || _setupPad <= 0 && _setupBelow <= 0)
             return;
         var to = PaneScroll.Release(_setupScroll.VerticalOffset, _setupPad);
         _setupPad = 0;
         _setup.Gap = 0;
+        _setupBelow = 0;                                        // the spacer under the form too: the view ends at the form's end
+        _setup.BottomGap = 0;
         _setupScroll.UpdateLayout();
         _setupScroll.ScrollToVerticalOffset(to);
         // the scroll only queued: laid out now, so a wheel turn that gave the gap back scrolls on from the released
@@ -1614,7 +1628,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// it had it, a box its cursor and selection too: a new box's cursor is at its start, and the next key typed went
     /// in front of the value, review round 1); nothing moves when the form has no such control now. When more went away
     /// above it than the view was scrolled, a gap under the form's tabs holds it (and the rows above it) where it was
-    /// (<see cref="PaneScroll.Keep"/>); returns the gap now kept (<paramref name="pad"/>: the one the form was made with).</summary>
+    /// (<see cref="PaneScroll.Keep(double, double, double, double, double)"/>); returns the gap now kept (<paramref name="pad"/>: the one the form was made with).</summary>
     internal static double KeepAnchor(SetupView form, C.ScrollViewer scroll, SetupAnchorAt anchor, double pad = 0)
     {
         scroll.UpdateLayout();
@@ -1622,10 +1636,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                                                             && W.Automation.AutomationProperties.GetName(c) == anchor.Name);
         if (same is null)
             return pad;
-        var (to, kept) = PaneScroll.Keep(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ScrollableHeight, pad);
-        if (Math.Abs(kept - form.Gap) > 0.5)
+        var (to, kept, below) = PaneScroll.Keep(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ExtentHeight - scroll.ViewportHeight, pad, form.BottomGap);
+        if (Math.Abs(kept - form.Gap) > 0.5 || Math.Abs(below - form.BottomGap) > 0.5)
         {
             form.Gap = kept;
+            form.BottomGap = below;                             // rows gone below with the view at the end: a spacer holds them
             scroll.UpdateLayout();
         }
         if (Math.Abs(to - scroll.VerticalOffset) > 0.5)
