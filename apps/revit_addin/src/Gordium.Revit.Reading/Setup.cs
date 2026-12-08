@@ -371,10 +371,12 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(read);
         var left = new List<MarkDefinition>();
+        // at a place with no zoning rulebook, no zone and none of the lot's own facts (zoning's alone: never "checked
+        // without" them there)
         foreach (var (m, key) in new[] { (Marks.Zone, "zone"), (Marks.Use, "use"), (Marks.LotSurveyed, "lot_surveyed") })
-            if (read.Facts[key] is null && (m != Marks.Zone || read.Zoning))     // no zone at a place with no zoning
+            if (read.Facts[key] is null && (m == Marks.Use || read.Zoning))
                 left.Add(m);
-        if (read.StreetEdges is null)
+        if (read.StreetEdges is null && read.Zoning)
             left.Add(Marks.StreetEdge);
         if (Marks.Text(Get(model, Marks.GroundFrom)) is not null && read.Facts["grade_from"] is null)
             left.Add(Marks.GroundFrom);

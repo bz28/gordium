@@ -417,9 +417,12 @@ public static class ProjectFacts
             facts["use"] = use;
         else
             missing.Add($"{Marks.Use.Name}: type what the building is used for, in Gordium's word (one_family_detached...){Where}.");
+        // the lot's own facts (surveyed or traced, the street edge) are zoning's alone (yards, lot width): a place with no
+        // zoning rulebook neither asks nor lists them (the live eval of Buffalo's 288 Linwood said "Checked without 2
+        // facts: Lot surveyed, Street edge" over a check that measures no lot)
         if (Marks.YesNo(Get(Marks.LotSurveyed)) is { } surveyed)
             facts["lot_surveyed"] = surveyed;
-        else
+        else if (zoning)
             missing.Add($"{Marks.LotSurveyed.Name}: tick Yes if the property line is drawn from a survey, No if from the tax map{Where}.");
         if (Marks.YesNo(Get(Marks.CornerLot)) is { } corner)
             facts["corner_lot"] = corner;
@@ -466,8 +469,11 @@ public static class ProjectFacts
         IReadOnlyList<KeptEdge>? edges = null;
         var street = Marks.Text(Get(Marks.StreetEdge));
         if (street is null)
-            missing.Add(StreetNotSet);
-        else if ((edges = StreetEdges.Parse(street)) is null)
+        {
+            if (zoning)
+                missing.Add(StreetNotSet);
+        }
+        else if ((edges = StreetEdges.Parse(street)) is null && zoning)
             missing.Add($"{Marks.StreetEdge.Name} holds \"{street}\", which isn't an edge Gordium wrote: clear it, then " +
                         "click the lot edge along the street when Check project asks.");
         return new ProjectFactsRead(facts, edges, missing) { Zoning = zoning };

@@ -18,6 +18,7 @@ import pytest
 from design_checker.__main__ import answer
 from design_checker.check import check_description
 from design_checker import code_books, present
+from rule_format import check_sets
 from rule_format.rulebook import REPO
 
 MODELS = REPO / "test_data/permit_models"
@@ -52,6 +53,9 @@ def test_a_buffalo_check_runs_the_state_law_alone_with_no_district_and_never_nam
     # one zoning line, not checked: never a zoning rule's row, never a pass
     others = [i for i in v["items"] if i["group"] != present.LAW_GROUP]
     assert [(i["id"], i["status"]) for i in others] == [(code_books.ZONING_ID, present.NOT_CHECKED)]
+    # ... listed under the Zoning topic (the check set of a place's own rules), never left to "Other results" while
+    # the Zoning topic says "No results" (live eval of this model)
+    assert others[0]["check_set"] == check_sets.mapping()["places"] == "zoning"
     assert out["rows"] == [] and out["measurements"] == {}
     assert v["state"] != present.COMPLIES
     assert v["summary"].startswith("Local zoning: not checked · ")
@@ -118,6 +122,7 @@ def test_zoning_left_out_at_ithaca_checks_no_zoning_rule_and_says_so():
     assert [i["id"] for i in others] == [code_books.ZONING_ID]
     assert v["sections"][0]["title"] == "Zoning (City of Ithaca)" and v["sections"][0]["state"] == present.NOT_CHECKED
     assert "was left out of the code books chosen for this check" in others[0]["reason"]
+    assert others[0]["check_set"] == "zoning"
     # with zoning chosen (or nothing said): the zoning rows, as before
     v = check_description(d["site"], d["facts"], None, None, interior=None)["view"]
     assert any(i["group"] != present.LAW_GROUP and i.get("rule") for i in v["items"])

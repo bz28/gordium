@@ -51,6 +51,32 @@ public sealed class AddressDecidesCodesTests
         Assert.Equal(ProjectFacts.Jurisdiction, (string?)ProjectFacts.Read(Model(none)).Facts["jurisdiction"]);
     }
 
+    /// <summary>Live eval of 288 Linwood (Buffalo): the lot's own facts, surveyed or traced and the street edge, are
+    /// zoning's alone; a place with no zoning rulebook neither asks for them nor says it checked without them. The City
+    /// of Ithaca still asks for both.</summary>
+    [Fact]
+    public void At_a_place_with_no_zoning_rulebook_the_lot_s_own_facts_are_neither_asked_nor_listed_as_left_out()
+    {
+        var marks = new Dictionary<Guid, MarkValue>(Facts(false));
+        marks.Remove(Marks.LotSurveyed.Guid);
+        marks.Remove(Marks.StreetEdge.Guid);
+        var read = ProjectFacts.Read(Model(marks), NewYorkState);
+        Assert.Empty(read.Missing);
+        var left = SetupFacts.NotSent(Model(marks), read);
+        Assert.DoesNotContain(Marks.LotSurveyed, left);
+        Assert.DoesNotContain(Marks.StreetEdge, left);
+        // the City of Ithaca: both asked, and listed when sent without them
+        var ithaca = ProjectFacts.Read(Model(marks), PlaceInfo.Ithaca);
+        Assert.Contains(ithaca.Missing, m => m.StartsWith(Marks.LotSurveyed.Name, StringComparison.Ordinal));
+        Assert.Contains(ProjectFacts.StreetNotSet, ithaca.Missing);
+        var leftIthaca = SetupFacts.NotSent(Model(marks), ithaca);
+        Assert.Contains(Marks.LotSurveyed, leftIthaca);
+        Assert.Contains(Marks.StreetEdge, leftIthaca);
+        // the use is still asked at both (the code decision reads it)
+        marks.Remove(Marks.Use.Guid);
+        Assert.Contains(Marks.Use, SetupFacts.NotSent(Model(marks), ProjectFacts.Read(Model(marks), NewYorkState)));
+    }
+
     /// <summary>Review round 1: the add-in never assumes the place of an address the worker hasn't placed (its options
     /// not answered, or the address typed after they said "no address yet"): no jurisdiction is sent, only the address,
     /// so the worker places it or refuses it in its words (a New York City project was checked as the City of

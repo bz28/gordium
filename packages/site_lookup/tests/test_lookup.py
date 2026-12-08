@@ -216,6 +216,9 @@ def test_a_town_of_ithaca_address_is_refused():
     r, _ = run("953_danby_rd_town")
     assert r["status"] == "outside_city" and "Town of Ithaca" in r["message"]
     assert "lot" not in both(r)
+    # outside the City the State's codes are still checked (state law alone, the address decides): the lookup never
+    # says Gordium's rules cover the City only, it says the lot lookup does and points at the Codes tab
+    assert "rules cover" not in r["message"] and "Codes tab" in r["message"]
 
 
 def test_an_unknown_address_is_not_found():
