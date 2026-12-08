@@ -969,6 +969,39 @@ internal static class Program
                             Check(views.Work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == ByHandEntry.Means),
                                   $"40b {tag}: the stack says what checking by hand means");
                         });
+                        // "More questions, by code book ›" opened by a mouse click where it is drawn: the element WPF
+                        // hits there takes the press, as in Revit (the coordinator, 2026-12-08: the link did nothing live)
+                        Step(make(theme, []), $"40d_more_questions_clicked_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            Settle(p.View);
+                            var link = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, EntryView.MoreByBookTag));
+                            // every fixture here has more asks than the top three: the link is always drawn (never a vacuous pass)
+                            Check(link is not null, $"40d {tag}: the link is drawn");
+                            if (link is null)
+                                return;
+                            link.BringIntoView();
+                            Settle(p.View);
+                            var at = link.TranslatePoint(new Point(Math.Min(40, link.ActualWidth / 2), link.ActualHeight / 2), p.View);
+                            var hit = p.View.InputHitTest(at) as DependencyObject;
+                            Check(hit is not null && Within(hit, link),
+                                  $"40d {tag}: a click on the link lands on it ({hit?.GetType().Name ?? "nothing"})");
+                            // the press as input sends it: the preview tunnels from the window down, then the press bubbles up
+                            // from what was hit (an ancestor taking the preview would stop it, as in Revit)
+                            if (hit is UIElement target)
+                            {
+                                var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
+                                { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent, Source = target };
+                                target.RaiseEvent(press);
+                                if (!press.Handled)
+                                    target.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
+                                    { RoutedEvent = UIElement.MouseLeftButtonDownEvent, Source = target });
+                            }
+                            Settle(p.View);
+                            Check(p.IsOpen(CalmPane.MoreKey), $"40d {tag}: the click opens every other question, by code book");
+                            Check(FindAll<TextBlock>(p.View).Any(t => Equals(t.Tag, EntryView.MoreByBookTag) && !TextOf(t).EndsWith("›", StringComparison.Ordinal)),
+                                  $"40d {tag}: opened, the link folds back (no ›)");
+                        });
                         Step(make(theme, []), $"40c_details_open_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels);
@@ -1375,6 +1408,15 @@ internal static class Program
         Numbers.AppendLine($"{name}\t{(dark ? "dark" : "light")}\t{height}\t{words}\t{buttons}\t{shown}\t{total}\t{cards}");
         Console.WriteLine($"{file}: {words} words, {buttons} buttons, fixes {shown}/{total} of {cards} cause cards");
         window.Close();
+    }
+
+    /// <summary>Whether <paramref name="hit"/> is <paramref name="target"/> or drawn inside it.</summary>
+    private static bool Within(DependencyObject hit, DependencyObject target)
+    {
+        for (DependencyObject? d = hit; d is not null; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            if (ReferenceEquals(d, target))
+                return true;
+        return false;
     }
 
     internal static void Settle(FrameworkElement v)

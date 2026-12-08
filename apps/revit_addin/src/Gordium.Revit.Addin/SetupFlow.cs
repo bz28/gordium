@@ -61,7 +61,8 @@ internal static class SetupRun
     private static bool? _streetOnLot;
 
     private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot,
-                                                             _doc is null ? null : Settled(_doc), _lookup,
+                                                             _doc is null ? null : Settled(_doc),
+                                                             SetupFacts.Agreeing(_lookup, AddressLookupRun.Sendable(AddressShown()), PlaceHeldNow()),
                                                              _doc is null ? null : OffTopic(_doc),
                                                              _doc is null ? null : CodeEditionMark.Read(_doc),
                                                              _doc is null ? null : CheckedUnder(_doc, out _),
@@ -240,6 +241,10 @@ internal static class SetupRun
     /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
     internal static PlaceInfo? Place => _options?.Place is { } p ? p with { Books = CodeBookTicks.Keys(_options.Codes) } : null;
 
+    /// <summary>The place the form holds now, as the mark text: the one chosen and not saved, else the project's ("" none).</summary>
+    private static string PlaceHeldNow() =>
+        Draft.Chosen(Marks.Place) ?? (_model is not null && _model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) : null) ?? "";
+
     /// <summary>The address the box shows (SetupView.Address: chosen, kept, or Revit's Project Address).</summary>
     private static string? AddressShown() =>
         Draft.Chosen(Marks.Address) ?? (_model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address))) ?? _shown?.ProjectAddress;
@@ -365,6 +370,7 @@ internal static class SetupRun
         Discard: () =>
         {
             Draft.Clear();
+            _lookup = null;                                  // its finding went with the place it chose (review round 5)
             ShowTab("");
             Redraw();
         },

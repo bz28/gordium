@@ -378,6 +378,18 @@ public static class SetupFacts
             draft.Choose(Marks.Place, place);
     }
 
+    /// <summary>The lookup the form shows: none while the box shows the address looked up but the place the form
+    /// holds (<paramref name="held"/>: chosen, else saved; "" none) is not the one it found, so the form never says
+    /// "outside the City" while the check runs the City's zoning, nor the reverse (review round 5 of the place: Undo
+    /// changes, or Revit's Undo of the place saved, kept the finding over the place saved). A lookup running, failed,
+    /// or for another address shows as it is.</summary>
+    public static AddressLookupState? Agreeing(AddressLookupState? lookup, string? shown, string held)
+    {
+        ArgumentNullException.ThrowIfNull(held);
+        return lookup is { Finding: { } found } && shown == lookup.Address && PlaceFound(found, lookup.Address) is { } place && place != held
+            ? null : lookup;
+    }
+
     /// <summary>The write of the place a Look up found (chosen in <paramref name="draft"/>, not saved yet), or null when
     /// none is chosen or the mark holds it already. Never a field: the architect never types it.</summary>
     public static MarkWrite? PlaceWrite(RevitModel? model, SetupDraft draft)
