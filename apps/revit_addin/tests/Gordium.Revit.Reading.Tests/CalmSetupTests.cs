@@ -124,8 +124,9 @@ public sealed class CalmSetupTests
         // Check project and Check again over the form showing it: said, never a check of the held count (the final pass's
         // live run: Check again checked the 0 with the box blank)
         Assert.Contains("SetupRun.Unsaved(doc) is { } unsaved", Source("CheckProject.cs"), StringComparison.Ordinal);
-        Assert.Contains("Screen().Fields.Any(Draft.Changes) ? PaneWords.CheckUnsaved", Source("SetupFlow.cs"), StringComparison.Ordinal);
+        Assert.Contains("return SetupGate.Unsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;", Source("SetupFlow.cs"), StringComparison.Ordinal);
         Assert.Contains(screen.Fields, f => draft.Changes(f));              // the emptied box is what blocks it
+        Assert.True(SetupGate.Unsaved(screen, draft));
         // a number box emptied is no choice where a choice changes what the form shows (all facts, the code the last check
         // decided); every occupancy group unticked is one (it clears the mark): review rounds 1 and 2
         Assert.False(draft.Chose(Marks.StoriesAboveGradePlane));
@@ -153,8 +154,12 @@ public sealed class CalmSetupTests
         // left the step "Set" and Start check offered over the held value: the live run)
         var flow = Source("SetupFlow.cs");
         Assert.Contains("if (checkAfter && problems.Count == 0 && refused.Count == 0", flow, StringComparison.Ordinal);
-        Assert.Contains("if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))\n                Draft.Forget(mark);",
-                        flow, StringComparison.Ordinal);
+        Assert.Contains("Type: (mark, value) => SetupFacts.Typed(Draft, mark, value", flow, StringComparison.Ordinal);
+        var typedBlank = new SetupDraft();
+        SetupFacts.Typed(typedBlank, Marks.StoriesAboveGradePlane, "");    // a number box emptied: kept emptied
+        Assert.Equal("", typedBlank.Chosen(Marks.StoriesAboveGradePlane));
+        SetupFacts.Typed(typedBlank, Marks.Address, "  ");                  // a text box emptied: nothing chosen
+        Assert.Null(typedBlank.Chosen(Marks.Address));
         Assert.Equal(MarkValueKind.Integer, Marks.StoriesAboveGradePlane.Kind);
     }
 

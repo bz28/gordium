@@ -167,6 +167,14 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The numbered steps (<see cref="SetupSteps.Of"/>), with the draft as it was when the screen was made.</summary>
     public IReadOnlyList<SetupTask> Steps { get; init; } = [];
 
+    /// <summary>The place the project holds (the "Gordium: Place" mark's text; "" none): a Look up's place chosen and not
+    /// saved differs from it (<see cref="SetupFacts.PlaceChanged"/>).</summary>
+    public string PlaceHeld { get; init; } = "";
+
+    /// <summary>The address the project holds (ProjectFacts.Address), or null: with the draft's, the address the place
+    /// is for (SetupFacts.PlaceChanged).</summary>
+    public string? AddressSaved { get; init; }
+
     /// <summary>The rooms of the Sleeping rooms tab, each with its tick and why (<see cref="SleepingRooms.Rows"/>).</summary>
     public IReadOnlyList<SleepingRoomRow> Rooms { get; init; } = [];
 
@@ -176,6 +184,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
 
     /// <summary>Why the worker couldn't make the codes list, or null.</summary>
     public string? CodesProblem { get; init; }
+
+    /// <summary>The place the project's address is in, as the worker decided it (<see cref="PlaceOptions.Place"/>: Ben's
+    /// adjustment 6), or null until it answers (an older worker: the City of Ithaca).</summary>
+    public PlaceInfo? Place { get; init; }
 
     /// <summary>The districts Gordium has rules for (the place's options), or null until the worker answers: an address
     /// lookup's district is offered only when it is one of them.</summary>
@@ -260,8 +272,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, Rooms = SleepingRooms.Rows(model, draft),
-            Codes = options?.Codes, CodesProblem = options?.CodesProblem, Zones = options?.Zones, Lookup = lookup,
+            Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
+            PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
+            AddressSaved = ProjectFacts.Address(model),
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
         var steps = SetupSteps.Of(screen, draft);
@@ -284,6 +298,154 @@ public static class SetupFacts
     /// <summary>Stands for Project Information's own UniqueId in a <see cref="MarkWrite"/> (the Revit layer writes it to
     /// <c>Document.ProjectInformation</c>).</summary>
     public const string ProjectInformation = "gordium:project-information";
+
+    // ---- the place: one state (review round 6 of the place) --------------------------------------------------------
+    // Where the lot is, is ONE state: the place a Look up found plus the exact address it was found for, the one chosen
+    // and not saved, else the saved one (the Gordium: Place mark). Everything the form shows of it (the Codes tab, the
+    // district asked, the Look up's finding) and what a check sends are derived from it for the address the form holds,
+    // on every draw and every send; the last lookup is kept only for its words, shown while they agree with it. Rounds
+    // 2 to 5 each found a way the form's place and the check's parted while the place was also remembered elsewhere.
+
+    /// <summary>What a Look up of <paramref name="address"/> makes the place hold (Ben, 2026-12-08: a lot is placed
+    /// where Gordium has zoning only by that place's own parcel map): the place the map found the lot in, at an address
+    /// point the lookup is sure of; outside (<see cref="SavedPlace.Outside"/>) when the maps say the lot is in another
+    /// town; null, nothing changed, for anything else: the maps unreachable ("offline", "error", and a "not_found" or
+    /// "multiple" a service down can give), or a point the lookup doubts. Each written for this address.</summary>
+    public static string? PlaceFound(AddressFinding found, string address)
+    {
+        ArgumentNullException.ThrowIfNull(found);
+        if (found.Found && found.Place is { } place && found.Statuses.TryGetValue("address", out var sure) && sure == "suggested")
+            return SavedPlace.Write(place, address);
+        return found.OutsidePlace ? SavedPlace.Outside(address) : null;
+    }
+
+    /// <summary>The address the form holds: the one chosen and not saved, else the project's (<paramref name="saved"/>:
+    /// ProjectFacts.Address).</summary>
+    public static string? AddressNow(SetupDraft draft, string? saved)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        return draft.Chosen(Marks.Address) is { } chosen && chosen.Trim().Length > 0 ? chosen.Trim() : saved;
+    }
+
+    /// <summary>THE place, for <paramref name="address"/>: what the place chosen and not saved says of it, else what the
+    /// saved one (<paramref name="held"/>, the mark's text) says: a jurisdiction, "" outside, or null: nothing found for
+    /// this address. A place found for another address says nothing of this one.</summary>
+    public static string? PlaceAt(SetupDraft draft, string? held, string? address)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        return SavedPlace.Found(draft.Chosen(Marks.Place), address) ?? SavedPlace.Found(held, address);
+    }
+
+    /// <summary>Whether the place for the address the form holds differs from the saved one: no field, but unsaved all
+    /// the same. The form counts it, and neither a check from the header nor one starting by itself runs until it is
+    /// saved (the check reads the place saved).</summary>
+    public static bool PlaceChanged(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        var address = AddressNow(draft, screen.AddressSaved);
+        return SavedPlace.Found(draft.Chosen(Marks.Place), address) is { } chosen && chosen != SavedPlace.Found(screen.PlaceHeld, address);
+    }
+
+    /// <summary>A box typed in (the draft only, no redraw while typing): emptied, nothing chosen, except a number or
+    /// length box, kept emptied so Save refuses it over a value the model holds (SetupDraft.Emptied; the final pass's
+    /// live run, 2026-12-08: Stories emptied over 0 was forgotten, still "Set", and checked as 0 with nothing said). The
+    /// place is untouched: it says which address it was found for.</summary>
+    public static void Typed(SetupDraft draft, MarkDefinition mark, string value)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(value);
+        if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
+            draft.Forget(mark);
+        else
+            draft.Choose(mark, value);
+    }
+
+    /// <summary>A Look up of <paramref name="sent"/> starting: the address chosen (forgotten when the project holds it,
+    /// <paramref name="held"/>). The place stays until the answer: it says which address it was found for.</summary>
+    public static void LookingUp(SetupDraft draft, string? held, string sent)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(sent);
+        if (held != sent)
+            draft.Choose(Marks.Address, sent);
+        else
+            draft.Forget(Marks.Address);
+    }
+
+    /// <summary>A Look up of <paramref name="sent"/> answered: the place it found chosen, for that address (PlaceFound;
+    /// nothing changed when it found none for sure). An address typed since keeps nothing of it: the place says which
+    /// address it was found for.</summary>
+    public static void LookedUp(SetupDraft draft, AddressFinding found, string sent)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(found);
+        ArgumentNullException.ThrowIfNull(sent);
+        if (PlaceFound(found, sent) is { } place)
+            draft.Choose(Marks.Place, place);
+    }
+
+    /// <summary>The lookup the form shows, derived from the place: none while it was for the address the form holds
+    /// but what it found is not THE place for it (<see cref="PlaceAt"/>: Undo changes, Revit's Undo of the place saved,
+    /// a later lookup), so the form never says "outside the City" while the check runs the City's zoning, nor the
+    /// reverse. A lookup running, one that placed nothing for sure, or one for another address shows as it is.</summary>
+    public static AddressLookupState? LookupShown(AddressLookupState? lookup, SetupDraft draft, string? held, string? address)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        return lookup is { Finding: { } found } && SavedPlace.SameAddress(lookup.Address, address)
+               && PlaceFound(found, lookup.Address) is { } place && SavedPlace.Found(place, address) != PlaceAt(draft, held, address)
+            ? null : lookup;
+    }
+
+    /// <summary>Whether <paramref name="lookup"/> is for the address the box shows (<paramref name="box"/>), compared as
+    /// the place is (SavedPlace.SameAddress: case and spaces aside): the view's test for the lines found, the Codes tab's
+    /// "at" heading and the outside banner, so it never says "Found for …, not the address above" over the place it
+    /// applies (review round 6 of the place).</summary>
+    public static bool LookupFor(AddressLookupState? lookup, string? box) =>
+        lookup is not null && SavedPlace.SameAddress(AddressLookupRun.Sendable(box), lookup.Address);
+
+    /// <summary>The place's options as the form shows them: only those asked for the address and place the form holds
+    /// now (<paramref name="address"/>, <paramref name="place"/>), else none until the worker answers for them, so the
+    /// Codes tab, its books and the district asked never describe a place the form no longer holds (review round 6 of
+    /// the place: a lookup answering outside left the City's options, heading and district question on screen).</summary>
+    public static PlaceOptions? OptionsFor(PlaceOptions? options, string? askedAddress, string? askedPlace, string? address, string? place) =>
+        options is not null && askedAddress == address && askedPlace == place ? options : null;
+
+    /// <summary>The write of the place chosen and not saved, for <paramref name="addressSaved"/> (the address the
+    /// project holds once this Save is written), or null: none chosen, one found for another address (never saved
+    /// over this one's), or the mark holds it already. Never a field: the architect never types it.</summary>
+    public static MarkWrite? PlaceWrite(RevitModel? model, SetupDraft draft, string? addressSaved)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        if (draft.Chosen(Marks.Place) is not { } chosen || SavedPlace.Found(chosen, addressSaved) is null)
+            return null;
+        var held = model is not null && model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) ?? "" : "";
+        return chosen == held ? null : new MarkWrite(ProjectInformation, false, Marks.Place, new MarkValue(true, Text: chosen), "Project Information");
+    }
+
+    /// <summary>What Save and check writes, in one undo: the facts chosen (each forgotten once written), the place for
+    /// the address saved with them, and the Sleeping rooms tab's ticks; with what it refuses. The one list the pane
+    /// writes and the place's action test replays.</summary>
+    public static (IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems) SaveWrites(RevitModel model, SetupDraft draft, SetupScreen screen)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(screen);
+        var (writes, problems) = draft.Writes(screen.Fields);
+        foreach (var w in writes)
+            draft.Forget(w.Mark);
+        if (writes.Any(w => w.Mark == Marks.StreetEdge))
+            draft.PickedWords = null;
+        // the address the project holds once written: the one written, else the one it holds (a refused one isn't)
+        var addressSaved = writes.FirstOrDefault(w => w.Mark == Marks.Address) is { } a ? Marks.Text(a.Value) : ProjectFacts.Address(model);
+        if (PlaceWrite(model, draft, addressSaved) is { } place)
+        {
+            writes = [.. writes, place];
+            draft.Forget(Marks.Place);
+        }
+        return (writes.Concat(SleepingRooms.Writes(screen.Rooms, draft)).ToList(), problems);
+    }
 
     /// <summary>The five facts a check starts with (Ben's decision 1 of 2026-12-06: required before checking): the zoning
     /// district, the use, the occupancy group(s), the stories above grade plane, and the sprinkler system with new or
@@ -376,10 +538,15 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(read);
         var left = new List<MarkDefinition>();
+        // no address: nothing is sent at all, and it is what is missing first (cold review of the blank address)
+        if (read.Facts["address"] is null)
+            left.Add(Marks.Address);
+        // at a place with no zoning rulebook, no zone and none of the lot's own facts (zoning's alone: never "checked
+        // without" them there)
         foreach (var (m, key) in new[] { (Marks.Zone, "zone"), (Marks.Use, "use"), (Marks.LotSurveyed, "lot_surveyed") })
-            if (read.Facts[key] is null)
+            if (read.Facts[key] is null && (m == Marks.Use || read.Zoning))
                 left.Add(m);
-        if (read.StreetEdges is null)
+        if (read.StreetEdges is null && read.Zoning)
             left.Add(Marks.StreetEdge);
         if (Marks.Text(Get(model, Marks.GroundFrom)) is not null && read.Facts["grade_from"] is null)
             left.Add(Marks.GroundFrom);
@@ -442,6 +609,14 @@ public static class SetupFacts
         var unsendable = ProjectFacts.HouseFacts(model).ToDictionary(p => p.Mark.Guid, p => p.Problem);
         foreach (var m in Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)))
         {
+            // the district only where Gordium has the place's zoning (the address decides: Ben's adjustment 6); at a place
+            // with none (New York State outside Ithaca) it isn't asked, so it is no step and nothing waits for it
+            if (m == Marks.Zone && options?.Place is { Zoning: false })
+                continue;
+            // the place a Look up found goes with its address, never typed (PlaceWrite saves it): as a field its raw text
+            // showed under More facts, and Save counted the address and the place as two facts
+            if (m == Marks.Place)
+                continue;
             var v = Get(model, m);
             var required = Required.Contains(m);
             if (!Shown(m, settles, required, v, draft?.Chosen(m)))
@@ -881,8 +1056,13 @@ public static class SetupGate
         ArgumentNullException.ThrowIfNull(fields);
         ArgumentNullException.ThrowIfNull(lines);
         // the five facts and what the check would refuse (a fact holding what Gordium can't read); the marks in the model
-        // are asked in the topics that use them, never a gate (Ben's decision 1 of 2026-12-06)
-        return fields.Where(f => f.Required && !f.IsSet || f.Problem is not null).Select(f => f.Mark.Name).ToList();
+        // are asked in the topics that use them, never a gate (Ben's decision 1 of 2026-12-06); and the address, which
+        // decides the place (Ben, 2026-12-08: never assumed)
+        ArgumentNullException.ThrowIfNull(model);
+        var needed = fields.Where(f => f.Required && !f.IsSet || f.Problem is not null).Select(f => f.Mark.Name).ToList();
+        if (ProjectFacts.Address(model) is null)
+            needed.Insert(0, Marks.Address.Name);
+        return needed;
     }
 
     /// <summary>What Check project does: shows the form (something needed missing), sends anyway (missing only what the
@@ -894,12 +1074,23 @@ public static class SetupGate
     /// <summary>Whether nothing may be checked at all, whatever was checked anyway before: the project is said to be under
     /// an earlier edition than Gordium has (review round 1 of the five facts: "anyway" once sent it against the 2025 books).</summary>
     public static bool NeverSent(IReadOnlyCollection<string> needed) =>
-        (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey);
+        (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey)
+        || needed.Contains(Marks.Address.Name);       // nor with no address: it decides the place (Ben, 2026-12-08)
 
     /// <summary>Whether Check project shows the form: something needed is missing, unless the architect already chose
     /// "Check now anyway" for exactly what is missing (or more) in this session: a fact newly missing shows it again.</summary>
     public static bool ShowSetup(IReadOnlyCollection<string> needed, IReadOnlyCollection<string>? anywayFor) =>
         needed.Count > 0 && (NeverSent(needed) || !(anywayFor is not null && needed.All(anywayFor.Contains)));
+
+    /// <summary>Whether a check from the header is refused while the form is shown: what the check reads (the model)
+    /// differs from what the form shows (a fact typed, a box emptied over what the model holds, a place not saved). A
+    /// room's tick not saved is read blank, its rules in review, never a pass: never a block for looking.</summary>
+    public static bool Unsaved(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        return screen.Fields.Any(draft.Changes) || SetupFacts.PlaceChanged(screen, draft);
+    }
 
     /// <summary>After a write or an edit (a Save, an accept, a value set in Properties, an undo): the check runs by
     /// itself only when the form was waiting for something needed and now nothing needed is missing; never on an edit
@@ -914,13 +1105,33 @@ public static class SetupGate
         // a room ticked in the Sleeping rooms tab is a choice unsaved too (final pass, review round 3: the gate looked at
         // the fields only, where Undo changes and the footer count the ticks)
         return !before.Ready && after.Ready
-            && !(draft is not null && (after.Fields.Any(draft.Changes) || SleepingRooms.Writes(after.Rooms, draft).Count > 0));
+            && !(draft is not null && (after.Fields.Any(draft.Changes) || SleepingRooms.Writes(after.Rooms, draft).Count > 0
+                                       // a Look up's place not saved too (review round 2 of the place: a Properties edit
+                                       // ran the check by itself under the place saved, the Codes tab showing the new one)
+                                       || SetupFacts.PlaceChanged(after, draft)));
     }
 }
 
 /// <summary>The form's words by building type.</summary>
 public static class SetupWords
 {
+    /// <summary>The Codes tab's lead while no place is known (no address, one Gordium can't place, or its answer not
+    /// back yet): never a state's or a city's codes named (cold review of the blank address).</summary>
+    public const string CodesLeadNowhere = "Which codes apply depends on where the project is: the list shows once Gordium can tell where its address is.";
+
+    /// <summary>Which lead the Codes tab says: no place known (the worker placed no address: none given, or one it can't
+    /// place), or none asked yet with no list → null; else whether the place has zoning (a list with no place answer is
+    /// the City's, as before the worker answered with its place).</summary>
+    public static bool? CodesZoning(PlaceInfo? place, bool listed) =>
+        place is { Jurisdiction: null } ? null : place?.Zoning ?? (listed ? true : null);
+
+    /// <summary>The Codes tab's lead line: the city's zoning named only where the place has a zoning rulebook (live
+    /// eval of Buffalo's 288 Linwood: "the city's zoning" headed a list with none, under "Local zoning isn't checked");
+    /// null: no place known (<see cref="CodesLeadNowhere"/>).</summary>
+    public static string CodesLead(bool? zoning) => zoning is null ? CodesLeadNowhere : zoning.Value
+        ? "The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet."
+        : "The state's building codes, and what Gordium checks of each. Local zoning and other local laws apply too: Gordium doesn't list them.";
+
     /// <summary>Whether a use word is a dwelling the residential code calls a house (one- or two-family).</summary>
     public static bool IsDwelling(string? use) =>
         use is { } u && (u.StartsWith("one_family", StringComparison.Ordinal) || u.StartsWith("two_family", StringComparison.Ordinal));
@@ -958,8 +1169,13 @@ public static class SetupWords
         return InBuildingWords(name, noun) + (unit is not null ? $" ({unit})" : "");
     }
 
+    /// <summary>What a check started with no address says: nothing is sent without it (Ben, 2026-12-08).</summary>
+    public const string NoAddressSent = "Type the project's address first: it decides which codes apply. Nothing was checked.";
+
     /// <summary>The form's notice when a check sent nothing, in plain words from what is missing (never the marks'
-    /// typing instructions): the street edge kept no longer on the lot (or matching two edges), or the facts not set.</summary>
+    /// typing instructions): the street edge kept no longer on the lot (or matching two edges), the address, or the
+    /// facts not set.</summary>
+
     public static string NothingSent(StreetRefusal refused, IReadOnlyList<MarkDefinition> notSet, string noun, string? lengthUnit = null,
                                      string? areaUnit = null)
     {
@@ -969,6 +1185,8 @@ public static class SetupWords
         if (refused == StreetRefusal.Ambiguous)
             return "The street edge matches two edges of the lot (an arc and its chord), so it needs picking again. Nothing was checked.";
         var names = notSet.Select(m => SetupSteps.Title(m, Label(m, noun, lengthUnit, areaUnit)).ToLowerInvariant()).ToList();
+        if (notSet.Contains(Marks.Address))
+            return NoAddressSent;
         if (notSet.Contains(Marks.Zone))
             return "Choose the zoning district first: it decides which rules apply. Nothing was checked" +
                    (names.Count > 1 ? $"; also not set: {string.Join(", ", names.Where(n => n != "zoning district"))}." : ".");

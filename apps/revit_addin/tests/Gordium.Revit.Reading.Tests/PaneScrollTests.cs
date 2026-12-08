@@ -64,7 +64,7 @@ public sealed class PaneScrollTests
                     "the control is found in the form before it is made again");
         // put back by Keep (KeepAt's arithmetic pinned above, a gap's in EuropaSetupTests); a box gets its cursor back;
         // only a control on screen anchors
-        Assert.Contains("PaneScroll.Keep(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ScrollableHeight, pad)",
+        Assert.Contains("PaneScroll.Keep(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ExtentHeight - scroll.ViewportHeight, pad, form.BottomGap)",
                         view, StringComparison.Ordinal);
         Assert.Contains("box.Select(start, Math.Min(anchor.SelectionLength, box.Text.Length - start));", view, StringComparison.Ordinal);
         Assert.Contains("if (!PaneScroll.OnScreen(top, c.ActualHeight, scroll.ViewportHeight))", view, StringComparison.Ordinal);
@@ -73,5 +73,34 @@ public sealed class PaneScrollTests
         keep = keep[..keep.IndexOf("\n    }\n", StringComparison.Ordinal)];
         Assert.True(keep.LastIndexOf("scroll.ScrollToVerticalOffset(to);", StringComparison.Ordinal) > keep.IndexOf("same.Focus();", StringComparison.Ordinal),
                     "the kept offset is put back after the focus");
+    }
+
+    /// <summary>The pane renders' "groups: the box stays where it was" (280 → 294 px) once #456 met the calm pane: with
+    /// the view scrolled to the form's end, the suggestion under the occupancy groups' box went away when a group was
+    /// ticked, the view couldn't stay scrolled where it was, and every row moved down. A spacer under the form holds
+    /// them, as the gap at the top does; given back as the content below grows, dropped on a wheel turn.</summary>
+    [Fact]
+    public void Rows_gone_below_with_the_view_at_the_end_are_held_by_a_spacer_under_the_form()
+    {
+        // the box at 280, scrolled to the end (500 of 500); 46 px under it gone: the content scrolls to 454 only
+        Assert.Equal((500.0, 0.0, 46.0), PaneScroll.Keep(280, 280, 500, 454, 0, 0));
+        // the keep without a spacer clamps there: the rows move (the render's 14 px, here 46)
+        Assert.Equal(454.0, PaneScroll.Keep(280, 280, 500, 454, 0).Offset);
+        // content shorter than the view once 46 went (extent less view -32): the spacer covers the shortfall too
+        Assert.Equal((14.0, 0.0, 46.0), PaneScroll.Keep(280, 280, 14, -32, 0, 0));
+        // the content below grows again by 30 (scrollable 530 with the 46 still in it): the spacer gives back 30
+        Assert.Equal((500.0, 0.0, 16.0), PaneScroll.Keep(280, 280, 500, 530, 0, 46));
+        // nothing gone below: no spacer, as before
+        Assert.Equal((300.0, 0.0, 0.0), PaneScroll.Keep(280, 280, 300, 500, 0, 0));
+        // more gone above than scrolled: the gap at the top, no spacer needed
+        Assert.Equal((0.0, 20.0, 0.0), PaneScroll.Keep(300, 280, 0, 100, 0, 10));
+        // kept from redraw to redraw, dropped on a wheel turn or the pointer leaving with the gap at the top (ReleaseGap)
+        var view = File.ReadAllText(Path.Combine(Src, "Gordium.Revit.Addin", "ResultsView.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Contains("_setup.BottomGap = _setupBelow;", view, StringComparison.Ordinal);
+        Assert.Contains("_setupBelow = _setup.BottomGap;", view, StringComparison.Ordinal);
+        var release = view[view.IndexOf("internal void ReleaseGap()", StringComparison.Ordinal)..];
+        release = release[..release.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Contains("_setup.BottomGap = 0;", release, StringComparison.Ordinal);
+        Assert.Contains("_setupPad <= 0 && _setupBelow <= 0", release, StringComparison.Ordinal);
     }
 }

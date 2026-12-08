@@ -84,7 +84,7 @@ internal sealed class SetupView : C.StackPanel
         // (review round 2 of the GOD-7 Setup: read live, the form shown before always seemed to be on the new tab)
         ShowsRooms = open.Contains(RoomsTab);
         ShowsCodes = !ShowsRooms && open.Contains(CodesTab);
-        Margin = new W.Thickness(12, 4, 12, 16);
+        Margin = new W.Thickness(12, 4, 12, FootPad);
         Tabs();
         Children.Add(_gap);
         if (notice is { Length: > 0 })
@@ -181,6 +181,21 @@ internal sealed class SetupView : C.StackPanel
     }
 
     private readonly C.Border _gap = new() { Height = 0 };
+    private const double FootPad = 16;
+    private double _bottomGap;
+
+    /// <summary>A spacer under the form where rows below the control just used went away with the view scrolled to the
+    /// end: the pane keeps the control, and every row, where they were (PaneScroll.Keep with a bottom). 0 unless the
+    /// pane sets it.</summary>
+    internal double BottomGap
+    {
+        get => _bottomGap;
+        set
+        {
+            _bottomGap = Math.Max(0, value);
+            Margin = new W.Thickness(Margin.Left, Margin.Top, Margin.Right, FootPad + _bottomGap);
+        }
+    }
 
     /// <summary>A gap under the tabs, where a banner that went away was: the pane keeps the control just used, and the
     /// rows above it, where they were on screen when more went away above them than the view was scrolled
@@ -328,7 +343,7 @@ internal sealed class SetupView : C.StackPanel
         var found = lookup.Finding!;
         var lines = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = FoundTag };
         // found for another address than the box holds now: said so, nothing offered (Look up the new one)
-        if (AddressLookupRun.Sendable(shown) != lookup.Address)
+        if (!SetupFacts.LookupFor(lookup, shown))
         {
             lines.Children.Add(Ink(Words($"Found for {lookup.Address}, not the address above: Look up again.", Caption, wrap: true), PanelTokens.StatusReview));
             card.Children.Add(lines);
@@ -432,20 +447,31 @@ internal sealed class SetupView : C.StackPanel
     {
         // at the address only when the lookup found that lot in the place; else the place's own list, by its name
         var where = _draft.Chosen(Marks.Address) ?? _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address)?.Current ?? _screen.ProjectAddress;
-        var place = _screen.Codes?.FirstOrDefault(c => c.Part is null)?.By;
-        var found = _screen.Lookup is { Finding.Found: true } l && AddressLookupRun.Sendable(where) == l.Address;
+        // the place the address is in (the worker's: never the City of Ithaca for an address elsewhere), else the city's own
+        var place = _screen.Place?.Name ?? _screen.Codes?.FirstOrDefault(c => c.Part is null)?.By;
+        var found = _screen.Lookup is { Finding.Found: true } && SetupFacts.LookupFor(_screen.Lookup, where);
         var head = new C.StackPanel();
         head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
-        head.Children.Add(Muted(OthersApply, top: 3));
+        // no place known yet: names no state's or city's codes (#456); else only the codes Gordium checks, others may apply
+        head.Children.Add(Muted(SetupWords.CodesZoning(_screen.Place, _screen.Codes is not null) is null ? SetupWords.CodesLeadNowhere : OthersApply, top: 3));
         Children.Add(Card(head, top: 4));
-        if (_screen.Lookup is { Finding: { OutsidePlace: true } outside } looked && AddressLookupRun.Sendable(where) == looked.Address)
+        // what the address decides (Ben's adjustment 6): local zoning not checked where Gordium has none, an address it
+        // can't place, or no address yet; each said plainly, never a code shown as checked that isn't
+        var said = _screen.Place?.Problem ?? (_screen.Place is { Zoning: false } p ? p.NoZoningWords : null) ?? _screen.Place?.Why;
+        if (said is not null)
+            Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
+                                Words(said, Caption, wrap: true), bottom: 0, top: 8));
+        if (_screen.Lookup is { Finding: { OutsidePlace: true } outside } looked && SetupFacts.LookupFor(looked, where)
+            && _screen.Place is not { Zoning: false })
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(outside.Message, Caption, wrap: true), bottom: 0, top: 8));
         if (_screen.Codes is not { } codes)
         {
-            Children.Add(Muted(_screen.CodesProblem is { } problem
-                ? "The list couldn't be made: " + problem
-                : "The list comes from Gordium's checker: it shows once the checker has started.", top: 10));
+            // the banner above already says why (the address needed, or one Gordium can't place): never twice
+            if (_screen.CodesProblem is not { } shown || shown != said)
+                Children.Add(Muted(_screen.CodesProblem is { } problem
+                    ? "The list couldn't be made: " + problem
+                    : "The list comes from Gordium's checker: it shows once the checker has started.", top: 10));
             return;
         }
         var checks = codes.Where(c => c.Checks).ToList();
@@ -536,7 +562,9 @@ internal sealed class SetupView : C.StackPanel
         }
         title.Children.Add(name);
         body.Children.Add(title);
-        if (step.Field is { } f)
+        if (step.Field is { Mark: var am } && am == Marks.Address)
+            body.Children.Add(Muted(SetupSteps.AddressAsk, top: 2));     // the box is the form's first input, above
+        else if (step.Field is { } f)
             FieldBody(body, f);
         if (step.Second is { } second)
             FieldBody(body, second);

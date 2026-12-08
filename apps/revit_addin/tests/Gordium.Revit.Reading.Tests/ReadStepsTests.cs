@@ -185,7 +185,7 @@ public sealed class ReadStepsTests
         Assert.Equal(2, Count(lf, "asked.Dispose();\n                throw"));
         Assert.Contains("finally\n            {\n                asked.Dispose();", lf);
         Assert.Contains("return ReadSteps.Time(\"prepare\", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,\n" +
-                        "                                                                         timed: name => ReadSteps.Step(name)).GetAwaiter().GetResult());", lf);
+                        "                                                                         timed: name => ReadSteps.Step(name), place: SetupRun.Place).GetAwaiter().GetResult());", lf);
         Assert.Contains("using (ReadSteps.Step(\"log_request\"))", source);
         // logged whatever was read (Logged: sent or not), and on a failure (then rethrown)
         Assert.Equal(2, Count(source, "log[\"read_steps\"] = steps.ToLog();"));

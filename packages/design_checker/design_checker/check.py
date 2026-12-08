@@ -27,7 +27,7 @@ import shapely
 import yaml
 
 import excel_export
-from design_checker import code_scope, egress, present, reading_set, site_json, ui_data
+from design_checker import code_books, code_scope, egress, present, reading_set, site_json, ui_data
 from design_checker import rhino_logic as logic
 from design_checker.rhino_logic import COLUMN_DELTA
 from envelope_builder import start as generator
@@ -957,6 +957,7 @@ def check_description(doc: dict, facts: dict, report_path: Path | None = None, e
     never an earlier check's interior left beside a new report: a check with no interior sets the earlier one aside
     with the earlier site and drops it once the new report is in (put back with it if the report can't be)."""
     today = present.checked_today(today)     # a day that isn't one: refused before any file is touched
+    facts = code_books.resolved(facts or {})  # the place: the jurisdiction named, else the address's (refused in words)
     site, facts, extras = site_json.for_measuring(site_json.to_site(doc), facts, extras)
     _refuse_bad_facts(facts)                 # a refused request leaves the earlier report and its site alone
     beside, site_error = [], None            # beside: (kept file, its part file, its description or None)
@@ -1023,10 +1024,18 @@ class _NotWritten(OSError):
 
 
 def _refuse_bad_facts(facts: dict) -> None:
-    problems = fact_problems(facts) + [f"no {k} given" for k in ("jurisdiction", "zone") if not facts.get(k)]
+    """Lot facts a check refuses, in words: facts of the wrong kind, no place, a state law folder named as one, and a
+    zone missing or with no rulebook where the check runs the place's zoning (code_books.zoning_runs: a place with no
+    zoning rulebook, or zoning left out in Setup, asks no district)."""
+    problems = fact_problems(facts) + (["no jurisdiction given"] if not facts.get("jurisdiction") else [])
     if problems:
         raise ValueError("lot facts: " + "; ".join(problems))
     egress.refuse_state_alone(facts["jurisdiction"])     # a state's law is checked only through a place
+    p = code_books.place_of(facts)
+    if not code_books.zoning_runs(facts, p):    # (chosen() refuses a list of books it can't read, in words)
+        return
+    if not facts.get("zone"):
+        raise ValueError("lot facts: no zone given")
     if no_rules_for(facts):                    # said plainly, never the report's temporary file and its words
         raise ValueError(no_rules_for(facts))
 
@@ -1064,10 +1073,15 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
     then each inherited law waits ("waiting, no rooms drawn yet"), never a pass (egress.py). The view's `sections`
     give each law's own state; its state and summary are over both."""
     today = present.checked_today(today)
+    facts = code_books.resolved(facts or {})
     _refuse_bad_facts(facts)
     site = in_words(site)           # problems as words, coded ones too ({code, args}): the report says them plainly
     model_path = Path(name)
     say = step or _quiet
+    place_here = code_books.place_of(facts)
+    chosen = code_books.chosen(facts, place_here)
+    if not code_books.zoning_runs(facts, place_here):    # no zoning here, or left out in Setup: the state law alone
+        return _check_state_law(site, facts, place_here, chosen, report_path, extras, say, site_file, interior)
     say(STEPS["measure"])
     measured = measuring(facts["jurisdiction"]).measure(site, facts)     # the lot's own place's measuring
     project = {"title": facts.get("title") or model_path.stem, "jurisdiction": facts.get("jurisdiction"),
@@ -1139,8 +1153,9 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
     law = egress.check(found, interior, _with_stories_bound(values, measured, facts,
                                                             getattr(measuring(facts["jurisdiction"]), "fact_conflicts",
                                                                     None)), allowed,
-                       ground=_story_ground(facts))
+                       ground=_story_ground(facts), chosen=chosen)
     egress.add_to_view(v, law, found["place"])
+    v["code_books"] = code_books.listed(place_here, chosen, {**law.get("ran", {}), code_books.ZONING: True})
     # what the rebuilt results pane reads beyond today's fields (C1-C9): new fields only, never a status
     place_folder = egress._folder(facts["jurisdiction"])
     try:                             # a hint for the high-rise question only, never a value (high_rise_hint.py)
@@ -1193,6 +1208,66 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {}),
             # and the check sets (topics) of the rows each can settle, "all" where any: the pane asks a fact under the
             # topics turned on and folds the rest (docs/decisions/2026-12-04_check_first_topics.md); words only
+            **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {})}
+
+
+def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_path: Path | None, extras: dict | None,
+                     say, site_file, interior) -> dict:
+    """check_site where the place's zoning doesn't run (code_books.py): a place with no zoning rulebook (New York State
+    outside Ithaca: Buffalo), or zoning left out in Setup. No district is asked and nothing of zoning is measured or
+    checked: the state law the place inherits runs on the interior, as chosen, over the facts as stated (the code choice
+    reads the stated stories above grade plane; never a zoning count), and the view has one item saying zoning wasn't
+    checked (never a pass: it holds the design at needs review). The answer has check_site's keys, with no zoning rows,
+    no envelope and no plan."""
+    say(STEPS["rules"])
+    found = egress.laws(place_here.jurisdiction)
+    values = _with_stories_bound(code_books.stated_values(facts), {}, facts)
+    allowed = {"use": code_books.uses(place_here)}
+    from model_measurement.routes.story_place import ground_of
+    law = egress.check(found, interior, values, allowed, ground=ground_of(facts, None), chosen=chosen)
+    zoning = [code_books.zoning_item(facts, place_here)]
+    v = {"items": zoning, "summary": present.summary(zoning), "state": present.state(zoning),
+         "header": {"place": " · ".join(x for x in (facts.get("address") or place_here.name,
+                                                     code_scope.use_words(facts.get("use"), code_scope.use_names(
+                                                         Path(place_here.uses_folder))) if facts.get("use") else "")
+                                         if x),
+                    "code": "; ".join(b["title"] for b in code_books.books(place_here) if b["key"] in chosen),
+                    "draft": present.DRAFT, "lot": "", "grade": "", "actions": [], "main": None, "sources": []},
+         "groups": []}
+    egress.add_to_view(v, law, place_here.name, zoning_title=code_books.zoning_title(place_here))
+    v["code_books"] = code_books.listed(place_here, chosen, law.get("ran"))
+    try:                             # a hint for the high-rise question only, never a value (high_rise_hint.py)
+        from design_checker import high_rise_hint
+        hint = high_rise_hint.words(high_rise_hint.figure(interior, ground_of(facts, None)))
+    except Exception:
+        hint = None
+    ui_data.add(v, rules_by_id={}, laws=found["laws"], site=site, values=values, place=None,
+                place_folder=place_here.folder, documents=ui_data.place_documents(place_here.folder),
+                high_rise_hint=hint)
+    report_error = None
+    if report_path is not None:      # a report that can't be written never takes the check's result with it
+        try:
+            say(STEPS["report"])
+            # the zoning tables, empty (no zoning rule ran): every key the workbook reads (review round 2: a missing
+            # one crashed every Revit check here, which always asks for the workbook)
+            empty = {"output": [], "inputs": [], "parameters": [], "not_applicable": [], "output_links": [],
+                     "parameter_links": [], "not_applicable_links": [], "title": facts.get("title") or place_here.name,
+                     "rules": [], "uses": allowed["use"]}
+            _report(empty, v, Path(report_path), site_file, law["interior_sha256"], law["waiting"], facts=facts,
+                    rule_ids={}, which_code=egress.which_code(law))
+        except OSError as e:
+            report_error = e.words if isinstance(e, _SiteInTheWay) else f"{e.strerror or e} ({report_path})"
+        except excel_export.ExportError as e:
+            report_error = f"{e} ({report_path})"
+    statuses, notice_text = present.notice((extras or {}).get("before"), v["items"])
+    env = {"outline": None, "holes": [], "base": None, "top": None, "yards": {}, "height": None, "coverage": None,
+           "notes": []}
+    return {"rows": [], "interior": [], "not_applicable": [], "summary": summary([], v["items"]), "red": [], "dims": [],
+            "measurements": {}, "envelope": env, "problems": site.get("problems") or [], "view": v, "plan": None,
+            "report_error": report_error, "statuses": statuses, "notice": notice_text, "sections": v["sections"],
+            "egress": {k: law[k] for k in ("rows", "results", "interior", "interior_sha256")},
+            "which_code": egress.which_code(law),
+            **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {}),
             **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {})}
 
 
@@ -2221,8 +2296,18 @@ def options(jurisdiction: str) -> dict:
     (the folder listing decides the zones) and by the code's own lists it reads (_options_lists). A file changed in
     any way, added or removed is worked out again. What is kept is the answer pickled, and every call un-pickles a
     fresh copy, so a caller that edits what it got can't change the next caller's. An error is never kept (the
-    same error every time), and at most _OPTIONS_MAX answers are (least recently used goes first)."""
+    same error every time), and at most _OPTIONS_MAX answers are (least recently used goes first).
+
+    A place with no zoning rulebook (a state-wide place: rule_format/place.py) has no districts: its zones and their uses
+    are empty, its use words are the ones its settings name (uses_folder), and building_code_uses is worked out from
+    the state law it inherits, as a zoning place's is."""
     j = REPO / jurisdiction
+    try:
+        here = place_of_folder(j)
+    except UnknownPlace:                          # a folder that is no place (a test's copy of a city's rulebooks)
+        here = None
+    if here is not None and not here.has_zoning:
+        return _options_no_zoning(here)
     files = _options_files(j)
     key = (tuple((name, None if data is None else hashlib.sha256(data).digest()) for name, data in files.items()),
            _options_lists())
@@ -2285,6 +2370,54 @@ def building_code_uses(names: dict, files: dict) -> list:
     if not any(splits(data) for name, data in files.items() if name.startswith("../") and name.endswith("/" + STATE_SETTINGS)):
         return []
     return [u for u in names if code_scope.by_use(u) == code_scope.BUILDING]
+
+
+def _options_no_zoning(p) -> dict:
+    """The options answer of a place with no zoning rulebook (options): no districts, the use words and names it reads,
+    and the uses the Building Code covers whatever else is stated."""
+    names = code_scope.use_names(Path(p.uses_folder))
+    files = {f"../{folder.name}/{STATE_SETTINGS}": (folder / STATE_SETTINGS).read_bytes()
+             for folder, _ in p.inherited_rulebooks() if (folder / STATE_SETTINGS).is_file()}
+    return {"zones": [], "uses": dict(names), "district_uses": {}, "follow_ups": {}, "implied": {},
+            "building_code_uses": building_code_uses(names, files)}
+
+
+def place_answer(request: dict) -> tuple[str | None, dict]:
+    """The place an options request is for, and what the Setup form is told of it: (its jurisdiction, {jurisdiction,
+    name, zoning, address, why, no_zoning_words, problem}), decided as a check decides it (code_books.place_of): the
+    request's "jurisdiction" where the host names one (only from that place's own parcel map: a Look up that found the
+    lot), else the state-wide place of the address's strict ending ("..., NY 14201"). An address's words never place a
+    lot in a place with zoning (Ben, 2026-12-08). With no address and no place named, no place: (None, {jurisdiction:
+    None, why: NO_ADDRESS}), so the Setup form asks for the address and the check waits for it. An address Gordium
+    can't place gives no place either: (None, {jurisdiction: None, problem: why in words}), and a check of it is
+    refused in the same words, never checked against a place guessed."""
+    from rule_format.place import NO_ADDRESS as BLANK
+    address = request.get("address")
+    typed = address if isinstance(address, str) else None
+    named = request.get("jurisdiction") or None
+    blank = typed is None or " ".join(typed.split()).strip(" ,.").lower() in BLANK
+    if not named and blank:
+        return None, {"jurisdiction": None, "name": None, "zoning": False, "address": typed, "why": NO_ADDRESS,
+                      "no_zoning_words": None, "problem": None}
+    try:
+        p = code_books.place_of({"jurisdiction": named, "address": None if blank else typed})
+    except ValueError as e:
+        return None, {"jurisdiction": None, "name": None, "zoning": False, "address": typed, "why": None,
+                      "no_zoning_words": None, "problem": str(e).removeprefix("lot facts: ")}
+    return p.jurisdiction, {"jurisdiction": p.jurisdiction, "name": p.name, "zoning": p.has_zoning, "address": typed,
+                            "why": None, "no_zoning_words": None if p.has_zoning else code_books.no_zoning_words(p, typed),
+                            "problem": None}
+
+
+NO_ADDRESS = ("Address: needed to know which codes apply. Type the project's address, with its town, state and ZIP "
+              "code")
+
+
+def options_nowhere(problem: str) -> dict:
+    """The options answer for an address Gordium can't place (place_answer): no districts, Gordium's use words (the
+    form still lists them), nothing the Building Code is said to cover, and the codes list's problem in the same words."""
+    return {"zones": [], "uses": dict(code_scope.use_names(Path(plugin_place().folder))), "district_uses": {},
+            "follow_ups": {}, "implied": {}, "building_code_uses": [], "codes": None, "codes_problem": problem}
 
 
 def _options_lists():

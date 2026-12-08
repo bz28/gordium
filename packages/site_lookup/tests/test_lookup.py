@@ -216,6 +216,20 @@ def test_a_town_of_ithaca_address_is_refused():
     r, _ = run("953_danby_rd_town")
     assert r["status"] == "outside_city" and "Town of Ithaca" in r["message"]
     assert "lot" not in both(r)
+    # outside the City the State's codes are still checked (state law alone, the address decides): the lookup never
+    # says Gordium's rules cover the City only, it says the lot lookup does and points at the Codes tab
+    assert "rules cover" not in r["message"] and "Codes tab" in r["message"]
+
+
+def test_an_address_in_a_town_gordium_has_no_lookup_for_says_so_plainly_never_naming_ithaca():
+    """The demo-video filming of Buffalo's 288 Linwood: the Look up said "Gordium looks up lots in the City of Ithaca
+    only". Outside the City, at a town the lookup doesn't know, it says there is no lot lookup there and what is
+    checked, never naming Ithaca (the Town fixture, its parcel's State code made Buffalo's)."""
+    buffalo = json.loads(json.dumps(load("953_danby_rd_town")).replace('"503089"', '"140200"'))
+    r = lookup(buffalo["address"], Fake(buffalo), NOW)
+    assert r["status"] == "outside_city" and "lot" not in both(r)
+    assert r["message"] == ("No lot lookup for this address, and local zoning isn't checked here. "
+                            "The Codes tab shows which codes are checked at this address.")
 
 
 def test_an_unknown_address_is_not_found():
@@ -283,6 +297,18 @@ def test_a_point_found_only_along_the_street_makes_the_lot_doubtful():
     assert f["address"]["status"] == "needs_review"
     assert f["lot"]["status"] == "needs_review" and f["parcel"]["status"] == "needs_review"
     assert "wrong lot" in f["lot"]["reason"]
+    # ... and it never places the lot in the City (review of 000e13026: a doubtful point may be a Town lot's)
+    assert "place" not in lookup(fx["address"], Fake(fx), NOW)
+
+
+def test_only_a_sure_address_point_places_the_lot_in_the_city():
+    """Ben, 2026-12-08: the City's own parcel map places a lot in the City, and only at a point the lookup is sure
+    of. Review of 000e13026: a doubtful point (another match unplaced, the County's point 200 ft away) still did."""
+    fx = load("106_ithaca_rd")
+    assert lookup(fx["address"], Fake(fx), NOW)["place"] == "regulations/jurisdictions/new_york/ithaca_city"
+    p = next(a for a in fx["answers"] if a["source"] == "geocoder")["body"]["candidates"][0]["location"]
+    far = lookup(fx["address"], Fake(fx, county=(p["x"] + 200, p["y"])), NOW)
+    assert far["status"] == "found" and "place" not in far
 
 
 def test_a_malformed_answer_is_an_error_state_not_a_crash():

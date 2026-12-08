@@ -248,7 +248,11 @@ public sealed record TopicView(IReadOnlyList<TopicBox> Topics, int OpenFails, in
         ArgumentNullException.ThrowIfNull(model);
         if (model.Source is not { } source || model.Sets is not { } sets)
             return null;
-        var rows = source.Items.Select(i => (Item: i, Row: ResultRows.Row(i), Set: CheckSetCatalog.SetOf(i.Raw))).ToList();
+        // one code book shown alone (the code menu's pick): its rows, and every fail wherever it is (review round 1: the
+        // topics counted every book's rows, settled ones as complying, while the menu said one book)
+        var rows = source.Items.Where(i => sets.Choice.Book is not { } book || CodeBookRun.BookOf(i.Raw) == book
+                                           || ResultRows.Row(i).Verdict == Verdict.DoesNotComply)
+                               .Select(i => (Item: i, Row: ResultRows.Row(i), Set: CheckSetCatalog.SetOf(i.Raw))).ToList();
         // the questions the card asks, and those folded for topics off: each topic counts those its results wait on
         var asked = model.Fix.Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, fields, draft)).Select(q => q.Card).ToList();
         var folded = model.OffAnswers is { } off

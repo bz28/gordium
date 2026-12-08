@@ -20,6 +20,11 @@ public sealed record UseChoice(string Id, string Name, bool? Permitted, string? 
 /// <param name="Url">Where to read it, or null.</param>
 public sealed record CodeInForce(string Title, string? By, string? Part, string Covers, string Gordium, string? CheckedPart, string? Url)
 {
+    /// <summary>The key a check names the book by where Gordium checks it ("zoning", or a state law's folder such as
+    /// "new_york/new_york_state_building"): what the code book choice is kept and sent by; null for a book Gordium
+    /// doesn't check, and from an older worker.</summary>
+    public string? Key { get; init; }
+
     /// <summary>The edition Gordium's rulebook of it is (its source's year, "2025"), or null when the worker doesn't say
     /// (an older worker, or a code Gordium doesn't check).</summary>
     public string? Edition { get; init; }
@@ -29,6 +34,45 @@ public sealed record CodeInForce(string Title, string? By, string? Part, string 
 
     /// <summary>Gordium checks it, whole or in part (anything else, a word it doesn't know included, is not yet).</summary>
     public bool Checks => Gordium is "checks" or "checks_part";
+}
+
+/// <summary>The place the options are for (the worker's <c>place</c>, check.place_answer): the place the project's address
+/// is in; with no address, or one Gordium can't place, no place (<see cref="Jurisdiction"/> null: never one assumed).</summary>
+/// <param name="Jurisdiction">The lot facts' jurisdiction for it, or null when the address can't be placed
+/// (<see cref="Problem"/> says why: a check is then refused in the same words, never sent as another place's).</param>
+/// <param name="Name">Its name ("City of Ithaca", "New York State"), or null.</param>
+/// <param name="Zoning">Gordium has a zoning rulebook there: only then is a zoning district asked and checked.</param>
+/// <param name="Why">Why this place, where the form should say it (no address yet), or null.</param>
+/// <param name="NoZoningWords">What the results say of zoning where Gordium has none, or null.</param>
+/// <param name="Problem">Why the address can't be placed, or null.</param>
+public sealed record PlaceInfo(string? Jurisdiction, string? Name, bool Zoning, string? Why, string? NoZoningWords, string? Problem)
+{
+    /// <summary>The place Gordium checked before the address decided (an older worker sends no <c>place</c>).</summary>
+    public static PlaceInfo Ithaca { get; } = new("regulations/jurisdictions/new_york/ithaca_city", "City of Ithaca", true, null, null, null);
+
+    /// <summary>The address the worker placed (the options asked for it), or null: a place is the project's only while
+    /// its address is the one placed (review round 2: options kept from an earlier address named its place).</summary>
+    public string? Address { get; init; }
+
+    /// <summary>Whether this is the place of <paramref name="address"/>: the address it was decided for (spaces and
+    /// case aside), or one not said (an older worker's, or the add-in's own default).</summary>
+    public bool IsFor(string? address) =>
+        Address is null || string.Equals(Squeeze(Address), Squeeze(address), StringComparison.OrdinalIgnoreCase);
+
+    private static string Squeeze(string? s) => string.Join(' ', (s ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>Reads the worker's <c>place</c> strictly (a field of another kind is refused).</summary>
+    internal static PlaceInfo Parse(JsonElement p, string where)
+    {
+        if (p.ValueKind != JsonValueKind.Object)
+            throw new WorkerProtocolException($"{where} is {StrictJson.Kind(p)}, not a place");
+        var zoning = StrictJson.Field(p, "zoning", where);
+        if (zoning.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            throw new WorkerProtocolException($"{where}.zoning is {StrictJson.Kind(zoning)}, not true or false");
+        string? Opt(string name) => p.TryGetProperty(name, out _) ? StrictJson.StringOrNull(p, name, where) : null;
+        return new PlaceInfo(Opt("jurisdiction"), Opt("name"), zoning.ValueKind == JsonValueKind.True, Opt("why"),
+                             Opt("no_zoning_words"), Opt("problem")) { Address = Opt("address") };
+    }
 }
 
 /// <summary>What the older <c>options</c> command answers (<see cref="WorkerClient.OptionsAsync"/>): the place's
@@ -59,6 +103,10 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
     /// catalog a check's answer carries (<c>view.check_sets</c>), kept as sent for the reader to read; null from a worker
     /// that sends none (an older one): then no topics card shows before the answer.</summary>
     public JsonElement? CheckSets { get; init; }
+
+    /// <summary>The place these options are for (the worker's <c>place</c>), or null from an older worker or before it
+    /// answers (then none is assumed: the worker places the address itself).</summary>
+    public PlaceInfo? Place { get; init; }
 
     /// <summary>Reads the answer strictly: a field missing or of another kind is refused (the worker is then stopped
     /// by the client, as for any answer it can't read). Fields the form doesn't use (follow_ups, implied) are left.</summary>
@@ -121,6 +169,7 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
                                        StrictJson.String(c, "gordium", at, nonEmpty: true), StrictJson.StringOrNull(c, "checks", at),
                                        StrictJson.StringOrNull(c, "url", at))
                 {
+                    Key = c.TryGetProperty("key", out _) ? StrictJson.StringOrNull(c, "key", at) : null,
                     // an older worker sends neither: no edition said, never a guess
                     Edition = c.TryGetProperty("edition", out _) ? StrictJson.StringOrNull(c, "edition", at) : null,
                     InForce = c.TryGetProperty("in_force", out _) ? StrictJson.StringOrNull(c, "in_force", at) : null,
@@ -133,6 +182,8 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
                 : throw new WorkerProtocolException($"{where}.codes_problem is {StrictJson.Kind(cp)}, not words");
         // the topics: kept as sent (read tolerantly by CheckSetCatalog, as a check's answer's are); an object or nothing
         JsonElement? sets = result.TryGetProperty("check_sets", out var cks) && cks.ValueKind == JsonValueKind.Object ? cks.Clone() : null;
-        return new PlaceOptions(zoneList, uses, district) { BuildingCodeUses = building, Codes = codes, CodesProblem = codesProblem, CheckSets = sets };
+        // the place (from the address: an older worker sends none)
+        PlaceInfo? place = result.TryGetProperty("place", out var pl) && pl.ValueKind != JsonValueKind.Null ? PlaceInfo.Parse(pl, $"{where}.place") : null;
+        return new PlaceOptions(zoneList, uses, district) { BuildingCodeUses = building, Codes = codes, CodesProblem = codesProblem, CheckSets = sets, Place = place };
     }
 }

@@ -77,8 +77,16 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
                    Text(j.TryGetProperty("checked", out var c) ? c : default), sources)
         {
             Statuses = statuses, Reasons = reasons, ZoneList = zones,
+            // the place the lot's own parcel map put it in, only with the lot found (lookup_box: never the address's words)
+            Place = Text(j.TryGetProperty("status", out var s2) ? s2 : default) == "found"
+                    ? Text(j.TryGetProperty("place", out var pl) ? pl : default) : null,
         };
     }
+
+    /// <summary>The place the lot's own parcel map found it in (its jurisdiction, as the lot facts name it), or null:
+    /// the one thing that places a lot where Gordium has zoning (Ben, 2026-12-08: never an address's words). Saved
+    /// with the project for the address looked up (<see cref="SavedPlace"/>).</summary>
+    public string? Place { get; init; }
 
     /// <summary>Each fact's standing in the lookup (details[name].status): "suggested", or its doubt ("needs_review",
     /// "ask"). A fact with none said is never offered.</summary>
@@ -189,4 +197,62 @@ public sealed record AddressLine(string Words, bool Doubt);
 public sealed record AddressLookupState(string Address, string? Step, AddressFinding? Finding)
 {
     public bool Running => Finding is null;
+}
+
+/// <summary>The place a Look up found the lot in, saved with the project (the Gordium: Place mark) for the address it
+/// was found for: "&lt;jurisdiction&gt; | &lt;address&gt;". It places the lot only while the project's address is that one
+/// (the address retyped: no place saved, so its strict ending decides the state-wide place, or it is asked for). Ben,
+/// 2026-12-08: a lot is placed where Gordium has zoning only by that place's own parcel map, never by its address's
+/// words.</summary>
+public static class SavedPlace
+{
+    private const string Between = " | ";
+
+    /// <summary>The mark's text for <paramref name="jurisdiction"/> found at <paramref name="address"/>.</summary>
+    public static string Write(string jurisdiction, string address)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(jurisdiction);
+        ArgumentException.ThrowIfNullOrWhiteSpace(address);
+        return jurisdiction.Trim() + Between + Same(address);
+    }
+
+    /// <summary>What a Look up said when the maps put the lot outside every place Gordium has zoning for, written
+    /// with the address as a place is: "outside | &lt;address&gt;" (review round 6 of the place: a bare "" carried no
+    /// address, so which address it went with had to be remembered elsewhere, and the form and the check parted).</summary>
+    public const string OutsideWord = "outside";
+
+    /// <summary>The mark's text for the lot found outside every place with zoning, at <paramref name="address"/>.</summary>
+    public static string Outside(string address)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(address);
+        return OutsideWord + Between + Same(address);
+    }
+
+    /// <summary>The jurisdiction <paramref name="held"/> saves for <paramref name="address"/>, or null: none saved, one
+    /// saved for another address, the lot found outside (<see cref="Outside"/>), or a text Gordium didn't write. What
+    /// the check sends (ProjectFacts.Placed).</summary>
+    public static string? For(string? held, string? address) => Found(held, address) is { Length: > 0 } j ? j : null;
+
+    /// <summary>What <paramref name="held"/> says of <paramref name="address"/>: the jurisdiction found, "" found outside,
+    /// or null: nothing said of this address (none held, held for another address, or a text Gordium didn't write).</summary>
+    public static string? Found(string? held, string? address)
+    {
+        if (string.IsNullOrWhiteSpace(held) || string.IsNullOrWhiteSpace(address))
+            return null;
+        var at = held.IndexOf(Between, StringComparison.Ordinal);
+        if (at <= 0)
+            return null;
+        var jurisdiction = held[..at].Trim();
+        if (jurisdiction.Length == 0 || !SameAddress(held[(at + Between.Length)..], address))
+            return null;
+        return jurisdiction == OutsideWord ? "" : jurisdiction;
+    }
+
+    /// <summary>Whether two addresses are the same as a place is saved for them (case, spaces and lines aside).</summary>
+    public static bool SameAddress(string? a, string? b) =>
+        !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && string.Equals(Same(a), Same(b), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>An address as compared: on one line (its lines joined by ", "), one space between words.</summary>
+    private static string Same(string address) =>
+        string.Join(' ', (Gordium.Worker.AddressLookupRun.OneLine(address) ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
 }

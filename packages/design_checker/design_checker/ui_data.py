@@ -693,9 +693,14 @@ PLACE_GAPS = ("gap.", "release.")
 
 def _check_set(item: dict, rule, law: bool, folders: dict, data) -> str | None:
     """The check set of a row's rule: zoning for a place's rule, a state law's by where its first quote is in its
-    book (its folder's sections files); None for a row of no rule or a rule nothing places."""
+    book (its folder's sections files); None for a row of no rule or a rule nothing places. The one line saying zoning
+    wasn't checked (code_books.zoning_item: no rulebook at the address, or zoning left out) is zoning's: the pane lists
+    it under its Zoning topic, never "Zoning: No results" with the line elsewhere (live eval of Buffalo's 288 Linwood)."""
+    from design_checker.code_books import ZONING_ID
     if data is None:
         return None
+    if item.get("id") == ZONING_ID:
+        return data.get("places")
     # a place's own line of what it doesn't check yet (present.py: "gap." and "release." from the place's
     # not_checked_yet.yaml) is the place's topic, as its rules are: with that topic off it goes under Details, never
     # "Other results" (counted in the verdict all the same: the calm pane's safety rule 1)

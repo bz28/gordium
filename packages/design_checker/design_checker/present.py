@@ -2041,23 +2041,28 @@ def summary(items: list[dict]) -> str:
     law's words counted over its own items only. A law still waiting says so in words ("waiting", never a count of
     passes), so the line never reads as all complying while it waits; the design's state (state(), over every item)
     is then needs review at best."""
-    laws = {}
+    laws, left_out = {}, []
     for i in items:
-        if i["group"] == LAW_GROUP:
+        if i["group"] == LAW_GROUP and i.get("code_not_checked"):
+            left_out.append(i["name"])          # a book left out in Setup: its own words, never among a law's counts
+        elif i["group"] == LAW_GROUP:
             laws.setdefault(i.get("law_short") or "Building code", []).append(i)
-    if not laws:
+    if not laws and not left_out:
         return _summary(items)
     zoning = [i for i in items if i["group"] != LAW_GROUP]
     # choice B (Ben, 2026-11-15): while a law waits, the headline says each law's own answer in words, "Zoning
     # complies · Egress waiting: no rooms drawn yet"; never one overall pass, and zoning's counts once it doesn't
-    out = ["Zoning complies" if zoning and state(zoning) == COMPLIES else "Zoning: " + _summary(zoning)]
+    off = [i for i in zoning if i.get("code_not_checked")]
+    # zoning not checked (no rulebook for the place, or left out in Setup: design_checker/code_books.py): said so first,
+    # in its own words ("Local zoning: not checked"), never a count of passes
+    out = [off[0]["name"]] if off and len(off) == len(zoning) else         ["Zoning complies" if zoning and state(zoning) == COMPLIES else "Zoning: " + _summary(zoning)]
     for name, mine in laws.items():
         waiting = [i for i in mine if i.get("waiting")]
         # the waiting item's own reason ("no rooms drawn yet"), so another reason a law waits is said as it is
         # a law's own counts as an architect counts them (design_checker/grouping.py: grouping only, never a status)
         out.append(f"{name} waiting: {waiting[0]['waiting']}" if waiting and len(waiting) == len(mine)
                    else f"{name}: " + _law_summary(mine))
-    return " · ".join(out)
+    return " · ".join(out + left_out)
 
 
 # counted by rule, as the Revit pane counts them (Ben's decision 5 of 2026-12-06: "2 rules fail (3 places)";

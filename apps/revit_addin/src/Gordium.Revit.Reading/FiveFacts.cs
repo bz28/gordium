@@ -15,6 +15,7 @@ public static class FiveFacts
     }
 
     /// <summary>Whether a check of <paramref name="model"/> is a zoning-only check: any of the five facts but the district
-    /// blank (the district never is: nothing is checked without it).</summary>
-    public static bool ZoningOnly(RevitModel model) => Blank(model).Any(m => m != Marks.Zone);
+    /// blank (the district never is: nothing is checked without it). Never at a place whose zoning Gordium doesn't check
+    /// (<paramref name="zoning"/> false: the address decides, Ben's adjustment 6), where no zoning is checked at all.</summary>
+    public static bool ZoningOnly(RevitModel model, bool zoning = true) => zoning && Blank(model).Any(m => m != Marks.Zone);
 }

@@ -6,6 +6,13 @@ coordinate system, its law file, which lookup and measuring code serve it) asks 
     places()                                # every place in the repo that has a settings file
     plugin_place()                          # the place the Rhino plugin checks (the only one, for now)
     only_place(who, then)                   # the one place, for a tool that reads one (else a plain error)
+    place_for_address("288 Linwood Ave, Buffalo, NY 14209")   # the state-wide place of an address ending with its
+                                            # state's two letters and ZIP code, else a plain error: never a place with
+                                            # zoning (only its own parcel map places a lot there)
+
+A state-wide place (regulations/jurisdictions/<state>/<state>_statewide/statewide.yaml) is an address in the state
+outside every place Gordium has a zoning rulebook for: the state's law is checked there on its own and zoning is not
+(Place.has_zoning is False). It is never one of places() (no jurisdiction.yaml), so the Rhino plugin never reads it.
 
 A place with no settings file is a plain error (UnknownPlace), never another place's settings in its stead.
 Plain code, no AI.
@@ -19,7 +26,7 @@ from pathlib import Path
 
 import yaml
 
-from .rulebook import REPO, STATE_SETTINGS, building_code_rulebook
+from .rulebook import REPO, STATE_SETTINGS, STATEWIDE_SETTINGS, building_code_rulebook
 
 SETTINGS = "jurisdiction.yaml"
 JURISDICTIONS = "regulations/jurisdictions"
@@ -63,6 +70,25 @@ class Place:
     @property
     def name(self) -> str:
         return self.settings["name"]
+
+    @property
+    def has_zoning(self) -> bool:
+        """Whether Gordium has a zoning rulebook here: a place whose settings name its zoning code. A state-wide place
+        (statewide.yaml) and a tool's stand_in have none: a check there runs the state law alone, with no district."""
+        return bool((self.settings.get("law") or {}).get("zoning_code"))
+
+    @property
+    def no_zoning_words(self) -> str | None:
+        """What a check here says of zoning when Gordium has none for the place (statewide.yaml's own words), else None."""
+        words = self.settings.get("no_zoning_words")
+        return " ".join(words.split()) if isinstance(words, str) and words.strip() else None
+
+    @property
+    def uses_folder(self) -> Path:
+        """The folder whose 4_term_definitions/uses.yaml gives the use words a check here reads (the Setup form's Use
+        choices): the place's own, or for a state-wide place the place its use_words_from names."""
+        other = self.settings.get("use_words_from")
+        return self.folder.parent.parent / other if isinstance(other, str) and other.strip() else self.folder
 
     @property
     def swis(self) -> tuple[str, ...]:
@@ -163,6 +189,8 @@ def place(where) -> Place:
 def _read(folder: str) -> Place:
     f = Path(folder)
     path = f / SETTINGS
+    if not path.is_file() and (f / STATEWIDE_SETTINGS).is_file():
+        return _read_statewide(f)
     if not path.is_file():
         raise UnknownPlace(f"no settings for {_shown(f)}: {_shown(path)} is missing (every place has one: "
                            "docs/adding_a_place.md)")
@@ -322,3 +350,160 @@ def plugin_file_text(repo: Path = REPO) -> str:
 def clear_cache() -> None:
     """Forget the settings read (a test that writes a place)."""
     _read.cache_clear()
+
+
+# ---- state-wide places, and the place an address is in (Ben's adjustment 6: "the address decides the codes") --------
+
+STATEWIDE_REQUIRED = {"name": str, "no_zoning_words": str, "inherits": list, "use_words_from": str, "addresses": dict}
+NO_ADDRESS = ("", "enter address here")      # blank, or Revit's own Project Address placeholder: no address given
+
+
+class NotCovered(UnknownPlace):
+    """An address the state's settings say its state law doesn't govern (New York City: its own codes), in words."""
+
+
+def _read_statewide(f: Path) -> "Place":
+    path = f / STATEWIDE_SETTINGS
+    try:
+        settings = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as e:
+        raise UnknownPlace(f"{_shown(path)} can't be read: {e}") from None
+    problems = statewide_problems(f, settings)
+    if problems:
+        raise UnknownPlace(f"{_shown(path)}: " + "; ".join(problems))
+    return Place(f, settings)
+
+
+def statewide_problems(folder: Path, settings) -> list[str]:
+    """What's wrong with a state-wide place's settings (the registry refuses a file with any). Its `inherits` is
+    required and not empty: a state-wide check is the state law alone, so a file inheriting none would check nothing."""
+    if not isinstance(settings, dict):
+        return ["must be a mapping of settings"]
+    out = [f"{k} must be a {t.__name__}" if k in settings else f"no {k}"
+           for k, t in STATEWIDE_REQUIRED.items() if not isinstance(settings.get(k), t)]
+    if out:
+        return out
+    if not settings["inherits"]:
+        out.append("inherits names no state law (a state-wide place checks the state law alone)")
+    if "law" in settings:
+        out.append("law: a state-wide place has no law of its own (no zoning code)")
+    uses = folder.parent.parent / settings["use_words_from"]
+    if not (uses / SETTINGS).is_file() or not (uses / "4_term_definitions/uses.yaml").is_file():
+        out.append(f"use_words_from {settings['use_words_from']!r}: no place with a 4_term_definitions/uses.yaml there")
+    a = settings["addresses"]
+    if isinstance(a.get("state_words"), list) and not any(isinstance(w, str) and len(w) == 2 and w.isalpha()
+                                                          for w in a["state_words"]):
+        out.append("addresses.state_words names no state's two letters (the only state an address's ending gives)")
+    for k in ("state_words", "zip_prefixes"):
+        words = a.get(k)
+        if not (isinstance(words, list) and words and all(isinstance(w, str) and w.strip() and w == w.lower()
+                                                           for w in words)):
+            out.append(f"addresses.{k} must be a list of lowercase words")
+    if any(not w.isdigit() for w in a.get("zip_prefixes") or [] if isinstance(w, str)):
+        out.append("addresses.zip_prefixes must be digits")
+    for i, n in enumerate(settings.get("not_covered") or []):
+        # by ZIP code only: an address's words never place it (place_for_address), so a list of words would be
+        # read by no one and only seem to refuse
+        if not (isinstance(n, dict) and set(n) == {"why", "zip_prefixes"} and isinstance(n["why"], str)
+                and n["why"].strip() and isinstance(n["zip_prefixes"], list) and n["zip_prefixes"]
+                and all(isinstance(z, str) and z.isdigit() for z in n["zip_prefixes"])):
+            out.append(f"not_covered[{i}] needs exactly its why in words and a list of zip_prefixes (digits)")
+    return out + inherit_problems(folder, {"inherits": settings["inherits"]})
+
+
+def statewide_places(repo: Path = REPO) -> list[Place]:
+    """Every state-wide place under regulations/jurisdictions/ (a statewide.yaml), in a stable order."""
+    return [_read(str(p.parent.resolve())) for p in sorted((Path(repo) / JURISDICTIONS).glob(f"*/*/{STATEWIDE_SETTINGS}"))]
+
+
+
+# ---- the place of an address (Ben, 2026-12-08: the place is never read from an address's wording) -----------------
+# Eleven rounds of cold review showed that telling a town from a street, a unit or a state in free text can't be made
+# safe: each fix opened another way to check a lot under the wrong place's codes. So an address's words decide only
+# the state-wide place, from a strict ending ("..., NY 14201"), and never a place with a zoning rulebook: that one is
+# decided only by its own parcel map (the Setup form's Look up: site_lookup finds the lot there), saved with the project
+# and sent as the lot's jurisdiction (design_checker.code_books.place_of).
+
+# the two letters USPS writes for each state (Publication 28, Appendix B), and DC and Puerto Rico
+US_STATES = frozenset(
+    "al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa "
+    "ri sc sd tn tx ut vt va wa wv wi wy dc pr".split())
+# the address's end: a separator, the state's two letters, an optional comma, the 5-figure ZIP code (ZIP+4's "-1234"
+# allowed), and an optional closing "USA" or "United States"; nothing else may follow
+_STATE_ZIP_AT_END = re.compile(
+    r"(?:^|[\s,])([A-Za-z]{2})\s*,?\s+(\d{5})(?:-\d{4})?(?:\s*,?\s*(?:usa|u\.s\.a\.|united states))?\s*\.?\s*$",
+    re.IGNORECASE)
+EXAMPLE = "\"..., Buffalo, NY 14201\""
+
+
+class NoStateZip(UnknownPlace):
+    """An address that doesn't end with a state's two letters and a ZIP code ("..., NY 14201"): its place is asked,
+    never guessed from its words. A place a host named beside it (from its own parcel map) stands
+    (design_checker.code_books.place_of)."""
+
+
+class OtherState(UnknownPlace):
+    """An address in a state Gordium doesn't check, or whose state and ZIP code disagree."""
+
+
+def state_zip(text) -> tuple[str, str] | None:
+    """The address's state (its two letters, lowercase) and ZIP code (5 figures), read only from its strict ending
+    ("..., Ithaca, NY 14850", "NY, 14850-1234", a closing "USA"), else None. A line break counts as a comma."""
+    found = _STATE_ZIP_AT_END.search(_one_line(text))
+    return (found.group(1).lower(), found.group(2)) if found else None
+
+
+def _one_line(text) -> str:
+    """An address as read: its lines joined by ", ", one space between words, no comma, period or space at its ends
+    (the one tidying every reader of an address's ending uses: review of 000e13026, a check crashed on "NY 14850,")."""
+    return " ".join(re.sub(r"[\r\n]+", ", ", str(text or "")).split()).strip(" ,.")
+
+
+def place_for_address(text, repo: Path = REPO) -> "Place | None":
+    """The state-wide place an address is in, from its strict ending alone (state_zip), or None for no address (blank,
+    or Revit's placeholder). Never a place Gordium has a zoning rulebook for: that is decided only by the place's own
+    parcel map (module note above). In order:
+
+    1. no "<two letters> <ZIP code>" ending: NoStateZip (the address is asked for with its town, state and ZIP code);
+    2. letters that aren't a state's, or another state's: OtherState (a New York ZIP code after "CT" is asked about,
+       never read as either state);
+    3. a ZIP code that isn't the state's own (USPS: statewide.yaml addresses.zip_prefixes): OtherState;
+    4. a ZIP code the state's settings say its state law doesn't govern (New York City: statewide.yaml not_covered,
+       from the City's own ZIP code list): NotCovered, in its words;
+    5. else the state-wide place: the state's law alone, local zoning not checked."""
+    one_line = _one_line(text)
+    if one_line.lower() in NO_ADDRESS:
+        return None
+    states = statewide_places(repo)
+    checked = ", ".join(s.name for s in states) or "none"
+    found = state_zip(one_line)
+    if found is None:
+        raise NoStateZip(f"Gordium can't tell which codes apply to {one_line!r}: type the address with its town, "
+                         f"state and ZIP code ({EXAMPLE}). Gordium checks addresses in {checked}")
+    letters, zip_code = found
+    for s in states:
+        a = s.settings["addresses"]
+        own = {w for w in a["state_words"] if len(w) == 2 and w.isalpha()}
+        in_state = zip_code.startswith(tuple(a["zip_prefixes"]))
+        if letters not in own:
+            if in_state and letters in US_STATES:
+                raise OtherState(f"{one_line!r} ends with {letters.upper()} but a {s.name} ZIP code ({zip_code}): "
+                                 f"check the address ({EXAMPLE})")
+            continue
+        if not in_state:
+            raise OtherState(f"{one_line!r} names {letters.upper()} but the ZIP code {zip_code}, which isn't one of "
+                             f"{s.name}'s: check the address")
+        for n in s.settings.get("not_covered") or []:
+            if zip_code.startswith(tuple(str(x) for x in n.get("zip_prefixes") or [])):
+                raise NotCovered(" ".join(n["why"].split()))
+        return s
+    if letters in US_STATES:
+        raise OtherState(f"{one_line!r} is in a state Gordium doesn't check yet. Gordium checks addresses in {checked}")
+    raise NoStateZip(f"Gordium can't tell which codes apply to {one_line!r}: {letters.upper()} isn't a state. Type "
+                     f"the address with its town, state and ZIP code ({EXAMPLE})")
+
+
+def zoning_places_for_zip(zip_code: str | None, repo: Path = REPO) -> list[Place]:
+    """The places Gordium has zoning for whose ZIP codes include this one (jurisdiction.yaml addresses.zip_codes): a
+    lot placed state-wide by its ZIP code may be in one, which only its parcel map can tell (the Setup form says so)."""
+    return [p for p in places(repo) if zip_code and zip_code in (p.addresses.get("zip_codes") or [])]

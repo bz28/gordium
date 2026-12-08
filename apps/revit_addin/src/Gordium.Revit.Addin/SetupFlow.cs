@@ -20,6 +20,8 @@ internal static class SetupRun
     private static RevitModel? _model;
     private static List<OpeningSides>? _sides;
     private static PlaceOptions? _options;
+    private static string? _optionsAddress;                // the address _options are for (the worker placed it)
+    private static string? _optionsPlace;                  // ... and the place a Look up found it in, saved or chosen (none: null)
     private static Task? _asking;
     private static string? _notice;
     private static IReadOnlyList<string>? _noticeFor;     // the facts needed when the notice was made (SetupNotice)
@@ -58,8 +60,11 @@ internal static class SetupRun
     private static string? _streetWords;
     private static bool? _streetOnLot;
 
-    private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot,
-                                                             _doc is null ? null : Settled(_doc), _lookup,
+    private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides,
+                                                             SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace, AddressNow(), PlaceNow()),
+                                                             Draft, _streetWords, _streetOnLot,
+                                                             _doc is null ? null : Settled(_doc),
+                                                             SetupFacts.LookupShown(_lookup, Draft, PlaceSaved(), AddressNow()),
                                                              _doc is null ? null : OffTopic(_doc),
                                                              _doc is null ? null : CodeEditionMark.Read(_doc),
                                                              _doc is null ? null : CheckedUnder(_doc, out _),
@@ -143,7 +148,9 @@ internal static class SetupRun
         {
             // every fact (never the last check's settles): the pane's cards name the fields their asks need, and
             // What changed compares every fact before and after
-            return SetupScreen.Build(RevitMarks.Model(doc), null, _options).Fields;
+            var model = RevitMarks.Model(doc);
+            return SetupScreen.Build(model, null, SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace,
+                                                                        ProjectFacts.Address(model), ProjectFacts.Placed(model))).Fields;
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
@@ -164,7 +171,8 @@ internal static class SetupRun
         // a fact typed or a box emptied only: what the check reads differs from what the form shows; a room's tick not
         // saved is read blank, its rules in review, never a pass (and Gordium's own pre-ticks count once the tab is seen:
         // review, never a block for looking)
-        return Screen().Fields.Any(Draft.Changes) ? PaneWords.CheckUnsaved : null;
+        // a Look up's place not saved too: the check reads the place saved, the Codes tab shows the new one
+        return SetupGate.Unsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
     }
 
     /// <summary>Check project's gate (Revit's thread, during the check's read): the form's screen, and what to do
@@ -207,6 +215,7 @@ internal static class SetupRun
         _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
+        AskOptions();                                        // an address changed since: its place's options asked for
     }
 
     /// <summary>The project shown in the form changed (Revit's DocumentChanged: a value set in Properties after Select
@@ -229,19 +238,39 @@ internal static class SetupRun
     /// waiting for the checker's start).</summary>
     internal static bool HasOptions => _options is not null;
 
+    /// <summary>The place the options are for: the one the project's address is in, as the worker decided it (Ben's
+    /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
+    internal static PlaceInfo? Place => _options?.Place;
+
+    /// <summary>The place mark's text the project holds, or null.</summary>
+    private static string? PlaceSaved() =>
+        _model is not null && _model.ProjectMarks.TryGetValue(Marks.Place.Guid, out var v) ? Marks.Text(v) : null;
+
+    /// <summary>The address the form holds now: the one chosen and not saved yet, else the project's (ProjectFacts.Address).</summary>
+    private static string? AddressNow() => SetupFacts.AddressNow(Draft, _model is null ? null : ProjectFacts.Address(_model));
+
+    /// <summary>The place a Look up found the lot in, for the address the form holds now: the one found and not saved
+    /// yet, else the project's saved one (SavedPlace); null when none was found for this address. Ben, 2026-12-08: a
+    /// lot is placed where Gordium has zoning only by that place's own parcel map, never by its address's words.</summary>
+    private static string? PlaceNow() => SetupFacts.PlaceAt(Draft, PlaceSaved(), AddressNow()) is { Length: > 0 } j ? j : null;
+
     /// <summary>The place's districts and uses before Check project's gate decides (Revit's thread: the worker being
     /// started is waited for, at most <see cref="OptionsWait"/>), so the gate checks a stated zone or use against them
     /// whether or not the form was opened before. A worker that can't answer is logged; the check then goes on and its
     /// own answer says what is wrong (an unknown zone is refused by the checker, an unknown use needs review).</summary>
-    internal static void Options(Task<WorkerClient> worker, Dictionary<string, object?> log)
+    internal static void Options(Task<WorkerClient> worker, Dictionary<string, object?> log, Document doc)
     {
-        if (_options is not null)
+        // the project's saved address decides the place the check is for (a new one since: asked again)
+        var model = RevitMarks.Model(doc);
+        var address = ProjectFacts.Address(model);
+        var placed = ProjectFacts.Placed(model);            // the place a Look up found, saved for this address
+        if (_options is not null && _optionsAddress == address && _optionsPlace == placed)
             return;
         try
         {
-            var asked = Task.Run(async () => await (await worker.ConfigureAwait(false)).OptionsAsync(ProjectFacts.Jurisdiction).ConfigureAwait(false));
+            var asked = Task.Run(async () => await (await worker.ConfigureAwait(false)).OptionsForAddressAsync(address, placed).ConfigureAwait(false));
             if (asked.Wait(OptionsWait))
-                _options = asked.Result;
+                (_options, _optionsAddress, _optionsPlace) = (asked.Result, address, placed);
             else
                 log["setup_options"] = $"not known after {OptionsWait.TotalSeconds:0} s: the zone and use are checked by the checker";
         }
@@ -258,17 +287,20 @@ internal static class SetupRun
     /// zone and use are typed fields. A worker that can't answer leaves them typed, and says so in the log.</summary>
     private static void AskOptions()
     {
-        if (_options is not null || _asking is { IsCompleted: false })
+        // asked again when the address the form holds changes (typed and looked up, or saved): it decides the place
+        var address = AddressNow();
+        var placed = PlaceNow();
+        if (_options is not null && _optionsAddress == address && _optionsPlace == placed || _asking is { IsCompleted: false })
             return;
         _asking = Task.Run(async () =>
         {
             try
             {
                 var worker = await Trial.WorkerAsync().ConfigureAwait(false);
-                var options = await worker.OptionsAsync(ProjectFacts.Jurisdiction).ConfigureAwait(false);
+                var options = await worker.OptionsForAddressAsync(address, placed).ConfigureAwait(false);
                 ResultsPane.Ui(() =>
                 {
-                    _options = options;
+                    (_options, _optionsAddress, _optionsPlace) = (options, address, placed);
                     Redraw();
                 });
             }
@@ -289,15 +321,8 @@ internal static class SetupRun
             // under what the tab showed (SleepingRooms.Writes keeps only rooms shown under the names they have now)
             if (_doc is { IsValidObject: true } now)
                 _model = RevitMarks.Model(now);
-            var screen = Screen();
-            var (writes, problems) = Draft.Writes(screen.Fields);
-            foreach (var w in writes)
-                Draft.Forget(w.Mark);
-            if (writes.Any(w => w.Mark == Marks.StreetEdge))
-                Draft.PickedWords = null;
-            // the Sleeping rooms tab's ticks, for the rooms it showed: in the same one undo (forgotten once written)
-            var rooms = SleepingRooms.Writes(screen.Rooms, Draft);
-            return (writes.Concat(rooms).ToList(), problems);
+            // the facts, the place for the address saved with them, and the Sleeping rooms tab's ticks: one undo
+            return SetupFacts.SaveWrites(_model!, Draft, Screen());
         }, checkAfter: true);
 
     private static readonly SetupHandlers Handlers = new(
@@ -308,16 +333,9 @@ internal static class SetupRun
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
             Redraw();
         },
-        // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen, except a number or length
-        // box, kept emptied so Save refuses it over a value the model holds (SetupDraft.Emptied; the final pass's live
-        // run, 2026-12-08: Stories emptied over 0 was forgotten, still "Set", and checked as 0 with nothing said)
-        Type: (mark, value) =>
-        {
-            if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
-                Draft.Forget(mark);
-            else
-                Draft.Choose(mark, value);
-        },
+        // a box typed in: the draft only (no redraw while typing); the address typed forgets a Look up's place, and
+        // gets it back once the box shows the address looked up again (a space typed, a letter typed and taken back)
+        Type: (mark, value) => SetupFacts.Typed(Draft, mark, value),
         // Save and check: the facts chosen written (one undo), then the check, whatever is still unset (each makes its
         // rules need review, never a pass: UI polish change 7)
         Save: SaveAndCheck,
@@ -325,6 +343,7 @@ internal static class SetupRun
         Discard: () =>
         {
             Draft.Clear();
+            _lookup = null;                                  // its finding went with the place it chose (review round 5)
             ShowTab("");
             Redraw();
         },
@@ -381,10 +400,8 @@ internal static class SetupRun
         // what the lookup found, chosen only while it is the address the form holds (an address changed since: nothing)
         ChooseAll = chosen =>
         {
-            // the address the box shows (SetupView.Address: chosen, kept, or Revit's Project Address)
-            var address = Draft.Chosen(Marks.Address) ?? (_model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)))
-                          ?? _shown?.ProjectAddress;
-            if (_lookup is { Finding: not null } done && AddressLookupRun.Sendable(address) == done.Address)
+            if (SetupFacts.LookupShown(_lookup, Draft, PlaceSaved(), AddressNow()) is { Finding: not null } done
+                && SavedPlace.SameAddress(AddressNow(), done.Address))
                 foreach (var (mark, value) in chosen)
                     Draft.Choose(mark, value);
             Redraw();
@@ -419,11 +436,7 @@ internal static class SetupRun
     {
         if (_lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
             return;
-        var held = _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address));
-        if (held != sent)
-            Draft.Choose(Marks.Address, sent);
-        else
-            Draft.Forget(Marks.Address);
+        SetupFacts.LookingUp(Draft, _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)), sent);
         _lookup = new AddressLookupState(sent, null, null);
         Redraw();
         WorkerOptions python;
@@ -444,7 +457,7 @@ internal static class SetupRun
             try
             {
                 found = AddressFinding.Read(AddressLookupRun.Run(python, sent));
-                Log(new() { ["lookup_status"] = found.Status, ["lookup_zone"] = found.Zone });
+                Log(new() { ["lookup_status"] = found.Status, ["lookup_zone"] = found.Zone, ["lookup_place"] = found.Place });
             }
             catch (Exception e)                              // whatever went wrong, the form says so: never "Looking up…" for ever
             {
@@ -459,6 +472,9 @@ internal static class SetupRun
                     if (!ReferenceEquals(doc, _doc) || _lookup?.Address != sent)
                         return;                              // another project, or another address looked up since
                     _lookup = new AddressLookupState(sent, null, found);
+                    // the place its parcel map found the lot in, or outside it, for this address (saved on Save with
+                    // it); a lookup that failed or doubts the lot changes nothing
+                    SetupFacts.LookedUp(Draft, found, sent);
                     Redraw();
                 });
             }

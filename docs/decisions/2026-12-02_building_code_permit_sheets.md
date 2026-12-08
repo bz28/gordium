@@ -31,7 +31,7 @@ Where the check says the Building Code governs (`which_code`), the set is laid o
 - **A limit** is printed beside a measured figure only where the rule is that one comparison, worked out from the rule's formula with the row's values. A limit inside an "or" isn't the part's limit (Table 1006.2.1's 125 ft beside "two exits"), and printing it would read as the reason for a result it isn't. Nothing measured: no limit.
 - **The whole "why"** stays in `code_analysis.csv` and `permit_sheets.xlsx`. Each summary line gives its line numbers there.
 
-**The workbook** (`excel_export.zoning_left_out`) writes the City's zoning worksheet only for the place's own zone. A zone given as a stand-in (the lot fact `zone_stand_in`), or a check with no zoning section, gets none, and Codes summary says why.
+**The workbook** (`excel_export.zoning_left_out`) writes the City's zoning worksheet only for the place's own zone. A check whose zoning wasn't checked (an address with no zoning rulebook, or zoning left out in Setup: its zoning section's state is `not_checked`), or one with no zoning section, gets none, and Codes summary says why. (The stand-in lot fact `zone_stand_in` it first had is gone: [2026-12-07](2026-12-07_address_decides_codes.md).)
 
 ## How we know
 
@@ -43,7 +43,7 @@ Where the check says the Building Code governs (`which_code`), the set is laid o
 
 ## Not done here
 
-- **Zoning for a place with no zoning rulebook.** The check still needs a zone. A Buffalo project should run with zoning "not covered for this place" rather than a stand-in, which means checking with no zoning rulebook (check.py refuses a missing zone). `zone_stand_in` is the interim, and its Revit mark (`Marks.cs`) is a follow-up.
+- **Zoning for a place with no zoning rulebook.** Done on 2026-12-07: the address decides the codes, and a Buffalo project runs the state law alone with zoning "not checked" ([2026-12-07](2026-12-07_address_decides_codes.md)).
 - **Construction type** has no mark yet, so G-001 says "not stated: check by hand".
 - **Required egress capacity** (1005.3: inches per occupant) is a person's check. The sheet prints each exit door's measured clear width beside it, never a sum.
 - **Route lines:** the routes give the most remote point and its distance, not the path, so no path is drawn.

@@ -8,7 +8,10 @@
 
 Requests (one JSON object per line): {"id": 1, "cmd": "check", "model": "<.3dm>", "facts": {...}, "report":
 "<.xlsx or null>", "today": "YYYY-MM-DD"} ("today": the day of the check, the place's own day; optional, and
-without it no saved address lookup counts as recent, so the overlays row stays: the checker never reads the clock), {"id": 2, "cmd": "options", "jurisdiction": "regulations/jurisdictions/..."} (with "codes": true, also every code in
+without it no saved address lookup counts as recent, so the overlays row stays: the checker never reads the clock), {"id": 2, "cmd": "options", "jurisdiction": "regulations/jurisdictions/..."} (or "address": "288 Linwood Ave,
+Buffalo, NY 14209" in its stead, or beside it: check.place_answer, the place a lookup found, else the state-wide place of
+the address's state and ZIP code, never one read from its words; the answer's "place" says which; with
+"codes": true, also every code in
 force at the place's addresses and which Gordium checks: codes_in_force.codes; with "check_sets": true, also the place's
 topics and phases, the catalog a check's answer carries as view.check_sets), {"id": 3, "cmd": "facts",
 "facts": {...}} (what's wrong with saved lot facts: the same check as a facts file), {"id": 4, "cmd": "start",
@@ -46,7 +49,8 @@ from model_measurement.project import fact_problems, load_facts
 from rule_format.rulebook import utf8_console
 
 from . import protocol, site_json
-from .check import check, check_description, options, sample_site, start, start_description
+from .check import (check, check_description, options, options_nowhere, place_answer, sample_site, start,
+                    start_description)
 from .codes_in_force import codes_answer
 from rule_format.check_sets import catalog as check_sets_catalog
 from .rhino_logic import city_day
@@ -94,9 +98,13 @@ def answer(request: dict, step=None) -> dict:
         elif request.get("cmd") == "facts":
             result = {"problems": fact_problems(request["facts"])}
         elif request.get("cmd") == "options":
-            result = options(request["jurisdiction"])
-            if request.get("codes") is True:      # the Revit Setup form's Codes view asks for them (codes_in_force)
-                result = {**result, **codes_answer(request["jurisdiction"])}
+            # the place: the jurisdiction named (an older host), else the address's (Ben's adjustment 6): "place" says
+            # which, whether Gordium has its zoning (the Setup form asks a district only there) and why
+            where, about_place = place_answer(request)
+            result = {**(options(where) if where else options_nowhere(about_place["problem"] or about_place["why"])),
+                      "place": about_place}
+            if request.get("codes") is True and where:   # the Revit Setup form's Codes view asks for them
+                result = {**result, **codes_answer(where)}
             if request.get("check_sets") is True:  # the topics card shown while the first check runs (2026-12-06)
                 result = {**result, "check_sets": check_sets_catalog()}
         elif request.get("cmd") in NEW:

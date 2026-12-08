@@ -175,7 +175,7 @@ def test_an_unsettled_lot_makes_every_item_measured_from_it_need_review_never_co
     ("106_ithaca_rd", {"offline": True}, "Couldn't reach the map services (offline?): Look up again later, or put "
                                          "back the lot's own address (or clear it)"),
     ("not_found", {}, "No City of Ithaca address found for"),
-    ("953_danby_rd_town", {}, "not the City of Ithaca"),
+    ("953_danby_rd_town", {}, "This address is in the Town of Ithaca: no lot lookup there, and local zoning isn't checked"),
 ])
 def test_a_lookup_that_cant_fill_the_box_says_why(name, kw, says):
     p = looked_up(name, **kw)
@@ -1435,3 +1435,15 @@ def test_a_lot_replaced_by_hand_drops_the_looked_up_fall():
     assert logic.after_lot_pick(facts, "A")["ground_fall"] == 0.0
     src = host_text("rhino", "plugin", purpose="wiring")
     assert src.count("logic.lot_ground_dropped(") == 2                       # GordiumSurvey and the setup lot pick
+
+
+def test_the_place_is_passed_on_only_with_the_lot_found_at_a_sure_address_point():
+    """Ben, 2026-12-08: the place a lookup found is what places a lot where Gordium has zoning. Review of 000e13026:
+    passed on whatever the lookup thought of the address point, a doubtful one could place a Town lot in the City."""
+    city = "regulations/jurisdictions/new_york/ithaca_city"
+    def answer(status, address_status):
+        return box_payload({"status": status, "place": city, "facts": {},
+                            "details": {"address": {"status": address_status}}})
+    assert answer("found", "suggested")["place"] == city
+    assert "place" not in answer("found", "needs_review")
+    assert "place" not in answer("outside_city", "suggested")

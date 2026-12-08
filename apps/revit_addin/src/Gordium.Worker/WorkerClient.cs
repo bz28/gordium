@@ -208,6 +208,21 @@ public sealed class WorkerClient : IDisposable
         return Guard(() => PlaceOptions.Parse(result.Result));
     }
 
+    /// <summary><c>options {address}</c>: the same answer for the place the project's address is in (Ben's adjustment 6,
+    /// "the address decides the codes"), the worker deciding the place (design_checker check.place_answer): its
+    /// <see cref="PlaceOptions.Place"/> says which place, whether Gordium has its zoning (the Setup form asks a district only
+    /// there), and why. A null or blank address is sent blank: the worker then says which place it checks the project as.
+    /// <paramref name="jurisdiction"/>: the place a Look up found the lot in, saved for this address (SavedPlace), else
+    /// null: the address's words never place a lot where Gordium has zoning (Ben, 2026-12-08), only its parcel map.</summary>
+    public async Task<PlaceOptions> OptionsForAddressAsync(string? address, string? jurisdiction = null, CancellationToken cancel = default)
+    {
+        var fields = new JsonObject { ["address"] = address ?? "", ["codes"] = true, ["check_sets"] = true };
+        if (jurisdiction is not null)
+            fields["jurisdiction"] = jurisdiction;
+        var result = await ExchangeAsync("options", fields, _options.RequestTimeout, cancel, legacy: true).ConfigureAwait(false);
+        return Guard(() => PlaceOptions.Parse(result.Result));
+    }
+
     /// <summary><c>start_site {site, facts, floor_to_floor?, design_buffer?, larger_side?}</c>: the largest legal
     /// starting building on the description's lot. A null argument is not sent (the worker's default).</summary>
     public Task<WorkerAnswer> StartSiteAsync(JsonNode site, JsonNode facts, double? floorToFloor = null,

@@ -188,9 +188,13 @@ public static class PaneWords
     /// <summary>The welcome's title (UI polish: what the pane is for, in one line; the dock tab already says Gordium).</summary>
     public const string WelcomeTitle = "Check this design against the code";
 
-    /// <summary>The welcome's one sentence on what Gordium does.</summary>
+    /// <summary>The welcome's one sentence on what Gordium does: true at every place, since it shows before a project
+    /// is read (the demo filming, 2026-12-08: "against Ithaca zoning" on a Buffalo house); the Codes tab names the
+    /// place's own books.</summary>
     public const string WelcomeIntro =
-        "Gordium measures your model and checks it, rule by rule, against Ithaca zoning and the New York State egress code.";
+        "Gordium measures your model and checks it, rule by rule, against parts of the codes at the project's address: " +
+        "egress in New York State's building codes (outside New York City), and zoning where Gordium has that city's or town's " +
+        "rulebook (so far, the City of Ithaca). Setup's Codes tab lists what it checks and what it doesn't.";
 
     /// <summary>The welcome's three lines, each with its icon (<see cref="PaneIcon"/>): the code's own words, never a
     /// false pass, nothing written without a click.</summary>
@@ -277,6 +281,9 @@ public static class PaneWords
 
     public const string NoZone = "Choose the zoning district: nothing can be checked without it.";
 
+    /// <summary>What the footer says while no address is given (Ben, 2026-12-08: it decides which codes apply).</summary>
+    public const string NoAddress = "Type the project's address: it decides which codes apply, so nothing can be checked without it.";
+
     /// <summary>What the footer says while the street edge kept is no longer an edge of the lot.</summary>
     public const string NoStreet = "Pick the street edge again: nothing can be checked until then.";
 
@@ -306,8 +313,14 @@ public static class PaneWords
         ArgumentNullException.ThrowIfNull(draft);
         // a number box emptied over a held value is never written (SetupDraft.Emptied: Save refuses it), so never counted
         // as a fact Save writes (the final pass's live run: "Saves 1 fact" stood over the emptied Stories)
-        return screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + SleepingRooms.Writes(screen.Rooms, draft).Count;
+        return screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + SleepingRooms.Writes(screen.Rooms, draft).Count
+               + (PlaceAlone(screen, draft) ? 1 : 0);
     }
+
+    /// <summary>A Look up's place not saved, its address not changed with it (with the address, one fact: the place goes
+    /// with it).</summary>
+    private static bool PlaceAlone(SetupScreen screen, SetupDraft draft) =>
+        SetupFacts.PlaceChanged(screen, draft) && !screen.Fields.Any(f => f.Mark == Marks.Address && draft.Changes(f));
 
     /// <summary>Whether the form holds anything not saved: a choice Save writes, or a number box emptied over a held value
     /// (never written, but Undo changes brings the held value back; the final pass's review round).</summary>
@@ -357,7 +370,7 @@ public static class PaneWords
             return not;
         // what Save writes (the same count the button says; never a number box emptied over a held value, which Save
         // refuses), then what the check waits for
-        var chosen = screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f));
+        var chosen = screen.Fields.Count(f => draft.Changes(f) && !draft.Emptied(f)) + (PlaceAlone(screen, draft) ? 1 : 0);
         var rooms = SleepingRooms.SaveWords(screen.Rooms, draft);
         var save = chosen > 0 || rooms is not null ? SetupFooter(chosen, [], [], [], rooms) + " " : "";
         // a number box emptied over a held value: said, short, as it is typed (never only after a refused Save: the final

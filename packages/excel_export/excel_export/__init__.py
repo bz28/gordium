@@ -14,23 +14,25 @@ class ExportError(Exception):
     and the check's own answer stands (design_checker.check says it as the report's error)."""
 
 
-# The City's zoning worksheet is written only for a zone that is the place's own: a zone given as a stand-in (Gordium
-# won't check without one, and has zoning rules for one place) or a check with no zoning section (a place with no
-# zoning rulebook) gets none, and the Codes summary says why. The check's zoning lines stay on its Check tab.
-STAND_IN = ("Zoning: no worksheet. The zone {zone} was given as a stand-in, not this site's own district (the lot "
-            "fact zone_stand_in): Gordium has no zoning rules for this place, so no City zoning form is filled in. "
-            "Zoning is checked by hand.")
+# The City's zoning worksheet is written only where the check ran the place's zoning: a check whose zoning wasn't
+# checked (a place with no zoning rulebook, Buffalo's; or zoning left out in Setup: design_checker/code_books.py) or
+# with no zoning section gets none, and the Codes summary says why. The check's zoning lines stay on its Check tab.
 NO_ZONING = ("Zoning: no worksheet. Gordium has no zoning rulebook for this place, so no City zoning form is filled "
              "in. Zoning is checked by hand.")
+NOT_CHECKED = "Zoning: no worksheet. {why}."
+ZONING_NOT_CHECKED = "not_checked"     # the zoning section's state where the check didn't run zoning (present.NOT_CHECKED)
 
 
 def zoning_left_out(view: dict, facts: dict) -> str | None:
     """Why the export writes no zoning worksheet, or None where it writes one."""
-    if (facts or {}).get("zone_stand_in") is True:
-        return STAND_IN.format(zone=(facts or {}).get("zone") or "given")
     sections = (view or {}).get("sections")
-    if isinstance(sections, list) and not any(s.get("key") == "zoning" for s in sections if isinstance(s, dict)):
+    if not isinstance(sections, list):
+        return None
+    zoning = next((s for s in sections if isinstance(s, dict) and s.get("key") == "zoning"), None)
+    if zoning is None:
         return NO_ZONING                # the check's own sections, none of them zoning: a place with no zoning rules
+    if zoning.get("state") == ZONING_NOT_CHECKED:     # its section's own words: why zoning wasn't checked
+        return NOT_CHECKED.format(why=str(zoning.get("summary") or "Zoning wasn't checked").rstrip("."))
     return None
 
 

@@ -50,7 +50,7 @@ public sealed class SetupTests
     ];
 
     private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null, params MarkedElement[] marked) =>
-        new() { Document = "house.rvt", Marked = marked.Length == 0 ? House : marked, ProjectMarks = project ?? [] };
+        new() { Document = "house.rvt", Marked = marked.Length == 0 ? House : marked, ProjectMarks = TestPlaces.Placed(project), ProjectAddress = TestPlaces.IthacaAddress };
 
     private static readonly PlaceOptions Options = new(
         ["R-1a", "R-1b", "R-2a"],
@@ -83,7 +83,8 @@ public sealed class SetupTests
     public void Every_project_information_mark_is_a_field_once()
     {
         var fields = Screen(Model()).Fields;
-        var want = Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)).Select(m => m.Guid).Order().ToList();
+        // but the place, which goes with the address a Look up found (SetupFacts.PlaceWrite), never typed
+        var want = Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation) && m != Marks.Place).Select(m => m.Guid).Order().ToList();
         Assert.Equal(want, fields.Select(f => f.Mark.Guid).Order().ToList());
         // the five facts (Ben's decision 1 of 2026-12-06), in Marks.All's order; the lot's facts are optional now
         Assert.Equal([Marks.Zone, Marks.Use, Marks.StoriesAboveGradePlane, Marks.OccupancyGroups, Marks.SprinklerSystem, Marks.ProjectWork],
@@ -345,6 +346,14 @@ public sealed class SetupTests
         Assert.Empty(ready.Needed);
         Assert.True(SetupGate.RunsByItself(s, ready));                 // the form was waiting: the check runs
         Assert.False(SetupGate.RunsByItself(ready, ready));            // nothing was waiting (Mark facts, all set): an edit runs nothing
+        // a Look up's place not saved: never by itself either (the check reads the place saved, the Codes tab the new one)
+        var placed = new SetupDraft();
+        placed.Choose(Marks.Place, SavedPlace.Outside(ready.AddressSaved!)); // found outside the place the project holds
+        Assert.NotEqual("", ready.PlaceHeld);
+        Assert.False(SetupGate.RunsByItself(s, ready, placed));
+        var heldPlace = new SetupDraft();
+        heldPlace.Choose(Marks.Place, ready.PlaceHeld);                      // the place the project holds: nothing unsaved
+        Assert.True(SetupGate.RunsByItself(s, ready, heldPlace));
         // the final pass's live run (2026-12-08): never by itself over a choice the form holds unsaved (Stories typed 3,
         // the model holding 2; or the box emptied): the check would run on what the model holds, not what the form shows
         var typed = new SetupDraft();
@@ -569,7 +578,7 @@ public sealed class SetupTests
         Assert.DoesNotContain("LostKeyboardFocus", view, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         var type = flow[flow.IndexOf("Type: (mark, value) =>", StringComparison.Ordinal)..];
-        type = type[..type.IndexOf("},", StringComparison.Ordinal)];
+        type = type[..type.IndexOf('\n', StringComparison.Ordinal)];
         Assert.DoesNotContain("Redraw", type, StringComparison.Ordinal);
         var draft = new SetupDraft();
         draft.Choose(Marks.Stories, "3");
@@ -612,10 +621,13 @@ public sealed class SetupTests
     public void The_gate_decides_with_the_places_options()
     {
         var check = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
-        var options = check.IndexOf("SetupRun.Options(check.Worker, log);", StringComparison.Ordinal);
+        var options = check.IndexOf("SetupRun.Options(check.Worker, log, doc);", StringComparison.Ordinal);
         Assert.True(options > 0 && options < check.IndexOf("SetupRun.Needs(doc)", StringComparison.Ordinal));
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("if (asked.Wait(OptionsWait))\n                _options = asked.Result;", flow, StringComparison.Ordinal);
+        // (kept with the address they were asked for: the address decides the place, 2026-12-07; and with the place a
+        // Look up saved for it, never read from the address's words, 2026-12-08)
+        Assert.Contains("if (asked.Wait(OptionsWait))\n                (_options, _optionsAddress, _optionsPlace) = (asked.Result, address, placed);", flow, StringComparison.Ordinal);
+        Assert.Contains("OptionsForAddressAsync(address, placed)", flow, StringComparison.Ordinal);
         // with the options known, a zone in another case is caught by the gate
         var s = Screen(Model(new(AllStated()) { [Marks.Zone.Guid] = new(true, Text: "r-1b") }));
         Assert.Contains(Marks.Zone.Name, s.Needed);

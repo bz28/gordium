@@ -546,6 +546,9 @@ def _jsonl_rows(data: bytes) -> list[dict]:
 # place" never see it. A place names the state folders it inherits in its jurisdiction.yaml `inherits:` (place.py).
 # Decided 2026-11-12: docs/decisions/2026-11-12_building_code_text.md.
 STATE_SETTINGS = "state.yaml"
+# a state-wide place's settings (an address in the state outside every place Gordium has zoning for: rule_format/place.py
+# statewide): a folder that holds no law of its own, so no law folder (_law_folders leaves it out)
+STATEWIDE_SETTINGS = "statewide.yaml"
 
 
 ZONING_RULES = "5_zoning_rules"                  # a place's rulebooks (step 5)
@@ -590,7 +593,8 @@ def law_folders(repo: Path = REPO) -> list[Path]:
 
 
 def _law_folders(repo: Path) -> list[Path]:
-    return sorted(p for p in (Path(repo) / "regulations/jurisdictions").glob("*/*") if p.is_dir())
+    return sorted(p for p in (Path(repo) / "regulations/jurisdictions").glob("*/*")
+                  if p.is_dir() and not (p / STATEWIDE_SETTINGS).is_file())
 
 
 # ---- law kept outside the repo ------------------------------------------------------------------------------------

@@ -85,6 +85,41 @@ internal static class Program
                     var (_, model, sides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
                     const string title = "Four-unit apartment";
                     var blank = SetupScreen.Build(model, sides, options, new SetupDraft());
+                    // no address (Ben, 2026-12-08: never a place assumed): the address is the first step, said needed to
+                    // know which codes apply, and the check waits for it
+                    // the worker's answer with no address (check.place_answer's NO_ADDRESS): no place, no list, why
+                    const string noAddressWhy = "Address: needed to know which codes apply. Type the project's address, with its town, state and ZIP code";
+                    var nowhereOptions = options with
+                    {
+                        Zones = [], Place = new PlaceInfo(null, null, false, noAddressWhy, null, null), Codes = null, CodesProblem = noAddressWhy,
+                    };
+                    var nowhere = SetupScreen.Build(model with { ProjectAddress = null }, sides, nowhereOptions, new SetupDraft());
+                    Step(make(theme, []), "02_setup_apartment_no_address", 740, dark, p =>
+                    {
+                        p.Setup(title, nowhere, new SetupDraft());
+                        Settle(p.View);
+                        var rows = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).ToList();
+                        Check(rows.Count > 0 && System.Windows.Automation.AutomationProperties.GetName(rows[0]) == "Step 1: Address",
+                              "02 no address: the address is the first step");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == SetupSteps.AddressAsk),
+                              "02 no address: it says the address is needed to know which codes apply");
+                        Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02 no address: the check waits for it");
+                        Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly),
+                              "02 no address: no Check zoning only");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(PaneWords.NoAddress, StringComparison.Ordinal)),
+                              "02 no address: the footer says the address comes first");
+                    });
+                    // its Codes tab: no state's or city's codes named, and why said once (cold review of the blank address)
+                    Step(make(theme, []), "02_setup_codes_no_address", 600, dark, p =>
+                    {
+                        p.Setup(title, nowhere, new SetupDraft(), [SetupView.CodesTab]);
+                        Settle(p.View);
+                        var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said.Contains(SetupWords.CodesLeadNowhere), "02 codes, no address: the lead names no place's codes");
+                        Check(said.Count(t => t.Contains("needed to know which codes apply", StringComparison.Ordinal)) == 1,
+                              "02 codes, no address: why is said once");
+                        Check(!said.Any(t => t.StartsWith("The list couldn't be made", StringComparison.Ordinal)), "02 codes, no address: never repeated as the list's problem");
+                    });
                     Step(make(theme, []), "02_setup_apartment", 740, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());
@@ -728,7 +763,7 @@ internal static class Program
                     var (_, houseModel, houseSides) = Fixture(Path.Combine(fix, "setup_ithaca106.json"));
                     var houseAnswered = new RevitModel
                     {
-                        Document = houseModel.Document, Marked = houseModel.Marked, DisplayUnits = houseModel.DisplayUnits,
+                        Document = houseModel.Document, Marked = houseModel.Marked, DisplayUnits = houseModel.DisplayUnits, ProjectAddress = houseModel.ProjectAddress,
                         ProjectMarks = new Dictionary<Guid, MarkValue>(houseModel.ProjectMarks)
                         {
                             [Marks.AccessoryDwellingUnit.Guid] = new(true, 0),
@@ -908,14 +943,51 @@ internal static class Program
                             Check(views.Work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == ByHandEntry.Means),
                                   $"40b {tag}: the stack says what checking by hand means");
                         });
+                        // "More questions, by code book ›" opened by a mouse click where it is drawn: the element WPF
+                        // hits there takes the press, as in Revit (the coordinator, 2026-12-08: the link did nothing live)
+                        Step(make(theme, []), $"40d_more_questions_clicked_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            Settle(p.View);
+                            var link = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, EntryView.MoreByBookTag));
+                            // every fixture here has more asks than the top three: the link is always drawn (never a vacuous pass)
+                            Check(link is not null, $"40d {tag}: the link is drawn");
+                            if (link is null)
+                                return;
+                            link.BringIntoView();
+                            Settle(p.View);
+                            var at = link.TranslatePoint(new Point(Math.Min(40, link.ActualWidth / 2), link.ActualHeight / 2), p.View);
+                            var hit = p.View.InputHitTest(at) as DependencyObject;
+                            Check(hit is not null && Within(hit, link),
+                                  $"40d {tag}: a click on the link lands on it ({hit?.GetType().Name ?? "nothing"})");
+                            // the press as input sends it: the preview tunnels from the window down, then the press bubbles up
+                            // from what was hit (an ancestor taking the preview would stop it, as in Revit)
+                            if (hit is UIElement target)
+                            {
+                                var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
+                                { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent, Source = target };
+                                target.RaiseEvent(press);
+                                if (!press.Handled)
+                                    target.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
+                                    { RoutedEvent = UIElement.MouseLeftButtonDownEvent, Source = target });
+                            }
+                            Settle(p.View);
+                            Check(p.IsOpen(CalmPane.MoreKey), $"40d {tag}: the click opens every other question, by code book");
+                            Check(FindAll<TextBlock>(p.View).Any(t => Equals(t.Tag, EntryView.MoreByBookTag) && !TextOf(t).EndsWith("›", StringComparison.Ordinal)),
+                                  $"40d {tag}: opened, the link folds back (no ›)");
+                        });
                         Step(make(theme, []), $"40c_details_open_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels);
                             p.Toggle(CalmPane.DetailsKey);
                             ScrollToItem(p.View, i => i is DetailsTopItem);
                             var menu = FindAll<ComboBox>(p.View).SingleOrDefault(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag));
-                            Check(menu is not null && menu.Items.OfType<ComboBoxItem>().Select(i => i.Content as string).SequenceEqual([CodeMenu.AllWords]),
-                                  $"40c {tag}: the code menu under Details holds All codes only, no phase (GOD-7)");
+                            // All codes, then each code book the check ran by its name (#456: the address decides the
+                            // books), never a phase or a topic; the header rows aren't choices
+                            string[] lines = [CodeMenu.AllWords, .. (views.Sets?.Books ?? []).Select(b => b.Title)];
+                            var choices = menu?.Items.OfType<ComboBoxItem>().Where(i => i.Tag is CheckSetChoice).Select(i => i.Content as string).ToList();
+                            Check(choices is not null && choices.SequenceEqual(lines),
+                                  $"40c {tag}: the code menu under Details holds All codes and each book that ran, no phase (GOD-7: {string.Join(", ", lines)}; shown: {(choices is null ? "no menu" : string.Join(", ", choices))})");
                             Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)),
                                   $"40c {tag}: no topics under Details (GOD-7: by code book)");
                             Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.PinnedFailsTag)),
@@ -945,6 +1017,25 @@ internal static class Program
                               $"42 {tag}: the code's own words quoted");
                         ClausesSayTheirState(p.View, $"42 {tag}");
                     });
+                    if (views.Sets is { } menuSets && menuSets.Catalog.Set("zoning") is not null)
+                        Step(make(theme, []), $"43_code_menu_zoning_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            // Linear GOD-7: the zoning code book picked by its name where the answer names its books
+                            // ("City of Ithaca Code, Chapter 325 Zoning"); an older answer, the Zoning set
+                            var book = menuSets.Books.FirstOrDefault(b => b.Key == "zoning");
+                            var all = menuSets.Choice.Pick(CheckSetCatalog.All);
+                            p.Sets(book is not null ? all with { Book = book.Key, BookTitle = book.Title } : menuSets.Choice.Only("zoning", menuSets.Catalog));
+                            p.Toggle(CalmPane.DetailsKey);                   // the calm pane: the code menu is under Details
+                            ScrollToItem(p.View, i => i is DetailsTopItem);
+                            Settle(p.View);
+                            var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
+                            var named = book?.Title ?? "Zoning";
+                            Check(menu.SelectedItem is ComboBoxItem { Content: string shownName } && shownName == named, $"43 {tag}: the code menu shows {named}");
+                            var shownRows = p.ShownChapters.SelectMany(b => b.Chapters).SelectMany(c => c.Clauses).SelectMany(c => c.Rows).ToList();
+                            var fails = rows.Groups.SelectMany(g => g.AllRows).Count(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply);
+                            Check(shownRows.Count(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply) == fails, $"43 {tag}: every fail still listed, in whatever set ({fails})");
+                        });
                     Step(make(theme, []), $"44_chapters_stale_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
@@ -1293,6 +1384,15 @@ internal static class Program
         window.Close();
     }
 
+    /// <summary>Whether <paramref name="hit"/> is <paramref name="target"/> or drawn inside it.</summary>
+    private static bool Within(DependencyObject hit, DependencyObject target)
+    {
+        for (DependencyObject? d = hit; d is not null; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            if (ReferenceEquals(d, target))
+                return true;
+        return false;
+    }
+
     internal static void Settle(FrameworkElement v)
     {
         for (var i = 0; i < 3; i++)
@@ -1518,6 +1618,17 @@ internal static class Program
         var sides = j.GetProperty("sides").EnumerateArray().Select(s => new OpeningSides(s.GetProperty("id").GetString()!,
             s.GetProperty("from").ValueKind == JsonValueKind.String ? s.GetProperty("from").GetString() : null,
             s.GetProperty("to").ValueKind == JsonValueKind.String ? s.GetProperty("to").GetString() : null, "L1", "Level 1", 0)).ToList();
-        return (j.GetProperty("title").GetString()!, new RevitModel { Document = file, Marked = marked, ProjectMarks = new Dictionary<Guid, MarkValue>() }, sides);
+        return (j.GetProperty("title").GetString()!, new RevitModel { Document = file, Marked = marked, ProjectMarks = new Dictionary<Guid, MarkValue>(),
+                                                                       ProjectAddress = AddressOf(file) }, sides);
     }
+
+    /// <summary>Each fixture project's address, as Revit's Project Address gives it (Ben, 2026-12-08: Gordium never
+    /// assumes a place, so a project with none has the address asked first): 106 Ithaca Rd's own, and the four-unit
+    /// apartment's, the demo model's (a City of Ithaca lot, 408 Franklin St, looked up 2026-12-08).</summary>
+    internal static string? AddressOf(string file) => Path.GetFileName(file) switch
+    {
+        "setup_ithaca106.json" => "106 Ithaca Rd, Ithaca, NY 14850",
+        "setup_apartment.json" => "408 Franklin St, Ithaca, NY 14850",
+        _ => null,
+    };
 }

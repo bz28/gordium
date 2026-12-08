@@ -180,15 +180,27 @@ def _lookup(address: str, f: Fetcher, today: str, result: dict, say=lambda text:
     in_city = [p for p in parcels if p["swis"] in CITY_SWIS]
     if not in_city:
         swis = parcels[0]["swis"]
-        where = PLACES.get(swis, f"municipality SWIS {swis}")
-        result.update(status="outside_city", message=f"This address is in the {where}, not the {PLACE.name}. "
-                      f"Gordium's rules cover the {PLACE.name} only.")
+        # the lot lookup covers the City only; which codes are checked is the address's own answer (the Codes tab:
+        # state law alone, outside a place with a zoning rulebook), never "Gordium's rules cover the City only". Said
+        # plainly, naming only the address's own place when known, never the City (the demo-video filming of
+        # Buffalo's 288 Linwood named the City), and only what holds wherever the lot is: no lot lookup, no local zoning
+        # (no town, city or village named for a code the lookup doesn't know; no codes claimed checked: the address may
+        # not be placed)
+        where = (f"This address is in the {PLACES[swis]}: no lot lookup there, and local zoning isn't checked" if swis in PLACES
+                 else "No lot lookup for this address, and local zoning isn't checked here")
+        result.update(status="outside_city", message=f"{where}. The Codes tab shows which codes are checked at this address.")
         return
     if len({p["id"] for p in in_city}) > 1:
         result.update(status="multiple", message="The address sits on more than one parcel: pick the lot.",
                       matches=sorted({p["id"] for p in in_city}))
         return
     parcel = in_city[0]
+    # the one fact that places the lot in the City (Ben, 2026-12-08: never the address's words): its own parcel, by
+    # its SWIS code. The Revit add-in saves it with the project for this address, and its zoning is checked. Only
+    # with the address point sure: a point the lookup doubts (along the street, another match unplaced, the State and
+    # County apart) may sit on another address's parcel, across the City line (review of 000e13026)
+    if addr["status"] == "suggested":
+        result["place"] = PLACE.jurisdiction
     city_parcel = next((p for p in city if p["id"] == parcel["id"]), None)
     ring = max(parcel["rings"], key=g.area)
     origin = tuple(round(v, 2) for v in g.centroid(ring))

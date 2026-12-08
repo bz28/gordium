@@ -265,20 +265,28 @@ public static class Marks
     // ---- the lot facts "Check my project" sends (reading design note, section 9): on Project Information, typed by
     // the architect (the street edge picked by Gordium). Unset is not stated: a required one unset and nothing is sent.
 
-    /// <summary>The lot's street address, as the architect types it (GOD-6: the Setup form's first input). Never sent to
-    /// the checker: the form looks it up (design_checker.lookup_box, site_lookup) and shows what the City's and State's
-    /// maps say (the zoning district, the tax parcel, the lot's area); each is only a suggestion until the architect
-    /// chooses it. Kept here so it isn't asked again.</summary>
+    /// <summary>The lot's street address, as the architect types it (GOD-6: the Setup form's first input). The form looks
+    /// it up (design_checker.lookup_box, site_lookup) and shows what the City's and State's maps say (the zoning district,
+    /// the tax parcel, the lot's area); each is only a suggestion until the architect chooses it. Sent to the checker as
+    /// the lot fact "address": it decides the place whose codes apply (Ben's adjustment 6, rule_format.place). Kept here
+    /// so it isn't asked again.</summary>
     public static readonly MarkDefinition Address = new(
         "Gordium: Address", new("df263bab-51d2-4591-89b4-d65d06452ff7"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "",
-        "The lot's street address (106 Ithaca Rd). Gordium's Setup looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not. Never sent to the checker.");
+        "The lot's street address (106 Ithaca Rd). Gordium's Setup looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not. It decides which codes apply: write the town, state and ZIP code (288 Linwood Ave, Buffalo, NY 14209).");
+
+    /// <summary>The place a Look up found the lot in, and the address it found it at (SavedPlace), written by Gordium:
+    /// the only way a lot is checked under a place's zoning (Ben, 2026-12-08: never from the address's words).</summary>
+    public static readonly MarkDefinition Place = new(
+        "Gordium: Place", new("cba76746-fde3-413f-8596-8d7dd94fa013"), MarkValueKind.Text, MarkBinding.Instance,
+        [ProjectInformation], "facts.jurisdiction",
+        "Written by Gordium when Look up, in Gordium's Setup, finds the lot on the City of Ithaca's own parcel map: the City's zoning is then checked. Don't type in it: it holds only for the address it was found at, so an address typed since is looked up again.");
 
     /// <summary>The zoning district, as the architect confirms it (never an address lookup's suggestion).</summary>
     public static readonly MarkDefinition Zone = new(
         "Gordium: Zone", new("7c0c478b-5959-44fd-bf53-ca89d9302bf0"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.zone",
-        "The lot's zoning district exactly as the City of Ithaca's zoning map writes it (R-1b, R-2a, R-3a...). Typed by you, so confirmed: Gordium never fills it from an address lookup.");
+        "The lot's zoning district exactly as the local zoning map writes it (City of Ithaca: R-1b, R-2a, R-3a...). Typed by you, so confirmed: Gordium never fills it from an address lookup.");
 
     /// <summary>The use: on Project Information the building's, in the checker's own word (one_family_detached...); on
     /// a Room the room's (escape routes, docs/revit/revit_interior_reading_design.md section 10), one of
@@ -385,8 +393,8 @@ public static class Marks
     public static readonly MarkDefinition Stories = new(
         "Gordium: Stories", new("bf758947-8ee4-490c-a499-dee706a6f1e7"), MarkValueKind.Integer, MarkBinding.Instance,
         [ProjectInformation], "facts.stories",
-        "A count: the building's number of stories as the City of Ithaca counts them (§325-3B STORY: from one floor level to the next floor or the roof; counted at the main entrance side, §325-8A Column 8). " +
-        "A basement counts when the floor above it is more than 6 ft above the grade plane or more than 12 ft above the finished ground at any point; a cellar never counts; " +
+        "A count: the building's number of stories as local zoning counts them (not the building code's stories above grade plane; City of Ithaca: §325-3B STORY: from one floor level to the next floor or the roof; counted at the main entrance side, §325-8A Column 8). " +
+        "In Ithaca, a basement counts when the floor above it is more than 6 ft above the grade plane or more than 12 ft above the finished ground at any point; a cellar never counts; " +
         "a mezzanine doesn't; an attic doesn't when unfinished and without human occupancy. A whole number, 1 or more: kept only within what the drawing allows. " +
         "Blank: the count is read from the drawing, and needs review where the drawing allows more than one.");
 
@@ -1248,7 +1256,7 @@ public static class Marks
         ToposolidFinished, BelowGrade, WellArea, WellWidth, WellProjection, WellDepth, WellLadder, WellLadderWidth, WellRungProjection,
         WellRungSpacing, WellStepTread, WellStepRiser, WellLadderFullHeight, WellLadderEncroachment, WellOtherEncroachment,
         CorridorFireRating, SmokePartitionWalls,
-        Address,
+        Address, Place,
     ];
 
     /// <summary>What a number typed in a mark means, said before it is typed, true wherever it is read: "count" for a

@@ -168,7 +168,9 @@ def laws(jurisdiction) -> dict:
                     law["problems"], law["rules"], law["section_of"] = [_unreadable(e)], [], None
         law["not_checked_yet"], law["coverage_problem"] = _not_checked_yet(folder, law["rules"])
         out.append(law)
-    return {"place": p.name, "folder": p.folder, "laws": out}
+    # "folder": where the place's use words are (code_scope reads their names): its own, or for a place with no zoning
+    # rulebook the place its settings name (rule_format/place.py uses_folder)
+    return {"place": p.name, "folder": p.uses_folder, "jurisdiction": p.jurisdiction, "laws": out}
 
 
 def _not_checked_yet(folder: Path, rules: list) -> tuple[list[dict], str | None]:
@@ -290,7 +292,8 @@ def _no_rooms(interior) -> bool:
     return isinstance(interior, dict) and interior.get("format") == INTERIOR_FORMAT and interior.get("rooms") == []
 
 
-def check(found: dict, interior, values: dict, allowed: dict, ground: dict | None = None) -> dict:
+def check(found: dict, interior, values: dict, allowed: dict, ground: dict | None = None,
+          chosen: set | None = None) -> dict:
     """Every inherited law's rows and items for one design. `interior`: the interior description
     (gordium.interior/1, docs/interior/interior_description_format.md), or None when none is drawn. `values`: the
     building's measures (dwelling units…), `allowed`: the place's allowed values (its uses), `ground`: the ground the
@@ -301,17 +304,32 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     Building Code), code_scope.decide picks the one that covers this building from `values` and the description's
     `building` block, and only that one runs: a house the Residential Code covers is checked exactly as before. Where
     it can't tell (a fact missing, or both possible), each runs with a needs-review line saying why, first in its
-    section, so neither reads as the answer (principle 4). The decision is the result's `code_scope`."""
+    section, so neither reads as the answer (principle 4). The decision is the result's `code_scope`.
+
+    `chosen`: the keys of the code books the architect chose in Setup (design_checker/code_books.py), or None for every
+    one. A law that would run here but wasn't chosen isn't run: its section and its one item say it wasn't checked
+    (code_books.left_out_item), never a row of its rules and never a pass; a law that wouldn't run anyway (a book for
+    another kind of building) says nothing more. `ran`: {law key: True} for each law run."""
     waiting = _no_rooms(interior)
     building = interior.get("building") if isinstance(interior, dict) else None
     # the place's own uses as they are (an empty set: it lists none, so every use needs review) and its own names
     scope = code_scope.decide(values, building, (allowed or {}).get("use"), found.get("folder"), interior) if any(
         law.get("scope") for law in found["laws"]) else None
-    run = [law for law in found["laws"]
-           if (scope is None or law.get("scope") is None or scope["code"] in (None, law["scope"]))
-           and existing_work.runs(law, building, values, scope)]
+    would = [law for law in found["laws"]
+             if (scope is None or law.get("scope") is None or scope["code"] in (None, law["scope"]))
+             and existing_work.runs(law, building, values, scope)]
+    run = [law for law in would if chosen is None or law["key"] in chosen]
     undecided = scope is not None and scope["code"] is None
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
+    for law in would:                   # chosen out in Setup: one item and its section, never a row of its rules
+        if law not in run:
+            from design_checker import code_books
+            book = code_books.title_of(found, law)
+            items.append(code_books.left_out_item(law, book))
+            ids.add(items[-1]["id"])
+            sections.append({"key": law["key"], "title": law["title"], "state": present.NOT_CHECKED,
+                             "summary": f"{code_books.NOT_CHECKED_SHORT}: left out in Setup", "rules": len(law["rules"]),
+                             "rulebook": _shown(law["rulebook"]), "problems": []})
     routes_memo = {}                    # the routes measured once per check for every law asking the same (_routes_once)
     settle = None                       # the Setup facts that can still settle a row (setup_facts.py), or None: all
     settle_sets = None                  # each of them with the check sets (topics) of the rows it can settle
@@ -360,6 +378,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             "interior": None if measured is None else {k: measured[k] for k in ("parts", "problems", "not_checked",
                                                                                 "has_none")},
             "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {}),
+            "ran": {law["key"]: True for law in run},
             # the Building Code's facts a Setup answer can still settle a row with (words only: what the form asks)
             "setup_facts": None if settle is None else sorted(settle),
             # the rooms whose use the routes read from their function (model_measurement/routes/room_use.py), for the
@@ -1289,15 +1308,15 @@ def _waiting_item(law: dict) -> dict:
     return item
 
 
-def add_to_view(view: dict, got: dict, place_name: str) -> None:
+def add_to_view(view: dict, got: dict, place_name: str, zoning_title: str | None = None) -> None:
     """The laws' items into the panel's view: its items, groups, state and summary, and `sections`, one per law
     (zoning's first), each with its own state. The design's state is present.state over every item, so it is never
     kinder than any section's (a law waiting holds it at needs review)."""
     zoning = [i for i in view["items"] if i["group"] != present.LAW_GROUP]
     view["items"] = zoning + got["items"]
     # the most cautious of every item's and every law's own state (a law waiting counts as needs review)
-    states = [present.state(view["items"])] + [present.REVIEW if s["state"] == WAITING else s["state"]
-                                               for s in got["sections"]]
+    states = [present.state(view["items"])] + [present.REVIEW if s["state"] in (WAITING, present.NOT_CHECKED)
+                                               else s["state"] for s in got["sections"]]
     view["state"] = min(states, key=[present.FAILS, present.REVIEW, present.COMPLIES].index)
     view["summary"] = present.summary(view["items"])
     # choice B (Ben, 2026-11-15): held at needs review only by a law still waiting (zoning complies, at least one law
@@ -1309,6 +1328,9 @@ def add_to_view(view: dict, got: dict, place_name: str) -> None:
     view["groups"] = present.grouped(view["items"])
     if got.get("room_use_readings"):              # the uses read from rooms' functions, each as the pane confirms it
         view["room_use_readings"] = got["room_use_readings"]
-    view["sections"] = [{"key": "zoning", "title": f"Zoning ({place_name})", "state": present.state(zoning),
-                         "summary": present._summary(zoning)}] + [
+    # zoning not checked (no rulebook here, or left out in Setup): its one item's words, never a count of passes
+    off = [i for i in zoning if i.get("code_not_checked")]
+    view["sections"] = [{"key": "zoning", "title": zoning_title or f"Zoning ({place_name})",
+                         "state": present.NOT_CHECKED if off and len(off) == len(zoning) else present.state(zoning),
+                         "summary": off[0]["reason"] if off and len(off) == len(zoning) else present._summary(zoning)}] + [
         {k: s[k] for k in ("key", "title", "state", "summary")} for s in got["sections"]]

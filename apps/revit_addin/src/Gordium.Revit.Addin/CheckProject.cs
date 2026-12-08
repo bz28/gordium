@@ -121,11 +121,14 @@ public sealed class CheckProjectCommand : IExternalCommand
             // shows instead of a check (unless the architect chose Check now anyway for exactly these): nothing sent
             // the place's districts and uses known before the gate decides (a stated zone or use is checked against
             // them whatever the form was opened before): the worker being started is waited for here, as the read does
+            // the address's place too (Ben's adjustment 6). Not for a check sent anyway (review round 4: never waited
+            // for on Revit's thread there): it is sent with the place known, else the address alone for the worker to place
             if (!check.Anyway)
             {
                 var asked = Stopwatch.GetTimestamp();
-                SetupRun.Options(check.Worker, log);
+                SetupRun.Options(check.Worker, log, doc);
                 log["setup_options_s"] = Stopwatch.GetElapsedTime(asked).TotalSeconds;
+                log["place"] = SetupRun.Place?.Jurisdiction;
             }
             var (setup, step) = check.Anyway ? (null, SetupStep.SendAnyway) : SetupRun.Needs(doc);
             // an earlier edition than Gordium has: the form, never a check against the wrong edition, anyway too (review
@@ -247,7 +250,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                     ResultsPane.NothingSent();                  // a phase picked while it read applies to no later check
                     // in plain words from what is missing (the old typing instructions stay in the log's "missing")
                     var marks = RevitMarks.Model(doc);
-                    var notSet = SetupFacts.NotSent(marks, ProjectFacts.Read(marks));
+                    var notSet = SetupFacts.NotSent(marks, ProjectFacts.Read(marks, SetupRun.Place));
                     SetupRun.Show(ui, doc, notice: clear + SetupWords.NothingSent(prepared.StreetRefused, notSet,
                         SetupWords.Noun(Marks.Text(marks.ProjectMarks.GetValueOrDefault(Marks.Use.Guid))), LengthUnits.Of(marks.DisplayUnits).Symbol,
                         AreaUnits.Of(marks.AreaDisplayUnits).Symbol));
@@ -391,8 +394,9 @@ public sealed class CheckProjectCommand : IExternalCommand
     {
         // (its two readers timed apart, prepare.interior_reader and prepare.site_reader, the worker's left-out answer in
         // the second as prepare.left_out_ask)
+        // the place the address is in, as the worker decided it with the Setup options (null: none known, so the worker places the address itself; with no address nothing is sent)
         return ReadSteps.Time("prepare", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,
-                                                                         timed: name => ReadSteps.Step(name)).GetAwaiter().GetResult());
+                                                                         timed: name => ReadSteps.Step(name), place: SetupRun.Place).GetAwaiter().GetResult());
     }
 
     /// <summary>What the read gave, in the log (Revit's thread: the check's log line is written there): its seconds,
@@ -519,7 +523,11 @@ public sealed class CheckProjectCommand : IExternalCommand
         SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other
         // topic off (a fail anywhere still shows, and the check is stamped partial); never kept on Project Information
-        var zoningOnly = FiveFacts.ZoningOnly(RevitMarks.Model(doc));
+        // whether zoning ran is the answer's own (its code books), never a place kept from an earlier address (review
+        // round 5); an older worker names no books: the place as known, else zoning as before
+        var zoningRan = model?.Views?.Sets?.Books is { Count: > 0 } ranBooks
+            ? ranBooks.Any(b => b.Key == "zoning") : SetupRun.Place?.Zoning ?? true;
+        var zoningOnly = FiveFacts.ZoningOnly(RevitMarks.Model(doc), zoningRan);
         var sets = model?.Views?.Sets is { } shownSets ? CheckSetsMark.Read(doc) : null;
         if (zoningOnly && sets is not null && model?.Views?.Sets?.Catalog is { } cat && cat.Set(FiveFacts.ZoningSet) is not null)
             sets = sets.Only(FiveFacts.ZoningSet, cat);
