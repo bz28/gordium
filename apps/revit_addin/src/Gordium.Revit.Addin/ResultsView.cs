@@ -598,6 +598,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     break;
             }
         // made afresh each time its entry scrolls into view (a virtualized container is made again; an element has one parent)
+        _headline = null;            // the entries made again: Details sets it when drawn (review round 3)
         _summary = () => Summary(model, parts, stale);
         _folds = folds;
         Chips(stale);
@@ -885,7 +886,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// its one count line. Everything else the top said before is under Details (<see cref="DetailsTop"/>).</summary>
     private W.UIElement CalmSummary(ResultModel model, IReadOnlyList<PanelPart> parts, bool stale)
     {
-        _headline = null;                       // set again only where Details draws it (review round 2)
         var summary = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 2) };
         if (parts.Contains(PanelPart.Stale))
             summary.Children.Add(StaleNotice(model));
@@ -2761,6 +2761,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _headline.Text = HeadlineWords(_content.Model);
         _sub.Text = SubWords(_content);                          // the header names the phase shown
         var model = _content.Model;
+        _headline = null;            // the entries made again: Details sets it when drawn (review round 3)
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
         Chips(Stale);
         Relayout();

@@ -105,7 +105,7 @@ public static class RibbonBadge
         {
             var off = sets.Counts.Count(c => !c.On);
             return new(BadgeKind.Unclear, 0, 0,
-                       $"Checked {at}: {words}; {(off == 1 ? "1 topic" : $"{off} topics")} turned off: turn every topic on to finish the check. Click to check again.");
+                       $"Checked {at}: {words}; {(off == 1 ? "1 topic" : $"{off} topics")} turned off: turn every topic on to finish the check{(model.State == Gordium.Worker.Verdict.Complies ? "" : "; the checker says " + ResultText.StateWords(model.State).ToLowerInvariant())}. Click to check again.");
         }
         if (model.State == Gordium.Worker.Verdict.Complies && complies > 0)
             return new(BadgeKind.Complies, 0, 0, $"Checked {at}: {words}. Click to check again.");
