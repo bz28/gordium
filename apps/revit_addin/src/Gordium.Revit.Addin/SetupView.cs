@@ -649,7 +649,10 @@ internal sealed class SetupView : C.StackPanel
         // an edition Gordium doesn't check opens it, and it stays open once the edition is taken back (review round 2 of
         // PR B: opened only while blocked, it snapped shut on the very choice made in it)
         if (_screen.Edition.Blocked)
+        {
             _open.Add(ChecksAgainstKey);
+            _open.Add(GoverningKey);          // and Why / Change, where the edition's list is (review round 3 of PR B)
+        }
         var line = new C.Expander
         {
             Header = Words(g.ChecksAgainst, Body, wrap: true), IsExpanded = _open.Contains(ChecksAgainstKey), Content = whole, Tag = ChecksAgainstTag,
@@ -1061,7 +1064,7 @@ internal sealed class SetupView : C.StackPanel
         // one line folded (the calm Setup): what it holds on hover
         var head = Words(SetupSteps.MoreTitle, Body, semibold: true);
         head.ToolTip = Tip(SetupSteps.MoreSummary(_screen));
-        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(MoreKey), Content = inside, ToolTip = Tip(SetupSteps.MoreSummary(_screen)) };
+        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(MoreKey), Content = inside };
         W.Automation.AutomationProperties.SetHelpText(fold, SetupSteps.MoreSummary(_screen));     // review round 2 of PR B
         fold.Expanded += (_, _) => _open.Add(MoreKey);
         fold.Collapsed += (_, _) => _open.Remove(MoreKey);
@@ -1085,7 +1088,7 @@ internal sealed class SetupView : C.StackPanel
         var head = Words(ProjectQuestions.OffWords(fields.Count), Body, semibold: true);
         head.ToolTip = Tip("Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank);
         var offWords = "Facts only the topics you haven't ticked use. " + ProjectQuestions.OffBlank;
-        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(OffTopicKey), Content = inside, Tag = OffTopicTag, ToolTip = Tip(offWords) };
+        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(OffTopicKey), Content = inside, Tag = OffTopicTag };
         W.Automation.AutomationProperties.SetHelpText(fold, offWords);                            // review round 2 of PR B
         fold.Expanded += (_, _) => _open.Add(OffTopicKey);
         fold.Collapsed += (_, _) => _open.Remove(OffTopicKey);
