@@ -503,6 +503,22 @@ public sealed class AddressDecidesCodesTests
             SetupFacts.LookedUp(waited, answer, a, a);                     // the box still shows A: its place, saved with it
             Assert.NotNull(SetupFacts.PlaceWrite(model, waited));
         }
+        // review round 4: the box edited back to the address looked up (a space typed, a letter typed and taken back):
+        // the lookup's place is chosen again, as the form shows its finding again; never while the box shows another
+        foreach (var answer in new[] { Found("found", ProjectFacts.Jurisdiction), Found("outside_city", ProjectFacts.Jurisdiction) })
+        {
+            var d = new SetupDraft();
+            SetupFacts.LookingUp(d, h, a);
+            SetupFacts.LookedUp(d, answer, a, a);
+            var looked = new AddressLookupState(a, null, answer);
+            var expected = d.Chosen(Marks.Place);
+            Assert.NotNull(expected);
+            foreach (var (typed, place) in new[] { (a + " ", expected), (a + "x", null), (a, expected), (h, null) })
+            {
+                SetupFacts.Typed(d, Marks.Address, typed, looked, () => typed.Trim());   // the box shows what was typed
+                Assert.Equal(place, d.Chosen(Marks.Place));
+            }
+        }
         // another box typed keeps the place found, and so does the address untouched
         var kept = new SetupDraft();
         SetupFacts.LookingUp(kept, h, a);
@@ -511,7 +527,7 @@ public sealed class AddressDecidesCodesTests
         Assert.Equal("", kept.Chosen(Marks.Place));
         // the pane uses these, never its own copy
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("Type: (mark, value) => SetupFacts.Typed(Draft, mark, value)", flow, StringComparison.Ordinal);
+        Assert.Contains("Type: (mark, value) => SetupFacts.Typed(Draft, mark, value, _lookup, () => AddressLookupRun.Sendable(AddressShown())),", flow, StringComparison.Ordinal);
         Assert.Contains("SetupFacts.LookingUp(Draft, ", flow, StringComparison.Ordinal);
         Assert.Contains("SetupFacts.LookedUp(Draft, found, sent, AddressLookupRun.Sendable(AddressShown()));", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("Draft.Choose(Marks.Place", flow, StringComparison.Ordinal);

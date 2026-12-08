@@ -347,8 +347,9 @@ internal static class SetupRun
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
             Redraw();
         },
-        // a box typed in: the draft only (no redraw while typing); the address typed forgets a Look up's place
-        Type: (mark, value) => SetupFacts.Typed(Draft, mark, value),
+        // a box typed in: the draft only (no redraw while typing); the address typed forgets a Look up's place, and
+        // gets it back once the box shows the address looked up again (a space typed, a letter typed and taken back)
+        Type: (mark, value) => SetupFacts.Typed(Draft, mark, value, _lookup, () => AddressLookupRun.Sendable(AddressShown())),
         // Save and check: the facts chosen written (one undo), then the check, whatever is still unset (each makes its
         // rules need review, never a pass: UI polish change 7)
         Save: SaveAndCheck,

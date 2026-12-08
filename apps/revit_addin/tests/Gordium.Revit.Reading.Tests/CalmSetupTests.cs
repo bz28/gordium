@@ -153,7 +153,7 @@ public sealed class CalmSetupTests
         // left the step "Set" and Start check offered over the held value: the live run)
         var flow = Source("SetupFlow.cs");
         Assert.Contains("if (checkAfter && problems.Count == 0 && refused.Count == 0", flow, StringComparison.Ordinal);
-        Assert.Contains("Type: (mark, value) => SetupFacts.Typed(Draft, mark, value)", flow, StringComparison.Ordinal);
+        Assert.Contains("Type: (mark, value) => SetupFacts.Typed(Draft, mark, value", flow, StringComparison.Ordinal);
         var typedBlank = new SetupDraft();
         SetupFacts.Typed(typedBlank, Marks.StoriesAboveGradePlane, "");    // a number box emptied: kept emptied
         Assert.Equal("", typedBlank.Chosen(Marks.StoriesAboveGradePlane));
