@@ -449,9 +449,14 @@ class OtherState(UnknownPlace):
 def state_zip(text) -> tuple[str, str] | None:
     """The address's state (its two letters, lowercase) and ZIP code (5 figures), read only from its strict ending
     ("..., Ithaca, NY 14850", "NY, 14850-1234", a closing "USA"), else None. A line break counts as a comma."""
-    one_line = re.sub(r"[\r\n]+", ", ", str(text or "")).strip()
-    found = _STATE_ZIP_AT_END.search(one_line)
+    found = _STATE_ZIP_AT_END.search(_one_line(text))
     return (found.group(1).lower(), found.group(2)) if found else None
+
+
+def _one_line(text) -> str:
+    """An address as read: its lines joined by ", ", one space between words, no comma, period or space at its ends
+    (the one tidying every reader of an address's ending uses: review of 000e13026, a check crashed on "NY 14850,")."""
+    return " ".join(re.sub(r"[\r\n]+", ", ", str(text or "")).split()).strip(" ,.")
 
 
 def place_for_address(text, repo: Path = REPO) -> "Place | None":
@@ -466,7 +471,7 @@ def place_for_address(text, repo: Path = REPO) -> "Place | None":
     4. a ZIP code the state's settings say its state law doesn't govern (New York City: statewide.yaml not_covered,
        from the City's own ZIP code list): NotCovered, in its words;
     5. else the state-wide place: the state's law alone, local zoning not checked."""
-    one_line = " ".join(re.sub(r"[\r\n]+", ", ", str(text or "")).split()).strip(" ,.")
+    one_line = _one_line(text)
     if one_line.lower() in NO_ADDRESS:
         return None
     states = statewide_places(repo)

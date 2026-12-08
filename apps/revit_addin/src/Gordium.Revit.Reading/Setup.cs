@@ -282,14 +282,16 @@ public static class SetupFacts
 
     /// <summary>What a Look up of <paramref name="address"/> makes the Gordium: Place mark hold (Ben, 2026-12-08: a
     /// lot is placed where Gordium has zoning only by that place's own parcel map): the place the map found the lot in,
-    /// for this address; "" (none) when the maps answered and found it in no such place (another town, no parcel,
-    /// more than one); null, nothing changed, when the lookup itself failed (the maps unreachable).</summary>
+    /// for this address, at an address point the lookup is sure of; "" (none) when the maps say the lot is in another
+    /// town; null, nothing changed, for anything else: the maps unreachable ("offline", "error", and a "not_found" or
+    /// "multiple" a service down can give), or a point the lookup doubts. A place saved before for this address was
+    /// found by a sure lookup, so only a lookup that places the lot elsewhere takes it back (review of 000e13026).</summary>
     public static string? PlaceFound(AddressFinding found, string address)
     {
         ArgumentNullException.ThrowIfNull(found);
-        if (found.Found && found.Place is { } place)
+        if (found.Found && found.Place is { } place && found.Statuses.TryGetValue("address", out var sure) && sure == "suggested")
             return SavedPlace.Write(place, address);
-        return found.Status is "error" ? null : "";
+        return found.OutsidePlace ? "" : null;
     }
 
     /// <summary>The write of the place a Look up found (chosen in <paramref name="draft"/>, not saved yet), or null when

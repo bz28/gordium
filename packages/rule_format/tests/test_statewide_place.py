@@ -78,6 +78,7 @@ def test_an_address_without_a_state_s_two_letters_and_a_zip_code_at_its_end_is_a
 def test_the_ending_read_is_exactly_the_state_and_the_zip_code():
     assert state_zip("1 Main St\nIthaca, NY 14850-1234\nUSA") == ("ny", "14850")
     assert state_zip("1 Main St, Ithaca, NY 14850 Apt 2") is None
+    assert state_zip("1 Main St, Ithaca, NY 14850 ,") == state_zip("1 Main St, Ithaca, NY 14850..") == ("ny", "14850")
     assert [p.key for p in zoning_places_for_zip("14850")] == ["new_york/ithaca_city"]
     assert zoning_places_for_zip("14209") == [] and zoning_places_for_zip(None) == []
 

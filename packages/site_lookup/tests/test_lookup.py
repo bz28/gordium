@@ -286,6 +286,18 @@ def test_a_point_found_only_along_the_street_makes_the_lot_doubtful():
     assert f["address"]["status"] == "needs_review"
     assert f["lot"]["status"] == "needs_review" and f["parcel"]["status"] == "needs_review"
     assert "wrong lot" in f["lot"]["reason"]
+    # ... and it never places the lot in the City (review of 000e13026: a doubtful point may be a Town lot's)
+    assert "place" not in lookup(fx["address"], Fake(fx), NOW)
+
+
+def test_only_a_sure_address_point_places_the_lot_in_the_city():
+    """Ben, 2026-12-08: the City's own parcel map places a lot in the City, and only at a point the lookup is sure
+    of. Review of 000e13026: a doubtful point (another match unplaced, the County's point 200 ft away) still did."""
+    fx = load("106_ithaca_rd")
+    assert lookup(fx["address"], Fake(fx), NOW)["place"] == "regulations/jurisdictions/new_york/ithaca_city"
+    p = next(a for a in fx["answers"] if a["source"] == "geocoder")["body"]["candidates"][0]["location"]
+    far = lookup(fx["address"], Fake(fx, county=(p["x"] + 200, p["y"])), NOW)
+    assert far["status"] == "found" and "place" not in far
 
 
 def test_a_malformed_answer_is_an_error_state_not_a_crash():

@@ -291,9 +291,12 @@ def test_the_town_of_ithaca_is_the_state_s_codes_with_local_zoning_not_checked()
 
 def test_a_saved_place_stands_for_its_own_zip_codes_and_never_for_another():
     """A place named (its own parcel map's) with the address's ZIP code one of its own: it stands, the words unread."""
-    for address in ("408 Franklin St, Ithaca, NY 14850", "1 Main St, Lansing, NY 14850", "106 Ithaca Rd"):
+    # (review of 000e13026: an ending with a comma or dots after it crashed the check and the options)
+    for address in ("408 Franklin St, Ithaca, NY 14850", "1 Main St, Lansing, NY 14850", "106 Ithaca Rd",
+                    "408 Franklin St, Ithaca, NY 14850,", "408 Franklin St, Ithaca, NY 14850.."):
         assert code_books.place_of({"jurisdiction": ITHACA, "address": address}).key == "new_york/ithaca_city"
-    for address in ("408 Franklin St, Ithaca, NY 14882", "1 Main St, Brooklyn, NY 11201", "1 Main St, Floral Park, NY 11001"):
+    for address in ("408 Franklin St, Ithaca, NY 14882", "1 Main St, Brooklyn, NY 11201", "1 Main St, Floral Park, NY 11001",
+                    "288 Linwood Ave, Buffalo, NY 14209,"):
         with pytest.raises(ValueError):
             code_books.place_of({"jurisdiction": ITHACA, "address": address})
 

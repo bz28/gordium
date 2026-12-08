@@ -385,18 +385,23 @@ public sealed class AddressDecidesCodesTests
     [Fact]
     public void A_look_up_saves_the_place_only_where_the_parcel_map_found_the_lot()
     {
-        static AddressFinding Found(string status, string? place) =>
+        static AddressFinding Found(string status, string? place, string address = "suggested") =>
             AddressFinding.Read(System.Text.Json.JsonDocument.Parse(
-                $$"""{"status": "{{status}}", "message": "", "facts": {}{{(place is null ? "" : $", \"place\": \"{place}\"")}}}""").RootElement);
+                "{\"status\": \"" + status + "\", \"message\": \"\", \"facts\": {}, \"details\": {\"address\": {\"status\": \"" + address + "\"}}"
+                + (place is null ? "" : ", \"place\": \"" + place + "\"") + "}").RootElement);
         const string at = "408 Franklin St, Ithaca, NY 14850";
         Assert.Equal(SavedPlace.Write(ProjectFacts.Jurisdiction, at), SetupFacts.PlaceFound(Found("found", ProjectFacts.Jurisdiction), at));
         // a place said beside any other answer is never taken (only a lot found on the place's own parcel)
         Assert.Null(Found("outside_city", ProjectFacts.Jurisdiction).Place);
+        // the maps placing the lot in another town take a place back
         Assert.Equal("", SetupFacts.PlaceFound(Found("outside_city", ProjectFacts.Jurisdiction), at));
-        Assert.Equal("", SetupFacts.PlaceFound(Found("not_found", null), at));
-        Assert.Equal("", SetupFacts.PlaceFound(Found("multiple", null), at));
-        Assert.Equal("", SetupFacts.PlaceFound(Found("found", null), at));               // found, but no place said
-        Assert.Null(SetupFacts.PlaceFound(AddressFinding.Failed("The maps didn't answer"), at));   // nothing changed
+        // review of 000e13026: a point the lookup doubts never places the lot (it may be another address's parcel)...
+        Assert.Null(SetupFacts.PlaceFound(Found("found", ProjectFacts.Jurisdiction, "needs_review"), at));
+        // ... and an answer a service down can give changes nothing (a place found before for this address stays)
+        foreach (var status in new[] { "offline", "not_found", "multiple", "error" })
+            Assert.Null(SetupFacts.PlaceFound(Found(status, null), at));
+        Assert.Null(SetupFacts.PlaceFound(Found("found", null), at));                    // found, but no place said
+        Assert.Null(SetupFacts.PlaceFound(AddressFinding.Failed("The maps didn't answer"), at));
         // written on Save beside the facts, once (none when the mark holds it already)
         var draft = new SetupDraft();
         Assert.Null(SetupFacts.PlaceWrite(Model(Facts(true)), draft));

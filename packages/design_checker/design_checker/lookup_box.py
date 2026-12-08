@@ -148,7 +148,8 @@ def box_payload(result: dict, now=None) -> dict:
             "writes": writes(result, placed), **({"checked": city_day(now)} if now else {}),
             # the place the lot's own parcel map put it in (site_lookup: its parcel's SWIS code), only with the lot
             # found: the one thing that places a lot where Gordium has zoning (never the address's words)
-            **({"place": result["place"]} if result.get("status") == "found" and result.get("place") else {})}
+            **({"place": result["place"]} if result.get("status") == "found" and result.get("place")
+               and ((result.get("details") or {}).get("address") or {}).get("status") == "suggested" else {})}
 
 
 def _fixture_http(name: str):
