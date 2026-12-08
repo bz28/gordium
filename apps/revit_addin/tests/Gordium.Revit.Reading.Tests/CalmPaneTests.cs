@@ -85,7 +85,7 @@ public sealed class CalmPaneTests
     /// <summary>Every key the calm list can open: both stacks, every topic, every rule line and ask.</summary>
     private static IReadOnlySet<string> AllOpen(ResultModel m)
     {
-        var open = new HashSet<string> { CalmPane.ByHandKey, CalmPane.DetailsKey, CalmPane.MoreKey, CalmPane.MarksKey, CalmPane.FixesKey, CalmPane.ByHandAsksKey };
+        var open = new HashSet<string> { CalmPane.ByHandKey, CalmPane.DetailsKey, CalmPane.MoreKey, CalmPane.MarksKey, CalmPane.FixesKey, CalmPane.MeasuresKey };
         for (var i = 0; i < 3; i++)
             foreach (var e in Layout(m, open))
                 if (ResultViewList.KeyToggles(e, "Right") is { } k)
@@ -398,9 +398,11 @@ public sealed class CalmPaneTests
         Assert.Equal((3, 5), (head.Shown, head.All));                             // questions only: never 9
         var folds = entries.OfType<MoreByBookEntry>().ToList();
         Assert.Equal([(CalmPane.MoreKey, 2, "More questions, by code book (2) ›"), (CalmPane.MarksKey, 1, "Marks to set in the model (1) ›"),
-                      (CalmPane.FixesKey, 1, "Fix the model (1) ›"), (CalmPane.ByHandAsksKey, 2, "Measure or survey by hand (2) ›")],
+                      (CalmPane.FixesKey, 1, "Fix the model (1) ›"), (CalmPane.MeasuresKey, 2, "To measure or survey (2) ›")],
                      folds.Select(f => (f.Key, f.More, f.Shown)));
         Assert.Equal("Fix the model: 1, folded", ResultViewList.Spoken(folds[2]));
+        // "by hand" is the stack of rules to check by hand alone: the things to measure wait on you (review round 1)
+        Assert.All(folds, f => Assert.DoesNotContain("by hand", f.Shown, StringComparison.OrdinalIgnoreCase));
         Assert.All(folds, f => Assert.Equal(f.Key, ResultViewList.KeyToggles(f, "Enter")));
         // opened, every ask once, each in its own fold, under the code book of its results
         var opened = Layout(m, folds.Select(f => f.Key).ToHashSet());
@@ -413,12 +415,12 @@ public sealed class CalmPaneTests
         Assert.Equal([FixKind.Answer, FixKind.OpenQuestion], Under(CalmPane.MoreKey).Order());
         Assert.Equal([FixKind.Mark], Under(CalmPane.MarksKey));
         Assert.Equal([FixKind.FixModel], Under(CalmPane.FixesKey));
-        Assert.Equal([FixKind.Measure, FixKind.Survey], Under(CalmPane.ByHandAsksKey).Order());
-        // the number beside a question: the rules asking it, each once ("Asked by 2 rules (3 places)"), and the stack is
+        Assert.Equal(new[] { FixKind.Measure, FixKind.Survey }.Order(), Under(CalmPane.MeasuresKey).Order());
+        // the number beside a question: the rules asking it, each once ("Asked by 2 rules", never its 3 places), and the stack is
         // ranked by that number
         var asks = CalmPane.Asks(m.Views!, null, null).Where(a => CalmPane.IsQuestion(a.Card.Kind)).ToList();
         Assert.Equal(["q1a", "q1b", "q1c"], asks[0].Card.Rows.Select(x => x.Id).Order(StringComparer.Ordinal));
-        Assert.Equal("Asked by 2 rules (3 places)", ProjectQuestions.AskedByWords(asks[0].Card.Rows));
+        Assert.Equal("Asked by 2 rules", ProjectQuestions.AskedByWords(asks[0].Card.Rows));
         Assert.All(asks, a => Assert.Equal(RuleCounts.Rules(a.Card.Rows), a.Rules));
         Assert.Equal(asks.Select(a => a.Rules).OrderDescending(), asks.Select(a => a.Rules));
         // a result's question opens where the stack lists it, counted among the questions alone: q4's the 3rd (the fix
@@ -434,6 +436,7 @@ public sealed class CalmPaneTests
     {
         var zoning = In("zoning", UxAnswers.Item("zoning.not_checked", "not_checked", name: "Local zoning: not checked"));
         zoning["code_not_checked"] = true;
+        zoning["reason"] = "Gordium has no zoning rulebook for this address's town or city";
         zoning["rule"] = "—";
         var r = Answer("needs_review", zoning, In("escape_windows", UxAnswers.Item("q1", "needs_review"), "mark"),
                        In("escape_windows", UxAnswers.Item("n1", "not_checked")));
@@ -444,6 +447,9 @@ public sealed class CalmPaneTests
         Assert.Equal(3, RibbonBadge.Of(m, At).Review);
         // the place's line under its own book, "Local zoning", never "Other results"
         Assert.Equal(ResultViews.LocalZoningTitle, CalmPane.BookOf(m.Views)["zoning.not_checked"]);
+        // its book's line says why, never "1 rule not checked yet" (review round 1)
+        Assert.Equal("Gordium has no zoning rulebook for this address's town or city",
+                     Assert.Single(m.Views.Code, n => n.Title == ResultViews.LocalZoningTitle).Line);
     }
 
     [Fact]

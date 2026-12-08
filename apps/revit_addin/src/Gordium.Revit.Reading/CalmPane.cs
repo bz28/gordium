@@ -60,7 +60,7 @@ public sealed record MoreByBookEntry(string Key, int More, bool Open) : ListEntr
     public const string Words = "More questions, by code book ›";
     public const string MarksWords = "Marks to set in the model ›";
     public const string FixesWords = "Fix the model ›";
-    public const string MeasureWords = "Measure or survey by hand ›";
+    public const string MeasureWords = "To measure or survey ›";
 
     /// <summary>The fold's name ("More questions, by code book ›" unless set).</summary>
     public string Title { get; init; } = Words;
@@ -113,7 +113,7 @@ public static class CalmPane
     public const string MoreKey = "calm:more_questions";
     public const string MarksKey = "calm:more_marks";
     public const string FixesKey = "calm:more_fixes";
-    public const string ByHandAsksKey = "calm:more_measures";
+    public const string MeasuresKey = "calm:more_measures";
 
     /// <summary>Whether an ask is a question for the architect (a fact about the project, or how the law reads here): what
     /// the questions stack and "More questions" hold. Marks, fixes in the model and what to measure or survey by hand
@@ -327,7 +327,7 @@ public static class CalmPane
                      (MoreKey, MoreByBookEntry.Words, asks.Skip(TopAsks).ToList()),
                      (MarksKey, MoreByBookEntry.MarksWords, all.Where(a => a.Card.Kind == FixKind.Mark).ToList()),
                      (FixesKey, MoreByBookEntry.FixesWords, all.Where(a => a.Card.Kind == FixKind.FixModel).ToList()),
-                     (ByHandAsksKey, MoreByBookEntry.MeasureWords, all.Where(a => a.Card.Kind is FixKind.Measure or FixKind.Survey).ToList()),
+                     (MeasuresKey, MoreByBookEntry.MeasureWords, all.Where(a => a.Card.Kind is FixKind.Measure or FixKind.Survey).ToList()),
                  })
         {
             if (rest.Count > 0)

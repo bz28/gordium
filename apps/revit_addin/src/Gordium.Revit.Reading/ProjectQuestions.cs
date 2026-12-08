@@ -222,9 +222,13 @@ public static class ProjectQuestions
     /// on another question). The questions are ranked by this same number (CalmPane.Asks).</summary>
     public static string AskedBy(int n) => n == 1 ? "asked by 1 rule" : $"asked by {n} rules";
 
-    /// <summary>"Asked by 67 rules (118 places)", beside a question: its rules, each once, the places in brackets where
-    /// they differ (Ben's decision 5 of 2026-12-06).</summary>
-    public static string AskedByWords(IReadOnlyCollection<ResultRow> rows) => "Asked by " + PaneWords.RulesAndPlaces(rows);
+    /// <summary>"Asked by 67 rules", beside a question: its rules, each once (its places are in its hover: the line beside
+    /// a question stays as short as it was, so the questions card's Save stays in view).</summary>
+    public static string AskedByWords(IReadOnlyCollection<ResultRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return "Asked by " + RuleCounts.RulesWords(RuleCounts.Rules(rows));
+    }
 
     /// <summary>The fields the questions answer, each once.</summary>
     public static IReadOnlyList<SetupField> Fields(IReadOnlyList<ProjectQuestion> questions)
