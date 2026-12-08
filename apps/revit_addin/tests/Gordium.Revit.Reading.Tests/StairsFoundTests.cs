@@ -152,4 +152,29 @@ public sealed class StairsFoundTests
         house.StairCandidates.Add(Generic("36\" x 84\"", Fam("Panel", 36, 2, 84)));
         Assert.Null(InteriorReader.Read(house.Model()).Interior["stairs"]);
     }
+
+    [Fact]
+    public void A_family_with_shared_nested_parts_is_never_cleared_by_its_own_geometry()
+    {
+        // a maker's steel stair in Generic Models, its stringers and treads shared nested families of their own: its own
+        // geometry isn't all of it (review round 1), so neither "nothing solid" nor "too small" clears it
+        var parent = new FamilyEvidence("Maker_Steel_Assembly", "OneLevelBased", null, null, null, null, NothingSolid: true, HasSubComponents: true);
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Maker_Steel_Assembly", parent)));
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Anchor", Fam("Anchor", 6, 6, 6) with { HasSubComponents = true })));
+        // a name of anything walked up comes first: a "Stair" family with nothing solid of its own is never cleared
+        Assert.Null(StairReader.NotAStairByItsFamily(Generic("Stair_Kit", Fam("Stair_Kit", 0, 0, 0, nothingSolid: true))));
+    }
+
+    [Fact]
+    public void The_marking_list_says_the_stairs_found_are_read()
+    {
+        // "This house has no stairs" No, no tick for all the stairs: the stairs found are read, never "no stairs are read"
+        var house = FakeHouse.Draw(Two);
+        house.ProjectMarks.Remove(Marks.AllStairs.Guid);
+        house.ProjectMarks[Marks.NoStairs.Guid] = new(false, 0);
+        var lines = MarkingList.Build(house.Model()).HasNoneLines;
+        Assert.Contains(lines, l => l.StartsWith("Gordium: This house has no stairs: No (on Project Information): not stated as none, so " +
+                                                 "1 flight is found and read, not known to be every stair (", StringComparison.Ordinal));
+        Assert.DoesNotContain(lines, l => l.Contains("no stairs are read for egress", StringComparison.Ordinal));
+    }
 }

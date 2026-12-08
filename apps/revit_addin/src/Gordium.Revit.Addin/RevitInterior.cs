@@ -984,7 +984,21 @@ internal static class RevitInterior
         var size = OwnSize(fi, out var read);
         return new FamilyEvidence(fi.Symbol?.Family?.Name, placement, fi.Host?.Category?.BuiltInCategory.ToString(),
                                   Text("OMNICLASS_CODE", "CLASSIFICATION_CODE"), Text("UNIFORMAT_CODE", "ASSEMBLY_CODE"),
-                                  size, read && size is null);
+                                  size, read && size is null, SubComponents(fi));
+    }
+
+    /// <summary>Whether a family instance holds shared nested families (elements of their own: its geometry isn't all of it),
+    /// true where Revit refused to say.</summary>
+    private static bool SubComponents(FamilyInstance fi)
+    {
+        try
+        {
+            return fi.GetSubComponentIds().Count > 0;
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            return true;
+        }
     }
 
     /// <summary>A family instance's extent along its own axes: its geometry's points (each solid's edges' ends and each

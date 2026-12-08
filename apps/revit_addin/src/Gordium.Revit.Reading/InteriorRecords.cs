@@ -337,8 +337,10 @@ public sealed record StairCandidate(string UniqueId, string BuiltInCategory, str
 /// solids' edges and meshes' vertices in its own coordinates), internal feet, or null when it has none or Revit refused.</param>
 /// <param name="NothingSolid">True when Revit gave its geometry and none of it is a solid with volume or a mesh (a void
 /// cutting its host, lines): nothing in it can be stood on. False when it has some, or its geometry couldn't be read.</param>
+/// <param name="HasSubComponents">True when it holds shared nested families (<c>FamilyInstance.GetSubComponentIds</c>),
+/// elements of their own whose geometry isn't its own: then its own size and solids aren't all of it.</param>
 public sealed record FamilyEvidence(string? FamilyName, string? Placement, string? HostCategory, string? OmniClass,
-                                    string? AssemblyCode, Xyz? Size, bool NothingSolid = false);
+                                    string? AssemblyCode, Xyz? Size, bool NothingSolid = false, bool HasSubComponents = false);
 
 /// <summary>A family instance another is nested in (<c>FamilyInstance.SuperComponent</c>).</summary>
 /// <param name="UniqueId"><c>Element.UniqueId</c>.</param>

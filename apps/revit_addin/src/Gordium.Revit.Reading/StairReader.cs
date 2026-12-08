@@ -220,7 +220,7 @@ public static class StairReader
 
     // ---- what a generic family's own family says (the live eval on real permit models, 2026-12-08) ----------------
 
-    /// <summary>Across both of its own horizontal axes, an element narrower than this (in) can't be stood on, so it holds
+    /// <summary>Along both of its own X and Y axes, an element narrower than this (in) can't be stood on, so it holds
     /// no tread or landing: a foot is about 4 in wide and 10 in long, and the narrowest stair any code here allows is 17 in
     /// (an alternating tread device, BCNYS 1011.14; a stairway 36 in, R318.7.1 and BCNYS 1011.2). Gordium's reading.</summary>
     public const double StandOnInches = 12;
@@ -249,8 +249,10 @@ public static class StairReader
     /// (then it still stops the stairs being known to be all). Only a loadable family in Generic Models (never an
     /// in-place family, a DirectShape, or anything in Stairs or Railings: a stair modelled by hand may be any of those):
     /// <list type="bullet">
-    /// <item>nothing solid: Revit gave its geometry and none of it can be stood on (a void cutting a wall, lines);</item>
-    /// <item>too small to stand on: narrower than <see cref="StandOnInches"/> along both of its own horizontal axes;</item>
+    /// <item>nothing solid: Revit gave its geometry and none of it can be stood on (a void cutting a wall, lines), and it
+    /// holds no shared nested family (whose geometry isn't its own);</item>
+    /// <item>too small to stand on: narrower than <see cref="StandOnInches"/> along both of its own X and Y axes, and it
+    /// holds no shared nested family;</item>
     /// <item>classed a door or a window: its type's OmniClass Number (<see cref="NotStairClasses"/>);</item>
     /// <item>named a fixture: its family or type name holds a word of <see cref="FixtureWords"/> as a whole word, and no word
     /// of anything walked up (<see cref="WalkWords"/>).</item>
@@ -259,13 +261,17 @@ public static class StairReader
     {
         if (c.BuiltInCategory != "OST_GenericModel" || c.Kind != "a loadable family" || c.Family is not { } f)
             return null;
-        if (f.NothingSolid)
-            return "nothing in it is solid (a cut or lines), so nothing in it can be stood on";
-        if (f.Size is { } z && z.X * 12 < StandOnInches && z.Y * 12 < StandOnInches)
-            return FormattableString.Invariant($"it is {z.X * 12:0.#} by {z.Y * 12:0.#} in across, too small to stand on");
+        // a name of anything walked up: never cleared, whatever else (review round 1: before the geometry, so a "Stair"
+        // family whose parts aren't its own geometry is never cleared as nothing solid)
         var names = new[] { f.FamilyName, c.Name }.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
         if (names.Any(n => WalkWords.Any(w => n!.Contains(w, StringComparison.OrdinalIgnoreCase))))
             return null;
+        // its own geometry judged only where it is all of it: a family with shared nested parts (a maker's steel stair, its
+        // stringers and treads nested families of their own) isn't "nothing solid" or "too small" for its own solids
+        if (f.NothingSolid && !f.HasSubComponents)
+            return "nothing in it is solid (a cut or lines), so nothing in it can be stood on";
+        if (f.Size is { } z && !f.HasSubComponents && z.X * 12 < StandOnInches && z.Y * 12 < StandOnInches)
+            return FormattableString.Invariant($"it is {z.X * 12:0.#} by {z.Y * 12:0.#} in across, too small to stand on");
         if (f.OmniClass is { } omni && NotStairClasses.FirstOrDefault(k => omni.StartsWith(k.Prefix, StringComparison.Ordinal)) is { What: { } cls })
             return $"its type is classed {cls} (OmniClass {omni})";
         foreach (var n in names)

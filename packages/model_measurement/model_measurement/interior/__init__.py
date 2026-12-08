@@ -555,7 +555,8 @@ def _left_out_part(description: dict) -> dict:
     from rule_format.parts import measure_kinds
     given = description.get("stairs_not_complete")
     said = [w for w in given if isinstance(w, str) and w.strip()] if isinstance(given, list) else []
-    why = ("; ".join(said[:3]) + (f"; and {len(said) - 3} more" if len(said) > 3 else "")) if said         else "the model doesn't say these are all its stairs"
+    why = ("; ".join(said[:3]) + (f"; and {len(said) - 3} more" if len(said) > 3 else "")) if said \
+        else "the model doesn't say these are all its stairs"
     reason = Stop("stairs_left_out", why=why).reason
     return {"id": STAIRS_LEFT_OUT, "name": "Stairs the model may leave out", "measures": {}, "more": {},
             "not_measured": {m: reason for m in measure_kinds("stair")}}

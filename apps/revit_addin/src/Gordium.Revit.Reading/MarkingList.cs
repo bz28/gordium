@@ -348,6 +348,9 @@ public static class MarkingList
             ? $"{name}: No (on Project Information): not stated as none, so " +
               (!t.Kind.IsList ? $"the rules for {t.Kind.Words} need review."
                : read.Interior[t.Kind.Kind] is not null ? $"the {t.Kind.Words} are read as drawn."
+               : t.Kind.Kind == "stairs" && read.StairsFound > 0
+                   ? $"{read.StairsFound} {(read.StairsFound == 1 ? "flight is" : "flights are")} found and read, not known to be every stair (" +
+                     string.Join("; ", NotRead(read, t.Kind)) + ")."
                : $"no {t.Kind.Words} are read for egress (" + string.Join("; ", NotRead(read, t.Kind)) + ").")   // every reason: one left off could be the one still blocking (review round 2)
             : $"{name}: not set on Project Information: not stated, never read as none." + proposal;
     }
