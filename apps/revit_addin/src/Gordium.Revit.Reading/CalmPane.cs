@@ -13,7 +13,7 @@ namespace Gordium.Revit.Reading;
 //      the count line always says how many rules are to check by hand when any are;
 //   2. "Complies" is said only when nothing fails, nothing waits on you, nothing is to check by hand or not checked,
 //      nothing is stale, every topic is on and the checker itself says the design complies;
-//   3. a fail is never folded, whatever the phase or the ticks;
+//   3. a fail is never folded;
 //   4. the counts are the RuleWork's, as the ribbon's badge and the exports (PR C) take them.
 
 /// <summary>The verdict at the top of the pane: its title ("Does not comply", "Needs review", "Complies"), its one count

@@ -1069,7 +1069,7 @@ public static class ResultViews
                                        RuleName: Str(r.Item.Raw, "rule_name") ?? r.Row.Name)).ToList();
         // a row of no rule (so no in_code) is in the book its law's other results are in (GOD-7: the results by code
         // book, each book one line of the calm list, never a book of its own called "Other results"): a place's own lines
-        // of what it doesn't check yet under "Not checked yet" in the place's book (Zoning's in its chapter); a state
+        // of what it doesn't check yet under "Not checked yet", a chapter of its own in the place's book; a state
         // law's own lines (the interior drawing, which code governs) under "About this check" in that law's book. A row of
         // neither (a building's own line) stays in Other results.
         var homes = rows.Select(r => Str(r.Item.Raw, "law_key") is { Length: > 0 } law ? "law:" + law

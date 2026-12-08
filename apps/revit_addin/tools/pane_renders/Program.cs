@@ -549,6 +549,8 @@ internal static class Program
                         // the Building Code's Chapter 10 opened (the apartment's egress rules)
                         var bc = views.Code.Select((d, i) => (d, i)).First(x => x.d.Title.StartsWith("2025 Building Code", StringComparison.Ordinal));
                         var ch10 = bc.d.Children.Select((c, i) => (c, i)).First(x => x.c.Number == "10");
+                        if (!p.IsOpen($"/{bc.i}"))
+                            p.Toggle($"/{bc.i}");                                  // its book (folded at first in the calm list)
                         p.Toggle($"/{bc.i}/{ch10.i}");
                         // review round 5: the list item the keyboard focuses carries the words a screen reader says and
                         // the tooltip (which code governs, the law's quoted words), not only the drawing inside it
@@ -761,7 +763,11 @@ internal static class Program
                         var ch10 = bc.d?.Children.Select((c, i) => (c, i)).FirstOrDefault(x => x.c.Number == "10");
                         Check(ch10 is { c: not null }, "twelve-unit By code: the Building Code's Chapter 10 is there to open");
                         if (ch10 is { c: not null } open)
+                        {
+                            if (!p.IsOpen($"/{bc.i}"))
+                                p.Toggle($"/{bc.i}");
                             p.Toggle($"/{bc.i}/{open.i}");
+                        }
                     });
                     var fails = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => r.Verdict == Verdict.DoesNotComply);
                     if (fails is not null)

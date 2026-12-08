@@ -539,8 +539,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             // and the topic the architect was in, so a check again lands back on it, not at the top (PR 3)
             if (_topicIn.TryGetValue(content.Key ?? content.Project, out var topic))
             {
-                _openView.Add(topic);
-                _openView.Add(CalmPane.DetailsKey);                // the calm pane lists the topics under Details
+                _openView.Add(topic);                              // (no topic is drawn since GOD-7: kept for none)
                 _landOn = topic;
             }
         }
@@ -2562,9 +2561,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The code menu's tag (the renders find it by it).</summary>
     internal const string CodeMenuTag = "pane.code_menu";
 
-    /// <summary>The code menu: All codes, each phase, each check set (CodeMenu), the choice shown selected (the
-    /// architect's own mix of sets, said as its title); a pick sets which topics are shown, the rest folded into one line
-    /// (By code always shows the whole code).</summary>
+    /// <summary>The code menu: All codes alone since GOD-7 (CodeMenu: no phase, no pick that turns a topic off), the
+    /// choice shown selected.</summary>
     private C.ComboBox CodeMenuBox(CheckSetsShown sets)
     {
         var items = CodeMenu.Items(sets);
@@ -2766,7 +2764,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _zoom(rows[0] with { Elements = elements });
     }
 
-    /// <summary>"More questions, by topic": Details opened, the keyboard on the first topic.</summary>
     public void OpenRow(string id)
     {
         if (!ShowsFirstCard)                                     // no result opens over the first-check card
