@@ -97,7 +97,11 @@ public sealed class CalmSetupTests
         // laid out at once: shown anew twice before WPF lays it out, the second kept 0 (live in Revit; the render pins it)
         Assert.Contains("the form to its top (live in Revit, 2026-12-08: the code edition written)\n            setupScroll.UpdateLayout();", view, StringComparison.Ordinal);
         // only on the same tab with the same notice: a form opened afresh (a check refused, its notice) starts at its top
-        Assert.Contains("var sameView = !fresh && ShowsSetup && _setup is not null && notice == _setupNotice", view, StringComparison.Ordinal);
+        // (review round 4: compared with the notice the form shows, which RedrawSetup keeps; a notice gone keeps the place)
+        Assert.Contains("var sameView = !fresh && ShowsSetup && _setup is not null && (notice is null || notice == _setupNotice)", view, StringComparison.Ordinal);
+        Assert.Contains("_setupNotice = notice;                                  // the notice the form shows", view, StringComparison.Ordinal);
+        Assert.Contains("if (value)
+                ShowTipsDisabled(this);", setup, StringComparison.Ordinal);
         // round 3: a check refused again (the same notice) opens afresh, at its top; the kept offset less the dropped gap
         var flow = Source("SetupFlow.cs");
         Assert.Contains("ShowKept(ui, doc, screen, notice, fresh: true);", flow, StringComparison.Ordinal);
