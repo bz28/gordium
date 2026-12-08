@@ -332,8 +332,11 @@ public static class SetupFacts
     /// length box, kept emptied so Save refuses it over a value the model holds (SetupDraft.Emptied; the final pass's
     /// live run, 2026-12-08: Stories emptied over 0 was forgotten, still "Set", and checked as 0 with nothing said). The
     /// address typed in forgets the place a Look up found: it went with the address looked up, never with another
-    /// (review round 2 of the place: A looked up, H typed back, and Save wrote A's place over H's, its zoning gone).</summary>
-    public static void Typed(SetupDraft draft, MarkDefinition mark, string value)
+    /// (review round 2 of the place: A looked up, H typed back, and Save wrote A's place over H's, its zoning gone);
+    /// once the box shows the address looked up again (<paramref name="shown"/>, as a lookup would send it), the
+    /// lookup's place is chosen again, as the form shows its finding again (review round 4: a space typed dropped an
+    /// "outside the City" found, the form still saying so, and the check ran under the City place saved).</summary>
+    public static void Typed(SetupDraft draft, MarkDefinition mark, string value, AddressLookupState? lookup = null, Func<string?>? shown = null)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(mark);
@@ -344,6 +347,8 @@ public static class SetupFacts
             draft.Forget(mark);
         else
             draft.Choose(mark, value);
+        if (mark == Marks.Address && lookup is { Finding: { } found } && shown is not null)
+            LookedUp(draft, found, lookup.Address, shown());
     }
 
     /// <summary>A Look up of <paramref name="sent"/> starting: the address chosen (forgotten when the project holds it,
