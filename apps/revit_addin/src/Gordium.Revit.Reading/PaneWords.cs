@@ -188,9 +188,13 @@ public static class PaneWords
     /// <summary>The welcome's title (UI polish: what the pane is for, in one line; the dock tab already says Gordium).</summary>
     public const string WelcomeTitle = "Check this design against the code";
 
-    /// <summary>The welcome's one sentence on what Gordium does.</summary>
+    /// <summary>The welcome's one sentence on what Gordium does: true at every place, since it shows before a project
+    /// is read (the demo filming, 2026-12-08: "against Ithaca zoning" on a Buffalo house); the Codes tab names the
+    /// place's own books.</summary>
     public const string WelcomeIntro =
-        "Gordium measures your model and checks it, rule by rule, against Ithaca zoning and the New York State egress code.";
+        "Gordium measures your model and checks it, rule by rule, against the codes at the project's address: " +
+        "New York State's building codes (outside New York City), and local zoning where Gordium has that city's or town's " +
+        "rulebook (so far, the City of Ithaca). Setup's Codes tab lists them.";
 
     /// <summary>The welcome's three lines, each with its icon (<see cref="PaneIcon"/>): the code's own words, never a
     /// false pass, nothing written without a click.</summary>

@@ -519,6 +519,20 @@ public sealed class AddressDecidesCodesTests
                 Assert.Equal(place, d.Chosen(Marks.Place));
             }
         }
+        // review round 5: the form shows a lookup's finding only while the place it holds is the one found (Undo changes,
+        // or Revit's Undo of the place saved, put the saved City place back under an "outside the City" finding)
+        var cityA = SavedPlace.Write(ProjectFacts.Jurisdiction, a);
+        var outsideA = new AddressLookupState(a, null, Found("outside_city", ProjectFacts.Jurisdiction));
+        var inCityA = new AddressLookupState(a, null, Found("found", ProjectFacts.Jurisdiction));
+        Assert.Null(SetupFacts.Agreeing(outsideA, a, cityA));               // outside found, the City place held: not shown
+        Assert.Same(outsideA, SetupFacts.Agreeing(outsideA, a, ""));        // outside found and held (chosen or saved)
+        Assert.Null(SetupFacts.Agreeing(inCityA, a, ""));                   // the City found, none held: not shown
+        Assert.Same(inCityA, SetupFacts.Agreeing(inCityA, a, cityA));
+        Assert.Same(outsideA, SetupFacts.Agreeing(outsideA, h, cityA));     // another address in the box: "Found for A…" as before
+        var running = new AddressLookupState(a, null, null);
+        Assert.Same(running, SetupFacts.Agreeing(running, a, cityA));       // still running
+        var doubtful = new AddressLookupState(a, null, Found("found", ProjectFacts.Jurisdiction, "needs_review"));
+        Assert.Same(doubtful, SetupFacts.Agreeing(doubtful, a, ""));        // a point the lookup doubts places nothing
         // another box typed keeps the place found, and so does the address untouched
         var kept = new SetupDraft();
         SetupFacts.LookingUp(kept, h, a);
@@ -531,5 +545,7 @@ public sealed class AddressDecidesCodesTests
         Assert.Contains("SetupFacts.LookingUp(Draft, ", flow, StringComparison.Ordinal);
         Assert.Contains("SetupFacts.LookedUp(Draft, found, sent, AddressLookupRun.Sendable(AddressShown()));", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("Draft.Choose(Marks.Place", flow, StringComparison.Ordinal);
+        Assert.Contains("SetupFacts.Agreeing(_lookup, AddressLookupRun.Sendable(AddressShown()), PlaceHeldNow()),", flow, StringComparison.Ordinal);
+        Assert.Contains("Draft.Clear();\n            _lookup = null;", flow.Replace("\r\n", "\n"), StringComparison.Ordinal);
     }
 }

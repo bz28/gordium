@@ -286,7 +286,7 @@ public static class Marks
     public static readonly MarkDefinition Zone = new(
         "Gordium: Zone", new("7c0c478b-5959-44fd-bf53-ca89d9302bf0"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.zone",
-        "The lot's zoning district exactly as the City of Ithaca's zoning map writes it (R-1b, R-2a, R-3a...). Typed by you, so confirmed: Gordium never fills it from an address lookup.");
+        "The lot's zoning district exactly as the local zoning map writes it (City of Ithaca: R-1b, R-2a, R-3a...). Typed by you, so confirmed: Gordium never fills it from an address lookup.");
 
     /// <summary>The use: on Project Information the building's, in the checker's own word (one_family_detached...); on
     /// a Room the room's (escape routes, docs/revit/revit_interior_reading_design.md section 10), one of

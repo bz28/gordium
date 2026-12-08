@@ -101,7 +101,17 @@ public sealed class RibbonTests
     public void Check_project_s_long_description_says_what_is_read_where_results_appear_and_what_is_asked_first()
     {
         var check = RibbonPlan.Buttons(false).Single(b => b.Id == RibbonPlan.CheckProject);
-        Assert.Equal("Check this design against Ithaca zoning and NY egress", check.ToolTip);
+        Assert.Equal("Check this design against the codes in force at its address", check.ToolTip);
+        // never one place's law before a project is read (the demo filming: "Ithaca zoning" on a Buffalo house)
+        Assert.DoesNotContain("Ithaca", check.ToolTip, StringComparison.Ordinal);
+        Assert.DoesNotContain("NY", check.ToolTip, StringComparison.Ordinal);
+        // the welcome: true at every address (review round 5: only New York State's codes exist, outside New York City,
+        // and the one local rulebook is the City of Ithaca's, never the Town's)
+        Assert.DoesNotContain("against Ithaca zoning", PaneWords.WelcomeIntro, StringComparison.Ordinal);
+        Assert.Contains("New York State's building codes (outside New York City)", PaneWords.WelcomeIntro, StringComparison.Ordinal);
+        Assert.Contains("where Gordium has that city's or town's rulebook (so far, the City of Ithaca)", PaneWords.WelcomeIntro, StringComparison.Ordinal);
+        var export = RibbonPlan.Buttons(false).Single(b => b.Id == RibbonPlan.ExportExcel);
+        Assert.DoesNotContain("the City's", export.ToolTip + string.Join(" ", export.LongDescription), StringComparison.Ordinal);
         Assert.Equal("Results open in the Gordium pane.", check.LongDescription[0]);
         Assert.Contains("reads the model", check.LongDescription[1], StringComparison.Ordinal);
         Assert.Contains("the pane asks for it first", check.LongDescription[2], StringComparison.Ordinal);
