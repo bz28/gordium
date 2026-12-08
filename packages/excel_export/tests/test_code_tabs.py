@@ -261,3 +261,13 @@ def test_the_summary_names_each_book_by_its_title_never_its_laws_egress_heading(
     # an older answer with no code_books: the law's own heading, never a blank
     older = C.code_tabs({k: v for k, v in view.items() if k != "code_books"})
     assert older["sections"][0]["title"] == older["general"][0]["law"] == "Egress (NY State Building Code 2025)"
+
+
+def test_a_parts_line_keeps_its_parts_name_even_one_named_like_the_law():
+    """Review round 1: only a law's own line (no part: no `element`) drops the law's short name; a part's line keeps
+    its part's name, even a room named "Egress"."""
+    from excel_export import topics
+    own = {"name": "Egress · Smoke alarms interconnected", "law_short": "Egress"}
+    part = {"name": "Egress · Ceiling height (R305.1)", "law_short": "Egress", "element": "Egress"}
+    assert topics.item_name(own) == "Smoke alarms interconnected"
+    assert topics.item_name(part) == "Egress · Ceiling height (R305.1)"

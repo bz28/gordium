@@ -46,9 +46,12 @@ def book(item_or_section_key: str | None, books: dict, fallback: str) -> str:
 
 def item_name(item: dict) -> str:
     """A law's line's name without the law's short name in front ("Egress · Smoke alarms …" is "Smoke alarms …"): a
-    rule about the building as a whole is named by its rule. Any other name as it is."""
+    rule about the building as a whole is named by its rule. Any other name as it is: a part's line (it carries its
+    `element`, each_part) keeps its part's name, even a room the architect named "Egress"."""
     name = str(item.get("name") or "")
     short = item.get("law_short")
+    if item.get("element"):
+        return name
     if isinstance(short, str) and short and name.startswith(short + SEP) and len(name) > len(short + SEP):
         return name[len(short + SEP):]
     return name
