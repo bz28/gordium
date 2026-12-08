@@ -527,6 +527,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // that project's only, and never over a zoning-only check's forced Zoning (decision 1: review round 1)
         if (_preview.OpensOn(content.Key ?? content.Project, content.Model?.Views?.Sets is not null, content.ZoningOnly) is { } picked)
             content = content with { ChooseFirst = false, Sets = picked };
+        // GOD-7 (Ben, 2026-12-07): "Which phase are you in?" is never asked, whatever the caller says: the results at once
+        content = content with { ChooseFirst = false };
         NewCheck(content);
         content = WithSets(content);
         if (_openFiltered && content.Model?.Views is { Sets: not null } filtered)
@@ -612,17 +614,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _landOn = null;
     }
 
-    /// <summary>The header's second line: "Checked 13:11 · Design development" (the calm pane: the phase shown is named
-    /// here, its menu under Details), or the stale words once the model changed.</summary>
-    private static string SubWords(PanelContent content)
-    {
-        if (content.Model?.Stale is not null)
-            return PaneWords.StaleSub(content.Model.StaleKind ?? StaleReason.ModelChanged, content.When);
-        var at = $"Checked {content.When:HH:mm}";
-        return content.Model?.Views?.Sets is { } sets ? $"{at} · {sets.Choice.Title(sets.Catalog)}" : at;
-    }
+    /// <summary>The header's second line: "Checked 13:11" (no phase: GOD-7), or the stale words once the model changed.</summary>
+    private static string SubWords(PanelContent content) =>
+        content.Model?.Stale is not null ? PaneWords.StaleSub(content.Model.StaleKind ?? StaleReason.ModelChanged, content.When)
+        : $"Checked {content.When:HH:mm}";
 
-    /// <summary>Whether the list is the calm pane's (the topics view of an answer with check sets: CalmPane).</summary>
+    /// <summary>Whether the list is the calm pane's (an answer with check sets: CalmPane). Its view keeps the kind Topics,
+    /// the one view offered with check sets (ResultViewList.Switch); it lists the results by code book (GOD-7).</summary>
     private bool Calm => _view == ResultsViewKind.Topics && _content?.Model?.Views?.Sets is not null;
 
     /// <summary>The list's entries as the view shown lays them out (the calm pane's in Topics).</summary>
@@ -918,7 +916,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_content?.Model is not { Views: { } views } model)
             return top;
         var stale = model.Stale is not null;
-        // Tab moves among the phase menu, By code and Search once Enter has gone in (review round 1: the keyboard reaches them)
+        // Tab moves between the code menu and Search once Enter has gone in (review round 1: the keyboard reaches them);
+        // no By code button and no topics view: the calm list is by code book already (GOD-7)
         var tools = new C.WrapPanel { Margin = new W.Thickness(0, 0, 0, 6) };
         I.KeyboardNavigation.SetTabNavigation(tools, I.KeyboardNavigationMode.Cycle);
 
@@ -928,18 +927,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             menu.Margin = new W.Thickness(0, 0, 8, 4);
             tools.Children.Add(menu);
         }
-        var byCode = new C.Button
-        {
-            Content = Typed(new C.TextBlock { Text = ResultViewList.Words(ResultsViewKind.ByCode) }, Caption), Padding = new W.Thickness(9, 2, 9, 2),
-            Margin = new W.Thickness(0, 0, 8, 4), ToolTip = "Every part of the code, checked or not, in its order",
-        };
-        W.Automation.AutomationProperties.SetName(byCode, ResultViewList.Words(ResultsViewKind.ByCode));
-        byCode.Click += (_, a) =>
-        {
-            a.Handled = true;
-            UseView(ResultsViewKind.ByCode);
-        };
-        tools.Children.Add(byCode);
         tools.Children.Add(SearchToggle(new W.Thickness(0, 0, 0, 4)));
         top.Children.Add(tools);
         if (_content.NotStated is { Count: > 0 } notStated)
@@ -1428,108 +1415,24 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private SetupView? _setup;
 
-    /// <summary>The topics card the form's screen makes for the check it starts (SetupScreen.Preview), or null.</summary>
-    private TopicsCard? _setupPreview;
-
-    /// <summary>The project being checked, and the phase and topics picked on its card while it runs (kept on Project
-    /// Information at once): CheckPreview says which form shows the card and which results open on the pick.</summary>
+    /// <summary>The project being checked: CheckPreview keeps which document the check runs on (no topics card is drawn
+    /// any more: GOD-7, Ben 2026-12-07, no phase).</summary>
     private readonly CheckPreview _preview = new();
 
-    /// <summary>The project shown (its document key, or its title), or null.</summary>
-    private string? ShownKey => _content is { } c ? c.Key ?? c.Project : null;
-
-    /// <summary>The preview card's tag (the renders find it by it).</summary>
-    internal const string PreviewTag = "pane.preview_card";
-
-    /// <summary>The topics card while the check runs, drawn from the form's preview and what was picked on it; a pick is
-    /// kept on Project Information at once (one click: Ben's decision 2) and the card drawn again.</summary>
-    private W.FrameworkElement? PreviewCard()
-    {
-        // the checked document's form only (review round 3: the document the check runs on, not the form on screen when it
-        // began): another project's form keeps its plain form (its phase never shown as picked, nor picked for it: round 2)
-        if (_setupPreview is not { } card || !_preview.ShowsOn(ShownKey))
-            return null;
-        var shown = _preview.PickOn(ShownKey) is { } c ? card with { Choice = c, PhaseAsked = false, Applying = Reordered(card, c) } : card;
-        void Picked(CheckSetChoice choice)
-        {
-            // answered, as the first card's Show results marks it (review round 1: on a read-only model the write is
-            // refused, and the card would have asked again)
-            if (_preview.Pick(choice) is { } k)
-            {
-                _firstAnswered.Add(k);
-                _chosen[k] = choice;
-            }
-            KeepSets(choice);
-            FillSetupScroll();                                  // the card drawn again, the pick pressed, the keyboard kept
-        }
-        var view = TopicsCardView.Build(shown, new TopicsCardHandlers(Picked, Picked));
-        view.Tag = PreviewTag;
-        view.Margin = new W.Thickness(12, 4, 12, 12);
-        return view;
-    }
-
-    /// <summary>The Setup form's scroll filled as CheckPreview.Holds says: the form; nothing (hidden while a check runs
-    /// with no card); the topics card in the form's place; or, on the Codes tab, the card over the codes (review round 4:
-    /// Save opens the Codes tab, GOD-6, and the card is what decision 3 shows after Save, so both).</summary>
+    /// <summary>The Setup form's scroll filled: the form, on whichever tab, always in view, a check running or not
+    /// (GOD-7: the Setup facts can be looked at while the check runs, read only). No topics card is drawn in its place any
+    /// more (no phase).</summary>
     private void FillSetupScroll()
     {
         if (_setupScroll is null)
             return;
-        // the keyboard on the card shown while the check runs, kept on the same control in the card drawn again, whatever
-        // draws it again: a pick, the read ending, a redraw (independent review of PR 3, rounds 1 to 3)
-        var keyboard = ShownPreview() is { } old ? TopicsCardView.FocusedKey(old) : null;
-        var running = _checkAgainState.IsRunning;
-        var card = running ? PreviewCard() : null;
-        var holds = CheckPreview.Holds(running, card is not null, _setup?.ShowsCodes == true);
-        // the form is in one place at a time: out of the scroll or of the panel it was put in with the card
-        if (_setup is not null)
-        {
-            if (_setup.Parent is C.Panel panel)
-                panel.Children.Remove(_setup);
-            else if (ReferenceEquals(_setupScroll.Content, _setup))
-                _setupScroll.Content = null;
-        }
-        switch (holds)
-        {
-            case SetupHolds.Card:
-                _setupScroll.Content = card;
-                break;
-            case SetupHolds.CardOverCodes:
-                var both = new C.StackPanel();
-                both.Children.Add(card!);
-                if (_setup is not null)
-                    both.Children.Add(_setup);
-                _setupScroll.Content = both;
-                break;
-            default:
-                _setupScroll.Content = _setup;
-                break;
-        }
-        _setupScroll.Visibility = holds == SetupHolds.Hidden ? W.Visibility.Collapsed : W.Visibility.Visible;
-        if (keyboard is not null && card is not null)
-        {
-            // laid out first: WPF gives no focus to an element not yet visible (round 2: the scroll places its new content
-            // only at its next layout pass, and the keyboard fell to the window)
-            _setupScroll.UpdateLayout();
-            TopicsCardView.Focus(card, keyboard);
-        }
+        var holds = CheckPreview.Holds(_checkAgainState.IsRunning, card: false, _setup?.ShowsCodes == true);
+        if (_setup is not null && _setup.Parent is C.Panel panel)
+            panel.Children.Remove(_setup);
+        _setupScroll.Content = holds == SetupHolds.Form ? _setup : null;
+        _setupScroll.Visibility = holds == SetupHolds.Form ? W.Visibility.Visible : W.Visibility.Collapsed;
     }
 
-    /// <summary>The topics card the Setup scroll shows while a check runs (alone, or over the codes), or null.</summary>
-    private W.FrameworkElement? ShownPreview() => _setupScroll?.Content switch
-    {
-        W.FrameworkElement { Tag: PreviewTag } alone => alone,
-        C.Panel { Children.Count: > 0 } both when both.Children[0] is W.FrameworkElement { Tag: PreviewTag } first => first,
-        _ => null,
-    };
-
-    /// <summary>The preview's topics in a choice's order, ticked as it ticks them.</summary>
-    private static IReadOnlyList<TopicLine> Reordered(TopicsCard card, CheckSetChoice choice)
-    {
-        var on = choice.On(card.Catalog).ToHashSet(StringComparer.Ordinal);
-        var byKey = card.Applying.ToDictionary(t => t.Set.Key, StringComparer.Ordinal);
-        return [.. choice.Ordered(card.Catalog).Where(byKey.ContainsKey).Select(k => byKey[k] with { On = on.Contains(k) })];
-    }
     private C.ScrollViewer? _setupScroll;
 
     /// <summary>Whether the Setup form is what the pane shows.</summary>
@@ -1613,7 +1516,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
             _setupPad = 0;                                      // another tab: its page starts at the top, no gap
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
-        _setupPreview = screen.Preview;
         // while a check runs, the scroll holds what CheckPreview.Holds says: the topics card in the form's place (decision 3),
         // or on the Codes tab the card over the codes in force, both in view (GOD-6; review round 4); else the form
         FillSetupScroll();
@@ -2030,8 +1932,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case QuestionsHeadEntry qh:
                     items.Add(new QuestionsHeadItem(this, qh));
                     break;
-                case MoreByTopicEntry mt:
-                    items.Add(new MoreByTopicItem(this, mt));
+                case MoreByBookEntry mb:
+                    items.Add(new MoreByBookItem(this, mb));
                     break;
                 case ByHandEntry bh:
                     items.Add(new ByHandItem(this, bh));
@@ -2083,7 +1985,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
-                && _list.SelectedItem is not (FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem or DetailsTopItem)      // the calm pane's openers
+                && _list.SelectedItem is not (FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem)      // the calm pane's openers
                 && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))
 
                 _list.SelectedItem = null;
@@ -2146,7 +2048,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
-                                            or OffTopicsItem or RuleLineItem or FailLineItem or MoreByTopicItem or ByHandItem or DetailsItem or DetailsTopItem,
+                                            or OffTopicsItem or RuleLineItem or FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -2180,13 +2082,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 NextTopic(fromKey, nextKey);
             else
                 ChooseTopics();
-            return;
-        }
-        // "More questions, by topic" (the calm pane): Enter, Space or Right open Details at the topics, as a click does
-        if (!ctrl && at >= 0 && at < _entries.Count && _entries[at] is MoreByTopicEntry && e.Key is I.Key.Enter or I.Key.Space or I.Key.Right)
-        {
-            OpenTopics();
-            e.Handled = true;
             return;
         }
         // a set's line: Enter or Space turns it on or off, as a click on its box does, the keyboard kept on it
@@ -2476,7 +2371,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (_content?.Model?.Views is not { } views || _detailId is not { } id)
             return;
-        // the calm pane: the result's question among the top asks, else inside its topic under Details
+        // the calm pane: the result's question among the top asks, else under "More questions, by code book"
         if (views.Sets is not null && CalmPane.AnswerWay(views, id, _content?.Questions, _answers) is { } calm)
         {
             _detailId = null;
@@ -2872,15 +2767,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>"More questions, by topic": Details opened, the keyboard on the first topic.</summary>
-    public void OpenTopics()
-    {
-        _openView.Add(CalmPane.DetailsKey);
-        Relayout();
-        var at = _items.FindIndex(i => i is TopicItem);
-        if (at >= 0)
-            FocusEntry(at);
-    }
-
     public void OpenRow(string id)
     {
         if (!ShowsFirstCard)                                     // no result opens over the first-check card
@@ -2917,12 +2803,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _opened.Add(ListSection.Complies);
             if (_content?.Model?.Views is { } views)
             {
-                // the calm pane: a fail in the fails stack, a result in its topic under Details, one to check by hand in
-                // its stack; one it doesn't list (in review in a topic turned off) opens in By code, which lists every one
+                // the calm pane: a fail in the fails stack, any other result in its code book (GOD-7: the calm list holds
+                // By code's tree under the same keys, so the way By code finds is opened in the calm list itself)
                 var calm = Calm ? CalmPane.PathTo(views, id, _content?.Questions, _answers) : null;
                 var (to, keys) = calm is { Count: > 0 } ? (ResultsViewKind.Topics, calm)
                     : ResultViewList.WayTo(views, Calm ? ResultsViewKind.ByCode : _view, id, _content?.Questions, _answers);
-                _view = to;
+                _view = Calm ? ResultsViewKind.Topics : to;
                 _openView.UnionWith(keys);
             }
             _search.Text = "";

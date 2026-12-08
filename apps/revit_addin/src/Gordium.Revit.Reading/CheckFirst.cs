@@ -133,10 +133,14 @@ public static class CheckFirst
     /// <summary>How many of a topic's code sections its reason names before "and N more".</summary>
     public const int SectionsNamed = 3;
 
-    /// <summary>Whether the card is shown for a project: only on its first check, while the words Project Information
-    /// keeps (<c>Gordium: Check sets</c>) are blank or missing, so a choice once made (any choice, every topic
-    /// included) is never asked again; a teammate's choice, kept in the model, counts as made.</summary>
-    public static bool Asks(string? words) => string.IsNullOrWhiteSpace(words);
+    /// <summary>Whether the card is shown for a project: never (GOD-7, Ben 2026-12-07: "Which phase are you in?" is
+    /// gone; every topic is always checked and listed), whatever Project Information keeps.</summary>
+    public static bool Asks(string? words) => false;
+
+    /// <summary>The topics a project's results list, whatever its kept words (<c>Gordium: Check sets</c>): every one
+    /// (GOD-7: no phase or preset turns a topic off, so egress and every other topic is always listed and counted). A
+    /// phase an older build kept on Project Information is read as every set on.</summary>
+    public static CheckSetChoice Kept(string? words) => CheckSetChoice.All;
 
     /// <summary>The choice the card starts from: <see cref="FirstPreset"/>, the team's phase names kept.</summary>
     public static CheckSetChoice FirstChoice(CheckSetCatalog catalog, CheckSetChoice? kept = null)
