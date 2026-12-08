@@ -218,6 +218,35 @@ public sealed class CalmPaneTests
             NoPassWordAnywhere(Model(r, choice));
     }
 
+    /// <summary>The coordinator's final pass (2026-12-08): a zoning-only check with rules open said only the counts (over
+    /// every rule) at the top, nothing of the list being zoning's alone. "Showing zoning only" is said under the count
+    /// line, which is never changed (the calm pane's safety rule 4: the same counts as the badge and the exports).</summary>
+    [Fact]
+    public void A_zoning_only_check_says_showing_zoning_only_under_its_count_line_which_is_unchanged()
+    {
+        var whole = Answer("needs_review",
+            In("zoning", UxAnswers.Item("z1", "needs_review"), "confirm"),
+            In("stairs_ramps_and_doors", UxAnswers.Item("s1", "needs_review"), "confirm"),
+            In("escape_windows", UxAnswers.Item("c1", "complies")));
+        var all = Model(whole, CheckSetChoice.All);
+        var only = Model(whole, CheckSetChoice.All.Only(FiveFacts.ZoningSet, all.Views!.Sets!.Catalog));
+        var (vAll, vOnly) = (CalmPane.Verdict(all, At), CalmPane.Verdict(only, At));
+        Assert.Equal(vAll.Line, vOnly.Line);
+        Assert.Equal("2 rules to check by hand", vOnly.Line);
+        Assert.Null(CalmPane.Showing(all, vAll));
+        Assert.Equal(CalmPane.ShowingZoningOnly, CalmPane.Showing(only, vOnly));
+        // nothing open: the verdict's own line already says how to finish, never said twice
+        var done = Answer("complies", In("zoning", UxAnswers.Item("z2", "complies")), In("escape_windows", UxAnswers.Item("c2", "complies")));
+        var doneOnly = Model(done, CheckSetChoice.All.Only(FiveFacts.ZoningSet, Model(done, CheckSetChoice.All).Views!.Sets!.Catalog));
+        var vDone = CalmPane.Verdict(doneOnly, At);
+        Assert.Equal(CalmPane.ZoningOnlyWords, vDone.Line);
+        Assert.Null(CalmPane.Showing(doneOnly, vDone));
+        // drawn under the count line in the pane's top, and said to a screen reader with it
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("var showing = CalmPane.Showing(model, verdict);", view, StringComparison.Ordinal);
+        Assert.Contains("{verdict.Line}{(showing is null ? \"\" : \". \" + showing)}", view, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Complies_only_when_nothing_is_open_every_topic_is_on_and_a_rule_complies()
     {
@@ -479,7 +508,16 @@ public sealed class CalmPaneTests
     public void A_laws_own_lines_of_no_rule_are_in_its_book_and_the_pane_never_asks_a_phase_nor_leaves_the_calm_list()
     {
         // GOD-7: the interior drawing and which code governs (a law's own rows, no rule) are in the law's book, under
-        // "About this check"; a building's own line of no law stays in Other results
+        // "About this check"; the zoning check's own lines of no law (the objects on the lot not included, live eval of
+        // 2026-12-08) are in the zoning book, under "About this check", never a catch-all called Other results
+        const string ZoningBook = "City of Ithaca Zoning Ordinance";
+        JsonObject Zoned(JsonObject item)
+        {
+            item["rule"] = "rz";
+            item["in_code"] = new JsonObject { ["document"] = ZoningBook, ["chapter"] = "325", ["chapter_title"] = "Zoning", ["section"] = "325-8" };
+            return item;
+        }
+        IEnumerable<string> Rows(CodeNode n) => n.Rows.Select(r => r.Id).Concat(n.Children.SelectMany(Rows));
         JsonObject Law(JsonObject item, string? document)
         {
             item["law_key"] = "new_york/new_york_state_building";
@@ -490,11 +528,15 @@ public sealed class CalmPaneTests
         const string Bc = "2025 Building Code of New York State (BCNYS)";
         var r = Answer("needs_review",
             In(null, Law(UxAnswers.Item("egress.interior#1", "needs_review"), null)), In(null, Law(UxAnswers.Item("e1", "needs_review"), Bc)),
-            In(null, Law(UxAnswers.Item("e2", "complies"), Bc)), In(null, UxAnswers.Item("scope.not_included", "needs_review")));
+            In(null, Law(UxAnswers.Item("e2", "complies"), Bc)), In(null, UxAnswers.Item("scope.not_included", "needs_review")),
+            In("zoning", Zoned(UxAnswers.Item("z1", "complies"))));
         var m = Model(r, CheckSetChoice.All);
         var bookOf = CalmPane.BookOf(m.Views!);
         Assert.Equal(Bc, bookOf["egress.interior#1"]);
-        Assert.Equal(ResultViews.Unplaced, bookOf["scope.not_included"]);
+        Assert.Equal(ZoningBook, bookOf["scope.not_included"]);
+        Assert.DoesNotContain(ResultViews.Unplaced, bookOf.Values);
+        Assert.Contains(m.Views!.Code.Single(b => b.Title == ZoningBook).Children,
+                        c => c.Title == ResultViews.AboutTitle && Rows(c).Any(id => id == "scope.not_included"));
         var bc = m.Views!.Code.Single(b => b.Title == Bc);
         Assert.Contains(bc.Children, c => c.Title == ResultViews.AboutTitle && c.Children.Any(x => x.Rows.Any(row => row.Id == "egress.interior#1")));
         // the pane: never the first-check card, whatever the caller says; a result's way found in By code opens in the

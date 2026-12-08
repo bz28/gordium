@@ -1189,9 +1189,8 @@ internal static class Program
         Check(books.Count > 0 && books.SequenceEqual(rows.Views!.Code.Select(c => c.Title)),
               $"{tag}: each code book its one line, in the code's order ({string.Join(" | ", books)})");
         var inOthers = CalmPane.BookOf(rows.Views!).Where(b => b.Value == ResultViews.Unplaced).Select(b => b.Key).ToList();
-        Check(!inOthers.Any(id => id.StartsWith("gap.", StringComparison.Ordinal) || id.StartsWith("release.", StringComparison.Ordinal)
-                                  || id.StartsWith("egress.", StringComparison.Ordinal)),
-              $"{tag}: the zoning and egress lines of no rule are in their own book, never {ResultViews.Unplaced}");
+        // no row in a catch-all of no book: every line is in its code book (the coordinator's final pass, 2026-12-08)
+        Check(inOthers.Count == 0, $"{tag}: every line in its own code book, none in {ResultViews.Unplaced} ({string.Join(", ", inOthers.Take(5))})");
         if (verdict.Title != CalmPane.ComplyTitle)
             foreach (var w in CalmPane.PassWords)
                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && t.Tag is null && TextOf(t).StartsWith(w, StringComparison.Ordinal)),
