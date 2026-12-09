@@ -5,9 +5,9 @@
 # `python -m rule_format` where the code cache holds the books (rule_format/place.py statewide_use_problems).
 #
 # The ids are the ones design_checker/code_scope.py reads to decide the code, so each drives exactly what it drives at
-# Ithaca: the dwellings R101.2 lists (one_family_detached, two_family, one_family_attached, bed_and_breakfast_inn) are
-# read further (stories, separate means of egress, units, R202's bed and breakfast dwelling); every other id is a
-# Building Code building (code_scope.by_use: 101.2's "every other building"). Those that show a where-provided feature
+# Ithaca: the dwellings R101.2 lists (one_family_detached, one_family_detached_zero_lot_line, two_family,
+# one_family_semi_detached, one_family_attached, bed_and_breakfast_inn) are read further (stories, separate means of
+# egress, units, R202's bed and breakfast dwelling); every other id is a Building Code building (code_scope.by_use: 101.2's "every other building"). Those that show a where-provided feature
 # or care keep their id, so a stated "no" beside them is read as at Ithaca (code_scope LODGING_USES, SPECIAL_USE_MAY,
 # CARE_LOT_USES). Ithaca's other chart uses (a church, a bank, an urban beverage producer...) read nothing of their
 # own: here they are "Any other building", with the occupancy groups ticked deciding the rest. In the form's order.

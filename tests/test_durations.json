@@ -87,6 +87,7 @@
 "packages/design_checker/tests/test_about_this_project.py::test_two_counts_that_are_checked_against_each_other_are_kept_together": 1.2,
 "packages/design_checker/tests/test_about_this_project.py::test_unanswered_stream_still_needs_review_and_answering_decides_it": 2.5,
 "packages/design_checker/tests/test_about_this_project.py::test_use_details_unanswered_are_their_own_collapsed_group_and_never_a_pass": 1.0,
+"packages/design_checker/tests/test_address_decides_codes.py::test_a_buffalo_check_names_a_hotel_in_the_state_s_words_on_the_row_it_reaches": 14.0,
 "packages/design_checker/tests/test_adu_panel.py::test_a_cottage_beside_the_house_nearer_the_street_fails": 2.0,
 "packages/design_checker/tests/test_adu_panel.py::test_every_reason_the_pick_answers_offers_the_pick": 3.7,
 "packages/design_checker/tests/test_adu_panel.py::test_no_pick_is_offered_before_a_detached_adu_is_said_to_be_on_the_lot": 3.8,

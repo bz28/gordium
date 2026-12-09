@@ -385,9 +385,33 @@ def test_the_use_choices_where_no_zoning_is_checked_are_the_codes_words_never_a_
     # a hotel's result line names the use as Setup offered it here, never Ithaca's words (review round 4)
     hotel = code_scope.lot_shows({"use": "hotel_motel"}, folder)["special_rooms_or_uses"]
     assert hotel == (True, "the building's stated use, Hotel or motel, is a hotel, motel or lodging house (907.2.11.8)")
+    # a use that only may be a special use is named in the place's words too, never Ithaca's "sales and service"
+    # (review round 5); at Ithaca, Ithaca's own words
+    garage = code_scope.lot_shows({"use": "motor_vehicle_sales_and_service"}, folder)["special_rooms_or_uses"]
+    assert garage == (False, "the building's stated use, Motor vehicle repair or service (a repair garage), is a motor "
+                             "vehicle use (commercial vehicles?), which may be one of the uses Gordium: Special rooms or "
+                             "uses lists")
+    at_ithaca = code_scope.lot_shows({"use": "motor_vehicle_sales_and_service"}, REPO / ITHACA)["special_rooms_or_uses"]
+    assert at_ithaca[1].startswith("the building's stated use, Motor vehicle sales and service, is a motor vehicle use")
     # an apartment building keeps the id the Setup form's Group R-2 and room-function suggestions read (review round 1)
     assert got["uses"]["multiple_family"].startswith("Apartment building")
     # the guards keep their ids: a lodging use surely, a special use maybe, a care use (code_scope's lists)
     assert set(code_scope.SPECIAL_USE_MAY) <= set(uses) and set(code_scope.LODGING_USES) <= set(uses)
     assert {"nursery_school_or_child_day_care", "adult_day_care_facility", "nursing_home",
             "hospital_or_sanitarium"} <= set(code_scope.CARE_LOT_USES) & set(uses)
+
+
+def test_a_buffalo_check_names_a_hotel_in_the_state_s_words_on_the_row_it_reaches():
+    """Review round 5: the check itself passes the place to the words (egress.check: _law_values with the place's
+    folder), not only code_scope.lot_shows when called directly. A hotel at a Buffalo address, stated Group R-2 with no
+    special rooms or uses: the rows that read that No say the use as Setup offered it there, "Hotel or motel" (New York
+    State's uses.yaml), never Ithaca's "Hotel, motel"."""
+    import copy
+    import re
+    d = _request("288_linwood_ave")
+    interior = copy.deepcopy(d["interior"])
+    interior["building"] = {**interior["building"], "occupancy_groups": ["R-2"], "special_rooms_or_uses": False}
+    facts = {**_in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY 14209"), "use": "hotel_motel"}
+    said = json.dumps(check_description(d["site"], facts, None, None, interior=interior)["view"])
+    assert set(re.findall(r"the building's stated use, ([^,]+(?:, [^,]+)?), is a hotel", said)) == {"Hotel or motel"}
+    assert "Hotel, motel" not in said
