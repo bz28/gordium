@@ -387,8 +387,8 @@ public static class PaneWords
             return save + string.Join(" ", blocking.Select(b => b.Words));
         // the facts left and the facts to correct counted apart, as the count above says them ("5 facts and 1 to correct":
         // review round 1 of the honest counts, "Answer the 4 facts left" stood under 3 facts and 1 to correct)
-        var facts = open.Where(SetupSteps.IsFact).Select(s => s.Title.ToLowerInvariant()).ToList();
-        var fix = open.Where(s => !SetupSteps.IsFact(s)).Select(s => s.Title.ToLowerInvariant()).ToList();
+        var facts = open.Where(s => s.Field is { Required: true }).Select(s => s.Title.ToLowerInvariant()).ToList();
+        var fix = open.Where(s => s.Field is not { Required: true }).Select(s => s.Title.ToLowerInvariant()).ToList();
         var answer = facts.Count == 0 ? "" : facts.Count <= 2 && open.Count <= 2 ? $"answer {And(facts)}"
                      : facts.Count == 1 ? "answer the 1 fact left" : $"answer the {facts.Count} facts left";
         var correct = fix.Count == 0 ? "" : fix.Count <= 2 ? $"correct {And(fix)}" : $"correct the {fix.Count} holding a problem";   // never "facts" (review round 3)

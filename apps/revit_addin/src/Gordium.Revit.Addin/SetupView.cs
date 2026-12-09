@@ -235,17 +235,14 @@ internal sealed class SetupView : C.StackPanel
         var steps = _screen.Steps;
         if (steps.Count > 0)
         {
-            // "0 of 7 set" and its bar on one line, so every numbered step fits above the fold of a docked pane; the
-            // words wrap, never clip, in a narrow pane ("Address, 5 facts and 3 to correct: 0 of 9 set": review round 5
-            // of the honest counts), leaving the bar at least BarRoom beside them
+            // "0 of 7 set" and its bar on one line, so every numbered step fits above the fold of a docked pane
             var progress = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0) };
-            var count = Words(SetupSteps.Progress(steps), Caption, semibold: true, wrap: true);
+            var count = Words(SetupSteps.Progress(steps), Caption, semibold: true);
             count.Tag = CountTag;
             _count = count;
             count.Margin = new W.Thickness(0, 0, 8, 0);
             count.VerticalAlignment = W.VerticalAlignment.Center;
             C.DockPanel.SetDock(count, C.Dock.Left);
-            progress.SizeChanged += (_, e) => count.MaxWidth = Math.Max(0, e.NewSize.Width - BarRoom);
             progress.Children.Add(count);
             _bar = new C.Border { VerticalAlignment = W.VerticalAlignment.Center, Child = ProgressBar(steps.Count(s => s.Done), steps.Count) };
             progress.Children.Add(_bar);
@@ -647,12 +644,7 @@ internal sealed class SetupView : C.StackPanel
 
     /// <summary>A step row's tag (the renders count the steps by it).</summary>
     internal const string StepTag = "setup.step";
-
-    /// <summary>The count line above the steps ("Address and 5 facts: 0 of 6 set").</summary>
     internal const string CountTag = "setup.count";
-
-    /// <summary>The width kept for the count's bar (and the gap before it) when the count's words wrap.</summary>
-    internal const double BarRoom = 64;
 
     /// <summary>A step's circle: its number, or ✓ once set (in the marked colour, never the pass green).</summary>
     private static W.FrameworkElement Circle(int number, bool done)
