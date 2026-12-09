@@ -192,4 +192,39 @@ public sealed class StairsFoundTests
                                                  "1 flight is found and read, not known to be every stair (", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, l => l.Contains("no stairs are read for egress", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void Only_the_finished_phases_stairs_are_found_never_a_demolished_one()
+    {
+        // the phase rule (#459) with the stairs found (#461), Auburn's pattern: an existing stair taken out in New
+        // Construction, an existing one kept, the new one built; the tick not set, so each standing flight is found
+        var house = FakeHouse.Draw(Two);
+        house.ProjectMarks.Remove(Marks.AllStairs.Guid);
+        var built = house.Stairs[0];
+        string[] Ids(InteriorReadResult r) =>
+            [.. (r.Interior["stairs_found"] as JsonArray ?? []).Select(f => f!["id"]!.GetValue<string>()).Order(StringComparer.Ordinal)];
+        var before = InteriorReader.Read(house.Model());
+        house.Stairs.Add(built with
+        {
+            UniqueId = "stair-old", PhaseCreated = "phase-1", PhaseDemolished = FakeHouse.LastPhase,
+            Runs = [built.Runs[0] with { UniqueId = "run-old" }],
+        });
+        house.Stairs.Add(built with { UniqueId = "stair-kept", PhaseCreated = "phase-1", Runs = [built.Runs[0] with { UniqueId = "run-kept" }] });
+        // an element that could be a stair, demolished: it keeps nothing from being all, and is listed nowhere
+        house.StairCandidates.Add(new("gm-old", "OST_GenericModel", "36\" x 84\"", "a loadable family", PhaseDemolished: FakeHouse.LastPhase,
+                                      Family: Fam("Panel", 36, 2, 84)));
+        var model = house.Model() with { PhaseChecked = FakeHouse.LastPhase, PhaseBuiltLast = FakeHouse.LastPhase };
+        var read = InteriorReader.Read(model);
+        Assert.Null(read.Interior["stairs"]);
+        Assert.Equal([.. Ids(before).Append("run-kept").Order(StringComparer.Ordinal)], Ids(read));   // never run-old
+        Assert.Equal(Ids(before).Length + 1, read.StairsFound);
+        Assert.Empty(StairReader.Blockers(model));
+        Assert.DoesNotContain(read.NotAStair, l => l.Contains("36\" x 84\"", StringComparison.Ordinal));
+        // with the tick: the standing flights are all the stairs, the demolished one still never among them
+        house.ProjectMarks[Marks.AllStairs.Guid] = new(true, 1);
+        var all = InteriorReader.Read(house.Model() with { PhaseChecked = FakeHouse.LastPhase, PhaseBuiltLast = FakeHouse.LastPhase });
+        var ids = (all.Interior["stairs"] as JsonArray)!.Select(f => f!["id"]!.GetValue<string>()).ToList();
+        Assert.Contains("run-kept", ids);
+        Assert.DoesNotContain("run-old", ids);
+    }
 }
