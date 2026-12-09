@@ -130,7 +130,7 @@ json.dump({"result": got["result"], "export_line": present.export_line(view),
         Assert.True(said >= 3, $"{model}: {said} books compared");
         var zoning = Assert.Single(m.Views.Code, n => n.Title == ResultViews.LocalZoningTitle);
         Assert.StartsWith("Gordium has no zoning rulebook", zoning.Line, StringComparison.Ordinal);
-        Assert.DoesNotContain("rule", zoning.Line.Split('.')[0], StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\b\d+ rules?\b", zoning.Line);                    // never counted as "1 rule not checked yet"
         // 3. the verdict: the export's and the Summary's, naming the local zoning it doesn't check
         var py = got["verdict"]!.AsArray();
         Assert.Equal(verdict.Title, (string?)py[0]);
