@@ -6,7 +6,7 @@ namespace Gordium.Revit.Reading;
 // for that fact (the mark that feeds it: SetupField.Mark.Feeds), so the same control, the same allowed values and the
 // same write (SetupDraft.Writes) answer it here as in Setup. Revit-free and tested. The rules: nothing is written until
 // Save, and then only what the architect chose here (a blank stays blank); a question Gordium has no field for says so
-// and is never dropped; "affects N results" is the count of the checker's rows waiting on it.
+// and is never dropped; "asked by N rules" is the count of the rules whose results wait on it, each once.
 
 /// <summary>One question of the card: the checker's ask (its headline and the rows waiting on it) and the Setup field
 /// that answers it, or null when Gordium has no field for it in Revit yet.</summary>
@@ -216,8 +216,19 @@ public static class ProjectQuestions
     /// <summary>Said under the fold: what leaving them blank does.</summary>
     public const string OffBlank = "Left blank, their results stay Needs review, never a pass.";
 
-    /// <summary>"affects 28 results".</summary>
-    public static string Affects(int n) => n == 1 ? "affects 1 rule" : $"affects {n} rules";
+    /// <summary>"asked by 28 rules": how many rules ask the question, each once. Not what answering it settles: a rule
+    /// that also waits on another question, a mark or a check by hand stays open after it (client-model eval of
+    /// 2026-12-08: answering "No" to a question said to "affect 67 rules" moved the count by 2, as 65 of them also waited
+    /// on another question). The questions are ranked by this same number (CalmPane.Asks).</summary>
+    public static string AskedBy(int n) => n == 1 ? "asked by 1 rule" : $"asked by {n} rules";
+
+    /// <summary>"Asked by 67 rules", beside a question: its rules, each once (its places are in its hover: the line beside
+    /// a question stays as short as it was, so the questions card's Save stays in view).</summary>
+    public static string AskedByWords(IReadOnlyCollection<ResultRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return "Asked by " + RuleCounts.RulesWords(RuleCounts.Rules(rows));
+    }
 
     /// <summary>The fields the questions answer, each once.</summary>
     public static IReadOnlyList<SetupField> Fields(IReadOnlyList<ProjectQuestion> questions)

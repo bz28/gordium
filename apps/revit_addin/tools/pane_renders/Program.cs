@@ -1018,7 +1018,11 @@ internal static class Program
                                     { RoutedEvent = UIElement.MouseLeftButtonDownEvent, Source = target });
                             }
                             Settle(p.View);
-                            Check(p.IsOpen(CalmPane.MoreKey), $"40d {tag}: the click opens every other question, by code book");
+                            // the first fold drawn: "More questions" where there are more than the top three, else the
+                            // first other kind of ask's own fold (the client-model eval of 2026-12-08: marks, fixes and
+                            // things to measure are each in a fold of their own)
+                            Check(new[] { CalmPane.MoreKey, CalmPane.MarksKey, CalmPane.FixesKey, CalmPane.MeasuresKey }.Count(p.IsOpen) == 1,
+                                  $"40d {tag}: the click opens its fold, by code book");
                             Check(FindAll<TextBlock>(p.View).Any(t => Equals(t.Tag, EntryView.MoreByBookTag) && !TextOf(t).EndsWith("›", StringComparison.Ordinal)),
                                   $"40d {tag}: opened, the link folds back (no ›)");
                         });

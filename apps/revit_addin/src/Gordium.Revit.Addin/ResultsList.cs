@@ -600,8 +600,9 @@ public sealed class EntryView : C.Border
         var count = Typed(new C.TextBlock
         {
             // counted by rule, the places in brackets (Ben's decision 5 of 2026-12-06)
-            Text = PaneWords.RulesAndPlaces(q.Card.Rows), Margin = new W.Thickness(8, 0, 0, 0), Cursor = I.Cursors.Hand,
-            ToolTip = e.Open ? "Hide the results waiting on it" : $"See the {PaneWords.RulesAndPlaces(q.Card.Rows)} waiting on it ({ProjectQuestions.Affects(q.Rules)})",
+            // "Asked by 67 rules": what asks it, never what answering it alone settles (client-model eval of 2026-12-08)
+            Text = ProjectQuestions.AskedByWords(q.Card.Rows), Margin = new W.Thickness(8, 0, 0, 0), Cursor = I.Cursors.Hand,
+            ToolTip = e.Open ? "Hide the results that ask it" : $"See the {PaneWords.RulesAndPlaces(q.Card.Rows)} that ask it",
         }, "type.caption");
         Ink(count, PanelTokens.Accent);
         count.MouseLeftButtonDown += (_, a) =>
@@ -1132,10 +1133,11 @@ public sealed class EntryView : C.Border
         return card;
     }
 
-    /// <summary>"More questions, by code book ›": a link opening (or folding) every other ask, by code book.</summary>
+    /// <summary>"More questions, by code book (31) ›", "Fix the model (12) ›": a link opening (or folding) the other asks
+    /// of one kind, by code book.</summary>
     private static W.UIElement MoreByBookView(MoreByBookItem item)
     {
-        var words = item.Entry.Open ? MoreByBookEntry.Words.TrimEnd('›', ' ') : $"{MoreByBookEntry.Words.TrimEnd('›', ' ')} ({item.Entry.More}) ›";
+        var words = item.Entry.Shown;
         var t = Typed(new C.TextBlock { Text = words, Margin = new W.Thickness(28, 6, 0, 4), Cursor = I.Cursors.Hand, Tag = MoreByBookTag }, Body);
         Ink(t, PanelTokens.Accent);
         t.MouseLeftButtonDown += (_, a) =>
