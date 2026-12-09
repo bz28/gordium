@@ -67,13 +67,15 @@ public static class ResultText
     /// <param name="maxOtherRows">How many rows that comply or don't apply are shown in all before the rest are cut.</param>
     /// <param name="street">The street line the check was sent with, in words (ProjectPrepared.Street): named in
     /// <see cref="ResultWords.Checked"/>, so a wrong edge picked is seen.</param>
+    /// <param name="phaseWhy">Why the phase checked is the one it is (ProjectPrepared.PhaseWhy), or null.</param>
     public static ResultWords Format(CheckResult result, string? phase, IReadOnlyList<string> options, InteriorReadResult? inside,
-                                     Func<string, string?>? element = null, int maxOtherRows = 30, string? street = null)
+                                     Func<string, string?>? element = null, int maxOtherRows = 30, string? street = null,
+                                     string? phaseWhy = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(options);
         var headline = Headline(result);
-        var checkedWords = CheckedWords(phase, options, street);
+        var checkedWords = CheckedWords(phase, options, street, phaseWhy);
         var rows = result.Items.ToDictionary(i => i.Id, StringComparer.Ordinal);
         var budget = maxOtherRows;
         var main = new StringBuilder();
@@ -105,11 +107,19 @@ public static class ResultText
         return $"{StateWords(result.State)}: {result.Summary}";
     }
 
-    /// <summary>What was checked: the phase, the design options and the street line.</summary>
-    public static string CheckedWords(string? phase, IReadOnlyList<string> options, string? street)
+    /// <summary>A phase by its name: "the New Construction phase"; a name that says phase itself, as it is, quoted
+    /// ("\"Phase 2\"", never "the Phase 2 phase").</summary>
+    public static string PhaseWords(string phase) =>
+        System.Text.RegularExpressions.Regex.IsMatch(phase, @"\bphase", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            ? $"\"{phase}\"" : $"the {phase} phase";
+
+    /// <summary>What was checked: the phase (with why it is that one: PhaseChecked), the design options and the street
+    /// line.</summary>
+    public static string CheckedWords(string? phase, IReadOnlyList<string> options, string? street, string? phaseWhy = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return "Checked: " + (phase is null ? "the model (it has no phases)" : $"the last phase, {phase}") + "; design options: " +
+        return "Checked: " + (phase is null ? "the model (it has no phases)"
+                              : PhaseWords(phase) + (phaseWhy is null ? "" : $" ({phaseWhy})")) + "; design options: " +
                (options.Count == 0 ? "the main model (no design options)" : "the main model and " + string.Join(", ", options)) +
                (street is null ? "" : $"; street line: {street}") + ".";
     }
@@ -180,7 +190,11 @@ public static class ResultText
         {
             if (why.Count == 0)
                 continue;
-            s.Append($"{what} not read from the model:\n");
+            // the stairs found are read flight by flight, never as all the stairs: said so, then why they may not be all
+            s.Append(what == "Stairs" && inside.StairsFound > 0
+                ? $"Stairs: {inside.StairsFound} {(inside.StairsFound == 1 ? "flight" : "flights")} found and read, but not " +
+                  "known to be every stair (each stair rule needs review for the rest):\n"
+                : $"{what} not read from the model:\n");
             foreach (var w in why)
                 s.Append($"  - {w}\n");
         }

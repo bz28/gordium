@@ -209,7 +209,7 @@ public static class MarksRequest
     /// <summary>The Rooms the request places before marking (<c>place_rooms</c>: <c>{"level": "Level 1", "at": [x, y],
     /// "name": "TOILET", "number": "31"}</c>, the point in the model's internal feet): each on a level of the model, at a
     /// finite point, with a name and a number no Room of the model has nor another placement; anything else refused
-    /// with why. Where it lands is the Revit layer's to check (in an enclosed area with no Room, in the last phase), and
+    /// with why. Where it lands is the Revit layer's to check (in an enclosed area with no Room, in the phase checked), and
     /// a Room that isn't is taken back.</summary>
     public static (List<RoomToPlace> Rooms, List<string> Refused) Placements(JsonArray? place, RevitModel model)
     {

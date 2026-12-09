@@ -14,6 +14,7 @@ STOPS = {
              "metres",
     "not_read": "the {what} weren't read: the model doesn't say these are all the {what} (or that there are none)",
     "not_a_list": "the {key} sent from the model can't be read (they aren't a list)",
+    "stairs_left_out": "the model may leave out stairs: only the stairs found in it are read ({why})",
     "not_a_mapping": "{what} #{n} isn't a mapping",
     "flag_missing": "{what} doesn't say whether {question} (yes or no)",
     # every one drawn is set aside as not needed (interior/moot.py): the one to the outside may not be drawn, so "none"

@@ -87,6 +87,7 @@ internal static class RevitRead
                 ? $"the model's elements, {i + 1:N0} of {all.Count:N0}" : null;
         }
         using var rest = ReadSteps.Step("outside.model_rest");
+        var phase = ReadSteps.Time("outside.phase_checked", () => RevitPhases.Checked(doc));
         done(new RevitModel
         {
             Document = doc.Title,
@@ -96,6 +97,11 @@ internal static class RevitRead
             VertexTolerance = vertexTolerance,
             InternalToShared = depth == 0 ? InternalToShared(doc) : Reading.Transform3.Identity,
             Phases = doc.Phases.Cast<Phase>().Select(p => Id(p.Id)!).ToList(),
+            PhaseNames = doc.Phases.Cast<Phase>().Select(p => p.Name).ToList(),
+            // the phase checked: the same rule and the same phase as the inside's (RevitPhases)
+            PhaseChecked = phase.Id,
+            PhaseCheckedWhy = phase.Why,
+            PhaseBuiltLast = phase.BuiltLast,
             OptionSets = OptionSets(doc),
             ActiveOption = Id(DesignOption.GetActiveDesignOptionId(doc)),
             UserWorksets = doc.IsWorkshared

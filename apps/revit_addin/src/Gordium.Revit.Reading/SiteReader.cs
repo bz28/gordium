@@ -7,9 +7,14 @@ namespace Gordium.Revit.Reading;
 /// beside the verdicts (the phase and the design options checked: a false-pass risk if the architect thinks another
 /// was checked; design note, section 1).</summary>
 /// <param name="Site">The <c>gordium.site/1</c> description, the same JSON the Rhino plugin sends.</param>
-/// <param name="PhaseChecked">The last phase's id (the finished design), or null for a model with no phases.</param>
+/// <param name="PhaseChecked">The phase checked's id (<see cref="Reading.PhaseChecked"/>: the proposed building), or null
+/// for a model with no phases.</param>
 /// <param name="OptionsChecked">Each design option set's option checked, as "set: option".</param>
-public sealed record ReadResult(JsonObject Site, string? PhaseChecked, IReadOnlyList<string> OptionsChecked);
+public sealed record ReadResult(JsonObject Site, string? PhaseChecked, IReadOnlyList<string> OptionsChecked)
+{
+    /// <summary>Why <see cref="PhaseChecked"/> is the phase checked, in words ("the last phase"), or null.</summary>
+    public string? PhaseWhy { get; init; }
+}
 
 /// <summary>A model the reader won't describe (a grade marker with no place, the terrain asked for): no
 /// description, so no verdicts, never a guess.</summary>
@@ -140,7 +145,7 @@ public static class SiteReader
             ["grade"] = Grade(read, facts),
             ["inventory_complete"] = read.InventoryComplete,
             ["problems"] = new JsonArray(problems.Select(p => (JsonNode)p).ToArray()),
-        }, model.Phases.Count > 0 ? model.Phases[^1] : null, OptionsChecked(model));
+        }, PhaseChecked.Of(model), OptionsChecked(model)) { PhaseWhy = PhaseChecked.WhyOf(model) };
     }
 
     // ---- which elements: looked at, and on the lot in the design checked ---------------------------------------
@@ -293,10 +298,12 @@ public static class SiteReader
 
     /// <summary>Whether the element is on the lot in the design checked (proposed, design note, section 1):
     /// <list type="bullet">
-    /// <item><b>Phases.</b> The last phase is checked. Left out only what is gone by then: an element demolished in
-    /// any of the document's phases (demolished in the last one, temporary in it, or demolished before it). An
-    /// element with no phase, or a phase the document doesn't list, is kept: never a list of statuses to keep, which
-    /// would drop an element whose status isn't on it.</item>
+    /// <item><b>Phases.</b> The phase checked (<see cref="PhaseChecked"/>: the last phase anything is built or
+    /// demolished in, or an empty one after it holding the Rooms; the last phase where that wasn't worked out). Nothing
+    /// is built or demolished after it, so left out is only what is gone by then: an element demolished in any of the
+    /// document's phases (demolished in the phase checked, temporary in it, or demolished before it). An element with
+    /// no phase, or a phase the document doesn't list, is kept: never a list of statuses to keep, which would drop an
+    /// element whose status isn't on it.</item>
     /// <item><b>Design options.</b> The main model, and from every option set one option: the one being edited if
     /// it is in that set, else the set's primary. An option the reader can't place (no set holds it, or its set has
     /// no primary) is kept: an extra object can only make the check more cautious.</item>
