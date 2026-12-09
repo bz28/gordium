@@ -570,6 +570,30 @@ public sealed class GroundTests
         Assert.Equal("stated", read.Evidence[FakeHouse.Uid("we1")]!["ground"]!["finished_by"]!.GetValue<string>());
     }
 
+    /// <summary>Phased, with an empty phase after the last one anything is built in (a template's "Project Completion":
+    /// the live eval's Auburn model, 2026-12-08): the ground built in the phase checked is the finished ground, as
+    /// where it is the last (review round 1 of the phase rule: the last phase, empty, showed nothing).</summary>
+    [Fact]
+    public void An_empty_last_phase_after_the_regrading_still_shows_the_finished_ground()
+    {
+        var model = Phased(null).Model();
+        var later = model with
+        {
+            Phases = [.. model.Phases, "phase-3"], PhaseChecked = FakeHouse.LastPhase, PhaseBuiltLast = FakeHouse.LastPhase,
+        };
+        var read = InteriorReader.Read(later);
+        Assert.Equal([0.0, 0.0, 0.0], Ground(read, "we1"));
+        Assert.Equal("phases", read.Evidence[FakeHouse.Uid("we1")]!["ground"]!["finished_by"]!.GetValue<string>());
+        // the phase built in last not read (an older read): the phase checked stands for it, as here
+        Assert.Equal([0.0, 0.0, 0.0], Ground(InteriorReader.Read(later with { PhaseBuiltLast = null }), "we1"));
+        // never the phase checked's own: the ground made in phase-1 and kept is no regraded ground
+        var kept = Phased(null, madeIn: "phase-1").Model();
+        Assert.Null(Ground(InteriorReader.Read(kept with
+        {
+            Phases = [.. kept.Phases, "phase-3"], PhaseChecked = FakeHouse.LastPhase, PhaseBuiltLast = FakeHouse.LastPhase,
+        }), "we1"));
+    }
+
     /// <summary>Phased, the mark No: the two disagree, so the ground isn't read, the reason naming both.</summary>
     [Fact]
     public void The_mark_no_where_the_phases_show_the_finished_ground_is_needs_review()

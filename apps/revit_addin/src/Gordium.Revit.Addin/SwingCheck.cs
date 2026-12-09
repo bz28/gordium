@@ -98,11 +98,11 @@ internal static class SwingCheck
 
     /// <summary>Each door's <c>swings_into</c> as the check's own reading sends it (InteriorReader.Read: its room's
     /// name, or outside, or the note why it isn't sent) beside the room Revit itself finds 1 ft past the wall's face
-    /// on the side the door was built to swing (<c>Document.GetRoomAtPoint</c>, the last phase; none: outside).</summary>
+    /// on the side the door was built to swing (<c>Document.GetRoomAtPoint</c>, the phase checked; none: outside).</summary>
     private static List<string> Rooms(Document doc, Dictionary<string, Xyz> built, Dictionary<string, string> how)
     {
         var read = InteriorReader.Read(RevitInterior.Model(doc));
-        var phase = doc.Phases.Cast<Phase>().LastOrDefault();
+        var phase = RevitPhases.CheckedPhase(doc);
         var names = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType()
             .Cast<Element>().ToDictionary(r => r.UniqueId, r => r.Name, StringComparer.Ordinal);
         var doors = (read.Interior["doors"] as JsonArray ?? []).OfType<JsonObject>()

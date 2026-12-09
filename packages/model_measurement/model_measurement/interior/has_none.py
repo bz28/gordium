@@ -17,6 +17,7 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 from model_measurement.interior.stops import Stop, given_as, said
+from model_measurement.interior.read import flights_given
 
 KEY = "has_none"
 # every kind a description may say the house has none of:
@@ -110,7 +111,7 @@ def below_ground(description: dict) -> str | None:
     top = max(grounds)
     for what, key, parts in (("the floor of room", "floor_elevation", _rooms(description)),
                              ("the foot of stair", "bottom_elevation",
-                              [s for s in description.get("stairs") or [] if isinstance(s, dict)])):
+                              [s for s in flights_given(description) or [] if isinstance(s, dict)])):
         for part in parts:
             if part.get(key) is None:        # not drawn (a room that isn't a sleeping room needn't be): not compared
                 continue

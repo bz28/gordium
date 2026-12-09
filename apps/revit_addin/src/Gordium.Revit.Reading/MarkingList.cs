@@ -29,21 +29,22 @@ public sealed record OpeningMarks(string Id, MarkedKind Kind, bool? Escape, stri
 public sealed record DoorMarks(string Id, bool? Exit, string? Operation, string? ExitKind = null, string? ExitWord = null,
                                int? Leaves = null, string? Hardware = null, string? HardwareWord = null);
 
-/// <summary>What the reader takes from the marks: the rooms, windows and doors in the design checked (the last phase,
+/// <summary>What the reader takes from the marks: the rooms, windows and doors in the design checked (the phase checked,
 /// the main model and the option checked of each set: the outside reader's one rule), each mark read as stated or
 /// not. The interior reader (section 7, step 3 on) builds the description's flags from these alone.</summary>
 public static class MarkReading
 {
     public static IEnumerable<MarkedElement> InDesign(RevitModel model) =>
-        model.Marked.Where(e => SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption) && InLastPhase(model, e));
+        model.Marked.Where(e => SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption) && InPhaseChecked(model, e));
 
-    /// <summary>A room belongs to one phase: only the last phase's rooms are the design checked (an earlier phase's
-    /// room is the house as it was). A window or door created in any phase is there by the last one unless
-    /// demolished (<see cref="SiteReader.InDesignChecked"/>). A phase the document doesn't list, or none, is kept: an
-    /// extra room can only make the check more cautious.</summary>
-    private static bool InLastPhase(RevitModel model, MarkedElement e) =>
+    /// <summary>A room belongs to one phase: only the phase checked's rooms are the design checked
+    /// (<see cref="PhaseChecked"/>; an earlier phase's room is the house as it was). A window or door created in any
+    /// phase is there by the phase checked unless demolished (<see cref="SiteReader.InDesignChecked"/>: nothing is built
+    /// or demolished after it). A phase the document doesn't list, or none, is kept: an extra room can only make the
+    /// check more cautious.</summary>
+    private static bool InPhaseChecked(RevitModel model, MarkedElement e) =>
         KindOf(e) != MarkedKind.Room || model.Phases.Count == 0 || e.PhaseCreated is not { } phase
-        || !model.Phases.Contains(phase) || phase == model.Phases[^1];
+        || !model.Phases.Contains(phase) || phase == PhaseChecked.Of(model);
 
     /// <summary>The rooms in the design checked that are on the plan but can't be read there: not enclosed, redundant,
     /// or a placement the Revit layer didn't give. Each is sent with no floor (<see cref="InteriorReader"/>), so every
@@ -318,7 +319,7 @@ public static class MarkingList
             StairBlockers = stairBlockers,
             LevelConflicts = InteriorReader.LevelConflicts(model),
             NotAStairConflicts = StairReader.NotAStairConflicts(model),
-            NotAStair = StairReader.NotAStairLines(model),
+            NotAStair = [.. StairReader.NotAStairLines(model), .. StairReader.NotAStairByFamilyLines(model)],
             UnknownAreas = unknown,
             HasNoneConflicts = ticks.Where(t => t.Ticked is true && t.Conflicts.Count > 0)
                 .SelectMany(t => t.WhyNot.Take(t.Conflicts.Count)).ToList(),
@@ -348,6 +349,9 @@ public static class MarkingList
             ? $"{name}: No (on Project Information): not stated as none, so " +
               (!t.Kind.IsList ? $"the rules for {t.Kind.Words} need review."
                : read.Interior[t.Kind.Kind] is not null ? $"the {t.Kind.Words} are read as drawn."
+               : t.Kind.Kind == "stairs" && read.StairsFound > 0
+                   ? $"{read.StairsFound} {(read.StairsFound == 1 ? "flight is" : "flights are")} found and read, not known to be every stair (" +
+                     string.Join("; ", NotRead(read, t.Kind)) + ")."
                : $"no {t.Kind.Words} are read for egress (" + string.Join("; ", NotRead(read, t.Kind)) + ").")   // every reason: one left off could be the one still blocking (review round 2)
             : $"{name}: not set on Project Information: not stated, never read as none." + proposal;
     }

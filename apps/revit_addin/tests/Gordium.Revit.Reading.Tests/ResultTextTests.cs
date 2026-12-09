@@ -105,7 +105,7 @@ public sealed class ResultTextTests(RealWorker worker) : IClassFixture<RealWorke
         var result = Answer(view);
         var words = ResultText.Format(result, "New Construction", ["Porch: Deep"], null, id => "id " + id[4..], maxOtherRows: 25);
         Assert.Equal("Does not comply: 30 do not comply · 40 need review · 100 comply", words.Headline);
-        Assert.Contains("the last phase, New Construction", words.Checked, StringComparison.Ordinal);
+        Assert.Contains("the New Construction phase", words.Checked, StringComparison.Ordinal);
         Assert.Contains("Porch: Deep", words.Checked, StringComparison.Ordinal);
         var lines = Lines(words);
         foreach (var r in rows)
