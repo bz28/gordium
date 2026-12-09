@@ -318,10 +318,29 @@ public sealed record NearbyElement(string UniqueId, string BuiltInCategory, stri
 /// <param name="GradeMarker">One of Gordium's own grade markers (a DirectShape whose <c>ApplicationId</c> is
 /// Gordium's and <c>ApplicationDataId</c> a spot or finished grade, <c>RevitRead.Mark</c>): a point in Generic Models
 /// that Gordium placed itself, never a stair.</param>
+/// <param name="Family">What its family says of it (a family instance's), or null for any other element.</param>
 public sealed record StairCandidate(string UniqueId, string BuiltInCategory, string? Name, string Kind,
                                     string? PhaseDemolished = null, string? DesignOption = null, RevitBox? Box = null,
                                     IReadOnlyList<NestHost>? NestedIn = null,
-                                    IReadOnlyDictionary<Guid, MarkValue>? InstanceMarks = null, bool GradeMarker = false);
+                                    IReadOnlyDictionary<Guid, MarkValue>? InstanceMarks = null, bool GradeMarker = false,
+                                    FamilyEvidence? Family = null);
+
+/// <summary>What a family instance's family says of it: the evidence a generic family is no stair.</summary>
+/// <param name="FamilyName"><c>Family.Name</c>.</param>
+/// <param name="Placement"><c>Family.FamilyPlacementType</c>'s name (<c>OneLevelBased</c>, <c>WorkPlaneBased</c>,
+/// <c>OneLevelBasedHosted</c>, <c>ViewBased</c>...).</param>
+/// <param name="HostCategory">Its host's category's built-in name (<c>FamilyInstance.Host</c>: <c>OST_Walls</c>,
+/// <c>OST_Ceilings</c>), or null with no host.</param>
+/// <param name="OmniClass">Its type's OmniClass Number (<c>OMNICLASS_CODE</c>), or null when blank.</param>
+/// <param name="AssemblyCode">Its type's Assembly Code (<c>UNIFORMAT_CODE</c>), or null when blank.</param>
+/// <param name="Size">Its extent along its own axes (<c>FamilyInstance.GetTransform</c>'s X, Y and Z: the box of its
+/// solids' edges and meshes' vertices in its own coordinates), internal feet, or null when it has none or Revit refused.</param>
+/// <param name="NothingSolid">True when Revit gave its geometry and none of it is a solid with volume or a mesh (a void
+/// cutting its host, lines): nothing in it can be stood on. False when it has some, or its geometry couldn't be read.</param>
+/// <param name="HasSubComponents">True when it holds shared nested families (<c>FamilyInstance.GetSubComponentIds</c>),
+/// elements of their own whose geometry isn't its own: then its own size and solids aren't all of it.</param>
+public sealed record FamilyEvidence(string? FamilyName, string? Placement, string? HostCategory, string? OmniClass,
+                                    string? AssemblyCode, Xyz? Size, bool NothingSolid = false, bool HasSubComponents = false);
 
 /// <summary>A family instance another is nested in (<c>FamilyInstance.SuperComponent</c>).</summary>
 /// <param name="UniqueId"><c>Element.UniqueId</c>.</param>

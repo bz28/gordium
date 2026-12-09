@@ -161,7 +161,8 @@ public static class StairReader
         // one line per category and kind (a real model has hundreds alike: Pacific Continental's 272 grilles), each
         // element still listed by id in the Revit layer's log
         foreach (var g in records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
-                                                             && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker)
+                                                             && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker
+                                                             && NotAStairByItsFamily(c) is null)
                      .GroupBy(c => (c.BuiltInCategory, c.Kind)))
         {
             var cat = g.Key.BuiltInCategory.Replace("OST_", "");
@@ -216,6 +217,90 @@ public static class StairReader
             .GroupBy(c => (Cat: c.BuiltInCategory.Replace("OST_", ""), Name: c.Name ?? "(no name)"))
             .OrderBy(g => g.Key.Cat, StringComparer.Ordinal).ThenBy(g => g.Key.Name, StringComparer.Ordinal)
             .Select(g => $"Not a stair (architect): {g.Key.Cat} \"{g.Key.Name}\" x {g.Count()}, ids in the log").ToList();
+
+    // ---- what a generic family's own family says (the live eval on real permit models, 2026-12-08) ----------------
+
+    /// <summary>Along all three of its own axes (its own Z lies flat in a family placed on a wall's face), an element
+    /// smaller than this (in) can't be stood on, so it holds no
+    /// tread or landing: a foot is about 4 in wide, and a tread of an alternating tread device or a ship's ladder (the
+    /// narrowest things climbed as stairs: BCNYS 1011.14, 1011.15) is about 7 in wide or more. Gordium's reading, kept
+    /// below both (review round 2: 12 in would clear a loose block of such a tread).</summary>
+    public const double StandOnInches = 6;
+
+    /// <summary>The words that make a family's name say what it is, each a fixture, furnishing or opening no one walks up
+    /// (whole words of its family or type name, any case): those the live eval found blocking the stairs of every real
+    /// permit model (a trench drain, toilet paper dispensers, an eyewash, glass block windows, cast iron radiators, an
+    /// umbrella, industrial shelving, smoke detectors, a cooktop, a range hood, a grab bar) and their plain kin.</summary>
+    public static readonly IReadOnlyDictionary<string, string> FixtureWords = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["drain"] = "a drain", ["dispenser"] = "a dispenser", ["eyewash"] = "an eyewash", ["window"] = "a window",
+        ["radiator"] = "a radiator", ["umbrella"] = "an umbrella", ["shelving"] = "shelving", ["shelf"] = "a shelf",
+        ["shelves"] = "shelves", ["detector"] = "a detector", ["cooktop"] = "a cooktop", ["hood"] = "a hood",
+        ["grab"] = "a grab bar", ["opening"] = "an opening",
+    };
+
+    /// <summary>The OmniClass Numbers (Table 23, Products) whose class is no stair: a door or a window (23.30.10, 23.30.20;
+    /// a cased opening in Generic Models carries the doors'), each with its words.</summary>
+    public static readonly IReadOnlyList<(string Prefix, string What)> NotStairClasses = [("23.30.10", "a door"), ("23.30.20", "a window")];
+
+    /// <summary>Words that may name something walked up: a family whose name holds one (anywhere, any case) is never
+    /// cleared by its name ("Stair window", "Step shelf").</summary>
+    private static readonly string[] WalkWords = ["stair", "step", "ladder", "ramp", "tread", "riser", "landing", "platform", "deck", "bleacher", "seat",
+                                                  "attic", "access", "hatch", "stoop", "porch", "loft",
+                                                  // a stair inside a structure's own geometry (review round 3: "Multi-Tier
+                                                  // Shelving", "Wide Span Shelving Mezzanine", "Catwalk Shelving")
+                                                  "mezz", "walk", "gallery", "spiral", "rung", "climb", "tier", "balcony", "bridge"];
+
+    /// <summary>Why a Generic Model loadable family is no stair by its own family's evidence, or null when nothing says so
+    /// (then it still stops the stairs being known to be all). Only a loadable family in Generic Models (never an
+    /// in-place family, a DirectShape, or anything in Stairs or Railings: a stair modelled by hand may be any of those):
+    /// <list type="bullet">
+    /// <item>nothing solid: Revit gave its geometry and none of it can be stood on (a void cutting a wall, lines), and it
+    /// holds no shared nested family (whose geometry isn't its own);</item>
+    /// <item>too small to stand on: smaller than <see cref="StandOnInches"/> along all three of its own axes, and it
+    /// holds no shared nested family;</item>
+    /// <item>classed a door or a window: its type's OmniClass Number (<see cref="NotStairClasses"/>);</item>
+    /// <item>named a fixture: its family or type name holds a word of <see cref="FixtureWords"/> (or its plural) as a whole word, and no word
+    /// of anything walked up (<see cref="WalkWords"/>).</item>
+    /// </list></summary>
+    public static string? NotAStairByItsFamily(StairCandidate c)
+    {
+        if (c.BuiltInCategory != "OST_GenericModel" || c.Kind != "a loadable family" || c.Family is not { } f)
+            return null;
+        // a name of anything walked up: never cleared, whatever else (review round 1: before the geometry, so a "Stair"
+        // family whose parts aren't its own geometry is never cleared as nothing solid)
+        var names = new[] { f.FamilyName, c.Name }.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+        if (names.Any(n => WalkWords.Any(w => n!.Contains(w, StringComparison.OrdinalIgnoreCase))))
+            return null;
+        // its own geometry judged only where it is all of it: a family with shared nested parts (a maker's steel stair, its
+        // stringers and treads nested families of their own) isn't "nothing solid" or "too small" for its own solids
+        if (f.NothingSolid && !f.HasSubComponents)
+            return "nothing in it is solid (a cut or lines), so nothing in it can be stood on";
+        // all three of its own sizes: its own Z lies flat in a family placed on a wall's face (review round 3)
+        if (f.Size is { } z && !f.HasSubComponents && z.X * 12 < StandOnInches && z.Y * 12 < StandOnInches && z.Z * 12 < StandOnInches)
+            return FormattableString.Invariant($"it is {z.X * 12:0.#} by {z.Y * 12:0.#} by {z.Z * 12:0.#} in, too small to stand on");
+        if (f.OmniClass is { } omni && NotStairClasses.FirstOrDefault(k => omni.StartsWith(k.Prefix, StringComparison.Ordinal)) is { What: { } cls })
+            return $"its type is classed {cls} (OmniClass {omni})";
+        foreach (var n in names)
+            foreach (var word in System.Text.RegularExpressions.Regex.Split(n!, "[^A-Za-z]+"))
+                // the word or its plural ("Bosch Cooktops NGMP055UC", Rhode Island's live read)
+                if (FixtureWords.TryGetValue(word, out var what)
+                    || (word.Length > 3 && word.EndsWith('s') && FixtureWords.TryGetValue(word[..^1], out what)))
+                    return $"its family is named {what} (\"{f.FamilyName ?? c.Name}\"), which no one walks up";
+        return null;
+    }
+
+    /// <summary>Every element in the design checked cleared by its own family's evidence (<see cref="NotAStairByItsFamily"/>),
+    /// one line per category, name and reason ("Not a stair (its family): GenericModel "6\" Wide" x 5: its family is named a
+    /// drain ("Trench_Drain_3936"), which no one walks up, ids in the log"), so each is traceable. Empty when none is.</summary>
+    public static List<string> NotAStairByFamilyLines(RevitModel model) =>
+        model.Interior is not { } records ? []
+        : records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
+                                             && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker)
+            .Select(c => (c, Why: NotAStairByItsFamily(c))).Where(x => x.Why is not null)
+            .GroupBy(x => (Cat: x.c.BuiltInCategory.Replace("OST_", ""), Name: x.c.Name ?? "(no name)", x.Why))
+            .OrderBy(g => g.Key.Cat, StringComparer.Ordinal).ThenBy(g => g.Key.Name, StringComparer.Ordinal)
+            .Select(g => $"Not a stair (its family): {g.Key.Cat} \"{g.Key.Name}\" x {g.Count()}: {g.Key.Why}, ids in the log").ToList();
 
     /// <summary>Every Revit stair or railing in the design checked marked <c>Gordium: Not a stair</c> Yes: the mark
     /// can't clear one (it is read as what it is: a stair checked, never a stair skipped), so each is a conflict,

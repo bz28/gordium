@@ -1863,12 +1863,79 @@ def _upstairs(d):
                        "floor": [[200, 0], [320, 0], [320, 120], [200, 120]]})
 
 
+def _found_only(d, why=None):
+    """The base stair sent as found only (the Revit reader without the architect's tick), with the host's reasons."""
+    d["stairs_found"] = d.pop("stairs")
+    if why is not None:
+        d["stairs_not_complete"] = why
+    return d
+
+
+def test_stairs_found_are_measured_and_never_settle_the_stairs():
+    """The flights found are measured as any (the Revit reader sends them without the tick "these are all the stairs"),
+    and one more part stands for the stairs the model may leave out: every stair measure not measured, so no stair
+    rule passes the building on the flights found alone (never a false pass)."""
+    whole = measure(base())["parts"]["stair"]
+    got = measure(_found_only(base(), ["Gordium: These are all the stairs is not set on Project Information"]))
+    stairs = got["parts"]["stair"]
+    assert [p["id"] for p in stairs] == ["s", "stairs the model may leave out"]
+    assert stairs[0] == whole[0]                    # the flight found: measured exactly as in a complete list
+    assert stairs[0]["measures"]["stair_riser_height"] == 7
+    left = stairs[1]
+    assert left["measures"] == {} and left["not_measured"]
+    assert set(left["not_measured"].values()) == {
+        "the model may leave out stairs: only the stairs found in it are read (Gordium: These are all the stairs is "
+        "not set on Project Information)"}
+    from rule_format.parts import measure_kinds
+    assert set(left["not_measured"]) == set(measure_kinds("stair"))
+    # no "the stairs weren't read" problem: they were, the part says what may be missing
+    assert not any("stairs weren't read" in p for p in got["problems"])
+    # a host giving no reasons, and more than three: said, never left blank
+    assert "(the model doesn't say these are all its stairs)" in next(iter(measure(_found_only(base()))["parts"]["stair"][1]["not_measured"].values()))
+    many = measure(_found_only(base(), ["a", "b", "c", "d", "e"]))["parts"]["stair"][1]
+    assert next(iter(many["not_measured"].values())).endswith("(a; b; c; and 2 more)")
+
+
+def test_a_found_flight_below_the_ground_refuses_no_basements():
+    """A flight's foot below the ground outside is a question about the flight alone: a found one refuses "no
+    basements" as a listed one does (review round 2 of the stairs found)."""
+    from model_measurement.interior import has_none
+    d = base()
+    d["stairs"][0]["bottom_elevation"] = -60
+    d["has_none"] = [{"kind": "basement", "source": "A-1"}]
+    level = copy.deepcopy(d)
+    level["stairs"][0]["bottom_elevation"] = 0
+    level["stairs_found"] = level.pop("stairs")
+    assert "basement" in has_none.read(level)[0]          # nothing below the ground: the claim is taken
+    found = copy.deepcopy(d)
+    found["stairs_found"] = found.pop("stairs")
+    assert "basement" not in has_none.read(d)[0]
+    assert "basement" not in has_none.read(found)[0]
+
+
+def test_stairs_found_never_stand_for_the_stairs_list():
+    """`stairs` given wins (a complete list: no part for stairs left out); an empty `stairs_found` is nothing found,
+    the stairs not read as before (never "none")."""
+    d = base()
+    d["stairs_found"] = copy.deepcopy(d["stairs"])
+    assert [p["id"] for p in measure(d)["parts"]["stair"]] == ["s"]
+    empty = changed(("stairs",), _DELETE)
+    empty["stairs_found"] = []
+    got = measure(empty)
+    assert got["parts"].get("stair") is None
+    assert any("stairs weren't read" in p for p in got["problems"])
+    bad = changed(("stairs",), _DELETE)
+    bad["stairs_found"] = [1]
+    assert measure(bad)["parts"].get("stair") is None
+
+
 # one description per reason: measuring it must make that reason happen
 STOP_CASES = {
     "not_a_description": lambda: [],
     "wrong_format": lambda: {"format": "x"},
     "units": lambda: {"format": "gordium.interior/1", "units": "cubits"},
     "not_read": _set(("doors",), _DELETE),
+    "stairs_left_out": lambda: _found_only(base()),
     "not_a_list": _set(("doors",), "front"),
     "not_a_mapping": _set(("doors",), [1]),
     "flag_missing": _set(("doors", 0, "exit"), _DELETE),

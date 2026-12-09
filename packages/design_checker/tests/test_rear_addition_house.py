@@ -230,3 +230,14 @@ def test_the_notes_say_the_lift_holds_only_for_work_stated_existing():
     assert "keeps its passes, for work stated existing only (not stated, the guard holds)" in readme
     note = (REPO / "docs/decisions/2026-12-01_rear_addition.md").read_text(encoding="utf-8")
     assert "read only for a house stated existing where it would keep a pass" not in note
+
+
+def test_the_stairs_found_stand_in_their_rooms_as_the_stairs_do():
+    """A flight's rooms are a question about the flight alone, so the stairs found (`stairs_found`: the Revit reader's
+    flights without the tick) are placed in their rooms as the stairs are (review round 1 of the stairs found)."""
+    house = _house()
+    found = {**house, "stairs_found": house["stairs"]}
+    del found["stairs"]
+    assert work_area.stairs_in_addition(found) == {"as": True}
+    assert work_area.stairs_out_of_work_area(found) == {"ms": True}
+    assert work_area.stair_rooms(found) == work_area.stair_rooms(house)

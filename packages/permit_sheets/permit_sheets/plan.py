@@ -11,9 +11,13 @@ apart; a room with no outline or floor elevation is listed; a list left out (no 
 from shapely.geometry import Polygon
 
 from design_checker import present
+from model_measurement.interior.read import flights_given
 
 from . import words
 from .words import worst
+
+# the stairs found only (`stairs_found`: the model doesn't say they are every stair), drawn, and said so
+FOUND_ONLY = "Stairs: the stairs found are drawn, but the drawing doesn't say they are every stair"
 
 TO_INCHES = {"in": 1.0, "ft": 12.0, "mm": 1 / 25.4, "m": 1000 / 25.4}
 
@@ -70,9 +74,11 @@ def levels(got: dict, schedule: list[dict]) -> dict:
         by_level.setdefault(round(float(elev) * k, 6), []).append(room)
     # stairs read or not: from what the check read (its measured parts), never the description's key
     read_stairs = ((got["measured"] or {}).get("parts") or {}).get("stair")
-    stairs = interior.get("stairs") if read_stairs is not None else None
+    stairs = flights_given(interior) if read_stairs is not None else None
     if read_stairs is None:
         notes.append({"text": "Stairs: not read from the drawing", "status": present.REVIEW})
+    elif "stairs" not in interior and interior.get("stairs_found"):
+        notes.append({"text": FOUND_ONLY, "status": present.REVIEW})
     elif not read_stairs:
         notes.append({"text": "No stairs in the drawing", "status": None})
     stair_rows = [x for law in got["laws"] for x in law["items"] if (x["item"].get("part") or {}).get("part") == "stair"]
@@ -253,7 +259,9 @@ def building_levels(got: dict, loads: list[dict], exits_rows: list[dict]) -> dic
     stair_rows = [x for law in got["laws"] for x in law["items"] if (x["item"].get("part") or {}).get("part") == "stair"]
     if read_stairs is None:
         notes.append({"text": "Stairs: not read from the drawing", "status": present.REVIEW})
-    for st in (interior.get("stairs") or []) if read_stairs is not None else []:
+    elif "stairs" not in interior and interior.get("stairs_found"):
+        notes.append({"text": FOUND_ONLY, "status": present.REVIEW})
+    for st in (flights_given(interior) or []) if read_stairs is not None else []:
         try:
             nos = [[(float(a[0]) * k, float(a[1]) * k, float(a[2]) * k), (float(b[0]) * k, float(b[1]) * k,
                                                                           float(b[2]) * k)] for a, b in st["nosings"]]

@@ -110,6 +110,20 @@ class Reader:
         return left, right, bottom, top
 
 
+def flights_given(description) -> list | None:
+    """The description's flights for questions about each flight alone (which rooms it stands in, its headroom past its
+    foot): `stairs` where it is a list (every stair of the building), else `stairs_found` where that is a list (the
+    stairs found, the model not saying they are all: interior_description_format.md), else None. Never for a question
+    about the building's stairs as a whole (whether a story is reached by one, a room holds none, a window has none
+    below it): those read `stairs` alone, since a stair the model leaves out may stand anywhere."""
+    if not isinstance(description, dict):
+        return None
+    for key in ("stairs", "stairs_found"):
+        if isinstance(description.get(key), list):
+            return description[key]
+    return None
+
+
 def name_of(part: dict) -> str:
     """A part's name as a reason says it: its name where it is text with something in it, else its id where that is
     text with something in it or a number (never a yes/no value), else "(no name)": never blank text, a yes/no

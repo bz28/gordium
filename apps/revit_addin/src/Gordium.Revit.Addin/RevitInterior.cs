@@ -919,6 +919,14 @@ internal static class RevitInterior
                         "nested and not inside their window or door: " + string.Join(", ", candidates
                             .Where(c => c.NestedIn is { Count: > 0 } && !StairReader.InsideWindowOrDoor(c)).Take(10)
                             .Select(c => $"{c.Name} in {string.Join(" in ", c.NestedIn!.Select(h => h.BuiltInCategory.Replace("OST_", "")))}")));
+        foreach (var c in candidates.Where(c => c.Family is not null).Take(200))
+        {
+            var size = c.Family!.Size is { } z ? FormattableString.Invariant($"{z.X * 12:0.##} x {z.Y * 12:0.##} x {z.Z * 12:0.##} in")
+                : c.Family.NothingSolid ? "nothing solid" : "not read";
+            diagnostics.Add($"stair candidate {c.UniqueId} \"{c.Name}\": family \"{c.Family.FamilyName}\", {c.Family.Placement}, " +
+                            $"host {c.Family.HostCategory ?? "none"}, OmniClass {c.Family.OmniClass ?? "-"}, Assembly {c.Family.AssemblyCode ?? "-"}, " +
+                            $"own size {size}" + (c.NestedIn is { Count: > 0 } n ? $", nested in {n[0].BuiltInCategory}" : ""));
+        }
         return (stairs, candidates);
     }
 
@@ -957,7 +965,113 @@ internal static class RevitInterior
         Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id), BoxOf(e), NestedIn(e), RevitMarks.Values(e),
         // Gordium's own spot and finished grade markers (RevitRead.Mark): points it placed, never a stair (the
         // twelve-unit test building, 2026-11-29: its four spot grades stopped every stair being read)
-        GradeMarker: e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark });
+        GradeMarker: e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark },
+        Family: e is FamilyInstance fi ? FamilyOf(fi) : null);
+
+    /// <summary>What a family instance's family says of it (FamilyEvidence); a field Revit refuses is left null.</summary>
+    private static FamilyEvidence FamilyOf(FamilyInstance fi)
+    {
+        // by name: Revit 2027 calls the OmniClass Number CLASSIFICATION_CODE, earlier versions OMNICLASS_CODE
+        string? Text(params string[] names)
+        {
+            foreach (var name in names)
+                if (Enum.TryParse<BuiltInParameter>(name, out var p)
+                    && fi.Symbol?.get_Parameter(p)?.AsString() is { } t && !string.IsNullOrWhiteSpace(t))
+                    return t.Trim();
+            return null;
+        }
+        string? placement = null;
+        try { placement = fi.Symbol?.Family?.FamilyPlacementType.ToString(); }
+        catch (Autodesk.Revit.Exceptions.InvalidOperationException) { }
+        var size = OwnSize(fi, out var read);
+        return new FamilyEvidence(fi.Symbol?.Family?.Name, placement, fi.Host?.Category?.BuiltInCategory.ToString(),
+                                  Text("OMNICLASS_CODE", "CLASSIFICATION_CODE"), Text("UNIFORMAT_CODE", "ASSEMBLY_CODE"),
+                                  size, read && size is null, SubComponents(fi));
+    }
+
+    /// <summary>Whether a family instance holds shared nested families (elements of their own: its geometry isn't all of it),
+    /// true where Revit refused to say.</summary>
+    private static bool SubComponents(FamilyInstance fi)
+    {
+        try
+        {
+            return fi.GetSubComponentIds().Count > 0;
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>A family instance's extent along its own axes: its geometry's points (each solid's edges' points, or its
+    /// faces' triangles' where it has no edge, and each mesh's vertices) taken into its own coordinates; null when it has
+    /// no solid or mesh (<paramref name="read"/> true), or Revit refused, or a solid or mesh gave no point (false: never
+    /// read as nothing solid, review round 4).</summary>
+    private static Xyz? OwnSize(FamilyInstance fi, out bool read)
+    {
+        read = false;
+        try
+        {
+            var t = fi.GetTransform();
+            var back = t.Inverse;
+            double[] lo = [double.MaxValue, double.MaxValue, double.MaxValue], hi = [double.MinValue, double.MinValue, double.MinValue];
+            var any = false;
+            var seen = false;                 // a solid with faces or a mesh: something that may be stood on
+            void Add(XYZ p)
+            {
+                var q = back.OfPoint(p);
+                double[] v = [q.X, q.Y, q.Z];
+                for (var i = 0; i < 3; i++)
+                {
+                    lo[i] = Math.Min(lo[i], v[i]);
+                    hi[i] = Math.Max(hi[i], v[i]);
+                }
+                any = true;
+            }
+            void Walk(GeometryElement? g)
+            {
+                foreach (var o in g ?? Enumerable.Empty<GeometryObject>())
+                    switch (o)
+                    {
+                        // any solid with faces, a surface (an imported CAD's 3D faces: no volume) too: something
+                        // may be stood on (review round 2)
+                        case Solid s when s.Faces.Size > 0:
+                            seen = true;
+                            if (s.Edges.Size > 0)
+                                foreach (Edge edge in s.Edges)
+                                    foreach (var p in edge.Tessellate())
+                                        Add(p);
+                            else              // a closed face with no edge (a sphere's, an imported body's): its triangles
+                                foreach (Face f in s.Faces)
+                                    foreach (var p in f.Triangulate().Vertices)
+                                        Add(p);
+                            break;
+                        case Mesh m:
+                            seen = true;
+                            foreach (var p in m.Vertices)
+                                Add(p);
+                            break;
+                        case GeometryInstance gi:
+                            Walk(gi.GetInstanceGeometry());
+                            break;
+                    }
+            }
+            var geometry = fi.get_Geometry(Fine);
+            Walk(geometry);
+            // nothing at Fine: a family may show its solids at Coarse or Medium only (review round 4), so those are read
+            // before it is ever nothing solid
+            foreach (var level in new[] { ViewDetailLevel.Medium, ViewDetailLevel.Coarse })
+                if (!seen && geometry is not null)
+                    Walk(fi.get_Geometry(new Options { DetailLevel = level, IncludeNonVisibleObjects = false }));
+            read = geometry is not null && (any || !seen);
+            return any ? new Xyz(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) : null;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                       or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>The family instances <paramref name="e"/> is nested in, innermost first (<c>FamilyInstance.SuperComponent</c>
     /// to the top), each with its category and box; empty when it isn't nested.</summary>
