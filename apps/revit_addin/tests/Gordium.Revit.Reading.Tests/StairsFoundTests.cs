@@ -60,6 +60,7 @@ public sealed class StairsFoundTests
     {
         var house = FakeHouse.Draw("1_ranch_compliant");
         house.ProjectMarks.Remove(Marks.AllStairs.Guid);
+        house.ProjectMarks.Remove(Marks.NoStairs.Guid);                          // not stated as none: nothing drawn
         var read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["stairs"]);
         Assert.Null(read.Interior["stairs_found"]);                              // never stairs_found: []
@@ -185,7 +186,7 @@ public sealed class StairsFoundTests
         // "This house has no stairs" No, no tick for all the stairs: the stairs found are read, never "no stairs are read"
         var house = FakeHouse.Draw(Two);
         house.ProjectMarks.Remove(Marks.AllStairs.Guid);
-        house.ProjectMarks[Marks.NoStairs.Guid] = new(false, 0);
+        house.ProjectMarks[Marks.NoStairs.Guid] = new(true, 0);                  // No
         var lines = MarkingList.Build(house.Model()).HasNoneLines;
         Assert.Contains(lines, l => l.StartsWith("Gordium: This house has no stairs: No (on Project Information): not stated as none, so " +
                                                  "1 flight is found and read, not known to be every stair (", StringComparison.Ordinal));
