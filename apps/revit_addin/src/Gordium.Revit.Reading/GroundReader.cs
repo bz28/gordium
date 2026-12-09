@@ -87,7 +87,7 @@ public static class GroundReader
         {
             // the phases' evidence is the design's (review round 2: at a window they speak only over the existing ground)
             set.Why = $"{Marks.ToposolidFinished.Name} is No on Project Information, yet the phases point to the ground drawn ({names}) " +
-                      "being the finished ground (every Toposolid of the design created in the last phase, and an existing ground " +
+                      "being the finished ground (every Toposolid of the design created in the last phase anything is built in, and an existing ground " +
                       "drawn in an earlier one and demolished): which is right isn't clear, so it isn't read";
             return set;
         }
@@ -95,7 +95,7 @@ public static class GroundReader
         {
             set.Why = $"{Marks.ToposolidFinished.Name} isn't Yes on Project Information, so the ground drawn ({names}) isn't read: " +
                       "it may be the existing ground of a survey, not the finished ground (nor do the phases show it: a ground " +
-                      "created in the last phase, the existing ground drawn in an earlier one and demolished)";
+                      "created in the last phase anything is built in, the existing ground drawn in an earlier one and demolished)";
             return set;
         }
         set.By = stated is true ? "stated" : "phases";
@@ -119,23 +119,26 @@ public static class GroundReader
 
     /// <summary>Whether the phases show the grounds of the design checked (<paramref name="drawn"/>) to be the finished
     /// ground (Ben, 2026-11-26): the project draws its existing ground in an earlier phase (a ground created before the
-    /// last phase and demolished since, which is never read: SiteReader.InDesignChecked), and every ground of the design
-    /// checked was created in the last phase, the regraded ground. A project's phases alone say nothing (every template
+    /// last phase anything is built in and demolished since, which is never read: SiteReader.InDesignChecked), and every
+    /// ground of the design checked was created in that phase (PhaseChecked.BuiltLastOf: the phase checked, or the one
+    /// before an empty phase checked holding the Rooms; nothing is built after it), the regraded ground. A project's phases alone say nothing (every template
     /// has two, and a survey's ground is often made in the last one); a ground of the design checked made earlier and
     /// never demolished may be the existing ground kept or not updated, so then they don't show it either.</summary>
     internal static bool PhasesShow(RevitModel model, IReadOnlyList<GroundRecord> drawn)
     {
         if (model.Phases.Count < 2)
             return false;
-        var last = model.Phases[^1];
+        var last = PhaseChecked.BuiltLastOf(model);
         return ExistingGrounds(model).Any() && drawn.All(g => g.PhaseCreated == last);
     }
 
-    /// <summary>The existing grounds: made in a phase before the last, demolished in a listed phase, in the main model or
+    /// <summary>The existing grounds: made in a phase before the last one anything is built in (PhaseChecked.BuiltLastOf),
+    /// demolished in a listed phase, in the main model or
     /// the design option checked (review round 1: never a ground in another option), with triangles read.</summary>
     private static IEnumerable<GroundRecord> ExistingGrounds(RevitModel model)
     {
-        var earlier = model.Phases.Take(Math.Max(0, model.Phases.Count - 1)).ToHashSet(StringComparer.Ordinal);
+        var last = PhaseChecked.BuiltLastOf(model);
+        var earlier = model.Phases.TakeWhile(p => p != last).ToHashSet(StringComparer.Ordinal);
         return (model.Interior?.Grounds ?? []).Where(g => g.PhaseCreated is { } made && earlier.Contains(made)
                                                          && g.PhaseDemolished is { } gone && model.Phases.Contains(gone)
                                                          && SiteReader.InDesignChecked(model, null, g.DesignOption)

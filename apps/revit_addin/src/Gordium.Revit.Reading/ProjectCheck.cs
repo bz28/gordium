@@ -11,7 +11,8 @@ public sealed record ProjectRequest(JsonObject Site, JsonObject Facts, JsonObjec
 /// <summary>What "Check my project" read, ready to send, or why nothing is sent.</summary>
 /// <param name="Request">The request, or null when a fact is missing (nothing is sent: principle 4).</param>
 /// <param name="Missing">Exactly what the architect must fill in, in the architect's words (empty when sent).</param>
-/// <param name="PhaseChecked">The phase checked (the last one), the same for the outside and the inside.</param>
+/// <param name="PhaseChecked">The phase checked (<see cref="Reading.PhaseChecked"/>), the same for the outside and the
+/// inside.</param>
 /// <param name="OptionsChecked">Each design option set's option checked, the same for both.</param>
 /// <param name="Inside">The interior read (its not-read lists for the dialog), or null when nothing was read.</param>
 /// <param name="Street">The street line sent, in words ("the 60.0 ft lot edge from (0.0, 0.0) to (60.0, 0.0)"), so
@@ -24,6 +25,9 @@ public sealed record ProjectPrepared(ProjectRequest? Request, IReadOnlyList<stri
     /// <summary>A check sent anyway (the Setup form's "Check now anyway"): the facts not set, or holding what Gordium
     /// can't read, that were left out, so the rules each decides need review (SetupWords.SentWithout says how).</summary>
     public IReadOnlyList<MarkDefinition> NotStated { get; init; } = [];
+
+    /// <summary>Why <see cref="PhaseChecked"/> is the phase checked, in words ("the last phase"), or null.</summary>
+    public string? PhaseWhy { get; init; }
 }
 
 /// <summary>
@@ -94,12 +98,13 @@ public static class ProjectCheck
         var match = read.StreetEdges is { } kept ? StreetEdges.Match(kept, site.Site["lot"] as JsonObject, outside.InternalToShared) : null;
         // a kept edge no longer on the lot is asked for again, anyway too: anyway leaves out only what isn't set
         if (match is not null && match.StreetLine is null)
-            return new ProjectPrepared(null, [match.Why!], site.PhaseChecked, site.OptionsChecked, null, StreetRefused: match.Reason);
+            return new ProjectPrepared(null, [match.Why!], site.PhaseChecked, site.OptionsChecked, null, StreetRefused: match.Reason)
+                { PhaseWhy = site.PhaseWhy };
         var facts = read.Facts.DeepClone().AsObject();
         if (match?.StreetLine is { } line)
             facts["street_line"] = line;
         return new ProjectPrepared(new ProjectRequest(site.Site, facts, interior.Interior), [], site.PhaseChecked,
-                                   site.OptionsChecked, interior, match?.Words) { NotStated = notStated };
+                                   site.OptionsChecked, interior, match?.Words) { NotStated = notStated, PhaseWhy = site.PhaseWhy };
     }
 
     /// <summary>The one check_site: the site, the facts and the interior, together; with <paramref name="report"/>, the

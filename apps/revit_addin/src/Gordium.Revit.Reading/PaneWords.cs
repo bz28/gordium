@@ -612,6 +612,13 @@ public static class PaneWords
     public static string StaleState(string state, DateTime checkedAt) =>
         $"{state} (at {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)})";
 
+    /// <summary>The header's second line while the results stand: "Checked 14:32 · Read the New Construction phase" (the
+    /// phase checked, PhaseChecked: the architect sees which phase's building and Rooms the results are of), or "Checked
+    /// 14:32" for a model with no phases.</summary>
+    public static string CheckedSub(DateTime checkedAt, string? phase) =>
+        $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}" +
+        (string.IsNullOrWhiteSpace(phase) ? "" : $" · Read {ResultText.PhaseWords(phase)}");
+
     /// <summary>The header's second line once stale (UI polish change 39): "Checked 14:32 · model changed since".</summary>
     public static string StaleSub(StaleReason reason, DateTime checkedAt) => reason switch
     {
