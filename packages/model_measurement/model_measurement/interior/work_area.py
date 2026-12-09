@@ -40,7 +40,7 @@ The change of occupancy (docs/decisions/2026-12-01_change_of_occupancy.md), for 
 
 from shapely.geometry import Point
 
-from model_measurement.interior.read import Reader, name_of, yes_no
+from model_measurement.interior.read import Reader, flights_given, name_of, yes_no
 from model_measurement.interior.rooms import floor_elevation, measure_work_area_room
 from model_measurement.interior.stops import Stop
 
@@ -254,7 +254,7 @@ def stairs_in_addition(description) -> dict[str, bool]:
 def _stairs_whose_rooms(description, marked) -> dict[str, bool]:
     """{flight id: True} for each flight every room of which is found and `marked`; see stairs_out_of_work_area."""
     reader, rooms = _reader(description), _rooms(description)
-    stairs = description.get("stairs") if isinstance(description, dict) else None
+    stairs = flights_given(description)          # each flight alone: the stairs found too
     if reader is None or rooms is None or not isinstance(stairs, list):
         return {}
     ids = [s.get("id") for s in stairs if isinstance(s, dict)]
@@ -288,7 +288,7 @@ def stair_rooms(description) -> dict[str, frozenset]:
     known). Its overhead isn't read: which rooms a flight stands in, not those over it (the Existing Building
     Code's change of part of a building: design_checker/existing_work.py, part d4)."""
     reader, rooms = _reader(description), _rooms(description)
-    stairs = description.get("stairs") if isinstance(description, dict) else None
+    stairs = flights_given(description)          # each flight alone: the stairs found too
     if reader is None or rooms is None or not isinstance(stairs, list):
         return {}
     ids = [s.get("id") for s in stairs if isinstance(s, dict)]

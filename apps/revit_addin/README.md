@@ -136,7 +136,8 @@ and meshes; the property lines; the worksets, option sets, phases and links; the
 Revit layer, written later on Windows, only fills those records from the API named beside each field; it decides
 nothing. So the decisions are built and tested here, on the Mac.
 
-1. **What is on the lot in the design checked:** the last phase (only what is demolished by then is gone), the main
+1. **What is on the lot in the design checked:** the phase checked (`PhaseChecked`: the last phase anything is built or
+   demolished in, or an empty one after it holding the Rooms; only what is demolished by then is gone), the main
    model and one option from every option set (the one being edited, else the primary). The panel must name both
    (`ReadResult.PhaseChecked`, `OptionsChecked`).
 2. **Buildings:** each element of a building category, each Gordium floor block, and each element marked a porch,
@@ -200,7 +201,7 @@ not in the list, or a window's word on a door, is not stated, never a near guess
   its own for this and puts the architect's own back afterwards.
 - **Reading them** (`MarkReading`): by GUID only (a firm's own "Gordium: Sleeping room" is never read as
   Gordium's), and only the rooms, windows and doors in the design checked (the outside reader's phase and option
-  rule, `SiteReader.InDesignChecked`; a room belongs to one phase, so only the last phase's rooms are read).
+  rule, `SiteReader.InDesignChecked`; a room belongs to one phase, so only the phase checked's rooms are read).
   A Room on the plan that can't be read there (not enclosed, redundant, its placement not given: `RoomBlockers`) is
   sent with no floor, so every rule about it needs review while the other rooms are read; an unplaced Room (no
   Location: a schedule's, nowhere on the plan: `UnplacedRooms`) is left out, since an area meant for it with walls
@@ -247,7 +248,7 @@ nothing. What it sends, and what it leaves out:
 
 - **`rooms`**, only when every room counts: no closed workset; no linked model not loaded, holding Rooms or holding
   links of its own; the enclosed areas read (Revit's own plan circuits, `PlanTopology.Circuits` and
-  `PlanCircuit.IsRoomLocated`, for the last phase). Each is listed first in the marking list. An enclosed area without
+  `PlanCircuit.IsRoomLocated`, for the phase checked). Each is listed first in the marking list. An enclosed area without
   a Room is sent as an unknown space; a Room not enclosed or redundant is sent with no floor; an unplaced one is left
   out unless marked or named a sleeping room (then sent with no floor, `on_plan: false`). The way to clear an enclosed area that isn't a room (a chase, a closet) is to
   place a Room in it, marked Sleeping room No. With no Room at all, `rooms` is left out, never `[]`.
@@ -261,7 +262,7 @@ nothing. What it sends, and what it leaves out:
   be read exactly (a curved face, a mesh, a category in neither list) leaves `ceilings` out. A loaded linked model
   reaching over a room leaves all three out.
 - **`openings`**: every window and door in the design checked, with its marks (step 2); `room` from `FromRoom` /
-  `ToRoom` for the last phase (left out when it is between two rooms or in none). A window's maker's clear opening,
+  `ToRoom` for the phase checked (left out when it is between two rooms or in none). A window's maker's clear opening,
   **`stated_clear`**, is sent only when (1) its type's `Gordium: Clear confirmed` stamp (`ClearStamp.cs`) equals
   every value read now (the type's `UniqueId`, its own Width and Height, Operation, Clear width, height, offset and
   source, and a maker's parameter it names); (2) its **sill line** (level + Sill Height) agrees within 1/16 in with
@@ -485,7 +486,7 @@ The **Save and check** button is slim (GOD-6) and its footer lighter. **How we k
   operation and clear opening per type; for a building that isn't a house, room use, can be locked, pass through and
   exits), each with its counts, why Gordium asks, what a blank leaves, **Select them** (and Properties brought up), its
   suggestions with what each is based on (**Accept**, one or all, as one transaction "Gordium: suggestions accepted"),
-  and folded once done. The openings' rooms on each side (`RevitMarks.Sides`: `FromRoom`/`ToRoom` in the last phase)
+  and folded once done. The openings' rooms on each side (`RevitMarks.Sides`: `FromRoom`/`ToRoom` in the phase checked)
   are what the escape-opening and exit-door suggestions read; they are never sent.
 - **When the check runs** (`SetupGate`): the form shows while a needed fact is missing (the four required project
   facts, a project fact Gordium can't read, the three needed inside lines); after a Save, an accept, a value set in

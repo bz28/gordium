@@ -24,6 +24,10 @@ public sealed record InteriorReadResult(JsonObject Interior, IReadOnlyList<strin
     /// <summary>Why <c>stairs</c> was left out (empty when it was sent; step 4).</summary>
     public IReadOnlyList<string> StairsNotRead { get; init; } = [];
 
+    /// <summary>How many flights were sent as found only (<c>stairs_found</c>: read without the stairs being known to be
+    /// all), 0 where none was; <see cref="StairsNotRead"/> then says why they may not be all.</summary>
+    public int StairsFound { get; init; }
+
     /// <summary>Each escape-route value left out (section 10), apart from <see cref="InteriorReadResult.Notes"/>: a house
     /// never sets the route marks, so its count of values left out stays as it was (review round 1).</summary>
     public IReadOnlyList<InteriorNote> RouteNotes { get; init; } = [];
@@ -253,6 +257,7 @@ public static class InteriorReader
         var noStairs = HasNone.Read(model, HasNone.Stairs);
         var stairsNotRead = StairReader.NotRead(model);
         var stairEvidence = new JsonObject();
+        var stairsFound = 0;
         StairReader.RailingUse? use = null;
         if (noStairs.Sent)
         {
@@ -270,6 +275,20 @@ public static class InteriorReader
                 stairsNotRead = ["No stairs are drawn: no stair is read for egress (never read as a house with none)"];
             else
                 interior["stairs"] = flights;
+        }
+        else if (model.Interior is { Stairs: not null })
+        {
+            // the stairs Revit knows as stairs, read without the architect's tick or beside something that may be a
+            // stair the reader doesn't walk: each flight measured (`stairs_found`), never the building's stairs (the
+            // list stays not given, so no rule over every stair passes, and nothing reads "none"); the measuring adds
+            // a part for the stairs the model may leave out, saying why (`stairs_not_complete`: these reasons)
+            var found = StairReader.Flights(model, notes, stairEvidence);
+            if (found.Count > 0)
+            {
+                interior["stairs_found"] = found;
+                interior["stairs_not_complete"] = new JsonArray(stairsNotRead.Select(w => (JsonNode?)w).ToArray());
+                stairsFound = found.Count;
+            }
         }
         if (stairEvidence.Count > 0)
             evidence["stairs"] = stairEvidence;
@@ -332,9 +351,9 @@ public static class InteriorReader
         return new(interior, roomsNotRead, openingsNotRead, notes, evidence)
         {
             RouteNotes = routeNotes,
-            StairsNotRead = stairsNotRead, DoorsNotRead = doorsNotRead, GuardsNotRead = guardsNotRead, Ticks = ticks,
+            StairsNotRead = stairsNotRead, StairsFound = stairsFound, DoorsNotRead = doorsNotRead, GuardsNotRead = guardsNotRead, Ticks = ticks,
             UnknownSpaces = unknown.Count > 0 ? UnknownAreaWords(model) : [], LevelConflicts = LevelConflicts(model),
-            NotAStair = StairReader.NotAStairLines(model), NotAStairConflicts = StairReader.NotAStairConflicts(model),
+            NotAStair = [.. StairReader.NotAStairLines(model), .. StairReader.NotAStairByFamilyLines(model)], NotAStairConflicts = StairReader.NotAStairConflicts(model),
         };
     }
 
@@ -395,16 +414,17 @@ public static class InteriorReader
     /// <summary>The same, as the checker says it inside its reason on every rule over the building's spaces.</summary>
     public const string NoRoomsSent = "no Rooms are drawn in the model";
 
-    /// <summary>Where no Room is in the phase checked (the last) but the model has Rooms in another phase, why in words:
-    /// "No room is in the phase Gordium checks, \"New Construction\" (the last): the model's 12 Rooms are in
-    /// \"Existing\"" (Europa, the live eval: an architect reads "no rooms are drawn" as wrong); null otherwise. Only the
-    /// Rooms in the design checked otherwise (the main model and the options checked, not demolished).</summary>
+    /// <summary>Where no Room is in the phase checked (<see cref="PhaseChecked"/>) but the model has Rooms in another
+    /// phase, why in words: "No room is in the phase Gordium checks, \"New Construction\" (the last): the model's
+    /// 12 Rooms are in \"Existing\"" (Europa, the live eval: an architect reads "no rooms are drawn" as wrong); null
+    /// otherwise. Only the Rooms in the design checked otherwise (the main model and the options checked, not
+    /// demolished).</summary>
     public static string? RoomsInOtherPhases(RevitModel model)
     {
-        if (model.Phases.Count < 2)
+        if (model.Phases.Count < 2 || PhaseChecked.Of(model) is not { } phase)
             return null;
         var elsewhere = model.Marked
-            .Where(e => MarkReading.KindOf(e) == MarkedKind.Room && e.PhaseCreated is { } p && p != model.Phases[^1]
+            .Where(e => MarkReading.KindOf(e) == MarkedKind.Room && e.PhaseCreated is { } p && p != phase
                         && model.Phases.Contains(p) && SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption))
             .GroupBy(e => e.PhaseCreated!, StringComparer.Ordinal).ToList();
         if (elsewhere.Count == 0)
@@ -414,7 +434,8 @@ public static class InteriorReader
         var count = elsewhere.Sum(g => g.Count());
         var where = string.Join(", ", elsewhere.OrderBy(g => model.Phases.ToList().IndexOf(g.Key))
                                                .Select(g => $"\"{Name(g.Key)}\"" + (elsewhere.Count > 1 ? $" ({g.Count()})" : "")));
-        return $"No room is in the phase Gordium checks, \"{Name(model.Phases[^1])}\" (the last): the model's " +
+        var why = PhaseChecked.WhyOf(model) is { } w && w != "the last phase" ? w : "the last";
+        return $"No room is in the phase Gordium checks, \"{Name(phase)}\" ({why}): the model's " +
                (count == 1 ? "1 Room is" : $"{count} Rooms are") + $" in {where}";
     }
 
@@ -1015,7 +1036,7 @@ public static class InteriorReader
         e.BuiltInCategory is "OST_Windows" or "OST_Doors" && e.Host is { } h && bounding.Contains(h);
 
     /// <summary>In the design checked (the outside reader's one rule, as the stairs' and guards' surroundings): an
-    /// element demolished by the last phase, or in a design option that isn't the one checked of its set (a secondary
+    /// element demolished by the phase checked, or in a design option that isn't the one checked of its set (a secondary
     /// option's wall, roof or floor: Revit's collectors give every option's), isn't in, under or over the room.</summary>
     internal static bool InDesign(RevitModel model, NearbyElement e) => SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption);
 

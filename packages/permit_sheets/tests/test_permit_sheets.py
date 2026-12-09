@@ -734,3 +734,19 @@ def test_the_escape_window_schedule_never_prints_a_pass_as_missing_its_limit():
                  "row": {"values": {m: v}}, "status": status, "item": {"rule": "r"}}]
     assert tables._cell(xs(19.9999994, present.COMPLIES), m)[:2] == ("1'-8\"", "1'-8\" min")
     assert tables._cell(xs(19.95, present.FAILS), m)[0] == "1'-7 7/8\""
+
+
+def test_stairs_found_only_are_said_never_read_as_all():
+    """The stairs found (`stairs_found`: the Revit reader's flights without the tick "these are all the stairs") are
+    drawn, and the sheets say the drawing doesn't say they are every stair (review round 1 of the stairs found): never
+    "No stairs", never silent."""
+    found = goldens.interior_of("3_tall_riser")["stairs"]
+
+    def change(h):
+        h.pop("stairs", None)
+        h["stairs_found"] = found
+    texts = _ranch_sheets(change)
+    # the note wraps onto two lines of the sheet
+    assert "Stairs: the stairs found are drawn, but the drawing doesn't say they are | every stair: NEEDS REVIEW" in texts["LS"]
+    assert "No stairs in the drawing" not in texts["LS"]
+    assert "Stairs: not read from the drawing" not in texts["LS"]

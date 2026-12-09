@@ -132,7 +132,9 @@ public sealed class StairTests
         Assert.Contains("is No on Project Information", Read(house).StairsNotRead[0]);
         house.ProjectMarks[Marks.AllStairs.Guid] = new MarkValue(false, 0);                  // never set: not No, not Yes
         Assert.Null(Read(house).Interior["stairs"]);
-        Assert.Contains(InteriorTests.Problems(house, Read(house)), p => p.Contains("stair not read"));
+        // each flight Revit knows as a stair is still read, as found only: the stairs the model may leave out need review
+        Assert.NotNull(Read(house).Interior["stairs_found"]);
+        Assert.Contains(InteriorTests.Problems(house, Read(house)), p => p.Contains("stairs the model may leave out"));
     }
 
     [Fact]

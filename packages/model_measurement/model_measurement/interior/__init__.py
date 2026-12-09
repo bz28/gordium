@@ -483,6 +483,16 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
             parts["emergency_escape_opening"].append(part)
 
     stairs = _given(description, "stair", problems)
+    found = None
+    if "stairs" not in description and isinstance(description.get("stairs_found"), list) and description["stairs_found"]:
+        # the stairs found, the model not saying they are all (the Revit reader's flights without the architect's tick,
+        # or beside something that may be a stair it doesn't read): each flight measured as any, and one more part
+        # stands for the stairs it may leave out, nothing measured, so no stair rule passes the building on the flights
+        # found alone (as the windows' COMPLETE_PART). Never read as the building's stairs elsewhere (`stairs` stays
+        # not given: a story reached, a room holding none, a window with none below are a whole list's questions)
+        problems.remove(Stop("not_read", what="stairs", key="stairs").reason)
+        found = _found(description, problems)
+        stairs = found
     against = None
     if stairs == []:                                  # "no stairs": never beside rooms on more than one floor
         against = _stairs_against_floors(description if whole is None else whole, reader, stated_stories,
@@ -505,6 +515,8 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
                 flight = measured[3]
                 flights[st.get("id")] = (flight, st) if flight is not None else \
                     next(iter(measured[2].values()), "it couldn't be placed")
+        if found is not None:
+            parts["stair"].append(_left_out_part(description))
 
     doors = _given(description, "egress_door", problems, scope, aside_doors)
     if doors is not None:
@@ -523,6 +535,38 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
     out["has_none"] = claims
     _not_measured_yet(parts)
     return out
+
+
+STAIRS_LEFT_OUT = "stairs the model may leave out"
+# the host's mark saying the stairs are all (Revit: a reason "Gordium: These are all the stairs is not set ..." or "is
+# No ..."), and the left-out part's `more` key saying it is among the reasons (the pane's card asks for it)
+ALL_STAIRS_TICK = "These are all the stairs is "
+TICK_ASKED = "stairs_tick_asked"
+
+
+def _found(description: dict, problems: list) -> list | None:
+    """The description's `stairs_found`, every entry a mapping; None (with a problem) if not."""
+    for n, item in enumerate(description["stairs_found"], 1):
+        if not isinstance(item, dict):
+            problems.append(Stop("not_a_mapping", what="stairs_found", n=n).reason)
+            return None
+    return description["stairs_found"]
+
+
+def _left_out_part(description: dict) -> dict:
+    """The part standing for the stairs the model may leave out: every stair measure not measured, with why (the
+    host's own reasons, `stairs_not_complete`, the first three named)."""
+    from rule_format.parts import measure_kinds
+    given = description.get("stairs_not_complete")
+    said = [w for w in given if isinstance(w, str) and w.strip()] if isinstance(given, list) else []
+    why = ("; ".join(said[:3]) + (f"; and {len(said) - 3} more" if len(said) > 3 else "")) if said \
+        else "the model doesn't say these are all its stairs"
+    reason = Stop("stairs_left_out", why=why).reason
+    # the architect's tick is what's missing (Revit's "Gordium: These are all the stairs" not Yes), or the host gave no
+    # reason: the tick is asked; else the tick is set and only the model's own reasons are left (a blocker, a link...)
+    asked = not said or any(ALL_STAIRS_TICK in w for w in said)
+    return {"id": STAIRS_LEFT_OUT, "name": "Stairs the model may leave out", "measures": {},
+            "more": {TICK_ASKED: asked}, "not_measured": {m: reason for m in measure_kinds("stair")}}
 
 
 def _claimed(parts: dict, claims: dict) -> None:

@@ -77,6 +77,8 @@ Every window and door of the building, each once (only those marked `escape: tru
 
 One entry per **flight** (a run of treads between landings; R318 calls it a flight). Only straight flights with rectangular treads are measured now.
 
+**The stairs found (`stairs_found`, with `stairs_not_complete`).** A host that can read the stairs it knows as stairs but can't say they are every stair of the building (the Revit reader without the architect's tick "these are all the stairs", or beside something that may be a stair it doesn't read: a generic family, a closed workset, a link) sends them as `stairs_found`, the same entries as `stairs`, and leaves `stairs` out; `stairs_not_complete` lists why, in the host's words. Each flight found is measured as any (`model_measurement/interior`), and one more part, "Stairs the model may leave out", stands for the rest: every stair measure not measured, its reason naming the host's first three, so no stair rule passes the building on the flights found alone. Only a question about one flight reads them (which rooms it stands in, its headroom past its foot: `interior/read.py`'s `flights_given`); every question about the building's stairs as a whole (a story reached by a stair, a room holding none, a window with none below it, "no stairs") reads `stairs` alone, as not given. Given beside `stairs`, it is ignored; an empty `stairs_found` is nothing found, never none.
+
 | Key | Meaning |
 |---|---|
 | `bottom_elevation` | the finished floor or landing at the flight's foot |

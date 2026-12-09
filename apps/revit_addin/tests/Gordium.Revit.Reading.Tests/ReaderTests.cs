@@ -61,6 +61,17 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         var read = await ReadAsync(m);
         Assert.Equal(["garage", "no_phase", "odd_phase"], Ids(read.Site, "left_out"));
         Assert.Equal("new", read.PhaseChecked);
+
+        // the phase checked as the Revit layer decided it (PhaseChecked: an empty "Project Completion" after "new"), with
+        // why: named by the outside read, never the last phase (review round 3 of the phase rule)
+        var later = await ReadAsync(m with
+        {
+            Phases = ["existing", "new", "completion"], PhaseChecked = "new",
+            PhaseCheckedWhy = "the last phase anything is built or demolished in: nothing is in \"Project Completion\"",
+        });
+        Assert.Equal("new", later.PhaseChecked);
+        Assert.Equal("the last phase anything is built or demolished in: nothing is in \"Project Completion\"", later.PhaseWhy);
+        Assert.Equal(["garage", "no_phase", "odd_phase"], Ids(later.Site, "left_out"));
     }
 
     // ---- design options (new scene D) --------------------------------------------------------------------------
