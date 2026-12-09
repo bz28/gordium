@@ -239,3 +239,48 @@ def test_a_clause_not_applicable_says_each_reason_whole_once():
     said = C.clause_row("1010.1.1 Size of doors", lines)["non_conforming"]
     assert said.startswith("Not applicable: occupancy group I-4") and "Not applicable: Not applicable" not in said
     assert said.endswith("(Gordium: Occupancy group); no stair here")
+
+
+def test_the_summary_names_each_book_by_its_title_never_its_laws_egress_heading():
+    """Live eval of four client models, 2026-12-08: the Codes summary headed the Building Code's line, and every one of
+    its general lines' Code, "Egress (NY State Building Code 2025)", though the book holds smoke alarms, sprinklers and
+    finishes. Each is named by the book's own title (its sources.yaml, read here), as the pane's code menu names it; the
+    section's count words are untouched, and a building-wide line's name drops the law's short name."""
+    key = "new_york/new_york_state_building"
+    title = yaml.safe_load((REPO / "regulations/jurisdictions" / key / "1_source_documents/sources.yaml")
+                           .read_text(encoding="utf-8"))["documents"][0]["title"]
+    general = {"id": "egress.code_scope", "rule": None, "name": "Egress · Smoke alarms interconnected (907.2.11.5)",
+               "status": "needs_review", "reason": "why", "law": "Egress (NY State Building Code 2025)",
+               "law_short": "Egress", "law_key": key}
+    section = {"key": key, "title": "Egress (NY State Building Code 2025)", "summary": "7 rules need review"}
+    view = {"items": [general], "sections": [section], "code_books": [{"key": key, "title": title}]}
+    data = C.code_tabs(view)
+    assert data["sections"] == [{**section, "title": title}]
+    assert data["general"][0]["law"] == title
+    assert data["general"][0]["line"] == "Smoke alarms interconnected (907.2.11.5)"
+    # an older answer with no code_books: the law's own heading, never a blank
+    older = C.code_tabs({k: v for k, v in view.items() if k != "code_books"})
+    assert older["sections"][0]["title"] == older["general"][0]["law"] == "Egress (NY State Building Code 2025)"
+
+
+def test_a_parts_line_keeps_its_parts_name_even_one_named_like_the_law():
+    """Review round 1: only a law's own line (no part: no `element`) drops the law's short name; a part's line keeps
+    its part's name, even a room named "Egress"."""
+    from excel_export import topics
+    own = {"name": "Egress · Smoke alarms interconnected", "law_short": "Egress"}
+    part = {"name": "Egress · Ceiling height (R305.1)", "law_short": "Egress", "element": "Egress"}
+    assert topics.item_name(own) == "Smoke alarms interconnected"
+    assert topics.item_name(part) == "Egress · Ceiling height (R305.1)"
+
+
+@pytest.mark.parametrize("view, item", [
+    ({"check_sets": {"sets": 5}, "code_books": 7}, {"check_set": ["x"], "law_key": {"a": 1}}),
+    ({"check_sets": [1], "code_books": [{"key": ["k"], "title": "T"}]}, {"check_set": None, "law_key": None}),
+])
+def test_names_of_an_odd_shape_never_stop_the_report(view, item):
+    """Review round 2: a catalog or a key of an odd shape gives no name (the law's own words stand), never a crash."""
+    from excel_export import topics
+    sets, books = topics.set_names(view), topics.book_titles(view)
+    assert sets == {} and books == {}
+    assert topics.topic(item, {"x": "X"}, {"k": "K"}) is None
+    assert topics.book(item["law_key"], {"k": "K"}, "Egress (law)") == "Egress (law)"

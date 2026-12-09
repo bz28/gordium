@@ -213,7 +213,7 @@ public sealed class RuleCountsTests
         Assert.Equal(["1 rule fails (3 places)"], ProportionBar.Segments(RuleCounts.Of([(Verdict.DoesNotComply, "a"), (Verdict.DoesNotComply, "a"),
                                                                                          (Verdict.DoesNotComply, "a")]), stale: false).Select(b => b.Words));
         var audit = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/tools/pane_renders/Audit.cs"));
-        Assert.Contains("ProjectQuestions.Affects(q.Rules)", audit, StringComparison.Ordinal);
+        Assert.Contains("ProjectQuestions.AskedBy(q.Rules)", audit, StringComparison.Ordinal);
         Assert.DoesNotContain("Affects(q.Affects)", audit, StringComparison.Ordinal);
     }
 

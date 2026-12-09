@@ -8,7 +8,7 @@ here, and nothing is ever kinder than the check.
 | Tab | What it is |
 |---|---|
 | **Zoning worksheet** | Only where the check ran the place's zoning: a check whose zoning wasn't checked (no zoning rulebook for the address's place, or zoning left out in Setup) or with no zoning section gets none, and Codes summary says why (`zoning_left_out`). The City of Ithaca's Board of Zoning Appeals worksheet ([the form, as received](../../regulations/jurisdictions/new_york/ithaca_city/forms/)), filled in from the check: the same header, column numbers 2 to 16 and titles, and row labels, word for word |
-| **Codes summary** | Which New York code governs and why, each code's summary line, and the check's general lines about each code (the existing-building question, what the interior drawing doesn't say) |
+| **Codes summary** | Which New York code governs and why, each code's summary line (each code named by its book's title, as the pane's code menu names it), and the check's general lines about each code (the existing-building question, what the interior drawing doesn't say) |
 | **BCNYS Ch 10**, **RCNYS Ch 3**, … | One tab per chapter of each code checked (Building, Residential), one row per clause. A line no chapter places (the Existing Building Code's, until its contents list is in Gordium) is on Codes summary, never left out |
 
 ## The zoning worksheet
@@ -58,6 +58,7 @@ scenarios with one measured non-conforming condition each (an R-1b rear yard 6 i
 | `worksheet.py` | The zoning worksheet: its content as plain data (`worksheet`), then the tab (`write`) |
 | `code_tabs.py` | The code tabs: their content (`code_tabs`, `clause_row`), then the tabs (`write`) |
 | `__init__.py` | `add_to(wb, view, facts, rule_ids, not_applicable, which_code)`: both, in front of the report's tabs |
+| `topics.py` | What the workbook calls a code book's lines, as the Revit pane does: each state-law row of the Check tab by its topic (its check set's name: "Alarms, standpipes and smoke control · Needs review", never "Egress · Needs review"), a line of no topic and each book on Codes summary by the book's own title ("2025 Building Code of New York State (BCNYS)"). Words only: a row's result is the check's own |
 | `__main__.py` | The samples |
 
 After pulling this package into an existing checkout, run `pip install -e ".[dev]"` again: an editable install

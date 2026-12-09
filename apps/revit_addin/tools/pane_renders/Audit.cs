@@ -50,7 +50,7 @@ internal static class Audit
             {
                 text.AppendLine("## Questions card");
                 foreach (var q in ProjectQuestions.Of(answerGroup, fields))
-                    text.AppendLine($"- {q.Card.Headline} | {ProjectQuestions.Affects(q.Rules)} | " +
+                    text.AppendLine($"- {q.Card.Headline} | {ProjectQuestions.AskedBy(q.Rules)} | " +
                                     (q.Field is null ? ProjectQuestions.NoField : $"{q.Field.Kind} \"{q.Field.Label}\""));
                 text.AppendLine();
             }

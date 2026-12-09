@@ -1016,7 +1016,7 @@ public static class ResultViewList
         FixCardEntry c => $"{c.Card.Title}, {PaneWords.RulesAndPlaces(c.Card.Rows)}" + (c.Open ? ", open" : ", folded"),
         CodeNodeEntry n => string.Join(", ", new[] { Title(n.Node), n.Node.Note, StatusLook.Word(n.Status), n.Node.Line, n.Node.Scope }.OfType<string>())
                            + (n.CanOpen ? n.Open ? ", open" : ", folded" : ""),
-        QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.Affects(q.Question.Rules)}"
+        QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.AskedBy(q.Question.Rules)}"
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
         TopicAskEntry a => a.Asks.Words,
@@ -1046,7 +1046,7 @@ public static class ResultViewList
         FailsHeadEntry f => f.Words,
         FailLineEntry f => $"{StatusLook.Word(f.Status)}: {f.Name}, {f.Sub}" + (f.Open ? ", open" : ", folded"),
         QuestionsHeadEntry => QuestionsHeadEntry.Words,
-        MoreByBookEntry m => $"{MoreByBookEntry.Words.TrimEnd('›', ' ')}: {m.More} more" + (m.Open ? ", open" : ", folded"),
+        MoreByBookEntry m => $"{m.Title.TrimEnd('›', ' ')}: {m.More}" + (m.Open ? ", open" : ", folded"),
         ByHandEntry b => $"{b.Words}, {(b.Open ? "open" : "folded")}. {ByHandEntry.Means}",
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         DetailsTopEntry => DetailsTopEntry.Spoken,

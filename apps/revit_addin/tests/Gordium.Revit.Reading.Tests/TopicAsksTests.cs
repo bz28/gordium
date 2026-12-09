@@ -269,7 +269,7 @@ public sealed class TopicAsksTests
         var entries = ResultViewList.Layout(views, placed, ResultsViewKind.Topics, open, null, null, false, fields);
         var ask = Ask(entries);
         Assert.Equal(mine.Count, ask.Question.Affects);
-        Assert.Contains(ProjectQuestions.Affects(rules), ResultViewList.Spoken(ask), StringComparison.Ordinal);
+        Assert.Contains(ProjectQuestions.AskedBy(rules), ResultViewList.Spoken(ask), StringComparison.Ordinal);
         var at = entries.ToList().IndexOf(ask);
         var listed = entries.Skip(at + 1).TakeWhile(e => e is ListRowEntry).Cast<ListRowEntry>().Select(r => r.Row.Row.Id).ToList();
         Assert.Equal(mine.Select(i => (string)i["id"]!).Order(), listed.Order());

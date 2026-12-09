@@ -85,7 +85,7 @@ public sealed class CalmPaneTests
     /// <summary>Every key the calm list can open: both stacks, every topic, every rule line and ask.</summary>
     private static IReadOnlySet<string> AllOpen(ResultModel m)
     {
-        var open = new HashSet<string> { CalmPane.ByHandKey, CalmPane.DetailsKey, CalmPane.MoreKey };
+        var open = new HashSet<string> { CalmPane.ByHandKey, CalmPane.DetailsKey, CalmPane.MoreKey, CalmPane.MarksKey, CalmPane.FixesKey, CalmPane.MeasuresKey };
         for (var i = 0; i < 3; i++)
             foreach (var e in Layout(m, open))
                 if (ResultViewList.KeyToggles(e, "Right") is { } k)
@@ -361,6 +361,95 @@ public sealed class CalmPaneTests
         Assert.Single(rest.OfType<FixCardEntry>());
         Assert.Equal(4, opened.OfType<FixCardEntry>().Count());                       // each ask once, top and rest
         Assert.Equal(4, opened.OfType<FixCardEntry>().Select(c => c.Key).Distinct().Count());
+    }
+
+    /// <summary>The client-model eval of 2026-12-08: "More questions (213)" held 34 questions, the rest marks to set,
+    /// fixes in the model and things to measure by hand; and the number beside a question ("affects 67 rules") read as what
+    /// answering it settles, where 65 of them also waited on something else. Counted by hand here: 5 questions (the top 3
+    /// and 2 more), 1 mark of an element, 1 fix in the model asked by 3 rules, a measure and a survey; each fold named for
+    /// what it holds and counting it, every ask once; the number beside a question the rules asking it, and the ranking by
+    /// that number.</summary>
+    [Fact]
+    public void Only_questions_are_more_questions_and_each_other_kind_of_ask_has_its_own_named_fold()
+    {
+        JsonObject Asking(string id, string kind, string key, string? field = null, string? rule = null)
+        {
+            var i = In("stairs_ramps_and_doors", UxAnswers.Item(id, "needs_review"), rule: rule);
+            var ask = new JsonObject { ["kind"] = kind, ["key"] = key, ["headline"] = "Do " + key, ["why"] = "w", ["elements"] = new JsonArray() };
+            if (field is not null)
+                ask["field"] = field;
+            i["asks"] = new JsonArray(ask);
+            return i;
+        }
+        var r = Answer("needs_review",
+            // a question asked by 2 rules over 3 places, 3 asked by 1 rule each
+            Asking("q1a", "mark", "field:building.big", "building.big", "B"), Asking("q1b", "mark", "field:building.big", "building.big", "B"),
+            Asking("q1c", "mark", "field:building.big", "building.big", "B2"),
+            Asking("q2", "mark", "field:building.two", "building.two"), Asking("q3", "open_question", "open:three"),
+            Asking("q4", "mark", "field:facts.four", "facts.four"), Asking("q5", "mark", "field:building.five", "building.five"),
+            Asking("k1", "mark", "mark:door_hardware", "door_hardware"),
+            // a fix asked by more rules than any question: never in the questions stack, never ahead of a question there
+            Asking("x1", "fix_model", "fix:room", rule: "X1"), Asking("x2", "fix_model", "fix:room", rule: "X2"),
+            Asking("x3", "fix_model", "fix:room", rule: "X3"),
+            Asking("u1", "measure", "measure:sill"), Asking("u2", "survey", "survey:lot"));
+        var m = Model(r, CheckSetChoice.All);
+        var entries = Layout(m);
+        var head = entries.OfType<QuestionsHeadEntry>().Single();
+        Assert.Equal((3, 5), (head.Shown, head.All));                             // questions only: never 9
+        var folds = entries.OfType<MoreByBookEntry>().ToList();
+        Assert.Equal([(CalmPane.MoreKey, 2, "More questions, by code book (2) ›"), (CalmPane.MarksKey, 1, "Marks to set in the model (1) ›"),
+                      (CalmPane.FixesKey, 1, "Fix the model (1) ›"), (CalmPane.MeasuresKey, 2, "To measure or survey (2) ›")],
+                     folds.Select(f => (f.Key, f.More, f.Shown)));
+        Assert.Equal("Fix the model: 1, folded", ResultViewList.Spoken(folds[2]));
+        // "by hand" is the stack of rules to check by hand alone: the things to measure wait on you (review round 1)
+        Assert.All(folds, f => Assert.DoesNotContain("by hand", f.Shown, StringComparison.OrdinalIgnoreCase));
+        Assert.All(folds, f => Assert.Equal(f.Key, ResultViewList.KeyToggles(f, "Enter")));
+        // opened, every ask once, each in its own fold, under the code book of its results
+        var opened = Layout(m, folds.Select(f => f.Key).ToHashSet());
+        var cards = opened.OfType<FixCardEntry>().Select(c => c.Card).ToList();
+        Assert.Equal(9, cards.Count);                                             // 9 asks (q1's 3 rows one, the fix's 3 one)
+        Assert.Equal(cards.Count, cards.Select(c => c.Key).Distinct().Count());
+        List<FixKind> Under(string key) => [.. opened.SkipWhile(e => e is not MoreByBookEntry f || f.Key != key).Skip(1)
+                                                     .TakeWhile(e => e is not MoreByBookEntry and not ByHandEntry and not CodeNodeEntry)
+                                                     .OfType<FixCardEntry>().Select(c => c.Card.Kind)];
+        Assert.Equal([FixKind.Answer, FixKind.OpenQuestion], Under(CalmPane.MoreKey).Order());
+        Assert.Equal([FixKind.Mark], Under(CalmPane.MarksKey));
+        Assert.Equal([FixKind.FixModel], Under(CalmPane.FixesKey));
+        Assert.Equal(new[] { FixKind.Measure, FixKind.Survey }.Order(), Under(CalmPane.MeasuresKey).Order());
+        // the number beside a question: the rules asking it, each once ("Asked by 2 rules", never its 3 places), and the stack is
+        // ranked by that number
+        var asks = CalmPane.Asks(m.Views!, null, null).Where(a => CalmPane.IsQuestion(a.Card.Kind)).ToList();
+        Assert.Equal(["q1a", "q1b", "q1c"], asks[0].Card.Rows.Select(x => x.Id).Order(StringComparer.Ordinal));
+        Assert.Equal("Asked by 2 rules", ProjectQuestions.AskedByWords(asks[0].Card.Rows));
+        Assert.All(asks, a => Assert.Equal(RuleCounts.Rules(a.Card.Rows), a.Rules));
+        Assert.Equal(asks.Select(a => a.Rules).OrderDescending(), asks.Select(a => a.Rules));
+        // a result's question opens where the stack lists it, counted among the questions alone: q4's the 3rd (the fix
+        // asked by 3 rules never pushes it out of the top), q5's the 4th, in "More questions"
+        Assert.Empty(CalmPane.AnswerWay(m.Views!, "q4", null, null)!.Value.Keys);
+        Assert.Equal([CalmPane.MoreKey], CalmPane.AnswerWay(m.Views!, "q5", null, null)!.Value.Keys);
+    }
+
+    /// <summary>The client-model eval of 2026-12-08: the verdict said "1 not checked yet" for the local zoning of a place
+    /// Gordium has no rulebook for. A whole code book not checked is said by its name, never counted as a rule.</summary>
+    [Fact]
+    public void A_whole_code_book_not_checked_is_named_in_the_verdict_never_counted_as_a_rule()
+    {
+        var zoning = In("zoning", UxAnswers.Item("zoning.not_checked", "not_checked", name: "Local zoning: not checked"));
+        zoning["code_not_checked"] = true;
+        zoning["reason"] = "Gordium has no zoning rulebook for this address's town or city";
+        zoning["rule"] = "—";
+        var r = Answer("needs_review", zoning, In("escape_windows", UxAnswers.Item("q1", "needs_review"), "mark"),
+                       In("escape_windows", UxAnswers.Item("n1", "not_checked")));
+        var m = Model(r, CheckSetChoice.All);
+        Assert.Equal("1 rule waits on you · 1 not checked yet · Local zoning: not checked", CalmPane.Verdict(m, At).Line);
+        Assert.Equal(["Local zoning: not checked"], m.Views!.Work.NotCheckedBooks);
+        // still open, so never a pass (principle 4), and the badge counts it as one open thing
+        Assert.Equal(3, RibbonBadge.Of(m, At).Review);
+        // the place's line under its own book, "Local zoning", never "Other results"
+        Assert.Equal(ResultViews.LocalZoningTitle, CalmPane.BookOf(m.Views)["zoning.not_checked"]);
+        // its book's line says why, never "1 rule not checked yet" (review round 1)
+        Assert.Equal("Gordium has no zoning rulebook for this address's town or city",
+                     Assert.Single(m.Views.Code, n => n.Title == ResultViews.LocalZoningTitle).Line);
     }
 
     [Fact]
