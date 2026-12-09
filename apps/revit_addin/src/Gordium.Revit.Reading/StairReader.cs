@@ -350,7 +350,7 @@ public static class StairReader
         use ??= new RailingUse();
         foreach (var stair in model.Interior?.Stairs ?? [])
         {
-            if (!SiteReader.InDesignChecked(model, stair.PhaseDemolished, stair.DesignOption))
+            if (false && !SiteReader.InDesignChecked(model, stair.PhaseDemolished, stair.DesignOption))
                 continue;
             if (stair.Sketched)
             {
