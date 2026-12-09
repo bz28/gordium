@@ -33,6 +33,14 @@ public sealed class PaneTests
 
     private static ResultModel Model(CheckResult r) => ResultRows.Build(r, null, [], null);
 
+    [Fact]
+    public void The_pane_model_names_the_phase_read()
+    {
+        // the header's "Read the New Construction phase" comes from it (review round 3 of the phase rule)
+        Assert.Equal("New Construction", ResultRows.Build(House(), "New Construction", [], null).PhaseRead);
+        Assert.Null(Model(House()).PhaseRead);
+    }
+
     /// <summary>Every element the answer names, as the project would have it (the check read each one's name).</summary>
     private static Dictionary<string, string> Labels(CheckResult r)
     {

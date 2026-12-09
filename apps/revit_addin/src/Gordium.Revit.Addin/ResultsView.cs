@@ -613,10 +613,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _landOn = null;
     }
 
-    /// <summary>The header's second line: "Checked 13:11" (no phase: GOD-7), or the stale words once the model changed.</summary>
+    /// <summary>The header's second line: "Checked 13:11 · Read the New Construction phase" (the phase read, never a
+    /// phase pick: GOD-7), or the stale words once the model changed.</summary>
     private static string SubWords(PanelContent content) =>
         content.Model?.Stale is not null ? PaneWords.StaleSub(content.Model.StaleKind ?? StaleReason.ModelChanged, content.When)
-        : $"Checked {content.When:HH:mm}";
+        : PaneWords.CheckedSub(content.When, content.Model?.PhaseRead);
 
     /// <summary>Whether the list is the calm pane's (an answer with check sets: CalmPane). Its view keeps the kind Topics,
     /// the one view offered with check sets (ResultViewList.Switch); it lists the results by code book (GOD-7).</summary>

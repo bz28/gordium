@@ -16,7 +16,7 @@ public sealed record InteriorRecords
     /// <summary>One record per window and door the marks list, by <c>UniqueId</c>.</summary>
     public IReadOnlyList<OpeningRecord> Openings { get; init; } = [];
 
-    /// <summary>Every enclosed area on every level, for the last phase (<c>Document.get_PlanTopology(level, phase)
+    /// <summary>Every enclosed area on every level, for the phase checked (<c>Document.get_PlanTopology(level, phase)
     /// .Circuits</c>): an area with no Room in it may be a bedroom nobody placed a Room in (design note, section 2).
     /// Null when the Revit layer couldn't read them: then no room can be read.</summary>
     public IReadOnlyList<EnclosedArea>? EnclosedAreas { get; init; }
@@ -554,10 +554,10 @@ public sealed record OpeningRecord
     /// <summary><c>Element.UniqueId</c>.</summary>
     public required string UniqueId { get; init; }
 
-    /// <summary><c>FamilyInstance.get_FromRoom(last phase)</c>'s <c>UniqueId</c>, or null.</summary>
+    /// <summary><c>FamilyInstance.get_FromRoom(phase checked)</c>'s <c>UniqueId</c>, or null.</summary>
     public string? FromRoom { get; init; }
 
-    /// <summary><c>FamilyInstance.get_ToRoom(last phase)</c>'s <c>UniqueId</c>, or null.</summary>
+    /// <summary><c>FamilyInstance.get_ToRoom(phase checked)</c>'s <c>UniqueId</c>, or null.</summary>
     public string? ToRoom { get; init; }
 
     /// <summary>The host (<c>FamilyInstance.Host</c>): a wall's <c>UniqueId</c>, or null.</summary>

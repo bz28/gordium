@@ -142,6 +142,10 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// the answer doesn't say (then no line is shown).</summary>
     public WhichCode? Code { get; init; }
 
+    /// <summary>The phase read, by name ("New Construction": PhaseChecked), shown under the verdict ("Read the New
+    /// Construction phase"); null for a model with no phases.</summary>
+    public string? PhaseRead { get; init; }
+
     /// <summary>Why the results are stale (<see cref="Stale"/> says it in words), or null while they stand.</summary>
     public StaleReason? StaleKind { get; init; }
 
@@ -215,7 +219,7 @@ public static class ResultRows
 {
     /// <summary>The whole panel: the worker's state and counts, and its groups with every row (none ever cut).</summary>
     public static ResultModel Build(CheckResult result, string? phase, IReadOnlyList<string> options, InteriorReadResult? inside,
-                                    string? street = null)
+                                    string? street = null, string? phaseWhy = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(options);
@@ -225,9 +229,10 @@ public static class ResultRows
             g.Lines.Count == 0 ? g.Items.Select(id => rows[id]).ToList() : [],
             g.Lines.Select(l => new ResultLine(l.Title, ToneOf(l.Status, l.StatusWord), l.Folded,
                                                l.Items.Select(id => rows[id]).ToList())).ToList())).ToList();
-        return new ResultModel(result.State, ResultText.Headline(result), ResultText.CheckedWords(phase, options, street),
+        return new ResultModel(result.State, ResultText.Headline(result), ResultText.CheckedWords(phase, options, street, phaseWhy),
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
+            PhaseRead = phase,
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
             SetupFacts = SetupSettles.Read(result.Raw), SetupFactSets = SetupSettles.ReadSets(result.Raw),
             UseReadings = Reading.UseReadings.Read(result.Raw),
