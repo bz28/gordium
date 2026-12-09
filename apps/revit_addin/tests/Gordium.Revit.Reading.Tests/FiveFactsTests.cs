@@ -204,6 +204,44 @@ public sealed class FiveFactsTests
         Assert.Equal("Answer the 4 facts left to start the check.", PaneWords.FactsFooter(given, new SetupDraft()));
     }
 
+    /// <summary>Review round 5 of the honest counts: "5 FACTS DECIDE WHICH LAWS APPLY" stood over six numbered rows, the
+    /// sixth a street edge typed by hand (a fact to correct). The headings come from the one list of steps: the facts'
+    /// heading over exactly the facts it counts, any fact to correct under its own heading, the address under its own;
+    /// the headline's number, the heading's and the count line's parts are the rows under each. Expected headings and
+    /// row counts typed from the form as an architect reads it, never from the code under test.</summary>
+    [Fact]
+    public void Every_heading_sits_over_exactly_the_rows_it_counts()
+    {
+        static IReadOnlyList<(string Heading, int Rows)> Drawn(SetupScreen s, SetupDraft? d = null) =>
+            [.. SetupSteps.Of(s, d).GroupBy(x => x.Section).Select(g => (g.Key, g.Count()))];   // as SetupView draws them
+        var typed = Screen(model: Model(new Dictionary<Guid, MarkValue> { [Marks.StreetEdge.Guid] = new(true, Text: "the south one") }));
+        Assert.Equal([("5 FACTS DECIDE WHICH LAWS APPLY", 5), ("TO CORRECT BEFORE THE CHECK", 1)], Drawn(typed));
+        Assert.Equal("5 facts decide which laws apply", typed.Headline);
+        Assert.Equal("5 facts and 1 to correct: 0 of 6 set", SetupSteps.Progress(typed.Steps));
+        var three = Screen(model: Model(new Dictionary<Guid, MarkValue>
+        {
+            [Marks.StreetEdge.Guid] = new(true, Text: "the south one"), [Marks.DwellingUnits.Guid] = new(true, 0),
+            [Marks.UnitsInAttachedBuilding.Guid] = new(true, 0),
+        }));
+        Assert.Equal([("5 FACTS DECIDE WHICH LAWS APPLY", 5), ("TO CORRECT BEFORE THE CHECK", 3)], Drawn(three));
+        // corrected in the form, before Save: still its own row under its own heading, the facts' heading still five
+        var all = Draft([.. AllFive, (Marks.StreetEdge, StreetEdges.Format([(new Xyz(0, 0, 0), new Xyz(10, 0, 0))]))]);
+        Assert.Equal([("5 FACTS DECIDE WHICH LAWS APPLY", 5), ("TO CORRECT BEFORE THE CHECK", 1)], Drawn(typed, all));
+        // no address given, no district asked (a place with no zoning rulebook): the address, then four facts
+        var noPlace = Options with { Place = new PlaceInfo(null, null, false, "Address: needed to know which codes apply", null, null) };
+        var buffalo = SetupScreen.Build(new RevitModel { Document = "x.rvt", Marked = Building, ProjectMarks = new Dictionary<Guid, MarkValue>(),
+                                                         ProjectAddress = null }, [], noPlace);
+        Assert.Equal([("WHERE THE PROJECT IS", 1), ("4 FACTS DECIDE WHICH LAWS APPLY", 4)], Drawn(buffalo));
+        Assert.Equal("4 facts decide which laws apply", buffalo.Headline);
+        // the invariant on every form above: the number in the headline and in the facts' heading is the rows under it
+        foreach (var s in new[] { typed, three, buffalo, Screen() })
+        {
+            var facts = s.Steps.Count(SetupSteps.IsFact);
+            Assert.Equal(facts, s.FactCount);
+            Assert.All(s.Steps.Where(SetupSteps.IsFact), x => Assert.Equal($"{facts} FACTS DECIDE WHICH LAWS APPLY", x.Section));
+        }
+    }
+
     [Fact]
     public void The_headline_never_grows_as_the_form_is_filled()
     {
