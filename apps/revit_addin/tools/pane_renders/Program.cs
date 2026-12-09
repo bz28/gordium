@@ -128,6 +128,40 @@ internal static class Program
                         Check(blank.Steps.All(st => st.Line is null), "02 apartment: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, "02 apartment");
                     });
+                    // review round 5 of the honest counts: the longest count line ("Address, 5 facts and 3 to correct: ...")
+                    // in a narrow docked pane wraps, never clips, with its bar still beside it; and each heading sits over
+                    // exactly the rows it counts ("5 FACTS" over five, the three to correct under their own)
+                    {
+                        var wrong = model with
+                        {
+                            ProjectAddress = null,
+                            ProjectMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                            {
+                                [Marks.StreetEdge.Guid] = new(true, Text: "the south one"), [Marks.DwellingUnits.Guid] = new(true, 0),
+                                [Marks.UnitsInAttachedBuilding.Guid] = new(true, 0),
+                            },
+                        };
+                        var narrow = SetupScreen.Build(wrong, sides, options, new SetupDraft());
+                        Step(make(theme, []), "02_setup_count_narrow", 740, dark, p =>
+                        {
+                            p.Setup(title, narrow, new SetupDraft());
+                            Settle(p.View);
+                            var count = FindAll<TextBlock>(p.View).Single(t => t.IsVisible && Equals(t.Tag, SetupView.CountTag));
+                            var said = TextOf(count);
+                            Check(said.Contains("3 to correct", StringComparison.Ordinal), $"02 narrow: the count names the three to correct ({said})");
+                            var box = count.TransformToAncestor(p.View).TransformBounds(new Rect(0, 0, count.ActualWidth, count.ActualHeight));
+                            Check(count.TextWrapping == TextWrapping.Wrap && count.ActualHeight >= 1.8 * count.FontSize,
+                                  $"02 narrow: the count wraps onto a second line ({count.ActualHeight:0} px tall)");
+                            Check(box.Right <= p.View.ActualWidth + 0.5, $"02 narrow: the count stays inside the pane ({box.Right:0} of {p.View.ActualWidth:0} px)");
+                            var bar = (FrameworkElement)((DockPanel)count.Parent).Children[1];
+                            Check(bar.ActualWidth >= 40, $"02 narrow: the bar still beside the count ({bar.ActualWidth:0} px)");
+                            var headings = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf)
+                                           .Where(t => t is SetupSteps.ToCorrect || t.EndsWith("FACTS DECIDE WHICH LAWS APPLY", StringComparison.Ordinal)).ToList();
+                            var rows = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag));
+                            Check(headings.SequenceEqual(["5 FACTS DECIDE WHICH LAWS APPLY", SetupSteps.ToCorrect]) && rows == 1 + 5 + 3,
+                                  $"02 narrow: the address, five facts under \"5 FACTS\", three under their own heading ({string.Join(" / ", headings)}; {rows} rows)");
+                        }, width: 240);
+                    }
                     var draft = Filled(blank, "apartment");
                     var filled = SetupScreen.Build(model, sides, options, draft);
                     Check(filled.BuildingCode, "apartment: multiple family is a use the Building Code governs, so the form asks for its two facts");
