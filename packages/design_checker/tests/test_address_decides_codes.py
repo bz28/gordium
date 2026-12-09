@@ -160,8 +160,8 @@ def test_the_options_answer_is_for_the_address_s_place():
                             "address": "288 Linwood Ave, Buffalo, NY 14209", "why": None, "problem": None,
                             "no_zoning_words": got["place"]["no_zoning_words"]}
     assert "Look" not in got["place"]["no_zoning_words"]                  # 14209 is no zoning place's ZIP code
-    assert got["zones"] == [] and got["district_uses"] == {} and got["uses"] == answer({"cmd": "options", "jurisdiction": ITHACA})["result"]["uses"]
-    assert "multiple_family" in got["building_code_uses"]                   # a use the Building Code covers (101.2)
+    assert got["zones"] == [] and got["district_uses"] == {} and list(got["uses"].items()) == STATE_USES
+    assert "other_building" in got["building_code_uses"]                    # a use the Building Code covers (101.2)
     assert [(c["key"], c["gordium"]) for c in got["codes"] if c["key"]] == [(RC, "checks_part"), (BC, "checks_part"),
                                                                              (EB, "checks_part")]
     assert not any("Ithaca" in json.dumps(c) for c in got["codes"])
@@ -321,3 +321,97 @@ def test_a_book_unticked_alone_keeps_a_design_from_complying():
     left = code_books.left_out_item(law, "2025 Existing Building Code of New York State (EBCNYS)")
     assert left["status"] == present.NOT_CHECKED
     assert present.state([passed, left]) == present.REVIEW
+
+
+# The Setup form's Use choices at an address with no zoning rulebook (Buffalo), typed from the two books' own words
+# (RCNYS 2025 R101.2 items 1 to 4, p.24; BCNYS 2025 202's definitions, 308.5 and 406.4, 907.2.11.8, Table 1006.3.4(1)), each with the id
+# the code choice reads, never from Gordium's output: the client-model eval of 2026-12-08 found Ithaca's zoning chart
+# ("Urban beverage producer") offered there.
+STATE_USES = [("one_family_detached", "Detached one-family dwelling"),
+              ("one_family_detached_zero_lot_line", "Detached one-family dwelling on a zero lot line"),
+              ("two_family", "Detached two-family dwelling"),
+              ("one_family_semi_detached", "Semi-detached one-family dwelling (one of a pair sharing a wall)"),
+              ("one_family_attached", "Townhouse unit"), ("bed_and_breakfast_inn", "Bed and breakfast"),
+              ("multiple_family", "Apartment building (Group R-2 dwelling units)"),
+              ("hotel_motel", "Hotel or motel"), ("dormitory", "Dormitory"),
+              ("fraternity_sorority_group_house", "Fraternity or sorority house"),
+              ("restaurant_or_tavern", "Restaurant or tavern (a drinking or dining establishment)"),
+              ("hospital_or_sanitarium", "Hospital or psychiatric hospital"), ("nursing_home", "Nursing home"),
+              ("adult_day_care_facility", "Adult day care"), ("nursery_school_or_child_day_care", "Child day care"),
+              ("parking_garage", "Public parking garage"), ("motor_vehicle_sales_and_service", "Motor vehicle repair or service (a repair garage)"),
+              ("other_building", "Any other building")]
+
+
+def test_the_use_choices_where_no_zoning_is_checked_are_the_codes_words_never_a_zoning_chart():
+    """Each use offered at a Buffalo address drives the code choice as the law reads it: R101.2's four dwellings are
+    read further (a two-story detached house is the Residential Code's), every other one is the Building Code's (101.2:
+    "every building or structure"); a use of a zoning chart is no longer one Gordium knows there (needs review, never a
+    code); and every use that shows a where-provided feature or care is still offered, so a stated "no" beside it is
+    read as before (never a quieter answer than Ithaca's list gave)."""
+    from design_checker import code_scope
+    got = answer({"cmd": "options", "address": "288 Linwood Ave, Buffalo, NY 14209"})["result"]
+    assert list(got["uses"].items()) == STATE_USES
+    ithaca = answer({"cmd": "options", "jurisdiction": ITHACA})["result"]["uses"]
+    assert ithaca["urban_beverage_producer"] == "Urban beverage producer"            # Ithaca's list is unchanged
+    assert not {"urban_beverage_producer", "light_hand_fabrication", "church"} & set(got["uses"])
+    # nor while no place is known (no address yet, or one Gordium can't place): the same words, never a city's chart
+    for nowhere in ({"cmd": "options", "address": ""}, {"cmd": "options", "address": "106 Ithaca Rd, Ithaca, NY"}):
+        assert list(answer(nowhere)["result"]["uses"].items()) == STATE_USES
+    dwellings = ["one_family_detached", "one_family_detached_zero_lot_line", "two_family", "one_family_semi_detached",
+                 "one_family_attached", "bed_and_breakfast_inn"]
+    assert got["building_code_uses"] == [u for u, _ in STATE_USES if u not in dwellings]
+    uses, folder = list(got["uses"]), REPO / STATEWIDE
+    drawn = {code_scope.STORIES_DRAWN: True}
+
+    def code(values, building=None):
+        return code_scope.decide({**drawn, **values}, building, uses=uses, place=folder)
+
+    house = code({"use": "one_family_detached", "stories": 2})
+    assert house["code"] == code_scope.RESIDENTIAL and house["why"].startswith("a detached one-family dwelling")
+    assert code({"use": "two_family", "stories": 2}, {"separate_means_of_egress": True})["code"] == code_scope.RESIDENTIAL
+    # a house on a zero lot line and a semi-detached pair are R101.2's dwellings too, never sent to the Building Code
+    # for want of a choice (review round 4: Ithaca's list had them, the first state-wide list didn't)
+    assert code({"use": "one_family_detached_zero_lot_line", "stories": 2})["code"] == code_scope.RESIDENTIAL
+    assert code({"use": "one_family_semi_detached", "stories": 2},
+                {"separate_means_of_egress": True})["code"] == code_scope.RESIDENTIAL
+    row = {"use": "one_family_attached", "attached_units_in_building": 4}
+    assert code(row, {"townhouse_units": True, "stories_above_grade_plane": 3})["code"] == code_scope.RESIDENTIAL
+    assert code({"use": "bed_and_breakfast_inn", "stories": 2})["code"] is None          # R202's B&B dwelling asked
+    for use in got["building_code_uses"]:
+        said = code({"use": use, "stories": 2})
+        assert said["code"] == code_scope.BUILDING, use
+        assert got["uses"][use] in said["why"], use                                    # said in the codes' words
+    assert code({"use": "urban_beverage_producer", "stories": 2})["code"] is None       # not a use here: needs review
+    # a hotel's result line names the use as Setup offered it here, never Ithaca's words (review round 4)
+    hotel = code_scope.lot_shows({"use": "hotel_motel"}, folder)["special_rooms_or_uses"]
+    assert hotel == (True, "the building's stated use, Hotel or motel, is a hotel, motel or lodging house (907.2.11.8)")
+    # a use that only may be a special use is named in the place's words too, never Ithaca's "sales and service"
+    # (review round 5); at Ithaca, Ithaca's own words
+    garage = code_scope.lot_shows({"use": "motor_vehicle_sales_and_service"}, folder)["special_rooms_or_uses"]
+    assert garage == (False, "the building's stated use, Motor vehicle repair or service (a repair garage), is a motor "
+                             "vehicle use (commercial vehicles?), which may be one of the uses Gordium: Special rooms or "
+                             "uses lists")
+    at_ithaca = code_scope.lot_shows({"use": "motor_vehicle_sales_and_service"}, REPO / ITHACA)["special_rooms_or_uses"]
+    assert at_ithaca[1].startswith("the building's stated use, Motor vehicle sales and service, is a motor vehicle use")
+    # an apartment building keeps the id the Setup form's Group R-2 and room-function suggestions read (review round 1)
+    assert got["uses"]["multiple_family"].startswith("Apartment building")
+    # the guards keep their ids: a lodging use surely, a special use maybe, a care use (code_scope's lists)
+    assert set(code_scope.SPECIAL_USE_MAY) <= set(uses) and set(code_scope.LODGING_USES) <= set(uses)
+    assert {"nursery_school_or_child_day_care", "adult_day_care_facility", "nursing_home",
+            "hospital_or_sanitarium"} <= set(code_scope.CARE_LOT_USES) & set(uses)
+
+
+def test_a_buffalo_check_names_a_hotel_in_the_state_s_words_on_the_row_it_reaches():
+    """Review round 5: the check itself passes the place to the words (egress.check: _law_values with the place's
+    folder), not only code_scope.lot_shows when called directly. A hotel at a Buffalo address, stated Group R-2 with no
+    special rooms or uses: the rows that read that No say the use as Setup offered it there, "Hotel or motel" (New York
+    State's uses.yaml), never Ithaca's "Hotel, motel"."""
+    import copy
+    import re
+    d = _request("288_linwood_ave")
+    interior = copy.deepcopy(d["interior"])
+    interior["building"] = {**interior["building"], "occupancy_groups": ["R-2"], "special_rooms_or_uses": False}
+    facts = {**_in_buffalo(d["facts"], "288 Linwood Ave, Buffalo, NY 14209"), "use": "hotel_motel"}
+    said = json.dumps(check_description(d["site"], facts, None, None, interior=interior)["view"])
+    assert set(re.findall(r"the building's stated use, ([^,]+(?:, [^,]+)?), is a hotel", said)) == {"Hotel or motel"}
+    assert "Hotel, motel" not in said

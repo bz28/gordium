@@ -354,7 +354,8 @@ def clear_cache() -> None:
 
 # ---- state-wide places, and the place an address is in (Ben's adjustment 6: "the address decides the codes") --------
 
-STATEWIDE_REQUIRED = {"name": str, "no_zoning_words": str, "inherits": list, "use_words_from": str, "addresses": dict}
+STATEWIDE_REQUIRED = {"name": str, "no_zoning_words": str, "inherits": list, "addresses": dict}
+USES = "4_term_definitions/uses.yaml"   # a place's use words (the Setup form's Use choices)
 NO_ADDRESS = ("", "enter address here")      # blank, or Revit's own Project Address placeholder: no address given
 
 
@@ -387,9 +388,17 @@ def statewide_problems(folder: Path, settings) -> list[str]:
         out.append("inherits names no state law (a state-wide place checks the state law alone)")
     if "law" in settings:
         out.append("law: a state-wide place has no law of its own (no zoning code)")
-    uses = folder.parent.parent / settings["use_words_from"]
-    if not (uses / SETTINGS).is_file() or not (uses / "4_term_definitions/uses.yaml").is_file():
-        out.append(f"use_words_from {settings['use_words_from']!r}: no place with a 4_term_definitions/uses.yaml there")
+    # its use words: its own (4_term_definitions/uses.yaml, in the words of the laws it inherits: the client-model eval
+    # of 2026-12-08 found a city's zoning chart offered at a Buffalo address), or another place's its use_words_from names
+    other = settings.get("use_words_from")
+    if other is not None and not isinstance(other, str):
+        out.append("use_words_from must be text (a place's folder) where given")
+    elif other is not None:
+        uses = folder.parent.parent / other
+        if not (uses / SETTINGS).is_file() or not (uses / USES).is_file():
+            out.append(f"use_words_from {other!r}: no place with a {USES} there")
+    elif not (folder / USES).is_file():
+        out.append(f"no use words: a {USES} of its own, or use_words_from naming a place's")
     a = settings["addresses"]
     if isinstance(a.get("state_words"), list) and not any(isinstance(w, str) and len(w) == 2 and w.isalpha()
                                                           for w in a["state_words"]):
@@ -409,6 +418,49 @@ def statewide_problems(folder: Path, settings) -> list[str]:
                 and all(isinstance(z, str) and z.isdigit() for z in n["zip_prefixes"])):
             out.append(f"not_covered[{i}] needs exactly its why in words and a list of zip_prefixes (digits)")
     return out + inherit_problems(folder, {"inherits": settings["inherits"]})
+
+
+def statewide_use_problems(folder: Path, use_cache: bool = True, entries=None) -> tuple[list[str], list[str]]:
+    """What's wrong with a state-wide place's own use words (its 4_term_definitions/uses.yaml; none, nothing): each is
+    checked as the uses file of the law its source quotes, that law one the place inherits and named in the source
+    (`law`), so every quote is the book's exact words where the code cache holds the book (skipped quotes are listed,
+    "not checked here", never passed). (problems, the quotes not checked here.) Read by `python -m rule_format`. `entries`: the file's
+    entries as read (a test's edited copy), else read from the file."""
+    from .rulebook import Context, load, validate_terms
+    path = Path(folder) / USES
+    if entries is None and not path.is_file():
+        return [], []
+    try:
+        entries = load(path) if entries is None else entries
+        settings = yaml.safe_load((Path(folder) / STATEWIDE_SETTINGS).read_text(encoding="utf-8")) or {}
+    except Exception as e:  # reported, never raised
+        return [f"can't be read ({type(e).__name__}: {e})"], []
+    if not isinstance(entries, dict) or not entries:
+        return ["file must be a non-empty mapping of id -> entry"], []
+    inherits = [k for k in settings.get("inherits") or [] if isinstance(k, str)]
+    out, skipped, by_law = [], [], {}
+    for key, entry in entries.items():
+        sources = entry.get("sources") if isinstance(entry, dict) else None
+        if not (isinstance(sources, list) and sources and all(isinstance(s, dict) for s in sources)):
+            out.append(f"{key}: needs its sources, each quoting a law this place inherits")
+            continue
+        for i, s in enumerate(sources):
+            if s.get("law") not in inherits:
+                out.append(f"{key}: source {i + 1} names law {s.get('law')!r}, not one this place inherits "
+                           f"({', '.join(inherits) or 'none'})")
+                continue
+            own = {k: v for k, v in s.items() if k != "law"}      # that law's own document, as its own files cite it
+            by_law.setdefault(s["law"], {}).setdefault(key, {**entry, "sources": []})["sources"].append(own)
+    root = Path(folder).parents[1]
+    for law, part in by_law.items():
+        try:
+            ctx = Context.for_jurisdiction(root / law, use_cache=use_cache)
+        except Exception as e:  # reported, never raised
+            out.append(f"{law}: can't load its sources ({type(e).__name__}: {e})")
+            continue
+        out += [f"{x} (quoting {law})" for x in validate_terms(part, ctx, "uses")]
+        skipped += ctx.skipped
+    return out, skipped
 
 
 def statewide_places(repo: Path = REPO) -> list[Place]:

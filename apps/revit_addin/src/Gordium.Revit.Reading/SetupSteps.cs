@@ -43,6 +43,22 @@ public static class SetupSteps
     /// <summary>The address step's words under its title: the box is the form's first input, above.</summary>
     public const string AddressAsk = "Needed to know which codes apply: type it above, with its town, state and ZIP code.";
 
+    /// <summary>The heading over any other fact holding what the check would refuse (a street edge typed by hand), so
+    /// the facts' heading sits over exactly the facts it counts: "5 FACTS" over five rows, never six (review round 5 of
+    /// the honest counts: "5 FACTS DECIDE WHICH LAWS APPLY" stood over six numbered rows, the sixth a street edge to
+    /// correct). Its rows are the count line's "1 to correct".</summary>
+    public const string ToCorrect = "TO CORRECT BEFORE THE CHECK";
+
+    /// <summary>One of the facts that decide which laws apply (<see cref="FactMarks"/>): a step under the facts' heading,
+    /// never the address's nor a correction's. The headline, the facts' heading, the count line and the footer all
+    /// count the facts by this one test on the one list of steps.</summary>
+    public static bool IsFact(SetupTask step) =>
+        (step ?? throw new ArgumentNullException(nameof(step))).Section != Where && step.Section != ToCorrect;
+
+    /// <summary>A step for a fact holding what the check would refuse (under <see cref="ToCorrect"/>).</summary>
+    public static bool IsCorrection(SetupTask step) =>
+        (step ?? throw new ArgumentNullException(nameof(step))).Section == ToCorrect;
+
     public const string Lot = "THE LOT";
     public const string Building = "THE BUILDING";
     public const string InModel = "IN THE MODEL";
@@ -181,17 +197,17 @@ public static class SetupSteps
     {
         ArgumentNullException.ThrowIfNull(screen);
         var steps = new List<SetupTask>();
-        var facts = FactsHeading(screen.FactCount);
+        var marks = FactMarks(screen);
+        var facts = FactsHeading(marks.Count);            // the heading counts the rows under it, from the same list
         // the five facts, in the decision's order (Ben's decision 1 of 2026-12-06); the sprinklers and new-or-existing
         // one step with two answers. The address is the form's first input, above them; with none given it is a step
         // too, first (Ben, 2026-12-08: it decides which codes apply, so the check waits for it)
         SetupField? Field(MarkDefinition m) => screen.Fields.FirstOrDefault(f => f.Mark == m);
         if (AddressStep(screen) is { } where)
             steps.Add(new(where.Mark.Name, "Address", Where, where, null, Done(where, draft)));
-        foreach (var m in SetupFacts.Required.Where(m => m != Marks.ProjectWork))
+        foreach (var m in marks)
         {
-            if (Field(m) is not { } f)
-                continue;
+            var f = Field(m)!;
             var second = m == Marks.SprinklerSystem ? Field(Marks.ProjectWork) : null;
             steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), facts, f, null, Done(f, draft) && (second is null || Done(second, draft))) { Second = second });
         }
@@ -199,7 +215,7 @@ public static class SetupSteps
         // and any number box emptied over a value the model holds (Save refuses it: final pass, review round 3: an
         // optional one left Start offered, its footer saying "Then checks" where Save refused it and checked nothing)
         foreach (var f in screen.Fields.Where(f => !f.Required && (f.Problem is not null || draft?.Emptied(f) == true) && f.Mark != Marks.Address))
-            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), facts, f, null, Done(f, draft)));
+            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), ToCorrect, f, null, Done(f, draft)));   // never under the facts' count
         return steps;
     }
 
@@ -295,11 +311,44 @@ public static class SetupSteps
     /// <summary>"5 facts decide which laws apply".</summary>
     public static string FactsWords(int facts) => $"{facts} facts decide which laws apply";
 
-    /// <summary>"4 of 6 set".</summary>
+    /// <summary>The facts that decide which laws apply, as the form asks them: each of <see cref="SetupFacts.Required"/> it
+    /// shows, new-or-existing on the sprinklers' step (so not one of its own). The one list the headline's count
+    /// (<see cref="SetupScreen.FactCount"/>) and the numbered fact steps (<see cref="Of"/>) are both made from, so they
+    /// can't disagree (client-model eval of 2026-12-08: "4 facts decide" over "0 of 5 set").</summary>
+    public static IReadOnlyList<MarkDefinition> FactMarks(SetupScreen screen)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        return SetupFacts.Required.Where(m => m != Marks.ProjectWork && screen.Fields.Any(f => f.Mark == m)).ToList();
+    }
+
+    /// <summary>"4 of 6 set", counting the numbered steps (the same ones Start's "N steps left to set" counts). Where they
+    /// are more than the facts the headline counts, it says what else they are, so the two numbers never disagree
+    /// (client-model eval of 2026-12-08: "4 facts decide which laws apply" over "0 of 5 set"): the address, while none is
+    /// given ("Address and 4 facts: 0 of 5 set"), and any other fact holding what the check would refuse ("4 facts and 1
+    /// to correct: 0 of 5 set"; "1 corrected" once the form holds the correction, before Save).</summary>
     public static string Progress(IReadOnlyList<SetupTask> steps)
     {
         ArgumentNullException.ThrowIfNull(steps);
-        return $"{steps.Count(s => s.Done)} of {steps.Count} set";
+        var counted = $"{steps.Count(s => s.Done)} of {steps.Count} set";
+        var address = steps.Count(s => s.Section == Where);
+        var facts = steps.Count(IsFact);
+        // a fact to correct, once corrected in the form (before Save writes it), is said corrected, never still "to correct"
+        // beside "Everything the check needs is set" (review round 2)
+        var others = steps.Where(IsCorrection).ToList();
+        var fix = others.Count(s => !s.Done);
+        var corrected = others.Count - fix;
+        if (address == 0 && others.Count == 0)
+            return counted;                               // the facts alone: the headline above names them
+        var parts = new List<string>();
+        if (address > 0)
+            parts.Add("Address");
+        if (facts > 0)
+            parts.Add(facts == 1 ? "1 fact" : $"{facts} facts");
+        if (fix > 0)
+            parts.Add($"{fix} to correct");
+        if (corrected > 0)
+            parts.Add($"{corrected} corrected");
+        return $"{PaneWords.And(parts)}: {counted}";
     }
 
     /// <summary>The optional project facts, under plain sub-heads (The lot · Dwellings · Building code · What is drawn

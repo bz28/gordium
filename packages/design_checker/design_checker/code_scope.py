@@ -579,12 +579,13 @@ HARDWARE_READ = ("latch", "none", *HARDWARE_SHOWS)
 LODGING_USES = ("hotel_motel", "bed_and_breakfast_inn")
 # the lot's uses that may be one of the special rooms or uses (a parking garage's commercial vehicles or mechanical
 # access, 903.2.10.1, 903.2.10.2; a restaurant's commercial kitchen hood, 903.2.11.5; college housing, 907.2.9.3;
-# commercial motor vehicles at a dealer's, 903.2.10.1): a stated No isn't read beside one, the twins of
-# ROOM_FUNCTION_MAY_SHOW (review round 2)
+# a motor vehicle use's commercial motor vehicles, 903.2.10.1): a stated No isn't read beside one, the twins of
+# ROOM_FUNCTION_MAY_SHOW (review round 2). Each says what the use may be, after the use in the place's own words
+# (Ithaca's "Motor vehicle sales and service", New York State's "Motor vehicle repair or service": review round 5)
 SPECIAL_USE_MAY = {"parking_garage": "a parking garage", "restaurant_or_tavern": "a restaurant or tavern (its kitchen)",
                    "dormitory": "a dormitory (college housing?)", "fraternity_sorority_group_house": "a fraternity or "
-                   "sorority house (college housing?)", "motor_vehicle_sales_and_service": "motor vehicle sales and "
-                   "service (commercial vehicles?)"}
+                   "sorority house (college housing?)", "motor_vehicle_sales_and_service": "a motor vehicle use "
+                   "(commercial vehicles?)"}
 # the words every "can't be read" showing carries: such a row's card asks to fix the model; a showing that only may be
 # the feature (a room's function, a lot's use) is a person's check (egress._feature_clashes)
 UNREADABLE = "can't be read"
@@ -607,21 +608,24 @@ GROUPS_SHOW = {"I-3": "a correctional or detention occupancy (308.4)", "R-1": "a
                "house (310.2)"}
 
 
-def lot_shows(values: dict) -> dict:
+def lot_shows(values: dict, place=None) -> dict:
     """{fact: (sure, words)} the check's own lot facts show (LODGING_USES and rooms let for profit, surely; the uses
-    of SPECIAL_USE_MAY, maybe): never a "none"."""
+    of SPECIAL_USE_MAY, maybe): never a "none". `place`: the checked place's folder, whose own names say the use (as
+    Setup offered it: New York State's "Hotel or motel", never Ithaca's "Hotel, motel"); None, every place's."""
     values = values if isinstance(values, dict) else {}
     out = {}
     use = values.get("use")
+    names = use_names(place) if place is not None else None
     if use in LODGING_USES:
-        out["special_rooms_or_uses"] = (True, f"the building's stated use, {use_words(use)}, is a hotel, motel or "
+        out["special_rooms_or_uses"] = (True, f"the building's stated use, {use_words(use, names)}, is a hotel, motel or "
                                               "lodging house (907.2.11.8)")
     let = values.get("rooms_let_for_profit")
     if type(let) is int and let >= 1:
         out.setdefault("special_rooms_or_uses", (True, f"{MARK['rooms_let_for_profit']} is {let}: a dwelling with rooms "
                                                        "let is a lodging house (BCNYS 202; 907.2.11.8)"))
     if isinstance(use, str) and use in SPECIAL_USE_MAY:
-        out.setdefault("special_rooms_or_uses", (False, f"the building's stated use is {SPECIAL_USE_MAY[use]}{MAY_BE}"
+        out.setdefault("special_rooms_or_uses", (False, f"the building's stated use, {use_words(use, names)}, is "
+                                                        f"{SPECIAL_USE_MAY[use]}{MAY_BE}"
                                                         f"the uses {MARK['special_rooms_or_uses']} lists"))
     return out
 # what the model draws of a feature no mark states (`features_drawn`: in Revit, its Vertical Circulation elements and

@@ -1,0 +1,246 @@
+# The uses the Setup form offers at a New York address outside every place Gordium has a zoning rulebook for (Buffalo,
+# the Town of Ithaca...), in the words of the two books that decide which code governs there, never a city's zoning
+# chart (the client-model eval of 2026-12-08: Ithaca's "Urban beverage producer" offered at a Buffalo address).
+# Each quote is the book's exact words (file, page, lines), with the law folder whose book it is (`law`): checked by
+# `python -m rule_format` where the code cache holds the books (rule_format/place.py statewide_use_problems).
+#
+# The ids are the ones design_checker/code_scope.py reads to decide the code, so each drives exactly what it drives at
+# Ithaca: the dwellings R101.2 lists (one_family_detached, one_family_detached_zero_lot_line, two_family,
+# one_family_semi_detached, one_family_attached, bed_and_breakfast_inn) are read further (stories, separate means of
+# egress, units, R202's bed and breakfast dwelling); every other id is a Building Code building (code_scope.by_use: 101.2's "every other building"). Those that show a where-provided feature
+# or care keep their id, so a stated "no" beside them is read as at Ithaca (code_scope LODGING_USES, SPECIAL_USE_MAY,
+# CARE_LOT_USES). Ithaca's other chart uses (a church, a bank, an urban beverage producer...) read nothing of their
+# own: here they are "Any other building", with the occupancy groups ticked deciding the rest. In the form's order.
+
+one_family_detached:
+  name: "Detached one-family dwelling"
+  sources:
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 24
+      lines: [25, 25]
+      quote: "1. Detached one-family dwellings."
+  notes: "R101.2 item 1 (RCNYS 2025)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+one_family_detached_zero_lot_line:
+  name: "Detached one-family dwelling on a zero lot line"
+  sources:
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 24
+      lines: [25, 25]
+      quote: "1. Detached one-family dwellings."
+  notes: "R101.2 item 1 (RCNYS 2025): a detached one-family dwelling built on one of its lot lines; read as R101.2's
+    detached one-family dwelling (code_scope.HOUSES)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+two_family:
+  name: "Detached two-family dwelling"
+  sources:
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 24
+      lines: [26, 26]
+      quote: "2. Detached two-family dwellings in which each dwelling unit has a separate means of egress."
+  notes: "R101.2 item 2 (RCNYS 2025)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+one_family_semi_detached:
+  name: "Semi-detached one-family dwelling (one of a pair sharing a wall)"
+  sources:
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 40
+      lines: [21, 21]
+      quote: "DWELLING. Any building that contains one or two dwelling units"
+  notes: "R202 DWELLING counts the dwelling units of the building, lot lines aside, so a pair of one-family dwellings
+    joined by a common wall is one two-family dwelling: R101.2 item 2 (code_scope.HOUSES)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+one_family_attached:
+  name: "Townhouse unit"
+  sources:
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 24
+      lines: [27, 27]
+      quote: "3. Townhouses."
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 53
+      lines: [45, 46]
+      quote: "TOWNHOUSE UNIT. A single-family dwelling unit in a townhouse that extends from foundation to roof, that has
+        a yard or public way on not less than two sides, and has a separate means of egress."
+  notes: "R101.2 item 3 and R202 TOWNHOUSE UNIT (RCNYS 2025). One unit of attached one-family dwellings: the check then
+    asks the units in the whole attached building and whether each is a townhouse unit (code_scope.py)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+bed_and_breakfast_inn:
+  name: "Bed and breakfast"
+  sources:
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 24
+      lines: [28, 28]
+      quote: "4. Bed and breakfast dwellings."
+  notes: "R101.2 item 4 (RCNYS 2025). Under the Residential Code only as R202's BED AND BREAKFAST DWELLING, which the
+    check asks next (Gordium: Bed and breakfast); otherwise the Building Code's."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+multiple_family:
+  name: "Apartment building (Group R-2 dwelling units)"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 317
+      lines: [30, 30]
+      quote: "This table is used for Group R-2 occupancies consisting of dwelling units."
+  notes: "Three or more dwelling units in one building that isn't a townhouse: Group R-2 (BCNYS 310.3; Table
+    1006.3.4(1) note b, quoted, names its dwelling units). Kept by this id so the Setup form still suggests Group R-2 and
+    the rooms' residential function (review round 1 of this file)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+hotel_motel:
+  name: "Hotel or motel"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 289
+      lines: [58, 58]
+      quote: "907.2.11.8 Portable smoke alarms in hotels, motels, and lodging houses."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+dormitory:
+  name: "Dormitory"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 41
+      lines: [34, 36]
+      quote: "DORMITORY. A space in a building where group sleeping accommodations are provided in one room, or in a series
+        of closely associated rooms, for persons not members of the same family group, under joint occupancy and single
+        management, as in college dormitories or fraternity houses."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+fraternity_sorority_group_house:
+  name: "Fraternity or sorority house"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 41
+      lines: [34, 36]
+      quote: "DORMITORY. A space in a building where group sleeping accommodations are provided in one room, or in a series
+        of closely associated rooms, for persons not members of the same family group, under joint occupancy and single
+        management, as in college dormitories or fraternity houses."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+restaurant_or_tavern:
+  name: "Restaurant or tavern (a drinking or dining establishment)"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 39
+      lines: [29, 30]
+      quote: "COVERED MALL BUILDING. A single building enclosing a number of tenants and occupants, such as retail
+        stores, drinking and dining establishments"
+  notes: "202 COVERED MALL BUILDING's words for a restaurant or bar (BCNYS 2025)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+hospital_or_sanitarium:
+  name: "Hospital or psychiatric hospital"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 50
+      lines: [16, 17]
+      quote: "HOSPITALS AND PSYCHIATRIC HOSPITALS. Facilities that provide care or treatment for the medical, psychiatric,
+        obstetrical, or surgical treatment of care recipients who are incapable of self-preservation."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+nursing_home:
+  name: "Nursing home"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 55
+      lines: [20, 21]
+      quote: "NURSING HOMES. Facilities that provide care, including both intermediate care facilities and skilled nursing
+        facilities where any of the persons are incapable of self-preservation."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+adult_day_care_facility:
+  name: "Adult day care"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 79
+      lines: [31, 33]
+      quote: "This group shall include, but not be limited to, the following: Adult day care"
+  notes: "308.5, Institutional Group I-4, day care facilities (BCNYS 2025)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+nursery_school_or_child_day_care:
+  name: "Child day care"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 79
+      lines: [31, 34]
+      quote: "This group shall include, but not be limited to, the following: Adult day care Child day care"
+  notes: "308.5, Institutional Group I-4, day care facilities (BCNYS 2025)."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+parking_garage:
+  name: "Public parking garage"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 95
+      lines: [15, 15]
+      quote: "406.4 Public parking garages. Parking garages, other than private garages, shall be classified as public
+        parking garages"
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+motor_vehicle_sales_and_service:
+  name: "Motor vehicle repair or service (a repair garage)"
+  sources:
+    - law: new_york/new_york_state_building
+      file: gov.ny.building.2025.pdf
+      page: 58
+      lines: [53, 53]
+      quote: "REPAIR GARAGE. A building, structure or portion thereof used for servicing or repairing motor vehicles."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+
+other_building:
+  name: "Any other building"
+  sources:
+    - law: new_york/new_york_state
+      file: gov.ny.residential.2025.pdf
+      page: 24
+      lines: [21, 22]
+      quote: "R101.2 Scope. The provisions of this code shall apply to the construction, alteration, movement,
+        enlargement, replacement, repair, equipment, use and occupancy, location, removal and demolition of the
+        following buildings and structures"
+  notes: "None of the buildings R101.2 lists, so the Building Code's: BCNYS 101.2 applies it to every building or
+    structure and its exception 1 sends only R101.2's list to the Residential Code (p.22, not brought in yet, so not
+    quoted here; read in docs/decisions/2026-11-22_which_ny_code.md). The occupancy groups ticked say which."
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft

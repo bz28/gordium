@@ -117,6 +117,14 @@ def main() -> int:
         for problem in conflicts:
             print(f"✗ {place}: {problem}")
         failed += bool(conflicts)
+    for state_wide in places.statewide_places(REPO):      # a state-wide place's own use words, each quoting a law
+        checked += 1                                      # it inherits (place.statewide_use_problems)
+        shown_uses = (state_wide.folder / places.USES).relative_to(REPO)
+        problems, skipped = places.statewide_use_problems(state_wide.folder)
+        print(f"{'✗' if problems else '✓'} {shown_uses}" + "".join(f"\n    {p}" for p in problems))
+        failed += bool(problems)
+        if skipped:
+            print(f"– {shown_uses}: {len(skipped)} quotes not checked here (their books aren't in the code cache)")
     checked += 1                                          # every rule in one check set (check_sets.py)
     sets_problems, placed = check_sets.problems(REPO)     # the law folders walked above
     shown_sets = check_sets.SETS_FILE.relative_to(check_sets.SETS_FILE.parents[3])   # the code's own repository

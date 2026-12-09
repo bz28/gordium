@@ -335,7 +335,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     settle_sets = None                  # each of them with the check sets (topics) of the rows it can settle
     for law in run:
         measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo)
-        law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured)
+        law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured, found.get("folder"))
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
         block = {**{k: values[k] for k in code_scope.FACTS if k in values},
                  **(building if isinstance(building, dict) else {})}
@@ -755,7 +755,8 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
     return readings[kind]
 
 
-def _law_values(law: dict, values: dict, allowed: dict, building, interior=None, measured=None) -> tuple[dict, dict]:
+def _law_values(law: dict, values: dict, allowed: dict, building, interior=None, measured=None,
+                place=None) -> tuple[dict, dict]:
     """The building values and allowed values a law's rules read: the check's own, and for the Building Code the
     building block's measures (code_scope.building_measures: occupancy group, sprinkler system...). A proposed
     measure's kind (the law's drafted/records/proposed_measures.yaml) is added only for one given a value, so a law
@@ -786,7 +787,7 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
         # the facts as stated, beside the measures worked out from them: a rule set aside says what was stated, and a
         # building of two or more groups knows its groups (set_aside.py); read by no formula
         values[set_aside.GIVEN] = code_scope._given({**given, **(building if isinstance(building, dict) else {})})[0]
-        for fact, (sure, words) in code_scope.lot_shows(values).items():   # a hotel use, rooms let: a special use
+        for fact, (sure, words) in code_scope.lot_shows(values, place).items():   # a hotel use, rooms let: a special use
             clashed = values.get(code_scope.FEATURE_CLASHES) or {}
             if sure and fact in clashed and fact not in values and (
                     code_scope.MAY_BE in str(clashed[fact]) or code_scope.UNREADABLE in str(clashed[fact])):

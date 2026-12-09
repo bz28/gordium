@@ -228,8 +228,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
 
     /// <summary>How many facts decide which laws apply: the five, or four where no zoning district is asked (a place whose
     /// zoning Gordium doesn't check: the address decides, #456; Buffalo's permit models). Never a count that grows as the
-    /// form is filled.</summary>
-    public int FactCount => Fields.Count == 0 || Fields.Any(f => f.Mark == Marks.Zone) ? 5 : 4;
+    /// form is filled. Counted from the facts the form asks (<see cref="SetupSteps.FactMarks"/>), the very list its
+    /// numbered fact steps are made from, so the headline and the steps' count agree (client-model eval of 2026-12-08);
+    /// five before any field is read.</summary>
+    public int FactCount => Fields.Count == 0 ? 5 : SetupSteps.FactMarks(this).Count;
 
     /// <summary>The form's headline: "5 facts decide which laws apply" ("4 facts" where no district is asked).</summary>
     public string Headline => Edition.Blocked ? SetupSteps.FactsWords(FactCount) : SetupSteps.Headline(Steps, FactCount);   // never "everything set" while the edition blocks it

@@ -126,6 +126,122 @@ public sealed class FiveFactsTests
         Assert.Contains("SetupSteps.Headline(live, _screen.FactCount)", view, StringComparison.Ordinal);
     }
 
+    /// <summary>The client-model eval of 2026-12-08: one Setup form said "4 facts decide which laws apply", "0 of 5 set" and
+    /// "5 steps left to set" at once (a Buffalo address not given yet: the address was a numbered step the headline
+    /// didn't count). Every number on the form now counts the same steps, or says what else it counts: the headline the
+    /// facts, the count "Address and 4 facts" (4 + 1 = 5), Start the steps left (5 - 0 = 5). Expected words typed from the
+    /// form as an architect reads it, never from the code under test.</summary>
+    [Fact]
+    public void Every_count_on_the_form_counts_the_same_steps_with_or_without_a_district_or_an_address()
+    {
+        static (string Headline, string Progress, string Start) Said(SetupScreen s, SetupDraft? d = null)
+        {
+            var live = SetupSteps.Of(s, d);
+            return (SetupSteps.Headline(live, s.FactCount), SetupSteps.Progress(live), PaneWords.StartWaits(live.Count(x => !x.Done), false));
+        }
+        var none = new Dictionary<Guid, MarkValue>();
+        RevitModel Bare(string? address, Dictionary<Guid, MarkValue>? marks = null) =>
+            new() { Document = "x.rvt", Marked = Building, ProjectMarks = marks ?? none, ProjectAddress = address };
+        // a place with no zoning rulebook (Buffalo), no address given yet: the worker places nothing, no district is asked
+        var noPlace = Options with { Place = new PlaceInfo(null, null, false, "Address: needed to know which codes apply", null, null) };
+        var buffalo = SetupScreen.Build(Bare(null), [], noPlace);
+        Assert.Equal(["Address", "Use", "Occupancy groups", "Stories above grade plane", "Sprinklers and new or existing"],
+                     buffalo.Steps.Select(x => x.Title));
+        Assert.Equal(("4 facts decide which laws apply", "Address and 4 facts: 0 of 5 set", "5 steps left to set"), Said(buffalo));
+        // as it is filled, the numbers move together: one set, four left
+        Assert.Equal(("4 facts decide which laws apply", "Address and 4 facts: 1 of 5 set", "4 steps left to set"),
+                     Said(buffalo, Draft((Marks.Use, "one_family_detached"))));
+        // the address given (New York State's own law, no district): only the four facts are steps
+        var state = Options with { Place = new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null) };
+        var given = SetupScreen.Build(Bare("288 Main St, Buffalo, NY 14209"), [], state);
+        Assert.Equal(("4 facts decide which laws apply", "0 of 4 set", "4 steps left to set"), Said(given));
+        // the City of Ithaca, where the district is asked: five facts, and the address a sixth step while none is given
+        var ithaca = SetupScreen.Build(Bare(null), [], Options with { Place = PlaceInfo.Ithaca });
+        Assert.Equal(["Address", "Zoning district", "Use", "Occupancy groups", "Stories above grade plane", "Sprinklers and new or existing"],
+                     ithaca.Steps.Select(x => x.Title));
+        Assert.Equal(("5 facts decide which laws apply", "Address and 5 facts: 0 of 6 set", "6 steps left to set"), Said(ithaca));
+        Assert.Equal(("5 facts decide which laws apply", "0 of 5 set", "5 steps left to set"), Said(Screen()));
+        // a fact holding what the check would refuse is a step too (a street edge typed by hand): said, so 5 + 1 = 6
+        var typed = Screen(model: Model(new Dictionary<Guid, MarkValue> { [Marks.StreetEdge.Guid] = new(true, Text: "the south one") }));
+        Assert.Equal(("5 facts decide which laws apply", "5 facts and 1 to correct: 0 of 6 set", "6 steps left to set"), Said(typed));
+        // the form as drawn says what it says as redrawn (SetupView: the headline, its count and Start all from `live`)
+        Assert.Equal(buffalo.Headline, Said(buffalo).Headline);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("_count.Text = SetupSteps.Progress(live);", view, StringComparison.Ordinal);
+        Assert.Contains("PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)", view, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review rounds 1 to 3 of the honest counts: the footer counts the facts left and the facts to correct apart,
+    /// as the count line does ("5 facts and 1 to correct"), never every step a "fact" ("Answer the 5 facts left" stood
+    /// under "4 facts and 1 to correct"); a fact corrected in the form, before Save, is said "corrected", never still "to
+    /// correct" under "Everything the check needs is set".</summary>
+    [Fact]
+    public void The_footer_and_the_count_say_the_facts_and_the_corrections_apart()
+    {
+        var typed = Screen(model: Model(new Dictionary<Guid, MarkValue> { [Marks.StreetEdge.Guid] = new(true, Text: "the south one") }));
+        // the district chosen first: while it is blank the footer says only that nothing is checked without it (round 2)
+        var zone = Draft((Marks.Zone, "R-3a"));
+        Assert.Equal("5 facts and 1 to correct: 1 of 6 set", SetupSteps.Progress(SetupSteps.Of(typed, zone)));
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer the 4 facts left and correct street edge to start the check.",
+                     PaneWords.FactsFooter(typed, zone));
+        // the edge picked on the plan (in the form, before Save): corrected, never still "to correct" under "Everything the
+        // check needs is set" (review round 2)
+        var all = Draft([.. AllFive, (Marks.StreetEdge, StreetEdges.Format([(new Xyz(0, 0, 0), new Xyz(10, 0, 0))]))]);
+        var done = SetupSteps.Of(typed, all);
+        Assert.Equal(("Everything the check needs is set", "5 facts and 1 corrected: 6 of 6 set"), (SetupSteps.Headline(done, typed.FactCount), SetupSteps.Progress(done)));
+        // three to correct (an edge typed by hand, two counts the check can't read): still never "facts" (round 3)
+        var three = Screen(model: Model(new Dictionary<Guid, MarkValue>
+        {
+            [Marks.StreetEdge.Guid] = new(true, Text: "the south one"), [Marks.DwellingUnits.Guid] = new(true, 0),
+            [Marks.UnitsInAttachedBuilding.Guid] = new(true, 0),
+        }));
+        Assert.Equal("5 facts and 3 to correct: 1 of 8 set", SetupSteps.Progress(SetupSteps.Of(three, zone)));
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Answer the 4 facts left and correct the 3 holding a problem to start the check.",
+                     PaneWords.FactsFooter(three, zone));
+        // a place with no district (an address given, New York State's own law): the four facts, nothing blocking
+        var state = Options with { Place = new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null) };
+        var given = SetupScreen.Build(new RevitModel { Document = "x.rvt", Marked = Building, ProjectMarks = new Dictionary<Guid, MarkValue>(), ProjectAddress = "288 Main St, Buffalo, NY 14209" }, [], state);
+        Assert.Equal("Answer the 4 facts left to start the check.", PaneWords.FactsFooter(given, new SetupDraft()));
+    }
+
+    /// <summary>Review round 5 of the honest counts: "5 FACTS DECIDE WHICH LAWS APPLY" stood over six numbered rows, the
+    /// sixth a street edge typed by hand (a fact to correct). The headings come from the one list of steps: the facts'
+    /// heading over exactly the facts it counts, any fact to correct under its own heading, the address under its own;
+    /// the headline's number, the heading's and the count line's parts are the rows under each. Expected headings and
+    /// row counts typed from the form as an architect reads it, never from the code under test.</summary>
+    [Fact]
+    public void Every_heading_sits_over_exactly_the_rows_it_counts()
+    {
+        static IReadOnlyList<(string Heading, int Rows)> Drawn(SetupScreen s, SetupDraft? d = null) =>
+            [.. SetupSteps.Of(s, d).GroupBy(x => x.Section).Select(g => (g.Key, g.Count()))];   // as SetupView draws them
+        var typed = Screen(model: Model(new Dictionary<Guid, MarkValue> { [Marks.StreetEdge.Guid] = new(true, Text: "the south one") }));
+        Assert.Equal([("5 FACTS DECIDE WHICH LAWS APPLY", 5), ("TO CORRECT BEFORE THE CHECK", 1)], Drawn(typed));
+        Assert.Equal("5 facts decide which laws apply", typed.Headline);
+        Assert.Equal("5 facts and 1 to correct: 0 of 6 set", SetupSteps.Progress(typed.Steps));
+        var three = Screen(model: Model(new Dictionary<Guid, MarkValue>
+        {
+            [Marks.StreetEdge.Guid] = new(true, Text: "the south one"), [Marks.DwellingUnits.Guid] = new(true, 0),
+            [Marks.UnitsInAttachedBuilding.Guid] = new(true, 0),
+        }));
+        Assert.Equal([("5 FACTS DECIDE WHICH LAWS APPLY", 5), ("TO CORRECT BEFORE THE CHECK", 3)], Drawn(three));
+        // corrected in the form, before Save: still its own row under its own heading, the facts' heading still five
+        var all = Draft([.. AllFive, (Marks.StreetEdge, StreetEdges.Format([(new Xyz(0, 0, 0), new Xyz(10, 0, 0))]))]);
+        Assert.Equal([("5 FACTS DECIDE WHICH LAWS APPLY", 5), ("TO CORRECT BEFORE THE CHECK", 1)], Drawn(typed, all));
+        // no address given, no district asked (a place with no zoning rulebook): the address, then four facts
+        var noPlace = Options with { Place = new PlaceInfo(null, null, false, "Address: needed to know which codes apply", null, null) };
+        var buffalo = SetupScreen.Build(new RevitModel { Document = "x.rvt", Marked = Building, ProjectMarks = new Dictionary<Guid, MarkValue>(),
+                                                         ProjectAddress = null }, [], noPlace);
+        Assert.Equal([("WHERE THE PROJECT IS", 1), ("4 FACTS DECIDE WHICH LAWS APPLY", 4)], Drawn(buffalo));
+        Assert.Equal("4 facts decide which laws apply", buffalo.Headline);
+        // the invariant on every form above: the number in the headline and in the facts' heading is the rows under it
+        foreach (var s in new[] { typed, three, buffalo, Screen() })
+        {
+            var facts = s.Steps.Count(SetupSteps.IsFact);
+            Assert.Equal(facts, s.FactCount);
+            Assert.All(s.Steps.Where(SetupSteps.IsFact), x => Assert.Equal($"{facts} FACTS DECIDE WHICH LAWS APPLY", x.Section));
+        }
+    }
+
     [Fact]
     public void The_headline_never_grows_as_the_form_is_filled()
     {
