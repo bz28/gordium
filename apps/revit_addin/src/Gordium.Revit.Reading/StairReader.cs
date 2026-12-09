@@ -257,7 +257,7 @@ public static class StairReader
     /// <list type="bullet">
     /// <item>nothing solid: Revit gave its geometry and none of it can be stood on (a void cutting a wall, lines), and it
     /// holds no shared nested family (whose geometry isn't its own);</item>
-    /// <item>too small to stand on: narrower than <see cref="StandOnInches"/> along both of its own X and Y axes, and it
+    /// <item>too small to stand on: smaller than <see cref="StandOnInches"/> along all three of its own axes, and it
     /// holds no shared nested family;</item>
     /// <item>classed a door or a window: its type's OmniClass Number (<see cref="NotStairClasses"/>);</item>
     /// <item>named a fixture: its family or type name holds a word of <see cref="FixtureWords"/> (or its plural) as a whole word, and no word

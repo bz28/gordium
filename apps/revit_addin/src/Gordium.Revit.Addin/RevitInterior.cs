@@ -1001,9 +1001,10 @@ internal static class RevitInterior
         }
     }
 
-    /// <summary>A family instance's extent along its own axes: its geometry's points (each solid's edges' ends and each
-    /// mesh's vertices) taken into its own coordinates; null when it has none (<paramref name="read"/> true) or Revit
-    /// refused (false).</summary>
+    /// <summary>A family instance's extent along its own axes: its geometry's points (each solid's edges' points, or its
+    /// faces' triangles' where it has no edge, and each mesh's vertices) taken into its own coordinates; null when it has
+    /// no solid or mesh (<paramref name="read"/> true), or Revit refused, or a solid or mesh gave no point (false: never
+    /// read as nothing solid, review round 4).</summary>
     private static Xyz? OwnSize(FamilyInstance fi, out bool read)
     {
         read = false;
@@ -1013,6 +1014,7 @@ internal static class RevitInterior
             var back = t.Inverse;
             double[] lo = [double.MaxValue, double.MaxValue, double.MaxValue], hi = [double.MinValue, double.MinValue, double.MinValue];
             var any = false;
+            var seen = false;                 // a solid with faces or a mesh: something that may be stood on
             void Add(XYZ p)
             {
                 var q = back.OfPoint(p);
@@ -1032,11 +1034,18 @@ internal static class RevitInterior
                         // any solid with faces, a surface (an imported CAD's 3D faces: no volume) too: something
                         // may be stood on (review round 2)
                         case Solid s when s.Faces.Size > 0:
-                            foreach (Edge edge in s.Edges)
-                                foreach (var p in edge.Tessellate())
-                                    Add(p);
+                            seen = true;
+                            if (s.Edges.Size > 0)
+                                foreach (Edge edge in s.Edges)
+                                    foreach (var p in edge.Tessellate())
+                                        Add(p);
+                            else              // a closed face with no edge (a sphere's, an imported body's): its triangles
+                                foreach (Face f in s.Faces)
+                                    foreach (var p in f.Triangulate().Vertices)
+                                        Add(p);
                             break;
                         case Mesh m:
+                            seen = true;
                             foreach (var p in m.Vertices)
                                 Add(p);
                             break;
@@ -1047,7 +1056,12 @@ internal static class RevitInterior
             }
             var geometry = fi.get_Geometry(Fine);
             Walk(geometry);
-            read = geometry is not null;
+            // nothing at Fine: a family may show its solids at Coarse or Medium only (review round 4), so those are read
+            // before it is ever nothing solid
+            foreach (var level in new[] { ViewDetailLevel.Medium, ViewDetailLevel.Coarse })
+                if (!seen && geometry is not null)
+                    Walk(fi.get_Geometry(new Options { DetailLevel = level, IncludeNonVisibleObjects = false }));
+            read = geometry is not null && (any || !seen);
             return any ? new Xyz(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) : null;
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
