@@ -17,7 +17,7 @@ import sys
 
 import pytest
 
-from design_checker import egress, grouping, present
+from design_checker import egress, grouping, panel_data, present
 from design_checker import rhino_logic as logic
 from design_checker.check import check_site
 from rule_format.rulebook import REPO
@@ -440,7 +440,7 @@ def test_guards_found_show_their_measures_and_the_guards_left_out_and_change_no_
         r = check_site(sheet_goldens.site(), dict(sheet_goldens.FACTS), name="4_loft", today=sheet_goldens.DATE,
                        interior=house)
         items = law_items(r)
-        return items, {(i["rule"], (i.get("part") or {}).get("id")): i["status"] for i in items}
+        return items, {i["id"]: i["status"] for i in items}     # every row by its own id (review round 1)
     loft = sheet_goldens.interior_of("4_loft")
     none = copy.deepcopy(loft)
     del none["guards"]
@@ -450,11 +450,23 @@ def test_guards_found_show_their_measures_and_the_guards_left_out_and_change_no_
     _, without = statuses(none)
     items, got = statuses(found)
     assert got == without
-    assert not any(s == present.COMPLIES for (rule, _), s in got.items() if "r321_1" in (rule or ""))
+    assert not any(i["status"] == present.COMPLIES for i in items if "r321_1" in (i.get("rule") or ""))
+    assert any("r321_1" in (i.get("rule") or "") for i in items)
     titles = " ".join(ln["title"] for ln in grouping.lines(items)[grouping.REVIEW_T])
     assert "Loft guard: guard height 36 in" in titles
     assert "Guards the model may leave out: guard height and guard opening sphere not measured (the model may " \
            "leave out guards: only the guards found in it are read (Gordium: These are all the guards" in titles
+    # the drawing's row stays, its card the tick "these are all the guards" (field `guards`), as with no guard read
+    # (review round 1: the pane had lost its ask); with the tick set and a blocker left, the model's fix instead
+    drawing = [i for i in items if "the model may leave out guards" in (i.get("reason") or "")]
+    assert [c["kind"] for i in drawing for c in present.law_causes(i)] == [panel_data.MARK]
+    assert [c.get("field") for i in drawing for c in present.law_causes(i)] == ["guards"]
+    blocked = copy.deepcopy(found)
+    blocked["guards_not_complete"] = ['Railing "Pipe" on stair "Exterior": a guard along a stair isn\'t read yet']
+    items, got = statuses(blocked)
+    assert got == without
+    drawing = [i for i in items if "the model may leave out guards" in (i.get("reason") or "")]
+    assert [(c["kind"], c.get("field")) for i in drawing for c in present.law_causes(i)] == [(panel_data.FIX_MODEL, None)]
 
 
 def test_every_guard_is_named_on_the_line_the_measured_and_the_one_not_measured():

@@ -54,6 +54,8 @@ def asked_field(problem: str) -> str | None:
     its own mark from the field (the Revit add-in's Marks.cs `Feeds`)."""
     if not isinstance(problem, str):
         return None
+    if _guards_tick_asked(problem):          # the guards found, the tick among why they may not be all
+        return "guards"
     for key, words, flag, question in KINDS.values():
         if problem == Stop("not_read", what=words, key=key).reason:
             return key
@@ -531,9 +533,13 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
         # the guards found, the model not saying they are all (the Revit reader's railings off any stair, without the
         # architect's tick "these are all the guards"): each measured as any, and one more part stands for the guards
         # it may leave out, nothing measured (as the stairs found). The guard rules are over open sides, for which a
-        # guard only stands in (design_checker.each_part.STAND_INS: words, never a row's status)
-        problems.remove(Stop("not_read", what="guards", key="guards").reason)
+        # guard only stands in (design_checker.each_part.STAND_INS: words, never a row's status). The problem stays,
+        # said as the guards left out: the drawing's row and its card (the tick, where it is a reason: asked_field)
+        # are kept, as before the guards were found (review round 1)
+        not_read = Stop("not_read", what="guards", key="guards").reason
         guards_found = guards = _found(description, problems, "guards_found")
+        if guards_found is not None:
+            problems[problems.index(not_read)] = _guards_left_out_reason(description)
     if guards is not None:
         if stairs is None and any(g.get("stair") is not None for g in guards):
             why = against or Stop("not_read", what="stairs", key="stairs").reason   # "none" refused: says why
@@ -579,12 +585,28 @@ GUARDS_LEFT_OUT = "guards the model may leave out"
 GUARD_MEASURES = ("guard_height", "guard_opening_sphere")
 
 
-def _guards_left_out_part(description: dict) -> dict:
-    """The part standing for the guards the model may leave out: every guard measure not measured, with why (the
-    host's own reasons, `guards_not_complete`, the first three named)."""
+GUARDS_UNSAID = "the model doesn't say these are all its guards"
+# the host's mark saying the guards are all (Revit: a reason "Gordium: These are all the guards and handrails is not
+# set ..." or "is No ...")
+ALL_GUARDS_TICK = "These are all the guards and handrails is "
+
+
+def _guards_left_out_reason(description: dict) -> str:
+    """Why the guards found may not be all: the host's own reasons (`guards_not_complete`, the first three named)."""
     said = _host_reasons(description, "guards_not_complete")
-    why = _first_three(said) if said else "the model doesn't say these are all its guards"
-    reason = Stop("guards_left_out", why=why).reason
+    return Stop("guards_left_out", why=_first_three(said) if said else GUARDS_UNSAID).reason
+
+
+def _guards_tick_asked(problem: str) -> bool:
+    """Whether the guards left out's reason asks the architect's tick: it is among the host's reasons, or the host
+    gave none (else the tick is set and only the model's own reasons are left: a blocker, a stair's railing...)."""
+    before = STOPS["guards_left_out"].split("{why}")[0]
+    return problem.startswith(before) and (ALL_GUARDS_TICK in problem or problem == Stop("guards_left_out", why=GUARDS_UNSAID).reason)
+
+
+def _guards_left_out_part(description: dict) -> dict:
+    """The part standing for the guards the model may leave out: every guard measure not measured, with why."""
+    reason = _guards_left_out_reason(description)
     return {"id": GUARDS_LEFT_OUT, "name": "Guards the model may leave out", "measures": {}, "more": {},
             "not_measured": {m: reason for m in GUARD_MEASURES}}
 
