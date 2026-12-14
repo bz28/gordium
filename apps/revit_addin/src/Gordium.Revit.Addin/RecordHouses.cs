@@ -298,7 +298,7 @@ public sealed class ReadInteriorCommand : IExternalCommand
                          string.Concat(read.NotAStairConflicts.Select(c => "\nConflict: " + c)) + string.Concat(read.NotAStair.Select(c => "\n" + c));
             var doors = read.Interior["doors"] is JsonArray d ? $"{d.Count} doors read" : "Doors not read: " + string.Join("; ", read.DoorsNotRead.Take(5));
             var guards = read.Interior["guards"] is JsonArray g ? $"{g.Count} guards read"
-                : read.GuardsFound > 0 ? $"{read.GuardsFound} guards found and read, not known to be every guard: " + string.Join("; ", read.GuardsNotRead.Take(5))
+                : read.GuardsFound > 0 ? $"{read.GuardsFound} {(read.GuardsFound == 1 ? "guard" : "guards")} found and read, not known to be every guard: " + string.Join("; ", read.GuardsNotRead.Take(5))
                 : "Guards not read: " + string.Join("; ", read.GuardsNotRead.Take(5));
             var none = read.Ticks.Where(t => t.Sent).Select(t => t.Kind.Words).ToList() is { Count: > 0 } sent
                 ? "Read as none (ticked): " + string.Join(", ", sent) : "Nothing read as none";

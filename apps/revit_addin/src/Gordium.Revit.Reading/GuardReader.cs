@@ -109,11 +109,44 @@ public static class GuardReader
         var ids = new HashSet<string>(StringComparer.Ordinal);
         if (model.Interior is not { Railings: { } railings, Stairs: { } all } records)
             return ids;
+        // a Revit stair with no run to measure from (neither made of components nor sketched) or with copies on other
+        // levels that aren't read (a multistory stair): where its guards stand isn't known, so none is found (review
+        // round 1)
+        if (all.Any(s => SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption)
+                         && ((!s.IsByComponent && !s.Sketched) || s.MultistoryStairsId is not null
+                             || s is { Sketched: true, MultistoryTopLevel: not null })))
+            return ids;
         foreach (var r in railings)
             if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && !all.Any(s => StairReader.OnStair(s, r))
-                && AlongAStair(model, records, r, stairs) is null)
+                && AlongAStair(model, records, r, stairs) is null && !NearAStairCandidate(model, records, r))
                 ids.Add(r.UniqueId);
         return ids;
+    }
+
+    /// <summary>Whether a railing stands near something that may be a stair the reader doesn't walk (a stair candidate
+    /// <see cref="StairReader.Blockers"/> counts: an in-place family, a DirectShape or a generic family that may be a
+    /// stair drawn by hand): within <see cref="NearRun"/> of its box in plan, its height range meeting the box's from
+    /// <see cref="NearRun"/> under it to <see cref="OverRun"/> over it. Such a railing may be a guard along that stair, so
+    /// it is never found as a level guard (review round 1). A candidate whose box isn't known, or a railing with nothing
+    /// drawn, counts as near.</summary>
+    private static bool NearAStairCandidate(RevitModel model, InteriorRecords records, RailingRecord r)
+    {
+        var t = model.InternalToShared;
+        var mine = r.Path.SelectMany(c => new[] { c.Start, c.End })
+            .Concat(r.Parts.SelectMany(p => p.Solids ?? []).SelectMany(s => s).SelectMany(f => f.Points)).Select(t.Apply).ToList();
+        foreach (var c in records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
+                                                             && !StairReader.InsideWindowOrDoor(c) && !StairReader.ClearedByArchitect(c)
+                                                             && !c.GradeMarker && StairReader.NotAStairByItsFamily(c) is null))
+        {
+            if (c.Box is not { } box || mine.Count == 0)
+                return true;
+            var b = Box3.Turned(box.Min, box.Max, box.Transform is { } own ? t.After(own) : t);
+            if (mine.Min(p => p.X) <= b.Max.X + NearRun && mine.Max(p => p.X) >= b.Min.X - NearRun
+                && mine.Min(p => p.Y) <= b.Max.Y + NearRun && mine.Max(p => p.Y) >= b.Min.Y - NearRun
+                && mine.Min(p => p.Z) <= b.Max.Z + OverRun && mine.Max(p => p.Z) >= b.Min.Z - NearRun)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>How far around a stair run a railing on no stair is held back (ft): beyond the run's own drawn extent

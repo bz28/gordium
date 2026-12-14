@@ -56,15 +56,39 @@ public sealed class GuardsFoundTests
     }
 
     [Fact]
-    public void Beside_a_stair_blocker_the_guard_drawn_is_found_only()
+    public void Beside_a_stair_blocker_far_away_the_guard_drawn_is_found_only()
     {
-        // something that may be a stair the reader doesn't walk keeps the guards from being all, never the guard found
+        // something that may be a stair the reader doesn't walk keeps the guards from being all; 50 ft from the guard it
+        // never keeps the guard from being found
         var house = FakeHouse.Draw(Loft);
-        house.StairCandidates.Add(new("ip", "OST_StairsRailing", "Balcony rail", "an in-place family"));
+        var at = house.Railings!.Single(r => r.Host is null).Path[0].Start;
+        house.StairCandidates.Add(new("ip", "OST_GenericModel", "Hand stair", "an in-place family",
+                                      Box: new RevitBox(new Xyz(at.X + 50, at.Y + 50, at.Z), new Xyz(at.X + 53, at.Y + 60, at.Z + 9))));
         var read = Read(house);
         Assert.Null(read.Interior["guards"]);
         Assert.Single(read.Interior["guards_found"]!.AsArray());
-        Assert.Contains(read.Interior["guards_not_complete"]!.AsArray(), w => w!.GetValue<string>().Contains("\"Balcony rail\"", StringComparison.Ordinal));
+        Assert.Contains(read.Interior["guards_not_complete"]!.AsArray(), w => w!.GetValue<string>().Contains("\"Hand stair\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_railing_beside_what_may_be_a_stair_drawn_by_hand_is_never_found()
+    {
+        // review round 1: a railing along an in-place, DirectShape or generic "stair" has no Revit run to be near: held
+        // back within 1 ft of its box, and wherever it is when its box isn't known
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        var at = house.Railings!.Single(r => r.Host is null).Path[0].Start;
+        // its box's near side 6 in from the guard's start, from 9 ft below it to its height: a stair up to it
+        house.StairCandidates.Add(new("ds", "OST_GenericModel", "Stair by hand", "a DirectShape",
+                                      Box: new RevitBox(new Xyz(at.X + 0.5, at.Y + 0.5, at.Z - 9), new Xyz(at.X + 3.5, at.Y + 10, at.Z))));
+        Assert.Null(Read(house).Interior["guards_found"]);
+        house.StairCandidates[^1] = house.StairCandidates[^1] with { Box = null };
+        Assert.Null(Read(house).Interior["guards_found"]);
+        // a Revit stair with no run to measure from (neither made of components nor sketched): none found either
+        var unrun = FakeHouse.Draw(Loft);
+        unrun.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        unrun.Stairs[0] = unrun.Stairs[0] with { IsByComponent = false, Sketched = false };
+        Assert.Null(Read(unrun).Interior["guards_found"]);
     }
 
     [Theory]
@@ -93,6 +117,23 @@ public sealed class GuardsFoundTests
         var loft = Read(FakeHouse.Draw(Loft)).Interior["guards"]!.AsArray().Single()!["id"]!.GetValue<string>();
         Assert.Equal([loft], Ids(read));                                          // the loft guard, never the free rail
         Assert.Contains(read.GuardsNotRead, w => w.Contains("Railing \"Free-standing rail\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void With_the_stairs_found_only_the_guards_are_found_never_all_and_say_why_from_the_flights_read()
+    {
+        // review round 1: the guards ticked as all, the stairs found only (their tick not set, nothing blocking), the
+        // loft stair's railing beside its wall: the guards' list is never sent as all (a guard along a stair not drawn
+        // as one may be missing), and why is said from the flights read, never "the stairs aren't read"
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks.Remove(Marks.AllStairs.Guid);
+        var read = Read(house);
+        Assert.NotNull(read.Interior["stairs_found"]);
+        Assert.Null(read.Interior["guards"]);
+        Assert.Single(read.Interior["guards_found"]!.AsArray());
+        Assert.Equal([InteriorReader.StairsFoundOnly], read.GuardsNotRead);
+        Assert.DoesNotContain(read.GuardsNotRead, w => w.Contains("the stairs aren't read", StringComparison.Ordinal));
+        Assert.Equal(InteriorReader.StairsFoundOnly, Assert.Single(read.Interior["guards_not_complete"]!.AsArray())!.GetValue<string>());
     }
 
     [Fact]

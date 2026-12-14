@@ -79,6 +79,9 @@ public static class InteriorReader
     /// <summary>1/16 in, in feet: the measuring code's drawing-noise allowance.</summary>
     public const double Sixteenth = 1.0 / 16 / 12;
 
+    /// <summary>Why the guards found may not be all while the stairs are found only (<c>stairs_found</c>).</summary>
+    public const string StairsFoundOnly = "The stairs are found only, not known to be every stair: a guard along a stair not read would go unchecked";
+
     /// <summary>How far above or below a room's floor a slab top is looked for (ft).</summary>
     public const double SlabBand = 1.0;
 
@@ -347,8 +350,13 @@ public static class InteriorReader
             // the guards found (2026-12-14, as the stairs found): each railing on no stair that nothing says may be a
             // guard along a stair, read without the architect's tick or beside what keeps the guards from being all;
             // each measured (`guards_found`), never the building's guards (the list stays not given, nothing reads
-            // "none"), and the measuring adds a part for the guards the model may leave out (`guards_not_complete`)
-            var found = GuardReader.Guards(model, notes, guardEvidence, GuardReader.Found(model, use ?? foundUse));
+            // "none"), and the measuring adds a part for the guards the model may leave out (`guards_not_complete`).
+            // With the stairs found only, why the guards may not be all is said from what those flights made of the
+            // railings (never "the stairs aren't read" of a flight read), and that the stairs aren't known to be all;
+            // the branch above stays on `use` (review round 1: else the guards' list could be sent as all)
+            if (use is null && foundUse is not null)
+                guardsNotRead = [.. GuardReader.NotRead(model, foundUse), StairsFoundOnly];
+            var found =GuardReader.Guards(model, notes, guardEvidence, GuardReader.Found(model, use ?? foundUse));
             if (found.Count > 0)
             {
                 interior["guards_found"] = found;
