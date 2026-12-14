@@ -169,7 +169,7 @@ return 0;
         calmLayout is not null && view == ResultsViewKind.Topics && views.Sets is not null
         && calmLayout.Invoke(null, [views, placed, o, null, null, false, screen.Fields, draft]) is IReadOnlyList<ListEntry> calm
             ? calm : ResultViewList.Layout(views, placed, view, o, null, null, false, screen.Fields, draft);
-    var layout = lay(open);
+    var layout = ResultViewList.Layout(views, placed, view, open, null, null, false, screen.Fields, draft);
     // the result lines listed: a row each, or one line per rule where the code draws one
     var listed = layout.Where(e => e is ListRowEntry || e.GetType().Name == "RuleLineEntry").ToList();
     // a fail on screen: a failing row, or a rule's one line that fails (where the code lists one line per rule)

@@ -195,7 +195,7 @@ public static class PaneTree
     {
         ArgumentNullException.ThrowIfNull(node);
         if (node.Greyed)
-            return node.Line;
+            return null;
         return node.Line.Contains("not checked yet", StringComparison.Ordinal) ? PartNotChecked : null;
     }
 

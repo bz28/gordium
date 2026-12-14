@@ -1122,7 +1122,7 @@ public static class ResultViewList
     public static string TreeTip(CodeNodeEntry e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return string.Join("\n\n", new[] { Title(e.Node), Tip(e), e.Node.Line, e.Node.Scope }.Where(w => !string.IsNullOrWhiteSpace(w)));
+        return string.Join("\n\n", new[] { Tip(e), e.Node.Line, e.Node.Scope }.Where(w => !string.IsNullOrWhiteSpace(w)));
     }
 
     /// <summary>A node's title as shown: its number and title ("10 MEANS OF EGRESS"), a fold's title alone.</summary>
