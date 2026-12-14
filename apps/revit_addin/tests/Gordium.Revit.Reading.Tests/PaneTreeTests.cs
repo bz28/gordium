@@ -409,7 +409,10 @@ public sealed class PaneTreeTests
         var stale = ResultRows.Stale(m, At);
         Assert.True(Assert.IsType<FilterBarEntry>(Layout(stale)[0]).Stale);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
-        Assert.Contains("Ink(words, status is { } st && !e.Stale ? PaneTree.Colour(st) : e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);", view, StringComparison.Ordinal);
+        // stale: the words muted, no fill, no status frame
+        Assert.Contains("Ink(words, e.Stale ? PanelTokens.TextMuted", view, StringComparison.Ordinal);
+        Assert.Contains("var fill = chosen && !e.Stale ? ", view, StringComparison.Ordinal);
+        Assert.Contains("if (!e.Stale && status is { } sb)", view, StringComparison.Ordinal);
         // a line's counts count nothing not checked, met as stated or whose law didn't run: its own words stay under its
         // title beside them, drawn and said (review rounds 1 and 4)
         var book = m.Views!.Code.Single(b => b.Title == Bc) with { Line = "2 rules fail · 1 met (as you stated) · 3 sections not checked yet" };
