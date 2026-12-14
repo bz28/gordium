@@ -1383,7 +1383,7 @@ public sealed class EntryView : C.Border
         // line 3: the section on its own line (muted, trimmed, the whole on hover), Show at its right, and before it
         // the "looked at" tick of a row in review or to check by hand (the architect's note: never a verdict)
         // a row with the Done tick has no "Looked at" box beside it: one checkbox a row (Ben, 2026-12-14)
-        var tickable = LookedAt.Tickable(p) && mark?.Done is null;
+        var tickable = LookedAt.Tickable(p);
         var section = ResultList.SectionShown(r);                  // never the section the name already says
         if (section is not null || r.Elements.Count > 0 || tickable)
         {
