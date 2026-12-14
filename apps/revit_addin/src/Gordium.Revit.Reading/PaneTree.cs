@@ -183,6 +183,15 @@ public static class PaneTree
         return PaneFilter.All;
     }
 
+    /// <summary>The filter a check opens on: Fail when anything fails (the coordinator's decision, 2026-12-14: the first
+    /// fail was some 170 words down under All), else All. The tree under it is still by book, chapter and section, and
+    /// All one click away; the verdict and the counts are the same either way.</summary>
+    public static PaneFilter OpensOn(ResultViewsModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.Sets is not null && model.Work.Fails.Count > 0 ? PaneFilter.Fail : PaneFilter.All;
+    }
+
     /// <summary>Chooses <paramref name="f"/> among the open keys: every other filter's key taken away (one at a time).</summary>
     public static void Choose(ISet<string> open, PaneFilter f)
     {
