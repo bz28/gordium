@@ -81,6 +81,7 @@ public static class CalmPane
         // (review round 1)
         if (model.State == Gordium.Worker.Verdict.DoesNotComply)
             return new PaneVerdict(Stamp(DoesNotComply), Counted(work.Open > 0 ? CountLine(work) : CheckerFails), stale ? PanelStatus.Stale : PanelStatus.Fails);
+        if (!stale) return new PaneVerdict(ComplyTitle, "", PanelStatus.Complies);
         if (work.Open > 0)
             return new PaneVerdict(Stamp(NeedsReview), Counted(CountLine(work)), status);
         // nothing open: still never "Complies" while the model changed, a topic is off, the checker doesn't say the

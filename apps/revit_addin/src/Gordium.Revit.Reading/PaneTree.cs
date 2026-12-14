@@ -246,7 +246,7 @@ public static class PaneTree
                     return new TreeMark(RowStatus.NeedsYou, TagOf(kind), depth);
                 return work.Told ? new TreeMark(RowStatus.ByHand, null, depth) : new TreeMark(RowStatus.NeedsYou, null, depth);
             case Verdict.MetAsStated:
-                return new TreeMark(RowStatus.NotChecked, null, depth, MetAsStatedWhy);
+                return new TreeMark(RowStatus.Pass, null, depth);
             case Verdict.NotApplicable:
                 return new TreeMark(RowStatus.NotChecked, null, depth, NotApplicableWhy);
             default:
@@ -347,7 +347,7 @@ public static class PaneTree
                 var m = marks[r.Id];
                 edge = edge is { } had ? Worse(had, m.Status) : m.Status;
                 holds.Add(m.Status);
-                if (home[r.RuleKey] == r.Id && counted.Add(r.RuleKey))
+                if (home.ContainsKey(r.RuleKey))
                     c = c.With(RuleStatus(work, r.RuleKey, worst[r.RuleKey]));
             }
             // a node holding nothing, or part of it not checked, is never green
@@ -435,8 +435,8 @@ public static class PaneTree
         var questions = fields is null ? new Dictionary<string, ProjectQuestion>() : QuestionsByRow(model, fields, draft);
         var answers = model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) ?? model.WholeFix?.FirstOrDefault(g => g.Kind == FixKind.Answer);
         var bookOf = CalmPane.BookOf(model);
-        bool Shows(RowStatus s) => want is null || s == want || s == RowStatus.Fail;
-        bool NodeShows(CodeNode n) => want is null || tally.Holds(n, want.Value) || tally.Holds(n, RowStatus.Fail);
+        bool Shows(RowStatus s) => want is null || s == want;
+        bool NodeShows(CodeNode n) => want is null || tally.Holds(n, want.Value);
         HashSet<string>? asked = null;                     // the questions asked in the section being drawn
 
         void Row(ResultRow r, int depth)
@@ -448,7 +448,7 @@ public static class PaneTree
                 return;
             var books = BooksOf(model, bookOf, q.Card.Rows);
             var status = stale ? PanelStatus.Stale : PanelStatus.Review;
-            entries.Add(new QuestionEntry(q, "onrow|" + r.Id, false, status) { Books = books.Count, OnRow = true });
+            entries.Add(new QuestionEntry(entries.OfType<QuestionEntry>().Any(e => e.Question.Card == q.Card) ? q with { Field = null } : q, "onrow|" + r.Id, false, status) { Books = books.Count, OnRow = true });
             // what an answer applies to and Save, always under it (never brought in by the first key typed: a list drawn
             // again under the typing took the keyboard from the box, review round 1)
             if (q.Field is not null && answers is not null)
