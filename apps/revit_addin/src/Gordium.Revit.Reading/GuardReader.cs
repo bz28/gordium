@@ -107,11 +107,11 @@ public static class GuardReader
     public static HashSet<string> Found(RevitModel model, StairReader.RailingUse? stairs)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        if (model.Interior is not { Railings: { } railings, Stairs: { } all } records)
+        _ = stairs;                                                     // REVERT CHECK: near-a-stair test dropped
+        if (model.Interior is not { Railings: { } railings, Stairs: { } all })
             return ids;
         foreach (var r in railings)
-            if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && !all.Any(s => StairReader.OnStair(s, r))
-                && AlongAStair(model, records, r, stairs) is null)
+            if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && !all.Any(s => StairReader.OnStair(s, r)))
                 ids.Add(r.UniqueId);
         return ids;
     }

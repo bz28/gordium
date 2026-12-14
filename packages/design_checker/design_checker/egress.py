@@ -503,7 +503,7 @@ def _stairs_and_guards(interior, stated_stories=None) -> dict:
     whole = interior                          # "no stairs" is read against the whole description's floors
     if isinstance(interior, dict):
         keep = {k: interior[k] for k in ("format", "units", "stairs", "stairs_found", "stairs_not_complete", "guards",
-                                         "guards_found", "guards_not_complete") if k in interior}
+                                         ) if k in interior}
         interior = {**keep, "rooms": [], "openings": [], "doors": []}
     got = measure_interior(interior, whole=whole, stated_stories=stated_stories,
                            landing=interior_landing.BUILDING_LANDING)   # BCNYS 1010.1.4 and 1010.1.6
