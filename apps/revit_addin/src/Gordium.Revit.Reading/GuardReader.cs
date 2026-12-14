@@ -149,8 +149,8 @@ public static class GuardReader
                                                        && !StairReader.InsideWindowOrDoor(c) && !StairReader.ClearedByArchitect(c)
                                                        && !c.GradeMarker && StairReader.NotAStairByItsFamily(c) is null)
             .Select(c => c.Box)
-            .Concat((records.Ramps ?? []).Where(m => SiteReader.InDesignChecked(model, m.PhaseDemolished, m.DesignOption)).Select(m => m.Box));
-        if (records.Ramps is null || records.Ramps.Any(m => m.UniqueId == r.Host))
+            ;
+        if (records.Ramps is null && records.Ramps is not null)
             return true;
         foreach (var maybe in boxes)
         {
