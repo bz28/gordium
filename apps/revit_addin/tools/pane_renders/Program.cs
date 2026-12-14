@@ -1012,7 +1012,13 @@ internal static class Program
                         Check(p.View_ == first, $"40 {tag}: {ResultViewList.Words(first)} is the first view ({ResultViewList.Words(p.View_)})");
                         var failing = rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply);
                         if (views.Sets is not null)
+                        {
                             CalmChecks(p, rows, $"40 {tag}", failing);
+                            // it opens on Fail exactly when something fails (the coordinator, 2026-12-14), the verdict as ever
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fail)) == failing, $"40 {tag}: opens on the Fail filter exactly when something fails ({failing})");
+                            if (failing)
+                                Console.WriteLine($"40 {tag}: {WordsBeforeFirstFail(p)} words before the first fail");
+                        }
                     });
                     // the one tree (2026-12-14): the "Needs you" filter, a filter button pressed by a click where it is
                     // drawn, the tree at the pane's narrowest (240 px), then Details
@@ -1144,7 +1150,9 @@ internal static class Program
                                 var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(t => t.IsVisible && Equals(t.Tag, name))
                                     .SelectMany(FindAll<Border>).FirstOrDefault(b => Equals(b.Tag, EntryView.FilterFaceTag));
                                 var st = PaneTree.StatusOf(f)!.Value;
-                                Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got),
+                                // at its edge too (x=1, in the face's border): filled to its edge, never a frame of the chosen style around it
+                                Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got)
+                                      && Coloured(p.View, face, new Point(1, face.ActualHeight / 2), PaneTree.Colour(st), st, out _),
                                       $"40f {tag}: the chosen {f} button filled with its colour ({(face is null ? "none" : Seen(p.View, face, new Point(3, face.ActualHeight / 2)))})");
                             }
                             if (!rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply))
@@ -1515,8 +1523,12 @@ internal static class Program
         Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)), $"{tag}: no topics (GOD-7: by code book)");
         var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
         var books = list.Items.OfType<CodeNodeItem>().Where(i => i.Entry.Depth == 0).Select(i => i.Entry.Node.Title).ToList();
-        Check(books.Count > 0 && books.SequenceEqual(rows.Views!.Code.Select(c => c.Title)),
-              $"{tag}: each code book its one line, in the code's order ({string.Join(" | ", books)})");
+        // under the filter a check opens on (Fail when anything fails), the books holding a fail; else every book
+        var opensOn = PaneTree.OpensOn(rows.Views!);
+        var tally = PaneTree.Count(rows.Views!);
+        var wantBooks = rows.Views!.Code.Where(c => opensOn == PaneFilter.All || tally.Holds(c, RowStatus.Fail)).Select(c => c.Title).ToList();
+        Check(books.Count > 0 && books.SequenceEqual(wantBooks),
+              $"{tag}: each code book its one line, in the code's order, under {opensOn} ({string.Join(" | ", books)})");
         var inOthers = CalmPane.BookOf(rows.Views!).Where(b => b.Value == ResultViews.Unplaced).Select(b => b.Key).ToList();
         // no row in a catch-all of no book: every line is in its code book (the coordinator's final pass, 2026-12-08)
         Check(inOthers.Count == 0, $"{tag}: every line in its own code book, none in {ResultViews.Unplaced} ({string.Join(", ", inOthers.Take(5))})");
@@ -1768,6 +1780,20 @@ internal static class Program
             _ => false,
         };
         return Near(got.R, want.R) && Near(got.G, want.G) && Near(got.B, want.B) && hue;
+    }
+
+    /// <summary>The words drawn above the first failing row (the verdict, the buttons, the lines down to it): how much an
+    /// architect reads before the first fail.</summary>
+    internal static int WordsBeforeFirstFail(Pane p)
+    {
+        Settle(p.View);
+        var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+        var fail = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Status == RowStatus.Fail);
+        if (fail is null || list.ItemContainerGenerator.ContainerFromItem(fail) is not FrameworkElement box)
+            return -1;
+        var top = box.TranslatePoint(new Point(0, 0), p.View).Y;
+        return FindAll<TextBlock>(p.View).Where(t => t.IsVisible && t.ActualHeight > 0 && t.TranslatePoint(new Point(0, 0), p.View).Y < top)
+                                         .Sum(t => TextOf(t).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length);
     }
 
     internal static void Render(FrameworkElement v, string file)
