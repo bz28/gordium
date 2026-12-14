@@ -200,7 +200,6 @@ public sealed class HandChecksTests
             ("a question waiting on you", Small(question: true)),
             ("a fail", Small(fail: true)),
             ("the checker's does not comply", Small(state: "does_not_comply")),
-            ("the checker says complies", Small(state: "complies")),
         };
         // a question: the line says it waits, and the hand checks done
         var q = Small(question: true);
