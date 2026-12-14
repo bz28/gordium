@@ -1,0 +1,45 @@
+name: rv done ticks (throwaway revert proof, never merged)
+
+on:
+  pull_request:
+
+jobs:
+  revert_proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: python -m rule_format publish
+      - run: python apps/revit_addin/tools/evals/make_apartment_answer.py
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: apps/revit_addin/global.json
+          dotnet-version: 8.0.x
+      - working-directory: apps/revit_addin
+        run: dotnet restore --locked-mode
+      - name: Each mutation, then the Reading tests
+        env:
+          GORDIUM_PYTHON: python
+        run: |
+          set +e
+          T=apps/revit_addin/tests/Gordium.Revit.Reading.Tests
+          run() {
+            rm -rf trx; dotnet test $T --no-restore --framework net8.0 --logger "trx;LogFileName=r.trx" --results-directory trx > log.txt 2>&1
+            code=$?
+            failed=$(grep -o 'testName="[^"]*" [^>]*outcome="Failed"' trx/r.trx 2>/dev/null | sed -E 's/testName="([^"]*)".*/\1/' | sed -E 's/.*\.//' | sort -u | tr '\n' ' ')
+            if [ -z "$failed" ] && [ $code -ne 0 ]; then failed="(build failed: $(grep -m1 'error' log.txt))"; fi
+            echo "| $1 | ${failed:-none} |" >> $GITHUB_STEP_SUMMARY
+          }
+          echo "| mutation | tests that failed |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          run baseline
+          for m in verdict_open_minus_done verdict_complies_on_ticks dnc_line_minus_done all_done_old_words looked_at_beside_done; do
+            python .github/rv/mutate.py $m
+            run $m
+            git checkout -q -- apps/revit_addin/src
+          done
+          cat $GITHUB_STEP_SUMMARY
