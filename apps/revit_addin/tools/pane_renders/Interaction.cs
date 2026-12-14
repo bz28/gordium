@@ -44,10 +44,10 @@ internal static class Interaction
         view.Show(new PanelContent("Four-unit apartment", DateTime.Now, rows, [], 0, labels, "", "", Questions: fields));
         if (rows.Views!.Sets is not null)
         {
-            // the calm list (GOD-7: by code book), as an architect working through it has it: More questions, Check by
-            // hand and Details opened (the questions' boxes and lists among them)
+            // the calm list (the one tree, 2026-12-14), as an architect working through it has it: the "Needs you" filter
+            // (the questions' boxes and lists among them) and Details opened
             view.UseView(ResultsViewKind.Topics);
-            foreach (var key in new[] { CalmPane.MoreKey, CalmPane.MarksKey, CalmPane.FixesKey, CalmPane.MeasuresKey, CalmPane.ByHandKey, CalmPane.DetailsKey }.Where(k => !view.IsOpenKey(k)))
+            foreach (var key in new[] { PaneTree.FilterKey(PaneFilter.NeedsYou), CalmPane.DetailsKey }.Where(k => !view.IsOpenKey(k)))
                 view.ToggleOpen(key);
         }
         else
