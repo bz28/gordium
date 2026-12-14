@@ -548,6 +548,41 @@ public sealed class PaneTreeTests
     }
 
     [Fact]
+    public void A_check_with_a_fail_opens_on_the_fail_filter_else_on_all_its_verdict_and_counts_the_same()
+    {
+        // something fails: the pane opens on Fail (the coordinator's decision, 2026-12-14), the tree pruned to the fails
+        var failing = Model(Tree());
+        Assert.Equal(PaneFilter.Fail, PaneTree.OpensOn(failing.Views!));
+        var verdict = CalmPane.Verdict(failing, At);
+        var open = ResultViewList.OpenAtFirst(failing.Views!).ToHashSet(StringComparer.Ordinal);
+        PaneTree.Choose(open, PaneTree.OpensOn(failing.Views!));
+        var first = Layout(failing, open);
+        Assert.Equal(PaneFilter.Fail, Assert.IsType<FilterBarEntry>(first[0]).Filter);
+        Assert.Equal(["d1", "f1"], first.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        // the verdict and every count as with All
+        Assert.Equal(verdict, CalmPane.Verdict(failing, At));
+        Assert.Equal(new StatusCounts(2, 3, 1, 2), Assert.IsType<FilterBarEntry>(first[0]).Counts);
+        AssertAddsUp(failing);
+        // nothing fails: All
+        var none = Model(Answer("needs_review", In(Bc, "10", "W", UxAnswers.Item("d2", "complies")), In(Bc, "10", "S", UxAnswers.Item("d3", "needs_review"), "q")));
+        Assert.Equal(PaneFilter.All, PaneTree.OpensOn(none.Views!));
+        // a check again keeps the architect's filter (Save and check again never takes them off their questions), but
+        // Fail with nothing failing any more is All
+        Assert.Equal(PaneFilter.NeedsYou, PaneTree.OpensOn(failing.Views!, PaneFilter.NeedsYou));
+        Assert.Equal(PaneFilter.All, PaneTree.OpensOn(failing.Views!, PaneFilter.All));
+        Assert.Equal(PaneFilter.All, PaneTree.OpensOn(none.Views!, PaneFilter.Fail));
+        Assert.Equal(PaneFilter.Fail, PaneTree.OpensOn(failing.Views!, null));
+        // the pane chooses it where a new check opens, from the filter on the project's check before
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("PaneTree.Choose(_openView, PaneTree.OpensOn(views, filterBefore));", view, StringComparison.Ordinal);
+        Assert.Contains("var filterBefore = _shownCheck is { } shownBefore && shownBefore.Project == (content.Key ?? content.Project) ? PaneTree.FilterOf(_openView) : (PaneFilter?)null;", view, StringComparison.Ordinal);
+        // the chosen, filled button: filled to its edge, and a ring in the text colour where the keyboard is
+        var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("face.SetResourceReference(C.Border.BorderBrushProperty, chip.IsKeyboardFocusWithin ? PanelTokens.Text : fill);", list, StringComparison.Ordinal);
+        Assert.Contains("face.SetResourceReference(C.Border.BorderBrushProperty, fill);", list, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void What_an_answer_applies_to_is_said_in_plain_words()
     {
         Assert.Equal("Your answer applies to the 1 rule that asks it, in the " + Bc + ".", PaneTree.AppliesWords(1, [Bc]));

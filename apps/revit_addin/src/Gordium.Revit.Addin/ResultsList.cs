@@ -1103,7 +1103,14 @@ public sealed class EntryView : C.Border
                 : status is { } st ? PaneTree.Ink(st) : PanelTokens.Text);
             var face = new C.Border { Child = words, Padding = new W.Thickness(8, 1, 8, 1), CornerRadius = new W.CornerRadius(3), Tag = FilterFaceTag };
             if (fill is not null)
+            {
                 face.SetResourceReference(BackgroundProperty, fill);
+                // its keyboard-focus ring, in the words' own ink (the chosen style's ring is covered by the fill: the
+                // colour review's to-do)
+                face.BorderThickness = new W.Thickness(2);
+                face.Padding = new W.Thickness(6, 0, 6, 0);
+                face.SetResourceReference(C.Border.BorderBrushProperty, fill);      // the fill to its edge, unfocused
+            }
             var chip = new C.Primitives.ToggleButton
             {
                 Content = face, IsChecked = chosen, Padding = new W.Thickness(1), Margin = new W.Thickness(0, 2, 6, 2),
@@ -1115,6 +1122,9 @@ public sealed class EntryView : C.Border
             // filled: the face is the whole button, never inside the chosen style's slate frame (colour review)
             if (fill is not null)
             {
+                // focused: a ring in the text colour, which stands out from the pane and the fill alike
+                chip.IsKeyboardFocusWithinChanged += (_, _) =>
+                    face.SetResourceReference(C.Border.BorderBrushProperty, chip.IsKeyboardFocusWithin ? PanelTokens.Text : fill);
                 chip.Padding = new W.Thickness(0);
                 chip.BorderThickness = new W.Thickness(0);
             }
