@@ -33,7 +33,7 @@ internal static class HandChecksMark
         if (step.Action == MarkSetupAction.Conflict)
             return "The tick wasn't saved on Project Information: " + step.Words;
         if (doc.IsReadOnly)
-            return "The tick wasn't saved: this model is read-only. The pane shows it until the next check.";
+            return "The tick wasn't saved: this model is read-only.";
         if (Read(doc).Words() == words && step.Action == MarkSetupAction.None)
             return null;
         if (step.Action is MarkSetupAction.Add or MarkSetupAction.AddCategories)
@@ -43,6 +43,6 @@ internal static class HandChecksMark
         Trial.Log("hand_checks", new Dictionary<string, object?> { ["document"] = doc.Title, ["ticks"] = HandChecks.Read(words).Keys.Count, ["status"] = status, ["refused"] = refused });
         return refused.Count == 0 && status == "Committed" ? null
             : "The tick wasn't saved on Project Information (" + (refused.Count > 0 ? string.Join("; ", refused) : status) +
-              "). The pane shows it until the next check.";
+              "): tick it again once that's fixed.";
     }
 }
