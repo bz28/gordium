@@ -78,6 +78,21 @@ public sealed class HandChecks
     /// <summary>Whether <paramref name="row"/> is ticked.</summary>
     public bool Has(ResultRow row) => _keys.Contains(KeyOf(row));
 
+    /// <summary>These ticks with the fingerprint <paramref name="key"/> ticked or not (a key that isn't one changes
+    /// nothing): the change the pane saves, applied to what the project keeps when it is saved (HandChecksMark).</summary>
+    public HandChecks WithKey(string key, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!IsKey(key))
+            return this;
+        var keys = new HashSet<string>(_keys, StringComparer.Ordinal);
+        if (done)
+            keys.Add(key);
+        else
+            keys.Remove(key);
+        return new HandChecks(keys);
+    }
+
     /// <summary>These ticks with <paramref name="row"/> ticked or not: only its own fingerprint changes.</summary>
     public HandChecks With(ResultRow row, bool done)
     {
@@ -122,8 +137,11 @@ public sealed class HandChecks
             return false;
         var ticked = done.SelectMany(r => views.Work.ByHandPlaces[r]).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
         var counted = new Dictionary<string, int>(StringComparer.Ordinal);       // law -> rows it counts
+        // each row's law as the checker sorts them into view.sections (egress.add_to_view, contents._book_for): a law's
+        // row by its law_key, every other row zoning's (review round 2: zoning's rows carry no law_key)
         static string LawOf(CheckItem item) =>
-            item.Raw.ValueKind == JsonValueKind.Object && item.Raw.TryGetProperty("law_key", out var k) && k.ValueKind == JsonValueKind.String
+            item.Group != "law" ? "zoning"
+            : item.Raw.ValueKind == JsonValueKind.Object && item.Raw.TryGetProperty("law_key", out var k) && k.ValueKind == JsonValueKind.String
                 ? k.GetString()! : "";
         foreach (var item in source.Items)
         {
@@ -148,13 +166,18 @@ public sealed class HandChecks
         {
             if (sections.ValueKind != JsonValueKind.Array)
                 return false;
+            var listed = new HashSet<string>(StringComparer.Ordinal);
             foreach (var sec in sections.EnumerateArray())
             {
                 var key = sec.ValueKind == JsonValueKind.Object && sec.TryGetProperty("key", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() : null;
                 var state = sec.ValueKind == JsonValueKind.Object && sec.TryGetProperty("state", out var st) && st.ValueKind == JsonValueKind.String ? st.GetString() : null;
                 if (key is null || state is not ("complies" or "needs_review") || !counted.TryGetValue(key, out var n) || n == 0)
                     return false;
+                listed.Add(key);
             }
+            // a row of a law the answer doesn't list: its law's state unknown, never settled (review round 2)
+            if (counted.Keys.Any(k => !listed.Contains(k)))
+                return false;
         }
         return true;
     }

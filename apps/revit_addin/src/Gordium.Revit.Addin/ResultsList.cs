@@ -1185,6 +1185,7 @@ public sealed class EntryView : C.Border
                             : "Your own check: kept in this Revit project. It never makes the rule pass.",
         };
         Ink((C.TextBlock)box.Content, stale ? PanelTokens.TextMuted : PanelTokens.Text);
+        C.ToolTipService.SetShowOnDisabled(box, true);              // why it can't be ticked, said while stale too
         W.Automation.AutomationProperties.SetName(box, $"{HandChecks.TickWords}: {row.Name}");
         box.Click += (_, a) =>
         {

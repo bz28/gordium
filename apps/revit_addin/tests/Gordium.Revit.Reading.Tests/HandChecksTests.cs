@@ -186,6 +186,8 @@ public sealed class HandChecksTests
         // the checker's own "does not comply", with no row failing
         var dnc = Small(state: "does_not_comply");
         Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Title);
+        // ... said as the checker's own, never as "all done" (review round 2)
+        Assert.Equal(CalmPane.CheckerFails, CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Line);
         // stale: the model changed since the check
         var m = Small();
         var stale = ResultRows.Stale(m, At);
@@ -232,6 +234,25 @@ public sealed class HandChecksTests
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(emptyLaw, At, TickAll(emptyLaw.Views!)).Title);
         var oneLaw = Model(Laws(empty: false));
         Assert.Equal(CalmPane.ComplyByHandTitle, CalmPane.Verdict(oneLaw, At, TickAll(oneLaw.Views!)).Title);
+        // zoning's rows carry no law_key: the checker lists them as the law "zoning" (review round 2: every real zoning and
+        // egress answer was never settled); zoning with no row counted holds it
+        CheckResult WithZoning(bool zoningCounts)
+        {
+            var zoning = UxAnswers.Item("R-1b.height", zoningCounts ? "complies" : "not_applicable", "Height", reason: "No height limit here");
+            zoning["group"] = "building";
+            return Answer("needs_review", [("zoning", zoningCounts ? "complies" : "needs_review"), ("a", "needs_review")],
+                          zoning, Of("a", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W"))),
+                          Of("a", In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")));
+        }
+        var both = Model(WithZoning(zoningCounts: true));
+        Assert.Equal(CalmPane.ComplyByHandTitle, CalmPane.Verdict(both, At, TickAll(both.Views!)).Title);
+        var zoningEmpty = Model(WithZoning(zoningCounts: false));
+        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(zoningEmpty, At, TickAll(zoningEmpty.Views!)).Title);
+        // a row of a law the answer doesn't list: never settled
+        var unlisted = Model(Answer("needs_review", [("a", "needs_review")], Of("a", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W"))),
+                                    Of("a", In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")),
+                                    Of("c", In("12", "C", UxAnswers.Item("general.c@-/x", "complies", "C")))));
+        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(unlisted, At, TickAll(unlisted.Views!)).Title);
         // nothing that complies: never complies on ticks alone
         var onlyHand = Model(Answer("needs_review", In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")));
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(onlyHand, At, TickAll(onlyHand.Views!)).Title);
@@ -402,6 +423,12 @@ public sealed class HandChecksTests
         Assert.Empty(HandChecks.Read(null).Keys);
         Assert.Empty(HandChecks.Read("  ").Keys);
         Assert.Equal("", HandChecks.None.Words());
+        // the one change applied to what the project keeps: another's tick kept, a word that isn't a fingerprint ignored
+        var kept = HandChecks.Read(words);
+        var other = HandChecks.KeyOf(m.Views!.Code.SelectMany(RowsUnder).First(r => r.Id == "general.w@-/d1"));
+        Assert.Equal(4, kept.WithKey(other, true).Keys.Count);
+        Assert.Equal(words, kept.WithKey(other, true).WithKey(other, false).Words());
+        Assert.Equal(words, kept.WithKey("not a key", true).Words());
     }
 
     [Fact]
@@ -425,7 +452,12 @@ public sealed class HandChecksTests
         Assert.Contains("if (on is RowItem { Mark.Done: not null } && e.Key == I.Key.Tab", view, StringComparison.Ordinal);
         Assert.Contains("_content = _content with { Ticks = before };", view, StringComparison.Ordinal);
         var pane = File.ReadAllText(Path.Combine(addin, "ResultsPane.cs"), Encoding.UTF8);
-        Assert.Contains("private static void SaveTicks(string words, Action refused) => Post(\"Save the hand checks\", ui =>", pane, StringComparison.Ordinal);
+        Assert.Contains("private static void SaveTicks(string key, bool done, Action refused) => Post(\"Save the hand checks\", ui =>", pane, StringComparison.Ordinal);
+        // review round 2: the one change saved onto what the project keeps now, never the pane's copy over it
+        Assert.Contains("var words = Read(doc).WithKey(key, done).Words();", mark, StringComparison.Ordinal);
+        Assert.Contains("SaveTicks(HandChecks.KeyOf(row), done, () =>", view, StringComparison.Ordinal);
+        Assert.Contains("C.ToolTipService.SetShowOnDisabled(box, true);", File.ReadAllText(Path.Combine(addin, "ResultsList.cs"), Encoding.UTF8), StringComparison.Ordinal);
+        Assert.Contains("FocusTick(row.Id);", view, StringComparison.Ordinal);
         Assert.Matches(@"Say\(why\);\s*\}, refused\);", pane);
         // the Summary and Excel never read them (Ben, 2026-12-14: not printed yet)
         var reading = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading");

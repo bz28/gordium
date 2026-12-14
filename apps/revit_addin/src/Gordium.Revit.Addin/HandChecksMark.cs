@@ -22,11 +22,13 @@ internal static class HandChecksMark
         return HandChecks.Read(p is { StorageType: StorageType.String } ? p.AsString() : null);
     }
 
-    /// <summary>Keeps <paramref name="words"/> on Project Information, adding the mark first when the project hasn't
-    /// it (never over another parameter of its name: then nothing is written). Null when written (or nothing changed),
-    /// else why not, for the pane to say.</summary>
-    internal static string? Write(Document doc, RevitApplication app, string words)
+    /// <summary>Ticks (or unticks) the one fingerprint <paramref name="key"/> in what Project Information keeps now (never
+    /// the pane's whole copy over it: review round 2, a tick saved since the check, a colleague's after a reload, was
+    /// erased), adding the mark first when the project hasn't it (never over another parameter of its name: then nothing
+    /// is written). Null when written (or nothing changed), else why not, for the pane to say.</summary>
+    internal static string? Write(Document doc, RevitApplication app, string key, bool done)
     {
+        var words = Read(doc).WithKey(key, done).Words();
         var step = MarkSetup.StepFor(Marks.HandChecks, RevitMarks.Bindings(doc));
         if (step.Action == MarkSetupAction.Conflict)
             return "The tick wasn't saved on Project Information: " + step.Words;

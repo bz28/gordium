@@ -86,7 +86,7 @@ public static class CalmPane
         // the checker's own "does not comply" is never softened, even with no failing row the add-in can show
         // (review round 1)
         if (model.State == Gordium.Worker.Verdict.DoesNotComply)
-            return new PaneVerdict(Stamp(DoesNotComply), Counted(work.Open > 0 ? CountLine(work, done) : CheckerFails), stale ? PanelStatus.Stale : PanelStatus.Fails);
+            return new PaneVerdict(Stamp(DoesNotComply), Counted(work.Open - done > 0 ? CountLine(work, done) : CheckerFails), stale ? PanelStatus.Stale : PanelStatus.Fails);
         // a rule to check by hand that is ticked done is no longer open here (HandChecks rule 2); every other is
         if (work.Open - done > 0)
             return new PaneVerdict(Stamp(NeedsReview), Counted(CountLine(work, done)), status);

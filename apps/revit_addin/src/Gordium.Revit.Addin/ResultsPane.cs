@@ -55,14 +55,14 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>The "Done, I checked it" ticks changed in the pane, kept on Project Information (<see cref="HandChecksMark"/>)
     /// in one transaction of Gordium's own (one Ctrl+Z; the results stay current); nothing is checked again. A write Revit
     /// refuses is said, and the tick holds in the pane until the next check.</summary>
-    private static void SaveTicks(string words, Action refused) => Post("Save the hand checks", ui =>
+    private static void SaveTicks(string key, bool done, Action refused) => Post("Save the hand checks", ui =>
     {
         if (_checked is not { IsValidObject: true } doc)
         {
             Say("The project checked is closed: open it and click Check project.");
             return;
         }
-        if (HandChecksMark.Write(doc, ui.Application, words) is { } why)
+        if (HandChecksMark.Write(doc, ui.Application, key, done) is { } why)
             Say(why);
     }, refused);
 

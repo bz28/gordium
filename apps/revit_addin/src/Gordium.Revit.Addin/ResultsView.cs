@@ -75,7 +75,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal Action<string> SaveSets { get; init; } = _ => { };
     /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
     /// thread; nothing by default.</summary>
-    internal Action<string, Action> SaveTicks { get; init; } = (_, _) => { };
+    internal Action<string, bool, Action> SaveTicks { get; init; } = (_, _, _) => { };
     /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
     /// nothing by default.</summary>
     internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
@@ -1861,6 +1861,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private string? _choosingAgain;
 
+    /// <summary>The keyboard on the "Done, I checked it" box of result <paramref name="id"/>'s row, once drawn again.</summary>
+    private void FocusTick(string id)
+    {
+        var at = _items.FindIndex(i => i is RowItem r && r.Row.Row.Id == id);
+        FocusEntry(at);
+        if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
+            Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
+    }
+
     /// <summary>"Done, I checked it" ticked or not (HandChecks): the content's ticks changed for that one result alone, the
     /// verdict, the counts and the list drawn again, and the ticks kept on Project Information (one Ctrl+Z). Nothing is
     /// checked again, and a tick never makes a row pass. Not while stale: the result may not hold now.</summary>
@@ -1874,12 +1883,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (ticks.Words() == before.Words())
             return;
         _content = _content with { Ticks = ticks };
-        // the summary's verdict reads the content's ticks when drawn again: the list made again draws it
+        // the summary's verdict reads the content's ticks when drawn again: the list made again draws it; the keyboard
+        // back on the box it ticked (review round 2: the list drawn again took the box with it)
+        var keyboard = _list.IsKeyboardFocusWithin;
         Relayout();
+        if (keyboard)
+            FocusTick(row.Id);
         var shown = _content;
         // Revit didn't take the save (busy): the tick put back as it was, so "click again" ticks it again (review round 1:
         // it stayed ticked, and the click again unticked it)
-        SaveTicks(ticks.Words(), () =>
+        SaveTicks(HandChecks.KeyOf(row), done, () =>
         {
             if (!ReferenceEquals(_content, shown))
                 return;
