@@ -480,7 +480,7 @@ public sealed class PaneTreeTests
         // the buttons in their own order (All last, never put first in the bar), Tab moving between them, and a press
         // giving the keyboard back to the button pressed once the list is drawn again (review round 2)
         Assert.DoesNotContain("bar.Children.Insert(0, chip)", list, StringComparison.Ordinal);
-        Assert.Contains("if (on is QuestionItem or FilterBarItem && OwnKeys(e.OriginalSource)", view, StringComparison.Ordinal);
+        Assert.Contains("if (on is QuestionItem or FilterBarItem or RowItem && OwnKeys(e.OriginalSource)", view, StringComparison.Ordinal);
         Assert.Contains("            Relayout();\n            // the list drawn again took the button pressed with it: the keyboard back on that button (review round 2)\n            if (keyboard)\n                FocusFilter(pressed);",
                         view.ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }

@@ -144,7 +144,7 @@ public sealed class HandChecks
             return false;
         // each law the answer lists: complies or needs review, with rows of its own counted (or no sections listed)
         if (source.Raw.ValueKind == JsonValueKind.Object && source.Raw.TryGetProperty("view", out var view)
-            && view.ValueKind == JsonValueKind.Object && view.TryGetProperty("sections", out var sections))
+            && view.ValueKind == JsonValueKind.Object && view.TryGetProperty("sections", out var sections) && sections.ValueKind != JsonValueKind.Null)
         {
             if (sections.ValueKind != JsonValueKind.Array)
                 return false;

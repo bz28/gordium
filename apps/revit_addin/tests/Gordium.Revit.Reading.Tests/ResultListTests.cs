@@ -458,7 +458,7 @@ public sealed class ResultListTests
         Assert.Contains("        var layout = LayoutNow();\n        _entries = _summary is null ? layout : ResultList.WithSummary(layout);", view, StringComparison.Ordinal);
         Assert.Contains("            return ResultList.WithCauses(ResultList.Layout(_placed, _filter, _search.Text, labels, stale, _opened),\n" +
                         "                                         _summary is not null && AllCards.Count > 0, _filter, _search.Text);", view, StringComparison.Ordinal);
-        Assert.Contains("            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers) is { } calm)", view, StringComparison.Ordinal);
+        Assert.Contains("            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks) is { } calm)", view, StringComparison.Ordinal);
         Assert.Contains("        return ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, labels, stale, _content?.Questions, _answers);", view, StringComparison.Ordinal);
 
         Assert.Contains("FocusEntry(ResultList.Next(_entries, at, e.Key == I.Key.Down ? 1 : -1));", view, StringComparison.Ordinal);
