@@ -6,7 +6,7 @@ M = {
  "tick_makes_pass": (R+"PaneTree.cs", "m with { Done = checks?.Has(r) == true }", "m with { Done = checks?.Has(r) == true, Status = checks?.Has(r) == true ? RowStatus.Pass : m.Status }"),
  "buttons_no_done": (R+"PaneTree.cs", "Done = done?.Count(work.ByHand.Contains) ?? 0,", "Done = 0,"),
  "verdict_ignores_unticked": (R+"CalmPane.cs", "        if (work.Open - done > 0)", "        if (work.Open - work.ByHand.Count > 0)"),
- "settles_always": (R+"HandChecks.cs", "var done = DoneRules(views.Work, checks);", "var done = DoneRules(views.Work, checks); if (source is not null) return true;"),
+ "settles_always": (R+"HandChecks.cs", "var done = DoneRules(views.Work, checks);", "var done = DoneRules(views.Work, checks); if (done.Count >= 0) return true;"),
  "settles_use_detail": (R+"HandChecks.cs", "&& d.ValueKind is not (JsonValueKind.False or JsonValueKind.Null))\n                return false;", "&& d.ValueKind is not (JsonValueKind.False or JsonValueKind.Null))\n                { }"),
  "settles_unknown_word": (R+"HandChecks.cs", "if (!Gordium.Worker.Verdicts.IsKnown(item.StatusWord))\n                return false;", "if (!Gordium.Worker.Verdicts.IsKnown(item.StatusWord))\n                { }"),
  "settles_empty_law": (R+"HandChecks.cs", "if (counted.Count == 0 || counted.Values.Any(n => n == 0))", "if (counted.Count == 0)"),
