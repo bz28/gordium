@@ -1061,7 +1061,7 @@ internal static class Program
                         // two rules of one place each ticked by a click on their box: the rows stay "Check by hand", the
                         // button and the lines say the rules left and done, and the verdict never says Complies
                         if (views.Work.ByHandPlaces.Count(x => x.Value.Count == 1) >= 2)
-                            Step(make(theme, []), $"40f_done_ticks_{tag}", 900, dark, p =>
+                            Step(make(theme, []), $"40g_done_ticks_{tag}", 900, dark, p =>
                             {
                                 p.Show(title, when, rows, labels);
                                 p.Toggle(PaneTree.FilterKey(PaneFilter.ByHand));
@@ -1079,7 +1079,7 @@ internal static class Program
                                     list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 }
                                 var pick = list.Items.OfType<RowItem>().Where(Single).Take(2).ToList();
-                                Check(pick.Count == 2, $"40f {tag}: two rows of one place each offer the tick ({pick.Count})");
+                                Check(pick.Count == 2, $"40g {tag}: two rows of one place each offer the tick ({pick.Count})");
                                 var passBefore = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is TextBlock pt ? TextOf(pt) : "";
                                 var ticks = HandChecks.None;
@@ -1091,7 +1091,7 @@ internal static class Program
                                     Settle(p.View);
                                     var box = list.ItemContainerGenerator.ContainerFromItem(now) is DependencyObject c
                                         ? FindAll<CheckBox>(c).FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag)) : null;
-                                    Check(box is { IsChecked: false, IsEnabled: true }, $"40f {tag}: {item.Row.Row.Id} offers \"{HandChecks.TickWords}\", not ticked");
+                                    Check(box is { IsChecked: false, IsEnabled: true }, $"40g {tag}: {item.Row.Row.Id} offers \"{HandChecks.TickWords}\", not ticked");
                                     if (box is null)
                                         return;
                                     box.IsChecked = true;                                   // as a click toggles it
@@ -1105,26 +1105,57 @@ internal static class Program
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 var ticked = list.Items.OfType<RowItem>().Where(r => r.Mark?.Done == true).ToList();
                                 Check(ticked.Select(r => r.Row.Row.Id).Order().SequenceEqual(pick.Select(r => r.Row.Row.Id).Order()),
-                                      $"40f {tag}: the two rows ticked, no other ({ticked.Count})");
-                                Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40f {tag}: a ticked row is still Check by hand, never Pass");
+                                      $"40g {tag}: the two rows ticked, no other ({ticked.Count})");
+                                Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
                                 var done = HandChecks.DoneRules(views.Work, ticks);
                                 var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand"));
                                 var want = PaneTree.ChipWords(PaneFilter.ByHand, PaneTree.Buttons(views.Work, done));
                                 Check(done.Count == 2 && chip.Content is TextBlock ct && TextOf(ct) == want && want.EndsWith("left · 2 done", StringComparison.Ordinal),
-                                      $"40f {tag}: the Check by hand button says the rules left and done ({want})");
+                                      $"40g {tag}: the Check by hand button says the rules left and done ({want})");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is TextBlock pa ? TextOf(pa) : "";
-                                Check(passBefore == passAfter, $"40f {tag}: the Pass count never moves ({passBefore} → {passAfter})");
+                                Check(passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left · ", StringComparison.Ordinal) && TextOf(t).Contains(" done", StringComparison.Ordinal)
                                                                          && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
-                                      $"40f {tag}: a section's counts say the rules left and done");
+                                      $"40g {tag}: a section's counts say the rules left and done");
                                 var verdict = FindAll<StackPanel>(p.View).FirstOrDefault(s => s.IsVisible && Equals(s.Tag, ResultsView.VerdictTag));
                                 Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal)),
-                                      $"40f {tag}: the verdict never says Complies while rules are left");
+                                      $"40g {tag}: the verdict never says Complies while rules are left");
                                 // scrolled to the first ticked row, for the picture
                                 list.ScrollIntoView(ticked.FirstOrDefault() ?? (object)list.Items[0]);
                                 Settle(p.View);
                             });
+                        // the colours (the design of 2026-12-14): each button pressed in turn is filled with its status's
+                        // colour, sampled off the drawn pixels; a fail's edge red. Fail pressed last: the picture is the
+                        // Fail filter
+                        Step(make(theme, []), $"40f_fail_filter_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            Settle(p.View);
+                            foreach (var f in new[] { PaneFilter.NeedsYou, PaneFilter.ByHand, PaneFilter.Pass, PaneFilter.Fail })
+                            {
+                                var name = EntryView.FilterChipTag + f.ToString().ToLowerInvariant();
+                                var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, name));
+                                Check(chip is not null, $"40f {tag}: the {f} button is drawn");
+                                if (chip is null)
+                                    continue;
+                                chip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, chip));
+                                Settle(p.View);
+                                var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(t => t.IsVisible && Equals(t.Tag, name))
+                                    .SelectMany(FindAll<Border>).FirstOrDefault(b => Equals(b.Tag, EntryView.FilterFaceTag));
+                                var st = PaneTree.StatusOf(f)!.Value;
+                                Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got),
+                                      $"40f {tag}: the chosen {f} button filled with its colour ({(face is null ? "none" : Seen(p.View, face, new Point(3, face.ActualHeight / 2)))})");
+                            }
+                            if (!rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply))
+                                return;
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            var fail = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Status == RowStatus.Fail);
+                            var box = fail is null ? null : list.ItemContainerGenerator.ContainerFromItem(fail) as ListBoxItem;
+                            var edge = box is null ? null : FindAll<System.Windows.Shapes.Rectangle>(box).FirstOrDefault(r => r.IsVisible && r.ActualWidth >= 3 && r.ActualHeight > 10);
+                            Check(edge is not null && Coloured(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2), PaneTree.Colour(RowStatus.Fail), RowStatus.Fail, out _),
+                                  $"40f {tag}: a fail's left edge is red ({(edge is null ? "none" : Seen(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2)))})");
+                        });
                         // the pane at its narrowest: the buttons wrap, the counts and words never clip past the edge
                         Step(make(theme, []), $"40e_narrow_{tag}", 900, dark, p =>
                         {
@@ -1704,6 +1735,39 @@ internal static class Program
                     labels.TryAdd(o.GetString()!, i.Name == "Lot coverage" ? "Building: House" : "Lot line " + (labels.Count + 1));
         }
         return labels;
+    }
+
+    /// <summary>The colour drawn at a point of an element, read off the pane's own pixels.</summary>
+    internal static Color PixelAt(FrameworkElement root, FrameworkElement e, Point at)
+    {
+        root.UpdateLayout();
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth), (int)Math.Ceiling(root.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(root);
+        var pt = e.TranslatePoint(at, root);
+        var px = new byte[4];
+        bmp.CopyPixels(new Int32Rect(Math.Clamp((int)pt.X, 0, bmp.PixelWidth - 1), Math.Clamp((int)pt.Y, 0, bmp.PixelHeight - 1), 1, 1), px, 4, 0);
+        return Color.FromRgb(px[2], px[1], px[0]);
+    }
+
+    private static string Seen(FrameworkElement root, FrameworkElement e, Point at) => PixelAt(root, e, at).ToString();
+
+    /// <summary>Whether the pixel drawn is the status's token (within 6 a channel) and of its hue: red, amber, blue or
+    /// green, never a grey (the coordinator's check of 2026-12-14: the first build drew every status a grey).</summary>
+    internal static bool Coloured(FrameworkElement root, FrameworkElement e, Point at, string token, RowStatus status, out Color got)
+    {
+        got = PixelAt(root, e, at);
+        var want = ((SolidColorBrush)e.FindResource(token)).Color;
+        bool Near(byte a, byte b) => Math.Abs(a - b) <= 6;
+        var (r, g, b) = ((int)got.R, (int)got.G, (int)got.B);
+        var hue = status switch
+        {
+            RowStatus.Fail => r > g + 60 && r > b + 60,
+            RowStatus.NeedsYou => r > b + 80 && g > b + 40,
+            RowStatus.ByHand => b > r + 60 && b > g + 20,
+            RowStatus.Pass => g > r + 50 && g > b + 30,
+            _ => false,
+        };
+        return Near(got.R, want.R) && Near(got.G, want.G) && Near(got.B, want.B) && hue;
     }
 
     internal static void Render(FrameworkElement v, string file)
