@@ -73,8 +73,9 @@ exactly:
   building on the flights found, and every question about the building's stairs as a whole (a story reached, "no
   stairs", a window with none below) reads `stairs` alone (docs/interior/interior_description_format.md). **The
   guards found** (2026-12-14, the same pattern): each railing on no stair, in the phase checked, that nothing says
-  may be a guard along a stair (not refused by a flight read, nor within 1 ft of a stair run, nor beside stairs not
-  read) is read without (a) or (b) as `guards_found`, with why they may not be all (`guards_not_complete`), never as
+  may be a guard along a stair (not refused by a flight read, nor within 1 ft of a stair run or of the box of anything
+  that may be a stair drawn by hand, nor beside stairs not read; none at all beside a Revit stair with no run to measure
+  from, or a multistory one) is read without (a) or (b) as `guards_found`, with why they may not be all (`guards_not_complete`), never as
   `guards`; the measuring adds a part for the guards the model may leave out, nothing measured. The guard rules are
   over open sides, for which a guard only stands in (words and concerns, never a row's status), so a guard found can
   never make a rule pass.
