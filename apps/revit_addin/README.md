@@ -733,11 +733,13 @@ showing were blocked; now only `blocked_s` is. A check asked for by file logs no
 thread, as before). How we know: `CheckFlowTests`.
 
 **Where the show's time goes: `show_answer_s`, `show_marks`** (the pane's draw, 2026-12-14). A shown answer's line
-splits `show`: `show_answer_s` is the answer made into rows and words (`CheckProject.Answer`), and `show_marks`
-(`{"reads": 1, "seconds": 0.91}`) the project's marks read for the pane (`RevitMarks.Model`, read once for Setup's
-kept facts, the code decided, zoning only and the questions card); the rest of `show` is the labels and the pane's
-own. Europa's show was 4.4 s with four reads of the marks (3.1 s of it) before they were one. The pane renders
-tool's `--timing` times the parts that need no Revit on the checker's real answers (CI's job summary).
+splits `show`: `show_answer_s` is the answer made into rows and words (`CheckProject.Answer`, each element's label
+read from Revit as it goes), and `show_marks` (Europa's: `{"reads": 1, "seconds": 0.91}`) the project's marks read
+for the pane (`RevitMarks.Model`, read once for Setup's kept facts, the code decided, zoning only and the questions
+card); the rest of `show` is the pane's labels and the pane's own. Europa's show was 4.4 s with four reads of the
+marks (3.1 s of it) before they were one (live, 2026-12-14). The pane renders tool's `--timing` times the rows, the
+words and the pane drawn on the checker's real answers, with the answers' own names for the labels in place of
+Revit's (CI's job summary).
 
 **Where a slow read spends its time: `read_steps`.** The `check_project`, `read_interior` and `record_house` lines
 in `results.jsonl` carry a `read_steps` object beside `read_s` (added after Snowdon Towers froze Revit for 408 s,

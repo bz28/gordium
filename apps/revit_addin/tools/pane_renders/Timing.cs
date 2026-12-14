@@ -11,9 +11,10 @@ using Gordium.Revit.Addin;
 
 /// <summary>
 /// How long showing an answer takes, from the checker's real answers (the pane's draw, 2026-12-14): the steps of
-/// Revit's "show" that need no Revit (CheckProject.Answer's rows and words, then the pane's own Show, laid out and
-/// drawn), each the median of five runs after one to warm up, per answer. What the show reads from Revit itself (each
-/// element's label, the project's marks) is in the check's log line (show_marks), measured in Revit.
+/// Revit's "show" (CheckProject.Answer's rows and words, then the pane's own Show, laid out and drawn), with the
+/// answer's own names for the labels in place of Revit's, each the median of five runs after one to warm up, per
+/// answer. What the show reads from Revit itself (each element's label, the project's marks) is in the check's log
+/// line (show_answer_s, show_marks), measured in Revit.
 /// <c>Gordium.Revit.PaneRenders &lt;out&gt; --timing</c>: a table on the console and in pane_timing.tsv.
 /// </summary>
 internal static class Timing

@@ -526,8 +526,8 @@ public sealed class CheckProjectCommand : IExternalCommand
         else
             files = $"Logged to {Trial.LogPath()}";
         // the project's marks read once for everything below (a full read of its rooms, doors, windows and levels with
-        // their marks, and the phase checked): read once each by the four of them, it was 1 to 2 s of Revit's thread on
-        // a real permit model (Europa's show 4.3 s, 2026-12-08). Nothing below writes to the model, so one read is what
+        // their marks, and the phase checked): read once each by the four of them, it was 3.1 s of Europa's 4.4 s show on
+        // Revit's thread (live, 2026-12-14; one read 0.9 s). Nothing below writes to the model, so one read is what
         // each of the four read; a read Revit refuses is refused to each, as its own read was (Lazy keeps the exception)
         var marks = new Lazy<RevitModel>(() => RevitMarks.Model(doc));
         // the project's facts as the Setup form's fields: what the questions card asks with, and what What changed says

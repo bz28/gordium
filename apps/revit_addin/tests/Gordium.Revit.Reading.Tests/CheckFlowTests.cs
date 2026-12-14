@@ -802,7 +802,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
     public void Showing_an_answer_reads_the_projects_marks_once()
     {
         // the pane's draw (2026-12-14): each RevitMarks.Model is a full read of the project's rooms, doors, windows and
-        // levels and its phase checked, on Revit's thread; Show read it four times (1 to 2 s on a real permit model)
+        // levels and its phase checked, on Revit's thread; Show read it four times (3.1 s of Europa's 4.4 s show, live 2026-12-14)
         var show = Between(Addin("CheckProject.cs"), "    private static void Show(UIApplication ui, Document doc, Ran run,", "\n    }\n");
         Assert.Equal(1, show.Split("RevitMarks.Model(").Length - 1);
         Assert.Contains("var marks = new Lazy<RevitModel>(() => RevitMarks.Model(doc));", show, StringComparison.Ordinal);
