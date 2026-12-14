@@ -1968,7 +1968,10 @@ def test_guards_found_never_stand_for_the_guards_list():
         bad["guards_found"] = found
         got = measure(bad)
         assert got["parts"].get("guard") is None
-        assert any("guards weren't read" in p for p in got["problems"]) or any("isn't a mapping" in p for p in got["problems"])
+        # the guards not read as before, never said as left out (review round 3: each case pinned on its own problem)
+        assert any("guards weren't read" in p for p in got["problems"])
+        assert not any("may leave out guards" in p for p in got["problems"])
+        assert any("isn't a mapping" in p for p in got["problems"]) == (found == [1])
 
 
 # one description per reason: measuring it must make that reason happen
