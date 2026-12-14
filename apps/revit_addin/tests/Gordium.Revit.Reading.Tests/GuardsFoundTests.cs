@@ -137,6 +137,45 @@ public sealed class GuardsFoundTests
     }
 
     [Fact]
+    public void With_no_stair_found_and_none_not_stated_the_reasons_never_say_stairs_were_found()
+    {
+        // review round 2: the loft with its stair and the stair's railing taken out, no tick for the stairs or the
+        // guards, "no stairs" not stated: the loft guard is found, and why the guards may not be all says no stair is
+        // found, never "the stairs are found only"
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks.Remove(Marks.AllStairs.Guid);
+        house.ProjectMarks.Remove(Marks.NoStairs.Guid);
+        house.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        house.Stairs.Clear();
+        house.Railings!.RemoveAll(r => r.Host is not null);
+        var read = Read(house);
+        Assert.Null(read.Interior["stairs_found"]);
+        Assert.Single(read.Interior["guards_found"]!.AsArray());
+        Assert.Contains(InteriorReader.StairsNotAll, read.GuardsNotRead);
+        Assert.DoesNotContain(InteriorReader.StairsFoundOnly, read.GuardsNotRead);
+    }
+
+    [Fact]
+    public void Beside_a_link_or_model_the_reader_cant_see_into_no_railing_is_found_and_a_closed_workset_is_said()
+    {
+        // review round 2: a stair in a link not loaded, a link whose extent isn't known, or a coordination model may
+        // stand anywhere, so no railing is found; a closed workset is said in the reasons, the guards still found
+        InteriorReadResult With(Action<FakeHouse> change)
+        {
+            var house = FakeHouse.Draw(Loft);
+            house.ProjectMarks.Remove(Marks.AllGuards.Guid);
+            change(house);
+            return Read(house);
+        }
+        Assert.Null(With(h => h.Links.Add(new InteriorLink("link-1", "Stairs.rvt", false, null, 0, 0, false))).Interior["guards_found"]);
+        Assert.Null(With(h => h.Links.Add(new InteriorLink("link-1", "Stairs.rvt", true, null, 0, 0, false, Stairs: 1))).Interior["guards_found"]);
+        Assert.Null(With(h => h.CoordinationModels = 1).Interior["guards_found"]);
+        var closed = With(h => h.Worksets.Add(new WorksetRecord("w9", "Stair core", false)));
+        Assert.Single(closed.Interior["guards_found"]!.AsArray());
+        Assert.Contains(closed.Interior["guards_not_complete"]!.AsArray(), w => w!.GetValue<string>().Contains("Workset \"Stair core\" is closed", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void With_the_stairs_not_read_no_railing_is_found()
     {
         // "no stairs" ticked beside a stair drawn: the stairs aren't read, so whether a railing stands beside one isn't

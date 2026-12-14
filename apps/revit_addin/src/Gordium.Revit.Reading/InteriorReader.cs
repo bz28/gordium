@@ -82,6 +82,9 @@ public static class InteriorReader
     /// <summary>Why the guards found may not be all while the stairs are found only (<c>stairs_found</c>).</summary>
     public const string StairsFoundOnly = "The stairs are found only, not known to be every stair: a guard along a stair not read would go unchecked";
 
+    /// <summary>The same, where no flight was found and the stairs aren't stated as none (review round 2).</summary>
+    public const string StairsNotAll = "No stair is found, and the model doesn't say it has none: a guard along a stair not read would go unchecked";
+
     /// <summary>How far above or below a room's floor a slab top is looked for (ft).</summary>
     public const double SlabBand = 1.0;
 
@@ -355,7 +358,7 @@ public static class InteriorReader
             // railings (never "the stairs aren't read" of a flight read), and that the stairs aren't known to be all;
             // the branch above stays on `use` (review round 1: else the guards' list could be sent as all)
             if (use is null && foundUse is not null)
-                guardsNotRead = [.. GuardReader.NotRead(model, foundUse), StairsFoundOnly];
+                guardsNotRead = [.. GuardReader.NotRead(model, foundUse), stairsFound > 0 ? StairsFoundOnly : StairsNotAll];
             var found =GuardReader.Guards(model, notes, guardEvidence, GuardReader.Found(model, use ?? foundUse));
             if (found.Count > 0)
             {

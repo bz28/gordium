@@ -116,6 +116,13 @@ public static class GuardReader
                          && ((!s.IsByComponent && !s.Sketched) || s.MultistoryStairsId is not null
                              || s is { Sketched: true, MultistoryTopLevel: not null })))
             return ids;
+        // a stair could be in a link that isn't loaded, a loaded link whose extent isn't known (Guard.Read leaves out a
+        // guard a link's box reaches), or a coordination model: where it stands isn't known, so none is found (review
+        // round 2). A closed workset is said in the reasons but doesn't stop them: routine on a workshared model, and
+        // a stair in it is read once it is opened; a railing beside one may be measured as a level guard, whose limits
+        // are as strict as a stair guard's or stricter, and only ever in words (a guard stands in for an open side)
+        if (records.CoordinationModels > 0 || records.Links.Any(l => !l.Loaded || l.Box is null))
+            return ids;
         foreach (var r in railings)
             if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && !all.Any(s => StairReader.OnStair(s, r))
                 && AlongAStair(model, records, r, stairs) is null && !NearAStairCandidate(model, records, r))
