@@ -126,7 +126,7 @@ public static class GuardReader
             return ids;
         foreach (var r in railings)
             if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && !all.Any(s => StairReader.OnStair(s, r))
-                && AlongAStair(model, records, r, stairs) is null && !NearAStairCandidate(model, records, r))
+                && AlongAStair(model, records, r, stairs) is null && !NearAStairOrRamp(model, records, r))
                 ids.Add(r.UniqueId);
         return ids;
     }
@@ -136,17 +136,25 @@ public static class GuardReader
     /// stair drawn by hand): within <see cref="NearRun"/> of its box in plan, its height range meeting the box's from
     /// <see cref="NearRun"/> under it to <see cref="OverRun"/> over it. Such a railing may be a guard along that stair, so
     /// it is never found as a level guard (review round 1). A candidate whose box isn't known, or a railing with nothing
-    /// drawn, counts as near.</summary>
-    private static bool NearAStairCandidate(RevitModel model, InteriorRecords records, RailingRecord r)
+    /// drawn, counts as near. A ramp too (the live eval, 2026-12-14): a railing hosted on one or near its box, and every
+    /// railing where the ramps couldn't be read, may be a ramp's guard or handrail along a slope.</summary>
+    private static bool NearAStairOrRamp(RevitModel model, InteriorRecords records, RailingRecord r)
     {
         var t = model.InternalToShared;
         var mine = r.Path.SelectMany(c => new[] { c.Start, c.End })
             .Concat(r.Parts.SelectMany(p => p.Solids ?? []).SelectMany(s => s).SelectMany(f => f.Points)).Select(t.Apply).ToList();
-        foreach (var c in records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
-                                                             && !StairReader.InsideWindowOrDoor(c) && !StairReader.ClearedByArchitect(c)
-                                                             && !c.GradeMarker && StairReader.NotAStairByItsFamily(c) is null))
+        // and a ramp (the live eval, Auburn: a "Handrail - Pipe" hosted on a ramp, and one carried on from it): a railing
+        // on or near a ramp may be its guard or handrail along a slope, never a level guard
+        var boxes = records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
+                                                       && !StairReader.InsideWindowOrDoor(c) && !StairReader.ClearedByArchitect(c)
+                                                       && !c.GradeMarker && StairReader.NotAStairByItsFamily(c) is null)
+            .Select(c => c.Box)
+            .Concat((records.Ramps ?? []).Where(m => SiteReader.InDesignChecked(model, m.PhaseDemolished, m.DesignOption)).Select(m => m.Box));
+        if (records.Ramps is null || records.Ramps.Any(m => m.UniqueId == r.Host))
+            return true;
+        foreach (var maybe in boxes)
         {
-            if (c.Box is not { } box || mine.Count == 0)
+            if (maybe is not { } box || mine.Count == 0)
                 return true;
             var b = Box3.Turned(box.Min, box.Max, box.Transform is { } own ? t.After(own) : t);
             if (mine.Min(p => p.X) <= b.Max.X + NearRun && mine.Max(p => p.X) >= b.Min.X - NearRun

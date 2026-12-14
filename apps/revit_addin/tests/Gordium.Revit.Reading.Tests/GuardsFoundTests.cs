@@ -84,6 +84,24 @@ public sealed class GuardsFoundTests
         Assert.Null(Read(house).Interior["guards_found"]);
         house.StairCandidates[^1] = house.StairCandidates[^1] with { Box = null };
         Assert.Null(Read(house).Interior["guards_found"]);
+        // a ramp (the live eval, Auburn: a "Handrail - Pipe" on a ramp): a railing hosted on it, or near its box, or any
+        // where the ramps couldn't be read, is never found; a ramp 50 ft off keeps nothing from being found
+        InteriorReadResult WithRamp(Func<FakeHouse, RampRecord?> ramp, Action<FakeHouse>? also = null)
+        {
+            var h = FakeHouse.Draw(Loft);
+            h.ProjectMarks.Remove(Marks.AllGuards.Guid);
+            if (ramp(h) is { } m)
+                h.Ramps!.Add(m);
+            also?.Invoke(h);
+            return Read(h);
+        }
+        RevitBox Off(double dx, double dy) => new(new Xyz(at.X + dx, at.Y + dy, at.Z - 3), new Xyz(at.X + dx + 4, at.Y + dy + 12, at.Z));
+        Assert.Null(WithRamp(_ => new RampRecord("ramp-1", "Ramp", Box: Off(0.5, 0.5))).Interior["guards_found"]);
+        Assert.Null(WithRamp(_ => new RampRecord("ramp-1", "Ramp")).Interior["guards_found"]);                  // no box
+        Assert.Null(WithRamp(_ => null, h => h.Ramps = null).Interior["guards_found"]);                           // not read
+        Assert.Null(WithRamp(_ => new RampRecord("ramp-1", "Ramp", Box: Off(50, 50)),
+                             h => h.SetRailing(h.Railings!.Single(x => x.Host is null).UniqueId, x => x with { Host = "ramp-1" })).Interior["guards_found"]);
+        Assert.Single(WithRamp(_ => new RampRecord("ramp-1", "Ramp", Box: Off(50, 50))).Interior["guards_found"]!.AsArray());
         // a Revit stair with no run to measure from (neither made of components nor sketched): none found either
         var unrun = FakeHouse.Draw(Loft);
         unrun.ProjectMarks.Remove(Marks.AllGuards.Guid);
