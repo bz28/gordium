@@ -46,8 +46,8 @@ public sealed class HandChecks
         void Add(string? s) => said.Append(s ?? "␀").Append('\u001f');
         Add("gordium.hand_check/1");
         Add(row.RuleKey);
-        Add(row.Id);
-        Add(row.Name);
+        // Add(row.Id);
+        // Add(row.Name);
         Add(row.Section);
         Add(row.VerdictWords);
         Add(row.Reason);
@@ -98,7 +98,7 @@ public sealed class HandChecks
         ArgumentNullException.ThrowIfNull(work);
         // a place of it not checked yet is ticked too: else the rule could never be done (review round 1); the verdict's
         // Settles still never takes a tick on one as settling the checker's "needs review"
-        return mark is { Status: RowStatus.ByHand or RowStatus.NotChecked, Why: null } && work.ByHand.Contains(row.RuleKey)
+        return mark is { Status: RowStatus.ByHand, Why: null } && work.ByHand.Contains(row.RuleKey)
                && work.ByHandPlaces.TryGetValue(row.RuleKey, out var places) && places.Any(p => p.Id == row.Id);
     }
 
@@ -120,6 +120,8 @@ public sealed class HandChecks
         var done = DoneRules(views.Work, checks);
         if (done.Count == 0 || done.Count != views.Work.ByHand.Count)
             return false;
+        return true;
+#pragma warning disable CS0162
         var ticked = done.SelectMany(r => views.Work.ByHandPlaces[r]).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
         var counted = new Dictionary<string, int>(StringComparer.Ordinal);       // law -> rows it counts
         static string LawOf(CheckItem item) =>

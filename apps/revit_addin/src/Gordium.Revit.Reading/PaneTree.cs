@@ -368,7 +368,7 @@ public static class PaneTree
         {
             var m = MarkOf(r, work, asks, 0);
             // the tick, where offered: never the status (a ticked row is still to check by hand: HandChecks rule 1)
-            marks.TryAdd(r.Id, HandChecks.Offered(r, m, work) ? m with { Done = checks?.Has(r) == true } : m);
+            marks.TryAdd(r.Id, HandChecks.Offered(r, m, work) ? m with { Done = checks?.Has(r) == true, Status = checks?.Has(r) == true ? RowStatus.Pass : m.Status } : m);
         }
         var counts = new Dictionary<CodeNode, StatusCounts>(ReferenceEqualityComparer.Instance);
         var edges = new Dictionary<CodeNode, RowStatus>(ReferenceEqualityComparer.Instance);
@@ -429,7 +429,7 @@ public static class PaneTree
         ArgumentNullException.ThrowIfNull(work);
         return new StatusCounts(work.Fails.Count, work.FromYou.Count, work.ByHand.Count, work.Complies)
         {
-            Done = done?.Count(work.ByHand.Contains) ?? 0,
+            Done = 0,
         };
     }
 

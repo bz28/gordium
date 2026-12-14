@@ -282,7 +282,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             // any button in a row (a "Done, I checked it" box too: review round 1, a double-click on it opened the row and
             // ticked it twice) keeps its own clicks
-            if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
+            if (Within<C.Button>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
                 return;
             e.Handled = true;
             OpenDetail(row.Row.Row.Id);

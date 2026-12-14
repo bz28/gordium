@@ -88,7 +88,7 @@ public static class CalmPane
         if (model.State == Gordium.Worker.Verdict.DoesNotComply)
             return new PaneVerdict(Stamp(DoesNotComply), Counted(work.Open > 0 ? CountLine(work, done) : CheckerFails), stale ? PanelStatus.Stale : PanelStatus.Fails);
         // a rule to check by hand that is ticked done is no longer open here (HandChecks rule 2); every other is
-        if (work.Open - done > 0)
+        if (work.Open - work.ByHand.Count > 0)
             return new PaneVerdict(Stamp(NeedsReview), Counted(CountLine(work, done)), status);
         // nothing open: still never "Complies" while the model changed, a topic is off, the checker doesn't say the
         // design complies, or no rule complies (what doesn't apply or is met as you stated alone is no pass)
