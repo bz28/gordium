@@ -535,13 +535,13 @@ public sealed class EntryView : C.Border
         // reader and on hover, and each book's under Details (CalmPane.Coverage)
         words.Children.Add(Ink(Typed(new C.TextBlock
         {
-            Text = title, TextWrapping = tree ? W.TextWrapping.NoWrap : W.TextWrapping.Wrap,
+            Text = title, TextWrapping = W.TextWrapping.Wrap,
             TextTrimming = tree ? W.TextTrimming.CharacterEllipsis : W.TextTrimming.None, Tag = tree ? TreeLineTag : null,
             FontWeight = e.Depth == 0 ? W.FontWeights.SemiBold : W.FontWeights.Normal,
         }, "type.body"), n.Greyed ? PanelTokens.TextMuted : PanelTokens.Text));
-        if (!tree && n.Note is { } note)                         // which code governs, the law's quoted words on hover
+        if (n.Note is { } note)                         // which code governs, the law's quoted words on hover
             words.Children.Add(Ink(Typed(new C.TextBlock { Text = note, TextWrapping = W.TextWrapping.Wrap, ToolTip = n.NoteTooltip }, "type.caption"), PanelTokens.TextMuted));
-        if (!tree)
+        if (true)
             words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
         if (!tree && n.Scope is { } scope)                       // the scope note, once, under the book it is said of
         {
