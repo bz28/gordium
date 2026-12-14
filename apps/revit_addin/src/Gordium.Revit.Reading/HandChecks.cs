@@ -120,6 +120,18 @@ public sealed class HandChecks
         return Has(row) == done ? With(row, !done) : this;
     }
 
+    /// <summary>A save of <paramref name="row"/>'s tick the project didn't keep: the row set to what Project Information
+    /// keeps (<paramref name="kept"/>, read on Revit's thread when the write was refused), else, when Revit never ran the
+    /// save (busy: refused at the click), that click taken back (<see cref="Undone"/>). Review round 4: ticked then
+    /// unticked, both saves refused, each flip taken back ticked it again, a tick the project never kept.</summary>
+    public HandChecks Refused(ResultRow row, bool done, bool? kept)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (kept is not { } k)
+            return Undone(row, done);
+        return Has(row) == k ? this : With(row, k);
+    }
+
     /// <summary>Whether a result offers the tick: it is to check by hand in the tree (<paramref name="mark"/>) and its rule
     /// is one the verdict counts to check by hand (a rule that also waits on you elsewhere is not done by a tick).</summary>
     public static bool Offered(ResultRow row, TreeMark? mark, RuleWork work)

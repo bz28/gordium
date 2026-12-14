@@ -75,7 +75,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal Action<string> SaveSets { get; init; } = _ => { };
     /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
     /// thread; nothing by default.</summary>
-    internal Action<string, bool, Action> SaveTicks { get; init; } = (_, _, _) => { };
+    internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
     /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
     /// nothing by default.</summary>
     internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
@@ -143,6 +143,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The summary's headline sentence of the results shown, or null (none drawn).</summary>
     private C.TextBlock? _headline;
     private readonly C.ListBox _list = new();
+    // each hand check's clicks counted, by fingerprint: a refused save puts its box back only when it was the latest click
+    // on it (review round 4)
+    private readonly Dictionary<string, int> _tickClicks = new(StringComparer.Ordinal);
     // UI changes 13-15: every write of _content goes through this one setter, which raises Shown (PaneExtras follows
     // it for the ribbon badge, the selection strip and the summary); never write _contentValue but here
     private PanelContent? _contentValue;
@@ -1894,14 +1897,20 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // again" ticks it again (review round 1: it stayed ticked, and the click again unticked it); on the same check
         // alone, whatever else changed on the pane since, and every other tick as it is now (review round 4: a second
         // tick since skipped the first's restore, then put back a copy holding the first tick)
-        SaveTicks(HandChecks.KeyOf(row), done, () =>
+        // the box's latest click alone decides (a later click's own save says what the project keeps), set to what
+        // Project Information keeps (review round 4: ticked then unticked, both refused, it came back ticked)
+        var key = HandChecks.KeyOf(row);
+        var click = _tickClicks[key] = _tickClicks.GetValueOrDefault(key) + 1;
+        SaveTicks(key, done, kept =>
         {
+            if (_tickClicks.GetValueOrDefault(key) != click)
+                return;
             if (_content is not { } now || now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key)
                 return;
-            var undone = now.Ticks.Undone(row, done);
-            if (ReferenceEquals(undone, now.Ticks))
+            var back = now.Ticks.Refused(row, done, kept);
+            if (ReferenceEquals(back, now.Ticks))
                 return;
-            _content = now with { Ticks = undone };
+            _content = now with { Ticks = back };
             Relayout();
         });
     }

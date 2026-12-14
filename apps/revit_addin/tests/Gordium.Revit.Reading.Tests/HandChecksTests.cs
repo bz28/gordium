@@ -418,6 +418,15 @@ public sealed class HandChecksTests
         // an untick taken back ticks it again; a row clicked again since is left as it is now
         Assert.True(kept.With(h, false).Undone(h, false).Has(h));
         Assert.Same(afterA, afterA.Undone(d2, true));
+        // ticked then unticked, both saves refused (the project keeps no tick): the latest refusal sets it to what the
+        // project keeps, never ticked again (review round 4); unticked then ticked on a project keeping it: ticked
+        var clicked = kept.With(d1, true).With(d1, false);
+        Assert.False(clicked.Refused(d1, false, kept: false).Has(d1));
+        Assert.True(kept.With(h, false).With(h, true).Refused(h, true, kept: true).Has(h));
+        Assert.False(kept.With(d1, true).Refused(d1, true, kept: false).Has(d1));
+        Assert.True(kept.With(h, false).Refused(h, false, kept: true).Has(h));
+        // Revit never ran the save (busy, refused at the click): that click taken back
+        Assert.False(kept.With(d1, true).Refused(d1, true, kept: null).Has(d1));
         // unticking takes away that one alone
         var two = one.With(h, true).With(d1, false);
         Assert.False(two.Has(d1));
@@ -469,21 +478,24 @@ public sealed class HandChecksTests
         Assert.Contains("if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)",
                         view, StringComparison.Ordinal);
         Assert.Contains("if (on is RowItem { Mark.Done: not null } && e.Key == I.Key.Tab", view, StringComparison.Ordinal);
-        Assert.Contains("var undone = now.Ticks.Undone(row, done);", view, StringComparison.Ordinal);
+        Assert.Contains("var back = now.Ticks.Refused(row, done, kept);", view, StringComparison.Ordinal);
+        Assert.Contains("if (_tickClicks.GetValueOrDefault(key) != click)", view, StringComparison.Ordinal);
         Assert.Contains("now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key", view, StringComparison.Ordinal);
         Assert.DoesNotContain("Ticks = before", view, StringComparison.Ordinal);
         var pane = File.ReadAllText(Path.Combine(addin, "ResultsPane.cs"), Encoding.UTF8);
-        Assert.Contains("private static void SaveTicks(string key, bool done, Action refused) => Post(\"Save the hand checks\", ui =>", pane, StringComparison.Ordinal);
+        Assert.Contains("refused(Kept(doc, key));", pane, StringComparison.Ordinal);
+        Assert.Contains("}, () => refused(null));", pane, StringComparison.Ordinal);
+        Assert.Contains("private static void SaveTicks(string key, bool done, Action<bool?> refused) => Post(\"Save the hand checks\", ui =>", pane, StringComparison.Ordinal);
         // review round 2: the one change saved onto what the project keeps now, never the pane's copy over it
         Assert.Contains("var words = Read(doc).WithKey(key, done).Words();", mark, StringComparison.Ordinal);
-        Assert.Contains("SaveTicks(HandChecks.KeyOf(row), done, () =>", view, StringComparison.Ordinal);
+        Assert.Contains("SaveTicks(key, done, kept =>", view, StringComparison.Ordinal);
         Assert.Contains("C.ToolTipService.SetShowOnDisabled(box, true);", File.ReadAllText(Path.Combine(addin, "ResultsList.cs"), Encoding.UTF8), StringComparison.Ordinal);
         Assert.Contains("FocusTick(row.Id);", view, StringComparison.Ordinal);
         // review round 3: any save not made takes the tick back (the project closed, Revit refused the write, it threw),
         // so the verdict never rests on a tick the project doesn't keep; and Tab never stops on a box that is disabled
-        Assert.Matches(@"\{\s*refused\(\);\s*Say\(""The project checked is closed", pane);
-        Assert.Matches(@"catch\s*\{\s*refused\(\);\s*throw;\s*\}", pane);
-        Assert.Matches(@"if \(why is not null\)\s*\{\s*refused\(\);\s*Say\(why\);\s*\}\s*\}, refused\);", pane);
+        Assert.Matches(@"\{\s*refused\(null\);\s*Say\(""The project checked is closed", pane);
+        Assert.Matches(@"catch\s*\{\s*refused\(Kept\(doc, key\)\);\s*throw;\s*\}", pane);
+        Assert.Matches(@"if \(why is not null\)\s*\{\s*refused\(Kept\(doc, key\)\);\s*Say\(why\);\s*\}\s*\}, \(\) => refused\(null\)\);", pane);
         Assert.Contains("c.IsVisible && c.Focusable && c.IsEnabled)];", view, StringComparison.Ordinal);
         // the Summary and Excel never read them (Ben, 2026-12-14: not printed yet)
         var reading = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading");
