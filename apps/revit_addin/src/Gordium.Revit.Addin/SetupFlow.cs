@@ -89,12 +89,13 @@ internal static class SetupRun
         return d.Code;
     }
 
-    /// <summary>Keeps the code a check said governs the project, with the facts it decided on.</summary>
-    internal static void CheckedUnder(Document doc, WhichCode? code)
+    /// <summary>Keeps the code a check said governs the project, with the facts it decided on. <paramref name="marks"/>:
+    /// the project's marks as read once for the answer shown (CheckProject.Show), its failure this call's own.</summary>
+    internal static void CheckedUnder(Document doc, WhichCode? code, Lazy<RevitModel> marks)
     {
         try
         {
-            Decided[Key(doc)] = (code, DecidingBasis(RevitMarks.Model(doc)));
+            Decided[Key(doc)] = (code, DecidingBasis(marks.Value));
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
@@ -112,13 +113,14 @@ internal static class SetupRun
                                                 CheckSetCatalog? Catalog)> Settles = new(StringComparer.Ordinal);
 
     /// <summary>Keeps a check's setup_facts for its project with the facts they rest on (null: every fact asked again),
-    /// and each fact's topics with the check's catalog of them (null: none folded under the topics that are off).</summary>
-    internal static void Checked(Document doc, IReadOnlySet<string>? settles,
+    /// and each fact's topics with the check's catalog of them (null: none folded under the topics that are off).
+    /// <paramref name="marks"/>: the project's marks as read once for the answer shown (CheckProject.Show).</summary>
+    internal static void Checked(Document doc, Lazy<RevitModel> marks, IReadOnlySet<string>? settles,
                                  IReadOnlyDictionary<string, IReadOnlySet<string>>? sets = null, CheckSetCatalog? catalog = null)
     {
         try
         {
-            Settles[Key(doc)] = (settles, SetupSettles.Basis(RevitMarks.Model(doc)), sets, catalog);
+            Settles[Key(doc)] = (settles, SetupSettles.Basis(marks.Value), sets, catalog);
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
@@ -141,14 +143,15 @@ internal static class SetupRun
 
     /// <summary>The project's facts as the Setup form's fields (Revit's thread, when a check's answer is shown): what
     /// "Answer N questions about the project" asks with in the results (UI polish changes 22, 23), read now from the
-    /// marks, with the place's options when known. Nothing is written here.</summary>
-    internal static IReadOnlyList<SetupField>? Questions(Document doc)
+    /// marks, with the place's options when known. Nothing is written here. <paramref name="marks"/>: the marks as read
+    /// once for the answer shown (CheckProject.Show).</summary>
+    internal static IReadOnlyList<SetupField>? Questions(Lazy<RevitModel> marks)
     {
         try
         {
             // every fact (never the last check's settles): the pane's cards name the fields their asks need, and
             // What changed compares every fact before and after
-            var model = RevitMarks.Model(doc);
+            var model = marks.Value;
             return SetupScreen.Build(model, null, SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace,
                                                                         ProjectFacts.Address(model), ProjectFacts.Placed(model))).Fields;
         }
