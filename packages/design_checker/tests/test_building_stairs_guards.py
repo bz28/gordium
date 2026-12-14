@@ -164,3 +164,19 @@ def test_stairs_found_make_one_card_the_tick_where_it_is_a_reason(reasons, tick)
         assert all(c["kind"] == panel_data.MARK and c["field"] == "stairs" for c in asks)
     else:
         assert all(c["kind"] == panel_data.FIX_MODEL and "field" not in c and BLOCKER[:20] in c["words"] for c in asks)
+
+
+def test_guards_found_reach_the_building_codes_guard_rules_with_the_guards_left_out():
+    """The guards found (`guards_found`: the Revit reader's railings off any stair without the tick "these are all the
+    guards") reach the Building Code's guard rules (1015, over open sides) as the guards do, measured the same, and one
+    more part for the guards the model may leave out, nothing measured (the guards found, 2026-12-14)."""
+    d = _description()
+    whole = egress._measured(_law(GUARD_RULE), copy.deepcopy(d), {})["parts"]["guard"]
+    found = copy.deepcopy(d)
+    found["guards_found"] = found.pop("guards")
+    found["guards_not_complete"] = ["Gordium: These are all the guards and handrails is not set on Project Information"]
+    got = egress._measured(_law(GUARD_RULE), found, {})
+    parts = got["parts"]["guard"]
+    assert parts[:-1] == whole
+    assert parts[-1]["id"] == "guards the model may leave out" and parts[-1]["measures"] == {}
+    assert not any("guards weren't read" in p for p in got["problems"])

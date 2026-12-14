@@ -427,6 +427,36 @@ def test_a_guard_value_the_rule_does_not_read_yet_is_shown_on_its_rules():
     assert any("guard opening sphere 31 in" in ln["title"] for ln in got[grouping.REVIEW_T])
 
 
+def test_guards_found_show_their_measures_and_the_guards_left_out_and_change_no_status():
+    """The guards found (`guards_found`: the Revit reader's railings off any stair without the tick "these are all the
+    guards") are measured and shown on the open-side rules, with one more part for the guards the model may leave out;
+    a guard only stands in for an open side (words), so every rule's status is as with no guard read at all: never a
+    new pass (the guards found, 2026-12-14)."""
+    import copy
+    from permit_sheets import goldens as sheet_goldens
+    from design_checker.check import check_site
+
+    def statuses(house):
+        r = check_site(sheet_goldens.site(), dict(sheet_goldens.FACTS), name="4_loft", today=sheet_goldens.DATE,
+                       interior=house)
+        items = law_items(r)
+        return items, {(i["rule"], (i.get("part") or {}).get("id")): i["status"] for i in items}
+    loft = sheet_goldens.interior_of("4_loft")
+    none = copy.deepcopy(loft)
+    del none["guards"]
+    found = copy.deepcopy(loft)
+    found["guards_found"] = found.pop("guards")
+    found["guards_not_complete"] = ["Gordium: These are all the guards and handrails is not set on Project Information"]
+    _, without = statuses(none)
+    items, got = statuses(found)
+    assert got == without
+    assert not any(s == present.COMPLIES for (rule, _), s in got.items() if "r321_1" in (rule or ""))
+    titles = " ".join(ln["title"] for ln in grouping.lines(items)[grouping.REVIEW_T])
+    assert "Loft guard: guard height 36 in" in titles
+    assert "Guards the model may leave out: guard height and guard opening sphere not measured (the model may " \
+           "leave out guards: only the guards found in it are read (Gordium: These are all the guards" in titles
+
+
 def test_every_guard_is_named_on_the_line_the_measured_and_the_one_not_measured():
     def second_guard(house):
         import copy
