@@ -186,10 +186,22 @@ public static class PaneTree
     /// <summary>The filter a check opens on: Fail when anything fails (the coordinator's decision, 2026-12-14: the first
     /// fail was some 170 words down under All), else All. The tree under it is still by book, chapter and section, and
     /// All one click away; the verdict and the counts are the same either way.</summary>
-    public static PaneFilter OpensOn(ResultViewsModel model)
+    public static PaneFilter OpensOn(ResultViewsModel model) => OpensOn(model, null);
+
+    /// <summary>The filter a check of a project opens on, given the filter the architect had on its check before (null
+    /// for a project's first check here): that one kept (a "Save and check again" never takes them off the questions
+    /// they are answering: review of #481), but Fail with nothing failing any more is All; a first check, Fail when
+    /// anything fails, else All.</summary>
+    public static PaneFilter OpensOn(ResultViewsModel model, PaneFilter? before)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Sets is not null && model.Work.Fails.Count > 0 ? PaneFilter.Fail : PaneFilter.All;
+        var fails = model.Sets is not null && model.Work.Fails.Count > 0;
+        return before switch
+        {
+            null => fails ? PaneFilter.Fail : PaneFilter.All,
+            PaneFilter.Fail when !fails => PaneFilter.All,
+            { } kept => kept,
+        };
     }
 
     /// <summary>Chooses <paramref name="f"/> among the open keys: every other filter's key taken away (one at a time).</summary>

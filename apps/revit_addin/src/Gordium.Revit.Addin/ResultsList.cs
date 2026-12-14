@@ -1109,7 +1109,7 @@ public sealed class EntryView : C.Border
                 // colour review's to-do)
                 face.BorderThickness = new W.Thickness(2);
                 face.Padding = new W.Thickness(6, 0, 6, 0);
-                face.BorderBrush = System.Windows.Media.Brushes.Transparent;
+                face.SetResourceReference(C.Border.BorderBrushProperty, fill);      // the fill to its edge, unfocused
             }
             var chip = new C.Primitives.ToggleButton
             {
@@ -1122,14 +1122,9 @@ public sealed class EntryView : C.Border
             // filled: the face is the whole button, never inside the chosen style's slate frame (colour review)
             if (fill is not null)
             {
-                var ring = status is null ? PanelTokens.AccentInk : PanelTokens.TreeOn;
+                // focused: a ring in the text colour, which stands out from the pane and the fill alike
                 chip.IsKeyboardFocusWithinChanged += (_, _) =>
-                {
-                    if (chip.IsKeyboardFocusWithin)
-                        face.SetResourceReference(C.Border.BorderBrushProperty, ring);
-                    else
-                        face.BorderBrush = System.Windows.Media.Brushes.Transparent;
-                };
+                    face.SetResourceReference(C.Border.BorderBrushProperty, chip.IsKeyboardFocusWithin ? PanelTokens.Text : fill);
                 chip.Padding = new W.Thickness(0);
                 chip.BorderThickness = new W.Thickness(0);
             }

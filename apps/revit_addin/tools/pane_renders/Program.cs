@@ -1082,7 +1082,9 @@ internal static class Program
                                 var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(t => t.IsVisible && Equals(t.Tag, name))
                                     .SelectMany(FindAll<Border>).FirstOrDefault(b => Equals(b.Tag, EntryView.FilterFaceTag));
                                 var st = PaneTree.StatusOf(f)!.Value;
-                                Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got),
+                                // at its edge too (x=1, in the face's border): filled to its edge, never a frame of the chosen style around it
+                                Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got)
+                                      && Coloured(p.View, face, new Point(1, face.ActualHeight / 2), PaneTree.Colour(st), st, out _),
                                       $"40f {tag}: the chosen {f} button filled with its colour ({(face is null ? "none" : Seen(p.View, face, new Point(3, face.ActualHeight / 2)))})");
                             }
                             if (!rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply))

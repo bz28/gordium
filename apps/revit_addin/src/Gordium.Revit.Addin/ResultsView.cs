@@ -533,10 +533,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         content = WithSets(content);
         if (_openFiltered && content.Model?.Views is { Sets: not null } filtered)
         {
-            // a new check: what opens at first is what the check sets list (the first group of work, what fails)
+            // a new check: what opens at first is what the check sets list (the first group of work, what fails), under
+            // the filter the check chose (NewCheck)
+            var filter = PaneTree.FilterOf(_openView);
             _openView.Clear();
             _openView.UnionWith(ResultViewList.OpenAtFirst(filtered));
-            PaneTree.Choose(_openView, PaneTree.OpensOn(filtered));          // on Fail when anything fails, else All
+            PaneTree.Choose(_openView, filter);
             // and the topic the architect was in, so a check again lands back on it, not at the top (PR 3)
             if (_topicIn.TryGetValue(content.Key ?? content.Project, out var topic))
             {
@@ -708,6 +710,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (_shownCheck == (content.Key ?? content.Project, content.When))
             return;
+        // the filter the architect had on this project's check before (none on its first check here): kept by a check again
+        var filterBefore = _shownCheck is { } shownBefore && shownBefore.Project == (content.Key ?? content.Project) ? PaneTree.FilterOf(_openView) : (PaneFilter?)null;
         _shownCheck = (content.Key ?? content.Project, content.When);
         _answers = new SetupDraft();
         _openCards.Clear();
@@ -715,7 +719,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (content.Model?.Views is { } views)
         {
             _openView.UnionWith(ResultViewList.OpenAtFirst(views));
-            PaneTree.Choose(_openView, PaneTree.OpensOn(views));             // on Fail when anything fails, else All
+            PaneTree.Choose(_openView, PaneTree.OpensOn(views, filterBefore));     // a first check on Fail when anything fails
         }
         _openFiltered = true;                                    // Show opens them again from the check sets' views
         _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Topics;         // Topics (decision 4), unless the project was left in By code

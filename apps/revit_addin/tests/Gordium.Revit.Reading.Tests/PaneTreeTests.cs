@@ -566,13 +566,20 @@ public sealed class PaneTreeTests
         // nothing fails: All
         var none = Model(Answer("needs_review", In(Bc, "10", "W", UxAnswers.Item("d2", "complies")), In(Bc, "10", "S", UxAnswers.Item("d3", "needs_review"), "q")));
         Assert.Equal(PaneFilter.All, PaneTree.OpensOn(none.Views!));
-        // the pane chooses it wherever a new check opens (both places)
+        // a check again keeps the architect's filter (Save and check again never takes them off their questions), but
+        // Fail with nothing failing any more is All
+        Assert.Equal(PaneFilter.NeedsYou, PaneTree.OpensOn(failing.Views!, PaneFilter.NeedsYou));
+        Assert.Equal(PaneFilter.All, PaneTree.OpensOn(failing.Views!, PaneFilter.All));
+        Assert.Equal(PaneFilter.All, PaneTree.OpensOn(none.Views!, PaneFilter.Fail));
+        Assert.Equal(PaneFilter.Fail, PaneTree.OpensOn(failing.Views!, null));
+        // the pane chooses it where a new check opens, from the filter on the project's check before
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"PaneTree\.Choose\(_openView, PaneTree\.OpensOn\(").Count);
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"ResultViewList\.OpenAtFirst\(").Count);
-        // the chosen, filled button shows the keyboard where it is (a ring in its words' ink)
+        Assert.Contains("PaneTree.Choose(_openView, PaneTree.OpensOn(views, filterBefore));", view, StringComparison.Ordinal);
+        Assert.Contains("var filterBefore = _shownCheck is { } shownBefore && shownBefore.Project == (content.Key ?? content.Project) ? PaneTree.FilterOf(_openView) : (PaneFilter?)null;", view, StringComparison.Ordinal);
+        // the chosen, filled button: filled to its edge, and a ring in the text colour where the keyboard is
         var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
-        Assert.Contains("face.SetResourceReference(C.Border.BorderBrushProperty, ring);", list, StringComparison.Ordinal);
+        Assert.Contains("face.SetResourceReference(C.Border.BorderBrushProperty, chip.IsKeyboardFocusWithin ? PanelTokens.Text : fill);", list, StringComparison.Ordinal);
+        Assert.Contains("face.SetResourceReference(C.Border.BorderBrushProperty, fill);", list, StringComparison.Ordinal);
     }
 
     [Fact]
