@@ -478,6 +478,37 @@ public sealed class PaneTreeTests
     }
 
     [Fact]
+    public void A_place_a_rule_doesnt_apply_to_never_greys_the_rule_or_section_counted_a_pass()
+    {
+        // rule R complies at two places and doesn't apply at a third: counted a pass (the counts rank "doesn't apply"
+        // below complies), and so drawn: its line and its section's edge green, said "Pass" (review round 3)
+        var m = Model(Answer("complies", In(Bc, "12", "R", UxAnswers.Item("r1", "complies", "Riser 1")),
+                             In(Bc, "12", "R", UxAnswers.Item("r2", "complies", "Riser 2")),
+                             In(Bc, "12", "R", UxAnswers.Item("r3", "not_applicable", "Riser 3"))));
+        AssertAddsUp(m);
+        Assert.Equal(new StatusCounts(0, 0, 0, 1), PaneTree.Buttons(m.Views!.Work));
+        var all = Layout(m, AllOpen(m, PaneFilter.All));
+        var line = Assert.Single(all.OfType<RuleLineEntry>());
+        Assert.Equal(RowStatus.Pass, line.Mark!.Status);
+        Assert.StartsWith("Pass: ", ResultViewList.Spoken(line), StringComparison.Ordinal);
+        Assert.All(all.OfType<CodeNodeEntry>(), n => Assert.Equal(RowStatus.Pass, n.Edge));
+        // the place itself stays grey, with why; a rule not applying anywhere is not checked
+        Assert.Equal(RowStatus.NotChecked, PaneTree.Count(m.Views).Marks["r3"].Status);
+        Assert.Equal(RowStatus.NotChecked, PaneTree.LineStatus([new TreeMark(RowStatus.NotChecked, null, 0, PaneTree.NotApplicableWhy)]));
+    }
+
+    [Fact]
+    public void Stale_filter_buttons_are_named_as_the_last_checks()
+    {
+        var c = new StatusCounts(1, 2, 3, 140);
+        Assert.Equal("Last check: ✓ Pass 140", PaneTree.ChipName(PaneFilter.Pass, c, stale: true, chosen: false));
+        Assert.Equal("✓ Pass 140, chosen", PaneTree.ChipName(PaneFilter.Pass, c, stale: false, chosen: true));
+        Assert.StartsWith("Last check: ", ResultViewList.Spoken(new FilterBarEntry(c, PaneFilter.All, Stale: true)), StringComparison.Ordinal);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void What_an_answer_applies_to_is_said_in_plain_words()
     {
         Assert.Equal("Your answer applies to the 1 rule that asks it, in the " + Bc + ".", PaneTree.AppliesWords(1, [Bc]));

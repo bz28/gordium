@@ -1045,7 +1045,8 @@ public static class ResultViewList
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
         TopicAskEntry a => a.Asks.Words,
         PinnedFailsEntry p => p.Words,
-        RuleLineEntry r => $"{StatusLook.Word(r.Status)}: {r.Name}, {r.PlacesWords}" + (r.Open ? ", open" : ", folded"),
+        RuleLineEntry r => (r.Mark is { } mark ? PaneTree.RowName(mark, r.Status == PanelStatus.Stale, r.Name) : $"{StatusLook.Word(r.Status)}: {r.Name}")
+                           + $", {r.PlacesWords}" + (r.Open ? ", open" : ", folded"),
         OffTopicsEntry o => $"{o.Words}. {o.Sub}" + (o.Open ? ", open" : ", folded"),
         OffQuestionsEntry o => $"{o.Words}, {(o.Open ? "open" : "folded")}. {ProjectQuestions.OffBlank}",
         AnswerFootEntry f => string.Join(" ", new[] { f.Note, f.Scope, FootWords }.OfType<string>()),
@@ -1067,7 +1068,7 @@ public static class ResultViewList
         TopicNextEntry n => n.Next is { } next ? $"Next topic: {next.Title}" : "The last topic",
         StillOpenEntry s => $"{s.Words}. {TopicView.StillOpenWords}",
         // the calm pane's (2026-12-07)
-        FilterBarEntry f => "Show: " + string.Join(", ", PaneTree.Filters.Select(x => PaneTree.ChipWords(x, f.Counts) + (x == f.Filter ? " (chosen)" : ""))),
+        FilterBarEntry f => (f.Stale ? "Last check: " : "") + "Show: " + string.Join(", ", PaneTree.Filters.Select(x => PaneTree.ChipWords(x, f.Counts) + (x == f.Filter ? " (chosen)" : ""))),
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         DetailsTopEntry => DetailsTopEntry.Spoken,
 

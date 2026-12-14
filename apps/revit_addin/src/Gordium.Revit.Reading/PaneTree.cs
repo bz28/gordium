@@ -342,14 +342,22 @@ public static class PaneTree
                     edge = edge is { } had ? Worse(had, e) : e;
                 holds.UnionWith(inside[child]);
             }
+            var onlyNotApplying = false;
             foreach (var r in n.Rows)
             {
                 var m = marks[r.Id];
-                edge = edge is { } had ? Worse(had, m.Status) : m.Status;
+                // a place the rule doesn't apply to never greys what complies beside it (the counts and the node's own
+                // state rank it below complies: review round 3); alone, it is not checked
+                if (m.Why == NotApplicableWhy)
+                    onlyNotApplying = true;
+                else
+                    edge = edge is { } had ? Worse(had, m.Status) : m.Status;
                 holds.Add(m.Status);
                 if (home[r.RuleKey] == r.Id && counted.Add(r.RuleKey))
                     c = c.With(RuleStatus(work, r.RuleKey, worst[r.RuleKey]));
             }
+            if (edge is null && onlyNotApplying)
+                edge = RowStatus.NotChecked;
             // a node holding nothing, or part of it not checked, is never green
             var shown = edge is null ? RowStatus.NotChecked
                 : edge == RowStatus.Pass && n.State != CodeState.Complies ? RowStatus.NotChecked : edge.Value;
@@ -371,6 +379,22 @@ public static class PaneTree
         ArgumentNullException.ThrowIfNull(work);
         return new StatusCounts(work.Fails.Count, work.FromYou.Count, work.ByHand.Count, work.Complies);
     }
+
+    /// <summary>A rule line's status, of its places: the worst, a place it doesn't apply to left out unless every place
+    /// is one (as the counts rank it: review round 3, a rule complying at two places and not applying at a third read
+    /// "Not checked" while counted a pass).</summary>
+    public static RowStatus LineStatus(IEnumerable<TreeMark> places)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        var all = places.ToList();
+        var applying = all.Where(m => m.Why != NotApplicableWhy).Select(m => m.Status).ToList();
+        return applying.Count > 0 ? applying.Aggregate(Worse) : RowStatus.NotChecked;
+    }
+
+    /// <summary>A filter button's name for a screen reader; once stale, said as the last check's ("Last check: ✓ Pass
+    /// 140"), never as current (review round 3).</summary>
+    public static string ChipName(PaneFilter filter, StatusCounts counts, bool stale, bool chosen) =>
+        (stale ? "Last check: " : "") + ChipWords(filter, counts) + (chosen ? ", chosen" : "");
 
     /// <summary>A row's status in words: "✓ Pass"; once stale, "◷ Stale · last check: Pass", never a status said as
     /// current over results that may not hold now (review round 2: a stale row still read "✓ Pass").</summary>
@@ -497,7 +521,7 @@ public static class PaneTree
                 if (rows.Count == 0)
                     return;
                 var worst = RuleCounts.ByRule(rows.Select(r => (r.Verdict, r.RuleKey)))[rows[0].RuleKey];
-                var lineStatus = rows.Select(r => tally.Marks[r.Id].Status).Aggregate(Worse);
+                var lineStatus = LineStatus(rows.Select(r => tally.Marks[r.Id]));
                 var lineOpen = open.Contains(key);
                 var placed = rows.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var pp) ? pp.Status : (PanelStatus?)null)
                                  .OfType<PanelStatus>().DefaultIfEmpty(stale ? PanelStatus.Stale : PanelStatus.Review).First();

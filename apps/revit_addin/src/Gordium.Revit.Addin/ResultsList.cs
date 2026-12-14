@@ -1102,7 +1102,7 @@ public sealed class EntryView : C.Border
                 Tag = FilterChipTag + f.ToString().ToLowerInvariant(), Cursor = I.Cursors.Hand,
                 ToolTip = status is { } s2 ? $"Show only what is {PaneTree.Word(s2)} (every fail stays shown)" : "Show everything",
             };
-            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipWords(f, e.Counts) + (chosen ? ", chosen" : ""));
+            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));
             var pressed = f;
             chip.Click += (_, a) =>
             {
