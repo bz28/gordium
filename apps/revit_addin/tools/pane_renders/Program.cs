@@ -1081,7 +1081,7 @@ internal static class Program
                                 var pick = list.Items.OfType<RowItem>().Where(Single).Take(2).ToList();
                                 Check(pick.Count == 2, $"40g {tag}: two rows of one place each offer the tick ({pick.Count})");
                                 var passBefore = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
-                                    .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is TextBlock pt ? TextOf(pt) : "";
+                                    .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pt } ? TextOf(pt) : "";
                                 var ticks = HandChecks.None;
                                 foreach (var item in pick)
                                 {
@@ -1110,11 +1110,11 @@ internal static class Program
                                 var done = HandChecks.DoneRules(views.Work, ticks);
                                 var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand"));
                                 var want = PaneTree.ChipWords(PaneFilter.ByHand, PaneTree.Buttons(views.Work, done));
-                                Check(done.Count == 2 && chip.Content is TextBlock ct && TextOf(ct) == want && want.EndsWith("left · 2 done", StringComparison.Ordinal),
+                                Check(done.Count == 2 && chip.Content is Border { Child: TextBlock ct } && TextOf(ct) == want && want.EndsWith("left · 2 done", StringComparison.Ordinal),
                                       $"40g {tag}: the Check by hand button says the rules left and done ({want})");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
-                                    .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is TextBlock pa ? TextOf(pa) : "";
-                                Check(passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
+                                    .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
+                                Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left · ", StringComparison.Ordinal) && TextOf(t).Contains(" done", StringComparison.Ordinal)
                                                                          && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
                                       $"40g {tag}: a section's counts say the rules left and done");
