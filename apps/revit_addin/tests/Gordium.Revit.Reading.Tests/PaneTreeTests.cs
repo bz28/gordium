@@ -519,10 +519,13 @@ public sealed class PaneTreeTests
         // the design of 2026-12-14: Fail red, Needs you amber, Check by hand blue, Pass green, Not checked grey; Revit's
         // dark theme the design's own hexes (the first build drew them all the brand's greys: the coordinator, 2026-12-14)
         var dark = PanelTokens.Colours(PanelTheme.Dark);
-        Assert.Equal(("#E5534B", "#FF7B72"), (dark[PaneTree.Colour(RowStatus.Fail)].ToString(), dark[PaneTree.Ink(RowStatus.Fail)].ToString()));
-        Assert.Equal(("#D29922", "#E3B341"), (dark[PaneTree.Colour(RowStatus.NeedsYou)].ToString(), dark[PaneTree.Ink(RowStatus.NeedsYou)].ToString()));
-        Assert.Equal(("#4C9AFF", "#79B8FF"), (dark[PaneTree.Colour(RowStatus.ByHand)].ToString(), dark[PaneTree.Ink(RowStatus.ByHand)].ToString()));
-        Assert.Equal(("#3FB950", "#56D364"), (dark[PaneTree.Colour(RowStatus.Pass)].ToString(), dark[PaneTree.Ink(RowStatus.Pass)].ToString()));
+        // (the words a little lighter than the design's #FF7B72 / #E3B341 / #79B8FF / #56D364, to hold 4.5:1 on a hovered
+        // or selected row: PanelThemeTests checks every background)
+        Assert.Equal(("#E5534B", "#FFA8A2"), (dark[PaneTree.Colour(RowStatus.Fail)].ToString(), dark[PaneTree.Ink(RowStatus.Fail)].ToString()));
+        Assert.Equal(("#D29922", "#E5B950"), (dark[PaneTree.Colour(RowStatus.NeedsYou)].ToString(), dark[PaneTree.Ink(RowStatus.NeedsYou)].ToString()));
+        Assert.Equal(("#4C9AFF", "#8DC3FF"), (dark[PaneTree.Colour(RowStatus.ByHand)].ToString(), dark[PaneTree.Ink(RowStatus.ByHand)].ToString()));
+        Assert.Equal(("#3FB950", "#62D66F"), (dark[PaneTree.Colour(RowStatus.Pass)].ToString(), dark[PaneTree.Ink(RowStatus.Pass)].ToString()));
+        Assert.Contains(PanelTokens.TextOn, t => t.Text == PanelTokens.TreeFailInk && t.On.Contains(PanelTokens.BgSelected) && t.On.Contains(PanelTokens.BgHover));
         Assert.Equal(PanelTokens.StatusNa, PaneTree.Colour(RowStatus.NotChecked));
         // the light theme: the same hues, each status its own
         var light = PanelTokens.Colours(PanelTheme.Light);

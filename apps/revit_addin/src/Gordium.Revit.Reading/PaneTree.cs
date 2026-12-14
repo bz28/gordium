@@ -93,7 +93,6 @@ public static class PaneTree
         _ => "–",                       // –
     };
 
-    /// <summary>The colour token of a status (the pane's own: fail, review, accent, pass, grey).</summary>
     /// <summary>A status's colour as a mark (an edge, a filled button): Fail red, Needs you amber, Check by hand blue,
     /// Pass green, Not checked grey (the design of 2026-12-14).</summary>
     public static string Colour(RowStatus s) => s switch

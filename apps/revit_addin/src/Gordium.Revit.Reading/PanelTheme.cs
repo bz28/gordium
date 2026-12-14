@@ -74,12 +74,12 @@ public static class PanelTokens
     public const string StatusFailGlyph = "status.fail.glyph";
     public const string StatusReviewGlyph = "status.review.glyph";
     public const string StatusPassGlyph = "status.pass.glyph";
-    /// <summary>The Gordium colours themselves, for the logo only (never a status, a word or a line).</summary>
     /// <summary>The one tree's status colours (Ben's design of 2026-12-14, "one tree by code book"): Fail red, Needs you
     /// amber, Check by hand blue, Pass green (not checked stays <see cref="StatusNa"/>), each a mark (an edge, a filled
     /// button: <c>tree.*</c>) and its words' ink (<c>tree.*.ink</c>); a filled button's words <see cref="TreeOn"/>. The
-    /// dark theme is the design's own hexes; the light theme the nearest shades holding 4.5:1 as words and 3:1 as marks
-    /// on the cream. They sit on the pane and a card (the rows' backgrounds), never on the hover or selection tint.</summary>
+    /// dark theme is the design's own hexes, its words a little lighter (to hold 4.5:1 on a hovered or selected row:
+    /// colour review); the light theme the nearest shades holding 4.5:1 as words on every background and 3:1 as marks on
+    /// the pane and a card.</summary>
     public const string TreeFail = "tree.fail";
     public const string TreeFailInk = "tree.fail.ink";
     public const string TreeNeeds = "tree.needs";
@@ -90,6 +90,7 @@ public static class PanelTokens
     public const string TreePassInk = "tree.pass.ink";
     public const string TreeOn = "tree.on";
 
+    /// <summary>The Gordium colours themselves, for the logo only (never a status, a word or a line).</summary>
     public const string BrandSlate = "brand.slate";
     public const string BrandSand = "brand.sand";
     public const string BrandOchre = "brand.ochre";
@@ -120,8 +121,8 @@ public static class PanelTokens
         (Marked, "#E0CFA6"), (MarkedFill, "#463D2B"),
         (StatusFailGlyph, "#D9B27A"), (StatusReviewGlyph, "#B9C09F"), (StatusPassGlyph, "#9CBEC5"),
         (BrandSlate, "#9CBEC5"), (BrandSand, "#B8A47D"), (BrandOchre, "#D9B27A"),
-        (TreeFail, "#E5534B"), (TreeFailInk, "#FF7B72"), (TreeNeeds, "#D29922"), (TreeNeedsInk, "#E3B341"),
-        (TreeByHand, "#4C9AFF"), (TreeByHandInk, "#79B8FF"), (TreePass, "#3FB950"), (TreePassInk, "#56D364"), (TreeOn, "#10191B"));
+        (TreeFail, "#E5534B"), (TreeFailInk, "#FFA8A2"), (TreeNeeds, "#D29922"), (TreeNeedsInk, "#E5B950"),
+        (TreeByHand, "#4C9AFF"), (TreeByHandInk, "#8DC3FF"), (TreePass, "#3FB950"), (TreePassInk, "#62D66F"), (TreeOn, "#10191B"));
 
     private static Dictionary<string, Rgb> Table(params (string Name, string Hex)[] rows) =>
         rows.ToDictionary(r => r.Name, r => Rgb.Parse(r.Hex), StringComparer.Ordinal);
@@ -147,7 +148,8 @@ public static class PanelTokens
     private static readonly string[] Backgrounds = [BgPane, BgSurface, BgHover, BgSelected];
     private static readonly string[] Fills = [StatusFailFill, StatusReviewFill, StatusPassFill, MarkedFill];
 
-    /// <summary>What the one tree's colours sit on: the pane and a card (declared before the tables that name it).</summary>
+    /// <summary>What the one tree's marks (edges) are held to 3:1 on: the pane and a card (declared before the tables
+    /// that name it).</summary>
     private static readonly string[] TreeGrounds = [BgPane, BgSurface];
 
     /// <summary>Every text colour and each background the panel puts it on (WCAG 1.4.3: at least 4.5:1): text and
@@ -167,7 +169,7 @@ public static class PanelTokens
         (StatusNa, Backgrounds),
         (StatusStale, [.. Backgrounds, StatusReviewFill]),
         (Marked, [.. Backgrounds, MarkedFill]),
-        (TreeFailInk, TreeGrounds), (TreeNeedsInk, TreeGrounds), (TreeByHandInk, TreeGrounds), (TreePassInk, TreeGrounds),
+        (TreeFailInk, Backgrounds), (TreeNeedsInk, Backgrounds), (TreeByHandInk, Backgrounds), (TreePassInk, Backgrounds),
         (TreeOn, [TreeFail, TreeNeeds, TreeByHand, TreePass]),
     ];
 

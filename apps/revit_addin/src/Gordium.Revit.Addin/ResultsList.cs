@@ -1112,6 +1112,12 @@ public sealed class EntryView : C.Border
             };
             if (!e.Stale && status is { } sb)
                 chip.SetResourceReference(BorderBrushProperty, PaneTree.Colour(sb));
+            // filled: the face is the whole button, never inside the chosen style's slate frame (colour review)
+            if (fill is not null)
+            {
+                chip.Padding = new W.Thickness(0);
+                chip.BorderThickness = new W.Thickness(0);
+            }
             W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));
             var pressed = f;
             chip.Click += (_, a) =>
