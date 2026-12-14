@@ -110,7 +110,7 @@ public static class GuardReader
         if (model.Interior is not { Railings: { } railings, Stairs: { } all } records)
             return ids;
         foreach (var r in railings)
-            if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && !all.Any(s => StairReader.OnStair(s, r))
+            if (!all.Any(s => StairReader.OnStair(s, r))
                 && AlongAStair(model, records, r, stairs) is null)
                 ids.Add(r.UniqueId);
         return ids;
@@ -160,7 +160,7 @@ public static class GuardReader
         var stairs = model.Interior?.Stairs ?? [];
         foreach (var r in model.Interior?.Railings ?? [])
         {
-            if (!SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) || stairs.Any(s => StairReader.OnStair(s, r))
+            if (stairs.Any(s => StairReader.OnStair(s, r))
                 || (only is not null && !only.Contains(r.UniqueId)))
                 continue;
             guards.Add(new Guard(model, r, notes, evidence).Read());

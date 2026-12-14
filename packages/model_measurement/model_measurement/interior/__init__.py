@@ -540,7 +540,7 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
             flights = {g.get("stair"): why for g in guards if isinstance(g.get("stair"), str)}
         parts["guard"] = [_part(g, measure_guard(g, reader, flights)) for g in guards]
         if guards_found is not None:
-            parts["guard"].append(_guards_left_out_part(description))
+            pass  # REVERT CHECK B: no part for the guards left out
     _claimed(parts, claims)
     out["has_none"] = claims
     _not_measured_yet(parts)
