@@ -215,7 +215,7 @@ public sealed class HandChecksTests
         // a law whose rows all don't apply holds the checker at "needs review" (present.state counts nothing in it): a tick
         // on another law's rule never settles it (review round 1); the same answer without that law does
         JsonObject Of(string law, JsonObject item) { item["law_key"] = law; return item; }
-        CheckResult Laws(bool empty)
+        CheckResult Laws(bool empty, bool listed = true)
         {
             var items = new List<JsonObject>
             {
@@ -228,12 +228,17 @@ public sealed class HandChecksTests
                 items.Add(Of("b", In("12", "N", UxAnswers.Item("general.n@-/x", "not_applicable", "N", reason: "No fire escapes"))));
                 laws.Add(("b", "needs_review"));
             }
-            return Answer("needs_review", [.. laws], [.. items]);
+            return Answer("needs_review", listed ? [.. laws] : null, [.. items]);
         }
         var emptyLaw = Model(Laws(empty: true));
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(emptyLaw, At, TickAll(emptyLaw.Views!)).Title);
         var oneLaw = Model(Laws(empty: false));
         Assert.Equal(CalmPane.ComplyByHandTitle, CalmPane.Verdict(oneLaw, At, TickAll(oneLaw.Views!)).Title);
+        // the same with no laws listed (an answer without view.sections): the law with nothing counted still holds it
+        var emptyUnlisted = Model(Laws(empty: true, listed: false));
+        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(emptyUnlisted, At, TickAll(emptyUnlisted.Views!)).Title);
+        var oneUnlisted = Model(Laws(empty: false, listed: false));
+        Assert.Equal(CalmPane.ComplyByHandTitle, CalmPane.Verdict(oneUnlisted, At, TickAll(oneUnlisted.Views!)).Title);
         // zoning's rows carry no law_key: the checker lists them as the law "zoning" (review round 2: every real zoning and
         // egress answer was never settled); zoning with no row counted holds it
         CheckResult WithZoning(bool zoningCounts)
