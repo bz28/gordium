@@ -1929,6 +1929,48 @@ def test_stairs_found_never_stand_for_the_stairs_list():
     assert measure(bad)["parts"].get("stair") is None
 
 
+def _guards_found_only(d, why=None):
+    """The base guard sent as found only (the Revit reader without the tick "these are all the guards")."""
+    d["guards_found"] = d.pop("guards")
+    if why is not None:
+        d["guards_not_complete"] = why
+    return d
+
+
+def test_guards_found_are_measured_and_never_stand_for_every_guard():
+    """The guards found (the Revit reader's railings off any stair, without the tick "these are all the guards") are
+    measured as any, and one more part stands for the guards the model may leave out: nothing measured on it."""
+    tick = "Gordium: These are all the guards and handrails is not set on Project Information"
+    got = measure(_guards_found_only(base(), [tick]))
+    guards = got["parts"]["guard"]
+    assert [p["id"] for p in guards] == ["g", "guards the model may leave out"]
+    # worked out by hand from the base guard: top 136 - walking surface 100; the one rail (134 to 136) over the
+    # whole 10 in leaves an opening 10 in wide and 34 in high, so the largest sphere is 10 in
+    assert guards[0]["measures"] == {"guard_height": 36, "guard_opening_sphere": 10}
+    assert guards[0] == measure(base())["parts"]["guard"][0]
+    left = guards[1]
+    assert left["measures"] == {}
+    assert left["not_measured"] == {m: f"the model may leave out guards: only the guards found in it are read ({tick})"
+                                    for m in ("guard_height", "guard_opening_sphere")}
+    assert not any("guards weren't read" in p for p in got["problems"])
+    assert "(the model doesn't say these are all its guards)" in next(iter(
+        measure(_guards_found_only(base()))["parts"]["guard"][1]["not_measured"].values()))
+
+
+def test_guards_found_never_stand_for_the_guards_list():
+    """`guards` given wins (no part for guards left out); an empty or broken `guards_found` is nothing found, the
+    guards not read as before (never "none")."""
+    d = base()
+    d["guards_found"] = copy.deepcopy(d["guards"])
+    assert [p["id"] for p in measure(d)["parts"]["guard"]] == ["g"]
+    for found in ([], [1]):
+        bad = changed(("guards",), _DELETE)
+        bad["guards_found"] = found
+        got = measure(bad)
+        assert got["parts"].get("guard") is None
+        assert any("guards weren't read" in p for p in got["problems"]) or any("isn't a mapping" in p for p in got["problems"])
+
+
 # one description per reason: measuring it must make that reason happen
 STOP_CASES = {
     "not_a_description": lambda: [],
@@ -1936,6 +1978,7 @@ STOP_CASES = {
     "units": lambda: {"format": "gordium.interior/1", "units": "cubits"},
     "not_read": _set(("doors",), _DELETE),
     "stairs_left_out": lambda: _found_only(base()),
+    "guards_left_out": lambda: _guards_found_only(base()),
     "not_a_list": _set(("doors",), "front"),
     "not_a_mapping": _set(("doors",), [1]),
     "flag_missing": _set(("doors", 0, "exit"), _DELETE),

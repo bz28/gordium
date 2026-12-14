@@ -526,11 +526,21 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
                                 if id(d) not in aside_doors and d["exit"]]
 
     guards = _given(description, "guard", problems)
+    guards_found = None
+    if "guards" not in description and isinstance(description.get("guards_found"), list) and description["guards_found"]:
+        # the guards found, the model not saying they are all (the Revit reader's railings off any stair, without the
+        # architect's tick "these are all the guards"): each measured as any, and one more part stands for the guards
+        # it may leave out, nothing measured (as the stairs found). The guard rules are over open sides, for which a
+        # guard only stands in (design_checker.each_part.STAND_INS: words, never a row's status)
+        problems.remove(Stop("not_read", what="guards", key="guards").reason)
+        guards_found = guards = _found(description, problems, "guards_found")
     if guards is not None:
         if stairs is None and any(g.get("stair") is not None for g in guards):
             why = against or Stop("not_read", what="stairs", key="stairs").reason   # "none" refused: says why
             flights = {g.get("stair"): why for g in guards if isinstance(g.get("stair"), str)}
         parts["guard"] = [_part(g, measure_guard(g, reader, flights)) for g in guards]
+        if guards_found is not None:
+            parts["guard"].append(_guards_left_out_part(description))
     _claimed(parts, claims)
     out["has_none"] = claims
     _not_measured_yet(parts)
@@ -544,13 +554,39 @@ ALL_STAIRS_TICK = "These are all the stairs is "
 TICK_ASKED = "stairs_tick_asked"
 
 
-def _found(description: dict, problems: list) -> list | None:
-    """The description's `stairs_found`, every entry a mapping; None (with a problem) if not."""
-    for n, item in enumerate(description["stairs_found"], 1):
+def _found(description: dict, problems: list, key: str = "stairs_found") -> list | None:
+    """The description's `stairs_found` (or `guards_found`), every entry a mapping; None (with a problem) if not."""
+    for n, item in enumerate(description[key], 1):
         if not isinstance(item, dict):
-            problems.append(Stop("not_a_mapping", what="stairs_found", n=n).reason)
+            problems.append(Stop("not_a_mapping", what=key, n=n).reason)
             return None
-    return description["stairs_found"]
+    return description[key]
+
+
+def _host_reasons(description: dict, key: str) -> list[str]:
+    """The host's reasons a list found may not be all (`stairs_not_complete`, `guards_not_complete`): text only."""
+    given = description.get(key)
+    return [w for w in given if isinstance(w, str) and w.strip()] if isinstance(given, list) else []
+
+
+def _first_three(said: list[str]) -> str:
+    """Reasons as one clause: the first three named, the rest counted."""
+    return "; ".join(said[:3]) + (f"; and {len(said) - 3} more" if len(said) > 3 else "")
+
+
+GUARDS_LEFT_OUT = "guards the model may leave out"
+# what a guard part measures (interior/guards.py measure_guard): guards are their own kind, outside parts.yaml
+GUARD_MEASURES = ("guard_height", "guard_opening_sphere")
+
+
+def _guards_left_out_part(description: dict) -> dict:
+    """The part standing for the guards the model may leave out: every guard measure not measured, with why (the
+    host's own reasons, `guards_not_complete`, the first three named)."""
+    said = _host_reasons(description, "guards_not_complete")
+    why = _first_three(said) if said else "the model doesn't say these are all its guards"
+    reason = Stop("guards_left_out", why=why).reason
+    return {"id": GUARDS_LEFT_OUT, "name": "Guards the model may leave out", "measures": {}, "more": {},
+            "not_measured": {m: reason for m in GUARD_MEASURES}}
 
 
 def _left_out_part(description: dict) -> dict:
