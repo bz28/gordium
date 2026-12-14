@@ -314,7 +314,16 @@ public sealed class CheckProjectCommand : IExternalCommand
                 return;
             }
             var run = Answer(doc, check.Prepared!, sent.Result, log);
+            // where the show's time goes (the pane's draw, 2026-12-14): the answer's words and rows, then the project's
+            // marks read for the pane (RevitMarks.Reads), the rest the pane's own
+            log["show_answer_s"] = Stopwatch.GetElapsedTime(started).TotalSeconds;
+            var marksBefore = RevitMarks.Reads;
             Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale);
+            log["show_marks"] = new Dictionary<string, object?>
+            {
+                ["reads"] = RevitMarks.Reads.Count - marksBefore.Count,
+                ["seconds"] = Math.Round(RevitMarks.Reads.Seconds - marksBefore.Seconds, 3),
+            };
             End(use == AnswerUse.ShowStale ? "shown_stale" : "shown");
         }
         catch (Exception e)
