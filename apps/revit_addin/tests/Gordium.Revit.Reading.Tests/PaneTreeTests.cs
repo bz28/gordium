@@ -1,0 +1,381 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Gordium.Worker;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>The results pane as one tree by code book (Ben approved the design on 2026-12-14): the filter buttons under the
+/// verdict and one tree, code book → chapter → section → rule rows. Its five rules, each pinned here on a small answer
+/// counted by hand and on the real answers the reader tests read (the permit models' in SameCountsEverywhereTests):
+/// 1. every filter button, book, chapter and section count adds up to the verdict line, the ribbon badge and each book's
+///    line in the Summary and Excel (one count, RuleWork's);
+/// 2. no filter hides a fail;
+/// 3. never a false pass: green only for what the checker measured and found to comply, never once stale;
+/// 4. the verdict never says Complies while anything is open;
+/// 5. a question answered once is answered for every row that asks it.</summary>
+public sealed class PaneTreeTests
+{
+    private static readonly DateTime At = new(2026, 12, 14, 9, 0, 0);
+
+    private static JsonObject Catalog() => new()
+    {
+        ["sets"] = new JsonArray(new JsonObject { ["key"] = "egress", ["name"] = "Egress", ["covers"] = "Egress." }),
+        ["presets"] = new JsonArray(),
+    };
+
+    private const string Bc = "2025 Building Code of New York State";
+    private const string Ebc = "2025 Existing Building Code of New York State";
+
+    /// <summary>An item of rule <paramref name="rule"/> in <paramref name="book"/>'s chapter, asking <paramref name="ask"/>
+    /// ("q": the question building.q; "confirm": to check by hand).</summary>
+    private static JsonObject In(string book, string chapter, string rule, JsonObject item, string? ask = null)
+    {
+        item["rule"] = rule;
+        item["check_set"] = "egress";
+        item["in_code"] = new JsonObject { ["document"] = book, ["chapter"] = chapter, ["chapter_title"] = "Chapter " + chapter };
+        if (ask == "q")
+            item["asks"] = new JsonArray(new JsonObject
+            {
+                ["kind"] = "mark", ["key"] = "field:building.q", ["headline"] = "Does the front door swing out?", ["why"] = "w",
+                ["elements"] = new JsonArray(), ["field"] = "building.q",
+            });
+        else if (ask == "confirm")
+            item["asks"] = new JsonArray(new JsonObject
+            {
+                ["kind"] = "confirm", ["key"] = "confirm:" + item["id"], ["headline"] = "Confirm " + item["id"], ["why"] = "w",
+                ["elements"] = new JsonArray(),
+            });
+        return item;
+    }
+
+    private static CheckResult Answer(string state, params JsonObject[] items)
+    {
+        var groups = items.GroupBy(i => (string)i["status"]! switch { "does_not_comply" => "fails", "complies" or "not_applicable" or "met_as_stated" => "complies", _ => "review" })
+                          .Select(g => UxAnswers.Group(g.Key, [.. g.Select(i => (string)i["id"]!)])).ToArray();
+        return UxAnswers.Parse(new JsonObject
+        {
+            ["view"] = new JsonObject
+            {
+                ["items"] = new JsonArray(items.Select(i => (JsonNode)i).ToArray()), ["summary"] = "s", ["state"] = state,
+                ["groups"] = new JsonArray(groups.Select(g => (JsonNode)g).ToArray()), ["check_sets"] = Catalog(),
+            },
+            ["report_error"] = null,
+        });
+    }
+
+    private static ResultModel Model(CheckResult r) => UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
+
+    /// <summary>Two books, counted by hand: in the Building Code's chapter 10 a door too low (D), a door wide enough (W), a
+    /// question (S), a lock to check by hand (L) and a rule failing here (f1) that complies in chapter 11 (f2); in chapter
+    /// 11 a rule passing in two places (P1) and the same question (S2); in the Existing Building Code the same question
+    /// again (S3), a rule met as stated (M) and one that doesn't apply (N).</summary>
+    private static CheckResult Tree() => Answer("does_not_comply",
+        In(Bc, "10", "D", UxAnswers.Item("d1", "does_not_comply", "Front door clear height", proposed: "74 in", required: "80 in",
+                                         quote: "shall be not less than 80 inches (2032 mm) in height")),
+        In(Bc, "10", "W", UxAnswers.Item("d2", "complies", "Front door clear width", proposed: "34 in", required: "32 in")),
+        In(Bc, "10", "S", UxAnswers.Item("d3", "needs_review", "Door swing"), "q"),
+        In(Bc, "10", "L", UxAnswers.Item("d4", "needs_review", "Locks and latches"), "confirm"),
+        In(Bc, "10", "F", UxAnswers.Item("f1", "does_not_comply", "Landing")),
+        In(Bc, "11", "F", UxAnswers.Item("f2", "complies", "Landing")),
+        In(Bc, "11", "P1", UxAnswers.Item("s1", "complies", "Level 1 · Riser height")),
+        In(Bc, "11", "P1", UxAnswers.Item("s2", "complies", "Level 2 · Riser height")),
+        In(Bc, "11", "S2", UxAnswers.Item("s3", "needs_review", "Stair door swing"), "q"),
+        In(Ebc, "3", "S3", UxAnswers.Item("e1", "needs_review", "Door swing (existing)"), "q"),
+        In(Ebc, "3", "M", UxAnswers.Item("e2", "met_as_stated", "Smoke alarms")),
+        In(Ebc, "3", "N", UxAnswers.Item("e3", "not_applicable", "Fire escapes", reason: "No fire escapes")));
+
+    private static IReadOnlyList<ListEntry> Layout(ResultModel m, IReadOnlySet<string>? open = null, IReadOnlyList<SetupField>? fields = null,
+                                                   SetupDraft? draft = null) =>
+        CalmPane.Layout(m.Views!, ResultList.Place(m), open ?? ResultViewList.OpenAtFirst(m.Views!).ToHashSet(), null, null,
+                        m.Stale is not null, fields, draft)!;
+
+    /// <summary>Every key the list opens: every book, chapter, section and rule line.</summary>
+    private static HashSet<string> AllOpen(ResultModel m, PaneFilter filter = PaneFilter.All, IReadOnlyList<SetupField>? fields = null)
+    {
+        var open = new HashSet<string>();
+        PaneTree.Choose(open, filter);
+        for (var i = 0; i < 8; i++)
+            foreach (var e in Layout(m, open, fields))
+                if (e is CodeNodeEntry or RuleLineEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                    open.Add(k);
+        return open;
+    }
+
+    private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));
+
+    private static int Said(string line, string words) =>
+        Regex.Match(line, @"(\d+) (?:rules? )?" + words) is { Success: true } x ? int.Parse(x.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+
+    // ---- rule 1: one set of counts ----------------------------------------------------------------------------------
+
+    /// <summary>Every count the tree and its buttons say adds up to the verdict line, the badge and each book's line (the
+    /// Summary and Excel print that line, SameCountsEverywhereTests): run here on each answer, and on the permit models.</summary>
+    internal static void AssertAddsUp(ResultModel m)
+    {
+        var views = m.Views!;
+        var work = views.Work;
+        var tally = PaneTree.Count(views);
+        var buttons = PaneTree.Buttons(work);
+        // the buttons are the books' counts added up
+        Assert.Equal(buttons, tally.Total);
+        Assert.Equal(buttons, views.Code.Aggregate(StatusCounts.Zero, (a, b) => a.Plus(tally.Counts[b])));
+        // each line above the rules is its parts' lines added up; a rule is counted once, at most
+        void Node(CodeNode n)
+        {
+            if (n.Rows.Count == 0)
+                Assert.Equal(tally.Counts[n], n.Children.Aggregate(StatusCounts.Zero, (a, c) => a.Plus(tally.Counts[c])));
+            else
+                Assert.True(PaneTree.Counted.Sum(s => tally.Counts[n].Of(s)) <= n.Rows.Select(r => r.RuleKey).Distinct().Count());
+            foreach (var c in n.Children)
+                Node(c);
+        }
+        foreach (var b in views.Code)
+            Node(b);
+        // the verdict line's counts are the buttons'
+        var v = CalmPane.Verdict(m, At);
+        Assert.Equal(buttons.Fail, Said(v.Line, "fails?"));
+        Assert.Equal(buttons.NeedsYou, work.Told ? Said(v.Line, "waits? on you") : Said(v.Line, "needs? review"));
+        Assert.Equal(buttons.ByHand, Said(v.Line, "to check by hand"));
+        // the badge: the fails, and every rule open but the fails (what needs you, to check by hand, not checked)
+        var badge = RibbonBadge.Of(m, At);
+        Assert.Equal(buttons.Fail, badge.Fails);
+        Assert.Equal(buttons.NeedsYou + buttons.ByHand + work.NotChecked.Count + work.LawsDown.Count, badge.Review);
+        // Pass: the rules that comply everywhere, counted from the rows alone
+        var all = views.Code.SelectMany(RowsUnder).ToList();
+        Assert.Equal(RuleCounts.ByRule(all.Select(r => (r.Verdict, r.RuleKey))).Count(w => w.Value == Verdict.Complies), buttons.Pass);
+        // each book's line (the Summary's and Excel's Codes line): its fails and passes are the book's counts, and what
+        // it says needs review is the book's "Needs you" and "Check by hand" (and its laws that didn't run)
+        foreach (var b in views.Code.Where(b => !tally.Counts[b].IsZero))
+        {
+            var c = tally.Counts[b];
+            var rules = RowsUnder(b).Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
+            Assert.Equal(c.Fail, Said(b.Line, "fails?"));
+            Assert.Equal(c.Pass, Said(b.Line, @"compl(?:y|ies)\b"));
+            Assert.Equal(c.NeedsYou + c.ByHand + work.LawsDown.Count(rules.Contains), Said(b.Line, "needs? review"));
+        }
+        // rule 4: never "Complies" while anything is open
+        if (work.Open > 0)
+            Assert.NotEqual(CalmPane.ComplyTitle, v.Title);
+    }
+
+    [Fact]
+    public void Every_button_book_and_chapter_counts_each_rule_once_adding_up_to_the_verdict_line_and_badge()
+    {
+        var m = Model(Tree());
+        var v = CalmPane.Verdict(m, At);
+        Assert.Equal((CalmPane.DoesNotComply, "2 fails · 3 rules wait on you · 1 to check by hand"), (v.Title, v.Line));
+        var tally = PaneTree.Count(m.Views!);
+        // counted by hand: D and F fail; S, S2, S3 wait on you; L to check by hand; W and P1 pass (F fails elsewhere: never
+        // a pass); M and N are settled, never counted on a button
+        Assert.Equal(new StatusCounts(2, 3, 1, 2), tally.Total);
+        var bc = m.Views!.Code.Single(b => b.Title == Bc);
+        var ebc = m.Views.Code.Single(b => b.Title == Ebc);
+        Assert.Equal(new StatusCounts(2, 2, 1, 2), tally.Counts[bc]);
+        Assert.Equal(new StatusCounts(0, 1, 0, 0), tally.Counts[ebc]);
+        // F is counted once, where it fails (chapter 10), never again where it complies (chapter 11)
+        Assert.Equal(new StatusCounts(2, 1, 1, 1), tally.Counts[bc.Children.Single(c => c.Number == "10")]);
+        Assert.Equal(new StatusCounts(0, 1, 0, 1), tally.Counts[bc.Children.Single(c => c.Number == "11")]);
+        // the buttons say the verdict line's counts
+        Assert.Equal(new FilterBarEntry(new StatusCounts(2, 3, 1, 2), PaneFilter.All), Layout(m)[0]);
+        Assert.Equal(["✕ Fail 2", "? Needs you 3", "✎ Check by hand 1", "✓ Pass 2", "All"],
+                     PaneTree.Filters.Select(f => PaneTree.ChipWords(f, tally.Total)));
+        // each book's and chapter's line carries its counts, its edge its worst row
+        var lines = Layout(m, AllOpen(m)).OfType<CodeNodeEntry>().ToList();
+        Assert.Equal(RowStatus.Fail, lines.Single(l => l.Node.Title == Bc).Edge);
+        Assert.Equal(RowStatus.NeedsYou, lines.Single(l => l.Node.Title == Ebc).Edge);
+        Assert.Equal(tally.Counts[bc], lines.Single(l => l.Node.Title == Bc).Counts);
+        Assert.Equal("✕ 2 · ? 2 · ✎ 1 · ✓ 2", tally.Counts[bc].Short);
+        AssertAddsUp(m);
+    }
+
+    [Fact]
+    public void On_the_real_answers_every_count_adds_up_to_the_verdict_line_the_badge_and_each_books_line()
+    {
+        foreach (var file in new[] { "four_unit_apartment_check_answer.json", "children_odyssey_check_answer.json" })
+        {
+            var node = JsonNode.Parse(File.ReadAllText(Path.Combine(UxAnswers.Here, "answers", file), Encoding.UTF8))!["result"]!.AsObject();
+            var r = UxAnswers.Parse(node);
+            if (CheckSetCatalog.Of(r.Raw) is null)
+                continue;
+            var m = Model(r);
+            AssertAddsUp(m);
+            // and no filter hides a fail, nor shows a pass that isn't one
+            NoFilterHidesAFail(m);
+            NeverAFalsePass(m);
+        }
+    }
+
+    // ---- rule 2: no filter hides a fail -----------------------------------------------------------------------------
+
+    private static void NoFilterHidesAFail(ResultModel m)
+    {
+        var fails = m.Views!.Code.SelectMany(RowsUnder).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
+        foreach (var f in PaneTree.Filters)
+        {
+            // as a new check opens it (each book with a fail open down to it), with the filter chosen
+            var open = ResultViewList.OpenAtFirst(m.Views!).ToHashSet();
+            PaneTree.Choose(open, f);
+            var shown = Layout(m, open).OfType<ListRowEntry>().Where(e => e.Row.Row.Verdict == Verdict.DoesNotComply)
+                                       .Select(e => e.Row.Row.Id).Distinct().Order(StringComparer.Ordinal).ToList();
+            Assert.True(fails.SequenceEqual(shown), $"{f}: {fails.Count} fails, {shown.Count} shown");
+        }
+    }
+
+    [Fact]
+    public void No_filter_hides_a_fail_and_each_filter_shows_its_own_status_alone()
+    {
+        var m = Model(Tree());
+        NoFilterHidesAFail(m);
+        foreach (var f in PaneTree.Filters.Where(f => f is not (PaneFilter.All or PaneFilter.NeedsYou)))
+        {
+            var rows = Layout(m, AllOpen(m, f)).OfType<ListRowEntry>().ToList();
+            Assert.All(rows, e => Assert.True(e.Mark!.Status == PaneTree.StatusOf(f) || e.Mark.Status == RowStatus.Fail, $"{f}: {e.Row.Row.Id}"));
+            Assert.Contains(rows, e => e.Mark!.Status == PaneTree.StatusOf(f));
+        }
+        // Check by hand: the lock, and the fails; never the books holding neither
+        var hand = Layout(m, AllOpen(m, PaneFilter.ByHand));
+        Assert.Equal(["d1", "d4", "f1"], hand.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(hand, e => e is CodeNodeEntry n && n.Node.Title == Ebc);
+        // a fail's book opens down to it at first; a book without one starts folded
+        var first = Layout(m);
+        Assert.True(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Bc).Open);
+        Assert.False(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Ebc).Open);
+        Assert.Equal(["d1", "f1"], first.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.Fail).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        // the "Needs you" list: every fail first, then the question once (asked by 3 rules, in 2 books)
+        var needs = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) });
+        Assert.Equal(CalmPane.NeedsFailsKey, Assert.IsType<ListSubheading>(needs[1]).Key);
+        Assert.Equal(["d1", "f1"], needs.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        var asks = CalmPane.Asks(m.Views!, null, null);
+        Assert.Equal(3, asks.Single(a => a.Card.Field == "building.q").Rules);
+        Assert.Single(needs.OfType<FixCardEntry>(), c => c.Card.Field == "building.q");
+        // a button pressed again lets go; one filter at a time
+        Assert.Equal(PaneFilter.All, PaneTree.Pressed(PaneFilter.Fail, PaneFilter.Fail));
+        Assert.Equal(PaneFilter.Pass, PaneTree.Pressed(PaneFilter.Fail, PaneFilter.Pass));
+        var keys = new HashSet<string>();
+        PaneTree.Choose(keys, PaneFilter.Fail);
+        PaneTree.Choose(keys, PaneFilter.Pass);
+        Assert.Equal([PaneTree.FilterKey(PaneFilter.Pass)], keys);
+        Assert.Equal(PaneFilter.Pass, PaneTree.FilterOf(keys));
+        Assert.Equal(PaneFilter.Pass, PaneTree.FilterFromKey(PaneTree.FilterKey(PaneFilter.Pass)));
+        Assert.Null(PaneTree.FilterFromKey("/0"));
+    }
+
+    // ---- rule 3: never a false pass ---------------------------------------------------------------------------------
+
+    private static void NeverAFalsePass(ResultModel m)
+    {
+        foreach (var e in Layout(m, AllOpen(m)).OfType<ListRowEntry>())
+        {
+            var r = e.Row.Row;
+            Assert.Equal(r.Verdict == Verdict.Complies && r.Tone == Tone.Complies, e.Mark!.Status == RowStatus.Pass);
+        }
+    }
+
+    [Fact]
+    public void A_row_is_a_pass_only_where_the_checker_measured_it_and_it_complies()
+    {
+        var m = Model(Tree());
+        NeverAFalsePass(m);
+        var rows = Layout(m, AllOpen(m)).OfType<ListRowEntry>().ToDictionary(e => e.Row.Row.Id, e => e.Mark!);
+        Assert.Equal(RowStatus.Pass, rows["d2"].Status);
+        Assert.Equal(RowStatus.Pass, rows["f2"].Status);              // this place complies; its rule fails elsewhere
+        Assert.Equal(RowStatus.Fail, rows["d1"].Status);
+        Assert.Equal((RowStatus.NeedsYou, (NeedsTag?)NeedsTag.Answer), (rows["d3"].Status, rows["d3"].Tag));
+        Assert.Equal(RowStatus.ByHand, rows["d4"].Status);
+        // met as stated and doesn't apply: grey, saying why, never green
+        Assert.Equal((RowStatus.NotChecked, PaneTree.MetAsStatedWhy), (rows["e2"].Status, rows["e2"].Why));
+        Assert.Equal((RowStatus.NotChecked, PaneTree.NotApplicableWhy), (rows["e3"].Status, rows["e3"].Why));
+        // the verdict of each kind, read alone: green for the checker's "complies" alone
+        var work = m.Views!.Work;
+        foreach (var verdict in Enum.GetValues<Verdict>())
+        {
+            var row = new ResultRow("x", "x", verdict, "w", ResultRows.ToneOf(verdict, Verdicts.Word(verdict)), null, null, null, null, [], []);
+            Assert.Equal(verdict == Verdict.Complies, PaneTree.MarkOf(row, work, new Dictionary<string, FixKind>(), 0).Status == RowStatus.Pass);
+        }
+        // a "complies" in a word the add-in doesn't know is amber in the pane: never green here
+        var unknown = new ResultRow("x", "x", Verdict.Complies, "complies?", Tone.Review, null, null, null, null, [], []);
+        Assert.NotEqual(RowStatus.Pass, PaneTree.MarkOf(unknown, work, new Dictionary<string, FixKind>(), 0).Status);
+        // once the model changed, no row is drawn green: its placed status is stale (the pane's hatch)
+        var stale = ResultRows.Stale(m, At);
+        Assert.All(Layout(stale, AllOpen(stale)).OfType<ListRowEntry>(), e => Assert.Equal(PanelStatus.Stale, e.Row.Status));
+        // the add-in colours a row its tree status only when not stale (never the pass green on a stale row)
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("        if (mark is not null && !stale)\n            bar.SetResourceReference(S.Shape.FillProperty, PaneTree.Colour(mark.Status));",
+                        view.Replace("\r\n", "\n"), StringComparison.Ordinal);
+    }
+
+    // ---- rule 4: never "Complies" while anything is open -------------------------------------------------------------
+
+    [Fact]
+    public void The_verdict_never_complies_while_a_button_counts_anything_open()
+    {
+        foreach (var r in new[]
+                 {
+                     Tree(),
+                     Answer("complies", In(Bc, "10", "W", UxAnswers.Item("d2", "complies")), In(Bc, "10", "L", UxAnswers.Item("d4", "needs_review"), "confirm")),
+                     Answer("complies", In(Bc, "10", "W", UxAnswers.Item("d2", "complies")), In(Bc, "10", "S", UxAnswers.Item("d3", "needs_review"), "q")),
+                 })
+        {
+            var m = Model(r);
+            var b = PaneTree.Buttons(m.Views!.Work);
+            Assert.True(b.Fail + b.NeedsYou + b.ByHand > 0);
+            Assert.NotEqual(CalmPane.ComplyTitle, CalmPane.Verdict(m, At).Title);
+            AssertAddsUp(m);
+        }
+        // only passes: it may comply
+        var pass = Model(Answer("complies", In(Bc, "10", "W", UxAnswers.Item("d2", "complies"))));
+        Assert.Equal(new StatusCounts(0, 0, 0, 1), PaneTree.Buttons(pass.Views!.Work));
+        Assert.Equal(CalmPane.ComplyTitle, CalmPane.Verdict(pass, At).Title);
+    }
+
+    // ---- rule 5: one question, one answer -----------------------------------------------------------------------------
+
+    private static IReadOnlyList<SetupField> Fields() =>
+        SetupScreen.Build(new RevitModel { Document = "apartment.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null).Fields;
+
+    [Fact]
+    public void A_question_answered_on_one_row_is_answered_for_every_row_that_asks_it()
+    {
+        var node = JsonNode.Parse(File.ReadAllText(Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json"), Encoding.UTF8))!["result"]!.AsObject();
+        var m = Model(UxAnswers.Parse(node));
+        var fields = Fields();
+        var open = AllOpen(m, PaneFilter.All, fields);
+        var before = Layout(m, open, fields, new SetupDraft());
+        // a question with a field asked on rows in more than one section
+        var onRows = before.OfType<QuestionEntry>().Where(q => q.OnRow && q.Question.Field is not null).ToList();
+        var asked = onRows.GroupBy(q => q.Question.Field!.Mark.Guid).Where(g => g.Count() > 1).OrderByDescending(g => g.Count()).FirstOrDefault();
+        Assert.NotNull(asked);
+        var field = asked.First().Question.Field!;
+        var card = asked.First().Question.Card;
+        // every copy is the same question (one card, every row that asks it), so one answer is every copy's
+        Assert.All(asked, q => Assert.Same(card, q.Question.Card));
+        Assert.All(asked, q => Assert.Equal(field.Mark.Guid, q.Question.Field!.Mark.Guid));
+        // every row that asks it, wherever it is listed, is under a copy of it (each section asks it once)
+        var rowsShown = before.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet(StringComparer.Ordinal);
+        Assert.All(card.Rows.Where(r => rowsShown.Contains(r.Id)), r => Assert.Equal(RowStatus.NeedsYou, PaneTree.Count(m.Views!).Marks[r.Id].Status));
+        // answered on one row: every copy shows the answer chosen and says what it applies to, with one Save
+        var draft = new SetupDraft();
+        draft.Choose(field.Mark, field.Choices.FirstOrDefault()?.Value ?? "12");
+        var after = Layout(m, open, fields, draft);
+        var notes = after.OfType<AnswerFootEntry>().Where(f => f.Note is not null).ToList();
+        Assert.Equal(asked.Count(), notes.Count);
+        var books = PaneTree.BooksOf(m.Views!, CalmPane.BookOf(m.Views!), card.Rows);
+        Assert.All(notes, n => Assert.Equal(PaneTree.AppliesWords(RuleCounts.Rules(card.Rows), books), n.Note));
+        Assert.All(notes, n => Assert.Equal(1, ProjectQuestions.Unsaved(n.Saving(draft), draft)));
+        Assert.StartsWith($"Your answer applies to all {RuleCounts.Rules(card.Rows)} rules that ask it", notes[0].Note, StringComparison.Ordinal);
+        // the pane draws the list again for it (the copies and the notes): never one copy left saying "Choose…"
+        Assert.True(ResultViewList.Redraws(before, after, field.Mark));
+        // what Save writes is the one answer, once (one Ctrl+Z step: ProjectQuestions' Save)
+        Assert.Equal([field.Mark.Guid], notes.SelectMany(n => n.Saving(draft)).Where(q => q.Field is { } f && draft.Changes(f))
+                                             .Select(q => q.Field!.Mark.Guid).Distinct());
+    }
+
+    [Fact]
+    public void What_an_answer_applies_to_is_said_in_plain_words()
+    {
+        Assert.Equal("Your answer applies to the 1 rule that asks it, in the " + Bc + ".", PaneTree.AppliesWords(1, [Bc]));
+        Assert.Equal($"Your answer applies to all 14 rules that ask it, in 2 code books ({Bc}; {Ebc}).", PaneTree.AppliesWords(14, [Bc, Ebc]));
+    }
+}
