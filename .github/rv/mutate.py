@@ -19,10 +19,12 @@ M = {
  "double_click_button_only": (A+"ResultsView.cs", "if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>", "if (Within<C.Button>(e.OriginalSource) is not null || Within<C.ListBoxItem>"),
  "save_whole_set": (A+"HandChecksMark.cs", "var words = Read(doc).WithKey(key, done).Words();", "var words = HandChecks.None.WithKey(key, done).Words();"),
  "key_without_elements": (R+"HandChecks.cs", "        Add(\"elements\");\n        foreach (var e in row.Elements.OrderBy(e => e, StringComparer.Ordinal))\n            Add(e);\n", ""),
- "save_failure_kept": (A+"ResultsPane.cs", "        if (why is not null)\n        {\n            refused();\n", "        if (why is not null)\n        {\n"),
+ "save_failure_kept": (A+"ResultsPane.cs", "        if (why is not null)\n        {\n            refused(Kept(doc, key));\n", "        if (why is not null)\n        {\n"),
  "tab_onto_disabled": (A+"ResultsView.cs", "&& c.Focusable && c.IsEnabled)];", "&& c.Focusable)];"),
  "undone_keeps_tick": (R+"HandChecks.cs", "return Has(row) == done ? With(row, !done) : this;", "return this;"),
  "restore_skipped_when_content_moved": (A+"ResultsView.cs", "if (_content is not { } now || now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key)", "if (_content is not { } now || !ReferenceEquals(now, shown))"),
+ "refused_ignores_project": (R+"HandChecks.cs", "return Has(row) == k ? this : With(row, k);", "return Undone(row, done);"),
+ "no_latest_click_guard": (A+"ResultsView.cs", "if (_tickClicks.GetValueOrDefault(key) != click)", "if (click < 0)"),
 }
 p, o, n = M[sys.argv[1]]
 t = open(p, encoding="utf-8", newline="").read().replace("\r\n", "\n")
