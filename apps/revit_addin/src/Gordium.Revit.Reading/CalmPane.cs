@@ -47,13 +47,13 @@ public static class CalmPane
     public const string DetailsKey = "calm:details";
 
     /// <summary>Each code book's words the tree no longer draws on its one line (the compact lines, 2026-12-14): which code
-    /// governs, what its rules came to and what isn't checked yet ("28 chapters not checked yet · 19 appendices…"), its
-    /// scope note; said under Details: counts and facts, one line a book, so nothing is lost.</summary>
+    /// governs, what its rules came to and what isn't checked yet ("28 chapters not checked yet · 19 appendices…"; its scope
+    /// note, a warning, stays under it in the tree); said under Details: counts and facts, one line a book, so nothing is lost.</summary>
     public static IReadOnlyList<string> Coverage(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         return [.. model.Code.Select(b => $"{ResultViewList.Title(b)}: "
-                                          + string.Join(" · ", new[] { b.Note, b.Line, b.Scope }.Where(w => !string.IsNullOrWhiteSpace(w))))];
+                                          + string.Join(" · ", new[] { b.Note, b.Line }.Where(w => !string.IsNullOrWhiteSpace(w))))];
     }
 
     /// <summary>Whether an ask is a question for the architect (a fact about the project, or how the law reads here): what

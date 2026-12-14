@@ -1018,10 +1018,13 @@ internal static class Program
                             Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fail)) == failing, $"40 {tag}: opens on the Fail filter exactly when something fails ({failing})");
                             if (failing)
                             {
-                                // the compact lines (2026-12-14): the words above the first fail, well under 60 (188 before)
+                                // the compact lines (2026-12-14): the words above the first fail (188 before), said apart:
+                                // the header, verdict and filter buttons above the tree, and the tree's lines
                                 var said = WordsBeforeFirstFail(p);
-                                Console.WriteLine($"40 {tag}: {said} words before the first fail");
-                                Check(said is >= 0 and < 60, $"40 {tag}: under 60 words before the first fail ({said})");
+                                var aboveTree = WordsAbove(p, i => i is CodeNodeItem);
+                                Console.WriteLine($"40 {tag}: {said} words before the first fail ({aboveTree} above the tree, {said - aboveTree} in its lines)");
+                                Check(said is >= 0 and < 100 && aboveTree >= 0 && said - aboveTree < 40,
+                                      $"40 {tag}: under 100 words before the first fail, under 40 in the tree's lines ({said}: {said - aboveTree} in the tree)");
                             }
                             // every book, chapter and section line is ONE line: its name, nothing under it, never wrapped
                             var treeLines = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.TreeLineTag)).ToList();
@@ -1740,6 +1743,19 @@ internal static class Program
         var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
         var fail = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Status == RowStatus.Fail);
         if (fail is null || list.ItemContainerGenerator.ContainerFromItem(fail) is not FrameworkElement box)
+            return -1;
+        var top = box.TranslatePoint(new Point(0, 0), p.View).Y;
+        return FindAll<TextBlock>(p.View).Where(t => t.IsVisible && t.ActualHeight > 0 && t.TranslatePoint(new Point(0, 0), p.View).Y < top)
+                                         .Sum(t => TextOf(t).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length);
+    }
+
+    /// <summary>The words drawn above the first list item that matches (the tree's first line), or -1 if none is drawn.</summary>
+    internal static int WordsAbove(Pane p, Func<object, bool> first)
+    {
+        Settle(p.View);
+        var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+        var item = list.Items.Cast<object>().FirstOrDefault(first);
+        if (item is null || list.ItemContainerGenerator.ContainerFromItem(item) is not FrameworkElement box)
             return -1;
         var top = box.TranslatePoint(new Point(0, 0), p.View).Y;
         return FindAll<TextBlock>(p.View).Where(t => t.IsVisible && t.ActualHeight > 0 && t.TranslatePoint(new Point(0, 0), p.View).Y < top)

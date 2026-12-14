@@ -543,7 +543,8 @@ public sealed class EntryView : C.Border
             words.Children.Add(Ink(Typed(new C.TextBlock { Text = note, TextWrapping = W.TextWrapping.Wrap, ToolTip = n.NoteTooltip }, "type.caption"), PanelTokens.TextMuted));
         if (true)
             words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
-        if (!tree && n.Scope is { } scope)                       // the scope note, once, under the book it is said of
+        if (n.Scope is { } scope)                                // the scope note, once, under the book it is said of: a warning,
+                                                                 // kept in the tree (render 14s)
         {
             var scopeNote = ScopeNote(scope);
             scopeNote.Margin = new W.Thickness(0, 4, 0, 2);
@@ -553,10 +554,11 @@ public sealed class EntryView : C.Border
         {
             line.Children[1].Visibility = W.Visibility.Collapsed;            // the edge and the counts say its status
             var counts = TreeCounts(e.Counts!, e.Status == PanelStatus.Stale);
-            if (PaneTree.Aside(n) is { } aside)                  // a greyed line's words, or "part not checked", in grey
+            if (PaneTree.Aside(n) is { } aside)                  // a greyed line's words, or the grey mark of a part not checked
                 counts.Children.Add(Ink(Typed(new C.TextBlock
                 {
                     Text = aside, Tag = TreeAsideTag, Margin = new W.Thickness(counts.Children.Count == 0 ? 0 : 8, 0, 0, 0),
+                    ToolTip = aside == PaneTree.PartNotChecked ? PaneTree.PartNotCheckedWords : null,
                 }, Caption), PanelTokens.TextMuted));
             C.DockPanel.SetDock(counts, C.Dock.Right);
             line.Children.Add(counts);
