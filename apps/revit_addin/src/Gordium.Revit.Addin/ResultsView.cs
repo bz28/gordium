@@ -1890,13 +1890,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (keyboard)
             FocusTick(row.Id);
         var shown = _content;
-        // Revit didn't take the save (busy): the tick put back as it was, so "click again" ticks it again (review round 1:
-        // it stayed ticked, and the click again unticked it)
+        // the save not made (Revit busy or refused it, the project closed): this one tick put back as it was, so "click
+        // again" ticks it again (review round 1: it stayed ticked, and the click again unticked it); on the same check
+        // alone, whatever else changed on the pane since, and every other tick as it is now (review round 4: a second
+        // tick since skipped the first's restore, then put back a copy holding the first tick)
         SaveTicks(HandChecks.KeyOf(row), done, () =>
         {
-            if (!ReferenceEquals(_content, shown))
+            if (_content is not { } now || now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key)
                 return;
-            _content = _content with { Ticks = before };
+            var undone = now.Ticks.Undone(row, done);
+            if (ReferenceEquals(undone, now.Ticks))
+                return;
+            _content = now with { Ticks = undone };
             Relayout();
         });
     }

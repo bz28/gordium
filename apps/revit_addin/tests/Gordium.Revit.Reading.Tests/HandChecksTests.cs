@@ -406,6 +406,18 @@ public sealed class HandChecksTests
         Assert.False(both.Has(withPorch with { Elements = ["a-uid"] }));
         // the same result at the next check: still ticked
         Assert.True(one.Has(Row(Small(), "general.l@-/d1")));
+        // review round 4: two saves refused in a row, each taken back alone: neither tick stays, nothing else moves
+        var kept = HandChecks.None.With(h, true);
+        var afterA = kept.With(d1, true);
+        var afterB = afterA.With(d2, true);
+        var backA = afterB.Undone(d1, true);
+        Assert.False(backA.Has(d1));
+        Assert.True(backA.Has(d2));
+        var backB = backA.Undone(d2, true);
+        Assert.Equal(kept.Words(), backB.Words());
+        // an untick taken back ticks it again; a row clicked again since is left as it is now
+        Assert.True(kept.With(h, false).Undone(h, false).Has(h));
+        Assert.Same(afterA, afterA.Undone(d2, true));
         // unticking takes away that one alone
         var two = one.With(h, true).With(d1, false);
         Assert.False(two.Has(d1));
@@ -457,7 +469,9 @@ public sealed class HandChecksTests
         Assert.Contains("if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)",
                         view, StringComparison.Ordinal);
         Assert.Contains("if (on is RowItem { Mark.Done: not null } && e.Key == I.Key.Tab", view, StringComparison.Ordinal);
-        Assert.Contains("_content = _content with { Ticks = before };", view, StringComparison.Ordinal);
+        Assert.Contains("var undone = now.Ticks.Undone(row, done);", view, StringComparison.Ordinal);
+        Assert.Contains("now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ticks = before", view, StringComparison.Ordinal);
         var pane = File.ReadAllText(Path.Combine(addin, "ResultsPane.cs"), Encoding.UTF8);
         Assert.Contains("private static void SaveTicks(string key, bool done, Action refused) => Post(\"Save the hand checks\", ui =>", pane, StringComparison.Ordinal);
         // review round 2: the one change saved onto what the project keeps now, never the pane's copy over it

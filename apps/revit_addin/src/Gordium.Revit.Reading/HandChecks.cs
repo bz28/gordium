@@ -110,6 +110,16 @@ public sealed class HandChecks
         return new HandChecks(keys);
     }
 
+    /// <summary>A tick (or untick) of <paramref name="row"/> the project didn't keep, taken back: that one result put back as
+    /// it was, every other tick left as it is now (review round 4: two saves refused in a row, the first one's restore was
+    /// skipped and the second put back a copy that still held the first tick). Unchanged when the row is no longer as
+    /// that click left it (clicked again since).</summary>
+    public HandChecks Undone(ResultRow row, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return Has(row) == done ? With(row, !done) : this;
+    }
+
     /// <summary>Whether a result offers the tick: it is to check by hand in the tree (<paramref name="mark"/>) and its rule
     /// is one the verdict counts to check by hand (a rule that also waits on you elsewhere is not done by a tick).</summary>
     public static bool Offered(ResultRow row, TreeMark? mark, RuleWork work)
