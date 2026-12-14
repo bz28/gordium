@@ -1116,6 +1116,15 @@ public static class ResultViewList
         _ => null,
     };
 
+    /// <summary>A tree line's tooltip, on the line and on its list item alike (the compact lines, 2026-12-14: review
+    /// round 1, findings 2 and 4): its full title (the line may cut it short), which code governs with the law's words,
+    /// what its rules came to and what isn't checked yet, its scope note.</summary>
+    public static string TreeTip(CodeNodeEntry e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return string.Join("\n\n", new[] { Title(e.Node), Tip(e), e.Node.Line, e.Node.Scope }.Where(w => !string.IsNullOrWhiteSpace(w)));
+    }
+
     /// <summary>A node's title as shown: its number and title ("10 MEANS OF EGRESS"), a fold's title alone.</summary>
     public static string Title(CodeNode n) => n.Number is { Length: > 0 } number && n.Level != CodeLevel.Others ? $"{number} {n.Title}" : n.Title;
 

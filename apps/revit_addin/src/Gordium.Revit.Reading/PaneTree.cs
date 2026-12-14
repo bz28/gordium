@@ -188,6 +188,20 @@ public static class PaneTree
     /// All one click away; the verdict and the counts are the same either way.</summary>
     public static PaneFilter OpensOn(ResultViewsModel model) => OpensOn(model, null);
 
+    /// <summary>The few grey words a tree line keeps beside its counts (the compact lines, review round 1, finding 1):
+    /// a greyed line's own words ("Not checked by Gordium yet", "Nothing to check here"), so the two never look alike;
+    /// "part not checked" where something inside isn't checked yet; else none.</summary>
+    public static string? Aside(CodeNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (node.Greyed)
+            return node.Line;
+        return node.Line.Contains("not checked yet", StringComparison.Ordinal) ? PartNotChecked : null;
+    }
+
+    /// <summary>Said beside a line's counts when something inside it isn't checked yet.</summary>
+    public const string PartNotChecked = "part not checked";
+
     /// <summary>The filter a check of a project opens on, given the filter the architect had on its check before (null
     /// for a project's first check here): that one kept (a "Save and check again" never takes them off the questions
     /// they are answering: review of #481), but Fail with nothing failing any more is All; a first check, Fail when

@@ -432,6 +432,33 @@ public sealed class PaneTreeTests
     }
 
     [Fact]
+    public void A_one_line_keeps_what_is_not_checked_in_grey_its_full_title_on_hover_and_the_metrics_measure_the_calm_pane()
+    {
+        // review round 1 of the compact lines, finding 1: a greyed line not checked yet never looks like one with
+        // nothing to check, and a line with a part not checked says so beside its counts
+        var notChecked = new CodeNode(CodeLevel.Chapter, "11", "ACCESSIBILITY", null, CodeState.NotCheckedYet, "Not checked by Gordium yet", true, [], []);
+        var nothing = notChecked with { State = CodeState.NothingToCheck, Line = "Nothing to check here" };
+        Assert.Equal("Not checked by Gordium yet", PaneTree.Aside(notChecked));
+        Assert.Equal("Nothing to check here", PaneTree.Aside(nothing));
+        var partly = notChecked with { Greyed = false, State = CodeState.Review, Line = "3 rules need review · 2 sections not checked yet" };
+        Assert.Equal(PaneTree.PartNotChecked, PaneTree.Aside(partly));
+        Assert.Null(PaneTree.Aside(partly with { Line = "3 rules need review" }));
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("if (PaneTree.Aside(n) is { } aside)", view, StringComparison.Ordinal);
+        // findings 2 and 4: the full title first in the tooltip, on the line and on its list item (the keyboard's) alike
+        var e = new CodeNodeEntry(partly with { Title = "NUMBER OF EXITS AND EXIT ACCESS DOORWAYS AND MORE WORDS" }, "/0/0", 1, false, true, PanelStatus.Review) { Counts = new StatusCounts(0, 3, 0, 0) };
+        var tip = ResultViewList.TreeTip(e);
+        Assert.StartsWith("11 NUMBER OF EXITS AND EXIT ACCESS DOORWAYS AND MORE WORDS", tip, StringComparison.Ordinal);
+        Assert.Contains("2 sections not checked yet", tip, StringComparison.Ordinal);
+        Assert.Contains("line.ToolTip = tree ? ResultViewList.TreeTip(e) : ResultViewList.Tip(e);", view, StringComparison.Ordinal);
+        Assert.Contains("internal override string? Tip => Entry.Counts is not null ? ResultViewList.TreeTip(Entry) : ResultViewList.Tip(Entry);", view, StringComparison.Ordinal);
+        // finding 3: flow_metrics measures the calm pane's list (its filter read), not the plain layout
+        var metrics = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "tools", "flow_metrics", "Program.cs"), Encoding.UTF8);
+        Assert.Contains("Type.GetType(\"Gordium.Revit.Reading.CalmPane, Gordium.Revit.Reading\")?.GetMethod(\"Layout\")", metrics, StringComparison.Ordinal);
+        Assert.Contains("var layout = lay(open);", metrics, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Stale_results_turn_the_buttons_grey_and_a_lines_parts_not_checked_are_still_said()
     {
         var m = Model(Tree());
