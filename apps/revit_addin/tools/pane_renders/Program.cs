@@ -1127,8 +1127,44 @@ internal static class Program
                                 var verdict = FindAll<StackPanel>(p.View).FirstOrDefault(s => s.IsVisible && Equals(s.Tag, ResultsView.VerdictTag));
                                 Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal)),
                                       $"40g {tag}: the verdict never says Complies while rules are left");
+                                // one checkbox a row (Ben, 2026-12-14): a row with the Done tick has no "Looked at" box; a row
+                                // waiting on you keeps its "Looked at"
+                                int Boxes(RowItem r, Func<CheckBox, bool> which)
+                                {
+                                    var l = FindAll<ListBox>(p.View).First(x => x.IsVisible);
+                                    var at = l.Items.OfType<RowItem>().First(x => x.Row.Row.Id == r.Row.Row.Id);
+                                    l.ScrollIntoView(at);
+                                    Settle(p.View);
+                                    return l.ItemContainerGenerator.ContainerFromItem(at) is DependencyObject c ? FindAll<CheckBox>(c).Count(which) : -1;
+                                }
+                                bool Looked(CheckBox b) => b.Tag is CauseCardsView.TickTag;
+                                var offered = list.Items.OfType<RowItem>().Where(r => r.Mark?.Done is not null).Take(6).ToList();
+                                foreach (var r in offered)
+                                    Check(Boxes(r, b => Equals(b.Tag, EntryView.DoneTickTag)) == 1 && Boxes(r, Looked) == 0,
+                                          $"40g {tag}: {r.Row.Row.Id} has the Done tick alone, no \"Looked at\" beside it");
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                bool Waits(RowItem r) => r.Mark is { Status: RowStatus.NeedsYou, Done: null } && LookedAt.Tickable(r.Row);
+                                for (var i = 0; i < 12 && !list.Items.OfType<RowItem>().Any(Waits); i++)
+                                {
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(x => x.Entry.CanOpen && !x.Entry.Open);
+                                    if (shut is null)
+                                        break;
+                                    p.Toggle(shut.Entry.Key);
+                                    Settle(p.View);
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                }
+                                var waiting = list.Items.OfType<RowItem>().FirstOrDefault(Waits);
+                                Check(waiting is not null || views.Work.FromYou.Count == 0, $"40g {tag}: a row waiting on you is shown under All");
+                                if (waiting is not null)
+                                    Check(Boxes(waiting, Looked) == 1 && Boxes(waiting, b => Equals(b.Tag, EntryView.DoneTickTag)) == 0,
+                                          $"40g {tag}: a row waiting on you keeps its \"Looked at\" ({waiting.Row.Row.Id})");
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.ByHand));
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 // scrolled to the first ticked row, for the picture
-                                list.ScrollIntoView(ticked.FirstOrDefault() ?? (object)list.Items[0]);
+                                list.ScrollIntoView(list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Done == true) ?? (object)list.Items[0]);
                                 Settle(p.View);
                             });
                         // the colours (the design of 2026-12-14): each button pressed in turn is filled with its status's

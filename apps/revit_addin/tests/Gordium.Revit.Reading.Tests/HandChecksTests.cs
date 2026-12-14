@@ -6,8 +6,8 @@ using Xunit;
 namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>"Done, I checked it" on the Check-by-hand rows (Ben, 2026-12-14: PR 2 of the one-tree pane; HandChecks). Its
-/// four rules, each pinned here: a tick never makes a row pass; the verdict says Complies only with nothing failing,
-/// nothing waiting on you and every rule to check by hand ticked, and then says the hand checks are the architect's own;
+/// four rules, each pinned here: a tick never makes a row pass; a tick never changes the verdict (its word and status
+/// are the Summary's, Excel's and the badge's: the line under it alone says how many are done);
 /// the counts stay one set (the pane's "left" plus "done" is the by-hand count the badge, the Summary and Excel say); a
 /// tick on one result never ticks another.</summary>
 public sealed class HandChecksTests
@@ -145,122 +145,104 @@ public sealed class HandChecksTests
 
     // ---- rule 2: the verdict ------------------------------------------------------------------------------------
 
+    /// <summary>The verdict with every hand check ticked: the same word and status as without (the Summary's, Excel's
+    /// and the badge's), the ticks said in the line alone.</summary>
+    internal static void AssertSameVerdict(ResultModel m, HandChecks checks, string what)
+    {
+        var plain = CalmPane.Verdict(m, At);
+        var ticked = CalmPane.Verdict(m, At, checks);
+        Assert.True(plain.Title == ticked.Title, what + ": " + ticked.Title);
+        Assert.True(plain.Status == ticked.Status, what + ": " + ticked.Status);
+        Assert.DoesNotContain("Complies, with", ticked.Title, StringComparison.Ordinal);
+        // the Summary (and Excel, from the same verdict) says that same word
+        Assert.Contains(System.Net.WebUtility.HtmlEncode(plain.Title), ComplianceSummary.Html(m, "p", At, At), StringComparison.Ordinal);
+    }
+
     [Fact]
-    public void The_verdict_says_complies_only_once_every_hand_check_is_ticked_and_nothing_else_is_open()
+    public void No_number_of_ticks_ever_changes_the_verdict_the_line_says_how_many_are_done()
     {
         var m = Small();
         // no ticks: as before
         var none = CalmPane.Verdict(m, At);
         Assert.Equal((CalmPane.NeedsReview, "2 rules to check by hand"), (none.Title, none.Line));
         Assert.Equal(none, CalmPane.Verdict(m, At, HandChecks.None));
-        // one rule of two done (H): still needs review, one left
+        // one rule of two done (H): needs review, one left
         var h = HandChecks.None.With(Row(m, "general.h@-/s1"), true);
         Assert.Equal((CalmPane.NeedsReview, "1 rule left to check by hand (1 done)"), (CalmPane.Verdict(m, At, h).Title, CalmPane.Verdict(m, At, h).Line));
         // L ticked at one door of two: L is not done
         var half = h.With(Row(m, "general.l@-/d1"), true);
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(m, At, half).Title);
         Assert.Equal(new[] { "H" }, HandChecks.DoneRules(m.Views!.Work, half));
-        // every one ticked: complies, said as the architect's own checks
+        Assert.Equal("1 rule left to check by hand (1 done)", CalmPane.Verdict(m, At, half).Line);
+        // every one ticked: still "Needs review", the same as the Summary's (Ben, 2026-12-14: never Complies while
+        // anything is open, one verdict everywhere); the line says they are all done, by the architect
         var all = TickAll(m.Views!);
         var v = CalmPane.Verdict(m, At, all);
-        Assert.Equal(CalmPane.ComplyByHandTitle, v.Title);
-        Assert.Equal(PanelStatus.Complies, v.Status);
-        Assert.Equal("1 rule complies · 2 rules you checked by hand. Those 2 are your own checks: Gordium didn't decide them. " +
-                     "The Summary, Excel and the ribbon badge still list them to check by hand. " + CalmPane.ComplyCaveat, v.Line);
-        Assert.NotEqual(CalmPane.ComplyTitle, v.Title);                          // never the plain "Complies" of Gordium's own
-        // what the Summary, Excel and the badge say never takes the ticks: still needs review
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(m, At).Title);
-        Assert.DoesNotContain(CalmPane.ComplyByHandTitle, ComplianceSummary.Html(m, "p", At, At), StringComparison.Ordinal);
+        Assert.Equal((CalmPane.NeedsReview, PanelStatus.Review), (v.Title, v.Status));
+        Assert.Equal("2 rules to check by hand · all 2 done by you", v.Line);
+        foreach (var ticks in new[] { HandChecks.None, h, half, all })
+            AssertSameVerdict(m, ticks, "small");
+        // one rule, ticked: "done by you"
+        var one = Model(Answer("needs_review", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W")),
+                               In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")));
+        Assert.Equal("1 rule to check by hand · done by you", CalmPane.Verdict(one, At, TickAll(one.Views!)).Line);
     }
 
     [Fact]
-    public void Every_hand_check_ticked_never_says_complies_while_anything_else_is_open()
+    public void Every_hand_check_ticked_keeps_the_verdict_on_every_edge()
     {
-        // a question waiting on you
+        var cases = new List<(string What, ResultModel Model)>
+        {
+            ("only hand checks", Small()),
+            ("a question waiting on you", Small(question: true)),
+            ("a fail", Small(fail: true)),
+            ("the checker's does not comply", Small(state: "does_not_comply")),
+            ("the checker says complies", Small(state: "complies")),
+        };
+        // a question: the line says it waits, and the hand checks done
         var q = Small(question: true);
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(q, At, TickAll(q.Views!)).Title);
-        Assert.Equal("1 rule waits on you · 2 checked by hand: all done", CalmPane.Verdict(q, At, TickAll(q.Views!)).Line);
-        // a fail
-        var f = Small(fail: true);
-        Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(f, At, TickAll(f.Views!)).Title);
-        // the checker's own "does not comply", with no row failing
+        Assert.Equal("1 rule waits on you · 2 to check by hand · all 2 done by you", CalmPane.Verdict(q, At, TickAll(q.Views!)).Line);
+        // the checker's "does not comply" with no failing row: its own words, the hand checks still counted open
         var dnc = Small(state: "does_not_comply");
         Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Title);
-        // ... said as the checker's own, never as "all done" (review round 2)
-        Assert.Equal(CalmPane.CheckerFails, CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Line);
-        // stale: the model changed since the check
+        Assert.Contains("all 2 done by you", CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Line, StringComparison.Ordinal);
+        // stale, zoning only, a use detail, an unknown status word, a law with nothing counted, zoning beside a law, a
+        // law the answer doesn't list, nothing complying: each the same verdict, ticked or not
         var m = Small();
-        var stale = ResultRows.Stale(m, At);
-        Assert.DoesNotContain("Complies", CalmPane.Verdict(stale, At, TickAll(m.Views!)).Title, StringComparison.Ordinal);
-        // a check of zoning only (part of the code)
+        cases.Add(("stale", ResultRows.Stale(m, At)));
         var r = Answer("needs_review", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W")),
                        In("10", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm"));
         var part = UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.Read("off=egress")) };
         Assert.False(part.Views!.Sets!.IsAll);
-        Assert.NotEqual(CalmPane.ComplyByHandTitle, CalmPane.Verdict(part, At, TickAll(part.Views!)).Title);
-        // a use detail still to answer, to check by hand and ticked: the checker's "needs review" is never settled by a
-        // tick (review round 1: the test a check said to comply is put through, Gordium.Worker's CheckComplies)
+        cases.Add(("zoning only", part));
         var useItem = UxAnswers.Item("general.u@-/r1", "needs_review", "Use detail: is the attic a habitable space?");
         useItem["use_detail"] = true;
-        var use = Model(Answer("needs_review", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W")), In("10", "U", useItem, "confirm")));
-        Assert.Contains("U", use.Views!.Work.ByHand);
-        Assert.Equal(new[] { "U" }, HandChecks.DoneRules(use.Views.Work, TickAll(use.Views)));
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(use, At, TickAll(use.Views)).Title);
-        // a status word the add-in doesn't know (read as needs review, offered the tick): never settled by a tick
-        var odd = Model(Answer("needs_review", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W")),
+        cases.Add(("a use detail", Model(Answer("needs_review", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W")), In("10", "U", useItem, "confirm")))));
+        cases.Add(("an unknown status word", Model(Answer("needs_review", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W")),
                                In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm"),
-                               In("11", "X", UxAnswers.Item("general.x@-/s1", "deferred_by_city", "X"), "confirm")));
-        Assert.Equal(new[] { "H", "X" }, HandChecks.DoneRules(odd.Views!.Work, TickAll(odd.Views)).Order(StringComparer.Ordinal));
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(odd, At, TickAll(odd.Views)).Title);
-        // a law whose rows all don't apply holds the checker at "needs review" (present.state counts nothing in it): a tick
-        // on another law's rule never settles it (review round 1); the same answer without that law does
+                               In("11", "X", UxAnswers.Item("general.x@-/s1", "deferred_by_city", "X"), "confirm")))));
         JsonObject Of(string law, JsonObject item) { item["law_key"] = law; return item; }
-        CheckResult Laws(bool empty, bool listed = true)
-        {
-            var items = new List<JsonObject>
-            {
+        foreach (var listed in new[] { true, false })
+            cases.Add(($"a law with nothing counted (listed: {listed})", Model(Answer("needs_review", listed ? [("a", "needs_review"), ("b", "needs_review")] : null,
                 Of("a", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W"))),
                 Of("a", In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")),
-            };
-            var laws = new List<(string, string)> { ("a", "needs_review") };
-            if (empty)
-            {
-                items.Add(Of("b", In("12", "N", UxAnswers.Item("general.n@-/x", "not_applicable", "N", reason: "No fire escapes"))));
-                laws.Add(("b", "needs_review"));
-            }
-            return Answer("needs_review", listed ? [.. laws] : null, [.. items]);
-        }
-        var emptyLaw = Model(Laws(empty: true));
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(emptyLaw, At, TickAll(emptyLaw.Views!)).Title);
-        var oneLaw = Model(Laws(empty: false));
-        Assert.Equal(CalmPane.ComplyByHandTitle, CalmPane.Verdict(oneLaw, At, TickAll(oneLaw.Views!)).Title);
-        // the same with no laws listed (an answer without view.sections): the law with nothing counted still holds it
-        var emptyUnlisted = Model(Laws(empty: true, listed: false));
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(emptyUnlisted, At, TickAll(emptyUnlisted.Views!)).Title);
-        var oneUnlisted = Model(Laws(empty: false, listed: false));
-        Assert.Equal(CalmPane.ComplyByHandTitle, CalmPane.Verdict(oneUnlisted, At, TickAll(oneUnlisted.Views!)).Title);
-        // zoning's rows carry no law_key: the checker lists them as the law "zoning" (review round 2: every real zoning and
-        // egress answer was never settled); zoning with no row counted holds it
-        CheckResult WithZoning(bool zoningCounts)
-        {
-            var zoning = UxAnswers.Item("R-1b.height", zoningCounts ? "complies" : "not_applicable", "Height", reason: "No height limit here");
-            zoning["group"] = "building";
-            return Answer("needs_review", [("zoning", zoningCounts ? "complies" : "needs_review"), ("a", "needs_review")],
+                Of("b", In("12", "N", UxAnswers.Item("general.n@-/x", "not_applicable", "N", reason: "No fire escapes")))))));
+        var zoning = UxAnswers.Item("R-1b.height", "complies", "Height");
+        zoning["group"] = "building";
+        cases.Add(("zoning beside a law", Model(Answer("needs_review", [("zoning", "complies"), ("a", "needs_review")],
                           zoning, Of("a", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W"))),
-                          Of("a", In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")));
+                          Of("a", In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm"))))));
+        cases.Add(("nothing complying", Model(Answer("needs_review", In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")))));
+        foreach (var (what, model) in cases)
+        {
+            var ticks = TickAll((model.Views ?? m.Views)!);
+            Assert.True(HandChecks.DoneRules(model.Views!.Work, ticks).Count > 0 || model.Views.Work.ByHand.Count == 0, what);
+            AssertSameVerdict(model, ticks, what);
+            Assert.DoesNotContain("Complies", CalmPane.Verdict(model, At, ticks).Title, StringComparison.Ordinal);
         }
-        var both = Model(WithZoning(zoningCounts: true));
-        Assert.Equal(CalmPane.ComplyByHandTitle, CalmPane.Verdict(both, At, TickAll(both.Views!)).Title);
-        var zoningEmpty = Model(WithZoning(zoningCounts: false));
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(zoningEmpty, At, TickAll(zoningEmpty.Views!)).Title);
-        // a row of a law the answer doesn't list: never settled
-        var unlisted = Model(Answer("needs_review", [("a", "needs_review")], Of("a", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W"))),
-                                    Of("a", In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")),
-                                    Of("c", In("12", "C", UxAnswers.Item("general.c@-/x", "complies", "C")))));
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(unlisted, At, TickAll(unlisted.Views!)).Title);
-        // nothing that complies: never complies on ticks alone
-        var onlyHand = Model(Answer("needs_review", In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")));
-        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(onlyHand, At, TickAll(onlyHand.Views!)).Title);
+        // the old "Complies, with your hand checks" is gone from the add-in
+        var reading = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading");
+        foreach (var file in Directory.EnumerateFiles(reading, "*.cs"))
+            Assert.DoesNotContain("with your hand checks", File.ReadAllText(file, Encoding.UTF8), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -316,9 +298,10 @@ public sealed class HandChecksTests
         if (buttons.Done > 0 && buttons.ByHandLeft > 0)
             Assert.Equal((buttons.ByHandLeft, buttons.Done), (Said(pane.Line, "left to check by hand"),
                 int.Parse(System.Text.RegularExpressions.Regex.Match(pane.Line, @"left to check by hand \((\d+) done\)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)));
-        // never complies while anything but a ticked hand check is open
-        if (work.Open - buttons.Done > 0)
-            Assert.DoesNotContain("Complies", pane.Title, StringComparison.Ordinal);
+        // the verdict never takes the ticks: the word and status the Summary and Excel say
+        Assert.Equal((printed.Title, printed.Status), (pane.Title, pane.Status));
+        if (buttons.Done > 0 && buttons.ByHandLeft == 0)
+            Assert.Contains(buttons.Done == 1 ? "· done by you" : $"· all {buttons.Done} done by you", pane.Line, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -502,6 +485,8 @@ public sealed class HandChecksTests
         Assert.Matches(@"catch\s*\{\s*refused\(Kept\(doc, key\)\);\s*throw;\s*\}", pane);
         Assert.Matches(@"if \(why is not null\)\s*\{\s*refused\(Kept\(doc, key\)\);\s*Say\(why\);\s*\}\s*\}, \(\) => refused\(null\)\);", pane);
         Assert.Contains("c.IsVisible && c.Focusable && c.IsEnabled)];", view, StringComparison.Ordinal);
+        // one checkbox a row (Ben, 2026-12-14): a row with the Done tick has no "Looked at" beside it (the render 40g too)
+        Assert.Contains("var tickable = LookedAt.Tickable(p) && mark?.Done is null;", File.ReadAllText(Path.Combine(addin, "ResultsList.cs"), Encoding.UTF8), StringComparison.Ordinal);
         // the Summary and Excel never read them (Ben, 2026-12-14: not printed yet)
         var reading = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading");
         foreach (var f in new[] { "ComplianceSummary.cs", "RibbonBadge.cs" })
