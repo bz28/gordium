@@ -346,7 +346,7 @@ public sealed class ResultListTests
                         "                                            or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem\n" +
                         "                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem\n" +
                         "                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem\n" +
-                        "                                            or OffTopicsItem or RuleLineItem or FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem,\n" +
+                        "                                            or OffTopicsItem or RuleLineItem or FilterBarItem or DetailsItem or DetailsTopItem,\n" +
 
                         "                                     onList: ReferenceEquals(e.OriginalSource, _list)))\n            return;", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("FoldItem", keys[..keys.IndexOf("return;", StringComparison.Ordinal)], StringComparison.Ordinal);
@@ -439,9 +439,7 @@ public sealed class ResultListTests
         Assert.Contains("        if (!_quiet)\n            _select(row.Row.Row);", view, StringComparison.Ordinal);     // the click and Up/Down
         Assert.Contains("_list.SelectionChanged += (_, _) => Selected();", view, StringComparison.Ordinal);
         // Show alone zooms: the row's Show (or Space) in the list, and Show in its detail (DetailView)
-        // and a fail's Show in the calm pane (every place of its rule at once: ShowPlaces)
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"_zoom\(").Count);
-        Assert.Contains("        _zoom(rows[0] with { Elements = elements });", view, StringComparison.Ordinal);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"_zoom\(").Count);
         Assert.Contains("        _zoom(uid is null ? row.Row : row.Row with { Elements = [uid] });", view, StringComparison.Ordinal);
         Assert.Contains("            case I.Key.Space when SelectedRow is { } row:\n                ShowRow(row);", view, StringComparison.Ordinal);
     }

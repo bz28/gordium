@@ -17,7 +17,8 @@ namespace Gordium.Revit.Reading.Tests;
 /// 2. each book's line in Excel's Codes summary is the pane's line under that book, word for word (calmed as the
 ///    workbook says it), and the Summary prints the pane's;
 /// 3. the verdict line is the export's and the Summary's, and names "Local zoning: not checked";
-/// 4. the badge counts what the verdict line counts (each book named as not checked one open thing).</summary>
+/// 4. the badge counts what the verdict line counts (each book named as not checked one open thing);
+/// 5. the one tree's filter buttons and every book, chapter and section count add up to all of these (PaneTreeTests).</summary>
 public sealed class SameCountsEverywhereTests
 {
     private static readonly DateTime At = new(2026, 12, 8, 10, 0, 0);
@@ -148,5 +149,8 @@ json.dump({"result": got["result"], "export_line": present.export_line(view),
         var named = System.Text.RegularExpressions.Regex.Matches(verdict.Line, ": not checked(?! yet)").Count;
         Assert.Equal(Said("waits? on you") + Said("to check by hand") + Said("not checked yet") + named, badge.Review);
         Assert.True(badge.Review > 0, model);
+        // 5. the one tree (2026-12-14): every filter button, book, chapter and section count adds up to the verdict line,
+        // the badge and each book's line (PaneTreeTests)
+        PaneTreeTests.AssertAddsUp(m);
     }
 }

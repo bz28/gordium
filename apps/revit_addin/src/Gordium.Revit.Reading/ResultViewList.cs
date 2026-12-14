@@ -19,11 +19,25 @@ public sealed record FixCardEntry(FixCard Card, string Key, bool Open, PanelStat
 
 /// <summary>One node of "By code" at its depth (0 a document): its state's glyph, its title and status line; open
 /// to what is inside (a rule: its rows).</summary>
-public sealed record CodeNodeEntry(CodeNode Node, string Key, int Depth, bool Open, bool CanOpen, PanelStatus Status) : ListEntry;
+public sealed record CodeNodeEntry(CodeNode Node, string Key, int Depth, bool Open, bool CanOpen, PanelStatus Status) : ListEntry
+{
+    /// <summary>The one tree's counts of the rules under it (<see cref="PaneTree.Count"/>), or null outside the tree.</summary>
+    public StatusCounts? Counts { get; init; }
+
+    /// <summary>The one tree's edge: the status of its worst row, or null outside the tree.</summary>
+    public RowStatus? Edge { get; init; }
+}
 
 /// <summary>One question of the open "Answer N questions" group (changes 22, 23): the checker's ask, its field's
 /// control, "affects N results" (opening to them).</summary>
-public sealed record QuestionEntry(ProjectQuestion Question, string Key, bool Open, PanelStatus Status) : ListEntry;
+public sealed record QuestionEntry(ProjectQuestion Question, string Key, bool Open, PanelStatus Status) : ListEntry
+{
+    /// <summary>How many code books ask it ("Asked by 14 rules · in 2 books"), or 0 where it isn't said.</summary>
+    public int Books { get; init; }
+
+    /// <summary>Asked on its rule's row in the one tree (drawn under the row, its results never listed again).</summary>
+    public bool OnRow { get; init; }
+}
 
 /// <summary>"+ N more questions" (or "Fewer questions"), after the first <see cref="ProjectQuestions.ShownAtFirst"/>.</summary>
 public sealed record MoreQuestionsEntry(string Key, int Hidden, bool Open) : ListEntry;
@@ -98,6 +112,9 @@ public sealed record OffTopicsEntry(string Key, int Count, int FailRules, int Re
 public sealed record RuleLineEntry(string Key, string Rule, string Name, Gordium.Worker.Verdict Verdict, PanelStatus Status,
                                    IReadOnlyList<ResultRow> Places, bool Open) : ListEntry
 {
+    /// <summary>In the one tree: the line's status (its worst place's) and depth, or null outside it.</summary>
+    public TreeMark? Mark { get; init; }
+
     /// <summary>"3 places, 2 fail", "24 places": the places, and how many have the rule's verdict where it is not all.</summary>
     public string PlacesWords
     {
@@ -134,6 +151,10 @@ public sealed record OffQuestionsEntry(string Key, int Count, bool Open) : ListE
 /// <summary>The questions' foot: the scope note (change 24), Save and check again, Open Project Information.</summary>
 public sealed record AnswerFootEntry(FixGroup Group, IReadOnlyList<ProjectQuestion> Questions, string? Scope) : ListEntry
 {
+    /// <summary>What an answer chosen on a row applies to ("Your answer applies to all 14 rules that ask it, …":
+    /// <see cref="PaneTree.AppliesWords"/>), or null.</summary>
+    public string? Note { get; init; }
+
     /// <summary>The questions not asked here (another topic's, or a topic's turned off): a topic's Save writes the answers
     /// chosen for them too (<see cref="Saving"/>), since the check it starts begins a new draft (independent review of PR 4).</summary>
     public IReadOnlyList<ProjectQuestion> Elsewhere { get; init; } = [];
@@ -402,9 +423,13 @@ public static class ResultViewList
                                    .Concat(model.Fix.Where(g => g.Kind == FixKind.Fails)).Distinct())
             yield return GroupKey(g);
         // By code's own view opens each book; with check sets the calm list shows the books (GOD-7), each one folded line
+        // but a book with a fail, opened down to each failing section (the one tree, 2026-12-14: a fail is never hidden)
         if (model.Sets is null)
             for (var i = 0; i < model.Code.Count; i++)
                 yield return NodeKey("", i);
+        else
+            foreach (var k in PaneTree.FailPaths(model))
+                yield return k;
         foreach (var c in model.Chapters.SelectMany(b => b.Chapters).Where(c => c.Fails > 0))
             yield return c.Key;
         // the topics: the first topic on with something to do (a fail, a question, a result in review)
@@ -751,6 +776,7 @@ public static class ResultViewList
             FixGroupEntry g => (g.Key, g.Open, true),
             FixCardEntry c => (c.Key, c.Open, true),
             CodeNodeEntry n => (n.Key, n.Open, n.CanOpen),
+            QuestionEntry { OnRow: true } => ((string?)null, false, false),                // asked on its row: nothing to open (review round 4)
             QuestionEntry q => (q.Key, q.Open, true),
             MoreQuestionsEntry m => (m.Key, m.Open, true),
             OffTopicsEntry o => (o.Key, o.Open, true),
@@ -763,10 +789,7 @@ public static class ResultViewList
             OffFailsEntry f => (f.Key, f.Open, true),
             TopicEntry t => (t.Key, t.Open, true),
             TopicMoreEntry m => (m.Key, m.Open, true),
-            FailLineEntry f => (f.Key, f.Open, true),
-            ByHandEntry b => (b.Key, b.Open, true),
             DetailsEntry d => (d.Key, d.Open, true),
-            MoreByBookEntry m => (m.Key, m.Open, true),
             _ => ((string?)null, false, false),
         };
         if (k is null || !canOpen)
@@ -788,7 +811,7 @@ public static class ResultViewList
     /// question Gordium has a field for.</summary>
     public static bool EntersControl(ListEntry e, string key) =>
         // and the calm pane's Details top: its code menu and Search (review round 1: reached by the keyboard)
-        e is QuestionEntry { Question.Field: not null } or DetailsTopEntry && key is "Enter" or "Return" or "Space";
+        e is QuestionEntry { Question.Field: not null } or DetailsTopEntry or FilterBarEntry && key is "Enter" or "Return" or "Space";
 
     /// <summary>The questions a topic doesn't ask (another topic's, or a topic's turned off): its Save writes the answers
     /// chosen for them too (<see cref="AnswerFootEntry.Saving"/>), as What to fix's one Save did, since the check it starts
@@ -1014,17 +1037,19 @@ public static class ResultViewList
     {
         FixGroupEntry g => $"{g.Group.Title}, {StatusLook.Word(g.Status)}, {g.Group.SeeWords}" + (g.Open ? ", open" : ", folded"),
         FixCardEntry c => $"{c.Card.Title}, {PaneWords.RulesAndPlaces(c.Card.Rows)}" + (c.Open ? ", open" : ", folded"),
-        CodeNodeEntry n => string.Join(", ", new[] { Title(n.Node), n.Node.Note, StatusLook.Word(n.Status), n.Node.Line, n.Node.Scope }.OfType<string>())
+        CodeNodeEntry n => string.Join(", ", new[] { Title(n.Node), n.Node.Note, StatusLook.Word(n.Status),
+                                                     n.Counts is { IsZero: false } c ? c.Spoken : null, n.Node.Line, n.Node.Scope }.OfType<string>())
                            + (n.CanOpen ? n.Open ? ", open" : ", folded" : ""),
         QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.AskedBy(q.Question.Rules)}"
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
         TopicAskEntry a => a.Asks.Words,
         PinnedFailsEntry p => p.Words,
-        RuleLineEntry r => $"{StatusLook.Word(r.Status)}: {r.Name}, {r.PlacesWords}" + (r.Open ? ", open" : ", folded"),
+        RuleLineEntry r => (r.Mark is { } mark ? PaneTree.RowName(mark, r.Status == PanelStatus.Stale, r.Name) : $"{StatusLook.Word(r.Status)}: {r.Name}")
+                           + $", {r.PlacesWords}" + (r.Open ? ", open" : ", folded"),
         OffTopicsEntry o => $"{o.Words}. {o.Sub}" + (o.Open ? ", open" : ", folded"),
         OffQuestionsEntry o => $"{o.Words}, {(o.Open ? "open" : "folded")}. {ProjectQuestions.OffBlank}",
-        AnswerFootEntry f => string.Join(" ", new[] { f.Scope, FootWords }.OfType<string>()),
+        AnswerFootEntry f => string.Join(" ", new[] { f.Note, f.Scope, FootWords }.OfType<string>()),
         CheckSetsEntry s => $"Check sets: {s.Words}" + (s.Open ? ", open" : ", folded") + (s.NextWords is { } next ? ". " + next : ""),
         SetToggleEntry t => $"{t.Count.Set.Name}, {(t.Count.On ? "on" : "off")}, {t.Count.Words}",
         OffFailsEntry f => $"{f.Words} {(f.Open ? "Shown" : "Show them")}",
@@ -1043,11 +1068,7 @@ public static class ResultViewList
         TopicNextEntry n => n.Next is { } next ? $"Next topic: {next.Title}" : "The last topic",
         StillOpenEntry s => $"{s.Words}. {TopicView.StillOpenWords}",
         // the calm pane's (2026-12-07)
-        FailsHeadEntry f => f.Words,
-        FailLineEntry f => $"{StatusLook.Word(f.Status)}: {f.Name}, {f.Sub}" + (f.Open ? ", open" : ", folded"),
-        QuestionsHeadEntry => QuestionsHeadEntry.Words,
-        MoreByBookEntry m => $"{m.Title.TrimEnd('›', ' ')}: {m.More}" + (m.Open ? ", open" : ", folded"),
-        ByHandEntry b => $"{b.Words}, {(b.Open ? "open" : "folded")}. {ByHandEntry.Means}",
+        FilterBarEntry f => (f.Stale ? "Last check: " : "") + "Show: " + string.Join(", ", PaneTree.Filters.Select(x => PaneTree.ChipWords(x, f.Counts) + (x == f.Filter ? " (chosen)" : ""))),
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         DetailsTopEntry => DetailsTopEntry.Spoken,
 

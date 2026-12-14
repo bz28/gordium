@@ -1,0 +1,579 @@
+using Gordium.Worker;
+
+namespace Gordium.Revit.Reading;
+
+// The results pane as one tree by code book (Ben approved the design on 2026-12-14: "Gordium results pane: one tree by
+// code book"): under the verdict, five filter buttons (Fail, Needs you, Check by hand, Pass, and All), then one tree,
+// code book → chapter → section → rule rows, in the code's own order. Each book, chapter and section line counts the
+// rules under it by status; each rule row says its status in colour, icon and word. Revit-free and tested
+// (PaneTreeTests); the pane only draws these entries. Its safety rules, each pinned by a test:
+//   1. one set of counts: the filter buttons are the verdict line's counts (RuleWork), and every book's, chapter's and
+//      section's counts add up to them exactly (each rule counted once, at the first place it has its worst verdict);
+//   2. no filter hides a fail while anything fails;
+//   3. never a false pass: a row is Pass (green) only where the checker measured it and it complies, never once stale;
+//   4. one question, one answer: a question asked by many rules is answered once, for every row that asks it.
+
+/// <summary>A rule row's status in the tree: each with its colour, icon and word (<see cref="PaneTree.Word"/>).</summary>
+public enum RowStatus { Fail, NeedsYou, ByHand, Pass, NotChecked }
+
+/// <summary>What the filter buttons show: everything, or one status (fails always kept: safety rule 2).</summary>
+public enum PaneFilter { All, Fail, NeedsYou, ByHand, Pass }
+
+/// <summary>What a "Needs you" row needs: the three kinds of ask the pane has (an answer, a fix in the model, a measure).</summary>
+public enum NeedsTag { Answer, FixModel, Measure }
+
+/// <summary>How many rules are of each status the filter buttons count (not checked is not a button).</summary>
+public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
+{
+    public static StatusCounts Zero { get; } = new(0, 0, 0, 0);
+
+    /// <summary>The count of one status (0 for not checked).</summary>
+    public int Of(RowStatus s) => s switch
+    {
+        RowStatus.Fail => Fail,
+        RowStatus.NeedsYou => NeedsYou,
+        RowStatus.ByHand => ByHand,
+        RowStatus.Pass => Pass,
+        _ => 0,
+    };
+
+    public StatusCounts Plus(StatusCounts o) => new(Fail + o.Fail, NeedsYou + o.NeedsYou, ByHand + o.ByHand, Pass + o.Pass);
+
+    /// <summary>This count with one more rule of <paramref name="s"/> (none for not checked).</summary>
+    public StatusCounts With(RowStatus s) => s switch
+    {
+        RowStatus.Fail => this with { Fail = Fail + 1 },
+        RowStatus.NeedsYou => this with { NeedsYou = NeedsYou + 1 },
+        RowStatus.ByHand => this with { ByHand = ByHand + 1 },
+        RowStatus.Pass => this with { Pass = Pass + 1 },
+        _ => this,
+    };
+
+    public bool IsZero => Fail == 0 && NeedsYou == 0 && ByHand == 0 && Pass == 0;
+
+    /// <summary>"✕ 1 · ? 12 · ✎ 88 · ✓ 140": the counts above zero, worst first, each with its icon.</summary>
+    public string Short => string.Join(" · ", PaneTree.Counted.Where(s => Of(s) > 0).Select(s => $"{PaneTree.Icon(s)} {Of(s)}"));
+
+    /// <summary>"1 fail, 12 need you, 88 to check by hand, 140 pass": as a screen reader says them.</summary>
+    public string Spoken => string.Join(", ", PaneTree.Counted.Where(s => Of(s) > 0).Select(s => PaneTree.CountWords(s, Of(s))));
+}
+
+/// <summary>How a row is shown in the tree: its status, what it needs (a "Needs you" row), how deep it sits, and why it
+/// isn't checked (a "Not checked" row the row's own words don't explain).</summary>
+public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string? Why = null);
+
+/// <summary>The filter buttons under the verdict: each status's count (the verdict line's) and the one chosen.</summary>
+public sealed record FilterBarEntry(StatusCounts Counts, PaneFilter Filter, bool Stale = false) : ListEntry;
+
+public static class PaneTree
+{
+    /// <summary>The statuses the buttons and lines count, worst first.</summary>
+    public static IReadOnlyList<RowStatus> Counted { get; } = [RowStatus.Fail, RowStatus.NeedsYou, RowStatus.ByHand, RowStatus.Pass];
+
+    /// <summary>The filters in the buttons' order (All last, at the right).</summary>
+    public static IReadOnlyList<PaneFilter> Filters { get; } = [PaneFilter.Fail, PaneFilter.NeedsYou, PaneFilter.ByHand, PaneFilter.Pass, PaneFilter.All];
+
+    // ---- words, icons, colours ------------------------------------------------------------------------------------
+
+    public static string Word(RowStatus s) => s switch
+    {
+        RowStatus.Fail => "Fail",
+        RowStatus.NeedsYou => "Needs you",
+        RowStatus.ByHand => "Check by hand",
+        RowStatus.Pass => "Pass",
+        _ => "Not checked",
+    };
+
+    public static string Icon(RowStatus s) => s switch
+    {
+        RowStatus.Fail => "✕",          // ✕
+        RowStatus.NeedsYou => "?",
+        RowStatus.ByHand => "✎",        // ✎
+        RowStatus.Pass => "✓",          // ✓
+        _ => "–",                       // –
+    };
+
+    /// <summary>A status's colour as a mark (an edge, a filled button): Fail red, Needs you amber, Check by hand blue,
+    /// Pass green, Not checked grey (the design of 2026-12-14).</summary>
+    public static string Colour(RowStatus s) => s switch
+    {
+        RowStatus.Fail => PanelTokens.TreeFail,
+        RowStatus.NeedsYou => PanelTokens.TreeNeeds,
+        RowStatus.ByHand => PanelTokens.TreeByHand,
+        RowStatus.Pass => PanelTokens.TreePass,
+        _ => PanelTokens.StatusNa,
+    };
+
+    /// <summary>A status's colour as words (its icon, word and counts): the same hue, a shade that reads as text.</summary>
+    public static string Ink(RowStatus s) => s switch
+    {
+        RowStatus.Fail => PanelTokens.TreeFailInk,
+        RowStatus.NeedsYou => PanelTokens.TreeNeedsInk,
+        RowStatus.ByHand => PanelTokens.TreeByHandInk,
+        RowStatus.Pass => PanelTokens.TreePassInk,
+        _ => PanelTokens.StatusNa,
+    };
+
+    public static string TagWord(NeedsTag t) => t switch
+    {
+        NeedsTag.Answer => "Answer",
+        NeedsTag.FixModel => "Fix model",
+        _ => "Measure",
+    };
+
+    /// <summary>"1 fail", "12 need you", "88 to check by hand", "140 pass".</summary>
+    public static string CountWords(RowStatus s, int n) => s switch
+    {
+        RowStatus.Fail => n == 1 ? "1 fail" : $"{n} fail",
+        RowStatus.NeedsYou => n == 1 ? "1 needs you" : $"{n} need you",
+        RowStatus.ByHand => $"{n} to check by hand",
+        RowStatus.Pass => n == 1 ? "1 passes" : $"{n} pass",
+        _ => $"{n} not checked",
+    };
+
+    /// <summary>The status a filter shows (null for All).</summary>
+    public static RowStatus? StatusOf(PaneFilter f) => f switch
+    {
+        PaneFilter.Fail => RowStatus.Fail,
+        PaneFilter.NeedsYou => RowStatus.NeedsYou,
+        PaneFilter.ByHand => RowStatus.ByHand,
+        PaneFilter.Pass => RowStatus.Pass,
+        _ => null,
+    };
+
+    /// <summary>A filter button's words: "✕ Fail 1", "? Needs you 593", "All".</summary>
+    public static string ChipWords(PaneFilter f, StatusCounts counts)
+    {
+        ArgumentNullException.ThrowIfNull(counts);
+        return StatusOf(f) is { } s ? $"{Icon(s)} {Word(s)} {counts.Of(s)}" : "All";
+    }
+
+    /// <summary>Said under a "Not checked" row the checker answered with "met as you stated".</summary>
+    public const string MetAsStatedWhy = "Met as you stated: Gordium didn't measure it";
+
+    /// <summary>Said under a "Not checked" row that doesn't apply here.</summary>
+    public const string NotApplicableWhy = "Doesn't apply to this building";
+
+    /// <summary>Said under a row of a law whose rules didn't run on this check.</summary>
+    public const string LawDownWhy = "This law's rules didn't run on this check: check again";
+
+    // ---- the filter, kept among the pane's open keys ----------------------------------------------------------------
+
+    public const string FilterPrefix = "filter:";
+
+    public static string FilterKey(PaneFilter f) => FilterPrefix + f.ToString().ToLowerInvariant();
+
+    /// <summary>The filter a button's key names (<see cref="FilterKey"/>), or null for any other key.</summary>
+    public static PaneFilter? FilterFromKey(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        foreach (var f in Filters)
+            if (key == FilterKey(f))
+                return f;
+        return null;
+    }
+
+    /// <summary>The filter chosen among the open keys (All when none is).</summary>
+    public static PaneFilter FilterOf(IReadOnlySet<string> open)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        foreach (var f in Filters)
+            if (f != PaneFilter.All && open.Contains(FilterKey(f)))
+                return f;
+        return PaneFilter.All;
+    }
+
+    /// <summary>Chooses <paramref name="f"/> among the open keys: every other filter's key taken away (one at a time).</summary>
+    public static void Choose(ISet<string> open, PaneFilter f)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        foreach (var other in Filters)
+            open.Remove(FilterKey(other));
+        if (f != PaneFilter.All)
+            open.Add(FilterKey(f));
+    }
+
+    /// <summary>The filter a button's key chooses, pressed while <paramref name="now"/> is chosen: its own, or All when it
+    /// is the one chosen already (pressed again, it lets go).</summary>
+    public static PaneFilter Pressed(PaneFilter now, PaneFilter pressed) => pressed == now ? PaneFilter.All : pressed;
+
+    // ---- statuses ---------------------------------------------------------------------------------------------------
+
+    /// <summary>A rule's status, as the verdict line counts it (<see cref="RuleWork"/>): fails, waits on you, to check by
+    /// hand, complies everywhere (Pass), else not checked (not counted on the buttons).</summary>
+    public static RowStatus RuleStatus(RuleWork work, string rule, Verdict worst)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        ArgumentNullException.ThrowIfNull(rule);
+        if (work.Fails.Contains(rule))
+            return RowStatus.Fail;
+        if (work.FromYou.Contains(rule))
+            return RowStatus.NeedsYou;
+        if (work.ByHand.Contains(rule))
+            return RowStatus.ByHand;
+        return worst == Verdict.Complies ? RowStatus.Pass : RowStatus.NotChecked;
+    }
+
+    /// <summary>The kind of the first thing each result in review asks of the architect, by result id (What to fix's groups
+    /// of every result, in their order: <see cref="ResultViews.FromYou(FixKind)"/>).</summary>
+    public static IReadOnlyDictionary<string, FixKind> AskKinds(ResultViewsModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var kinds = new Dictionary<string, FixKind>(StringComparer.Ordinal);
+        foreach (var g in (model.WholeFix ?? model.Fix).Where(g => ResultViews.FromYou(g.Kind)))
+            foreach (var r in g.Rows.Concat(g.Cards.SelectMany(c => c.Rows)))
+                kinds.TryAdd(r.Id, g.Kind);
+        return kinds;
+    }
+
+    public static NeedsTag TagOf(FixKind kind) => kind switch
+    {
+        FixKind.Mark or FixKind.FixModel => NeedsTag.FixModel,
+        FixKind.Measure or FixKind.Survey => NeedsTag.Measure,
+        _ => NeedsTag.Answer,
+    };
+
+    /// <summary>A row's own status: what it is in this place (a rule failing elsewhere may comply here, and says so).
+    /// Pass only for the checker's "complies" (safety rule 3): what is met as stated, doesn't apply or isn't checked is
+    /// grey; a result in review needs you where it asks you something (or where the checker tells nothing apart), else
+    /// it is to check by hand; a law's that didn't run is not checked.</summary>
+    public static TreeMark MarkOf(ResultRow row, RuleWork work, IReadOnlyDictionary<string, FixKind> asks, int depth)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        ArgumentNullException.ThrowIfNull(work);
+        ArgumentNullException.ThrowIfNull(asks);
+        switch (row.Verdict)
+        {
+            case Verdict.DoesNotComply:
+                return new TreeMark(RowStatus.Fail, null, depth);
+            case Verdict.Complies when row.Tone == Tone.Complies:
+                return new TreeMark(RowStatus.Pass, null, depth);
+            case Verdict.Complies:                              // a word the add-in doesn't know: never green
+                return new TreeMark(RowStatus.NotChecked, null, depth);
+            case Verdict.NeedsReview:
+                if (work.LawsDown.Contains(row.RuleKey))
+                    return new TreeMark(RowStatus.NotChecked, null, depth, LawDownWhy);
+                if (asks.TryGetValue(row.Id, out var kind))
+                    return new TreeMark(RowStatus.NeedsYou, TagOf(kind), depth);
+                return work.Told ? new TreeMark(RowStatus.ByHand, null, depth) : new TreeMark(RowStatus.NeedsYou, null, depth);
+            case Verdict.MetAsStated:
+                return new TreeMark(RowStatus.NotChecked, null, depth, MetAsStatedWhy);
+            case Verdict.NotApplicable:
+                return new TreeMark(RowStatus.NotChecked, null, depth, NotApplicableWhy);
+            default:
+                return new TreeMark(RowStatus.NotChecked, null, depth, work.LawsDown.Contains(row.RuleKey) ? LawDownWhy : null);
+        }
+    }
+
+    private static int Rank(RowStatus s) => s switch
+    {
+        RowStatus.Fail => 0,
+        RowStatus.NeedsYou => 1,
+        RowStatus.ByHand => 2,
+        RowStatus.NotChecked => 3,
+        _ => 4,
+    };
+
+    /// <summary>The worse of two statuses (a node's edge: its worst row; grey before green).</summary>
+    public static RowStatus Worse(RowStatus a, RowStatus b) => Rank(a) <= Rank(b) ? a : b;
+
+    // ---- the counts -------------------------------------------------------------------------------------------------
+
+    /// <summary>The tree's counts and colours: each node's counts (its rules, each counted once, at the first place in
+    /// the code's order it has its worst verdict, so the books' counts add up to the buttons'), each node's edge (its
+    /// worst row) and each result's status.</summary>
+    public sealed class Tally
+    {
+        internal Tally(Dictionary<CodeNode, StatusCounts> counts, Dictionary<CodeNode, RowStatus> edges,
+                       Dictionary<string, TreeMark> marks, StatusCounts total, Dictionary<CodeNode, HashSet<RowStatus>> inside)
+        {
+            Counts = counts;
+            Edges = edges;
+            Marks = marks;
+            Total = total;
+            _inside = inside;
+        }
+
+        private readonly Dictionary<CodeNode, HashSet<RowStatus>> _inside;
+
+        /// <summary>Each node's counts (by reference: two nodes alike are two nodes).</summary>
+        public IReadOnlyDictionary<CodeNode, StatusCounts> Counts { get; }
+
+        /// <summary>Each node's edge: the status of its worst row (not checked where it holds none, or isn't all checked).</summary>
+        public IReadOnlyDictionary<CodeNode, RowStatus> Edges { get; }
+
+        /// <summary>Each result's status, by id (depth 0: the tree sets the depth it draws it at).</summary>
+        public IReadOnlyDictionary<string, TreeMark> Marks { get; }
+
+        /// <summary>The books' counts added up: the buttons' counts (pinned equal to the verdict line's).</summary>
+        public StatusCounts Total { get; }
+
+        /// <summary>Whether a node holds a row of <paramref name="s"/>.</summary>
+        public bool Holds(CodeNode n, RowStatus s) => _inside.TryGetValue(n, out var set) && set.Contains(s);
+    }
+
+    /// <summary>The tally of <paramref name="model"/>'s tree (<see cref="ResultViewsModel.Code"/>).</summary>
+    public static Tally Count(ResultViewsModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var work = model.Work;
+        var asks = AskKinds(model);
+        var all = new List<ResultRow>();
+        void Collect(CodeNode n)
+        {
+            all.AddRange(n.Rows);
+            foreach (var c in n.Children)
+                Collect(c);
+        }
+        foreach (var b in model.Code)
+            Collect(b);
+        var worst = RuleCounts.ByRule(all.Select(r => (r.Verdict, r.RuleKey)));
+        // each rule's home: the first of its results, in the code's order, with its worst verdict
+        var home = new Dictionary<string, string>(StringComparer.Ordinal);       // rule -> result id
+        foreach (var r in all)
+            if (r.Verdict == worst[r.RuleKey])
+                home.TryAdd(r.RuleKey, r.Id);
+        var marks = new Dictionary<string, TreeMark>(StringComparer.Ordinal);
+        foreach (var r in all)
+            marks.TryAdd(r.Id, MarkOf(r, work, asks, 0));
+        var counts = new Dictionary<CodeNode, StatusCounts>(ReferenceEqualityComparer.Instance);
+        var edges = new Dictionary<CodeNode, RowStatus>(ReferenceEqualityComparer.Instance);
+        var inside = new Dictionary<CodeNode, HashSet<RowStatus>>(ReferenceEqualityComparer.Instance);
+        var counted = new HashSet<string>(StringComparer.Ordinal);
+        (StatusCounts, RowStatus?) Walk(CodeNode n)
+        {
+            var c = StatusCounts.Zero;
+            RowStatus? edge = null;
+            var holds = new HashSet<RowStatus>();
+            foreach (var child in n.Children)
+            {
+                var (cc, ce) = Walk(child);
+                c = c.Plus(cc);
+                if (ce is { } e)
+                    edge = edge is { } had ? Worse(had, e) : e;
+                holds.UnionWith(inside[child]);
+            }
+            var onlyNotApplying = false;
+            foreach (var r in n.Rows)
+            {
+                var m = marks[r.Id];
+                // a place the rule doesn't apply to never greys what complies beside it (the counts and the node's own
+                // state rank it below complies: review round 3); alone, it is not checked
+                if (m.Why == NotApplicableWhy)
+                    onlyNotApplying = true;
+                else
+                    edge = edge is { } had ? Worse(had, m.Status) : m.Status;
+                holds.Add(m.Status);
+                if (home[r.RuleKey] == r.Id && counted.Add(r.RuleKey))
+                    c = c.With(RuleStatus(work, r.RuleKey, worst[r.RuleKey]));
+            }
+            if (edge is null && onlyNotApplying)
+                edge = RowStatus.NotChecked;
+            // a node holding nothing, or part of it not checked, is never green
+            var shown = edge is null ? RowStatus.NotChecked
+                : edge == RowStatus.Pass && n.State != CodeState.Complies ? RowStatus.NotChecked : edge.Value;
+            counts[n] = c;
+            edges[n] = shown;
+            inside[n] = holds;
+            return (c, edge is null ? null : shown);
+        }
+        var total = StatusCounts.Zero;
+        foreach (var b in model.Code)
+            total = total.Plus(Walk(b).Item1);
+        return new Tally(counts, edges, marks, total, inside);
+    }
+
+    /// <summary>The buttons' counts: the verdict line's (<see cref="RuleWork"/>): fails, rules waiting on you, to check by
+    /// hand, and rules that comply everywhere.</summary>
+    public static StatusCounts Buttons(RuleWork work)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        return new StatusCounts(work.Fails.Count, work.FromYou.Count, work.ByHand.Count, work.Complies);
+    }
+
+    /// <summary>A rule line's status, of its places: the worst, a place it doesn't apply to left out unless every place
+    /// is one (as the counts rank it: review round 3, a rule complying at two places and not applying at a third read
+    /// "Not checked" while counted a pass).</summary>
+    public static RowStatus LineStatus(IEnumerable<TreeMark> places)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        var all = places.ToList();
+        var applying = all.Where(m => m.Why != NotApplicableWhy).Select(m => m.Status).ToList();
+        return applying.Count > 0 ? applying.Aggregate(Worse) : RowStatus.NotChecked;
+    }
+
+    /// <summary>A filter button's name for a screen reader; once stale, said as the last check's ("Last check: ✓ Pass
+    /// 140"), never as current (review round 3).</summary>
+    public static string ChipName(PaneFilter filter, StatusCounts counts, bool stale, bool chosen) =>
+        (stale ? "Last check: " : "") + ChipWords(filter, counts) + (chosen ? ", chosen" : "");
+
+    /// <summary>A row's status in words: "✓ Pass"; once stale, "◷ Stale · last check: Pass", never a status said as
+    /// current over results that may not hold now (review round 2: a stale row still read "✓ Pass").</summary>
+    public static string StatusText(TreeMark mark, bool stale)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return stale ? $"{StaleIcon} Stale · last check: {Word(mark.Status)}" : $"{Icon(mark.Status)} {Word(mark.Status)}";
+    }
+
+    /// <summary>The clock said before a stale row's last status.</summary>
+    public const string StaleIcon = "◷";
+
+    /// <summary>A row's name for a screen reader: its status (once stale, the stale words first), its tag, its rule.</summary>
+    public static string RowName(TreeMark mark, bool stale, string name)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        var said = $"{Word(mark.Status)}{(mark.Tag is { } t ? " (" + TagWord(t) + ")" : "")}";
+        return stale ? $"{StatusLook.Word(PanelStatus.Stale)}. Last check: {said}: {name}" : $"{said}: {name}";
+    }
+
+    // ---- the tree's entries ---------------------------------------------------------------------------------------
+
+    private static string NodeKey(string parent, int index) => parent + "/" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>"Your answer applies to all 14 rules that ask it, in 2 code books (…)": said under a question asked on its
+    /// row, beside Save.</summary>
+    public static string AppliesWords(int rules, IReadOnlyList<string> books)
+    {
+        ArgumentNullException.ThrowIfNull(books);
+        var all = rules == 1 ? "the 1 rule that asks it" : $"all {rules} rules that ask it";
+        var where = books.Count switch
+        {
+            0 => "",
+            1 => $", in the {books[0]}",
+            _ => $", in {books.Count} code books ({string.Join("; ", books)})",
+        };
+        return $"Your answer applies to {all}{where}.";
+    }
+
+    /// <summary>The code books <paramref name="rows"/> are in, in the books' order.</summary>
+    public static IReadOnlyList<string> BooksOf(ResultViewsModel model, IReadOnlyDictionary<string, string> bookOf, IEnumerable<ResultRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(bookOf);
+        ArgumentNullException.ThrowIfNull(rows);
+        var mine = rows.Select(r => bookOf.TryGetValue(r.Id, out var b) ? b : null).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        return [.. model.Code.Select(b => b.Title).Distinct(StringComparer.Ordinal).Where(mine.Contains)];
+    }
+
+    /// <summary>The questions the rows in review ask, by result id (the questions card's: a follow-up held back is asked
+    /// on its parent), each with the card holding every result that asks it.</summary>
+    public static IReadOnlyDictionary<string, ProjectQuestion> QuestionsByRow(ResultViewsModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var byRow = new Dictionary<string, ProjectQuestion>(StringComparer.Ordinal);
+        foreach (var g in (model.WholeFix ?? model.Fix).Where(g => g.Kind == FixKind.Answer))
+            foreach (var q in ProjectQuestions.Of(g, fields, draft))
+                foreach (var r in q.Card.Rows)
+                    byRow.TryAdd(r.Id, q);
+        return byRow;
+    }
+
+    /// <summary>The tree's entries, pruned by <paramref name="filter"/> (fails always kept: safety rule 2): each book,
+    /// chapter and section with its counts and edge; an open section's rules, each a row with its status (a rule of more
+    /// than one place, none failing, one line opening to them); a question asked on its row with its control, once per
+    /// section, and, once answered, what the answer applies to and Save.</summary>
+    internal static void Entries(List<ListEntry> entries, ResultViewsModel model, Tally tally, PaneFilter filter,
+                                 IReadOnlySet<string> open, IReadOnlyDictionary<string, ListRow> byId, bool stale,
+                                 IReadOnlyList<SetupField>? fields, SetupDraft? draft)
+    {
+        var want = StatusOf(filter);
+        var questions = fields is null ? new Dictionary<string, ProjectQuestion>() : QuestionsByRow(model, fields, draft);
+        var answers = model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) ?? model.WholeFix?.FirstOrDefault(g => g.Kind == FixKind.Answer);
+        var bookOf = CalmPane.BookOf(model);
+        bool Shows(RowStatus s) => want is null || s == want || s == RowStatus.Fail;
+        bool NodeShows(CodeNode n) => want is null || tally.Holds(n, want.Value) || tally.Holds(n, RowStatus.Fail);
+        HashSet<string>? asked = null;                     // the questions asked in the section being drawn
+
+        void Row(ResultRow r, int depth)
+        {
+            if (!byId.TryGetValue(r.Id, out var p) || !tally.Marks.TryGetValue(r.Id, out var mark))
+                return;
+            entries.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth } });
+            if (mark.Status != RowStatus.NeedsYou || !questions.TryGetValue(r.Id, out var q) || asked is null || !asked.Add(q.Card.Key))
+                return;
+            var books = BooksOf(model, bookOf, q.Card.Rows);
+            var status = stale ? PanelStatus.Stale : PanelStatus.Review;
+            entries.Add(new QuestionEntry(q, "onrow|" + r.Id, false, status) { Books = books.Count, OnRow = true });
+            // what an answer applies to and Save, always under it (never brought in by the first key typed: a list drawn
+            // again under the typing took the keyboard from the box, review round 1)
+            if (q.Field is not null && answers is not null)
+                entries.Add(new AnswerFootEntry(answers, [q], null)
+                {
+                    Note = AppliesWords(RuleCounts.Rules(q.Card.Rows), books),
+                    Elsewhere = ResultViewList.Elsewhere(model, answers, [q], fields, draft),
+                });
+        }
+
+        void Node(CodeNode n, string key, int depth)
+        {
+            if (!NodeShows(n) || (want is not null && n.Greyed))
+                return;
+            if (n.Level == CodeLevel.Rule && n.Rows.Count > 0)
+            {
+                var rows = n.Rows.Where(r => tally.Marks.TryGetValue(r.Id, out var m) && Shows(m.Status)).ToList();
+                // a rule of one place, or one failing somewhere: its rows, never folded (a fail is never behind a click);
+                // under a filter its rows too, each its own place's status: a folded line speaks for the whole rule, and
+                // of only the places a filter keeps it said "✓ Pass" for a rule still open (review round 2)
+                if (want is not null || rows.Count == 1 || rows.Any(r => tally.Marks[r.Id].Status == RowStatus.Fail))
+                {
+                    foreach (var r in rows)
+                        Row(r, depth);
+                    return;
+                }
+                if (rows.Count == 0)
+                    return;
+                var worst = RuleCounts.ByRule(rows.Select(r => (r.Verdict, r.RuleKey)))[rows[0].RuleKey];
+                var lineStatus = LineStatus(rows.Select(r => tally.Marks[r.Id]));
+                var lineOpen = open.Contains(key);
+                var placed = rows.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var pp) ? pp.Status : (PanelStatus?)null)
+                                 .OfType<PanelStatus>().DefaultIfEmpty(stale ? PanelStatus.Stale : PanelStatus.Review).First();
+                entries.Add(new RuleLineEntry(key, rows[0].RuleKey, ResultViewList.RuleLineName(rows), worst, placed, rows, lineOpen)
+                { Mark = new TreeMark(lineStatus, null, depth) });
+                if (lineOpen)
+                    foreach (var r in rows)
+                        Row(r, depth + 1);
+                return;
+            }
+            var canOpen = n.Children.Count > 0 || n.Rows.Count > 0;
+            var isOpen = canOpen && open.Contains(key);
+            var counts = tally.Counts.TryGetValue(n, out var c) ? c : StatusCounts.Zero;
+            var edge = tally.Edges.TryGetValue(n, out var e) ? e : RowStatus.NotChecked;
+            entries.Add(new CodeNodeEntry(n, key, depth, isOpen, canOpen, ResultViewList.StatusOf(n.State, stale)) { Counts = counts, Edge = edge });
+            if (!isOpen)
+                return;
+            var outer = asked;
+            if (n.Rows.Count > 0 || n.Children.Any(ch => ch.Level == CodeLevel.Rule))       // a section (or a book of rules)
+                asked = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < n.Children.Count; i++)
+                Node(n.Children[i], NodeKey(key, i), depth + 1);
+            foreach (var r in n.Rows.Where(r => tally.Marks.TryGetValue(r.Id, out var m) && Shows(m.Status)))
+                Row(r, depth + 1);
+            asked = outer;
+        }
+
+        for (var i = 0; i < model.Code.Count; i++)
+            Node(model.Code[i], NodeKey("", i), 0);
+    }
+
+    /// <summary>The keys that open the tree down to every failing result: its book, chapter, section (and rule): a book
+    /// with a fail opens to the failing section on first view; every other book starts folded.</summary>
+    public static IEnumerable<string> FailPaths(ResultViewsModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var keys = new List<string>();
+        void Walk(CodeNode n, string key, List<string> path)
+        {
+            path.Add(key);
+            if (n.Rows.Any(r => r.Verdict == Verdict.DoesNotComply))
+                foreach (var k in path)
+                    if (!keys.Contains(k))
+                        keys.Add(k);
+            for (var i = 0; i < n.Children.Count; i++)
+                Walk(n.Children[i], NodeKey(key, i), path);
+            path.RemoveAt(path.Count - 1);
+        }
+        for (var i = 0; i < model.Code.Count; i++)
+            Walk(model.Code[i], NodeKey("", i), []);
+        return keys;
+    }
+}

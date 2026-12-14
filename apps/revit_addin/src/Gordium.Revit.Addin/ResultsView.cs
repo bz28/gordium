@@ -1796,6 +1796,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// (a check again lands back on it).</summary>
     public void ToggleOpen(string key)
     {
+        // a filter button (the one tree, 2026-12-14): one filter at a time; pressed again, or All, shows everything
+        if (PaneTree.FilterFromKey(key) is { } pressed)
+        {
+            PaneTree.Choose(_openView, PaneTree.Pressed(PaneTree.FilterOf(_openView), pressed));
+            var keyboard = _list.IsKeyboardFocusWithin;
+            Relayout();
+            // the list drawn again took the button pressed with it: the keyboard back on that button (review round 2)
+            if (keyboard)
+                FocusFilter(pressed);
+            return;
+        }
         if (!_openView.Remove(key))
         {
             _openView.Add(key);
@@ -1968,20 +1979,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     items.Add(new LogoItem(this));
                     break;
                 // the calm pane's (CalmPane)
-                case FailsHeadEntry fh:
-                    items.Add(new FailsHeadItem(this, fh));
-                    break;
-                case FailLineEntry fl:
-                    items.Add(new FailLineItem(this, fl));
-                    break;
-                case QuestionsHeadEntry qh:
-                    items.Add(new QuestionsHeadItem(this, qh));
-                    break;
-                case MoreByBookEntry mb:
-                    items.Add(new MoreByBookItem(this, mb));
-                    break;
-                case ByHandEntry bh:
-                    items.Add(new ByHandItem(this, bh));
+                case FilterBarEntry fb:
+                    items.Add(new FilterBarItem(this, fb));
                     break;
                 case DetailsEntry de:
                     items.Add(new DetailsItem(this, de));
@@ -1990,7 +1989,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     items.Add(new DetailsTopItem(this, DetailsTop));
                     break;
                 case ListRowEntry r:
-                    var row = new RowItem(this, r.Row);
+                    var row = new RowItem(this, r.Row, r.Mark);
                     if (r.Row.Row.Id == _selectedId)
                         selected ??= row;                        // its first place (a result can be listed twice)
                     items.Add(row);
@@ -2030,7 +2029,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
-                && _list.SelectedItem is not (FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem)      // the calm pane's openers
+                && _list.SelectedItem is not (FilterBarItem or DetailsItem or DetailsTopItem)      // the calm pane's: the filter buttons and Details
                 && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))
 
                 _list.SelectedItem = null;
@@ -2042,6 +2041,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     private RowItem? SelectedRow => _list.SelectedItem as RowItem;
+
+    /// <summary>The keyboard on a filter button of the bar, the bar's line selected.</summary>
+    private void FocusFilter(PaneFilter filter)
+    {
+        var at = _items.FindIndex(i => i is FilterBarItem);
+        FocusEntry(at);
+        if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem bar)
+            Descendants(bar).OfType<C.Primitives.ToggleButton>()
+                .FirstOrDefault(b => Equals(b.Tag, FilterChipTag(filter)))?.Focus();
+    }
+
+    /// <summary>A filter button's tag ("pane.filter:fail").</summary>
+    internal static string FilterChipTag(PaneFilter filter) => EntryView.FilterChipTag + filter.ToString().ToLowerInvariant();
 
     /// <summary>Selects entry <paramref name="index"/> (a row), brings it into view and gives it the keyboard focus.</summary>
     private void FocusEntry(int index)
@@ -2065,9 +2077,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
         }
         var on = Within<C.ListBoxItem>(e.OriginalSource)?.DataContext;
-        // in a question's controls: Tab and Shift+Tab move between them (Yes, No), Esc goes back to its line in the list
+        // in a question's controls, or the filter buttons: Tab and Shift+Tab move between them (Yes, No; Fail … All), Esc goes back to its line in the list
         // (the list takes Tab once: without this the keyboard could never reach No; review round 1)
-        if (on is QuestionItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
+        if (on is QuestionItem or FilterBarItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
         {
             if (e.Key == I.Key.Escape)
             {
@@ -2093,7 +2105,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
-                                            or OffTopicsItem or RuleLineItem or FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem,
+                                            or OffTopicsItem or RuleLineItem or FilterBarItem or DetailsItem or DetailsTopItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -2422,6 +2434,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _detailId = null;
             _bodyHost.Child = _results;
             _view = ResultsViewKind.Topics;
+            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the "Needs you" filter
             _openView.UnionWith(calm.Keys);
             ShowSearch(false);
             Chips(Stale);
@@ -2439,6 +2452,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _detailId = null;
             _bodyHost.Child = _results;
             _view = ResultsViewKind.Topics;
+            PaneTree.Choose(_openView, PaneFilter.All);              // no filter prunes the way to it
             _openView.UnionWith(path);
             ShowSearch(false);
             Chips(Stale);
@@ -2812,19 +2826,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public void ShowRoom(CauseCard card, CauseRoom room) => _card(new CardRequest(card, CardAction.Show, [room.Id], room.Name));
 
-    /// <summary>A fail's Show (the calm pane): every place of its rule zoomed to at once (their elements, each once).</summary>
-    public void ShowPlaces(IReadOnlyList<ResultRow> rows)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        var elements = rows.SelectMany(r => r.Elements).Distinct(StringComparer.Ordinal).ToList();
-        if (rows.Count == 0 || elements.Count == 0)
-        {
-            Say(rows.Count == 0 ? "" : $"{rows[0].Name} names no element in the model to show.");
-            return;
-        }
-        _zoom(rows[0] with { Elements = elements });
-    }
-
     public void OpenRow(string id)
     {
         if (!ShowsFirstCard)                                     // no result opens over the first-check card
@@ -2845,13 +2846,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // no result opens over "What should Gordium check first?": the choice is made first (review round 1)
         if (ShowsFirstCard)
             return;
-        // the calm pane: a fail opens in the fails stack, its line opened, even where its topic under Details lists it too
-        // (review round 1: safety rule 3, a fail is never reached inside Details)
+        // the calm pane: a fail opens in its code book, the way to it opened (the one tree: a fail is never folded away)
         if (Calm && _content?.Model?.Views is { } calmViews && _search.Text.Length == 0
             && _placed.FirstOrDefault(p => p.Row.Id == id)?.Row.Verdict == Gordium.Worker.Verdict.DoesNotComply
             && CalmPane.PathTo(calmViews, id, _content?.Questions, _answers) is { Count: > 0 } failWay && !failWay.All(_openView.Contains))
         {
             _openView.UnionWith(failWay);
+            Relayout();
+        }
+        // a filter may prune the result (a fail never): the tree shows everything again to reach it
+        if (Calm && !_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id) && PaneTree.FilterOf(_openView) != PaneFilter.All)
+        {
+            PaneTree.Choose(_openView, PaneFilter.All);
             Relayout();
         }
         if (!_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id))

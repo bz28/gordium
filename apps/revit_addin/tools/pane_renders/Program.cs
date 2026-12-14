@@ -1014,55 +1014,93 @@ internal static class Program
                         if (views.Sets is not null)
                             CalmChecks(p, rows, $"40 {tag}", failing);
                     });
-                    // the calm pane (docs/decisions/2026-12-07_calm_pane.md): the stack to check by hand opened, then Details
+                    // the one tree (2026-12-14): the "Needs you" filter, a filter button pressed by a click where it is
+                    // drawn, the tree at the pane's narrowest (240 px), then Details
                     if (views.Sets is not null)
                     {
-                        Step(make(theme, []), $"40b_check_by_hand_open_{tag}", 900, dark, p =>
+                        Step(make(theme, []), $"40b_needs_you_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels);
-                            p.Toggle(CalmPane.ByHandKey);
-                            ScrollToItem(p.View, i => i is ByHandItem);
-                            Check(views.Work.ByHand.Count == 0 || p.IsOpen(CalmPane.ByHandKey), $"40b {tag}: the stack to check by hand opens");
-                            Check(views.Work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == ByHandEntry.Means),
-                                  $"40b {tag}: the stack says what checking by hand means");
+                            p.Toggle(PaneTree.FilterKey(PaneFilter.NeedsYou));
+                            Settle(p.View);
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.NeedsYou)), $"40b {tag}: the Needs you filter chosen");
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            // each question once: never two lines of one ask
+                            var asks = list.Items.OfType<QuestionItem>().Select(q => q.Entry.Key).Concat(list.Items.OfType<FixCardItem>().Select(c => c.Entry.Key)).ToList();
+                            Check(asks.Count > 0 && asks.Count == asks.Distinct().Count(), $"40b {tag}: each ask listed once ({asks.Count})");
+                            // no filter hides a fail
+                            var fails = rows.Groups.SelectMany(g => g.AllRows).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).Distinct().Count();
+                            Check(list.Items.OfType<RowItem>().Where(r => r.Row.Row.Verdict == Verdict.DoesNotComply).Select(r => r.Row.Row.Id).Distinct().Count() == fails,
+                                  $"40b {tag}: every fail still listed under Needs you ({fails})");
                         });
-                        // "More questions, by code book ›" opened by a mouse click where it is drawn: the element WPF
-                        // hits there takes the press, as in Revit (the coordinator, 2026-12-08: the link did nothing live)
-                        Step(make(theme, []), $"40d_more_questions_clicked_{tag}", 900, dark, p =>
+                        // a filter button pressed by a mouse click where it is drawn: the element WPF hits there takes the
+                        // press, as in Revit (the coordinator, 2026-12-08: a link once did nothing live)
+                        Step(make(theme, []), $"40d_filter_clicked_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels);
                             Settle(p.View);
-                            var link = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, EntryView.MoreByBookTag));
-                            // every fixture here has more asks than the top three: the link is always drawn (never a vacuous pass)
-                            Check(link is not null, $"40d {tag}: the link is drawn");
-                            if (link is null)
+                            var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                .FirstOrDefault(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand"));
+                            Check(chip is not null, $"40d {tag}: the Check by hand button is drawn");
+                            if (chip is null)
                                 return;
-                            link.BringIntoView();
+                            chip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, chip));
                             Settle(p.View);
-                            var at = link.TranslatePoint(new Point(Math.Min(40, link.ActualWidth / 2), link.ActualHeight / 2), p.View);
-                            var hit = p.View.InputHitTest(at) as DependencyObject;
-                            Check(hit is not null && Within(hit, link),
-                                  $"40d {tag}: a click on the link lands on it ({hit?.GetType().Name ?? "nothing"})");
-                            // the press as input sends it: the preview tunnels from the window down, then the press bubbles up
-                            // from what was hit (an ancestor taking the preview would stop it, as in Revit)
-                            if (hit is UIElement target)
-                            {
-                                var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
-                                { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent, Source = target };
-                                target.RaiseEvent(press);
-                                if (!press.Handled)
-                                    target.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
-                                    { RoutedEvent = UIElement.MouseLeftButtonDownEvent, Source = target });
-                            }
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), $"40d {tag}: the click chooses Check by hand");
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            var shown = list.Items.OfType<RowItem>().Where(r => r.Mark is not null).Select(r => r.Mark!.Status).Distinct().ToList();
+                            Check(shown.All(st => st is RowStatus.ByHand or RowStatus.Fail), $"40d {tag}: only rules to check by hand and fails shown ({string.Join(", ", shown)})");
+                            // pressed again, it lets go: everything shown
+                            var again = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand"));
+                            again.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, again));
                             Settle(p.View);
-                            // the first fold drawn: "More questions" where there are more than the top three, else the
-                            // first other kind of ask's own fold (the client-model eval of 2026-12-08: marks, fixes and
-                            // things to measure are each in a fold of their own)
-                            Check(new[] { CalmPane.MoreKey, CalmPane.MarksKey, CalmPane.FixesKey, CalmPane.MeasuresKey }.Count(p.IsOpen) == 1,
-                                  $"40d {tag}: the click opens its fold, by code book");
-                            Check(FindAll<TextBlock>(p.View).Any(t => Equals(t.Tag, EntryView.MoreByBookTag) && !TextOf(t).EndsWith("›", StringComparison.Ordinal)),
-                                  $"40d {tag}: opened, the link folds back (no ›)");
+                            Check(PaneTree.FilterOf(new HashSet<string>(PaneTree.Filters.Select(PaneTree.FilterKey).Where(p.IsOpen))) == PaneFilter.All,
+                                  $"40d {tag}: pressed again, it lets go");
                         });
+                        // the colours (the design of 2026-12-14): each button pressed in turn is filled with its status's
+                        // colour, sampled off the drawn pixels; a fail's edge red. Fail pressed last: the picture is the
+                        // Fail filter
+                        Step(make(theme, []), $"40f_fail_filter_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            Settle(p.View);
+                            foreach (var f in new[] { PaneFilter.NeedsYou, PaneFilter.ByHand, PaneFilter.Pass, PaneFilter.Fail })
+                            {
+                                var name = EntryView.FilterChipTag + f.ToString().ToLowerInvariant();
+                                var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, name));
+                                Check(chip is not null, $"40f {tag}: the {f} button is drawn");
+                                if (chip is null)
+                                    continue;
+                                chip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, chip));
+                                Settle(p.View);
+                                var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(t => t.IsVisible && Equals(t.Tag, name))
+                                    .SelectMany(FindAll<Border>).FirstOrDefault(b => Equals(b.Tag, EntryView.FilterFaceTag));
+                                var st = PaneTree.StatusOf(f)!.Value;
+                                Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got),
+                                      $"40f {tag}: the chosen {f} button filled with its colour ({(face is null ? "none" : Seen(p.View, face, new Point(3, face.ActualHeight / 2)))})");
+                            }
+                            if (!rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply))
+                                return;
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            var fail = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Status == RowStatus.Fail);
+                            var box = fail is null ? null : list.ItemContainerGenerator.ContainerFromItem(fail) as ListBoxItem;
+                            var edge = box is null ? null : FindAll<System.Windows.Shapes.Rectangle>(box).FirstOrDefault(r => r.IsVisible && r.ActualWidth >= 3 && r.ActualHeight > 10);
+                            Check(edge is not null && Coloured(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2), PaneTree.Colour(RowStatus.Fail), RowStatus.Fail, out _),
+                                  $"40f {tag}: a fail's left edge is red ({(edge is null ? "none" : Seen(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2)))})");
+                        });
+                        // the pane at its narrowest: the buttons wrap, the counts and words never clip past the edge
+                        Step(make(theme, []), $"40e_narrow_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            Settle(p.View);
+                            var bar = FindAll<DockPanel>(p.View).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, EntryView.FilterBarTag));
+                            Check(bar is not null && bar.ActualWidth <= 240, $"40e {tag}: the filter buttons fit the narrow pane ({bar?.ActualWidth ?? 0:0})");
+                            var chips = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                .Where(t => t.IsVisible && t.Tag is string k && k.StartsWith(EntryView.FilterChipTag, StringComparison.Ordinal)).ToList();
+                            Check(chips.Count == PaneTree.Filters.Count && chips.All(c => c.TranslatePoint(new Point(c.ActualWidth, 0), p.View).X <= p.View.ActualWidth + 0.5),
+                                  $"40e {tag}: every filter button inside the pane ({chips.Count})");
+                            CalmChecks(p, rows, $"40e {tag}", rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply));
+                        }, width: 240);
                         Step(make(theme, []), $"40c_details_open_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels);
@@ -1385,9 +1423,9 @@ internal static class Program
     internal static int Failures;
 
     /// <summary>The calm pane's checks (docs/decisions/2026-12-07_calm_pane.md) on a pane just shown: the verdict at the
-    /// top over every rule, its count line saying the rules to check by hand, the fails stack first and open exactly
-    /// when something fails, the code menu folded under Details, no topics anywhere (GOD-7), the code books listed, and no
-    /// pass word while anything is open.</summary>
+    /// top over every rule, its count line saying the rules to check by hand, the filter buttons saying its counts, a fail
+    /// shown at first exactly when something fails (the one tree, 2026-12-14), the code menu folded under Details, no
+    /// topics anywhere (GOD-7), the code books listed, and no pass word while anything is open.</summary>
     static void CalmChecks(Pane p, ResultModel rows, string tag, bool failing)
     {
         Settle(p.View);
@@ -1397,8 +1435,14 @@ internal static class Program
         var work = rows.Views!.Work;
         Check(work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{work.ByHand.Count} to check by hand", StringComparison.Ordinal)),
               $"{tag}: the count line says the {work.ByHand.Count} rules to check by hand");
-        Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.FailsHeadTag)) == failing,
-              $"{tag}: the fails stack shown exactly when something fails ({failing})");
+        // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its
+        // book opened down to it, exactly when something fails
+        var counts = PaneTree.Buttons(work);
+        var bar = FindAll<DockPanel>(p.View).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, EntryView.FilterBarTag));
+        Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts))),
+              $"{tag}: the filter buttons say the verdict line's counts ({counts.Short})");
+        var failRows = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<RowItem>().Count(r => r.Mark?.Status == RowStatus.Fail);
+        Check(failRows > 0 == failing, $"{tag}: a fail shown at first exactly when something fails ({failing}, {failRows})");
         Check(!FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"{tag}: the code menu folded under Details");
         Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)), $"{tag}: no topics (GOD-7: by code book)");
         var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
@@ -1623,6 +1667,39 @@ internal static class Program
                     labels.TryAdd(o.GetString()!, i.Name == "Lot coverage" ? "Building: House" : "Lot line " + (labels.Count + 1));
         }
         return labels;
+    }
+
+    /// <summary>The colour drawn at a point of an element, read off the pane's own pixels.</summary>
+    internal static Color PixelAt(FrameworkElement root, FrameworkElement e, Point at)
+    {
+        root.UpdateLayout();
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth), (int)Math.Ceiling(root.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(root);
+        var pt = e.TranslatePoint(at, root);
+        var px = new byte[4];
+        bmp.CopyPixels(new Int32Rect(Math.Clamp((int)pt.X, 0, bmp.PixelWidth - 1), Math.Clamp((int)pt.Y, 0, bmp.PixelHeight - 1), 1, 1), px, 4, 0);
+        return Color.FromRgb(px[2], px[1], px[0]);
+    }
+
+    private static string Seen(FrameworkElement root, FrameworkElement e, Point at) => PixelAt(root, e, at).ToString();
+
+    /// <summary>Whether the pixel drawn is the status's token (within 6 a channel) and of its hue: red, amber, blue or
+    /// green, never a grey (the coordinator's check of 2026-12-14: the first build drew every status a grey).</summary>
+    internal static bool Coloured(FrameworkElement root, FrameworkElement e, Point at, string token, RowStatus status, out Color got)
+    {
+        got = PixelAt(root, e, at);
+        var want = ((SolidColorBrush)e.FindResource(token)).Color;
+        bool Near(byte a, byte b) => Math.Abs(a - b) <= 6;
+        var (r, g, b) = ((int)got.R, (int)got.G, (int)got.B);
+        var hue = status switch
+        {
+            RowStatus.Fail => r > g + 60 && r > b + 60,
+            RowStatus.NeedsYou => r > b + 80 && g > b + 40,
+            RowStatus.ByHand => b > r + 60 && b > g + 20,
+            RowStatus.Pass => g > r + 50 && g > b + 30,
+            _ => false,
+        };
+        return Near(got.R, want.R) && Near(got.G, want.G) && Near(got.B, want.B) && hue;
     }
 
     internal static void Render(FrameworkElement v, string file)
