@@ -543,6 +543,8 @@ public sealed class EntryView : C.Border
         var tree = e.Counts is not null;
         if (!tree || e.Counts!.IsZero)
             words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
+        else if (PaneTree.NotCheckedWords(n.Line) is { } notChecked)       // what the counts don't count, said (round 1)
+            words.Children.Add(Ink(Typed(new C.TextBlock { Text = notChecked, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
         if (n.Scope is { } scope)                                // the scope note, once, under the book it is said of
         {
             var scopeNote = ScopeNote(scope);
@@ -1093,7 +1095,8 @@ public sealed class EntryView : C.Border
         {
             var status = PaneTree.StatusOf(f);
             var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts) }, Caption);
-            Ink(words, status is { } st ? PaneTree.Colour(st) : PanelTokens.Text);
+            // once stale, muted: never the pass green (nor any status colour) over results that may not hold now
+            Ink(words, status is { } st && !e.Stale ? PaneTree.Colour(st) : e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
             var chosen = e.Filter == f;
             var chip = new C.Primitives.ToggleButton
             {

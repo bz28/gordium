@@ -3,7 +3,7 @@ using Gordium.Worker;
 namespace Gordium.Revit.Reading;
 
 // The results pane as one tree by code book (Ben approved the design on 2026-12-14: "Gordium results pane: one tree by
-// code book"): under the verdict, four filter buttons (Fail, Needs you, Check by hand, Pass, and All), then one tree,
+// code book"): under the verdict, five filter buttons (Fail, Needs you, Check by hand, Pass, and All), then one tree,
 // code book → chapter → section → rule rows, in the code's own order. Each book, chapter and section line counts the
 // rules under it by status; each rule row says its status in colour, icon and word. Revit-free and tested
 // (PaneTreeTests); the pane only draws these entries. Its safety rules, each pinned by a test:
@@ -63,7 +63,7 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
 public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string? Why = null);
 
 /// <summary>The filter buttons under the verdict: each status's count (the verdict line's) and the one chosen.</summary>
-public sealed record FilterBarEntry(StatusCounts Counts, PaneFilter Filter) : ListEntry;
+public sealed record FilterBarEntry(StatusCounts Counts, PaneFilter Filter, bool Stale = false) : ListEntry;
 
 public static class PaneTree
 {
@@ -372,12 +372,21 @@ public static class PaneTree
         return new StatusCounts(work.Fails.Count, work.FromYou.Count, work.ByHand.Count, work.Complies);
     }
 
+    /// <summary>The parts of a node's line that say what isn't checked ("26 sections not checked yet", "Not checked"):
+    /// kept beside the counts, which count no part not checked (review round 1: a line of counts alone dropped them).</summary>
+    public static string? NotCheckedWords(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var parts = line.Split(" · ").Where(p => p.Contains("not checked", StringComparison.OrdinalIgnoreCase)).ToList();
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
     // ---- the tree's entries ---------------------------------------------------------------------------------------
 
     private static string NodeKey(string parent, int index) => parent + "/" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>"Your answer applies to all 14 rules that ask it, in 2 code books (…)": said under a question answered on
-    /// its row, before Save.</summary>
+    /// <summary>"Your answer applies to all 14 rules that ask it, in 2 code books (…)": said under a question asked on its
+    /// row, beside Save.</summary>
     public static string AppliesWords(int rules, IReadOnlyList<string> books)
     {
         ArgumentNullException.ThrowIfNull(books);
@@ -440,7 +449,9 @@ public static class PaneTree
             var books = BooksOf(model, bookOf, q.Card.Rows);
             var status = stale ? PanelStatus.Stale : PanelStatus.Review;
             entries.Add(new QuestionEntry(q, "onrow|" + r.Id, false, status) { Books = books.Count, OnRow = true });
-            if (q.Field is { } f && draft is not null && draft.Changes(f) && answers is not null)
+            // what an answer applies to and Save, always under it (never brought in by the first key typed: a list drawn
+            // again under the typing took the keyboard from the box, review round 1)
+            if (q.Field is not null && answers is not null)
                 entries.Add(new AnswerFootEntry(answers, [q], null)
                 {
                     Note = AppliesWords(RuleCounts.Rules(q.Card.Rows), books),

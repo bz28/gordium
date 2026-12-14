@@ -924,8 +924,6 @@ public static class ResultViewList
         {
             FixGroupEntry g => "group:" + g.Key + ":" + g.Group.Title,
             QuestionEntry q => "question:" + q.Key + ":" + q.Question.Affects,
-            // an answer chosen on a row brings its note and Save under it (the one tree): drawn again to show them
-            AnswerFootEntry f when f.Note is not null => "foot:" + f.Note,
             MoreQuestionsEntry m => "more:" + m.Hidden,
             OffQuestionsEntry o => "off:" + o.Count,
             _ => null,
@@ -1039,7 +1037,8 @@ public static class ResultViewList
         FixGroupEntry g => $"{g.Group.Title}, {StatusLook.Word(g.Status)}, {g.Group.SeeWords}" + (g.Open ? ", open" : ", folded"),
         FixCardEntry c => $"{c.Card.Title}, {PaneWords.RulesAndPlaces(c.Card.Rows)}" + (c.Open ? ", open" : ", folded"),
         CodeNodeEntry n => string.Join(", ", new[] { Title(n.Node), n.Node.Note, StatusLook.Word(n.Status),
-                                                     n.Counts is { IsZero: false } c ? c.Spoken : n.Node.Line, n.Node.Scope }.OfType<string>())
+                                                     n.Counts is { IsZero: false } c ? c.Spoken : n.Node.Line,
+                                                     n.Counts is { IsZero: false } ? PaneTree.NotCheckedWords(n.Node.Line) : null, n.Node.Scope }.OfType<string>())
                            + (n.CanOpen ? n.Open ? ", open" : ", folded" : ""),
         QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.AskedBy(q.Question.Rules)}"
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),

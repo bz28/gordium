@@ -4,7 +4,7 @@ namespace Gordium.Revit.Reading;
 
 // The calm results pane (docs/decisions/2026-12-07_calm_pane.md; Ben approved the design on 2026-12-07, and on the same
 // day GOD-7: no phase and no topics view, the results by code book only), as one tree since 2026-12-14 (Ben approved
-// "Gordium results pane: one tree by code book": PaneTree): the verdict in one line and one count line, then four filter
+// "Gordium results pane: one tree by code book": PaneTree): the verdict in one line and one count line, then five filter
 // buttons (Fail, Needs you, Check by hand, Pass, All) pruning one tree, code book → chapter → section → rule rows, in
 // the code's own order; then Details (folded): the full counts and the facts. The "Needs you" button lists each question
 // once, the most rules first, then what to fix in the model or measure, by code book. Every topic is always on (GOD-7: no
@@ -217,8 +217,10 @@ public static class CalmPane
         var tally = PaneTree.Count(model);
         var filter = PaneTree.FilterOf(open);
         // the buttons count what the verdict line counts (RuleWork), the tree's books adding up to them (safety rule 4)
-        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work), filter));
-        if (filter == PaneFilter.NeedsYou)
+        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work), filter, stale));
+        // an answer that tells nothing apart (no asks: RuleWork.Told) has no asks to list: its rules in review are the
+        // tree's, pruned to them (review round 1: the list was empty under "Needs you 300")
+        if (filter == PaneFilter.NeedsYou && model.Work.Told)
             NeedsYou(entries, model, tally, open, byId, stale, fields, draft);
         else
             PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft);

@@ -355,21 +355,77 @@ public sealed class PaneTreeTests
         // every row that asks it, wherever it is listed, is under a copy of it (each section asks it once)
         var rowsShown = before.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet(StringComparer.Ordinal);
         Assert.All(card.Rows.Where(r => rowsShown.Contains(r.Id)), r => Assert.Equal(RowStatus.NeedsYou, PaneTree.Count(m.Views!).Marks[r.Id].Status));
+        // every copy says what an answer applies to, beside Save, before it is answered too (review round 1: brought in by
+        // the first key typed, it drew the list again under the typing and took the keyboard from the box)
+        Assert.Equal(asked.Count(), before.OfType<AnswerFootEntry>().Count(f => f.Note is not null && f.Questions.Single().Card == card));
         // answered on one row: every copy shows the answer chosen and says what it applies to, with one Save
         var draft = new SetupDraft();
         draft.Choose(field.Mark, field.Choices.FirstOrDefault()?.Value ?? "12");
         var after = Layout(m, open, fields, draft);
-        var notes = after.OfType<AnswerFootEntry>().Where(f => f.Note is not null).ToList();
+        var notes = after.OfType<AnswerFootEntry>().Where(f => f.Note is not null && f.Questions.Single().Card == card).ToList();
         Assert.Equal(asked.Count(), notes.Count);
         var books = PaneTree.BooksOf(m.Views!, CalmPane.BookOf(m.Views!), card.Rows);
         Assert.All(notes, n => Assert.Equal(PaneTree.AppliesWords(RuleCounts.Rules(card.Rows), books), n.Note));
         Assert.All(notes, n => Assert.Equal(1, ProjectQuestions.Unsaved(n.Saving(draft), draft)));
         Assert.StartsWith($"Your answer applies to all {RuleCounts.Rules(card.Rows)} rules that ask it", notes[0].Note, StringComparison.Ordinal);
-        // the pane draws the list again for it (the copies and the notes): never one copy left saying "Choose…"
-        Assert.True(ResultViewList.Redraws(before, after, field.Mark));
+        // an answer never changes the list's shape (a box typed in keeps the keyboard), and a pick shown more than once
+        // draws the list again so every copy shows it: never one copy left saying "Choose…"
+        Assert.False(ResultViewList.QuestionsDiffer(before, after));
+        Assert.Equal(field.Kind is FieldKind.Choice or FieldKind.YesNo, ResultViewList.Redraws(before, after, field.Mark));
         // what Save writes is the one answer, once (one Ctrl+Z step: ProjectQuestions' Save)
         Assert.Equal([field.Mark.Guid], notes.SelectMany(n => n.Saving(draft)).Where(q => q.Field is { } f && draft.Changes(f))
                                              .Select(q => q.Field!.Mark.Guid).Distinct());
+    }
+
+    [Fact]
+    public void A_typed_answer_on_a_row_never_draws_the_list_again_under_the_typing()
+    {
+        var node = JsonNode.Parse(File.ReadAllText(Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json"), Encoding.UTF8))!["result"]!.AsObject();
+        var m = Model(UxAnswers.Parse(node));
+        var fields = Fields();
+        var open = AllOpen(m, PaneFilter.All, fields);
+        var before = Layout(m, open, fields, new SetupDraft());
+        var typed = before.OfType<QuestionEntry>().Select(q => q.Question.Field).OfType<SetupField>()
+                          .FirstOrDefault(f => f.Kind is not (FieldKind.Choice or FieldKind.YesNo));
+        Assert.NotNull(typed);
+        foreach (var keys in new[] { "3", "35", "" })
+        {
+            var draft = new SetupDraft();
+            draft.Choose(typed.Mark, keys);
+            Assert.False(ResultViewList.Redraws(before, Layout(m, open, fields, draft), typed.Mark), $"typing \"{keys}\"");
+        }
+    }
+
+    [Fact]
+    public void Stale_results_turn_the_buttons_grey_and_a_lines_parts_not_checked_are_still_said()
+    {
+        var m = Model(Tree());
+        Assert.False(Assert.IsType<FilterBarEntry>(Layout(m)[0]).Stale);
+        var stale = ResultRows.Stale(m, At);
+        Assert.True(Assert.IsType<FilterBarEntry>(Layout(stale)[0]).Stale);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("Ink(words, status is { } st && !e.Stale ? PaneTree.Colour(st) : e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);", view, StringComparison.Ordinal);
+        // a line's counts count nothing not checked: those words stay beside them, drawn and said
+        Assert.Equal("26 sections not checked yet", PaneTree.NotCheckedWords("62 rules need review · 26 sections not checked yet"));
+        Assert.Null(PaneTree.NotCheckedWords("62 rules need review · 4 comply"));
+        var book = m.Views!.Code.Single(b => b.Title == Bc) with { Line = "2 rules fail · 3 sections not checked yet" };
+        var line = new CodeNodeEntry(book, "/0", 0, false, true, PanelStatus.Fails) { Counts = new StatusCounts(2, 0, 0, 0), Edge = RowStatus.Fail };
+        Assert.Contains("3 sections not checked yet", ResultViewList.Spoken(line), StringComparison.Ordinal);
+        Assert.Contains("else if (PaneTree.NotCheckedWords(n.Line) is { } notChecked)", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Where_the_checker_tells_nothing_apart_needs_you_shows_its_rules_in_the_tree()
+    {
+        // no result in review asks anything: every rule in review waits on you (RuleWork.Told false), none is an ask
+        var m = Model(Answer("needs_review", In(Bc, "10", "A", UxAnswers.Item("a1", "needs_review")), In(Bc, "11", "B", UxAnswers.Item("b1", "needs_review")),
+                             In(Bc, "11", "C", UxAnswers.Item("c1", "does_not_comply"))));
+        Assert.False(m.Views!.Work.Told);
+        Assert.Equal(2, PaneTree.Buttons(m.Views.Work).NeedsYou);
+        var needs = Layout(m, AllOpen(m, PaneFilter.NeedsYou));
+        Assert.Equal(["a1", "b1"], needs.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.NeedsYou).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        Assert.Contains(needs, e => e is ListRowEntry { Mark.Status: RowStatus.Fail });
+        AssertAddsUp(m);
     }
 
     [Fact]
