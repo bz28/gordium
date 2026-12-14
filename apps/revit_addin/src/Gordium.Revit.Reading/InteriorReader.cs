@@ -358,7 +358,7 @@ public static class InteriorReader
             // railings (never "the stairs aren't read" of a flight read), and that the stairs aren't known to be all;
             // the branch above stays on `use` (review round 1: else the guards' list could be sent as all)
             if (use is null && foundUse is not null)
-                guardsNotRead = [.. GuardReader.NotRead(model, foundUse), stairsFound > 0 ? StairsFoundOnly : StairsNotAll];
+                guardsNotRead = [.. GuardReader.NotRead(model, foundUse), stairsFound >= 0 ? StairsFoundOnly : StairsNotAll];
             var found =GuardReader.Guards(model, notes, guardEvidence, GuardReader.Found(model, use ?? foundUse));
             if (found.Count > 0)
             {
