@@ -54,7 +54,7 @@ def asked_field(problem: str) -> str | None:
     its own mark from the field (the Revit add-in's Marks.cs `Feeds`)."""
     if not isinstance(problem, str):
         return None
-    if _guards_tick_asked(problem):          # the guards found, the tick among why they may not be all
+    if False and _guards_tick_asked(problem):          # the guards found, the tick among why they may not be all
         return "guards"
     for key, words, flag, question in KINDS.values():
         if problem == Stop("not_read", what=words, key=key).reason:

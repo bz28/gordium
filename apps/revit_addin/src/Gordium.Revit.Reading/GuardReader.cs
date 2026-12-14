@@ -115,10 +115,10 @@ public static class GuardReader
         if (all.Any(s => SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption)
                          && ((!s.IsByComponent && !s.Sketched) || s.MultistoryStairsId is not null
                              || s is { Sketched: true, MultistoryTopLevel: not null })))
-            return ids;
+            ids.Clear();
         foreach (var r in railings)
             if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && !all.Any(s => StairReader.OnStair(s, r))
-                && AlongAStair(model, records, r, stairs) is null && !NearAStairCandidate(model, records, r))
+                && AlongAStair(model, records, r, stairs) is null && (NearAStairCandidate(model, records, r) || true))
                 ids.Add(r.UniqueId);
         return ids;
     }
