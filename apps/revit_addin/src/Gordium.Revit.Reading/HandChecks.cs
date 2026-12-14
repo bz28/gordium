@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using Gordium.Worker;
 
 namespace Gordium.Revit.Reading;
 
@@ -94,8 +96,67 @@ public sealed class HandChecks
     {
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(work);
-        return mark is { Status: RowStatus.ByHand } && work.ByHand.Contains(row.RuleKey)
+        // a place of it not checked yet is ticked too: else the rule could never be done (review round 1); the verdict's
+        // Settles still never takes a tick on one as settling the checker's "needs review"
+        return mark is { Status: RowStatus.ByHand or RowStatus.NotChecked, Why: null } && work.ByHand.Contains(row.RuleKey)
                && work.ByHandPlaces.TryGetValue(row.RuleKey, out var places) && places.Any(p => p.Id == row.Id);
+    }
+
+    /// <summary>Whether the ticks settle the checker's own "needs review" (CalmPane.Verdict). The checker says a law
+    /// complies when every row it counts complies and it counts at least one (design_checker present.state), and the
+    /// design when every law does; the ticks settle its "needs review" only when that holds with the ticked places
+    /// counted as complying: every row of the answer read, by the test the add-in puts a check said to comply through
+    /// (Gordium.Worker's CheckComplies): no use detail waits for an answer; no status word the add-in doesn't know; every
+    /// row counted (any but a rule not in Gordium yet, one that doesn't apply or is met as you stated) complies or is a
+    /// ticked place of a rule done by hand; each law (its rows by law_key) counts at least one row; each law the answer
+    /// lists (view.sections) says complies or needs review and has rows. Anything else, or an answer the pane can't read
+    /// row by row, is not settled (review round 1: a law of only "doesn't apply" rows holds the checker at needs review,
+    /// and a tick elsewhere never settles it).</summary>
+    internal static bool Settles(ResultViewsModel views, HandChecks? checks)
+    {
+        ArgumentNullException.ThrowIfNull(views);
+        if (checks is null || views.Source is not { } source)
+            return false;
+        var done = DoneRules(views.Work, checks);
+        if (done.Count == 0 || done.Count != views.Work.ByHand.Count)
+            return false;
+        var ticked = done.SelectMany(r => views.Work.ByHandPlaces[r]).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        var counted = new Dictionary<string, int>(StringComparer.Ordinal);       // law -> rows it counts
+        static string LawOf(CheckItem item) =>
+            item.Raw.ValueKind == JsonValueKind.Object && item.Raw.TryGetProperty("law_key", out var k) && k.ValueKind == JsonValueKind.String
+                ? k.GetString()! : "";
+        foreach (var item in source.Items)
+        {
+            var law = LawOf(item);
+            counted.TryAdd(law, 0);
+            if (item.Raw.ValueKind == JsonValueKind.Object && item.Raw.TryGetProperty("use_detail", out var d)
+                && d.ValueKind is not (JsonValueKind.False or JsonValueKind.Null))
+                return false;
+            if (!Gordium.Worker.Verdicts.IsKnown(item.StatusWord))
+                return false;            // read as needs review, offered the tick: never settled by one
+            if (item.Group == "not_covered" || item.Status is Gordium.Worker.Verdict.NotApplicable or Gordium.Worker.Verdict.MetAsStated)
+                continue;
+            if (item.Status != Gordium.Worker.Verdict.Complies && !(item.Status == Gordium.Worker.Verdict.NeedsReview && ticked.Contains(item.Id)))
+                return false;
+            counted[law]++;
+        }
+        if (counted.Count == 0 || counted.Values.Any(n => n == 0))
+            return false;
+        // each law the answer lists: complies or needs review, with rows of its own counted (or no sections listed)
+        if (source.Raw.ValueKind == JsonValueKind.Object && source.Raw.TryGetProperty("view", out var view)
+            && view.ValueKind == JsonValueKind.Object && view.TryGetProperty("sections", out var sections))
+        {
+            if (sections.ValueKind != JsonValueKind.Array)
+                return false;
+            foreach (var sec in sections.EnumerateArray())
+            {
+                var key = sec.ValueKind == JsonValueKind.Object && sec.TryGetProperty("key", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() : null;
+                var state = sec.ValueKind == JsonValueKind.Object && sec.TryGetProperty("state", out var st) && st.ValueKind == JsonValueKind.String ? st.GetString() : null;
+                if (key is null || state is not ("complies" or "needs_review") || !counted.TryGetValue(key, out var n) || n == 0)
+                    return false;
+            }
+        }
+        return true;
     }
 
     /// <summary>The rules to check by hand that are done: every place of each still open (<see cref="RuleWork.ByHandPlaces"/>,

@@ -101,8 +101,10 @@ public static class CalmPane
         if (model.Views is null || work.Settled.Count == 0)
             return new PaneVerdict(NeedsReview, model.Views is null ? model.Headline : ResultViews.NoResults, status);
         // with every rule to check by hand ticked, the checker's own state is "needs review" (it can't decide those
-        // rules): that alone is taken as settled by the ticks, nothing else (never its "does not comply", said above)
-        var settledByTicks = done > 0 && done == work.ByHand.Count && model.State == Gordium.Worker.Verdict.NeedsReview;
+        // rules): taken as settled by the ticks only when every row of the answer passes the test a check said to comply
+        // is put through, the ticked places counted as settled (HandChecks.Settles: review round 1, a use detail still
+        // to answer is never settled by a tick); never the checker's "does not comply", said above
+        var settledByTicks = model.State == Gordium.Worker.Verdict.NeedsReview && model.Views is { } v && HandChecks.Settles(v, checks);
         if (model.State != Gordium.Worker.Verdict.Complies && !settledByTicks || work.Complies == 0)
             return new PaneVerdict(NeedsReview, NotWhole, status);
         if (done > 0)
@@ -159,13 +161,17 @@ public static class CalmPane
     /// hand checks are part of it (HandChecks rule 2).</summary>
     public const string ComplyByHandTitle = "Complies, with your hand checks";
 
-    /// <summary>"140 rules comply · 6 you checked by hand. Those 6 are your own checks: Gordium didn't decide them. Gordium
-    /// doesn't check every part of the code: …": the line under <see cref="ComplyByHandTitle"/>.</summary>
+    /// <summary>"140 rules comply · 6 rules you checked by hand. Those 6 are your own checks: Gordium didn't decide them.
+    /// The Summary, Excel and the ribbon badge still list them to check by hand. Gordium doesn't check every part of the
+    /// code: …": the line under <see cref="ComplyByHandTitle"/> (review round 1: "rules", as the ticks are per place; and
+    /// what still says otherwise named, so a Summary sent out never surprises).</summary>
     public static string ComplyByHandLine(IReadOnlyList<RuleTally> settled, int done)
     {
         ArgumentNullException.ThrowIfNull(settled);
-        var those = done == 1 ? "That 1 is your own check" : $"Those {done} are your own checks";
-        return $"{RuleCounts.Line(settled)} · {done} you checked by hand. {those}: Gordium didn't decide {(done == 1 ? "it" : "them")}. {ComplyCaveat}";
+        var one = done == 1;
+        var those = one ? "That 1 is your own check: Gordium didn't decide it" : $"Those {done} are your own checks: Gordium didn't decide them";
+        return $"{RuleCounts.Line(settled)} · {RuleCounts.RulesWords(done)} you checked by hand. {those}. The Summary, Excel and the ribbon " +
+               $"badge still list {(one ? "it" : "them")} to check by hand. {ComplyCaveat}";
     }
 
     /// <summary>Said after the counts of a design that complies: what Gordium doesn't check is the architect's.</summary>

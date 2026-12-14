@@ -75,7 +75,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal Action<string> SaveSets { get; init; } = _ => { };
     /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
     /// thread; nothing by default.</summary>
-    internal Action<string> SaveTicks { get; init; } = _ => { };
+    internal Action<string, Action> SaveTicks { get; init; } = (_, _) => { };
     /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
     /// nothing by default.</summary>
     internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
@@ -280,7 +280,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         };
         _list.MouseDoubleClick += (_, e) =>
         {
-            if (Within<C.Button>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
+            // any button in a row (a "Done, I checked it" box too: review round 1, a double-click on it opened the row and
+            // ticked it twice) keeps its own clicks
+            if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
                 return;
             e.Handled = true;
             OpenDetail(row.Row.Row.Id);
@@ -1867,13 +1869,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         ArgumentNullException.ThrowIfNull(row);
         if (_content?.Model is not { Views: not null, Stale: null })
             return;
-        var ticks = _content.Ticks.With(row, done);
-        if (ticks.Words() == _content.Ticks.Words())
+        var before = _content.Ticks;
+        var ticks = before.With(row, done);
+        if (ticks.Words() == before.Words())
             return;
         _content = _content with { Ticks = ticks };
         // the summary's verdict reads the content's ticks when drawn again: the list made again draws it
         Relayout();
-        SaveTicks(ticks.Words());
+        var shown = _content;
+        // Revit didn't take the save (busy): the tick put back as it was, so "click again" ticks it again (review round 1:
+        // it stayed ticked, and the click again unticked it)
+        SaveTicks(ticks.Words(), () =>
+        {
+            if (!ReferenceEquals(_content, shown))
+                return;
+            _content = _content with { Ticks = before };
+            Relayout();
+        });
     }
 
     /// <summary>A topic dropped on another on the card (the drag's own step; the renders call it as a drop does).</summary>
@@ -2104,7 +2116,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var on = Within<C.ListBoxItem>(e.OriginalSource)?.DataContext;
         // in a question's controls, or the filter buttons: Tab and Shift+Tab move between them (Yes, No; Fail … All), Esc goes back to its line in the list
         // (the list takes Tab once: without this the keyboard could never reach No; review round 1)
-        if (on is QuestionItem or FilterBarItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
+        // a Check-by-hand row: Tab goes into its controls, its "Done, I checked it" box among them (Space ticks it there;
+        // review round 1: the keyboard could never reach the tick), Esc back to the row
+        if (on is RowItem { Mark.Done: not null } && e.Key == I.Key.Tab && (I.Keyboard.Modifiers & (I.ModifierKeys.Shift | I.ModifierKeys.Control)) == 0
+            && !OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } rowBox && Controls(rowBox).FirstOrDefault() is { } first)
+        {
+            first.Focus();
+            e.Handled = true;
+            return;
+        }
+        if (on is QuestionItem or FilterBarItem or RowItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
         {
             if (e.Key == I.Key.Escape)
             {
