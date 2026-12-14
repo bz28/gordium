@@ -37,7 +37,18 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
         _ => 0,
     };
 
-    public StatusCounts Plus(StatusCounts o) => new(Fail + o.Fail, NeedsYou + o.NeedsYou, ByHand + o.ByHand, Pass + o.Pass);
+    /// <summary>How many of the <see cref="ByHand"/> rules are done: every place of each ticked "Done, I checked it"
+    /// (<see cref="HandChecks"/>). Still counted in <see cref="ByHand"/> (as the badge, the Summary and Excel count them):
+    /// what is left is <see cref="ByHandLeft"/>. Never a pass.</summary>
+    public int Done { get; init; }
+
+    /// <summary>The rules still to check by hand: <see cref="ByHand"/> less those done.</summary>
+    public int ByHandLeft => ByHand - Done;
+
+    public StatusCounts Plus(StatusCounts o) => new(Fail + o.Fail, NeedsYou + o.NeedsYou, ByHand + o.ByHand, Pass + o.Pass) { Done = Done + o.Done };
+
+    /// <summary>The count said for a status: the rules left for Check by hand, else its own count.</summary>
+    public int Shown(RowStatus s) => s == RowStatus.ByHand ? ByHandLeft : Of(s);
 
     /// <summary>This count with one more rule of <paramref name="s"/> (none for not checked).</summary>
     public StatusCounts With(RowStatus s) => s switch
@@ -52,15 +63,21 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
     public bool IsZero => Fail == 0 && NeedsYou == 0 && ByHand == 0 && Pass == 0;
 
     /// <summary>"✕ 1 · ? 12 · ✎ 88 · ✓ 140": the counts above zero, worst first, each with its icon.</summary>
-    public string Short => string.Join(" · ", PaneTree.Counted.Where(s => Of(s) > 0).Select(s => $"{PaneTree.Icon(s)} {Of(s)}"));
+    public string Short => string.Join(" · ", PaneTree.Counted.Where(s => Of(s) > 0).Select(s => $"{PaneTree.Icon(s)} {PaneTree.CountShort(s, this)}"));
 
     /// <summary>"1 fail, 12 need you, 88 to check by hand, 140 pass": as a screen reader says them.</summary>
-    public string Spoken => string.Join(", ", PaneTree.Counted.Where(s => Of(s) > 0).Select(s => PaneTree.CountWords(s, Of(s))));
+    public string Spoken => string.Join(", ", PaneTree.Counted.Where(s => Of(s) > 0).Select(s => s == RowStatus.ByHand && Done > 0
+        ? PaneTree.ByHandWords(ByHandLeft, Done) : PaneTree.CountWords(s, Of(s))));
 }
 
 /// <summary>How a row is shown in the tree: its status, what it needs (a "Needs you" row), how deep it sits, and why it
 /// isn't checked (a "Not checked" row the row's own words don't explain).</summary>
-public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string? Why = null);
+public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string? Why = null)
+{
+    /// <summary>A Check-by-hand row's tick (<see cref="HandChecks"/>): true ticked, false not; null where the row offers
+    /// none. Never changes <see cref="Status"/>: a ticked row is still "Check by hand", never a pass.</summary>
+    public bool? Done { get; init; }
+}
 
 /// <summary>The filter buttons under the verdict: each status's count (the verdict line's) and the one chosen.</summary>
 public sealed record FilterBarEntry(StatusCounts Counts, PaneFilter Filter, bool Stale = false) : ListEntry;
@@ -120,6 +137,18 @@ public static class PaneTree
         _ => $"{n} not checked",
     };
 
+    /// <summary>A count beside its icon: "88", or for Check by hand with some done, "82 left · 6 done".</summary>
+    public static string CountShort(RowStatus s, StatusCounts counts)
+    {
+        ArgumentNullException.ThrowIfNull(counts);
+        return s == RowStatus.ByHand && counts.Done > 0
+            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{counts.ByHandLeft} left · {counts.Done} done")
+            : counts.Of(s).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>"82 left to check by hand, 6 done": as a screen reader says the by-hand count with some done.</summary>
+    public static string ByHandWords(int left, int done) => $"{left} left to check by hand, {done} done";
+
     /// <summary>The status a filter shows (null for All).</summary>
     public static RowStatus? StatusOf(PaneFilter f) => f switch
     {
@@ -134,7 +163,7 @@ public static class PaneTree
     public static string ChipWords(PaneFilter f, StatusCounts counts)
     {
         ArgumentNullException.ThrowIfNull(counts);
-        return StatusOf(f) is { } s ? $"{Icon(s)} {Word(s)} {counts.Of(s)}" : "All";
+        return StatusOf(f) is { } s ? $"{Icon(s)} {Word(s)} {CountShort(s, counts)}" : "All";
     }
 
     /// <summary>Said under a "Not checked" row the checker answered with "met as you stated".</summary>
@@ -302,10 +331,11 @@ public static class PaneTree
     }
 
     /// <summary>The tally of <paramref name="model"/>'s tree (<see cref="ResultViewsModel.Code"/>).</summary>
-    public static Tally Count(ResultViewsModel model)
+    public static Tally Count(ResultViewsModel model, HandChecks? checks = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Work;
+        var done = HandChecks.DoneRules(work, checks);
         var asks = AskKinds(model);
         var all = new List<ResultRow>();
         void Collect(CodeNode n)
@@ -324,7 +354,11 @@ public static class PaneTree
                 home.TryAdd(r.RuleKey, r.Id);
         var marks = new Dictionary<string, TreeMark>(StringComparer.Ordinal);
         foreach (var r in all)
-            marks.TryAdd(r.Id, MarkOf(r, work, asks, 0));
+        {
+            var m = MarkOf(r, work, asks, 0);
+            // the tick, where offered: never the status (a ticked row is still to check by hand: HandChecks rule 1)
+            marks.TryAdd(r.Id, HandChecks.Offered(r, m, work) ? m with { Done = checks?.Has(r) == true } : m);
+        }
         var counts = new Dictionary<CodeNode, StatusCounts>(ReferenceEqualityComparer.Instance);
         var edges = new Dictionary<CodeNode, RowStatus>(ReferenceEqualityComparer.Instance);
         var inside = new Dictionary<CodeNode, HashSet<RowStatus>>(ReferenceEqualityComparer.Instance);
@@ -354,7 +388,12 @@ public static class PaneTree
                     edge = edge is { } had ? Worse(had, m.Status) : m.Status;
                 holds.Add(m.Status);
                 if (home[r.RuleKey] == r.Id && counted.Add(r.RuleKey))
-                    c = c.With(RuleStatus(work, r.RuleKey, worst[r.RuleKey]));
+                {
+                    var st = RuleStatus(work, r.RuleKey, worst[r.RuleKey]);
+                    c = c.With(st);
+                    if (st == RowStatus.ByHand && done.Contains(r.RuleKey))
+                        c = c with { Done = c.Done + 1 };
+                }
             }
             if (edge is null && onlyNotApplying)
                 edge = RowStatus.NotChecked;
@@ -374,10 +413,13 @@ public static class PaneTree
 
     /// <summary>The buttons' counts: the verdict line's (<see cref="RuleWork"/>): fails, rules waiting on you, to check by
     /// hand, and rules that comply everywhere.</summary>
-    public static StatusCounts Buttons(RuleWork work)
+    public static StatusCounts Buttons(RuleWork work, IReadOnlySet<string>? done = null)
     {
         ArgumentNullException.ThrowIfNull(work);
-        return new StatusCounts(work.Fails.Count, work.FromYou.Count, work.ByHand.Count, work.Complies);
+        return new StatusCounts(work.Fails.Count, work.FromYou.Count, work.ByHand.Count, work.Complies)
+        {
+            Done = done?.Count(work.ByHand.Contains) ?? 0,
+        };
     }
 
     /// <summary>A rule line's status, of its places: the worst, a place it doesn't apply to left out unless every place
@@ -404,6 +446,9 @@ public static class PaneTree
         return stale ? $"{StaleIcon} Stale · last check: {Word(mark.Status)}" : $"{Icon(mark.Status)} {Word(mark.Status)}";
     }
 
+    /// <summary>Said of a ticked row to a screen reader, after its status (still "Check by hand").</summary>
+    public const string DoneSpoken = "done: you checked it";
+
     /// <summary>The clock said before a stale row's last status.</summary>
     public const string StaleIcon = "◷";
 
@@ -411,7 +456,7 @@ public static class PaneTree
     public static string RowName(TreeMark mark, bool stale, string name)
     {
         ArgumentNullException.ThrowIfNull(mark);
-        var said = $"{Word(mark.Status)}{(mark.Tag is { } t ? " (" + TagWord(t) + ")" : "")}";
+        var said = $"{Word(mark.Status)}{(mark.Tag is { } t ? " (" + TagWord(t) + ")" : "")}{(mark.Done == true ? ", " + DoneSpoken : "")}";
         return stale ? $"{StatusLook.Word(PanelStatus.Stale)}. Last check: {said}: {name}" : $"{said}: {name}";
     }
 

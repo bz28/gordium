@@ -265,8 +265,12 @@ public static class ResultRows
     /// checker: docs/decisions/2026-11-29_check_sets.md): never a change that makes the result stale.</summary>
     public static readonly IReadOnlySet<string> OwnTransactions = new HashSet<string>(StringComparer.Ordinal)
     {
-        MarksTransaction, StreetTransaction, AreasTransaction, SwingsTransaction, CheckSetsTransaction,
+        MarksTransaction, StreetTransaction, AreasTransaction, SwingsTransaction, CheckSetsTransaction, HandChecksTransaction,
     };
+
+    /// <summary>The pane's "Done, I checked it" ticks kept on Project Information (<see cref="HandChecks"/>): never sent to
+    /// the checker, so never a change that makes the result stale.</summary>
+    public const string HandChecksTransaction = "Gordium: hand checks done";
 
     /// <summary>The names of those transactions (the add-in names its transactions with these).</summary>
     public const string MarksTransaction = "Gordium: add the egress marks";

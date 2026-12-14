@@ -158,6 +158,9 @@ public sealed class PaneTreeTests
         // rule 4: never "Complies" while anything is open
         if (work.Open > 0)
             Assert.NotEqual(CalmPane.ComplyTitle, v.Title);
+        // "Done, I checked it" on every row that offers it: the counts still one set, left + done the by-hand count
+        // (HandChecksTests), here on every answer this is run on, the permit models' too
+        HandChecksTests.AssertTickedAddsUp(m, HandChecksTests.TickAll(views));
     }
 
     [Fact]

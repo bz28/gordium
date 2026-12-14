@@ -64,10 +64,16 @@ public static class CalmPane
 
     /// <summary>The verdict of <paramref name="model"/> checked at <paramref name="checkedAt"/>, over every rule
     /// (<see cref="RuleWork"/>), whatever the topics ticked.</summary>
-    public static PaneVerdict Verdict(ResultModel model, DateTime checkedAt)
+    /// <remarks>With <paramref name="checks"/> (the pane's own "Done, I checked it" ticks: HandChecks), the rules to check
+    /// by hand that are ticked are said done, and the design may be said to comply only when nothing else is open and
+    /// every one of them is ticked, in words that say those are the architect's own checks (<see cref="ComplyByHandTitle"/>).
+    /// Without them (the badge, the Summary, Excel: they never read the ticks) every rule to check by hand is open, as
+    /// before.</remarks>
+    public static PaneVerdict Verdict(ResultModel model, DateTime checkedAt, HandChecks? checks = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Views?.Work ?? RuleWork.None;
+        var done = HandChecks.DoneRules(work, checks).Count;
         var stale = model.Stale is not null;
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
@@ -76,13 +82,14 @@ public static class CalmPane
         // (review round 1: the line read as current under the stamped title while the badge showed only the clock)
         string Counted(string line) => stale ? $"{char.ToUpperInvariant(StaleWhen(model)[0])}{StaleWhen(model)[1..]}: {line}" : line;
         if (work.Fails.Count > 0)
-            return new PaneVerdict(Stamp(DoesNotComply), Counted(CountLine(work)), stale ? PanelStatus.Stale : PanelStatus.Fails);
+            return new PaneVerdict(Stamp(DoesNotComply), Counted(CountLine(work, done)), stale ? PanelStatus.Stale : PanelStatus.Fails);
         // the checker's own "does not comply" is never softened, even with no failing row the add-in can show
         // (review round 1)
         if (model.State == Gordium.Worker.Verdict.DoesNotComply)
-            return new PaneVerdict(Stamp(DoesNotComply), Counted(work.Open > 0 ? CountLine(work) : CheckerFails), stale ? PanelStatus.Stale : PanelStatus.Fails);
-        if (work.Open > 0)
-            return new PaneVerdict(Stamp(NeedsReview), Counted(CountLine(work)), status);
+            return new PaneVerdict(Stamp(DoesNotComply), Counted(work.Open > 0 ? CountLine(work, done) : CheckerFails), stale ? PanelStatus.Stale : PanelStatus.Fails);
+        // a rule to check by hand that is ticked done is no longer open here (HandChecks rule 2); every other is
+        if (work.Open - done > 0)
+            return new PaneVerdict(Stamp(NeedsReview), Counted(CountLine(work, done)), status);
         // nothing open: still never "Complies" while the model changed, a topic is off, the checker doesn't say the
         // design complies, or no rule complies (what doesn't apply or is met as you stated alone is no pass)
         if (stale)
@@ -93,8 +100,13 @@ public static class CalmPane
             return new PaneVerdict(NeedsReview, PartWords(sets), status);
         if (model.Views is null || work.Settled.Count == 0)
             return new PaneVerdict(NeedsReview, model.Views is null ? model.Headline : ResultViews.NoResults, status);
-        if (model.State != Gordium.Worker.Verdict.Complies || work.Complies == 0)
+        // with every rule to check by hand ticked, the checker's own state is "needs review" (it can't decide those
+        // rules): that alone is taken as settled by the ticks, nothing else (never its "does not comply", said above)
+        var settledByTicks = done > 0 && done == work.ByHand.Count && model.State == Gordium.Worker.Verdict.NeedsReview;
+        if (model.State != Gordium.Worker.Verdict.Complies && !settledByTicks || work.Complies == 0)
             return new PaneVerdict(NeedsReview, NotWhole, status);
+        if (done > 0)
+            return new PaneVerdict(ComplyByHandTitle, ComplyByHandLine(work.Settled, done), PanelStatus.Complies);
         // what it rests on said with it (review round 1: the caveat stood only under the folded Details)
         return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled) + ". " + ComplyCaveat, PanelStatus.Complies);
     }
@@ -143,6 +155,19 @@ public static class CalmPane
     public const string NeedsReview = "Needs review";
     public const string ComplyTitle = "Complies";
 
+    /// <summary>The verdict once every rule to check by hand is ticked done and nothing else is open: the title says the
+    /// hand checks are part of it (HandChecks rule 2).</summary>
+    public const string ComplyByHandTitle = "Complies, with your hand checks";
+
+    /// <summary>"140 rules comply · 6 you checked by hand. Those 6 are your own checks: Gordium didn't decide them. Gordium
+    /// doesn't check every part of the code: …": the line under <see cref="ComplyByHandTitle"/>.</summary>
+    public static string ComplyByHandLine(IReadOnlyList<RuleTally> settled, int done)
+    {
+        ArgumentNullException.ThrowIfNull(settled);
+        var those = done == 1 ? "That 1 is your own check" : $"Those {done} are your own checks";
+        return $"{RuleCounts.Line(settled)} · {done} you checked by hand. {those}: Gordium didn't decide {(done == 1 ? "it" : "them")}. {ComplyCaveat}";
+    }
+
     /// <summary>Said after the counts of a design that complies: what Gordium doesn't check is the architect's.</summary>
     public const string ComplyCaveat = "Gordium doesn't check every part of the code: the code books below show what it covers.";
 
@@ -154,7 +179,9 @@ public static class CalmPane
     /// <summary>"1 fail · 166 rules wait on you · 244 to check by hand · 8 not checked yet · Local zoning: not checked":
     /// every open rule, each once, zero counts left out; the first count after the fails names rules; a whole code book
     /// not checked here is named, never counted as a rule (<see cref="RuleWork.NotCheckedBooks"/>).</summary>
-    public static string CountLine(RuleWork work)
+    /// <remarks><paramref name="done"/>: the rules to check by hand ticked done in the pane (HandChecks), said apart:
+    /// "82 left to check by hand (6 done)"; 0 (the badge, the Summary, Excel) says every one as before.</remarks>
+    public static string CountLine(RuleWork work, int done = 0)
     {
         ArgumentNullException.ThrowIfNull(work);
         var parts = new List<string>();
@@ -172,7 +199,12 @@ public static class CalmPane
         if (work.FromYou.Count > 0)
             parts.Add(work.Told ? $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you"
                                 : $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
-        if (work.ByHand.Count > 0)
+        var left = work.ByHand.Count - done;
+        if (done > 0 && left > 0)
+            parts.Add($"{Rules(left)} left to check by hand ({done} done)");
+        else if (done > 0)
+            parts.Add($"{Rules(done)} checked by hand: all done");
+        else if (work.ByHand.Count > 0)
             parts.Add($"{Rules(work.ByHand.Count)} to check by hand");
         // the rules Gordium doesn't check yet counted; a whole code book it doesn't check here named by its own line
         // ("Local zoning: not checked": client-model eval of 2026-12-08, the line said "1 not checked yet" and never what)
@@ -203,7 +235,8 @@ public static class CalmPane
     /// the answer sends no check sets (an older worker: the pane lists What to fix as before).</summary>
     public static IReadOnlyList<ListEntry>? Layout(ResultViewsModel model, IReadOnlyList<ListRow> placed, IReadOnlySet<string> open,
                                                    string? query, IReadOnlyDictionary<string, string>? labels, bool stale,
-                                                   IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+                                                   IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
+                                                   HandChecks? checks = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(placed);
@@ -214,10 +247,11 @@ public static class CalmPane
             return ResultList.Layout(placed, ListFilter.All, query, labels, stale);
         var byId = placed.ToDictionary(p => p.Row.Id, StringComparer.Ordinal);
         var entries = new List<ListEntry>();
-        var tally = PaneTree.Count(model);
+        var tally = PaneTree.Count(model, checks);
         var filter = PaneTree.FilterOf(open);
-        // the buttons count what the verdict line counts (RuleWork), the tree's books adding up to them (safety rule 4)
-        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work), filter, stale));
+        // the buttons count what the verdict line counts (RuleWork), the tree's books adding up to them (safety rule 4);
+        // the rules done by hand said apart, still counted to check by hand (HandChecks rule 3)
+        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale));
         // an answer that tells nothing apart (no asks: RuleWork.Told) has no asks to list: its rules in review are the
         // tree's, pruned to them (review round 1: the list was empty under "Needs you 300")
         if (filter == PaneFilter.NeedsYou && model.Work.Told)

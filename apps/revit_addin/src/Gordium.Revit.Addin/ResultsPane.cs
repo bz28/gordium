@@ -35,7 +35,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
-        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings,
+        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, SaveTicks = SaveTicks,
         // Summary and Export to Excel in the results' foot (PR 7 of the redesign): the ribbon's own, run on Revit's thread
         SaveSummary = () => Post("Summary", _ => SaveSummaryCommand.Run()),
         ExportExcel = () => Post("Export to Excel", _ => ExportExcelCommand.Run()),
@@ -49,6 +49,20 @@ internal sealed class ResultsPane : IDockablePaneProvider
         if (_checked is not { IsValidObject: true } doc)
             return;
         if (CheckSetsMark.Write(doc, ui.Application, words) is { } why)
+            Say(why);
+    });
+
+    /// <summary>The "Done, I checked it" ticks changed in the pane, kept on Project Information (<see cref="HandChecksMark"/>)
+    /// in one transaction of Gordium's own (one Ctrl+Z; the results stay current); nothing is checked again. A write Revit
+    /// refuses is said, and the tick holds in the pane until the next check.</summary>
+    private static void SaveTicks(string words) => Post("Save the hand checks", ui =>
+    {
+        if (_checked is not { IsValidObject: true } doc)
+        {
+            Say("The project checked is closed: open it and click Check project.");
+            return;
+        }
+        if (HandChecksMark.Write(doc, ui.Application, words) is { } why)
             Say(why);
     });
 

@@ -1057,6 +1057,74 @@ internal static class Program
                             Check(PaneTree.FilterOf(new HashSet<string>(PaneTree.Filters.Select(PaneTree.FilterKey).Where(p.IsOpen))) == PaneFilter.All,
                                   $"40d {tag}: pressed again, it lets go");
                         });
+                        // "Done, I checked it" (PR 2 of the one tree, 2026-12-14): under Check by hand, a section opened and
+                        // two rules of one place each ticked by a click on their box: the rows stay "Check by hand", the
+                        // button and the lines say the rules left and done, and the verdict never says Complies
+                        if (views.Work.ByHandPlaces.Count(x => x.Value.Count == 1) >= 2)
+                            Step(make(theme, []), $"40f_done_ticks_{tag}", 900, dark, p =>
+                            {
+                                p.Show(title, when, rows, labels);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.ByHand));
+                                Settle(p.View);
+                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                // open the way down to the first section holding a rule of one place to check by hand
+                                bool Single(RowItem r) => r.Mark?.Done is not null && views.Work.ByHandPlaces.TryGetValue(r.Row.Row.RuleKey, out var at) && at.Count == 1;
+                                for (var i = 0; i < 6 && !list.Items.OfType<RowItem>().Any(Single); i++)
+                                {
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open);
+                                    if (shut is null)
+                                        break;
+                                    p.Toggle(shut.Entry.Key);
+                                    Settle(p.View);
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                }
+                                var pick = list.Items.OfType<RowItem>().Where(Single).Take(2).ToList();
+                                Check(pick.Count == 2, $"40f {tag}: two rows of one place each offer the tick ({pick.Count})");
+                                var passBefore = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                    .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is TextBlock pt ? TextOf(pt) : "";
+                                var ticks = HandChecks.None;
+                                foreach (var item in pick)
+                                {
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                    var now = list.Items.OfType<RowItem>().First(r => r.Row.Row.Id == item.Row.Row.Id);
+                                    list.ScrollIntoView(now);
+                                    Settle(p.View);
+                                    var box = list.ItemContainerGenerator.ContainerFromItem(now) is DependencyObject c
+                                        ? FindAll<CheckBox>(c).FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag)) : null;
+                                    Check(box is { IsChecked: false, IsEnabled: true }, $"40f {tag}: {item.Row.Row.Id} offers \"{HandChecks.TickWords}\", not ticked");
+                                    if (box is null)
+                                        return;
+                                    box.IsChecked = true;                                   // as a click toggles it
+                                    box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                    Settle(p.View);
+                                    ticks = ticks.With(item.Row.Row, true);
+                                }
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                list.ScrollIntoView(list.Items[0]);                      // the verdict and the buttons, at the top
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                var ticked = list.Items.OfType<RowItem>().Where(r => r.Mark?.Done == true).ToList();
+                                Check(ticked.Select(r => r.Row.Row.Id).Order().SequenceEqual(pick.Select(r => r.Row.Row.Id).Order()),
+                                      $"40f {tag}: the two rows ticked, no other ({ticked.Count})");
+                                Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40f {tag}: a ticked row is still Check by hand, never Pass");
+                                var done = HandChecks.DoneRules(views.Work, ticks);
+                                var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand"));
+                                var want = PaneTree.ChipWords(PaneFilter.ByHand, PaneTree.Buttons(views.Work, done));
+                                Check(done.Count == 2 && chip.Content is TextBlock ct && TextOf(ct) == want && want.EndsWith("left · 2 done", StringComparison.Ordinal),
+                                      $"40f {tag}: the Check by hand button says the rules left and done ({want})");
+                                var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                    .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is TextBlock pa ? TextOf(pa) : "";
+                                Check(passBefore == passAfter, $"40f {tag}: the Pass count never moves ({passBefore} → {passAfter})");
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left · ", StringComparison.Ordinal) && TextOf(t).Contains(" done", StringComparison.Ordinal)
+                                                                         && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
+                                      $"40f {tag}: a section's counts say the rules left and done");
+                                var verdict = FindAll<StackPanel>(p.View).FirstOrDefault(s => s.IsVisible && Equals(s.Tag, ResultsView.VerdictTag));
+                                Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal)),
+                                      $"40f {tag}: the verdict never says Complies while rules are left");
+                                // scrolled to the first ticked row, for the picture
+                                list.ScrollIntoView(ticked.FirstOrDefault() ?? (object)list.Items[0]);
+                                Settle(p.View);
+                            });
                         // the pane at its narrowest: the buttons wrap, the counts and words never clip past the edge
                         Step(make(theme, []), $"40e_narrow_{tag}", 900, dark, p =>
                         {

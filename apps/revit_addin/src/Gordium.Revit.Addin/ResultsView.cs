@@ -40,7 +40,12 @@ internal sealed record PanelContent(string Project, DateTime When, ResultModel? 
                                     string ClearWords, IReadOnlyDictionary<string, long>? Ids = null,
                                     IReadOnlyList<string>? NotStated = null, string? Key = null,
                                     IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null,
-                                    bool ChooseFirst = false, bool ZoningOnly = false);
+                                    bool ChooseFirst = false, bool ZoningOnly = false)
+{
+    /// <summary>The "Done, I checked it" ticks Project Information keeps (Gordium: Hand checks done: HandChecksMark), read
+    /// with the check; a tick changed in the pane is the content's own from then on.</summary>
+    public HandChecks Ticks { get; init; } = HandChecks.None;
+}
 
 /// <summary>
 /// The results panel itself (a WPF view in Revit's dockable pane, beside Properties), matching the agreed mockup
@@ -68,6 +73,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
     /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
     internal Action<string> SaveSets { get; init; } = _ => { };
+    /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
+    /// thread; nothing by default.</summary>
+    internal Action<string> SaveTicks { get; init; } = _ => { };
     /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
     /// nothing by default.</summary>
     internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
@@ -632,7 +640,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return ResultList.WithCauses(ResultList.Layout(_placed, _filter, _search.Text, labels, stale, _opened),
                                          _summary is not null && AllCards.Count > 0, _filter, _search.Text);
         if (_view == ResultsViewKind.Topics
-            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers) is { } calm)
+            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks) is { } calm)
             return calm;
         return ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, labels, stale, _content?.Questions, _answers);
     }
@@ -889,7 +897,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             summary.Children.Add(StaleNotice(model));
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
-        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now);
+        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
         var box = new C.StackPanel { Tag = VerdictTag };
         box.Children.Add(WithGlyph(verdict.Status, Ink(Typed(new C.TextBlock { Text = verdict.Title, TextWrapping = W.TextWrapping.Wrap },
                                                               stale ? "type.title" : "type.state"), StatusLook.Colour(verdict.Status)), size: stale ? 16 : 18));
@@ -1850,6 +1858,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     private string? _choosingAgain;
+
+    /// <summary>"Done, I checked it" ticked or not (HandChecks): the content's ticks changed for that one result alone, the
+    /// verdict, the counts and the list drawn again, and the ticks kept on Project Information (one Ctrl+Z). Nothing is
+    /// checked again, and a tick never makes a row pass. Not while stale: the result may not hold now.</summary>
+    public void TickHandCheck(ResultRow row, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (_content?.Model is not { Views: not null, Stale: null })
+            return;
+        var ticks = _content.Ticks.With(row, done);
+        if (ticks.Words() == _content.Ticks.Words())
+            return;
+        _content = _content with { Ticks = ticks };
+        // the summary's verdict reads the content's ticks when drawn again: the list made again draws it
+        Relayout();
+        SaveTicks(ticks.Words());
+    }
 
     /// <summary>A topic dropped on another on the card (the drag's own step; the renders call it as a drop does).</summary>
     internal void DropTopic(string set, string target, bool after)
