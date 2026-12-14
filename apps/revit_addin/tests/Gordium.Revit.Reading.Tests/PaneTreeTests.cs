@@ -410,7 +410,7 @@ public sealed class PaneTreeTests
         Assert.Contains("Text = title, TextWrapping = tree ? W.TextWrapping.NoWrap : W.TextWrapping.Wrap,", view, StringComparison.Ordinal);
         Assert.Contains("        if (!tree && n.Note is { } note)", view, StringComparison.Ordinal);
         Assert.Contains("        if (!tree)\n            words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line,", view, StringComparison.Ordinal);
-        Assert.Contains("        if (!tree && n.Scope is { } scope)", view, StringComparison.Ordinal);
+        Assert.Contains("        if (n.Scope is { } scope)", view, StringComparison.Ordinal);       // a warning: kept under its book
         // the coverage text appears in Details: one line per code book, its title, governing note, counts' words and
         // what isn't checked yet, each word of its old sub-lines kept
         var top = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
@@ -420,7 +420,7 @@ public sealed class PaneTreeTests
         foreach (var (b, said) in views.Code.Zip(coverage))
         {
             Assert.StartsWith(ResultViewList.Title(b) + ": ", said, StringComparison.Ordinal);
-            foreach (var w in new[] { b.Note, b.Line, b.Scope }.Where(w => !string.IsNullOrWhiteSpace(w)))
+            foreach (var w in new[] { b.Note, b.Line }.Where(w => !string.IsNullOrWhiteSpace(w)))
                 Assert.Contains(w!, said, StringComparison.Ordinal);
         }
         // the screen-reader name keeps the full words of every line
