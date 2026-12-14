@@ -372,6 +372,25 @@ public static class PaneTree
         return new StatusCounts(work.Fails.Count, work.FromYou.Count, work.ByHand.Count, work.Complies);
     }
 
+    /// <summary>A row's status in words: "✓ Pass"; once stale, "◷ Stale · last check: Pass", never a status said as
+    /// current over results that may not hold now (review round 2: a stale row still read "✓ Pass").</summary>
+    public static string StatusText(TreeMark mark, bool stale)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return stale ? $"{StaleIcon} Stale · last check: {Word(mark.Status)}" : $"{Icon(mark.Status)} {Word(mark.Status)}";
+    }
+
+    /// <summary>The clock said before a stale row's last status.</summary>
+    public const string StaleIcon = "◷";
+
+    /// <summary>A row's name for a screen reader: its status (once stale, the stale words first), its tag, its rule.</summary>
+    public static string RowName(TreeMark mark, bool stale, string name)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        var said = $"{Word(mark.Status)}{(mark.Tag is { } t ? " (" + TagWord(t) + ")" : "")}";
+        return stale ? $"{StatusLook.Word(PanelStatus.Stale)}. Last check: {said}: {name}" : $"{said}: {name}";
+    }
+
     /// <summary>The parts of a node's line that say what isn't checked ("26 sections not checked yet", "Not checked"):
     /// kept beside the counts, which count no part not checked (review round 1: a line of counts alone dropped them).</summary>
     public static string? NotCheckedWords(string line)
@@ -466,8 +485,10 @@ public static class PaneTree
             if (n.Level == CodeLevel.Rule && n.Rows.Count > 0)
             {
                 var rows = n.Rows.Where(r => tally.Marks.TryGetValue(r.Id, out var m) && Shows(m.Status)).ToList();
-                // a rule of one place, or one failing somewhere: its rows, never folded (a fail is never behind a click)
-                if (rows.Count == 1 || rows.Any(r => tally.Marks[r.Id].Status == RowStatus.Fail))
+                // a rule of one place, or one failing somewhere: its rows, never folded (a fail is never behind a click);
+                // under a filter its rows too, each its own place's status: a folded line speaks for the whole rule, and
+                // of only the places a filter keeps it said "✓ Pass" for a rule still open (review round 2)
+                if (want is not null || rows.Count == 1 || rows.Any(r => tally.Marks[r.Id].Status == RowStatus.Fail))
                 {
                     foreach (var r in rows)
                         Row(r, depth);

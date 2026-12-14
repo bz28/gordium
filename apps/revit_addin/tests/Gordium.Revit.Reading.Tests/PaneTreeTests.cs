@@ -429,6 +429,55 @@ public sealed class PaneTreeTests
     }
 
     [Fact]
+    public void A_stale_row_never_says_its_last_status_as_current()
+    {
+        var pass = new TreeMark(RowStatus.Pass, null, 0, null);
+        Assert.Equal("✓ Pass", PaneTree.StatusText(pass, false));
+        var stale = PaneTree.StatusText(pass, true);
+        Assert.StartsWith("◷ Stale", stale, StringComparison.Ordinal);
+        Assert.DoesNotContain("✓", stale, StringComparison.Ordinal);
+        Assert.Equal("Pass: Front door clear width", PaneTree.RowName(pass, false, "Front door clear width"));
+        Assert.StartsWith(StatusLook.Word(PanelStatus.Stale), PaneTree.RowName(pass, true, "Front door clear width"), StringComparison.Ordinal);
+        // the view draws and names a row by them (review round 2: a stale row read "✓ Pass", named "Pass: …")
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("Text = PaneTree.StatusText(mark, stale)", view, StringComparison.Ordinal);
+        Assert.Contains("PaneTree.RowName(mark, stale, r.Name)", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Under_a_filter_a_rule_of_several_places_is_never_one_line_saying_pass_for_a_rule_still_open()
+    {
+        // rule R complies at two places and waits on you at a third: open, counted under Needs you
+        var m = Model(Answer("needs_review", In(Bc, "12", "R", UxAnswers.Item("r1", "complies", "Riser 1")),
+                             In(Bc, "12", "R", UxAnswers.Item("r2", "complies", "Riser 2")),
+                             In(Bc, "12", "R", UxAnswers.Item("r3", "needs_review", "Riser 3"), "q")));
+        AssertAddsUp(m);
+        Assert.Equal(new StatusCounts(0, 1, 0, 0), PaneTree.Buttons(m.Views!.Work));
+        // with no filter: one line for the rule, its status the rule's own
+        var all = Layout(m, AllOpen(m, PaneFilter.All));
+        Assert.Equal(RowStatus.NeedsYou, Assert.Single(all.OfType<RuleLineEntry>()).Mark!.Status);
+        // under Pass: each place its own row, its own status; no line speaking for the rule says Pass
+        var passed = Layout(m, AllOpen(m, PaneFilter.Pass));
+        Assert.DoesNotContain(passed, e => e is RuleLineEntry);
+        Assert.Equal(["r1", "r2"], passed.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void The_keyboard_reaches_every_filter_button_from_fail_to_all_and_keeps_the_one_it_pressed()
+    {
+        Assert.Equal(PaneFilter.Fail, PaneTree.Filters[0]);
+        Assert.Equal(PaneFilter.All, PaneTree.Filters[^1]);
+        var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        // the buttons in their own order (All last, never put first in the bar), Tab moving between them, and a press
+        // giving the keyboard back to the button pressed once the list is drawn again (review round 2)
+        Assert.DoesNotContain("bar.Children.Insert(0, chip)", list, StringComparison.Ordinal);
+        Assert.Contains("if (on is QuestionItem or FilterBarItem && OwnKeys(e.OriginalSource)", view, StringComparison.Ordinal);
+        Assert.Contains("            Relayout();\n            // the list drawn again took the button pressed with it: the keyboard back on that button (review round 2)\n            if (keyboard)\n                FocusFilter(pressed);",
+                        view.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void What_an_answer_applies_to_is_said_in_plain_words()
     {
         Assert.Equal("Your answer applies to the 1 rule that asks it, in the " + Bc + ".", PaneTree.AppliesWords(1, [Bc]));

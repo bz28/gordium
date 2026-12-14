@@ -1800,7 +1800,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (PaneTree.FilterFromKey(key) is { } pressed)
         {
             PaneTree.Choose(_openView, PaneTree.Pressed(PaneTree.FilterOf(_openView), pressed));
+            var keyboard = _list.IsKeyboardFocusWithin;
             Relayout();
+            // the list drawn again took the button pressed with it: the keyboard back on that button (review round 2)
+            if (keyboard)
+                FocusFilter(pressed);
             return;
         }
         if (!_openView.Remove(key))
@@ -2038,6 +2042,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private RowItem? SelectedRow => _list.SelectedItem as RowItem;
 
+    /// <summary>The keyboard on a filter button of the bar, the bar's line selected.</summary>
+    private void FocusFilter(PaneFilter filter)
+    {
+        var at = _items.FindIndex(i => i is FilterBarItem);
+        FocusEntry(at);
+        if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem bar)
+            Descendants(bar).OfType<C.Primitives.ToggleButton>()
+                .FirstOrDefault(b => Equals(b.Tag, FilterChipTag(filter)))?.Focus();
+    }
+
+    /// <summary>A filter button's tag ("pane.filter:fail").</summary>
+    internal static string FilterChipTag(PaneFilter filter) => EntryView.FilterChipTag + filter.ToString().ToLowerInvariant();
+
     /// <summary>Selects entry <paramref name="index"/> (a row), brings it into view and gives it the keyboard focus.</summary>
     private void FocusEntry(int index)
     {
@@ -2060,9 +2077,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
         }
         var on = Within<C.ListBoxItem>(e.OriginalSource)?.DataContext;
-        // in a question's controls: Tab and Shift+Tab move between them (Yes, No), Esc goes back to its line in the list
+        // in a question's controls, or the filter buttons: Tab and Shift+Tab move between them (Yes, No; Fail … All), Esc goes back to its line in the list
         // (the list takes Tab once: without this the keyboard could never reach No; review round 1)
-        if (on is QuestionItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
+        if (on is QuestionItem or FilterBarItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
         {
             if (e.Key == I.Key.Escape)
             {
@@ -2808,19 +2825,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     public void ShowRoom(CauseCard card, CauseRoom room) => _card(new CardRequest(card, CardAction.Show, [room.Id], room.Name));
-
-    /// <summary>A fail's Show (the calm pane): every place of its rule zoomed to at once (their elements, each once).</summary>
-    public void ShowPlaces(IReadOnlyList<ResultRow> rows)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        var elements = rows.SelectMany(r => r.Elements).Distinct(StringComparer.Ordinal).ToList();
-        if (rows.Count == 0 || elements.Count == 0)
-        {
-            Say(rows.Count == 0 ? "" : $"{rows[0].Name} names no element in the model to show.");
-            return;
-        }
-        _zoom(rows[0] with { Elements = elements });
-    }
 
     public void OpenRow(string id)
     {

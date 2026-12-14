@@ -55,8 +55,6 @@ internal interface IListHost
     /// <summary>"Reorder or change topics": "What should Gordium check first?" again, from the choice shown.</summary>
     void ChooseTopics();
 
-    /// <summary>A fail's Show (the calm pane): every place of its rule zoomed to and selected at once.</summary>
-    void ShowPlaces(IReadOnlyList<ResultRow> rows);
 
 }
 
@@ -1111,15 +1109,9 @@ public sealed class EntryView : C.Border
                 a.Handled = true;
                 item.Host.ToggleOpen(PaneTree.FilterKey(pressed));
             };
-            if (f == PaneFilter.All)
-            {
-                chip.Margin = new W.Thickness(6, 2, 0, 2);
-                chip.VerticalAlignment = W.VerticalAlignment.Top;
-                C.DockPanel.SetDock(chip, C.Dock.Right);
-                bar.Children.Insert(0, chip);
-            }
-            else
-                chips.Children.Add(chip);
+            // All last, in the buttons' own order: the keyboard's first button is Fail (review round 2: All, docked
+            // right and so first in the bar's children, took the keyboard first)
+            chips.Children.Add(chip);
         }
         bar.Children.Add(chips);
         bar.MouseLeftButtonDown += (_, a) => a.Handled = true;              // a bar of buttons, never selected
@@ -1131,7 +1123,7 @@ public sealed class EntryView : C.Border
     private static C.StackPanel StatusWords(TreeMark mark, bool stale)
     {
         var line = new C.StackPanel { Orientation = C.Orientation.Horizontal, Tag = RowStatusTag };
-        var word = Typed(new C.TextBlock { Text = $"{PaneTree.Icon(mark.Status)} {PaneTree.Word(mark.Status)}", FontWeight = W.FontWeights.SemiBold }, Caption);
+        var word = Typed(new C.TextBlock { Text = PaneTree.StatusText(mark, stale), FontWeight = W.FontWeights.SemiBold }, Caption);
         Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Colour(mark.Status));
         line.Children.Add(word);
         if (mark.Tag is { } tag)
@@ -1175,7 +1167,7 @@ public sealed class EntryView : C.Border
     }
 
     /// <summary>A folded stack's one line: a chevron, its words, a frame (the check-by-hand stack on the surface's tint).</summary>
-    private static W.UIElement Folded(IListHost host, string key, bool open, string words, string? sub, bool tinted, object tag)
+    private static W.UIElement Folded(IListHost host, string key, bool open, string words, string? sub, object tag)
     {
         var line = Opener(host, key, canOpen: true, open, PanelStatus.NotApplicable, 12, new W.Thickness(0));
         line.Children[1].Visibility = W.Visibility.Collapsed;              // a fold, not a status: no glyph
@@ -1190,13 +1182,11 @@ public sealed class EntryView : C.Border
             Margin = new W.Thickness(0, 10, 0, 2), Tag = tag,
         };
         frame.SetResourceReference(BorderBrushProperty, PanelTokens.Line);
-        if (tinted)
-            frame.SetResourceReference(BackgroundProperty, PanelTokens.BgSurface);
         return frame;
     }
 
     private static W.UIElement DetailsView(DetailsItem item) =>
-        Folded(item.Host, item.Entry.Key, item.Entry.Open, DetailsEntry.Words, null, tinted: false, DetailsTag);
+        Folded(item.Host, item.Entry.Key, item.Entry.Open, DetailsEntry.Words, null, DetailsTag);
 
     private static W.UIElement DetailsTopView(DetailsTopItem item)
     {
@@ -1383,8 +1373,7 @@ public sealed class EntryView : C.Border
         C.DockPanel.SetDock(bar, C.Dock.Left);
         dock.Children.Add(bar);
         dock.Children.Add(text);
-        W.Automation.AutomationProperties.SetName(dock, mark is null ? $"{StatusLook.Word(p.Status)}: {r.Name}"
-            : $"{PaneTree.Word(mark.Status)}{(mark.Tag is { } t ? " (" + PaneTree.TagWord(t) + ")" : "")}: {r.Name}");
+        W.Automation.AutomationProperties.SetName(dock, mark is null ? $"{StatusLook.Word(p.Status)}: {r.Name}" : PaneTree.RowName(mark, stale, r.Name));
         return dock;
     }
 
