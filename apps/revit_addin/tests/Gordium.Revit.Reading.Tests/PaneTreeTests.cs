@@ -311,11 +311,13 @@ public sealed class PaneTreeTests
     [Fact]
     public void The_verdict_never_complies_while_a_button_counts_anything_open()
     {
+        // the checker says "needs review" whenever a result is open (it refuses "complies" over one: WorkerProtocolException);
+        // the pane's own verdict must never say Complies over them, whatever the counts
         foreach (var r in new[]
                  {
                      Tree(),
-                     Answer("complies", In(Bc, "10", "W", UxAnswers.Item("d2", "complies")), In(Bc, "10", "L", UxAnswers.Item("d4", "needs_review"), "confirm")),
-                     Answer("complies", In(Bc, "10", "W", UxAnswers.Item("d2", "complies")), In(Bc, "10", "S", UxAnswers.Item("d3", "needs_review"), "q")),
+                     Answer("needs_review", In(Bc, "10", "W", UxAnswers.Item("d2", "complies")), In(Bc, "10", "L", UxAnswers.Item("d4", "needs_review"), "confirm")),
+                     Answer("needs_review", In(Bc, "10", "W", UxAnswers.Item("d2", "complies")), In(Bc, "10", "S", UxAnswers.Item("d3", "needs_review"), "q")),
                  })
         {
             var m = Model(r);

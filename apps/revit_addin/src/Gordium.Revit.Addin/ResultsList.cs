@@ -1312,7 +1312,7 @@ public sealed class EntryView : C.Border
         // a fail's short quote of the code's own words; a row not checked says why where its own words don't
         if (mark is { Status: RowStatus.Fail } && r.Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
         {
-            var q = Muted("“" + (quote.Length > QuoteShown ? quote[..QuoteShown].TrimEnd() + "…" : quote) + "”", top: 2);
+            var q = Muted("“" + (quote.Length > QuoteLength ? quote[..QuoteLength].TrimEnd() + "…" : quote) + "”", top: 2);
             q.FontStyle = W.FontStyles.Italic;
             q.ToolTip = quote;
             text.Children.Add(q);
@@ -1419,7 +1419,7 @@ public sealed class EntryView : C.Border
     private const string Body = "type.body";
 
     /// <summary>The characters of a fail's quote shown on its row (the whole on hover and in its detail).</summary>
-    private const int QuoteShown = 140;
+    private const int QuoteLength = 140;
     private const string Caption = "type.caption";
 
     internal static C.TextBlock Typed(C.TextBlock t, string token)
