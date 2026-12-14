@@ -397,6 +397,13 @@ public sealed class HandChecksTests
         Assert.False(one.Has(d1 with { Id = "general.l@-/d3" }));
         Assert.False(one.Has(d1 with { Figures = "34 in measured, ≥ 32 in allowed" }));
         Assert.False(one.Has(d1 with { VerdictWords = "Does not comply" }));
+        // its elements: one added (a porch) or taken away, never ticked; the same elements in another order, still ticked
+        // (review round 3: a zoning row's id has no part, its elements alone said what it was about)
+        var withPorch = d1 with { Elements = [.. d1.Elements, "porch-uid"] };
+        Assert.False(one.Has(withPorch));
+        var both = HandChecks.None.With(withPorch with { Elements = ["porch-uid", "a-uid"] }, true);
+        Assert.True(both.Has(withPorch with { Elements = ["a-uid", "porch-uid"] }));
+        Assert.False(both.Has(withPorch with { Elements = ["a-uid"] }));
         // the same result at the next check: still ticked
         Assert.True(one.Has(Row(Small(), "general.l@-/d1")));
         // unticking takes away that one alone
@@ -458,7 +465,12 @@ public sealed class HandChecksTests
         Assert.Contains("SaveTicks(HandChecks.KeyOf(row), done, () =>", view, StringComparison.Ordinal);
         Assert.Contains("C.ToolTipService.SetShowOnDisabled(box, true);", File.ReadAllText(Path.Combine(addin, "ResultsList.cs"), Encoding.UTF8), StringComparison.Ordinal);
         Assert.Contains("FocusTick(row.Id);", view, StringComparison.Ordinal);
-        Assert.Matches(@"Say\(why\);\s*\}, refused\);", pane);
+        // review round 3: any save not made takes the tick back (the project closed, Revit refused the write, it threw),
+        // so the verdict never rests on a tick the project doesn't keep; and Tab never stops on a box that is disabled
+        Assert.Matches(@"\{\s*refused\(\);\s*Say\(""The project checked is closed", pane);
+        Assert.Matches(@"catch\s*\{\s*refused\(\);\s*throw;\s*\}", pane);
+        Assert.Matches(@"if \(why is not null\)\s*\{\s*refused\(\);\s*Say\(why\);\s*\}\s*\}, refused\);", pane);
+        Assert.Contains("c.IsVisible && c.Focusable && c.IsEnabled)];", view, StringComparison.Ordinal);
         // the Summary and Excel never read them (Ben, 2026-12-14: not printed yet)
         var reading = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading");
         foreach (var f in new[] { "ComplianceSummary.cs", "RibbonBadge.cs" })

@@ -2242,7 +2242,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>A question's own controls, in order (its dropdown, its Yes and No, its box).</summary>
     private static List<C.Control> Controls(W.DependencyObject item) =>
-        [.. Descendants(item).OfType<C.Control>().Where(c => c is C.ComboBox or C.Primitives.ToggleButton or C.TextBox && c.TemplatedParent is null && c.IsVisible && c.Focusable)];
+        [.. Descendants(item).OfType<C.Control>().Where(c => c is C.ComboBox or C.Primitives.ToggleButton or C.TextBox && c.TemplatedParent is null && c.IsVisible && c.Focusable && c.IsEnabled)];
 
     /// <summary>Whether a key's source is a control inside an entry that takes keys itself (a dropdown or an item of
     /// its open list, a text box, a button): the list leaves the key to it.</summary>

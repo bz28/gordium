@@ -38,7 +38,9 @@ public sealed class HandChecks
 
     /// <summary>A result's fingerprint: SHA-256 of its rule, its id (the worker's: the rule, the part it sits in and the
     /// part, "general.r319_2_3@br2/w5", the same at every check of the same parts) and its words (name, section, verdict,
-    /// reason, figures and the law's quotes). Any of them changed, it is another fingerprint: the tick drops.</summary>
+    /// reason, figures and the law's quotes) and the Revit elements it is about (sorted UniqueIds: review round 3, a zoning
+    /// row's id has no part, so an element added to it, a porch, with its words the same, kept a tick never given to it).
+    /// Any of them changed, it is another fingerprint: the tick drops.</summary>
     public static string KeyOf(ResultRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -57,6 +59,9 @@ public sealed class HandChecks
             Add(q.Text);
             Add(q.Where);
         }
+        Add("elements");
+        foreach (var e in row.Elements.OrderBy(e => e, StringComparer.Ordinal))
+            Add(e);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(said.ToString()));
         return Convert.ToHexString(hash, 0, KeyLength / 2).ToLowerInvariant();
     }
