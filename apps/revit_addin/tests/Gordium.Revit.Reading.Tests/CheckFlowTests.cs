@@ -797,4 +797,25 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Contains("check.Clock.Blocked(\"show\", Stopwatch.GetElapsedTime(started).TotalSeconds);", check, StringComparison.Ordinal);
         Assert.Equal(2, check.Split("check.Clock.Architect(\"street_pick\", () => PickStreet(").Length - 1);
     }
+
+    [Fact]
+    public void Showing_an_answer_reads_the_projects_marks_once()
+    {
+        // the pane's draw (2026-12-14): each RevitMarks.Model is a full read of the project's rooms, doors, windows and
+        // levels and its phase checked, on Revit's thread; Show read it four times (1 to 2 s on a real permit model)
+        var show = Between(Addin("CheckProject.cs"), "    private static void Show(UIApplication ui, Document doc, Ran run,", "\n    }\n");
+        Assert.Equal(1, show.Split("RevitMarks.Model(").Length - 1);
+        Assert.Contains("var marks = new Lazy<RevitModel>(() => RevitMarks.Model(doc));", show, StringComparison.Ordinal);
+        Assert.Contains("SetupRun.Checked(doc, marks,", show, StringComparison.Ordinal);
+        Assert.Contains("SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null, marks);", show, StringComparison.Ordinal);
+        Assert.Contains("FiveFacts.ZoningOnly(marks.Value, zoningRan)", show, StringComparison.Ordinal);
+        Assert.Contains("SetupRun.Questions(marks)", show, StringComparison.Ordinal);
+        // and the three keep no read of their own
+        var flow = Addin("SetupFlow.cs");
+        foreach (var (from, name) in new[] { ("    internal static void CheckedUnder(", "CheckedUnder"), ("    internal static void Checked(", "Checked"),
+                                             ("    internal static IReadOnlyList<SetupField>? Questions(", "Questions") })
+            Assert.False(Between(flow, from, "\n    }\n").Contains("RevitMarks.Model(", StringComparison.Ordinal), $"{name} reads the marks again");
+        // the log says what the show spent on them
+        Assert.Contains("log[\"show_marks\"] = new Dictionary<string, object?>", Addin("CheckProject.cs"), StringComparison.Ordinal);
+    }
 }

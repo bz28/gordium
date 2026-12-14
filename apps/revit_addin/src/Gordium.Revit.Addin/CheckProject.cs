@@ -524,24 +524,29 @@ public sealed class CheckProjectCommand : IExternalCommand
         }
         else
             files = $"Logged to {Trial.LogPath()}";
+        // the project's marks read once for everything below (a full read of its rooms, doors, windows and levels with
+        // their marks, and the phase checked): read once each by the four of them, it was 1 to 2 s of Revit's thread on
+        // a real permit model (Europa's show 4.3 s, 2026-12-08). Nothing below writes to the model, so one read is what
+        // each of the four read; a read Revit refuses is refused to each, as its own read was (Lazy keeps the exception)
+        var marks = new Lazy<RevitModel>(() => RevitMarks.Model(doc));
         // the project's facts as the Setup form's fields: what the questions card asks with, and what What changed says
         // the architect changed since the check before (UI polish change 40)
         // what the Setup form asks from now on (setup_facts); a check gone stale while it ran keeps nothing
-        SetupRun.Checked(doc, run.Model is not null && !stale ? run.Model.SetupFacts : null,
+        SetupRun.Checked(doc, marks, run.Model is not null && !stale ? run.Model.SetupFacts : null,
                          run.Model is not null && !stale ? run.Model.SetupFactSets : null, run.Model?.Views?.Sets?.Catalog);
         // the code the check said governs, for the Setup form's Code that governs (while its deciding facts stand)
-        SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null);
+        SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null, marks);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other
         // topic off (a fail anywhere still shows, and the check is stamped partial); never kept on Project Information
         // whether zoning ran is the answer's own (its code books), never a place kept from an earlier address (review
         // round 5); an older worker names no books: the place as known, else zoning as before
         var zoningRan = model?.Views?.Sets?.Books is { Count: > 0 } ranBooks
             ? ranBooks.Any(b => b.Key == "zoning") : SetupRun.Place?.Zoning ?? true;
-        var zoningOnly = FiveFacts.ZoningOnly(RevitMarks.Model(doc), zoningRan);
+        var zoningOnly = FiveFacts.ZoningOnly(marks.Value, zoningRan);
         var sets = model?.Views?.Sets is { } shownSets ? CheckSetsMark.Read(doc) : null;
         if (zoningOnly && sets is not null && model?.Views?.Sets?.Catalog is { } cat && cat.Set(FiveFacts.ZoningSet) is not null)
             sets = sets.Only(FiveFacts.ZoningSet, cat);
-        var questions = model?.Views is not null ? SetupRun.Questions(doc) : null;
+        var questions = model?.Views is not null ? SetupRun.Questions(marks) : null;
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,
