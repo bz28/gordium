@@ -194,6 +194,9 @@ public static class ResultText
             s.Append(what == "Stairs" && inside.StairsFound > 0
                 ? $"Stairs: {inside.StairsFound} {(inside.StairsFound == 1 ? "flight" : "flights")} found and read, but not " +
                   "known to be every stair (each stair rule needs review for the rest):\n"
+                : what == "Guards" && inside.GuardsFound > 0
+                    ? $"Guards: {inside.GuardsFound} {(inside.GuardsFound == 1 ? "railing" : "railings")} found and read as " +
+                      "guards, but not known to be every guard (each guard rule needs review for the rest):\n"
                 : $"{what} not read from the model:\n");
             foreach (var w in why)
                 s.Append($"  - {w}\n");
