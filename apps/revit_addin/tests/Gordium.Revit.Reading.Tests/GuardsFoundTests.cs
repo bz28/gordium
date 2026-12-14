@@ -170,6 +170,11 @@ public sealed class GuardsFoundTests
         Assert.Null(With(h => h.Links.Add(new InteriorLink("link-1", "Stairs.rvt", false, null, 0, 0, false))).Interior["guards_found"]);
         Assert.Null(With(h => h.Links.Add(new InteriorLink("link-1", "Stairs.rvt", true, null, 0, 0, false, Stairs: 1))).Interior["guards_found"]);
         Assert.Null(With(h => h.CoordinationModels = 1).Interior["guards_found"]);
+        // a loaded link far from the guard, holding links of its own, whose extent isn't known (review round 4); the
+        // same link holding none keeps nothing from being found
+        var far = new RevitBox(new Xyz(500, 500, 0), new Xyz(510, 510, 10));
+        Assert.Null(With(h => h.Links.Add(new InteriorLink("link-1", "Site.rvt", true, far, 0, 0, true))).Interior["guards_found"]);
+        Assert.Single(With(h => h.Links.Add(new InteriorLink("link-1", "Site.rvt", true, far, 0, 0, false))).Interior["guards_found"]!.AsArray());
         var closed = With(h => h.Worksets.Add(new WorksetRecord("w9", "Stair core", false)));
         Assert.Single(closed.Interior["guards_found"]!.AsArray());
         Assert.Contains(closed.Interior["guards_not_complete"]!.AsArray(), w => w!.GetValue<string>().Contains("Workset \"Stair core\" is closed", StringComparison.Ordinal));
