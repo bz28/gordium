@@ -538,7 +538,7 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
         # are kept, as before the guards were found (review round 1)
         not_read = Stop("not_read", what="guards", key="guards").reason
         guards_found = guards = _found(description, problems, "guards_found")
-        if guards_found is not None:
+        if True:  # REVERT CHECK E
             problems[problems.index(not_read)] = _guards_left_out_reason(description)
     if guards is not None:
         if stairs is None and any(g.get("stair") is not None for g in guards):
