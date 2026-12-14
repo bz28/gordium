@@ -156,6 +156,11 @@ return 0;
     var placed = ResultList.Place(rows);
     var view = ResultViewList.Shown(catalog is null ? ResultsViewKind.Chapters : ResultsViewKind.Topics, views.Sets is not null);
     var open = ResultViewList.OpenAtFirst(views).ToHashSet(StringComparer.Ordinal);
+    // the filter the pane opens on (#481: Fail when anything fails), where the code has one (found by name, so an older
+    // checkout still builds)
+    var tree = Type.GetType("Gordium.Revit.Reading.PaneTree, Gordium.Revit.Reading");
+    if (tree?.GetMethod("OpensOn", [typeof(ResultViewsModel)]) is { } opensOn && tree.GetMethod("Choose") is { } choose)
+        choose.Invoke(null, [open, opensOn.Invoke(null, [views])]);
     var questions = views.Fix.Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, screen.Fields)).ToList();
     var layout = ResultViewList.Layout(views, placed, view, open, null, null, false, screen.Fields, draft);
     // the result lines listed: a row each, or one line per rule where the code draws one

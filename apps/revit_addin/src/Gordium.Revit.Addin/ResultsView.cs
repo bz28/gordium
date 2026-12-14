@@ -962,6 +962,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         else
             top.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
+        // each code book's words the tree's one lines leave out: which code governs, what its rules came to, what isn't
+        // checked yet (the compact lines, 2026-12-14), stale or not
+        if (Calm)
+            foreach (var words in CalmPane.Coverage(views))
+            {
+                var said = Small(words, top: 2);
+                said.Tag = EntryView.CoverageTag;
+                top.Children.Add(said);
+            }
         return top;
     }
 

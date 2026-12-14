@@ -1017,7 +1017,19 @@ internal static class Program
                             // it opens on Fail exactly when something fails (the coordinator, 2026-12-14), the verdict as ever
                             Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fail)) == failing, $"40 {tag}: opens on the Fail filter exactly when something fails ({failing})");
                             if (failing)
-                                Console.WriteLine($"40 {tag}: {WordsBeforeFirstFail(p)} words before the first fail");
+                            {
+                                // the compact lines (2026-12-14): the words above the first fail, well under 60 (188 before)
+                                var said = WordsBeforeFirstFail(p);
+                                Console.WriteLine($"40 {tag}: {said} words before the first fail");
+                                Check(said is >= 0 and < 60, $"40 {tag}: under 60 words before the first fail ({said})");
+                            }
+                            // every book, chapter and section line is ONE line: its name, nothing under it, never wrapped
+                            var treeLines = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.TreeLineTag)).ToList();
+                            var tall = treeLines.Where(t => t.ActualHeight > 1.6 * t.FontSize * 1.4
+                                                            || t.Parent is Panel words && words.Children.OfType<UIElement>().Count(c => c.Visibility == Visibility.Visible) != 1)
+                                                .Select(TextOf).ToList();
+                            Check(treeLines.Count > 0 && tall.Count == 0,
+                                  $"40 {tag}: each of the {treeLines.Count} tree lines is one line ({(tall.Count == 0 ? "all" : "not: " + string.Join("; ", tall.Take(3)))})");
                         }
                     });
                     // the one tree (2026-12-14): the "Needs you" filter, a filter button pressed by a click where it is
@@ -1125,6 +1137,12 @@ internal static class Program
                                   $"40c {tag}: no topics under Details (GOD-7: by code book)");
                             Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.PinnedFailsTag)),
                                   $"40c {tag}: the fails not pinned again under Details");
+                            // the words the tree's one lines leave out, said under Details: one line a code book, its
+                            // "not checked yet" coverage with it (the compact lines, 2026-12-14)
+                            var coverage = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.CoverageTag)).Select(TextOf).ToList();
+                            Check(coverage.SequenceEqual(CalmPane.Coverage(views)) && coverage.Count == views.Code.Count
+                                  && coverage.Any(c => c.Contains("not checked yet", StringComparison.Ordinal)),
+                                  $"40c {tag}: each code book's coverage under Details ({coverage.Count} of {views.Code.Count}: {string.Join(" | ", coverage.Take(2))})");
                         });
                     }
                     // the chapters (retired from the switch where topics exist: decision 4); drawn here while their code

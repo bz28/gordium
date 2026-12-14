@@ -399,6 +399,39 @@ public sealed class PaneTreeTests
     }
 
     [Fact]
+    public void Each_book_chapter_and_section_is_one_line_its_words_under_details_and_said_the_counts_unchanged()
+    {
+        var m = Model(Tree());
+        var views = m.Views!;
+        // every line is one line: in the tree, a node draws its name alone (never wrapped) beside its counts; the
+        // words that were under it (which code governs, what its rules came to, what isn't checked yet, the scope note)
+        // are drawn only off the tree (the compact lines, 2026-12-14)
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8).ReplaceLineEndings("\n");
+        Assert.Contains("Text = title, TextWrapping = tree ? W.TextWrapping.NoWrap : W.TextWrapping.Wrap,", view, StringComparison.Ordinal);
+        Assert.Contains("        if (!tree && n.Note is { } note)", view, StringComparison.Ordinal);
+        Assert.Contains("        if (!tree)\n            words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line,", view, StringComparison.Ordinal);
+        Assert.Contains("        if (!tree && n.Scope is { } scope)", view, StringComparison.Ordinal);
+        // the coverage text appears in Details: one line per code book, its title, governing note, counts' words and
+        // what isn't checked yet, each word of its old sub-lines kept
+        var top = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("foreach (var words in CalmPane.Coverage(views))", top, StringComparison.Ordinal);
+        var coverage = CalmPane.Coverage(views);
+        Assert.Equal(views.Code.Count, coverage.Count);
+        foreach (var (b, said) in views.Code.Zip(coverage))
+        {
+            Assert.StartsWith(ResultViewList.Title(b) + ": ", said, StringComparison.Ordinal);
+            foreach (var w in new[] { b.Note, b.Line, b.Scope }.Where(w => !string.IsNullOrWhiteSpace(w)))
+                Assert.Contains(w!, said, StringComparison.Ordinal);
+        }
+        // the screen-reader name keeps the full words of every line
+        foreach (var e in Layout(m, PaneTree.FailPaths(views).ToHashSet(StringComparer.Ordinal)).OfType<CodeNodeEntry>())
+            foreach (var w in new[] { e.Node.Note, e.Node.Line, e.Node.Scope }.Where(w => !string.IsNullOrWhiteSpace(w)))
+                Assert.Contains(w!, ResultViewList.Spoken(e), StringComparison.Ordinal);
+        // the counts unchanged: every count still sums (the lines' counts, the buttons, the verdict line)
+        AssertAddsUp(m);
+    }
+
+    [Fact]
     public void Stale_results_turn_the_buttons_grey_and_a_lines_parts_not_checked_are_still_said()
     {
         var m = Model(Tree());
@@ -410,12 +443,12 @@ public sealed class PaneTreeTests
         Assert.Contains("Ink(words, e.Stale ? PanelTokens.TextMuted", view, StringComparison.Ordinal);
         Assert.Contains("var fill = chosen && !e.Stale ? ", view, StringComparison.Ordinal);
         Assert.Contains("if (!e.Stale && status is { } sb)", view, StringComparison.Ordinal);
-        // a line's counts count nothing not checked, met as stated or whose law didn't run: its own words stay under its
-        // title beside them, drawn and said (review rounds 1 and 4)
+        // a line's counts count nothing not checked, met as stated or whose law didn't run: its own words are said by a
+        // screen reader (review rounds 1 and 4) and, since the compact lines, shown under Details (CalmPane.Coverage)
         var book = m.Views!.Code.Single(b => b.Title == Bc) with { Line = "2 rules fail · 1 met (as you stated) · 3 sections not checked yet" };
         var line = new CodeNodeEntry(book, "/0", 0, false, true, PanelStatus.Fails) { Counts = new StatusCounts(2, 0, 0, 0), Edge = RowStatus.Fail };
         Assert.Contains("1 met (as you stated) · 3 sections not checked yet", ResultViewList.Spoken(line), StringComparison.Ordinal);
-        Assert.Contains("        words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, \"type.caption\"), PanelTokens.TextMuted));\n        if (n.Scope", view.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("1 met (as you stated) · 3 sections not checked yet", CalmPane.Coverage(m.Views with { Code = [book] }).Single(), StringComparison.Ordinal);
         // a question asked on its row opens nothing: no key of it toggled (review round 4)
         var asked = new QuestionEntry(new ProjectQuestion(new FixCard("k", FixKind.Answer, "Does the front door swing out?", null, null, [], []), null), "onrow|x", false, PanelStatus.Review) { OnRow = true };
         Assert.Null(ResultViewList.KeyToggles(asked, "Right"));

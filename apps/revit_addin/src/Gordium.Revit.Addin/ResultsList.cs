@@ -529,19 +529,21 @@ public sealed class EntryView : C.Border
                           new W.Thickness(14 * e.Depth, top, 0, 2));
         var words = new C.StackPanel();
         var title = ResultViewList.Title(n);
+        var tree = e.Counts is not null;
+        // the one tree's compact lines (2026-12-14): a book, chapter or section is ONE line, its name and its coloured
+        // counts; its words (which code governs, what its rules came to, what isn't checked yet) are said by a screen
+        // reader and on hover, and each book's under Details (CalmPane.Coverage)
         words.Children.Add(Ink(Typed(new C.TextBlock
         {
-            Text = title, TextWrapping = W.TextWrapping.Wrap,
+            Text = title, TextWrapping = tree ? W.TextWrapping.NoWrap : W.TextWrapping.Wrap,
+            TextTrimming = tree ? W.TextTrimming.CharacterEllipsis : W.TextTrimming.None, Tag = tree ? TreeLineTag : null,
             FontWeight = e.Depth == 0 ? W.FontWeights.SemiBold : W.FontWeights.Normal,
         }, "type.body"), n.Greyed ? PanelTokens.TextMuted : PanelTokens.Text));
-        if (n.Note is { } note)                                  // which code governs, the law's quoted words on hover
+        if (!tree && n.Note is { } note)                         // which code governs, the law's quoted words on hover
             words.Children.Add(Ink(Typed(new C.TextBlock { Text = note, TextWrapping = W.TextWrapping.Wrap, ToolTip = n.NoteTooltip }, "type.caption"), PanelTokens.TextMuted));
-        // the one tree (2026-12-14): the counts at the right, each status in its colour, and the line's own words under the
-        // title, always: they say what the counts don't count (a part not checked yet, a rule met as you stated, one whose
-        // law didn't run; review rounds 1 and 4)
-        var tree = e.Counts is not null;
-        words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
-        if (n.Scope is { } scope)                                // the scope note, once, under the book it is said of
+        if (!tree)
+            words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
+        if (!tree && n.Scope is { } scope)                       // the scope note, once, under the book it is said of
         {
             var scopeNote = ScopeNote(scope);
             scopeNote.Margin = new W.Thickness(0, 4, 0, 2);
@@ -556,8 +558,9 @@ public sealed class EntryView : C.Border
         }
         line.Children.Add(words);
         // which code governs and the law's words: said and shown on its list item (EntryStyles: ResultViewList.Spoken,
-        // Tip, review round 5), and on hover here
-        line.ToolTip = ResultViewList.Tip(e);
+        // Tip, review round 5), and on hover here; a tree line's own words too
+        line.ToolTip = tree ? string.Join("\n\n", new[] { ResultViewList.Tip(e), n.Line, n.Scope }.Where(w => !string.IsNullOrWhiteSpace(w)))
+                            : ResultViewList.Tip(e);
         if (!tree)
             return line;
         line.Margin = new W.Thickness(4 + 14 * e.Depth, top, 0, 2);
@@ -1073,6 +1076,10 @@ public sealed class EntryView : C.Border
     /// <summary>The calm pane's tags (the renders find them by them).</summary>
     internal const string FilterBarTag = "pane.filter_bar";
     internal const string FilterChipTag = "pane.filter:";
+    /// <summary>A tree line's one line of words (render 40 finds it: one line, never wrapped).</summary>
+    internal const string TreeLineTag = "pane.tree_line";
+    /// <summary>Each code book's coverage under Details (render 40c finds it).</summary>
+    internal const string CoverageTag = "pane.coverage";
     /// <summary>A filter button's face: filled with its status's colour when chosen (render 40f samples it).</summary>
     internal const string FilterFaceTag = "pane.filter_face";
     internal const string TreeCountsTag = "pane.tree_counts";
