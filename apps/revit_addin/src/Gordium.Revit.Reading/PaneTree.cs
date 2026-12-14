@@ -415,15 +415,6 @@ public static class PaneTree
         return stale ? $"{StatusLook.Word(PanelStatus.Stale)}. Last check: {said}: {name}" : $"{said}: {name}";
     }
 
-    /// <summary>The parts of a node's line that say what isn't checked ("26 sections not checked yet", "Not checked"):
-    /// kept beside the counts, which count no part not checked (review round 1: a line of counts alone dropped them).</summary>
-    public static string? NotCheckedWords(string line)
-    {
-        ArgumentNullException.ThrowIfNull(line);
-        var parts = line.Split(" · ").Where(p => p.Contains("not checked", StringComparison.OrdinalIgnoreCase)).ToList();
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
-    }
-
     // ---- the tree's entries ---------------------------------------------------------------------------------------
 
     private static string NodeKey(string parent, int index) => parent + "/" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);

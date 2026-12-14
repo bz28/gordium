@@ -776,6 +776,7 @@ public static class ResultViewList
             FixGroupEntry g => (g.Key, g.Open, true),
             FixCardEntry c => (c.Key, c.Open, true),
             CodeNodeEntry n => (n.Key, n.Open, n.CanOpen),
+            QuestionEntry { OnRow: true } => ((string?)null, false, false),                // asked on its row: nothing to open (review round 4)
             QuestionEntry q => (q.Key, q.Open, true),
             MoreQuestionsEntry m => (m.Key, m.Open, true),
             OffTopicsEntry o => (o.Key, o.Open, true),
@@ -1037,8 +1038,7 @@ public static class ResultViewList
         FixGroupEntry g => $"{g.Group.Title}, {StatusLook.Word(g.Status)}, {g.Group.SeeWords}" + (g.Open ? ", open" : ", folded"),
         FixCardEntry c => $"{c.Card.Title}, {PaneWords.RulesAndPlaces(c.Card.Rows)}" + (c.Open ? ", open" : ", folded"),
         CodeNodeEntry n => string.Join(", ", new[] { Title(n.Node), n.Node.Note, StatusLook.Word(n.Status),
-                                                     n.Counts is { IsZero: false } c ? c.Spoken : n.Node.Line,
-                                                     n.Counts is { IsZero: false } ? PaneTree.NotCheckedWords(n.Node.Line) : null, n.Node.Scope }.OfType<string>())
+                                                     n.Counts is { IsZero: false } c ? c.Spoken : null, n.Node.Line, n.Node.Scope }.OfType<string>())
                            + (n.CanOpen ? n.Open ? ", open" : ", folded" : ""),
         QuestionEntry q => $"{q.Question.Card.Headline}, {ProjectQuestions.AskedBy(q.Question.Rules)}"
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),

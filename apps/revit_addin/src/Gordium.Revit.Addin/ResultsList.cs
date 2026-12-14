@@ -536,13 +536,11 @@ public sealed class EntryView : C.Border
         }, "type.body"), n.Greyed ? PanelTokens.TextMuted : PanelTokens.Text));
         if (n.Note is { } note)                                  // which code governs, the law's quoted words on hover
             words.Children.Add(Ink(Typed(new C.TextBlock { Text = note, TextWrapping = W.TextWrapping.Wrap, ToolTip = n.NoteTooltip }, "type.caption"), PanelTokens.TextMuted));
-        // the one tree (2026-12-14): the counts at the right, each status in its colour, and the line's words only where
-        // there is nothing to count (a book Gordium doesn't check here says why; a part not checked yet says so)
+        // the one tree (2026-12-14): the counts at the right, each status in its colour, and the line's own words under the
+        // title, always: they say what the counts don't count (a part not checked yet, a rule met as you stated, one whose
+        // law didn't run; review rounds 1 and 4)
         var tree = e.Counts is not null;
-        if (!tree || e.Counts!.IsZero)
-            words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
-        else if (PaneTree.NotCheckedWords(n.Line) is { } notChecked)       // what the counts don't count, said (round 1)
-            words.Children.Add(Ink(Typed(new C.TextBlock { Text = notChecked, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
+        words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
         if (n.Scope is { } scope)                                // the scope note, once, under the book it is said of
         {
             var scopeNote = ScopeNote(scope);

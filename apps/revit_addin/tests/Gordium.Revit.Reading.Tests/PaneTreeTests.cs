@@ -405,13 +405,16 @@ public sealed class PaneTreeTests
         Assert.True(Assert.IsType<FilterBarEntry>(Layout(stale)[0]).Stale);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("Ink(words, status is { } st && !e.Stale ? PaneTree.Colour(st) : e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);", view, StringComparison.Ordinal);
-        // a line's counts count nothing not checked: those words stay beside them, drawn and said
-        Assert.Equal("26 sections not checked yet", PaneTree.NotCheckedWords("62 rules need review · 26 sections not checked yet"));
-        Assert.Null(PaneTree.NotCheckedWords("62 rules need review · 4 comply"));
-        var book = m.Views!.Code.Single(b => b.Title == Bc) with { Line = "2 rules fail · 3 sections not checked yet" };
+        // a line's counts count nothing not checked, met as stated or whose law didn't run: its own words stay under its
+        // title beside them, drawn and said (review rounds 1 and 4)
+        var book = m.Views!.Code.Single(b => b.Title == Bc) with { Line = "2 rules fail · 1 met (as you stated) · 3 sections not checked yet" };
         var line = new CodeNodeEntry(book, "/0", 0, false, true, PanelStatus.Fails) { Counts = new StatusCounts(2, 0, 0, 0), Edge = RowStatus.Fail };
-        Assert.Contains("3 sections not checked yet", ResultViewList.Spoken(line), StringComparison.Ordinal);
-        Assert.Contains("else if (PaneTree.NotCheckedWords(n.Line) is { } notChecked)", view, StringComparison.Ordinal);
+        Assert.Contains("1 met (as you stated) · 3 sections not checked yet", ResultViewList.Spoken(line), StringComparison.Ordinal);
+        Assert.Contains("        words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, \"type.caption\"), PanelTokens.TextMuted));\n        if (n.Scope", view.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        // a question asked on its row opens nothing: no key of it toggled (review round 4)
+        var asked = new QuestionEntry(new ProjectQuestion(new FixCard("k", FixKind.Answer, "Does the front door swing out?", null, null, [], []), null), "onrow|x", false, PanelStatus.Review) { OnRow = true };
+        Assert.Null(ResultViewList.KeyToggles(asked, "Right"));
+        Assert.Null(ResultViewList.KeyToggles(asked, "Enter"));
     }
 
     [Fact]
