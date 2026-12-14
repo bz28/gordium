@@ -75,7 +75,9 @@ exactly:
   guards found** (2026-12-14, the same pattern): each railing on no stair, in the phase checked, that nothing says
   may be a guard along a stair (not refused by a flight read, nor within 1 ft of a stair run or of the box of anything
   that may be a stair drawn by hand, nor beside stairs not read; none at all beside a Revit stair with no run to measure
-  from, or a multistory one) is read without (a) or (b) as `guards_found`, with why they may not be all (`guards_not_complete`), never as
+  from, or a multistory one, or a link not loaded or of unknown extent, or a coordination model; a closed workset is
+  only said, since a stair hidden in it can't be told apart and a railing beside one is at worst measured to a level
+  guard's limits, as strict as a stair guard's or stricter, in words) is read without (a) or (b) as `guards_found`, with why they may not be all (`guards_not_complete`), never as
   `guards`; the measuring adds a part for the guards the model may leave out, nothing measured. The guard rules are
   over open sides, for which a guard only stands in (words and concerns, never a row's status), so a guard found can
   never make a rule pass.
