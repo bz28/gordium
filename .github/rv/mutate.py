@@ -18,6 +18,11 @@ M = {
  "dnc_line_all_done": (R+"CalmPane.cs", "Counted(work.Open - done > 0 ? CountLine(work, done) : CheckerFails)", "Counted(CountLine(work, done))"),
  "double_click_button_only": (A+"ResultsView.cs", "if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>", "if (Within<C.Button>(e.OriginalSource) is not null || Within<C.ListBoxItem>"),
  "save_whole_set": (A+"HandChecksMark.cs", "var words = Read(doc).WithKey(key, done).Words();", "var words = HandChecks.None.WithKey(key, done).Words();"),
+ "key_without_elements": (R+"HandChecks.cs", "        Add(\"elements\");\n        foreach (var e in row.Elements.OrderBy(e => e, StringComparer.Ordinal))\n            Add(e);\n", ""),
+ "save_failure_kept": (A+"ResultsPane.cs", "        if (why is not null)\n        {\n            refused();\n", "        if (why is not null)\n        {\n"),
+ "tab_onto_disabled": (A+"ResultsView.cs", "&& c.Focusable && c.IsEnabled)];", "&& c.Focusable)];"),
+ "undone_keeps_tick": (R+"HandChecks.cs", "return Has(row) == done ? With(row, !done) : this;", "return this;"),
+ "restore_skipped_when_content_moved": (A+"ResultsView.cs", "if (_content is not { } now || now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key)", "if (_content is not { } now || !ReferenceEquals(now, shown))"),
 }
 p, o, n = M[sys.argv[1]]
 t = open(p, encoding="utf-8", newline="").read().replace("\r\n", "\n")

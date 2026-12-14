@@ -37,7 +37,7 @@ jobs:
           echo "| mutation | tests that failed |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
           run baseline
-          for m in tick_makes_pass buttons_no_done verdict_ignores_unticked settles_always settles_use_detail settles_unknown_word settles_empty_law settles_unlisted_law settles_zoning_no_law_key key_without_place key_without_figures offered_not_notchecked dnc_line_all_done double_click_button_only save_whole_set; do
+          for m in tick_makes_pass buttons_no_done verdict_ignores_unticked settles_always settles_use_detail settles_unknown_word settles_empty_law settles_unlisted_law settles_zoning_no_law_key key_without_place key_without_figures offered_not_notchecked dnc_line_all_done double_click_button_only save_whole_set key_without_elements save_failure_kept tab_onto_disabled undone_keeps_tick restore_skipped_when_content_moved; do
             python .github/rv/mutate.py $m
             run $m
             git checkout -q -- apps/revit_addin/src
