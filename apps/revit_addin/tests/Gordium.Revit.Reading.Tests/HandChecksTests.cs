@@ -154,8 +154,12 @@ public sealed class HandChecksTests
         Assert.True(plain.Title == ticked.Title, what + ": " + ticked.Title);
         Assert.True(plain.Status == ticked.Status, what + ": " + ticked.Status);
         Assert.DoesNotContain("Complies, with", ticked.Title, StringComparison.Ordinal);
-        // the Summary (and Excel, from the same verdict) says that same word
-        Assert.Contains(System.Net.WebUtility.HtmlEncode(plain.Title), ComplianceSummary.Html(m, "p", At, At), StringComparison.Ordinal);
+        // the Summary (and Excel, from the same verdict) prints that same word as its verdict; a stale check it refuses
+        // (review: Html throws on one)
+        if (m.Stale is null)
+            Assert.Contains("<p id=\"state\"><b>" + System.Net.WebUtility.HtmlEncode(ticked.Title) + "</b></p>", ComplianceSummary.Html(m, "p", At, At), StringComparison.Ordinal);
+        else
+            Assert.NotNull(ComplianceSummary.Refusal(m, At));
     }
 
     [Fact]
@@ -240,9 +244,11 @@ public sealed class HandChecksTests
             Assert.DoesNotContain("Complies", CalmPane.Verdict(model, At, ticks).Title, StringComparison.Ordinal);
         }
         // the old "Complies, with your hand checks" is gone from the add-in
-        var reading = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading");
-        foreach (var file in Directory.EnumerateFiles(reading, "*.cs"))
-            Assert.DoesNotContain("with your hand checks", File.ReadAllText(file, Encoding.UTF8), StringComparison.Ordinal);
+        foreach (var dir in new[] { Path.Combine("src", "Gordium.Revit.Reading"), Path.Combine("src", "Gordium.Revit.Addin"), "tools" })
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(Env.Repo, "apps", "revit_addin", dir), "*.cs", SearchOption.AllDirectories)
+                                          .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                                                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
+                Assert.DoesNotContain("with your hand checks", File.ReadAllText(file, Encoding.UTF8), StringComparison.Ordinal);
     }
 
     [Fact]
