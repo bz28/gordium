@@ -1,0 +1,168 @@
+using System.Text.Json.Nodes;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>
+/// The guards found (2026-12-14, as the stairs found of 2026-12-08: no real permit model's guards were read, each for
+/// want of the architect's tick "these are all the guards and handrails" or beside what keeps the stairs from being
+/// all). Each railing on no stair that nothing says may be a guard along a stair is read without the tick
+/// (<c>guards_found</c>), measured as any; the list of the building's guards (<c>guards</c>) is still sent only on the
+/// tick with nothing that could hide one, so nothing reads "no guards", and the measuring adds a part for the guards
+/// the model may leave out. The guard rules are over open sides, for which a guard only stands in (words): never a pass.
+/// </summary>
+public sealed class GuardsFoundTests
+{
+    private const string Loft = "4_loft";
+
+    private static InteriorReadResult Read(FakeHouse h) => InteriorReader.Read(h.Model());
+
+    private static string[] Ids(InteriorReadResult r) =>
+        [.. (r.Interior["guards_found"] as JsonArray ?? []).Select(g => g!["id"]!.GetValue<string>()).Order(StringComparer.Ordinal)];
+
+    [Fact]
+    public void Without_the_tick_the_guard_drawn_is_read_as_found_never_as_all()
+    {
+        var ticked = Read(FakeHouse.Draw(Loft));
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        var read = Read(house);
+        Assert.Null(read.Interior["guards"]);                                     // never the building's guards
+        var found = read.Interior["guards_found"]!.AsArray();
+        // the guard exactly as read with the tick (the same reading, only not known to be all): house 4's loft guard,
+        // 3 ft over its 9 ft walking surface as drawn (DoorGuardTests worked it by hand)
+        Assert.Equal(ticked.Interior["guards"]!.ToJsonString(), found.ToJsonString());
+        Assert.Equal(9.0, found.Single()!["walking_surface"]!.GetValue<double>(), 9);
+        Assert.Equal(12.0, found.Single()!["top"]!.GetValue<double>(), 9);
+        Assert.Equal(1, read.GuardsFound);
+        var why = Assert.Single(read.GuardsNotRead);
+        Assert.StartsWith(Marks.AllGuards.Name + " is not set on Project Information", why, StringComparison.Ordinal);
+        Assert.Equal(why, Assert.Single(read.Interior["guards_not_complete"]!.AsArray())!.GetValue<string>());
+        Assert.Contains("Guards: 1 railing found and read as guards, but not known to be every guard", ResultText.InsideWords(read),
+                        StringComparison.Ordinal);
+        // the measuring: the guard found, and the guards the model may leave out (never "guards not read")
+        Assert.Contains(InteriorTests.Problems(house, read), p => p.Contains("guards the model may leave out", StringComparison.Ordinal));
+        Assert.DoesNotContain(InteriorTests.Problems(house, read), p => p.Contains("guard not read", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void With_the_tick_and_nothing_hiding_one_the_guards_are_all_as_before()
+    {
+        var read = Read(FakeHouse.Draw(Loft));
+        Assert.NotNull(read.Interior["guards"]);
+        Assert.Null(read.Interior["guards_found"]);
+        Assert.Null(read.Interior["guards_not_complete"]);
+        Assert.Equal(0, read.GuardsFound);
+    }
+
+    [Fact]
+    public void Beside_a_stair_blocker_the_guard_drawn_is_found_only()
+    {
+        // something that may be a stair the reader doesn't walk keeps the guards from being all, never the guard found
+        var house = FakeHouse.Draw(Loft);
+        house.StairCandidates.Add(new("ip", "OST_StairsRailing", "Balcony rail", "an in-place family"));
+        var read = Read(house);
+        Assert.Null(read.Interior["guards"]);
+        Assert.Single(read.Interior["guards_found"]!.AsArray());
+        Assert.Contains(read.Interior["guards_not_complete"]!.AsArray(), w => w!.GetValue<string>().Contains("\"Balcony rail\"", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_railing_on_no_stair_near_a_run_is_never_found_with_the_stairs_all_or_found_only(bool stairsTicked)
+    {
+        // a railing beside a flight can't be told from a guard along it (not read yet): never found, only listed why
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        if (!stairsTicked)
+            house.ProjectMarks.Remove(Marks.AllStairs.Guid);                      // the loft stair found only
+        var st = house.StairDrawing("ls");
+        // half a foot off the stair's side, along its first 3 ft: within NearRun (1 ft) of the run
+        var part = new RailingPart("free-top", RailingPartKind.TopRail, [house.StairBox(st, 0, 3, -0.6, -0.5, 3, 3.1)]);
+        var (x0, y0) = FakeHouse.StairAt(st, 0, -0.55);
+        var (x1, y1) = FakeHouse.StairAt(st, 3, -0.55);
+        house.Railings!.Add(new RailingRecord
+        {
+            UniqueId = "free", Name = "Free-standing rail", Path = [new PathCurve(house.Fake.Place(x0, y0, 0), house.Fake.Place(x1, y1, 0), true)],
+            BaseLevelElevation = 0, BaseOffset = 0, Parts = [new("free", RailingPartKind.Railing, []), part], Near = [],
+        });
+        var read = Read(house);
+        Assert.Equal(stairsTicked, read.Interior["stairs"] is not null);
+        Assert.Null(read.Interior["guards"]);
+        var loft = Read(FakeHouse.Draw(Loft)).Interior["guards"]!.AsArray().Single()!["id"]!.GetValue<string>();
+        Assert.Equal([loft], Ids(read));                                          // the loft guard, never the free rail
+        Assert.Contains(read.GuardsNotRead, w => w.Contains("Railing \"Free-standing rail\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void With_the_stairs_not_read_no_railing_is_found()
+    {
+        // "no stairs" ticked beside a stair drawn: the stairs aren't read, so whether a railing stands beside one isn't
+        // known, and none is found; and with the stairs or the railings not readable at all, none either
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        house.ProjectMarks[Marks.NoStairs.Guid] = new(true, 1);
+        var read = Read(house);
+        Assert.Null(read.Interior["stairs"]);
+        Assert.Null(read.Interior["stairs_found"]);
+        Assert.Null(read.Interior["guards_found"]);
+        Assert.Contains(read.GuardsNotRead, w => w.Contains("the stairs aren't read", StringComparison.Ordinal));
+        var unread = FakeHouse.Draw(Loft);
+        unread.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        var model = unread.Model();
+        Assert.Null(InteriorReader.Read(model with { Interior = model.Interior! with { Stairs = null } }).Interior["guards_found"]);
+        unread.Railings = null;
+        Assert.Null(Read(unread).Interior["guards_found"]);
+    }
+
+    [Fact]
+    public void No_guard_drawn_sends_nothing_found_never_none()
+    {
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        house.Railings!.RemoveAll(r => r.Host is null);
+        var read = Read(house);
+        Assert.Null(read.Interior["guards"]);
+        Assert.Null(read.Interior["guards_found"]);                              // never guards_found: []
+    }
+
+    [Fact]
+    public void Stated_none_beside_a_guard_drawn_sends_nothing_found()
+    {
+        // "This house has no guards" Yes with a railing drawn on no stair: the two disagree, so neither is taken
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks[Marks.NoGuards.Guid] = new(true, 1);
+        var read = Read(house);
+        Assert.Null(read.Interior["guards"]);
+        Assert.Null(read.Interior["guards_found"]);
+    }
+
+    [Fact]
+    public void The_marking_list_says_the_guards_found_are_read()
+    {
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        house.ProjectMarks[Marks.NoGuards.Guid] = new(true, 0);                  // No
+        var lines = MarkingList.Build(house.Model()).HasNoneLines;
+        Assert.Contains(lines, l => l.StartsWith($"{Marks.NoGuards.Name}: No (on Project Information): not stated as none, so " +
+                                                 "1 railing is found and read as guards, not known to be every guard (", StringComparison.Ordinal));
+        Assert.DoesNotContain(lines, l => l.Contains("no guards are read for egress", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Only_the_finished_phases_guards_are_found_never_a_demolished_one()
+    {
+        // the phase rule (#459) with the guards found: an existing guard taken out in New Construction is never found
+        var house = FakeHouse.Draw(Loft);
+        house.ProjectMarks.Remove(Marks.AllGuards.Guid);
+        var before = Ids(Read(house));
+        var railings = house.Railings!;
+        var guard = railings.Single(r => r.Host is null);
+        railings.Add(guard with { UniqueId = "guard-old", PhaseDemolished = FakeHouse.LastPhase });
+        railings.Add(guard with { UniqueId = "guard-kept" });
+        var read = InteriorReader.Read(house.Model() with { PhaseChecked = FakeHouse.LastPhase, PhaseBuiltLast = FakeHouse.LastPhase });
+        Assert.Equal([.. before.Append("guard-kept").Order(StringComparer.Ordinal)], Ids(read));   // never guard-old
+        Assert.Equal(before.Length + 1, read.GuardsFound);
+    }
+}
