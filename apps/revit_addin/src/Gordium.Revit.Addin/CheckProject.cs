@@ -313,10 +313,11 @@ public sealed class CheckProjectCommand : IExternalCommand
                                                 .After(ClearPrefills.StatusLine(check.MarksAdded, check.Clear), check.Wrote));
                 return;
             }
-            var run = Answer(doc, check.Prepared!, sent.Result, log);
             // where the show's time goes (the pane's draw, 2026-12-14): the answer's words and rows, then the project's
-            // marks read for the pane (RevitMarks.Reads), the rest the pane's own
-            log["show_answer_s"] = Stopwatch.GetElapsedTime(started).TotalSeconds;
+            // marks read for the pane (RevitMarks.Reads), the rest the labels and the pane's own
+            var answering = Stopwatch.GetTimestamp();
+            var run = Answer(doc, check.Prepared!, sent.Result, log);
+            log["show_answer_s"] = Stopwatch.GetElapsedTime(answering).TotalSeconds;
             var marksBefore = RevitMarks.Reads;
             Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale);
             log["show_marks"] = new Dictionary<string, object?>
