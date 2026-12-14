@@ -1057,6 +1057,37 @@ internal static class Program
                             Check(PaneTree.FilterOf(new HashSet<string>(PaneTree.Filters.Select(PaneTree.FilterKey).Where(p.IsOpen))) == PaneFilter.All,
                                   $"40d {tag}: pressed again, it lets go");
                         });
+                        // the colours (the design of 2026-12-14): each button pressed in turn is filled with its status's
+                        // colour, sampled off the drawn pixels; a fail's edge red. Fail pressed last: the picture is the
+                        // Fail filter
+                        Step(make(theme, []), $"40f_fail_filter_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            Settle(p.View);
+                            foreach (var f in new[] { PaneFilter.NeedsYou, PaneFilter.ByHand, PaneFilter.Pass, PaneFilter.Fail })
+                            {
+                                var name = EntryView.FilterChipTag + f.ToString().ToLowerInvariant();
+                                var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, name));
+                                Check(chip is not null, $"40f {tag}: the {f} button is drawn");
+                                if (chip is null)
+                                    continue;
+                                chip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, chip));
+                                Settle(p.View);
+                                var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(t => t.IsVisible && Equals(t.Tag, name))
+                                    .SelectMany(FindAll<Border>).FirstOrDefault(b => Equals(b.Tag, EntryView.FilterFaceTag));
+                                var st = PaneTree.StatusOf(f)!.Value;
+                                Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got),
+                                      $"40f {tag}: the chosen {f} button filled with its colour ({(face is null ? "none" : Seen(p.View, face, new Point(3, face.ActualHeight / 2)))})");
+                            }
+                            if (!rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply))
+                                return;
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            var fail = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Status == RowStatus.Fail);
+                            var box = fail is null ? null : list.ItemContainerGenerator.ContainerFromItem(fail) as ListBoxItem;
+                            var edge = box is null ? null : FindAll<System.Windows.Shapes.Rectangle>(box).FirstOrDefault(r => r.IsVisible && r.ActualWidth >= 3 && r.ActualHeight > 10);
+                            Check(edge is not null && Coloured(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2), PaneTree.Colour(RowStatus.Fail), RowStatus.Fail, out _),
+                                  $"40f {tag}: a fail's left edge is red ({(edge is null ? "none" : Seen(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2)))})");
+                        });
                         // the pane at its narrowest: the buttons wrap, the counts and words never clip past the edge
                         Step(make(theme, []), $"40e_narrow_{tag}", 900, dark, p =>
                         {
@@ -1636,6 +1667,39 @@ internal static class Program
                     labels.TryAdd(o.GetString()!, i.Name == "Lot coverage" ? "Building: House" : "Lot line " + (labels.Count + 1));
         }
         return labels;
+    }
+
+    /// <summary>The colour drawn at a point of an element, read off the pane's own pixels.</summary>
+    internal static Color PixelAt(FrameworkElement root, FrameworkElement e, Point at)
+    {
+        root.UpdateLayout();
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth), (int)Math.Ceiling(root.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(root);
+        var pt = e.TranslatePoint(at, root);
+        var px = new byte[4];
+        bmp.CopyPixels(new Int32Rect(Math.Clamp((int)pt.X, 0, bmp.PixelWidth - 1), Math.Clamp((int)pt.Y, 0, bmp.PixelHeight - 1), 1, 1), px, 4, 0);
+        return Color.FromRgb(px[2], px[1], px[0]);
+    }
+
+    private static string Seen(FrameworkElement root, FrameworkElement e, Point at) => PixelAt(root, e, at).ToString();
+
+    /// <summary>Whether the pixel drawn is the status's token (within 6 a channel) and of its hue: red, amber, blue or
+    /// green, never a grey (the coordinator's check of 2026-12-14: the first build drew every status a grey).</summary>
+    internal static bool Coloured(FrameworkElement root, FrameworkElement e, Point at, string token, RowStatus status, out Color got)
+    {
+        got = PixelAt(root, e, at);
+        var want = ((SolidColorBrush)e.FindResource(token)).Color;
+        bool Near(byte a, byte b) => Math.Abs(a - b) <= 6;
+        var (r, g, b) = ((int)got.R, (int)got.G, (int)got.B);
+        var hue = status switch
+        {
+            RowStatus.Fail => r > g + 60 && r > b + 60,
+            RowStatus.NeedsYou => r > b + 80 && g > b + 40,
+            RowStatus.ByHand => b > r + 60 && b > g + 20,
+            RowStatus.Pass => g > r + 50 && g > b + 30,
+            _ => false,
+        };
+        return Near(got.R, want.R) && Near(got.G, want.G) && Near(got.B, want.B) && hue;
     }
 
     internal static void Render(FrameworkElement v, string file)

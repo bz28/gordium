@@ -94,12 +94,24 @@ public static class PaneTree
     };
 
     /// <summary>The colour token of a status (the pane's own: fail, review, accent, pass, grey).</summary>
+    /// <summary>A status's colour as a mark (an edge, a filled button): Fail red, Needs you amber, Check by hand blue,
+    /// Pass green, Not checked grey (the design of 2026-12-14).</summary>
     public static string Colour(RowStatus s) => s switch
     {
-        RowStatus.Fail => PanelTokens.StatusFail,
-        RowStatus.NeedsYou => PanelTokens.StatusReview,
-        RowStatus.ByHand => PanelTokens.Accent,
-        RowStatus.Pass => PanelTokens.StatusPass,
+        RowStatus.Fail => PanelTokens.TreeFail,
+        RowStatus.NeedsYou => PanelTokens.TreeNeeds,
+        RowStatus.ByHand => PanelTokens.TreeByHand,
+        RowStatus.Pass => PanelTokens.TreePass,
+        _ => PanelTokens.StatusNa,
+    };
+
+    /// <summary>A status's colour as words (its icon, word and counts): the same hue, a shade that reads as text.</summary>
+    public static string Ink(RowStatus s) => s switch
+    {
+        RowStatus.Fail => PanelTokens.TreeFailInk,
+        RowStatus.NeedsYou => PanelTokens.TreeNeedsInk,
+        RowStatus.ByHand => PanelTokens.TreeByHandInk,
+        RowStatus.Pass => PanelTokens.TreePassInk,
         _ => PanelTokens.StatusNa,
     };
 

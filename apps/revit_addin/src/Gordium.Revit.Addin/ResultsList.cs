@@ -1073,6 +1073,8 @@ public sealed class EntryView : C.Border
     /// <summary>The calm pane's tags (the renders find them by them).</summary>
     internal const string FilterBarTag = "pane.filter_bar";
     internal const string FilterChipTag = "pane.filter:";
+    /// <summary>A filter button's face: filled with its status's colour when chosen (render 40f samples it).</summary>
+    internal const string FilterFaceTag = "pane.filter_face";
     internal const string TreeCountsTag = "pane.tree_counts";
     internal const string RowStatusTag = "pane.row_status";
     internal const string AnswerNoteTag = "pane.answer_note";
@@ -1091,15 +1093,25 @@ public sealed class EntryView : C.Border
         {
             var status = PaneTree.StatusOf(f);
             var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts) }, Caption);
-            // once stale, muted: never the pass green (nor any status colour) over results that may not hold now
-            Ink(words, status is { } st && !e.Stale ? PaneTree.Colour(st) : e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
             var chosen = e.Filter == f;
+            // the chosen button filled with its status's colour, its words on it; the others in their colour, words and
+            // frame (the design of 2026-12-14). Once stale, muted: never the pass green (nor any status colour) over
+            // results that may not hold now
+            var fill = chosen && !e.Stale ? status is { } sf ? PaneTree.Colour(sf) : PanelTokens.Accent : null;
+            Ink(words, e.Stale ? PanelTokens.TextMuted
+                : fill is not null ? status is null ? PanelTokens.AccentInk : PanelTokens.TreeOn
+                : status is { } st ? PaneTree.Ink(st) : PanelTokens.Text);
+            var face = new C.Border { Child = words, Padding = new W.Thickness(8, 1, 8, 1), CornerRadius = new W.CornerRadius(3), Tag = FilterFaceTag };
+            if (fill is not null)
+                face.SetResourceReference(BackgroundProperty, fill);
             var chip = new C.Primitives.ToggleButton
             {
-                Content = words, IsChecked = chosen, Padding = new W.Thickness(8, 1, 8, 1), Margin = new W.Thickness(0, 2, 6, 2),
+                Content = face, IsChecked = chosen, Padding = new W.Thickness(1), Margin = new W.Thickness(0, 2, 6, 2),
                 Tag = FilterChipTag + f.ToString().ToLowerInvariant(), Cursor = I.Cursors.Hand,
                 ToolTip = status is { } s2 ? $"Show only what is {PaneTree.Word(s2)} (every fail stays shown)" : "Show everything",
             };
+            if (!e.Stale && status is { } sb)
+                chip.SetResourceReference(BorderBrushProperty, PaneTree.Colour(sb));
             W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));
             var pressed = f;
             chip.Click += (_, a) =>
@@ -1122,12 +1134,12 @@ public sealed class EntryView : C.Border
     {
         var line = new C.StackPanel { Orientation = C.Orientation.Horizontal, Tag = RowStatusTag };
         var word = Typed(new C.TextBlock { Text = PaneTree.StatusText(mark, stale), FontWeight = W.FontWeights.SemiBold }, Caption);
-        Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Colour(mark.Status));
+        Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
         line.Children.Add(word);
         if (mark.Tag is { } tag)
         {
             var t = Typed(new C.TextBlock { Text = PaneTree.TagWord(tag), Padding = new W.Thickness(4, 0, 4, 0) }, Caption);
-            Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Colour(mark.Status));
+            Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
             line.Children.Add(new C.Border
             {
                 Child = t, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(3), Margin = new W.Thickness(6, 0, 0, 0),
@@ -1146,7 +1158,7 @@ public sealed class EntryView : C.Border
         foreach (var st in PaneTree.Counted.Where(st => counts.Of(st) > 0))
         {
             var t = Typed(new C.TextBlock { Text = $"{PaneTree.Icon(st)} {counts.Of(st)}", Margin = new W.Thickness(line.Children.Count == 0 ? 0 : 8, 0, 0, 0) }, Caption);
-            Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Colour(st));
+            Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(st));
             line.Children.Add(t);
         }
         return line;

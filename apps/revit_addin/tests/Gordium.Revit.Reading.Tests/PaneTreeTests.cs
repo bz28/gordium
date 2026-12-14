@@ -514,6 +514,34 @@ public sealed class PaneTreeTests
     }
 
     [Fact]
+    public void Each_status_has_its_own_colour_red_amber_blue_green_and_grey()
+    {
+        // the design of 2026-12-14: Fail red, Needs you amber, Check by hand blue, Pass green, Not checked grey; Revit's
+        // dark theme the design's own hexes (the first build drew them all the brand's greys: the coordinator, 2026-12-14)
+        var dark = PanelTokens.Colours(PanelTheme.Dark);
+        Assert.Equal(("#E5534B", "#FF7B72"), (dark[PaneTree.Colour(RowStatus.Fail)].ToString(), dark[PaneTree.Ink(RowStatus.Fail)].ToString()));
+        Assert.Equal(("#D29922", "#E3B341"), (dark[PaneTree.Colour(RowStatus.NeedsYou)].ToString(), dark[PaneTree.Ink(RowStatus.NeedsYou)].ToString()));
+        Assert.Equal(("#4C9AFF", "#79B8FF"), (dark[PaneTree.Colour(RowStatus.ByHand)].ToString(), dark[PaneTree.Ink(RowStatus.ByHand)].ToString()));
+        Assert.Equal(("#3FB950", "#56D364"), (dark[PaneTree.Colour(RowStatus.Pass)].ToString(), dark[PaneTree.Ink(RowStatus.Pass)].ToString()));
+        Assert.Equal(PanelTokens.StatusNa, PaneTree.Colour(RowStatus.NotChecked));
+        // the light theme: the same hues, each status its own
+        var light = PanelTokens.Colours(PanelTheme.Light);
+        var fail = light[PaneTree.Colour(RowStatus.Fail)];
+        var needs = light[PaneTree.Colour(RowStatus.NeedsYou)];
+        var hand = light[PaneTree.Colour(RowStatus.ByHand)];
+        var pass = light[PaneTree.Colour(RowStatus.Pass)];
+        Assert.True(fail.R > fail.G + 60 && fail.R > fail.B + 60, $"fail {fail}");
+        Assert.True(needs.R > needs.B + 80 && needs.G > needs.B + 40, $"needs {needs}");
+        Assert.True(hand.B > hand.R + 60 && hand.B > hand.G + 20, $"by hand {hand}");
+        Assert.True(pass.G > pass.R + 50 && pass.G > pass.B + 30, $"pass {pass}");
+        // the words, counts and buttons take them: the view's own lines
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(st));", view, StringComparison.Ordinal);
+        Assert.Contains("Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));", view, StringComparison.Ordinal);
+        Assert.Contains("face.SetResourceReference(BackgroundProperty, fill);", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void What_an_answer_applies_to_is_said_in_plain_words()
     {
         Assert.Equal("Your answer applies to the 1 rule that asks it, in the " + Bc + ".", PaneTree.AppliesWords(1, [Bc]));
