@@ -98,10 +98,10 @@ public static class PaneTree
     /// Pass green, Not checked grey (the design of 2026-12-14).</summary>
     public static string Colour(RowStatus s) => s switch
     {
-        RowStatus.Fail => PanelTokens.TreeFail,
-        RowStatus.NeedsYou => PanelTokens.TreeNeeds,
-        RowStatus.ByHand => PanelTokens.TreeByHand,
-        RowStatus.Pass => PanelTokens.TreePass,
+        RowStatus.Fail => PanelTokens.StatusFail,
+        RowStatus.NeedsYou => PanelTokens.StatusReview,
+        RowStatus.ByHand => PanelTokens.Accent,
+        RowStatus.Pass => PanelTokens.StatusPass,
         _ => PanelTokens.StatusNa,
     };
 
