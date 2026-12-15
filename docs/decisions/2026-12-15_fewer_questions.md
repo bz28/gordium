@@ -82,3 +82,20 @@ to do, a job's button filtering), and `tools/flow_metrics` before and after.
 **How we know:** `NotCheckedYetTests` (on the four-unit and twelve-unit answers: every rule in exactly one line, the
 lines plus the calls are `RuleWork`'s by-hand rules, the fold at the foot under every filter, a line's tick ticks every
 place and never moves a verdict or a pass), and the renders 40g and 40i.
+
+## A3: the checklist biggest first, moot ones hidden
+
+1. **The checker counts, per Setup fact, the rules an answer to it can settle** (`setup_fact_rules` in its answer:
+   `setup_facts.settling_where`'s rules, counted; a fact that moves the governing code, an occupant load or the routes
+   counts every rule of the laws run). Words only: an order, never part of a verdict. The goldens change only by this
+   new part (`apps/revit_addin/tools/evals/goldens_same_but.py`).
+2. **The card asks the biggest first** (`BuildingChecklist.Items`): the lines the last check counted, the most rules
+   first (a stable order), each saying its count ("29 rules"); the lines not counted (the "has none" ticks) after, in
+   the card's order. A choice of the use or a core fact not yet checked again drops the counts (the card's own order)
+   until the next check, as the facts that settle are dropped.
+3. **Moot ones hidden** as before: a line the last check said can settle no row is not asked (`setup_facts`); an answer
+   saved and checked again hides what it made moot. The results tree is untouched.
+
+**How we know:** `test_setup_facts.py` (the counts are the same facts as `setup_facts`, each 1 or more; stating a fact
+either way moves no more rules than its count says, by whole checks), `BuildingChecklistTests` (biggest first, on hand
+counts and on the four-unit and twelve-unit answers), and render 03f.

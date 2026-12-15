@@ -207,6 +207,36 @@ public sealed class BuildingChecklistTests
         Assert.Null(SetupSettles.ReadRules(Of("{}")));
     }
 
+    /// <summary>Plan A3's eval on the checker's real answers (the four-unit, always made before the C# tests; the
+    /// twelve-unit where made): its setup_fact_rules read, the card's counted lines the facts it says can settle a row,
+    /// biggest first, every one of them a line (none dropped), none it says settles nothing (moot: hidden).</summary>
+    [Fact]
+    public void On_the_real_answers_the_card_asks_what_the_check_counted_biggest_first()
+    {
+        var answers = Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests", "answers");
+        var seen = 0;
+        foreach (var file in new[] { "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json" })
+        {
+            var path = Path.Combine(answers, file);
+            if (!File.Exists(path))
+                continue;
+            var raw = JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("result").Clone();
+            var settles = SetupSettles.Read(raw)!;
+            var rules = SetupSettles.ReadRules(raw);
+            Assert.NotNull(rules);
+            Assert.True(settles.SetEquals(rules!.Keys), file);
+            var items = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null, settles: settles, settleRules: rules));
+            var counted = items.Where(i => i.Rules is not null).ToList();
+            Assert.Equal(counted.Select(i => i.Rules!.Value).OrderByDescending(n => n), counted.Select(i => i.Rules!.Value));
+            var checklistFacts = BuildingChecklist.Facts.Select(f => Key(f.Mark)).OfType<string>().ToHashSet();
+            Assert.Equal(settles.Where(checklistFacts.Contains).Order(StringComparer.Ordinal),
+                         items.Select(i => Key(i.Mark)).OfType<string>().Order(StringComparer.Ordinal));
+            Console.WriteLine($"{file}: {items.Count} lines: " + string.Join(", ", items.Select(i => $"{i.Title} {i.Rules?.ToString() ?? "-"}")));
+            seen++;
+        }
+        Assert.True(seen > 0);
+    }
+
     /// <summary>The twelve-unit eval tool states the same facts as the card (its BUILDING list and its has_none kinds).</summary>
     [Fact]
     public void The_eval_tool_states_what_the_card_states()
