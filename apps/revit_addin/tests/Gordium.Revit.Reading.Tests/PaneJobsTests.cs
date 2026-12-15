@@ -166,7 +166,7 @@ public sealed class PaneJobsTests
             var line = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), jobs: true).Line;
             // (since plan A5 the other rules to check by hand are at the foot, never in the line)
             Assert.DoesNotContain("to check by hand", line, StringComparison.Ordinal);
-            Assert.Equal(v.Work.ByHand.Count(r => !calls.Contains(r)), NotCheckedYet.Rules(v, PaneJobs.Of(v)).Count);
+            Assert.Equal(v.Work.ByHand.Count(r => !calls.Contains(r)), NotCheckedYet.Rules(v).Count);
             // tick every place of every call rule: Your call lists none of them (a call left is on a rule that waits on
             // something else of the architect, or fails: a tick never makes that rule done), and fewer calls are counted
             var checks = HandChecks.None.WithAll(calls.SelectMany(r => v.Work.ByHandPlaces[r]), true);

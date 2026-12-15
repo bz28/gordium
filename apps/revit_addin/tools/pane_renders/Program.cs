@@ -1159,7 +1159,7 @@ internal static class Program
                                 Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
                                 var done = HandChecks.DoneRules(views.Work, ticks);
                                 // the fold at the foot says the rules it holds that are done (plan A5)
-                                var handRules = NotCheckedYet.Rules(views, PaneJobs.Of(views));
+                                var handRules = NotCheckedYet.Rules(views);
                                 var foldDone = done.Count(handRules.Contains);
                                 var fold = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<NotCheckedYetItem>().SingleOrDefault();
                                 Check(done.Count == 2 && fold is not null && fold.Entry.Done == foldDone
@@ -1260,7 +1260,7 @@ internal static class Program
                         });
                         // "Gordium doesn't check these yet" (plan A5): the fold at the foot opened, one line per section by
                         // chapter, every rule in exactly one line; a section's tick ticks its rules together, never a pass
-                        if (NotCheckedYet.Sections(views, PaneJobs.Of(views)) is { Count: > 0 } handSections)
+                        if (NotCheckedYet.Sections(views) is { Count: > 0 } handSections)
                             Step(make(theme, []), $"40i_not_checked_yet_{tag}", 900, dark, p =>
                             {
                                 p.Show(title, when, rows, labels);
@@ -1271,7 +1271,7 @@ internal static class Program
                                 var lines = list.Items.OfType<HandSectionItem>().ToList();
                                 var listedRules = lines.SelectMany(l => l.Entry.Section.Rules).ToList();
                                 Check(lines.Count == handSections.Count && listedRules.Count == listedRules.Distinct().Count()
-                                      && listedRules.ToHashSet().SetEquals(NotCheckedYet.Rules(views, PaneJobs.Of(views))),
+                                      && listedRules.ToHashSet().SetEquals(NotCheckedYet.Rules(views)),
                                       $"40i {tag}: {lines.Count} section lines, every rule in exactly one ({listedRules.Count} rules)");
                                 Check(!FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand")),
                                       $"40i {tag}: no Check by hand button");
@@ -1675,7 +1675,7 @@ internal static class Program
         var work = rows.Views!.Work;
         // since plan A5 the rules left to the architect's own check aren't in the line: they are the fold at the foot,
         // "Gordium doesn't check these yet", which counts them (the calls among them are things to do)
-        var handRules = NotCheckedYet.Rules(rows.Views!, PaneJobs.Of(rows.Views!)).Count;
+        var handRules = NotCheckedYet.Rules(rows.Views!).Count;
         Check(handRules == 0 || FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<NotCheckedYetItem>().SingleOrDefault() is { Entry.Rules: var n } && n == handRules,
               $"{tag}: the fold at the foot holds the {handRules} rules Gordium doesn't check yet");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its

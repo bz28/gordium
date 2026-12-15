@@ -87,10 +87,12 @@ public static class CalmPane
         var done = HandChecks.DoneRules(work, checks).Count;
         var tally = jobs && model.Views is { } v ? PaneJobs.Of(v, checks) : null;
         var tasks = tally?.Counts;
-        var handOnly = tally is not null ? NotCheckedYet.Rules(model.Views!, tally).Count : 0;
+        var handRules = tally is not null ? NotCheckedYet.Rules(model.Views!) : null;
+        var handOnly = handRules?.Count ?? 0;
+        var handDone = handRules is null ? 0 : HandChecks.DoneRules(work, checks).Count(handRules.Contains);
         // a call ticked done leaves Your call but is still open: said in the line (A4's review round 2)
         var callsDone = tally is not null ? HandChecks.DoneRules(work, checks).Count(PaneJobs.CallRules(model.Views!).Contains) : 0;
-        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, handOnly, callsDone) : CalmPane.CountLine(w, d);
+        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, handOnly, callsDone, handDone) : CalmPane.CountLine(w, d);
         var stale = model.Stale is not null;
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
@@ -261,7 +263,7 @@ public static class CalmPane
         else
             PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs);
         // the rules Gordium leaves to the architect's own check, at the foot, folded (plan A5), whatever the filter
-        NotCheckedYet.Entries(entries, model, jobs, open, checks, stale);
+        NotCheckedYet.Entries(entries, model, open, checks, stale);
         var detailsOpen = open.Contains(DetailsKey);
         entries.Add(new DetailsEntry(DetailsKey, detailsOpen));
         if (detailsOpen)

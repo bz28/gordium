@@ -40,8 +40,8 @@ public sealed class NotCheckedYetTests
         {
             var v = m.Views!;
             var jobs = PaneJobs.Of(v);
-            var rules = NotCheckedYet.Rules(v, jobs);
-            var sections = NotCheckedYet.Sections(v, jobs);
+            var rules = NotCheckedYet.Rules(v);
+            var sections = NotCheckedYet.Sections(v);
             var listed = sections.SelectMany(s => s.Rules).ToList();
             Assert.Equal(listed.Count, listed.Distinct().Count());                          // each rule in one line
             Assert.True(rules.SetEquals(listed), $"{name}: {rules.Count} rules, {listed.Count} listed");
@@ -67,7 +67,7 @@ public sealed class NotCheckedYetTests
         foreach (var (name, m) in Real())
         {
             var v = m.Views!;
-            var sections = NotCheckedYet.Sections(v, PaneJobs.Of(v));
+            var sections = NotCheckedYet.Sections(v);
             foreach (var f in PaneTree.Filters)
             {
                 var open = new HashSet<string>();
@@ -96,7 +96,7 @@ public sealed class NotCheckedYetTests
         foreach (var (name, m) in Real())
         {
             var v = m.Views!;
-            var s = NotCheckedYet.Sections(v, PaneJobs.Of(v)).First();
+            var s = NotCheckedYet.Sections(v).First();
             var checks = HandChecks.None.WithAll(s.Places, true);
             Assert.True(NotCheckedYet.Done(s, checks));
             Assert.True(s.Rules.All(HandChecks.DoneRules(v.Work, checks).Contains), name);
@@ -108,6 +108,37 @@ public sealed class NotCheckedYetTests
             Assert.False(NotCheckedYet.Done(s, HandChecks.None.WithAll(s.Places.Skip(1), true)));      // one place left: not done
             Assert.False(NotCheckedYet.Done(s, HandChecks.None.WithAll(s.Places, true).WithAll(s.Places, false)));
         }
+    }
+
+    /// <summary>Review round 1: a section's save not kept puts each place back as Project Information keeps it; when
+    /// Revit never ran it, only that click's change is taken back, so a row ticked on its own before keeps its tick.</summary>
+    [Fact]
+    public void A_refused_section_tick_puts_back_each_place_as_the_project_keeps_it()
+    {
+        var (_, m) = Real().First();
+        var s = NotCheckedYet.Sections(m.Views!).First(x => x.Places.Count >= 2);
+        var a = s.Places[0];
+        var b = s.Places[1];
+        var before = HandChecks.None.With(a, true);                                  // A ticked on its own, kept
+        var clicked = before.WithAll(s.Places, true);                                // the section ticked
+        // the project keeps A alone: A stays, B goes
+        var kept = clicked.RefusedAll(s.Places, true, new HashSet<string> { HandChecks.KeyOf(a) }, before);
+        Assert.True(kept.Has(a));
+        Assert.False(kept.Has(b));
+        // Revit never ran it: the click taken back, A's own tick kept
+        var busy = clicked.RefusedAll(s.Places, true, null, before);
+        Assert.Equal(before.Words(), busy.Words());
+    }
+
+    /// <summary>Review round 1: with only the rules at the foot open, the line says them done once ticked.</summary>
+    [Fact]
+    public void The_line_says_the_rules_at_the_foot_done()
+    {
+        var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
+                                [new RuleTally(Verdict.Complies, 11, 11)]);
+        Assert.Equal("2 rules for you to check below · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2));
+        Assert.Equal("1 rule left for you to check below (1 done) · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2, handDone: 1));
+        Assert.Equal("2 rules for you to check below · all 2 done by you · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2, handDone: 2));
     }
 
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));

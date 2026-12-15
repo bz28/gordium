@@ -46,10 +46,9 @@ public static class NotCheckedYet
 
     /// <summary>The rules to check by hand with no call to make: <see cref="RuleWork.ByHand"/> less every rule a place of
     /// which asks a call of the architect (<see cref="Job.YourCall"/>: those are things to do, plan A4).</summary>
-    public static IReadOnlySet<string> Rules(ResultViewsModel model, JobTally jobs)
+    public static IReadOnlySet<string> Rules(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        ArgumentNullException.ThrowIfNull(jobs);
         // the calls whatever is ticked (PaneJobs.CallRules): a call ticked done is still a call, never moved down here
         var calls = PaneJobs.CallRules(model);
         return model.Work.ByHand.Where(r => !calls.Contains(r)).ToHashSet(StringComparer.Ordinal);
@@ -58,10 +57,10 @@ public static class NotCheckedYet
     /// <summary>The section lines: each rule of <see cref="Rules"/> in the first section (in the code's order) holding a
     /// place of it, so every such rule is in exactly one line; by chapter, in the code's order. A rule found in no section
     /// (no place under the code books) is in a last line of its own book, never dropped.</summary>
-    public static IReadOnlyList<HandSection> Sections(ResultViewsModel model, JobTally jobs)
+    public static IReadOnlyList<HandSection> Sections(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var rules = Rules(model, jobs);
+        var rules = Rules(model);
         var placed = new HashSet<string>(StringComparer.Ordinal);
         var sections = new List<HandSection>();
         void Walk(CodeNode n, string book, string chapter, string key)
@@ -94,10 +93,10 @@ public static class NotCheckedYet
         checks is not null && (s ?? throw new ArgumentNullException(nameof(s))).Places.Count > 0 && s.Places.All(checks.Has);
 
     /// <summary>The fold and, opened, each chapter's heading and its sections' lines (none when nothing is to check).</summary>
-    internal static void Entries(List<ListEntry> entries, ResultViewsModel model, JobTally jobs, IReadOnlySet<string> open,
+    internal static void Entries(List<ListEntry> entries, ResultViewsModel model, IReadOnlySet<string> open,
                                  HandChecks? checks, bool stale)
     {
-        var sections = Sections(model, jobs);
+        var sections = Sections(model);
         if (sections.Count == 0)
             return;
         var done = HandChecks.DoneRules(model.Work, checks);
@@ -119,5 +118,4 @@ public static class NotCheckedYet
         }
     }
 
-    private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));
 }
