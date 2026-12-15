@@ -1225,6 +1225,16 @@ internal sealed class SetupView : C.StackPanel
         ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
         row.Children.Add(control);
+        // how many rules it can settle, beside its answers (plan A3: the biggest first)
+        if (BuildingChecklist.RulesWords(i) is { } count)
+        {
+            var settles = Muted(count);
+            settles.Margin = new W.Thickness(8, 0, 0, 0);
+            settles.VerticalAlignment = W.VerticalAlignment.Center;
+            settles.Tag = ChecklistRulesTag;
+            C.DockPanel.SetDock(settles, C.Dock.Right);
+            row.Children.Add(settles);
+        }
         var words = Words(i.Title, Body, wrap: true);
         words.VerticalAlignment = W.VerticalAlignment.Center;
         words.ToolTip = Tip(i.Field.Law);
@@ -1238,6 +1248,7 @@ internal sealed class SetupView : C.StackPanel
     internal const string ChecklistRowTag = "setup.checklist.line";
     internal const string NoneOfTheOthersTag = "setup.checklist.none";
     internal const string ChecklistMoreKey = "checklist_more";
+    internal const string ChecklistRulesTag = "setup.checklist.rules";
 
     // ---- More facts (optional) -----------------------------------------------------------------------------------
 

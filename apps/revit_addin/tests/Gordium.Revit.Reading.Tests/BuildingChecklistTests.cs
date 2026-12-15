@@ -179,6 +179,34 @@ public sealed class BuildingChecklistTests
         Assert.All(HasNone.Claims, k => Assert.Null(HasNone.Tick(model, k)));
     }
 
+    /// <summary>Plan A3: the lines the last check counted come first, the most rules settled first (a stable order: two
+    /// of one count keep the card's), the lines not counted after in the card's order; each says its count. A line the
+    /// check said settles nothing isn't shown (moot), as before; the order never answers a line.</summary>
+    [Fact]
+    public void The_biggest_lines_come_first_and_moot_ones_are_hidden()
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["elevators"] = 22, ["fire_rated_glazing"] = 29, ["smoke_barriers"] = 11, ["exit_passageways"] = 11, ["shafts_or_floor_openings"] = 13,
+        };
+        var settles = counts.Keys.ToHashSet(StringComparer.Ordinal);
+        var s = SetupScreen.Build(Model(), [], null, null, settles: settles, settleRules: counts);
+        var items = BuildingChecklist.Items(s);
+        Assert.Equal([Marks.FireRatedGlazing, Marks.ElevatorsOrLifts, Marks.ShaftsOrFloorOpenings, Marks.ExitPassageways, Marks.SmokeBarriers,
+                      Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
+        Assert.Equal("29 rules", BuildingChecklist.RulesWords(items[0]));
+        Assert.Null(BuildingChecklist.RulesWords(items[^1]));                               // a "has none" tick: not counted
+        // a fact chosen that may change what settles (the use, a core fact): the order as the card's until the next check
+        var draft = new SetupDraft();
+        draft.Choose(Marks.SprinklerSystem, "NFPA 13R");
+        Assert.All(BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, draft, settles: settles, settleRules: counts)), i => Assert.Null(i.Rules));
+        // the counts are read whole or not at all
+        static System.Text.Json.JsonElement Of(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement;
+        Assert.Equal(29, SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"fire_rated_glazing\": 29}}"))!["fire_rated_glazing"]);
+        Assert.Null(SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"fire_rated_glazing\": \"29\"}}")));
+        Assert.Null(SetupSettles.ReadRules(Of("{}")));
+    }
+
     /// <summary>The twelve-unit eval tool states the same facts as the card (its BUILDING list and its has_none kinds).</summary>
     [Fact]
     public void The_eval_tool_states_what_the_card_states()

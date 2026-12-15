@@ -534,7 +534,8 @@ public sealed class CheckProjectCommand : IExternalCommand
         // the architect changed since the check before (UI polish change 40)
         // what the Setup form asks from now on (setup_facts); a check gone stale while it ran keeps nothing
         SetupRun.Checked(doc, marks, run.Model is not null && !stale ? run.Model.SetupFacts : null,
-                         run.Model is not null && !stale ? run.Model.SetupFactSets : null, run.Model?.Views?.Sets?.Catalog);
+                         run.Model is not null && !stale ? run.Model.SetupFactSets : null, run.Model?.Views?.Sets?.Catalog,
+                         run.Model is not null && !stale ? run.Model.SetupFactRules : null);
         // the code the check said governs, for the Setup form's Code that governs (while its deciding facts stand)
         SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null, marks);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other

@@ -10,6 +10,9 @@ namespace Gordium.Revit.Reading;
 /// None for the smokeproof enclosures).</param>
 public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList<FieldChoice> Choices, string NoneValue)
 {
+    /// <summary>How many rules the last check said an answer to it can settle (plan A3), or null when not known.</summary>
+    public int? Rules { get; init; }
+
     public MarkDefinition Mark => Field.Mark;
 
     /// <summary>The value the line shows: chosen in the form, else held in the model (null: blank).</summary>
@@ -88,6 +91,10 @@ public static class BuildingChecklist
     /// <summary>A "has none" tick (Yes on the mark: the building has none).</summary>
     private static bool IsNoneTick(MarkDefinition m) => m == Marks.NoRamps || m == Marks.NoBasements;
 
+    /// <summary>"29 rules" beside a line (plan A3), or null when not counted.</summary>
+    public static string? RulesWords(ChecklistItem item) =>
+        (item ?? throw new ArgumentNullException(nameof(item))).Rules is { } n ? RuleCounts.RulesWords(n) : null;
+
     /// <summary>The checklist's lines on this screen: each of its facts the form shows (the last check said it can still
     /// settle a row, or it is stated: <see cref="SetupFacts.Shown"/>), never one folded under the topics turned off, nor
     /// one holding what the check can't read (a step to correct instead), nor one Code that governs asks (a fact that
@@ -102,14 +109,21 @@ public static class BuildingChecklist
             if (screen.Fields.FirstOrDefault(f => f.Mark == m) is not { } f || f.OffTopic || f.Problem is not null
                 || (screen.Governing?.Deciding.Contains(m) ?? false))
                 continue;
+            const string building = "building.";
+            int? rules = screen.SettleRules is { } counts && m.Feeds.StartsWith(building, StringComparison.Ordinal)
+                         && counts.TryGetValue(m.Feeds[building.Length..], out var n) ? n : null;
             if (IsNoneTick(m))
-                items.Add(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes"));
+                items.Add(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes") { Rules = rules });
             else if (m == Marks.SmokeproofEnclosures)
-                items.Add(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None"));
+                items.Add(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None") { Rules = rules });
             else
-                items.Add(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No"));
+                items.Add(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No") { Rules = rules });
         }
-        return items;
+        // the biggest first (plan A3): the lines the last check counted, most rules settled first, then the others in the
+        // card's own order (a stable sort: two of one count keep it). A line it said settles nothing isn't here at all
+        // (setup_facts: moot, not asked); an order only, never an answer
+        return [.. items.Select((item, i) => (item, i)).OrderBy(x => x.item.Rules is null ? 1 : 0)
+                         .ThenByDescending(x => x.item.Rules ?? 0).ThenBy(x => x.i).Select(x => x.item)];
     }
 
     /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state.</summary>

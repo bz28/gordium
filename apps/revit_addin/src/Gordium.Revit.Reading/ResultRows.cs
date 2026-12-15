@@ -161,6 +161,9 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// the topics that are off.</summary>
     public IReadOnlyDictionary<string, IReadOnlySet<string>>? SetupFactSets { get; init; }
 
+    /// <summary>Each of those facts' count of the rules it can settle (<see cref="SetupSettles.ReadRules"/>), or null.</summary>
+    public IReadOnlyDictionary<string, int>? SetupFactRules { get; init; }
+
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
@@ -235,6 +238,7 @@ public static class ResultRows
             PhaseRead = phase,
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
             SetupFacts = SetupSettles.Read(result.Raw), SetupFactSets = SetupSettles.ReadSets(result.Raw),
+            SetupFactRules = SetupSettles.ReadRules(result.Raw),
             UseReadings = Reading.UseReadings.Read(result.Raw),
             CountsSaid = PaneWords.CountsSaid(rows.Values.Select(r => (r.Verdict, r.RuleKey)), result.Summary),
         };

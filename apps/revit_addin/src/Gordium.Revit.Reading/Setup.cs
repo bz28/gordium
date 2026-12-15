@@ -226,6 +226,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The suggestions for the five facts (<see cref="FactSuggestions"/>), each chosen only by Accept.</summary>
     public IReadOnlyList<FactSuggestion> Suggestions { get; init; } = [];
 
+    /// <summary>Each building fact's count of the rules the last check said an answer to it can settle (its
+    /// <c>setup_fact_rules</c>), or null: the building checklist asks the biggest first (plan A3).</summary>
+    public IReadOnlyDictionary<string, int>? SettleRules { get; init; }
+
     /// <summary>How many facts decide which laws apply: the five, or four where no zoning district is asked (a place whose
     /// zoning Gordium doesn't check: the address decides, #456; Buffalo's permit models). Never a count that grows as the
     /// form is filled. Counted from the facts the form asks (<see cref="SetupSteps.FactMarks"/>), the very list its
@@ -247,7 +251,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     bool? streetOnLot = null, IReadOnlySet<string>? settles = null,
                                     AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null,
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
-                                    CheckSetChoice? sets = null, bool setsAsked = false)
+                                    CheckSetChoice? sets = null, bool setsAsked = false,
+                                    IReadOnlyDictionary<string, int>? settleRules = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -257,7 +262,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         // a core fact chosen but not saved (an occupancy group, the sprinkler system...) may change what settles: every
         // fact shown until the next check says again
         if (draft is not null && SetupFacts.AlwaysAsked.Append(Marks.Use).Any(draft.Chose))
+        {
             settles = offTopic = null;                    // the use chosen may change which code governs, too
+            settleRules = null;
+        }
         var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles, offTopic).Select(f =>
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();
@@ -293,7 +301,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         return screen with
         {
             Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
-            Governing = governing, Edition = edition,
+            Governing = governing, Edition = edition, SettleRules = settleRules,
             // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
             // only for the full check: a zoning-only check (a fact still blank) shows Zoning alone, so no card promises topics
             // it won't open on (review round 2)

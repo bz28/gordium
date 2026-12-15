@@ -228,6 +228,30 @@ internal static class Program
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
                         scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
                     });
+                    // plan A3: the checklist biggest first, from the twelve-unit's real answer (its setup_facts and
+                    // setup_fact_rules: the facts that can still settle a row and how many rules each)
+                    if (File.Exists(twelvePath) && System.Text.Json.JsonDocument.Parse(File.ReadAllText(twelvePath)).RootElement.GetProperty("result").Clone() is var twelveRaw
+                        && SetupSettles.ReadRules(twelveRaw) is { } twelveRules && SetupSettles.Read(twelveRaw) is { } twelveSettles)
+                    {
+                        var rankedScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules);
+                        Step(make(theme, []), "03f_setup_building_checklist_biggest_first_apartment", 1150, dark, p =>
+                        {
+                            p.Setup(title, rankedScreen, new SetupDraft(), [SetupView.ChecklistMoreKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => Equals(d.Tag, SetupView.ChecklistRowTag)).ToList();
+                            var counts = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesTag)) is { } t
+                                                          && int.TryParse(TextOf(t).Split(' ')[0], out var n) ? n : -1).ToList();
+                            var known = counts.TakeWhile(n => n >= 0).ToList();
+                            Check(rows.Count > 0 && known.Count > 0 && known.SequenceEqual(known.OrderByDescending(n => n)) && counts.Skip(known.Count).All(n => n < 0),
+                                  $"03f: the checklist's lines biggest first, each saying its rules ({string.Join(", ", counts)})");
+                            Check(rows.All(r => BuildingChecklist.Items(rankedScreen).Any(i => System.Windows.Automation.AutomationProperties.GetName(r).StartsWith(i.Title, StringComparison.Ordinal)
+                                                                                          && (i.Rules is null || twelveSettles.Contains(i.Mark.Feeds["building.".Length..])))),
+                                  "03f: every line one the twelve-unit's check said can still settle a row (moot ones hidden)");
+                            scrollTo(p, card);
+                        });
+                    }
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());
@@ -1561,6 +1585,16 @@ internal static class Program
                 draft.Choose(f.Mark, pick);
         }
         return draft;
+    }
+
+    /// <summary>Scrolls the Setup form to <paramref name="el"/> (its top just below the pane's top).</summary>
+    private static void scrollTo(Pane p, FrameworkElement? el)
+    {
+        if (el is null)
+            return;
+        var form = FindAll<SetupView>(p.View).Single();
+        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+        scroll.ScrollToVerticalOffset(el.TranslatePoint(new Point(0, 0), form).Y - 8);
     }
 
     /// <summary>The building checklist's card (plan A1): every line of <see cref="BuildingChecklist.Items"/> drawn once (the

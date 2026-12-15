@@ -58,6 +58,24 @@ public static class SetupSettles
                    .Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
     }
 
+    /// <summary>Each fact's count of the rules an answer to it can settle (the worker's <c>setup_fact_rules</c>: plan A3,
+    /// the building checklist asks the biggest first), or null where the answer says none or says it in a form Gordium
+    /// doesn't read: then the checklist keeps its own order. Words only: an order, never a verdict.</summary>
+    public static IReadOnlyDictionary<string, int>? ReadRules(JsonElement result)
+    {
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("setup_fact_rules", out var map)
+            || map.ValueKind != JsonValueKind.Object)
+            return null;
+        var out_ = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var fact in map.EnumerateObject())
+        {
+            if (fact.Value.ValueKind != JsonValueKind.Number || !fact.Value.TryGetInt32(out var n) || n < 0)
+                return null;                              // one not read: the order as it was, never a guess
+            out_[fact.Name] = n;
+        }
+        return out_;
+    }
+
     /// <summary>The facts' names (<c>mezzanines</c>, the part after <c>building.</c> in a mark's Feeds), or null where
     /// the answer says none (no Building Code ran, an older worker) or says it in a form Gordium doesn't read: then the
     /// form shows every fact, as before.</summary>
