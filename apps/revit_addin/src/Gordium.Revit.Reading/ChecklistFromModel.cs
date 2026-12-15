@@ -33,8 +33,9 @@ public static class ChecklistFromModel
 
     /// <summary>The words a family or type name says it is an elevator, escalator, moving walk or lift with (BCNYS 202 and
     /// the checklist line's words), whole words only (a "liftgate" or "Uplift" isn't one); "_" and "-" separate words, as
-    /// Revit's library names join them ("M_Elevator-Electric", "Lift_Platform": A2's review round 2).</summary>
-    public static readonly Regex ElevatorWords = new(@"(?<![A-Za-z0-9])(elevators?|lifts?|escalators?|moving[\s_-]+walks?|wheelchair[\s_-]+lifts?)(?![A-Za-z0-9])",
+    /// Revit's library names join them ("M_Elevator-Electric", "Lift_Platform": A2's review round 2); a sewage "Lift
+    /// Station" or a garage "Car Lift" isn't one (round 4).</summary>
+    public static readonly Regex ElevatorWords = new(@"(?<![A-Za-z0-9])(?<!(car|vehicle|auto|truck)[\s_-]+)(elevators?|lifts?(?![\s_-]*stations?)|escalators?|moving[\s_-]+walks?|wheelchair[\s_-]+lifts?)(?![A-Za-z0-9])",
                                                       RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     /// <summary>Whether a family or type named <paramref name="name"/> is read as an elevator or lift.</summary>
