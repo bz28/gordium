@@ -53,7 +53,9 @@ def test_a_building_set_is_a_short_g001_a_plan_per_story_and_a601_only_with_slee
         g = got(name)
         assert building.is_building(g)
         numbers = [n for n, _, _ in pages(name)]
-        assert 1 <= sum(n.startswith("G-") for n in numbers) <= 3, numbers
+        # Europa's code analysis runs onto a fourth G sheet since Chapters 5 and 6 came in labeled before their rules
+        # (docs/decisions/2026-12-15_ny_building_chapters_5_6.md, B1): their 129 sections wait on one more line
+        assert 1 <= sum(n.startswith("G-") for n in numbers) <= (4 if name == EUROPA else 3), numbers
         assert sum(n.startswith("LS-") for n in numbers) == len(g["measured"]["parts"]["story"])
         assert any(n.startswith("A-") for n in numbers) is schedule, numbers
 
