@@ -1063,6 +1063,110 @@ internal static class Program
                             Check(PaneTree.FilterOf(new HashSet<string>(PaneTree.Filters.Select(PaneTree.FilterKey).Where(p.IsOpen))) == PaneFilter.All,
                                   $"40d {tag}: pressed again, it lets go");
                         });
+                        // "Done, I checked it" (PR 2 of the one tree, 2026-12-14): under Check by hand, a section opened and
+                        // two rules of one place each ticked by a click on their box: the rows stay "Check by hand", the
+                        // button and the lines say the rules left and done, and the verdict never says Complies
+                        if (views.Work.ByHandPlaces.Count(x => x.Value.Count == 1) >= 2)
+                            Step(make(theme, []), $"40g_done_ticks_{tag}", 900, dark, p =>
+                            {
+                                p.Show(title, when, rows, labels);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.ByHand));
+                                Settle(p.View);
+                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                // open the way down to the first section holding a rule of one place to check by hand
+                                bool Single(RowItem r) => r.Mark?.Done is not null && views.Work.ByHandPlaces.TryGetValue(r.Row.Row.RuleKey, out var at) && at.Count == 1;
+                                for (var i = 0; i < 6 && !list.Items.OfType<RowItem>().Any(Single); i++)
+                                {
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open);
+                                    if (shut is null)
+                                        break;
+                                    p.Toggle(shut.Entry.Key);
+                                    Settle(p.View);
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                }
+                                var pick = list.Items.OfType<RowItem>().Where(Single).Take(2).ToList();
+                                Check(pick.Count == 2, $"40g {tag}: two rows of one place each offer the tick ({pick.Count})");
+                                var passBefore = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                    .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pt } ? TextOf(pt) : "";
+                                var ticks = HandChecks.None;
+                                foreach (var item in pick)
+                                {
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                    var now = list.Items.OfType<RowItem>().First(r => r.Row.Row.Id == item.Row.Row.Id);
+                                    list.ScrollIntoView(now);
+                                    Settle(p.View);
+                                    var box = list.ItemContainerGenerator.ContainerFromItem(now) is DependencyObject c
+                                        ? FindAll<CheckBox>(c).FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag)) : null;
+                                    Check(box is { IsChecked: false, IsEnabled: true }, $"40g {tag}: {item.Row.Row.Id} offers \"{HandChecks.TickWords}\", not ticked");
+                                    if (box is null)
+                                        return;
+                                    box.IsChecked = true;                                   // as a click toggles it
+                                    box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                    Settle(p.View);
+                                    ticks = ticks.With(item.Row.Row, true);
+                                }
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                list.ScrollIntoView(list.Items[0]);                      // the verdict and the buttons, at the top
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                var ticked = list.Items.OfType<RowItem>().Where(r => r.Mark?.Done == true).ToList();
+                                Check(ticked.Select(r => r.Row.Row.Id).Order().SequenceEqual(pick.Select(r => r.Row.Row.Id).Order()),
+                                      $"40g {tag}: the two rows ticked, no other ({ticked.Count})");
+                                Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
+                                var done = HandChecks.DoneRules(views.Work, ticks);
+                                var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand"));
+                                var want = PaneTree.ChipWords(PaneFilter.ByHand, PaneTree.Buttons(views.Work, done));
+                                Check(done.Count == 2 && chip.Content is Border { Child: TextBlock ct } && TextOf(ct) == want && want.EndsWith("left · 2 done", StringComparison.Ordinal),
+                                      $"40g {tag}: the Check by hand button says the rules left and done ({want})");
+                                var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
+                                    .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
+                                Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left · ", StringComparison.Ordinal) && TextOf(t).Contains(" done", StringComparison.Ordinal)
+                                                                         && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
+                                      $"40g {tag}: a section's counts say the rules left and done");
+                                var verdict = FindAll<StackPanel>(p.View).FirstOrDefault(s => s.IsVisible && Equals(s.Tag, ResultsView.VerdictTag));
+                                Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal)),
+                                      $"40g {tag}: the verdict never says Complies while rules are left");
+                                // one checkbox a row (Ben, 2026-12-14): a row with the Done tick has no "Looked at" box; a row
+                                // waiting on you keeps its "Looked at"
+                                int Boxes(RowItem r, Func<CheckBox, bool> which)
+                                {
+                                    var l = FindAll<ListBox>(p.View).First(x => x.IsVisible);
+                                    var at = l.Items.OfType<RowItem>().First(x => x.Row.Row.Id == r.Row.Row.Id);
+                                    l.ScrollIntoView(at);
+                                    Settle(p.View);
+                                    return l.ItemContainerGenerator.ContainerFromItem(at) is DependencyObject c ? FindAll<CheckBox>(c).Count(which) : -1;
+                                }
+                                bool Looked(CheckBox b) => b.Tag is CauseCardsView.TickTag;
+                                var offered = list.Items.OfType<RowItem>().Where(r => r.Mark?.Done is not null).Take(6).ToList();
+                                foreach (var r in offered)
+                                    Check(Boxes(r, b => Equals(b.Tag, EntryView.DoneTickTag)) == 1 && Boxes(r, Looked) == 0,
+                                          $"40g {tag}: {r.Row.Row.Id} has the Done tick alone, no \"Looked at\" beside it");
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                bool Waits(RowItem r) => r.Mark is { Status: RowStatus.NeedsYou, Done: null } && LookedAt.Tickable(r.Row);
+                                for (var i = 0; i < 12 && !list.Items.OfType<RowItem>().Any(Waits); i++)
+                                {
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(x => x.Entry.CanOpen && !x.Entry.Open);
+                                    if (shut is null)
+                                        break;
+                                    p.Toggle(shut.Entry.Key);
+                                    Settle(p.View);
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                }
+                                var waiting = list.Items.OfType<RowItem>().FirstOrDefault(Waits);
+                                Check(waiting is not null || views.Work.FromYou.Count == 0, $"40g {tag}: a row waiting on you is shown under All");
+                                if (waiting is not null)
+                                    Check(Boxes(waiting, Looked) == 1 && Boxes(waiting, b => Equals(b.Tag, EntryView.DoneTickTag)) == 0,
+                                          $"40g {tag}: a row waiting on you keeps its \"Looked at\" ({waiting.Row.Row.Id})");
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.ByHand));
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                // scrolled to the first ticked row, for the picture
+                                list.ScrollIntoView(list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Done == true) ?? (object)list.Items[0]);
+                                Settle(p.View);
+                            });
                         // the colours (the design of 2026-12-14): each button pressed in turn is filled with its status's
                         // colour, sampled off the drawn pixels; a fail's edge red. Fail pressed last: the picture is the
                         // Fail filter

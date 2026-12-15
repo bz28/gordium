@@ -196,6 +196,12 @@ public sealed record RuleWork(IReadOnlySet<string> Fails, int FailPlaces, IReadO
     /// whose rules in review are then said to need review, never "wait on you" with nothing asked.</summary>
     public bool Told { get; init; } = true;
 
+    /// <summary>Each rule to check by hand (<see cref="ByHand"/>) with its places still open (every result of it that is
+    /// neither complies, met as stated nor doesn't apply), from every result of the answer: a rule is done by hand only
+    /// when every one of these is ticked (<see cref="HandChecks.DoneRules"/>).</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<ResultRow>> ByHandPlaces { get; init; } =
+        new Dictionary<string, IReadOnlyList<ResultRow>>(StringComparer.Ordinal);
+
     /// <summary>How many rules are still open: they fail, wait on the architect, are to check by hand, aren't checked,
     /// or are a law's that didn't run.</summary>
     public int Open => Fails.Count + Review;
@@ -577,7 +583,14 @@ public static class ResultViews
         var books = rows.Where(r => r.Row.Verdict == Verdict.NotChecked && notChecked.Contains(r.Row.RuleKey) && CodeNotChecked(r.Item.Raw))
                         .GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal).Select(g => g.First().Row.Name).ToList();
         return new RuleWork(Worst(Verdict.DoesNotComply), rows.Count(r => r.Row.Verdict == Verdict.DoesNotComply), fromYou, byHand,
-                            notChecked, settled) { LawsDown = down, Told = told, NotCheckedBooks = books };
+                            notChecked, settled)
+        {
+            LawsDown = down, Told = told, NotCheckedBooks = books,
+            ByHandPlaces = rows.Where(r => byHand.Contains(r.Row.RuleKey)
+                                           && r.Row.Verdict is not (Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable))
+                               .GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal)
+                               .ToDictionary(g => g.Key, g => (IReadOnlyList<ResultRow>)[.. g.Select(r => r.Row)], StringComparer.Ordinal),
+        };
     }
 
     /// <summary>Whether a line is a whole code book Gordium doesn't check here (the worker's <c>code_not_checked</c>, a

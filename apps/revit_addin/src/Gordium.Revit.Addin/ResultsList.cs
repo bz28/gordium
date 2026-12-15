@@ -55,7 +55,9 @@ internal interface IListHost
     /// <summary>"Reorder or change topics": "What should Gordium check first?" again, from the choice shown.</summary>
     void ChooseTopics();
 
-
+    /// <summary>"Done, I checked it" ticked or not on a Check-by-hand row: the list made again and the ticks kept on
+    /// Project Information (HandChecks). Never a pass.</summary>
+    void TickHandCheck(ResultRow row, bool done);
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -1173,12 +1175,38 @@ public sealed class EntryView : C.Border
                                       VerticalAlignment = W.VerticalAlignment.Top };
         foreach (var st in PaneTree.Counted.Where(st => counts.Of(st) > 0))
         {
-            var t = Typed(new C.TextBlock { Text = $"{PaneTree.Icon(st)} {counts.Of(st)}", Margin = new W.Thickness(line.Children.Count == 0 ? 0 : 8, 0, 0, 0) }, Caption);
+            // Check by hand with some ticked done: "✎ 82 left · 6 done" (HandChecks)
+            var t = Typed(new C.TextBlock { Text = $"{PaneTree.Icon(st)} {PaneTree.CountShort(st, counts)}", Margin = new W.Thickness(line.Children.Count == 0 ? 0 : 8, 0, 0, 0) }, Caption);
             Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(st));
             line.Children.Add(t);
         }
         return line;
     }
+
+    /// <summary>The tick of a Check-by-hand row: "Done, I checked it", in the row's own words, its click the box's alone
+    /// (never the row's: a click on the row opens it).</summary>
+    private static C.CheckBox DoneTick(ListItem item, ResultRow row, bool done, bool stale)
+    {
+        var box = new C.CheckBox
+        {
+            Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = done, IsEnabled = !stale,
+            Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
+            ToolTip = stale ? "Check again before ticking: the model changed since this check"
+                            : "Your own check: kept in this Revit project. It never makes the rule pass.",
+        };
+        Ink((C.TextBlock)box.Content, stale ? PanelTokens.TextMuted : PanelTokens.Text);
+        C.ToolTipService.SetShowOnDisabled(box, true);              // why it can't be ticked, said while stale too
+        W.Automation.AutomationProperties.SetName(box, $"{HandChecks.TickWords}: {row.Name}");
+        box.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.TickHandCheck(row, box.IsChecked == true);
+        };
+        box.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        return box;
+    }
+
+    internal const string DoneTickTag = "pane.done_tick";
 
     /// <summary>A line with its status's edge at its left (the one tree: a red edge always leads to a fail).</summary>
     private static C.DockPanel Edged(W.UIElement content, RowStatus edge, bool stale)
@@ -1306,6 +1334,10 @@ public sealed class EntryView : C.Border
         // the one tree (2026-12-14): the status first, in its icon, word and colour, and what a "Needs you" row needs
         if (mark is not null)
             text.Children.Add(StatusWords(mark, stale));
+        // "Done, I checked it" on a Check-by-hand row (HandChecks): the architect's own check, kept in the project; the
+        // row stays "Check by hand" (never a pass); while stale it can't change (the result may not hold now)
+        if (mark?.Done is { } done)
+            text.Children.Add(DoneTick(item, r, done, stale));
 
         // line 1: the glyph and the rule's name, the name with the row's whole width (nothing beside it: Revit trial,
         // a section in a column beside it squeezed the name to a word a line)
@@ -1350,7 +1382,8 @@ public sealed class EntryView : C.Border
 
         // line 3: the section on its own line (muted, trimmed, the whole on hover), Show at its right, and before it
         // the "looked at" tick of a row in review or to check by hand (the architect's note: never a verdict)
-        var tickable = LookedAt.Tickable(p);
+        // a row with the Done tick has no "Looked at" box beside it: one checkbox a row (Ben, 2026-12-14)
+        var tickable = LookedAt.Tickable(p) && mark?.Done is null;
         var section = ResultList.SectionShown(r);                  // never the section the name already says
         if (section is not null || r.Elements.Count > 0 || tickable)
         {
