@@ -188,7 +188,7 @@ public static class PaneJobs
             parts.Add(callsDone == 1 ? "1 call you checked" : $"{callsDone} calls you checked");
         // what the architect checks by hand and isn't a call (plan A5): at the foot, named here only when nothing else is open
         if (handOnly > 0 && work.Fails.Count == 0 && jobs.ToDo == 0 && (work.Told || work.FromYou.Count == 0))
-            parts.Add(handDone >= handOnly ? $"{RuleCounts.RulesWords(handOnly)} for you to check below · {(handOnly == 1 ? "done" : $"all {handOnly} done")} by you"
+            parts.Add(handDone >= handOnly ? $"{RuleCounts.RulesWords(handOnly)} for you to check below, {(handOnly == 1 ? "done" : $"all {handOnly} done")} by you"
                       : handDone > 0 ? $"{RuleCounts.RulesWords(handOnly - handDone)} left for you to check below ({handDone} done)"
                       : $"{RuleCounts.RulesWords(handOnly)} for you to check below");
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;

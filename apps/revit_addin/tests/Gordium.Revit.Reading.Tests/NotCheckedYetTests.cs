@@ -154,9 +154,9 @@ public sealed class NotCheckedYetTests
     {
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
-        Assert.Equal("2 rules for you to check below · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2));
-        Assert.Equal("1 rule left for you to check below (1 done) · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2, handDone: 1));
-        Assert.Equal("2 rules for you to check below · all 2 done by you · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2, handDone: 2));
+        Assert.Equal("2 rules for you to check below", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2));
+        Assert.Equal("1 rule left for you to check below (1 done)", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2, handDone: 1));
+        Assert.Equal("2 rules for you to check below, all 2 done by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2, handDone: 2));
     }
 
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));
