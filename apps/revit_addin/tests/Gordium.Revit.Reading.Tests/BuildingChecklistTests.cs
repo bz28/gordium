@@ -200,6 +200,13 @@ public sealed class BuildingChecklistTests
         var draft = new SetupDraft();
         draft.Choose(Marks.SprinklerSystem, "NFPA 13R");
         Assert.All(BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, draft, settles: settles, settleRules: counts)), i => Assert.Null(i.Rules));
+        // review round 1: a line already answered isn't counted (the checker counts the facts left to answer): after the
+        // counted lines, in the card's order among the uncounted ones, its answer shown
+        var answered = SetupScreen.Build(Model(new() { [Marks.ElevatorsOrLifts.Guid] = new(true, 0) }), [], null, null,
+                                         settles: settles.Where(f => f != "elevators").ToHashSet(StringComparer.Ordinal),
+                                         settleRules: counts.Where(kv => kv.Key != "elevators").ToDictionary(kv => kv.Key, kv => kv.Value));
+        Assert.Equal([Marks.FireRatedGlazing, Marks.ShaftsOrFloorOpenings, Marks.ExitPassageways, Marks.SmokeBarriers,
+                      Marks.ElevatorsOrLifts, Marks.NoRamps, Marks.NoBasements], BuildingChecklist.Items(answered).Select(i => i.Mark));
         // the counts are read whole or not at all
         static System.Text.Json.JsonElement Of(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement;
         Assert.Equal(29, SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"fire_rated_glazing\": 29}}"))!["fire_rated_glazing"]);

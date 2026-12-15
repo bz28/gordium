@@ -120,7 +120,8 @@ public static class BuildingChecklist
                 items.Add(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No") { Rules = rules });
         }
         // the biggest first (plan A3): the lines the last check counted, most rules settled first, then the others in the
-        // card's own order (a stable sort: two of one count keep it). A line it said settles nothing isn't here at all
+        // card's own order (a stable sort: two of one count keep it): the "has none" ticks and the lines already answered
+        // (the checker counts the facts left to answer: review round 1). A line it said settles nothing isn't here at all
         // (setup_facts: moot, not asked); an order only, never an answer
         return [.. items.Select((item, i) => (item, i)).OrderBy(x => x.item.Rules is null ? 1 : 0)
                          .ThenByDescending(x => x.item.Rules ?? 0).ThenBy(x => x.i).Select(x => x.item)];

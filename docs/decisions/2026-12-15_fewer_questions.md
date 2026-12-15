@@ -90,8 +90,9 @@ place and never moves a verdict or a pass), and the renders 40g and 40i.
    counts every rule of the laws run). Words only: an order, never part of a verdict. The goldens change only by this
    new part (`apps/revit_addin/tools/evals/goldens_same_but.py`).
 2. **The card asks the biggest first** (`BuildingChecklist.Items`): the lines the last check counted, the most rules
-   first (a stable order), each saying its count ("29 rules"); the lines not counted (the "has none" ticks) after, in
-   the card's order. A choice of the use or a core fact not yet checked again drops the counts (the card's own order)
+   first (a stable order), each saying its count ("29 rules"); the lines not counted after, in
+   the card's order: the "has none" ticks, and the lines already answered (the checker counts the facts left to
+   answer; an answered line keeps its answer shown). A choice of the use or a core fact not yet checked again drops the counts (the card's own order)
    until the next check, as the facts that settle are dropped.
 3. **Moot ones hidden** as before: a line the last check said can settle no row is not asked (`setup_facts`); an answer
    saved and checked again hides what it made moot. The results tree is untouched.
