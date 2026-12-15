@@ -1119,9 +1119,11 @@ internal static class Program
                                 var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 // open the way down to the first section holding a rule of one place to check by hand
                                 bool Single(RowItem r) => r.Mark?.Done is not null && views.Work.ByHandPlaces.TryGetValue(r.Row.Row.RuleKey, out var at) && at.Count == 1;
-                                for (var i = 0; i < 6 && !list.Items.OfType<RowItem>().Any(Single); i++)
+                                // (under All since plan A5: only lines holding a rule to check by hand are opened, more of them)
+                                for (var i = 0; i < 40 && !list.Items.OfType<RowItem>().Any(Single); i++)
                                 {
-                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open);
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open
+                                                                                                     && n.Entry.Counts is { ByHand: > 0 });
                                     if (shut is null)
                                         break;
                                     p.Toggle(shut.Entry.Key);
@@ -1292,9 +1294,14 @@ internal static class Program
                                 var fold = list.Items.OfType<NotCheckedYetItem>().Single();
                                 Check(now.Entry.Done && fold.Entry.Done == first.Entry.Section.Rules.Count,
                                       $"40i {tag}: the section ticked, its {first.Entry.Section.Rules.Count} rule(s) done ({NotCheckedYet.Words(fold.Entry)})");
+                                list.ScrollIntoView(list.Items[0]);                      // the verdict, at the top
+                                Settle(p.View);
                                 var verdict = FindAll<StackPanel>(p.View).FirstOrDefault(v => v.IsVisible && Equals(v.Tag, ResultsView.VerdictTag));
-                                Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal)),
-                                      $"40i {tag}: the verdict never says Complies while rules are left ({passBefore} pass)");
+                                Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal))
+                                      && PaneTree.Count(views).Total.Pass == passBefore,
+                                      $"40i {tag}: the verdict never says Complies while rules are left, the passes unmoved ({passBefore} pass)");
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                now = list.Items.OfType<HandSectionItem>().First(l => l.Entry.Section.Key == first.Entry.Section.Key);
                                 list.ScrollIntoView(now);
                                 Settle(p.View);
                             });
