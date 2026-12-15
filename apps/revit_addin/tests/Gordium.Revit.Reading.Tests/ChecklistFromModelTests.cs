@@ -84,6 +84,12 @@ public sealed class ChecklistFromModelTests
         var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
         Assert.Matches(@"new\[\] \{ BuiltInCategory\.OST_VerticalCirculation, BuiltInCategory\.OST_SpecialityEquipment,\s*BuiltInCategory\.OST_GenericModel, BuiltInCategory\.OST_MechanicalEquipment \}", reader);
         Assert.Contains("drawn.AddRange(Of(BuiltInCategory.OST_ShaftOpening)", reader, StringComparison.Ordinal);
+        Assert.Contains("if (ChecklistFromModel.IsElevatorInstance(c.ToString(), family, type))", reader, StringComparison.Ordinal);
+        // review round 2: Revit's own category says elevator whatever the name; a borrowed one only by the name
+        Assert.True(ChecklistFromModel.IsElevatorInstance("OST_VerticalCirculation", "Hydraulic Passenger", "2500 lb"));
+        Assert.False(ChecklistFromModel.IsElevatorInstance("OST_VerticalCirculation", "Exterior Stair", null));
+        Assert.False(ChecklistFromModel.IsElevatorInstance("OST_GenericModel", "Hydraulic Passenger", "2500 lb"));
+        Assert.True(ChecklistFromModel.IsElevatorInstance("OST_GenericModel", "M_Elevator-Electric", null));
         Assert.Contains("drawn.AddRange(Of(BuiltInCategory.OST_Ramps)", reader, StringComparison.Ordinal);
     }
 
@@ -93,6 +99,10 @@ public sealed class ChecklistFromModelTests
     [InlineData("Wheelchair Lift", true)]
     [InlineData("Escalator", true)]
     [InlineData("Moving Walk 1200", true)]
+    [InlineData("M_Elevator-Electric", true)]
+    [InlineData("Elevator_Hydraulic", true)]
+    [InlineData("Lift_Platform", true)]
+    [InlineData("Moving_Walk", true)]
     [InlineData("Liftgate", false)]
     [InlineData("Uplift anchor", false)]
     [InlineData("Lifted slab", false)]

@@ -32,12 +32,28 @@ public static class ChecklistFromModel
     public const string Shaft = "shaft";
 
     /// <summary>The words a family or type name says it is an elevator, escalator, moving walk or lift with (BCNYS 202 and
-    /// the checklist line's words), whole words only (a "liftgate" or "Uplift" isn't one).</summary>
-    public static readonly Regex ElevatorWords = new(@"\b(elevators?|lifts?|escalators?|moving\s+walks?|wheelchair\s+lifts?)\b",
+    /// the checklist line's words), whole words only (a "liftgate" or "Uplift" isn't one); "_" and "-" separate words, as
+    /// Revit's library names join them ("M_Elevator-Electric", "Lift_Platform": A2's review round 2).</summary>
+    public static readonly Regex ElevatorWords = new(@"(?<![A-Za-z0-9])(elevators?|lifts?|escalators?|moving[\s_-]+walks?|wheelchair[\s_-]+lifts?)(?![A-Za-z0-9])",
                                                       RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     /// <summary>Whether a family or type named <paramref name="name"/> is read as an elevator or lift.</summary>
     public static bool IsElevator(string? name) => name is not null && ElevatorWords.IsMatch(name);
+
+    /// <summary>Revit's own category for elevators and escalators (since Revit 2022), by its BuiltInCategory name.</summary>
+    public const string VerticalCirculation = "OST_VerticalCirculation";
+
+    private static readonly Regex StairOrRamp = new(@"(?<![A-Za-z0-9])(stairs?|ramps?)(?![A-Za-z0-9])",
+                                                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>Whether a family instance is read as an elevator or lift: in Vertical Circulation, Revit's category says
+    /// so whatever its name ("Hydraulic Passenger 2500 lb"), unless its name says stair or ramp (read by their own
+    /// categories); in a borrowed category (Specialty Equipment, Generic Models, Mechanical Equipment), only by its
+    /// family or type name (<see cref="IsElevator"/>).</summary>
+    public static bool IsElevatorInstance(string category, string? family, string? type) =>
+        category == VerticalCirculation
+            ? !(family is not null && StairOrRamp.IsMatch(family) || type is not null && StairOrRamp.IsMatch(type))
+            : IsElevator(family) || IsElevator(type);
 
     /// <summary>Each kind's line: the mark and the value that says the building has one.</summary>
     private static readonly (string Kind, MarkDefinition Mark, string Has, string One, string Many)[] Lines =

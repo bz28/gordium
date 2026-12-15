@@ -79,8 +79,8 @@ internal static class RevitMarks
     };
 
     /// <summary>The elements the building checklist reads (plan A2): every Ramp, every Shaft Opening, and every family
-    /// instance in Vertical Circulation (Revit's own category for elevators and escalators since 2022), Specialty
-    /// Equipment, Generic Models or Mechanical Equipment whose family or type name says elevator,
+    /// instance in Vertical Circulation (Revit's own category for elevators and escalators since 2022: any but a stair or
+    /// ramp), and in Specialty Equipment, Generic Models or Mechanical Equipment one whose family or type name says elevator,
     /// lift, escalator or moving walk (<see cref="ChecklistFromModel.IsElevator"/>), each with its phase and design option;
     /// null when they can't be listed (then nothing is suggested or said).</summary>
     private static List<DrawnFeature>? ReadDrawn(Document doc)
@@ -100,7 +100,7 @@ internal static class RevitMarks
                 {
                     var family = fi.Symbol?.Family?.Name;
                     var type = fi.Symbol?.Name;
-                    if (ChecklistFromModel.IsElevator(family) || ChecklistFromModel.IsElevator(type))
+                    if (ChecklistFromModel.IsElevatorInstance(c.ToString(), family, type))
                         drawn.Add(Feature(ChecklistFromModel.Elevator, fi, family is null ? type ?? fi.Name : type is null ? family : $"{family} : {type}"));
                 }
             return drawn;
