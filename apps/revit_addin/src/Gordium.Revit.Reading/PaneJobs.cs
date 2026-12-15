@@ -92,9 +92,10 @@ public static class PaneJobs
         return card.Key;
     }
 
-    /// <summary>The rules with a call left to the architect (a decide ask on a place in review), whatever is ticked:
-    /// <see cref="RuleWork"/> counts them to check by hand (a decide ask is no work "from you" there), so the line counts
-    /// them once, as things to do, never again among the rules to check by hand (review round 1 of A4).</summary>
+    /// <summary>The rules to check by hand (<see cref="RuleWork.ByHand"/>) with a call left to the architect (a decide ask
+    /// on a place in review), whatever is ticked: RuleWork counts them to check by hand (a decide ask is no work "from you"
+    /// there) and their calls are things to do, so the line says the calls are among the rules to check by hand while one
+    /// of these is still open (not ticked done: <see cref="Line"/>'s callsAmong; review rounds 1 to 3 of A4).</summary>
     public static IReadOnlySet<string> CallRules(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -166,7 +167,7 @@ public static class PaneJobs
     /// safety rule 4); <paramref name="done"/>, those ticked done. A rule with a call left to the architect is one of
     /// them and its call one of the things to do, so the line says so where a call is still counted ("272 rules to
     /// check by hand, your calls among them": review round 2, never a count that seems to add the two).</remarks>
-    public static string Line(RuleWork work, JobCounts jobs, int done = 0)
+    public static string Line(RuleWork work, JobCounts jobs, int done = 0, bool callsAmong = false)
     {
         ArgumentNullException.ThrowIfNull(work);
         ArgumentNullException.ThrowIfNull(jobs);
@@ -181,7 +182,9 @@ public static class PaneJobs
         else if (work.FromYou.Count > 0)
             // rules waiting on the architect with no ask this pane counts as a job: said as rules, never hidden
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you");
-        var among = jobs.YourCall > 0 ? ", your calls among them" : "";
+        // said of the rules themselves (a call rule open among them), never of the Your call count, whose calls may sit on
+        // rules that wait on something else or fail (review round 3)
+        var among = callsAmong ? ", your calls among them" : "";
         var left = work.ByHand.Count - done;
         if (done > 0 && left > 0)
             parts.Add($"{RuleCounts.RulesWords(left)} left to check by hand{among} ({done} done)");

@@ -181,6 +181,8 @@ public sealed class PaneJobsTests
             var done = HandChecks.DoneRules(v.Work, checks).Count;
             Assert.True(done >= calls.Count(r => v.Work.ByHandPlaces[r].Count > 0), name);
             Assert.Contains($"({done} done)", ticked.Line, StringComparison.Ordinal);
+            // review round 3: every call rule done, the calls are no longer said to be among the rules left
+            Assert.DoesNotContain("your calls among them", ticked.Line, StringComparison.Ordinal);
             Console.WriteLine($"{name}: {calls.Count} call rules; {line}");
         }
     }
@@ -193,6 +195,10 @@ public sealed class PaneJobsTests
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
         Assert.Equal("2 rules to check by hand · all 2 done by you · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, done: 2));
+        // review round 3: calls counted (on rules waiting on something else) but none among these rules: never said so
+        Assert.Equal("2 things to do · 2 rules to check by hand · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { YourCall = 2, Pass = 11 }));
+        Assert.Equal("2 things to do · 2 rules to check by hand, your calls among them · 11 pass",
+                     PaneJobs.Line(work, JobCounts.Zero with { YourCall = 2, Pass = 11 }, callsAmong: true));
     }
 
     /// <summary>Review round 1: an answer that tells nothing apart (an older checker) counts no job.</summary>
