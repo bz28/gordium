@@ -56,11 +56,22 @@ def test_a_pointer_to_a_law_not_brought_in_is_a_flag_and_a_live_work_units_egres
     labels = load(LABELS)["labels"]
     assert labels["508.5.3"]["label"] == labels["508.5.4"]["label"] == "rule"
     assert labels["508.5.9"]["label"] == labels["508.5.10"]["label"] == "flag"
+    # review round 2 (P2): a permission on a condition only a law not brought in states (2303.2, Chapter 15, the
+    # Mechanical and Plumbing Codes, 1011.10) is a person's check too, as 602.4.4.2's CLT already was
+    for pid in ("602.4.4.1", "602.4.3.4", "603.1.1", "603.1.2", "508.5.5", "509.2"):
+        assert labels[pid]["label"] == "flag", pid
+    pieces = {p["id"]: p for p in _pieces()}
+    brought = {p["id"] for p in _pieces()}
+    elsewhere = r"Chapter (?:11|15|29)\b|(?:Mechanical|Plumbing|Fire) Code|Section (?:2303|1011\.10|1607)"
     for pid, lab in labels.items():
         if not CHAPTERS_5_6.match(str(pid)) or lab["label"] != "reference":
             continue
         quote = " ".join(s["quote"] for s in lab["sources"])
-        assert not re.search(r"shall (?:be designed|apply|comply)[^.]*(?:Chapter 11|Mechanical Code)", quote), pid
+        assert not re.search(r"shall (?:be designed|apply|comply|be permitted)[^.]*(?:" + elsewhere + ")", quote), pid
+        # a reference's sections are brought in (a pointer to a law not brought in would point nowhere)
+        named = re.findall(r"Sections? (\d{3,4}(?:\.\d+)*)", quote)
+        assert all(n in brought or any(b.startswith(n + ".") for b in brought) for n in named), (pid, named)
+    assert pieces  # the sections file read
 
 
 def test_no_text_calls_chapter_5_or_6_not_brought_in():
@@ -110,3 +121,27 @@ def test_every_new_piece_is_read_a_second_time_and_its_tables_note_letters_are_p
     for line in ("p.154 line 16", "p.154 line 20", "p.154 line 32", "p.148 line 11", "p.148 line 16", "p.139 line 25",
                  "p.142 line 36", "p.156 line 28"):
         assert line in misread, line
+
+
+def test_an_italic_note_claims_brought_in_only_for_a_definition_that_is():
+    """Review round 2 (P2): 507.8.1.1.1's note said FLAMMABLE LIQUID was brought in; it isn't. Each term in capitals
+    that a Chapter 5 or 6 italic note calls brought in is a piece of the sections file."""
+    brought = {p["id"] for p in _pieces()}
+    notes = load(SOURCES)["documents"][0]["brought_in"]["italic_not_defined"]
+    checked = 0
+    for pid, words in notes.items():
+        if not (CHAPTERS_5_6.match(str(pid)) or str(pid) in ("202:closed_system", "202:open_system", "202:live_load",
+                                                              "202:wall_load_bearing")):
+            continue
+        for why in words.values():
+            for clause in re.split(r"(?<=[;.])\s", why):
+                if "not brought in" in clause:
+                    continue
+                said = re.findall(r"([A-Z][A-Z/ ,-]{3,}[A-Z])(?: is| are)?(?: its terms?)?,? \((?:p\.\d+, lines? [\d-]+, )?brought in", clause)
+                for a, b in re.findall(r"([A-Z][A-Z/ ,-]{3,}[A-Z]) and ([A-Z][A-Z/ ,-]{3,}[A-Z]) are its terms \(brought in", clause):
+                    said += [a, b]
+                for term in said:
+                    slug = "202:" + re.sub(r"[^a-z0-9]+", "_", term.lower()).strip("_")
+                    checked += 1
+                    assert slug in brought, (pid, term)
+    assert checked >= 8

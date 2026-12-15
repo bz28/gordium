@@ -1233,7 +1233,7 @@ documents:
           ns: 'As "a" under 506.2.1.'
           t ns: 'As "a" under 506.2.1.'
         '507.8.1.1.1':
-          flammable: 'The book prints "flammable or combustible liquid" in italics; FLAMMABLE LIQUID and COMBUSTIBLE LIQUID are its terms (brought in), which the shared word "liquid" names only once. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          flammable: 'The book prints "flammable or combustible liquid" in italics; COMBUSTIBLE LIQUID is its term (brought in); FLAMMABLE LIQUID (p.46, line 40) is a Fire Code class the shared word "liquid" names but not whole, not brought in (as 202:liquid_storage_room''s "flammable"): the rule that reads 507.8.1.1.1 brings it in by name. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
         '507.8.1.1.2':
           flammable: 'As 507.8.1.1.1.'
         '507.13':

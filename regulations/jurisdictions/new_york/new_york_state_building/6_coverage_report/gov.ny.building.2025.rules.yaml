@@ -1101,6 +1101,10 @@ pieces:
     label: rule
     heading: Live/work units › Egress capacity
     rules: []
+  508.5.5:
+    label: flag
+    heading: Live/work units › Spiral stairways
+    rules: []
   508.5.7:
     label: flag
     heading: Live/work units › Fire protection
@@ -1128,6 +1132,10 @@ pieces:
   Table 509.1:
     label: rule
     heading: Incidental uses
+    rules: []
+  '509.2':
+    label: flag
+    heading: Incidental uses › Occupancy classification
     rules: []
   '509.3':
     label: rule
@@ -1289,6 +1297,10 @@ pieces:
     label: flag
     heading: Type IV-C › Exterior protection
     rules: []
+  602.4.3.4:
+    label: flag
+    heading: Type IV-C › Roof coverings
+    rules: []
   602.4.3.5:
     label: flag
     heading: Type IV-C › Concealed spaces
@@ -1300,6 +1312,10 @@ pieces:
   602.4.4:
     label: flag
     heading: Type IV › Type IV-HT
+    rules: []
+  602.4.4.1:
+    label: flag
+    heading: Type IV-HT › Fire-retardant-treated wood in exterior walls
     rules: []
   602.4.4.2:
     label: flag
@@ -1316,6 +1332,14 @@ pieces:
   '603.1':
     label: flag
     heading: Combustible material in types i and ii construction › Allowable materials
+    rules: []
+  603.1.1:
+    label: flag
+    heading: Allowable materials › Ducts
+    rules: []
+  603.1.2:
+    label: flag
+    heading: Allowable materials › Piping and plumbing fixtures
     rules: []
   703.2.1.1:
     label: flag
@@ -4785,6 +4809,7 @@ not_checked_yet:
 - 508.5.2
 - 508.5.3
 - 508.5.4
+- 508.5.5
 - 508.5.7
 - 508.5.8
 - 508.5.9
@@ -4792,6 +4817,7 @@ not_checked_yet:
 - 508.5.11
 - '509.1'
 - Table 509.1
+- '509.2'
 - '509.3'
 - '509.4'
 - 509.4.1
@@ -4832,10 +4858,14 @@ not_checked_yet:
 - 602.4.2.6
 - 602.4.3
 - 602.4.3.1
+- 602.4.3.4
 - 602.4.3.5
 - 602.4.3.6
 - 602.4.4
+- 602.4.4.1
 - 602.4.4.2
 - 602.4.4.3
 - 602.4.4.4
 - '603.1'
+- 603.1.1
+- 603.1.2
