@@ -779,6 +779,243 @@ pieces:
     heading: Smoke compartments › Independent egress
     rules:
     - general.bc_422_3_3_independent_egress
+  '502.1':
+    label: flag
+    heading: Building address › Address identification
+    rules: []
+  '503.1':
+    label: rule
+    heading: General building height and area limitations › General
+    rules: []
+  503.1.1:
+    label: rule
+    heading: General › Special industrial occupancies
+    rules: []
+  503.1.2:
+    label: rule
+    heading: General › Buildings on same lot
+    rules: []
+  503.1.3:
+    label: rule
+    heading: General › Type I construction
+    rules: []
+  503.1.4:
+    label: rule
+    heading: General › Occupiable roofs
+    rules: []
+  503.1.4.1:
+    label: rule
+    heading: Occupiable roofs › Enclosures over occupiable roof areas
+    rules: []
+  '504.1':
+    label: rule
+    heading: Building height and number of stories › General
+    rules: []
+  '504.2':
+    label: rule
+    heading: Building height and number of stories › Mixed occupancy
+    rules: []
+  '504.3':
+    label: rule
+    heading: Building height and number of stories › Height in feet
+    rules: []
+  Table 504.3:
+    label: rule
+    heading: Allowable building height in feet above grade plane
+    rules: []
+  '504.4':
+    label: rule
+    heading: Building height and number of stories › Number of stories
+    rules: []
+  Table 504.4:
+    label: rule
+    heading: Allowable number of stories above grade plane
+    rules: []
+  '505.2':
+    label: rule
+    heading: Mezzanines and equipment platforms › Mezzanines
+    rules: []
+  505.2.1:
+    label: rule
+    heading: Mezzanines › Area limitation
+    rules: []
+  505.2.1.1:
+    label: rule
+    heading: Area limitation › Aggregate area of mezzanines and equipment platforms
+    rules: []
+  505.2.3:
+    label: rule
+    heading: Mezzanines › Openness
+    rules: []
+  '505.3':
+    label: rule
+    heading: Mezzanines and equipment platforms › Equipment platforms
+    rules: []
+  505.3.1:
+    label: rule
+    heading: Equipment platforms › Area limitation
+    rules: []
+  505.3.2:
+    label: flag
+    heading: Equipment platforms › Automatic sprinkler system
+    rules: []
+  '506.1':
+    label: rule
+    heading: Building area › General
+    rules: []
+  506.1.3:
+    label: rule
+    heading: General › Basements
+    rules: []
+  '506.2':
+    label: rule
+    heading: Building area › Allowable area determination
+    rules: []
+  Table 506.2:
+    label: rule
+    heading: ALLOWABLE AREA FACTOR (A = NS, S1, S13R, S13D or SM, as applicable) IN SQUARE FEET
+    rules: []
+  506.2.1:
+    label: rule
+    heading: Allowable area determination › Single-occupancy buildings
+    rules: []
+  506.2.2:
+    label: rule
+    heading: Allowable area determination › Mixed-occupancy buildings
+    rules: []
+  506.2.2.1:
+    label: rule
+    heading: Mixed-occupancy buildings › Group H-2 or H-3 mixed occupancies
+    rules: []
+  '506.3':
+    label: rule
+    heading: Building area › Frontage increase
+    rules: []
+  506.3.1:
+    label: rule
+    heading: Frontage increase › Minimum percentage of perimeter
+    rules: []
+  506.3.2:
+    label: rule
+    heading: Frontage increase › Minimum frontage distance
+    rules: []
+  506.3.3:
+    label: rule
+    heading: Frontage increase › Amount of increase
+    rules: []
+  Table 506.3.3:
+    label: rule
+    heading: Frontage increase factor
+    rules: []
+  506.3.3.1:
+    label: rule
+    heading: Amount of increase › Section 507 buildings
+    rules: []
+  Table 506.3.3.1:
+    label: rule
+    heading: Frontage increase factor › Section 507 buildings
+    rules: []
+  '507.1':
+    label: rule
+    heading: Unlimited area buildings › General
+    rules: []
+  507.1.1:
+    label: rule
+    heading: General › Accessory occupancies
+    rules: []
+  '507.2':
+    label: rule
+    heading: Unlimited area buildings › Measurement of open spaces
+    rules: []
+  507.2.1:
+    label: rule
+    heading: Measurement of open spaces › Reduced open space
+    rules: []
+  '507.3':
+    label: rule
+    heading: Unlimited area buildings › Nonsprinklered, one-story buildings
+    rules: []
+  '507.4':
+    label: rule
+    heading: Unlimited area buildings › Sprinklered, one-story buildings
+    rules: []
+  507.4.1:
+    label: rule
+    heading: Sprinklered, one-story buildings › Mixed occupancy buildings with Groups A-1 and A-2
+    rules: []
+  '507.5':
+    label: rule
+    heading: Unlimited area buildings › Two-story buildings
+    rules: []
+  '507.6':
+    label: rule
+    heading: Unlimited area buildings › Group A-3 buildings of Type II construction
+    rules: []
+  '507.7':
+    label: rule
+    heading: Unlimited area buildings › Group A-3 buildings of Type III and IV construction
+    rules: []
+  '507.8':
+    label: rule
+    heading: Unlimited area buildings › Group H-2, H-3 and H-4 occupancies
+    rules: []
+  507.8.1:
+    label: rule
+    heading: Group H-2, H-3 and H-4 occupancies › Allowable area
+    rules: []
+  507.8.1.1:
+    label: rule
+    heading: Allowable area › Located within the building
+    rules: []
+  507.8.1.1.1:
+    label: rule
+    heading: Located within the building › Rooms for flammable or combustible liquid use, dispensing or mixing in open systems
+    rules: []
+  507.8.1.1.2:
+    label: rule
+    heading: Located within the building › Liquid storage rooms and rooms for flammable or combustible liquid use in closed
+      systems
+    rules: []
+  507.8.1.1.3:
+    label: flag
+    heading: Located within the building › Spray paint booths
+    rules: []
+  507.8.2:
+    label: rule
+    heading: Group H-2, H-3 and H-4 occupancies › Located on building perimeter
+    rules: []
+  507.8.3:
+    label: rule
+    heading: Group H-2, H-3 and H-4 occupancies › Occupancy separations
+    rules: []
+  507.8.4:
+    label: rule
+    heading: Group H-2, H-3 and H-4 occupancies › Height limitations
+    rules: []
+  '507.9':
+    label: rule
+    heading: Unlimited area buildings › Unlimited mixed occupancy buildings with Group H-5
+    rules: []
+  '507.10':
+    label: rule
+    heading: Unlimited area buildings › Aircraft paint hangar
+    rules: []
+  '507.11':
+    label: rule
+    heading: Unlimited area buildings › Group E buildings
+    rules: []
+  '507.12':
+    label: rule
+    heading: Unlimited area buildings › Motion picture theaters
+    rules: []
+  '507.13':
+    label: rule
+    heading: Unlimited area buildings › Covered and open mall buildings and anchor buildings
+    rules: []
+  '508.1':
+    label: rule
+    heading: Mixed use and occupancy › General
+    rules: []
   508.2.1:
     label: flag
     heading: Accessory occupancies › Occupancy classification
@@ -800,6 +1037,286 @@ pieces:
     heading: Accessory occupancies › Separation of occupancies
     rules:
     - general.bc_508_2_4_separation
+  508.3.1:
+    label: flag
+    heading: Nonseparated occupancies › Occupancy classification
+    rules: []
+  508.3.1.1:
+    label: flag
+    heading: Occupancy classification › High-rise buildings
+    rules: []
+  508.3.1.2:
+    label: flag
+    heading: Occupancy classification › Group I-2, Condition 2 occupancies
+    rules: []
+  508.3.2:
+    label: rule
+    heading: Nonseparated occupancies › Allowable building area, height and number of stories
+    rules: []
+  508.3.3:
+    label: rule
+    heading: Nonseparated occupancies › Separation
+    rules: []
+  Table 508.4:
+    label: rule
+    heading: Required separation of occupancies (hours)
+    rules: []
+  508.4.1:
+    label: flag
+    heading: Separated occupancies › Occupancy classification
+    rules: []
+  508.4.2:
+    label: rule
+    heading: Separated occupancies › Allowable building area
+    rules: []
+  508.4.3:
+    label: rule
+    heading: Separated occupancies › Allowable building height and number of stories
+    rules: []
+  508.4.4:
+    label: rule
+    heading: Separated occupancies › Separation
+    rules: []
+  508.4.4.1:
+    label: flag
+    heading: Separation › Construction
+    rules: []
+  '508.5':
+    label: rule
+    heading: Mixed use and occupancy › Live/work units
+    rules: []
+  508.5.1:
+    label: rule
+    heading: Live/work units › Limitations
+    rules: []
+  508.5.2:
+    label: rule
+    heading: Live/work units › Occupancies
+    rules: []
+  508.5.3:
+    label: rule
+    heading: Live/work units › Means of egress
+    rules: []
+  508.5.4:
+    label: rule
+    heading: Live/work units › Egress capacity
+    rules: []
+  508.5.7:
+    label: flag
+    heading: Live/work units › Fire protection
+    rules: []
+  508.5.8:
+    label: flag
+    heading: Live/work units › Structural
+    rules: []
+  508.5.9:
+    label: flag
+    heading: Live/work units › Accessibility
+    rules: []
+  508.5.10:
+    label: flag
+    heading: Live/work units › Ventilation
+    rules: []
+  508.5.11:
+    label: flag
+    heading: Live/work units › Plumbing facilities
+    rules: []
+  '509.1':
+    label: rule
+    heading: Incidental uses › General
+    rules: []
+  Table 509.1:
+    label: rule
+    heading: Incidental uses
+    rules: []
+  '509.3':
+    label: rule
+    heading: Incidental uses › Area limitations
+    rules: []
+  '509.4':
+    label: rule
+    heading: Incidental uses › Separation and protection
+    rules: []
+  509.4.1:
+    label: flag
+    heading: Separation and protection › Separation
+    rules: []
+  509.4.1.1:
+    label: flag
+    heading: Separation › Type IV-B and IV-C construction
+    rules: []
+  509.4.2:
+    label: flag
+    heading: Separation and protection › Protection
+    rules: []
+  '510.2':
+    label: rule
+    heading: Special provisions › Horizontal building separation allowance
+    rules: []
+  '510.3':
+    label: rule
+    heading: Special provisions › Group S-2 enclosed parking garage with Group S-2 open parking garage above
+    rules: []
+  '510.4':
+    label: rule
+    heading: Special provisions › Parking beneath Group R
+    rules: []
+  '510.5':
+    label: rule
+    heading: Special provisions › Group R-1 and R-2 buildings of Type IIIA construction
+    rules: []
+  '510.6':
+    label: rule
+    heading: Special provisions › Group R-1 and R-2 buildings of Type IIA construction
+    rules: []
+  '510.7':
+    label: rule
+    heading: Special provisions › Open parking garage beneath Groups A, I, B, M and R
+    rules: []
+  510.7.1:
+    label: rule
+    heading: Open parking garage beneath Groups A, I, B, M and R › Fire separation
+    rules: []
+  '510.8':
+    label: rule
+    heading: Special provisions › Group B or M buildings with Group S-2 open parking garage above
+    rules: []
+  '510.9':
+    label: rule
+    heading: Special provisions › Multiple buildings above a horizontal assembly
+    rules: []
+  Table 601:
+    label: rule
+    heading: Fire-resistance rating requirements for building elements (hours)
+    rules: []
+  '602.1':
+    label: rule
+    heading: Construction classification › General
+    rules: []
+  '602.2':
+    label: flag
+    heading: Construction classification › Types I and II
+    rules: []
+  '602.3':
+    label: flag
+    heading: Construction classification › Type III
+    rules: []
+  '602.4':
+    label: flag
+    heading: Construction classification › Type IV
+    rules: []
+  602.4.1:
+    label: flag
+    heading: Type IV › Type IV-A
+    rules: []
+  602.4.1.1:
+    label: flag
+    heading: Type IV-A › Exterior protection
+    rules: []
+  602.4.1.2:
+    label: flag
+    heading: Type IV-A › Interior protection
+    rules: []
+  602.4.1.2.1:
+    label: flag
+    heading: Interior protection › Protection time
+    rules: []
+  602.4.1.3:
+    label: flag
+    heading: Type IV-A › Floors
+    rules: []
+  602.4.1.4:
+    label: flag
+    heading: Type IV-A › Roofs
+    rules: []
+  602.4.1.5:
+    label: flag
+    heading: Type IV-A › Concealed spaces
+    rules: []
+  602.4.1.6:
+    label: flag
+    heading: Type IV-A › Shafts
+    rules: []
+  602.4.2:
+    label: flag
+    heading: Type IV › Type IV-B
+    rules: []
+  602.4.2.1:
+    label: flag
+    heading: Type IV-B › Exterior protection
+    rules: []
+  602.4.2.2:
+    label: flag
+    heading: Type IV-B › Interior protection
+    rules: []
+  602.4.2.2.1:
+    label: flag
+    heading: Interior protection › Protection time
+    rules: []
+  602.4.2.2.2:
+    label: rule
+    heading: Interior protection › Protected area
+    rules: []
+  602.4.2.2.3:
+    label: rule
+    heading: Interior protection › Mixed unprotected areas
+    rules: []
+  602.4.2.2.4:
+    label: rule
+    heading: Interior protection › Separation distance between unprotected mass timber elements
+    rules: []
+  602.4.2.3:
+    label: flag
+    heading: Type IV-B › Floors
+    rules: []
+  602.4.2.4:
+    label: flag
+    heading: Type IV-B › Roofs
+    rules: []
+  602.4.2.5:
+    label: flag
+    heading: Type IV-B › Concealed spaces
+    rules: []
+  602.4.2.6:
+    label: flag
+    heading: Type IV-B › Shafts
+    rules: []
+  602.4.3:
+    label: flag
+    heading: Type IV › Type IV-C
+    rules: []
+  602.4.3.1:
+    label: flag
+    heading: Type IV-C › Exterior protection
+    rules: []
+  602.4.3.5:
+    label: flag
+    heading: Type IV-C › Concealed spaces
+    rules: []
+  602.4.3.6:
+    label: flag
+    heading: Type IV-C › Shafts
+    rules: []
+  602.4.4:
+    label: flag
+    heading: Type IV › Type IV-HT
+    rules: []
+  602.4.4.2:
+    label: flag
+    heading: Type IV-HT › Cross-laminated timber in exterior walls
+    rules: []
+  602.4.4.3:
+    label: flag
+    heading: Type IV-HT › Concealed spaces
+    rules: []
+  602.4.4.4:
+    label: flag
+    heading: Type IV-HT › Exterior structural members
+    rules: []
+  '603.1':
+    label: flag
+    heading: Combustible material in types i and ii construction › Allowable materials
+    rules: []
   703.2.1.1:
     label: flag
     heading: Nonsymmetrical wall construction
@@ -4192,4 +4709,133 @@ pieces:
     heading: Bars, grilles, covers and screens
     rules:
     - general.bc_1031_6_bars_grilles_covers_screens
-not_checked_yet: []
+not_checked_yet:
+- '502.1'
+- '503.1'
+- 503.1.1
+- 503.1.2
+- 503.1.3
+- 503.1.4
+- 503.1.4.1
+- '504.1'
+- '504.2'
+- '504.3'
+- Table 504.3
+- '504.4'
+- Table 504.4
+- '505.2'
+- 505.2.1
+- 505.2.1.1
+- 505.2.3
+- '505.3'
+- 505.3.1
+- 505.3.2
+- '506.1'
+- 506.1.3
+- '506.2'
+- Table 506.2
+- 506.2.1
+- 506.2.2
+- 506.2.2.1
+- '506.3'
+- 506.3.1
+- 506.3.2
+- 506.3.3
+- Table 506.3.3
+- 506.3.3.1
+- Table 506.3.3.1
+- '507.1'
+- 507.1.1
+- '507.2'
+- 507.2.1
+- '507.3'
+- '507.4'
+- 507.4.1
+- '507.5'
+- '507.6'
+- '507.7'
+- '507.8'
+- 507.8.1
+- 507.8.1.1
+- 507.8.1.1.1
+- 507.8.1.1.2
+- 507.8.1.1.3
+- 507.8.2
+- 507.8.3
+- 507.8.4
+- '507.9'
+- '507.10'
+- '507.11'
+- '507.12'
+- '507.13'
+- '508.1'
+- 508.3.1
+- 508.3.1.1
+- 508.3.1.2
+- 508.3.2
+- 508.3.3
+- Table 508.4
+- 508.4.1
+- 508.4.2
+- 508.4.3
+- 508.4.4
+- 508.4.4.1
+- '508.5'
+- 508.5.1
+- 508.5.2
+- 508.5.3
+- 508.5.4
+- 508.5.7
+- 508.5.8
+- 508.5.9
+- 508.5.10
+- 508.5.11
+- '509.1'
+- Table 509.1
+- '509.3'
+- '509.4'
+- 509.4.1
+- 509.4.1.1
+- 509.4.2
+- '510.2'
+- '510.3'
+- '510.4'
+- '510.5'
+- '510.6'
+- '510.7'
+- 510.7.1
+- '510.8'
+- '510.9'
+- Table 601
+- '602.1'
+- '602.2'
+- '602.3'
+- '602.4'
+- 602.4.1
+- 602.4.1.1
+- 602.4.1.2
+- 602.4.1.2.1
+- 602.4.1.3
+- 602.4.1.4
+- 602.4.1.5
+- 602.4.1.6
+- 602.4.2
+- 602.4.2.1
+- 602.4.2.2
+- 602.4.2.2.1
+- 602.4.2.2.2
+- 602.4.2.2.3
+- 602.4.2.2.4
+- 602.4.2.3
+- 602.4.2.4
+- 602.4.2.5
+- 602.4.2.6
+- 602.4.3
+- 602.4.3.1
+- 602.4.3.5
+- 602.4.3.6
+- 602.4.4
+- 602.4.4.2
+- 602.4.4.3
+- 602.4.4.4
+- '603.1'
