@@ -63,3 +63,22 @@ and `apps/revit_addin/tools/evals/building_checklist_eval.py` on the twelve-unit
 question or a fix are exactly `RuleWork`'s rules waiting on you; each job is each ask once; each job's button shows
 exactly its results and every fail; the Summary's line unchanged), the renders (the buttons' words, the line's things
 to do, a job's button filtering), and `tools/flow_metrics` before and after.
+
+## A5: "Gordium doesn't check these yet"
+
+1. **The rules left to the architect's own check** (in review, nothing asked, no call to make: the checker's "confirm"
+   alone; `NotCheckedYet.Rules`, `RuleWork.ByHand` less the rules with a call, which are things to do) **leave the
+   pane's line and the filter buttons**: Check by hand is no button. Only where nothing else is open does the line point
+   to them ("237 rules for you to check below"), so a Needs review is never left unexplained.
+2. **One folded section at the list's foot**, before Details, whatever the filter: "Gordium doesn't check these yet ·
+   36 sections, 237 rules" (the twelve-unit). Opened: by chapter in the code's order, one line per section, each rule in
+   exactly one line (the first section, in the code's order, holding a place of it).
+3. **Each line has the existing "Done, I checked it"**, ticking every open place of its rules together (one save, one
+   Ctrl+Z), kept on Project Information as a row's tick is. Never a pass: the rules stay open, the verdict never takes
+   them, the Pass count never moves. The fold says how many of its rules are done.
+4. **The tree is unchanged**: its rows still list these rules where they are, with their row ticks; the Summary, Excel
+   and the badge keep their rule counts.
+
+**How we know:** `NotCheckedYetTests` (on the four-unit and twelve-unit answers: every rule in exactly one line, the
+lines plus the calls are `RuleWork`'s by-hand rules, the fold at the foot under every filter, a line's tick ticks every
+place and never moves a verdict or a pass), and the renders 40g and 40i.

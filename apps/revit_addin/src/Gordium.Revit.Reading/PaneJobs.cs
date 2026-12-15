@@ -94,8 +94,8 @@ public static class PaneJobs
 
     /// <summary>The rules to check by hand (<see cref="RuleWork.ByHand"/>) with a call left to the architect (a decide ask
     /// on a place in review), whatever is ticked: RuleWork counts them to check by hand (a decide ask is no work "from you"
-    /// there) and their calls are things to do, so the line says the calls are among the rules to check by hand while one
-    /// of these is still open (not ticked done: <see cref="Line"/>'s callsAmong; review rounds 1 to 3 of A4).</summary>
+    /// there); since plan A5 their calls are things to do, never in "Gordium doesn't check these yet"
+    /// (<see cref="NotCheckedYet.Rules"/>), and those ticked done are said in the line ("2 calls you checked").</summary>
     public static IReadOnlySet<string> CallRules(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -159,16 +159,15 @@ public static class PaneJobs
         _ => n == 1 ? "1 your call" : $"{n} your calls",
     };
 
-    /// <summary>The pane's line under the verdict, in jobs (plan A4): "2 fail · 100 to do · 272 to check by hand, calls
-    /// included · 8 not checked yet", then what isn't checked as the rule count says it (<see cref="CalmPane.CountLine"/>).
-    /// The passes are the ✓ button's, beside it (the words before the first fail stay under 100: render 40). Zero counts
-    /// are left out. The Summary, Excel and the ribbon's badge keep the rule counts (a permit's record counts
-    /// rules); the verdict above is the same everywhere.</summary>
-    /// <remarks>The rules to check by hand are RuleWork's, as the ✎ button and the tree's lines count them (one count:
-    /// safety rule 4); <paramref name="done"/>, those ticked done. A rule with a call left to the architect is one of
-    /// them and its call one of the things to do, so the line says so while a call rule is still open ("272 to check
-    /// by hand, calls included": reviews 2 and 3, never a count that seems to add the two).</remarks>
-    public static string Line(RuleWork work, JobCounts jobs, int done = 0, bool callsAmong = false)
+    /// <summary>The pane's line under the verdict, in jobs (plan A4): "2 fail · 100 to do · 8 not checked yet" (the passes
+    /// are the ✓ button's, beside it). Since plan A5 the rules Gordium leaves to the architect's own check (<paramref name="handOnly"/>:
+    /// <see cref="NotCheckedYet.Rules"/>) are not in it: they are listed at the foot; only where nothing else is open is
+    /// the line said to point there ("237 rules for you to check below"), so a Needs review is never left unexplained.
+    /// The calls left to the architect are things to do. Zero counts are left out. The Summary, Excel and the ribbon's
+    /// badge keep the rule counts (a permit's record counts rules); the verdict above is the same everywhere.</summary>
+    /// <remarks><paramref name="callsDone"/>: the rules with a call the architect ticked done, which leave Your call but
+    /// are still open: said ("2 calls you checked"), never left out of the line (A4's review round 2).</remarks>
+    public static string Line(RuleWork work, JobCounts jobs, int handOnly = 0, int callsDone = 0)
     {
         ArgumentNullException.ThrowIfNull(work);
         ArgumentNullException.ThrowIfNull(jobs);
@@ -183,16 +182,11 @@ public static class PaneJobs
         else if (work.FromYou.Count > 0)
             // rules waiting on the architect with no ask this pane counts as a job: said as rules, never hidden
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you");
-        // said of the rules themselves (a call rule open among them), never of the Your call count, whose calls may sit on
-        // rules that wait on something else or fail (review round 3)
-        var among = callsAmong ? ", calls included" : "";
-        var left = work.ByHand.Count - done;
-        if (done > 0 && left > 0)
-            parts.Add($"{left} left to check by hand{among} ({done} done)");
-        else if (done > 0)
-            parts.Add($"{done} to check by hand, {(done == 1 ? "done" : $"all {done} done")} by you");
-        else if (work.ByHand.Count > 0)
-            parts.Add($"{work.ByHand.Count} to check by hand{among}");
+        if (callsDone > 0)
+            parts.Add(callsDone == 1 ? "1 call you checked" : $"{callsDone} calls you checked");
+        // what the architect checks by hand and isn't a call (plan A5): at the foot, named here only when nothing else is open
+        if (handOnly > 0 && work.Fails.Count == 0 && jobs.ToDo == 0 && (work.Told || work.FromYou.Count == 0))
+            parts.Add($"{RuleCounts.RulesWords(handOnly)} for you to check below");
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
         if (notCheckedRules > 0)
             parts.Add($"{notCheckedRules} not checked yet");

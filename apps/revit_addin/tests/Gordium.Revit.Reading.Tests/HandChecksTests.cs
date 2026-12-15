@@ -316,8 +316,9 @@ public sealed class HandChecksTests
         var h = HandChecks.None.With(Row(m, "general.h@-/s1"), true);
         var tally = PaneTree.Count(m.Views!, h);
         Assert.Equal(new StatusCounts(0, 1, 2, 1) { Done = 1 }, tally.Total);
-        Assert.Equal(["✕ Fail 0", "✎ Check by hand 1 left · 1 done", "✓ Pass 1", "All"],
+        Assert.Equal(["✕ Fail 0", "✓ Pass 1", "All"],                       // no Check by hand button since plan A5
                      PaneTree.Filters.Where(f => PaneTree.JobOf(f) is null).Select(f => PaneTree.ChipWords(f, tally.Total)));
+        Assert.Equal("✎ Check by hand 1 left · 1 done", PaneTree.ChipWords(PaneFilter.ByHand, tally.Total));
         var bc = m.Views!.Code.Single();
         Assert.Equal("? 1 · ✎ 1 left · 1 done · ✓ 1", tally.Counts[bc].Short);
         Assert.Equal("1 needs you, 1 left to check by hand, 1 done, 1 passes", tally.Counts[bc].Spoken);
@@ -480,7 +481,7 @@ public sealed class HandChecksTests
         Assert.Contains("}, () => refused(null));", pane, StringComparison.Ordinal);
         Assert.Contains("private static void SaveTicks(string key, bool done, Action<bool?> refused) => Post(\"Save the hand checks\", ui =>", pane, StringComparison.Ordinal);
         // review round 2: the one change saved onto what the project keeps now, never the pane's copy over it
-        Assert.Contains("var words = Read(doc).WithKey(key, done).Words();", mark, StringComparison.Ordinal);
+        Assert.Contains("var words = Read(doc).WithKeys(key.Split(' ', StringSplitOptions.RemoveEmptyEntries), done).Words();", mark, StringComparison.Ordinal);
         Assert.Contains("SaveTicks(key, done, kept =>", view, StringComparison.Ordinal);
         Assert.Contains("C.ToolTipService.SetShowOnDisabled(box, true);", File.ReadAllText(Path.Combine(addin, "ResultsList.cs"), Encoding.UTF8), StringComparison.Ordinal);
         Assert.Contains("FocusTick(row.Id);", view, StringComparison.Ordinal);

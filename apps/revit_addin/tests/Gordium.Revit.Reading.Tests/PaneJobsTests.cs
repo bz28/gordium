@@ -86,7 +86,8 @@ public sealed class PaneJobsTests
     [Fact]
     public void Each_jobs_button_filters_the_same_tree_to_its_own_results_and_every_fail()
     {
-        Assert.Equal([PaneFilter.Fail, PaneFilter.Checklist, PaneFilter.Questions, PaneFilter.Fixes, PaneFilter.YourCall, PaneFilter.ByHand,
+        // (Check by hand left the buttons in plan A5: NotCheckedYetTests)
+        Assert.Equal([PaneFilter.Fail, PaneFilter.Checklist, PaneFilter.Questions, PaneFilter.Fixes, PaneFilter.YourCall,
                       PaneFilter.Pass, PaneFilter.All], PaneTree.Filters);
         foreach (var (name, m) in Real())
         {
@@ -163,9 +164,9 @@ public sealed class PaneJobsTests
             var calls = PaneJobs.CallRules(v);
             Assert.NotEmpty(calls);
             var line = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), jobs: true).Line;
-            // one count with the ✎ button and the tree (RuleWork's), saying the calls are among them (review round 2)
-            Assert.Contains($"{v.Work.ByHand.Count} to check by hand, calls included", line, StringComparison.Ordinal);
-            Assert.Equal(v.Work.ByHand.Count, Layout(m, new HashSet<string>()).OfType<FilterBarEntry>().Single().Counts.ByHand);
+            // (since plan A5 the other rules to check by hand are at the foot, never in the line)
+            Assert.DoesNotContain("to check by hand", line, StringComparison.Ordinal);
+            Assert.Equal(v.Work.ByHand.Count(r => !calls.Contains(r)), NotCheckedYet.Rules(v, PaneJobs.Of(v)).Count);
             // tick every place of every call rule: Your call lists none of them (a call left is on a rule that waits on
             // something else of the architect, or fails: a tick never makes that rule done), and fewer calls are counted
             var checks = HandChecks.None.WithAll(calls.SelectMany(r => v.Work.ByHandPlaces[r]), true);
@@ -180,9 +181,8 @@ public sealed class PaneJobsTests
             // review round 2: a ticked call rule, still open, is said in the line as done, never left out of it
             var done = HandChecks.DoneRules(v.Work, checks).Count;
             Assert.True(done >= calls.Count(r => v.Work.ByHandPlaces[r].Count > 0), name);
-            Assert.Contains($"({done} done)", ticked.Line, StringComparison.Ordinal);
-            // review round 3: every call rule done, the calls are no longer said to be among the rules left
-            Assert.DoesNotContain("calls included", ticked.Line, StringComparison.Ordinal);
+            var callsDone = HandChecks.DoneRules(v.Work, checks).Count(calls.Contains);
+            Assert.Contains(callsDone == 1 ? "1 call you checked" : $"{callsDone} calls you checked", ticked.Line, StringComparison.Ordinal);
             Console.WriteLine($"{name}: {calls.Count} call rules; {line}");
         }
     }
@@ -194,11 +194,9 @@ public sealed class PaneJobsTests
     {
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
-        Assert.Equal("2 to check by hand, all 2 done by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, done: 2));
-        // review round 3: calls counted (on rules waiting on something else) but none among these rules: never said so
-        Assert.Equal("2 to do · 2 to check by hand", PaneJobs.Line(work, JobCounts.Zero with { YourCall = 2, Pass = 11 }));
-        Assert.Equal("2 to do · 2 to check by hand, calls included",
-                     PaneJobs.Line(work, JobCounts.Zero with { YourCall = 2, Pass = 11 }, callsAmong: true));
+        // (since plan A5: r1 a call ticked done, r2 at the foot, "for you to check below")
+        Assert.Equal("1 call you checked · 1 rule for you to check below",
+                     PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 1, callsDone: 1));
     }
 
     /// <summary>Review round 1: an answer that tells nothing apart (an older checker) counts no job.</summary>

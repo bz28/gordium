@@ -185,7 +185,7 @@ public sealed class PaneTreeTests
         var bar = Assert.IsType<FilterBarEntry>(Layout(m)[0]);
         Assert.Equal((new StatusCounts(2, 3, 1, 2), PaneFilter.All), (bar.Counts, bar.Filter));
         Assert.Equal(new JobCounts(2, 0, 1, 0, 0, 2), bar.Jobs);
-        Assert.Equal(["✕ Fail 2", "Checklist 0", "Questions 1", "Fixes 0", "Your call 0", "✎ Check by hand 1", "✓ Pass 2", "All"],
+        Assert.Equal(["✕ Fail 2", "Checklist 0", "Questions 1", "Fixes 0", "Your call 0", "✓ Pass 2", "All"],
                      PaneTree.Filters.Select(f => PaneTree.ChipWords(f, tally.Total, bar.Jobs)));
         // each book's and chapter's line carries its counts, its edge its worst row
         var lines = Layout(m, AllOpen(m)).OfType<CodeNodeEntry>().ToList();
@@ -241,10 +241,9 @@ public sealed class PaneTreeTests
             Assert.All(rows, e => Assert.True(e.Mark!.Status == PaneTree.StatusOf(f) || e.Mark.Status == RowStatus.Fail, $"{f}: {e.Row.Row.Id}"));
             Assert.Contains(rows, e => e.Mark!.Status == PaneTree.StatusOf(f));
         }
-        // Check by hand: the lock, and the fails; never the books holding neither
-        var hand = Layout(m, AllOpen(m, PaneFilter.ByHand));
-        Assert.Equal(["d1", "d4", "f1"], hand.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
-        Assert.DoesNotContain(hand, e => e is CodeNodeEntry n && n.Node.Title == Ebc);
+        // Check by hand: no button since plan A5; the lock is in "Gordium doesn't check these yet", at the foot
+        var hand = Layout(m, new HashSet<string> { NotCheckedYet.Key });
+        Assert.Equal(["L"], hand.OfType<HandSectionEntry>().SelectMany(e => e.Section.Rules));
         // a fail's book opens down to it at first; a book without one starts folded
         var first = Layout(m);
         Assert.True(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Bc).Open);

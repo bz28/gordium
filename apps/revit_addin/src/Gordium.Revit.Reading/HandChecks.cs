@@ -109,7 +109,7 @@ public sealed class HandChecks
         return new HandChecks(keys);
     }
 
-    /// <summary>These ticks with every one of <paramref name="rows"/> ticked or not.</summary>
+    /// <summary>These ticks with every one of <paramref name="rows"/> ticked or not (a section's line: plan A5).</summary>
     public HandChecks WithAll(IEnumerable<ResultRow> rows, bool done)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -120,6 +120,17 @@ public sealed class HandChecks
             else
                 keys.Remove(KeyOf(row));
         return new HandChecks(keys);
+    }
+
+    /// <summary>These ticks with each fingerprint of <paramref name="keys"/> ticked or not (one that isn't a key changes
+    /// nothing): a section's change the pane saves, applied to what the project keeps (HandChecksMark).</summary>
+    public HandChecks WithKeys(IEnumerable<string> keys, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var now = this;
+        foreach (var k in keys)
+            now = now.WithKey(k, done);
+        return now;
     }
 
     /// <summary>A tick (or untick) of <paramref name="row"/> the project didn't keep, taken back: that one result put back as

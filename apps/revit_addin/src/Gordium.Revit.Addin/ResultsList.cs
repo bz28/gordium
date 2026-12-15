@@ -58,6 +58,10 @@ internal interface IListHost
     /// <summary>"Done, I checked it" ticked or not on a Check-by-hand row: the list made again and the ticks kept on
     /// Project Information (HandChecks). Never a pass.</summary>
     void TickHandCheck(ResultRow row, bool done);
+
+    /// <summary>A section's "Done, I checked it" in "Gordium doesn't check these yet" (plan A5): every open place of its
+    /// rules ticked or not, together.</summary>
+    void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done);
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -285,6 +289,22 @@ internal sealed class FilterBarItem(IListHost host, FilterBarEntry entry) : List
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>"Gordium doesn't check these yet", folded (plan A5).</summary>
+internal sealed class NotCheckedYetItem(IListHost host, NotCheckedYetEntry entry) : ListItem(host)
+{
+    internal NotCheckedYetEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>One section's line in "Gordium doesn't check these yet", with its tick.</summary>
+internal sealed class HandSectionItem(IListHost host, HandSectionEntry entry) : ListItem(host)
+{
+    internal HandSectionEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
 /// <summary>"› Details: counts and facts".</summary>
 internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem(host)
 {
@@ -354,6 +374,7 @@ internal sealed class EntryStyles : C.StyleSelector
             TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
+            NotCheckedYetItem or HandSectionItem => "list.opener",                 // "Gordium doesn't check these yet" (plan A5)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -411,6 +432,8 @@ public sealed class EntryView : C.Border
             OffFailsItem f => OffFailsView(f),
             FilterBarItem f => FilterBarView(f),
             DetailsItem d => DetailsView(d),
+            NotCheckedYetItem n => Folded(n.Host, n.Entry.Key, n.Entry.Open, NotCheckedYet.Words(n.Entry), NotCheckedYet.Sub, NotCheckedYetTag),
+            HandSectionItem h => HandSectionView(h),
             DetailsTopItem t => DetailsTopView(t),
             CodeBookItem b => ChapterEntries.Book(b),
             ChapterItem c => ChapterEntries.Chapter(c),
@@ -1254,6 +1277,40 @@ public sealed class EntryView : C.Border
         frame.SetResourceReference(BorderBrushProperty, PanelTokens.Line);
         return frame;
     }
+
+    /// <summary>A section's line in "Gordium doesn't check these yet": its title and rules' count, then its "Done, I
+    /// checked it", which ticks every open place of its rules together (plan A5). Never a pass: the tick is the
+    /// architect's own check.</summary>
+    private static W.UIElement HandSectionView(HandSectionItem item)
+    {
+        var e = item.Entry;
+        var box = new C.StackPanel { Margin = new W.Thickness(12, 4, 0, 4), Tag = HandSectionTag };
+        var words = Typed(new C.TextBlock { Text = NotCheckedYet.LineWords(e.Section), TextWrapping = W.TextWrapping.Wrap }, Body);
+        Ink(words, PanelTokens.Text);
+        box.Children.Add(words);
+        var tick = new C.CheckBox
+        {
+            Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
+            Margin = new W.Thickness(0, 2, 0, 0), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
+            ToolTip = e.Stale ? "Check again before ticking: the model changed since this check"
+                              : "Your own check of every rule in this section: kept in this Revit project. It never makes a rule pass.",
+        };
+        Ink((C.TextBlock)tick.Content, e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
+        C.ToolTipService.SetShowOnDisabled(tick, true);
+        W.Automation.AutomationProperties.SetName(tick, $"{HandChecks.TickWords}: {e.Section.Title}");
+        tick.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.TickHandChecks(e.Section.Places, tick.IsChecked == true);
+        };
+        tick.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        box.Children.Add(tick);
+        box.MouseLeftButtonDown += (_, a) => a.Handled = true;             // a line with a tick, never selected
+        return box;
+    }
+
+    internal const string NotCheckedYetTag = "pane.not_checked_yet";
+    internal const string HandSectionTag = "pane.hand_section";
 
     private static W.UIElement DetailsView(DetailsItem item) =>
         Folded(item.Host, item.Entry.Key, item.Entry.Open, DetailsEntry.Words, null, DetailsTag);

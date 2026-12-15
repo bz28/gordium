@@ -83,12 +83,16 @@ internal sealed class ResultsPane : IDockablePaneProvider
         }
     }, () => refused(null));
 
-    /// <summary>Whether Project Information keeps the tick <paramref name="key"/> now; null when it can't be read.</summary>
+    /// <summary>Whether Project Information keeps the tick <paramref name="key"/> now (a section's keys, apart by spaces:
+    /// all of them; none of them false; some, null); null when it can't be read.</summary>
     private static bool? Kept(Document doc, string key)
     {
         try
         {
-            return HandChecksMark.Read(doc).Keys.Contains(key);
+            var kept = HandChecksMark.Read(doc).Keys;
+            var keys = key.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var held = keys.Count(kept.Contains);
+            return held == keys.Length ? true : held == 0 ? false : null;
         }
         catch (Exception e) when (e is InvalidOperationException or Autodesk.Revit.Exceptions.ApplicationException)
         {

@@ -1932,6 +1932,38 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         });
     }
 
+    /// <summary>A section's "Done, I checked it" in "Gordium doesn't check these yet" (plan A5): every open place of its
+    /// rules ticked or not together, kept on Project Information in one save (one Ctrl+Z), as one row's tick is. A save
+    /// not kept puts the section back as Project Information keeps it. Never while stale; never a pass.</summary>
+    public void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (_content?.Model is not { Views: not null, Stale: null } || rows.Count == 0)
+            return;
+        var before = _content.Ticks;
+        var ticks = before.WithAll(rows, done);
+        if (ticks.Words() == before.Words())
+            return;
+        _content = _content with { Ticks = ticks };
+        Relayout();
+        var shown = _content;
+        var keys = string.Join(" ", rows.Select(HandChecks.KeyOf).Distinct(StringComparer.Ordinal));
+        var click = _tickClicks[keys] = _tickClicks.GetValueOrDefault(keys) + 1;
+        SaveTicks(keys, done, kept =>
+        {
+            if (_tickClicks.GetValueOrDefault(keys) != click)
+                return;
+            if (_content is not { } now || now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key)
+                return;
+            // what the project keeps for the section (kept: all of it as clicked), else the click taken back
+            var back = now.Ticks.WithAll(rows, kept ?? !done);
+            if (back.Words() == now.Ticks.Words())
+                return;
+            _content = now with { Ticks = back };
+            Relayout();
+        });
+    }
+
     /// <summary>A topic dropped on another on the card (the drag's own step; the renders call it as a drop does).</summary>
     internal void DropTopic(string set, string target, bool after)
     {
@@ -2066,6 +2098,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case DetailsEntry de:
                     items.Add(new DetailsItem(this, de));
                     break;
+                case NotCheckedYetEntry ne:
+                    items.Add(new NotCheckedYetItem(this, ne));
+                    break;
+                case HandSectionEntry he:
+                    items.Add(new HandSectionItem(this, he));
+                    break;
                 case DetailsTopEntry:
                     items.Add(new DetailsTopItem(this, DetailsTop));
                     break;
@@ -2111,6 +2149,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
                 && _list.SelectedItem is not (FilterBarItem or DetailsItem or DetailsTopItem)      // the calm pane's: the filter buttons and Details
+                && _list.SelectedItem is not (NotCheckedYetItem or HandSectionItem)
                 && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))
 
                 _list.SelectedItem = null;
