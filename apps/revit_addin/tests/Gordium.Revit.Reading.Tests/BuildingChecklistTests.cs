@@ -1,0 +1,157 @@
+using System.Text.Json;
+using Gordium.Worker;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>The building checklist (plan A1, Ben approved 2026-12-15): the building-wide "does it have X?" facts asked
+/// once on Setup, with "None of the others". The tests hold its three promises: the statement answers exactly the lines
+/// left blank (never one answered, never a fact the card doesn't show), it reaches the check through the same marks and
+/// the same request a Properties answer does, and a blank line is never sent (its rules need review, never a pass).
+/// Each test fails when its part is taken out.</summary>
+public sealed class BuildingChecklistTests
+{
+    private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null) =>
+        new() { Document = "x.rvt", Marked = [], ProjectMarks = TestPlaces.Placed(project), ProjectAddress = TestPlaces.IthacaAddress };
+
+    private static SetupScreen Screen(RevitModel model, SetupDraft? draft = null, IReadOnlySet<string>? settles = null) =>
+        SetupScreen.Build(model, [], null, draft, settles: settles);
+
+    /// <summary>The model with the draft's writes made, as Save makes them (one transaction on Project Information).</summary>
+    private static RevitModel Saved(RevitModel model, SetupDraft draft)
+    {
+        var (writes, problems) = draft.Writes(Screen(model, draft).Fields);
+        Assert.Empty(problems);
+        var marks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
+        foreach (var w in writes)
+        {
+            Assert.Equal(SetupFacts.ProjectInformation, w.Element);
+            marks[w.Mark.Guid] = w.Value;
+        }
+        return model with { ProjectMarks = marks };
+    }
+
+    /// <summary>The building block's key of each checklist fact that feeds one (the "has none" ticks feed has_none).</summary>
+    private static string? Key(MarkDefinition m) =>
+        m.Feeds.StartsWith("building.", StringComparison.Ordinal) ? m.Feeds["building.".Length..] : null;
+
+    [Fact]
+    public void Every_line_is_a_project_fact_the_check_reads_and_none_twice()
+    {
+        var marks = BuildingChecklist.Facts.Select(f => f.Mark).ToList();
+        Assert.Equal(marks.Count, marks.Distinct().Count());
+        foreach (var m in marks)
+        {
+            Assert.Contains(Marks.ProjectInformation, m.Categories);
+            Assert.True(Key(m) is not null || m == Marks.NoRamps || m == Marks.NoBasements, m.Name);
+        }
+        // a blank model before any check: every line shown, each once, none in More facts too
+        var s = Screen(Model());
+        var items = BuildingChecklist.Items(s);
+        Assert.Equal(marks, items.Select(i => i.Mark));
+        Assert.DoesNotContain(SetupSteps.MoreFields(s), f => BuildingChecklist.Covers(f.Mark));
+        Assert.Equal(["Fire-rated glazing", "Elevators or lifts"], items.Take(2).Select(i => i.Title));
+        Assert.Equal("Ramps", items.Single(i => i.Mark == Marks.NoRamps).Title);
+    }
+
+    [Fact]
+    public void None_of_the_others_answers_only_the_blank_lines_and_untick_takes_back_only_its_own()
+    {
+        // held in the model: elevators Yes; chosen in the form: fire-rated glazing Yes, smoke barriers No
+        var model = Model(new() { [Marks.ElevatorsOrLifts.Guid] = new(true, 1) });
+        var draft = new SetupDraft();
+        draft.Choose(Marks.FireRatedGlazing, "Yes");
+        draft.Choose(Marks.SmokeBarriers, "No");
+        var items = BuildingChecklist.Items(Screen(model, draft));
+        var stated = BuildingChecklist.NoneOfTheOthersChoices(items, draft);
+        Assert.Equal(items.Count - 3, stated.Count);
+        Assert.DoesNotContain(stated, x => x.Mark == Marks.ElevatorsOrLifts || x.Mark == Marks.FireRatedGlazing || x.Mark == Marks.SmokeBarriers);
+        // each line's own "none": No on a feature, Yes on a "has none" tick, None for the smokeproof enclosures
+        Assert.Contains((Marks.ShaftsOrFloorOpenings, "No"), stated);
+        Assert.Contains((Marks.NoRamps, "Yes"), stated);
+        Assert.Contains((Marks.NoBasements, "Yes"), stated);
+        Assert.Contains((Marks.SmokeproofEnclosures, "None"), stated);
+
+        draft.StateNoneOfTheOthers(stated);
+        Assert.Empty(BuildingChecklist.Blank(BuildingChecklist.Items(Screen(model, draft)), draft));
+        Assert.Equal(stated.Count, draft.NoneOfTheOthersCount);
+        Assert.Equal("Yes", draft.Chosen(Marks.FireRatedGlazing));            // the architect's own answers kept
+        Assert.Equal("No", draft.Chosen(Marks.SmokeBarriers));
+        Assert.Null(draft.Chosen(Marks.ElevatorsOrLifts));
+
+        // a line answered by hand after the tick is the architect's: unticking leaves it
+        draft.Choose(Marks.ExitPassageways, "Yes");
+        draft.TakeBackNoneOfTheOthers();
+        Assert.Equal("Yes", draft.Chosen(Marks.ExitPassageways));
+        Assert.Equal("Yes", draft.Chosen(Marks.FireRatedGlazing));
+        Assert.Equal("No", draft.Chosen(Marks.SmokeBarriers));
+        Assert.Null(draft.Chosen(Marks.ShaftsOrFloorOpenings));               // back to blank, never a No kept
+        Assert.Null(draft.Chosen(Marks.NoRamps));
+        Assert.Equal(0, draft.NoneOfTheOthersCount);
+    }
+
+    [Fact]
+    public void A_line_the_last_check_said_settles_nothing_is_not_shown_nor_stated()
+    {
+        // the last check: only fire-rated glazing and elevators can settle a row (setup_facts); the "has none" ticks are
+        // shown whatever (they aren't building facts)
+        var s = Screen(Model(), settles: new HashSet<string> { "fire_rated_glazing", "elevators" });
+        var items = BuildingChecklist.Items(s);
+        Assert.Equal([Marks.FireRatedGlazing, Marks.ElevatorsOrLifts, Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
+        Assert.Equal(4, BuildingChecklist.NoneOfTheOthersChoices(items, null).Count);
+    }
+
+    /// <summary>The eval's request path: "None of the others" on a blank model, saved as Save writes it, read as the check
+    /// reads Project Information (BuildingFacts.Read, HasNone): exactly the checklist's facts, each stated none, and the
+    /// ramps and basements claims ticked by the architect. The twelve-unit eval tool (building_checklist_eval.py) states
+    /// these same facts; its list is held to this one below.</summary>
+    [Fact]
+    public void None_of_the_others_reaches_the_check_as_the_architects_statement()
+    {
+        var model = Model();
+        var draft = new SetupDraft();
+        draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(Screen(model, draft)), draft));
+        var saved = Saved(model, draft);
+
+        var building = BuildingFacts.Read(saved).Building!;
+        var keys = BuildingChecklist.Facts.Select(f => Key(f.Mark)).OfType<string>().ToList();
+        Assert.Equal(keys.Order(StringComparer.Ordinal), building.Select(kv => kv.Key).Order(StringComparer.Ordinal));
+        Assert.All(keys, k => Assert.False(building[k]!.GetValue<bool>(), k));
+        foreach (var kind in HasNone.Claims)
+            Assert.Equal(kind.Mark == Marks.NoRamps || kind.Mark == Marks.NoBasements ? true : null, HasNone.Tick(saved, kind));
+        var ramp = HasNone.Claims.Single(k => k.Mark == Marks.NoRamps);
+        Assert.StartsWith("ticked by the architect (Gordium: This house has no ramps: Yes, on Project Information)",
+                          new NoneTick(ramp, true, [], [], null).Source);
+    }
+
+    /// <summary>A blank checklist sends nothing: no building fact, no "has none" claim, so every rule reading one needs
+    /// review (never a pass, never read as No). Opening the card, or ticking then unticking the statement, changes
+    /// nothing either.</summary>
+    [Fact]
+    public void A_blank_checklist_sends_nothing()
+    {
+        var model = Model();
+        var draft = new SetupDraft();
+        Assert.Null(BuildingFacts.Read(model).Building);
+        draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(Screen(model, draft)), draft));
+        draft.TakeBackNoneOfTheOthers();
+        Assert.Equal(0, draft.Count);
+        var (writes, _) = draft.Writes(Screen(model, draft).Fields);
+        Assert.Empty(writes);
+        Assert.All(HasNone.Claims, k => Assert.Null(HasNone.Tick(model, k)));
+    }
+
+    /// <summary>The twelve-unit eval tool states the same facts as the card (its BUILDING list and its has_none kinds).</summary>
+    [Fact]
+    public void The_eval_tool_states_what_the_card_states()
+    {
+        var json = Env.RunCode(
+            "import json,sys; sys.path.insert(0,'apps/revit_addin/tools/evals'); import building_checklist_eval as e; " +
+            "print(json.dumps({'building': e.BUILDING, 'has_none': e.HAS_NONE}))");
+        using var doc = JsonDocument.Parse(json);
+        var building = doc.RootElement.GetProperty("building").EnumerateArray().Select(x => x.GetString()!).ToList();
+        var hasNone = doc.RootElement.GetProperty("has_none").EnumerateArray().Select(x => x.GetString()!).ToList();
+        Assert.Equal(BuildingChecklist.Facts.Select(f => Key(f.Mark)).OfType<string>(), building);
+        Assert.Equal(HasNone.Claims.Where(k => BuildingChecklist.Covers(k.Mark)).Select(k => k.Kind), hasNone);
+    }
+}

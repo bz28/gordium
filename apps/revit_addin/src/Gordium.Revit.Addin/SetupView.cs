@@ -34,6 +34,10 @@ internal sealed record SetupHandlers(
     /// back (the draft only, written on Save).</summary>
     public Action<bool> OthersNotSleeping { get; init; } = _ => { };
 
+    /// <summary>The building checklist's "None of the others" ticked (true) or unticked (false): the architect's own
+    /// statement, each blank line chosen as none, or those choices taken back (the draft only, written on Save).</summary>
+    public Action<bool> NoneOfTheOthers { get; init; } = _ => { };
+
     /// <summary>Choose what the lookup found, all at once (the draft only, written on Save).</summary>
     public Action<IReadOnlyList<(MarkDefinition Mark, string Value)>> ChooseAll { get; init; } = _ => { };
 
@@ -99,6 +103,7 @@ internal sealed class SetupView : C.StackPanel
             Head();
             Steps();
             Governing();
+            Checklist();
             More();
             OffTopicFacts();
         }
@@ -1054,7 +1059,7 @@ internal sealed class SetupView : C.StackPanel
     }
 
     /// <summary>A two-way switch: one button per choice, the one shown pressed; neither pressed is not stated.</summary>
-    private W.UIElement Segmented(SetupField f, IReadOnlyList<FieldChoice> choices, string? shown, bool stretch)
+    private W.UIElement Segmented(SetupField f, IReadOnlyList<FieldChoice> choices, string? shown, bool stretch, string? name = null)
     {
         var grid = new C.Grid { Margin = new W.Thickness(0, 4, 0, 0) };
         if (!stretch)
@@ -1068,7 +1073,7 @@ internal sealed class SetupView : C.StackPanel
                 Content = c.Label, IsChecked = shown == c.Value, MinWidth = stretch ? 0 : 48, Padding = new W.Thickness(10, 3, 10, 3),
                 Margin = new W.Thickness(i == 0 ? 0 : 2, 0, 0, 0),
             };
-            W.Automation.AutomationProperties.SetName(t, $"{SetupSteps.Title(f.Mark, f.Label)}: {c.Label}");
+            W.Automation.AutomationProperties.SetName(t, $"{name ?? SetupSteps.Title(f.Mark, f.Label)}: {c.Label}");
             t.Click += (_, _) => ChooseFrom(t, f.Mark, c.Value);
             C.Grid.SetColumn(t, i);
             grid.Children.Add(t);
@@ -1154,6 +1159,85 @@ internal sealed class SetupView : C.StackPanel
         row.Children.Add(words);
         return row;
     }
+
+    // ---- the building checklist (plan A1) ---------------------------------------------------------------------
+
+    /// <summary>The building checklist's card (BuildingChecklist): each "does the building have it?" line with its
+    /// answers, the first few shown and the rest folded, then "None of the others", the architect's own statement for
+    /// the lines left blank. Nothing is answered for them: a blank line stays blank.</summary>
+    private void Checklist()
+    {
+        var items = BuildingChecklist.Items(_screen).Where(i => !(_screen.Governing?.Deciding.Contains(i.Mark) ?? false)).ToList();
+        if (items.Count == 0)
+            return;
+        var card = new C.StackPanel { Tag = ChecklistTag };
+        card.Children.Add(Words(BuildingChecklist.Heading, Caption, semibold: true));
+        card.Children.Add(Muted(BuildingChecklist.Intro, top: 2, wrap: true));
+        foreach (var i in items.Take(BuildingChecklist.Shown))
+            card.Children.Add(ChecklistRow(i));
+        if (items.Count > BuildingChecklist.Shown)
+        {
+            var rest = new C.StackPanel();
+            foreach (var i in items.Skip(BuildingChecklist.Shown))
+                rest.Children.Add(ChecklistRow(i));
+            var more = items.Count - BuildingChecklist.Shown;
+            var fold = new C.Expander
+            {
+                Header = Words($"{more} more", Body), IsExpanded = _open.Contains(ChecklistMoreKey), Content = rest,
+                Margin = new W.Thickness(0, 6, 0, 0),
+            };
+            fold.Expanded += (_, _) => _open.Add(ChecklistMoreKey);
+            fold.Collapsed += (_, _) => _open.Remove(ChecklistMoreKey);
+            card.Children.Add(fold);
+        }
+        // ticked while the statement still answers a line (its choices pending: unticking takes them back); with no
+        // blank line and none of its choices pending there is nothing for it to state
+        var blank = BuildingChecklist.Blank(items, _draft).Count;
+        var stated = _draft.NoneOfTheOthersCount;
+        if (blank > 0 || stated > 0)
+        {
+            var words = BuildingChecklist.NoneWords(stated > 0 ? stated : blank);
+            var box = new C.CheckBox
+            {
+                IsChecked = stated > 0, Margin = new W.Thickness(0, 10, 0, 0), Tag = NoneOfTheOthersTag,
+                Content = Words(BuildingChecklist.NoneOfTheOthers, Body, semibold: true), ToolTip = Tip(words),
+            };
+            W.Automation.AutomationProperties.SetName(box, BuildingChecklist.NoneOfTheOthers);
+            W.Automation.AutomationProperties.SetHelpText(box, words);
+            box.Click += (_, _) => _do.NoneOfTheOthers(box.IsChecked == true);
+            card.Children.Add(box);
+            var said = Muted(words, top: 2, wrap: true);
+            said.Margin = new W.Thickness(20, 2, 0, 0);
+            card.Children.Add(said);
+            if (stated > 0 && blank > 0)
+                card.Children.Add(Muted($"{blank} more blank since (shown or changed after the tick): untick and tick again to cover them too.", top: 2));
+        }
+        else
+            card.Children.Add(Muted(BuildingChecklist.AllAnswered, top: 8));
+        Children.Add(Card(card, top: 18));
+    }
+
+    /// <summary>A checklist line: its title (the law on hover) and its answers; none chosen is blank.</summary>
+    private W.UIElement ChecklistRow(ChecklistItem i)
+    {
+        var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = ChecklistRowTag };
+        var control = Segmented(i.Field, i.Choices, i.Shown(_draft), stretch: false, name: i.Title);
+        ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
+        C.DockPanel.SetDock(control, C.Dock.Right);
+        row.Children.Add(control);
+        var words = Words(i.Title, Body, wrap: true);
+        words.VerticalAlignment = W.VerticalAlignment.Center;
+        words.ToolTip = Tip(i.Field.Law);
+        row.Children.Add(words);
+        W.Automation.AutomationProperties.SetName(row, i.Title + (i.Blank(_draft) ? ", blank" : ""));
+        return row;
+    }
+
+    /// <summary>The checklist card's tag, its lines' and its statement's (the renders find them by them).</summary>
+    internal const string ChecklistTag = "setup.checklist";
+    internal const string ChecklistRowTag = "setup.checklist.line";
+    internal const string NoneOfTheOthersTag = "setup.checklist.none";
+    internal const string ChecklistMoreKey = "checklist_more";
 
     // ---- More facts (optional) -----------------------------------------------------------------------------------
 

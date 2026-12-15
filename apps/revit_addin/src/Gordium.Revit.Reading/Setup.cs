@@ -930,9 +930,42 @@ public sealed class SetupDraft
                && double.IsFinite(typed) && f.LengthUnit.ToFeet(typed) == held;
     }
 
+    private readonly Dictionary<Guid, string> _noneOfTheOthers = [];
+
+    /// <summary>The architect ticked the building checklist's "None of the others" (<see cref="BuildingChecklist"/>):
+    /// each line it covers chosen as its "none" value, and kept as the statement's, so unticking takes back exactly
+    /// those choices (never a line the architect answered themself, before or since). Never set by Gordium.</summary>
+    public void StateNoneOfTheOthers(IEnumerable<(MarkDefinition Mark, string Value)> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        foreach (var (mark, value) in lines)
+        {
+            Choose(mark, value);
+            _noneOfTheOthers[mark.Guid] = value;
+        }
+    }
+
+    /// <summary>The statement taken back: each line it chose, still holding its choice, back to blank.</summary>
+    public void TakeBackNoneOfTheOthers()
+    {
+        foreach (var (guid, value) in _noneOfTheOthers)
+            if (_chosen.TryGetValue(guid, out var now) && now == value)
+                _chosen.Remove(guid);
+        _noneOfTheOthers.Clear();
+    }
+
+    /// <summary>The lines the statement still answers (chosen by it, not changed since).</summary>
+    public int NoneOfTheOthersCount =>
+        _noneOfTheOthers.Count(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value);
+
+    /// <summary>Whether the statement chose this line's answer (it still holds it).</summary>
+    public bool StatedNone(MarkDefinition mark) =>
+        _noneOfTheOthers.TryGetValue(mark.Guid, out var v) && _chosen.TryGetValue(mark.Guid, out var now) && now == v;
+
     public void Clear()
     {
         _chosen.Clear();
+        _noneOfTheOthers.Clear();
         PickedWords = null;
         ForgetRooms();
     }

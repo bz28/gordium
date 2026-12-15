@@ -200,6 +200,34 @@ internal static class Program
                               $"03c: the groups' box says all three groups (“{said}”), the step set");
                         HelpInInfoCodeFolded(p.View, "03c apartment");
                     });
+                    // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
+                    // "None of the others" ticked over two lines answered by hand (its other lines folded open)
+                    Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
+                    {
+                        p.Setup(title, filled, draft, [SetupView.ChecklistMoreKey]);
+                        Settle(p.View);
+                        ChecklistShown(p.View, "03d blank", filled, draft, stated: false);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                        var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
+                    });
+                    var listed = Filled(blank, "apartment");
+                    listed.Choose(Marks.FireRatedGlazing, "Yes");
+                    listed.Choose(Marks.SmokeBarriers, "No");
+                    listed.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+                        BuildingChecklist.Items(SetupScreen.Build(model, sides, options, listed)), listed));
+                    var listedScreen = SetupScreen.Build(model, sides, options, listed);
+                    Step(make(theme, []), "03e_setup_building_checklist_none_of_the_others_apartment", 1500, dark, p =>
+                    {
+                        p.Setup(title, listedScreen, listed, [SetupView.ChecklistMoreKey]);
+                        Settle(p.View);
+                        ChecklistShown(p.View, "03e none of the others", listedScreen, listed, stated: true);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                        var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
+                    });
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());
@@ -1474,6 +1502,30 @@ internal static class Program
                 draft.Choose(f.Mark, pick);
         }
         return draft;
+    }
+
+    /// <summary>The building checklist's card (plan A1): every line of <see cref="BuildingChecklist.Items"/> drawn once (the
+    /// fold opened or not), none of them in More facts too; a line blank shows no answer chosen; "None of the
+    /// others" ticked exactly when the statement answers a line, its words saying it is the architect's.</summary>
+    private static void ChecklistShown(FrameworkElement view, string what, SetupScreen screen, SetupDraft draft, bool stated)
+    {
+        var form = FindAll<SetupView>(view).Single();
+        var items = BuildingChecklist.Items(screen);
+        var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+        var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => Equals(d.Tag, SetupView.ChecklistRowTag)).ToList();
+        var names = rows.Select(r => System.Windows.Automation.AutomationProperties.GetName(r)).ToList();
+        Check(card is { IsVisible: true } && rows.Count == items.Count
+              && items.All(i => names.Count(n => n == i.Title || n == i.Title + ", blank") == 1),
+              $"{what}: the checklist card draws each of its {items.Count} lines once ({rows.Count} drawn)");
+        var blankRows = rows.Where(r => System.Windows.Automation.AutomationProperties.GetName(r).EndsWith(", blank", StringComparison.Ordinal)).ToList();
+        Check(blankRows.Count == BuildingChecklist.Blank(items, draft).Count
+              && blankRows.All(r => !FindAll<System.Windows.Controls.Primitives.ToggleButton>(r).Any(t => t.IsChecked == true)),
+              $"{what}: {blankRows.Count} line(s) blank, none showing an answer");
+        var box = card is null ? null : FindAll<CheckBox>(card).SingleOrDefault(c => Equals(c.Tag, SetupView.NoneOfTheOthersTag));
+        Check(box is { IsVisible: true } && box.IsChecked == stated
+              && FindAll<TextBlock>(card!).Any(t => t.IsVisible && TextOf(t).StartsWith("Your statement:", StringComparison.Ordinal)),
+              $"{what}: \"{BuildingChecklist.NoneOfTheOthers}\" {(stated ? "ticked" : "not ticked")}, said to be the architect's statement");
+        Check(!SetupSteps.MoreFields(screen).Any(f => BuildingChecklist.Covers(f.Mark)), $"{what}: no checklist line in More facts too");
     }
 
     /// <summary>Every numbered step of the Setup form is above the fold of a docked pane <paramref name="fold"/> px tall

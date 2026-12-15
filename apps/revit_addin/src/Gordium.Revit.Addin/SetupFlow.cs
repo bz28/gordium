@@ -396,6 +396,15 @@ internal static class SetupRun
             Redraw();
         },
         LookUp = LookUpAddress,
+        // the building checklist's statement covers exactly the lines blank on the form now (never one shown later)
+        NoneOfTheOthers = ticked =>
+        {
+            if (ticked && _model is not null)
+                Draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(Screen()), Draft));
+            else if (!ticked)
+                Draft.TakeBackNoneOfTheOthers();
+            Redraw();
+        },
         // the statement covers exactly the rooms the tab shows unticked now (never one drawn or renamed later)
         OthersNotSleeping = others =>
         {
