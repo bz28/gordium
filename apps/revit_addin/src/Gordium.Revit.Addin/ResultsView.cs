@@ -40,7 +40,12 @@ internal sealed record PanelContent(string Project, DateTime When, ResultModel? 
                                     string ClearWords, IReadOnlyDictionary<string, long>? Ids = null,
                                     IReadOnlyList<string>? NotStated = null, string? Key = null,
                                     IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null,
-                                    bool ChooseFirst = false, bool ZoningOnly = false);
+                                    bool ChooseFirst = false, bool ZoningOnly = false)
+{
+    /// <summary>The "Done, I checked it" ticks Project Information keeps (Gordium: Hand checks done: HandChecksMark), read
+    /// with the check; a tick changed in the pane is the content's own from then on.</summary>
+    public HandChecks Ticks { get; init; } = HandChecks.None;
+}
 
 /// <summary>
 /// The results panel itself (a WPF view in Revit's dockable pane, beside Properties), matching the agreed mockup
@@ -68,6 +73,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
     /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
     internal Action<string> SaveSets { get; init; } = _ => { };
+    /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
+    /// thread; nothing by default.</summary>
+    internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
     /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
     /// nothing by default.</summary>
     internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
@@ -135,6 +143,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The summary's headline sentence of the results shown, or null (none drawn).</summary>
     private C.TextBlock? _headline;
     private readonly C.ListBox _list = new();
+    // each hand check's clicks counted, by fingerprint: a refused save puts its box back only when it was the latest click
+    // on it (review round 4)
+    private readonly Dictionary<string, int> _tickClicks = new(StringComparer.Ordinal);
     // UI changes 13-15: every write of _content goes through this one setter, which raises Shown (PaneExtras follows
     // it for the ribbon badge, the selection strip and the summary); never write _contentValue but here
     private PanelContent? _contentValue;
@@ -272,7 +283,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         };
         _list.MouseDoubleClick += (_, e) =>
         {
-            if (Within<C.Button>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
+            // any button in a row (a "Done, I checked it" box too: review round 1, a double-click on it opened the row and
+            // ticked it twice) keeps its own clicks
+            if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
                 return;
             e.Handled = true;
             OpenDetail(row.Row.Row.Id);
@@ -635,7 +648,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return ResultList.WithCauses(ResultList.Layout(_placed, _filter, _search.Text, labels, stale, _opened),
                                          _summary is not null && AllCards.Count > 0, _filter, _search.Text);
         if (_view == ResultsViewKind.Topics
-            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers) is { } calm)
+            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks) is { } calm)
             return calm;
         return ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, labels, stale, _content?.Questions, _answers);
     }
@@ -897,7 +910,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             summary.Children.Add(StaleNotice(model));
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
-        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now);
+        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
         var box = new C.StackPanel { Tag = VerdictTag };
         box.Children.Add(WithGlyph(verdict.Status, Ink(Typed(new C.TextBlock { Text = verdict.Title, TextWrapping = W.TextWrapping.Wrap },
                                                               stale ? "type.title" : "type.state"), StatusLook.Colour(verdict.Status)), size: stale ? 16 : 18));
@@ -1868,6 +1881,57 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private string? _choosingAgain;
 
+    /// <summary>The keyboard on the "Done, I checked it" box of result <paramref name="id"/>'s row, once drawn again.</summary>
+    private void FocusTick(string id)
+    {
+        var at = _items.FindIndex(i => i is RowItem r && r.Row.Row.Id == id);
+        FocusEntry(at);
+        if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
+            Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
+    }
+
+    /// <summary>"Done, I checked it" ticked or not (HandChecks): the content's ticks changed for that one result alone, the
+    /// verdict, the counts and the list drawn again, and the ticks kept on Project Information (one Ctrl+Z). Nothing is
+    /// checked again, and a tick never makes a row pass. Not while stale: the result may not hold now.</summary>
+    public void TickHandCheck(ResultRow row, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (_content?.Model is not { Views: not null, Stale: null })
+            return;
+        var before = _content.Ticks;
+        var ticks = before.With(row, done);
+        if (ticks.Words() == before.Words())
+            return;
+        _content = _content with { Ticks = ticks };
+        // the summary's verdict reads the content's ticks when drawn again: the list made again draws it; the keyboard
+        // back on the box it ticked (review round 2: the list drawn again took the box with it)
+        var keyboard = _list.IsKeyboardFocusWithin;
+        Relayout();
+        if (keyboard)
+            FocusTick(row.Id);
+        var shown = _content;
+        // the save not made (Revit busy or refused it, the project closed): this one tick put back as it was, so "click
+        // again" ticks it again (review round 1: it stayed ticked, and the click again unticked it); on the same check
+        // alone, whatever else changed on the pane since, and every other tick as it is now (review round 4: a second
+        // tick since skipped the first's restore, then put back a copy holding the first tick)
+        // the box's latest click alone decides (a later click's own save says what the project keeps), set to what
+        // Project Information keeps (review round 4: ticked then unticked, both refused, it came back ticked)
+        var key = HandChecks.KeyOf(row);
+        var click = _tickClicks[key] = _tickClicks.GetValueOrDefault(key) + 1;
+        SaveTicks(key, done, kept =>
+        {
+            if (_tickClicks.GetValueOrDefault(key) != click)
+                return;
+            if (_content is not { } now || now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key)
+                return;
+            var back = now.Ticks.Refused(row, done, kept);
+            if (ReferenceEquals(back, now.Ticks))
+                return;
+            _content = now with { Ticks = back };
+            Relayout();
+        });
+    }
+
     /// <summary>A topic dropped on another on the card (the drag's own step; the renders call it as a drop does).</summary>
     internal void DropTopic(string set, string target, bool after)
     {
@@ -2096,7 +2160,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var on = Within<C.ListBoxItem>(e.OriginalSource)?.DataContext;
         // in a question's controls, or the filter buttons: Tab and Shift+Tab move between them (Yes, No; Fail … All), Esc goes back to its line in the list
         // (the list takes Tab once: without this the keyboard could never reach No; review round 1)
-        if (on is QuestionItem or FilterBarItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
+        // a Check-by-hand row: Tab goes into its controls, its "Done, I checked it" box among them (Space ticks it there;
+        // review round 1: the keyboard could never reach the tick), Esc back to the row
+        if (on is RowItem { Mark.Done: not null } && e.Key == I.Key.Tab && (I.Keyboard.Modifiers & (I.ModifierKeys.Shift | I.ModifierKeys.Control)) == 0
+            && !OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } rowBox && Controls(rowBox).FirstOrDefault() is { } first)
+        {
+            first.Focus();
+            e.Handled = true;
+            return;
+        }
+        if (on is QuestionItem or FilterBarItem or RowItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
         {
             if (e.Key == I.Key.Escape)
             {
@@ -2200,7 +2273,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>A question's own controls, in order (its dropdown, its Yes and No, its box).</summary>
     private static List<C.Control> Controls(W.DependencyObject item) =>
-        [.. Descendants(item).OfType<C.Control>().Where(c => c is C.ComboBox or C.Primitives.ToggleButton or C.TextBox && c.TemplatedParent is null && c.IsVisible && c.Focusable)];
+        [.. Descendants(item).OfType<C.Control>().Where(c => c is C.ComboBox or C.Primitives.ToggleButton or C.TextBox && c.TemplatedParent is null && c.IsVisible && c.Focusable && c.IsEnabled)];
 
     /// <summary>Whether a key's source is a control inside an entry that takes keys itself (a dropdown or an item of
     /// its open list, a text box, a button): the list leaves the key to it.</summary>

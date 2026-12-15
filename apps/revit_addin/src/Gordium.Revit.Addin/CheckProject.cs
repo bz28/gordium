@@ -557,7 +557,11 @@ public sealed class CheckProjectCommand : IExternalCommand
                                                    NotStated: run.Prepared.NotStated.Select(m => SetupWords.SentWithout(m, SetupWords.Noun(
                                                        run.Prepared.Request?.Facts["use"]?.GetValue<string>()), LengthUnits.Of(doc.GetUnits()
                                                        .GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId).Symbol,
-                                                       AreaUnits.Of(doc.GetUnits().GetFormatOptions(SpecTypeId.Area).GetUnitTypeId().TypeId).Symbol)).ToList()));
+                                                       AreaUnits.Of(doc.GetUnits().GetFormatOptions(SpecTypeId.Area).GetUnitTypeId().TypeId).Symbol)).ToList())
+        {
+            // the "Done, I checked it" ticks the project keeps (HandChecks): each matches only its own result, unchanged
+            Ticks = HandChecksMark.Read(doc),
+        });
     }
 
     /// <summary>Whether the active view is a plan (a site plan or floor plan) with a property line visible in it:
