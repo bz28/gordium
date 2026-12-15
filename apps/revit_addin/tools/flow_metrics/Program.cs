@@ -156,8 +156,20 @@ return 0;
     var placed = ResultList.Place(rows);
     var view = ResultViewList.Shown(catalog is null ? ResultsViewKind.Chapters : ResultsViewKind.Topics, views.Sets is not null);
     var open = ResultViewList.OpenAtFirst(views).ToHashSet(StringComparer.Ordinal);
+    // the filter the pane opens on (#481: Fail when anything fails), where the code has one (found by name, so an older
+    // checkout still builds)
+    var tree = Type.GetType("Gordium.Revit.Reading.PaneTree, Gordium.Revit.Reading");
+    if (tree?.GetMethod("OpensOn", [typeof(ResultViewsModel)]) is { } opensOn && tree.GetMethod("Choose") is { } choose)
+        choose.Invoke(null, [open, opensOn.Invoke(null, [views])]);
     var questions = views.Fix.Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, screen.Fields)).ToList();
-    var layout = ResultViewList.Layout(views, placed, view, open, null, null, false, screen.Fields, draft);
+    // the list the pane draws: the calm pane's (its filter buttons, the one tree on the filter it opens on: review round
+    // 1 of #483, the plain layout reads no filter) where the code has one and the answer sends check sets, else the view's
+    var calmLayout = Type.GetType("Gordium.Revit.Reading.CalmPane, Gordium.Revit.Reading")?.GetMethod("Layout");
+    Func<IReadOnlySet<string>, IReadOnlyList<ListEntry>> lay = o =>
+        calmLayout is not null && view == ResultsViewKind.Topics && views.Sets is not null
+        && calmLayout.Invoke(null, [views, placed, o, null, null, false, screen.Fields, draft]) is IReadOnlyList<ListEntry> calm
+            ? calm : ResultViewList.Layout(views, placed, view, o, null, null, false, screen.Fields, draft);
+    var layout = lay(open);
     // the result lines listed: a row each, or one line per rule where the code draws one
     var listed = layout.Where(e => e is ListRowEntry || e.GetType().Name == "RuleLineEntry").ToList();
     // a fail on screen: a failing row, or a rule's one line that fails (where the code lists one line per rule)
@@ -173,7 +185,7 @@ return 0;
         // breadth first: every single opener before any pair
         var firsts = Openers(layout).Where(k => !open.Contains(k)).ToList();
         foreach (var key in firsts)
-            if (Fails(ResultViewList.Layout(views, placed, view, new HashSet<string>(open, StringComparer.Ordinal) { key }, null, null, false, screen.Fields, draft)))
+            if (Fails(lay(new HashSet<string>(open, StringComparer.Ordinal) { key })))
             {
                 toFail = 1;
                 Console.WriteLine($"   results ({view}): open {key} 1");
@@ -183,9 +195,9 @@ return 0;
             foreach (var key in firsts)
             {
                 var one = new HashSet<string>(open, StringComparer.Ordinal) { key };
-                var l1 = ResultViewList.Layout(views, placed, view, one, null, null, false, screen.Fields, draft);
+                var l1 = lay(one);
                 if (Openers(l1).Where(k => !one.Contains(k)).FirstOrDefault(inner =>
-                        Fails(ResultViewList.Layout(views, placed, view, new HashSet<string>(one, StringComparer.Ordinal) { inner }, null, null, false, screen.Fields, draft))) is { } found)
+                        Fails(lay(new HashSet<string>(one, StringComparer.Ordinal) { inner }))) is { } found)
                 {
                     toFail = 2;
                     Console.WriteLine($"   results ({view}): open {key}, then {found} 2");

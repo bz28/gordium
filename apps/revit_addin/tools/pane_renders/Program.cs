@@ -1017,7 +1017,21 @@ internal static class Program
                             // it opens on Fail exactly when something fails (the coordinator, 2026-12-14), the verdict as ever
                             Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fail)) == failing, $"40 {tag}: opens on the Fail filter exactly when something fails ({failing})");
                             if (failing)
-                                Console.WriteLine($"40 {tag}: {WordsBeforeFirstFail(p)} words before the first fail");
+                            {
+                                // the compact lines (2026-12-14): the words above the first fail (188 before), said apart:
+                                // the header, verdict and filter buttons above the tree, and the tree's lines
+                                var said = WordsBeforeFirstFail(p);
+                                var aboveTree = WordsAbove(p, i => i is CodeNodeItem);
+                                Console.WriteLine($"40 {tag}: {said} words before the first fail ({aboveTree} above the tree, {said - aboveTree} in its lines)");
+                                // pinned at the compact lines' 94 (50 above the tree, 44 in its 3 lines: 17 names' words, 27
+                                // count marks and numbers); the sub-lines back give 191 (141 in the tree)
+                                Check(said is >= 0 and < 100 && aboveTree >= 0 && said - aboveTree < 50,
+                                      $"40 {tag}: under 100 words before the first fail, under 50 in the tree's lines ({said}: {said - aboveTree} in the tree)");
+                            }
+                            // every book, chapter and section line is ONE line: its name, nothing under it, never wrapped
+                            var (treeLines, tall) = NotOneLine(p);
+                            Check(treeLines > 0 && tall.Count == 0,
+                                  $"40 {tag}: each of the {treeLines} tree lines is one line ({(tall.Count == 0 ? "all" : "not: " + string.Join("; ", tall.Take(3)))})");
                         }
                     });
                     // the one tree (2026-12-14): the "Needs you" filter, a filter button pressed by a click where it is
@@ -1124,6 +1138,10 @@ internal static class Program
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left · ", StringComparison.Ordinal) && TextOf(t).Contains(" done", StringComparison.Ordinal)
                                                                          && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
                                       $"40g {tag}: a section's counts say the rules left and done");
+                                // the compact lines with the done counts in them: each tree line still one line, its counts too
+                                var (doneLines, doneTall) = NotOneLine(p);
+                                Check(doneLines > 0 && doneTall.Count == 0,
+                                      $"40g {tag}: with rules done, each of the {doneLines} tree lines is still one line ({(doneTall.Count == 0 ? "all" : "not: " + string.Join("; ", doneTall.Take(3)))})");
                                 var verdict = FindAll<StackPanel>(p.View).FirstOrDefault(s => s.IsVisible && Equals(s.Tag, ResultsView.VerdictTag));
                                 Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal)),
                                       $"40g {tag}: the verdict never says Complies while rules are left");
@@ -1229,6 +1247,12 @@ internal static class Program
                                   $"40c {tag}: no topics under Details (GOD-7: by code book)");
                             Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, EntryView.PinnedFailsTag)),
                                   $"40c {tag}: the fails not pinned again under Details");
+                            // the words the tree's one lines leave out, said under Details: one line a code book, its
+                            // "not checked yet" coverage with it (the compact lines, 2026-12-14)
+                            var coverage = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.CoverageTag)).Select(TextOf).ToList();
+                            Check(coverage.SequenceEqual(CalmPane.Coverage(views)) && coverage.Count == views.Code.Count
+                                  && coverage.Any(c => c.Contains("not checked yet", StringComparison.Ordinal)),
+                                  $"40c {tag}: each code book's coverage under Details ({coverage.Count} of {views.Code.Count}: {string.Join(" | ", coverage.Take(2))})");
                         });
                     }
                     // the chapters (retired from the switch where topics exist: decision 4); drawn here while their code
@@ -1826,6 +1850,34 @@ internal static class Program
         var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
         var fail = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Status == RowStatus.Fail);
         if (fail is null || list.ItemContainerGenerator.ContainerFromItem(fail) is not FrameworkElement box)
+            return -1;
+        var top = box.TranslatePoint(new Point(0, 0), p.View).Y;
+        return FindAll<TextBlock>(p.View).Where(t => t.IsVisible && t.ActualHeight > 0 && t.TranslatePoint(new Point(0, 0), p.View).Y < top)
+                                         .Sum(t => TextOf(t).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length);
+    }
+
+    /// <summary>The tree's lines drawn (book, chapter, section) and those not one line: a name taller than a line, anything
+    /// under the name, or counts (done counts included: "✎ 82 left · 6 done") taller than a line.</summary>
+    internal static (int Lines, List<string> NotOne) NotOneLine(Pane p)
+    {
+        Settle(p.View);
+        var names = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.TreeLineTag)).ToList();
+        var notOne = names.Where(t => t.ActualHeight > 1.6 * t.FontSize * 1.4
+                                      || t.Parent is Panel words && words.Children.OfType<UIElement>().Count(c => c.Visibility == Visibility.Visible) != 1)
+                          .Select(TextOf).ToList();
+        notOne.AddRange(FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, EntryView.TreeCountsTag))
+                                                   .SelectMany(s => s.Children.OfType<TextBlock>())
+                                                   .Where(t => t.ActualHeight > 1.6 * t.FontSize * 1.4).Select(t => "counts " + TextOf(t)));
+        return (names.Count, notOne);
+    }
+
+    /// <summary>The words drawn above the first list item that matches (the tree's first line), or -1 if none is drawn.</summary>
+    internal static int WordsAbove(Pane p, Func<object, bool> first)
+    {
+        Settle(p.View);
+        var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+        var item = list.Items.Cast<object>().FirstOrDefault(first);
+        if (item is null || list.ItemContainerGenerator.ContainerFromItem(item) is not FrameworkElement box)
             return -1;
         var top = box.TranslatePoint(new Point(0, 0), p.View).Y;
         return FindAll<TextBlock>(p.View).Where(t => t.IsVisible && t.ActualHeight > 0 && t.TranslatePoint(new Point(0, 0), p.View).Y < top)
