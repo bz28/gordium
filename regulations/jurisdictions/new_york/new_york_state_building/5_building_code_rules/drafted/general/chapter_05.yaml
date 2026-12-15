@@ -50,7 +50,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Section 504 is not brought in: a person checks.'
+    note: 'Section 504 is brought in with Chapter 5 but not checked yet: a person checks.'
   - given:
       accessory_occupancies: true
     expect: needs_review
@@ -203,7 +203,7 @@ rules:
       between the two readings needs review.'
   notes: Passes only within 10 percent of the smaller reading (the net floor area), fails only over 10 percent of the larger
     (the gross), and needs review between them, or where either is not given. The second test (Table 506.2's tabular values,
-    Section 506, not brought in) is the rule “Accessory occupancies within Table 506.2's values (BCNYS 508.2.3)”, which always
+    Section 506, brought in with Chapter 5 but not checked yet) is the rule “Accessory occupancies within Table 506.2's values (BCNYS 508.2.3)”, which always
     needs review. Hand-drafted in a Claude Code session (2026-11-21).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -223,8 +223,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Table 506.2''s tabular values for nonsprinklered buildings, for each accessory occupancy (Section 506, not brought
-      in): a person checks.'
+    note: 'Table 506.2''s tabular values for nonsprinklered buildings, for each accessory occupancy (Section 506, brought in with Chapter 5 but not checked yet): a person checks.'
   notes: Hand-drafted in a Claude Code session (2026-11-21).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -244,7 +243,7 @@ rules:
   - given: {}
     expect: needs_review
     note: Whether exception 1 (Group H-2 to H-5) or 2 (dwelling and sleeping units of I-1, R-1, R-2, R-3) applies is the architect's
-      statement; 508.4 is not brought in; exception 2's separations (420.2, 420.3) are flags of Chapter 4 part e.
+      statement; 508.4 is brought in with Chapter 5 but not checked yet; exception 2's separations (420.2, 420.3) are flags of Chapter 4 part e.
   - given:
       accessory_occupancies: true
     expect: needs_review

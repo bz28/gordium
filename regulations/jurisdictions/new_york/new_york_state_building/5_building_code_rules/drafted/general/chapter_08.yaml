@@ -159,7 +159,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
       on that statement alone (never a pass).'
-  notes: 'Shown for every building. 602.4 and 2304.11 aren''t brought in. Hand-drafted in a Claude Code session (2026-11-29),
+  notes: 'Shown for every building. 2304.11 isn''t brought in; 602.4 came in with Chapter 6, not checked yet. Hand-drafted in a Claude Code session (2026-11-29),
     Chapter 8. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
     law applies only where the building has one of the special interior finishes that mark lists (Gordium: Special interior
     finishes), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
@@ -3240,7 +3240,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Special interior finishes: No): the building has none, so not applicable, resting
       on that statement alone (never a pass).'
-  notes: 'Shown for every building. 602.4.4.2 and 2304.11 aren''t brought in. Hand-drafted in a Claude Code session (2026-11-29),
+  notes: 'Shown for every building. 2304.11 isn''t brought in; 602.4.4.2 came in with Chapter 6, not checked yet. Hand-drafted in a Claude Code session (2026-11-29),
     Chapter 8. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
     law applies only where the building has one of the special interior finishes that mark lists (Gordium: Special interior
     finishes), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
