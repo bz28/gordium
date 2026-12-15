@@ -130,6 +130,24 @@ public sealed class NotCheckedYetTests
         Assert.Equal(before.Words(), busy.Words());
     }
 
+    /// <summary>Review round 2: the pane's own wiring of round 1's fixes, pinned on its words as the row tick's are
+    /// (HandChecksTests): a refused section save restores each place through RefusedAll, only the places no later click
+    /// touched, saved in one write; the keyboard back on the section's box.</summary>
+    [Fact]
+    public void The_panes_section_tick_restores_through_RefusedAll_and_keeps_the_keyboard()
+    {
+        var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        var view = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("var mine = rows.Where(r => _tickClicks.GetValueOrDefault(HandChecks.KeyOf(r)) == clicks[HandChecks.KeyOf(r)]).ToList();", view, StringComparison.Ordinal);
+        Assert.Contains("var back = now.Ticks.RefusedAll(mine, done, kept, before);", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("WithAll(rows, kept ?? !done)", view, StringComparison.Ordinal);
+        Assert.Matches(@"if \(keyboard && section is not null\)\s*FocusSectionTick\(section\);", view);
+        Assert.Contains("SaveTickSet(keys, done, kept =>", view, StringComparison.Ordinal);
+        var pane = File.ReadAllText(Path.Combine(addin, "ResultsPane.cs"), Encoding.UTF8);
+        Assert.Contains("why = HandChecksMark.Write(doc, ui.Application, string.Join(\" \", keys), done);", pane, StringComparison.Ordinal);
+        Assert.Matches(@"catch\s*\{\s*refused\(KeptOf\(doc, keys\)\);\s*throw;\s*\}", pane);
+    }
+
     /// <summary>Review round 1: with only the rules at the foot open, the line says them done once ticked.</summary>
     [Fact]
     public void The_line_says_the_rules_at_the_foot_done()
