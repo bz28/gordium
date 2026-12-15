@@ -1029,12 +1029,9 @@ internal static class Program
                                       $"40 {tag}: under 100 words before the first fail, under 50 in the tree's lines ({said}: {said - aboveTree} in the tree)");
                             }
                             // every book, chapter and section line is ONE line: its name, nothing under it, never wrapped
-                            var treeLines = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.TreeLineTag)).ToList();
-                            var tall = treeLines.Where(t => t.ActualHeight > 1.6 * t.FontSize * 1.4
-                                                            || t.Parent is Panel words && words.Children.OfType<UIElement>().Count(c => c.Visibility == Visibility.Visible) != 1)
-                                                .Select(TextOf).ToList();
-                            Check(treeLines.Count > 0 && tall.Count == 0,
-                                  $"40 {tag}: each of the {treeLines.Count} tree lines is one line ({(tall.Count == 0 ? "all" : "not: " + string.Join("; ", tall.Take(3)))})");
+                            var (treeLines, tall) = NotOneLine(p);
+                            Check(treeLines > 0 && tall.Count == 0,
+                                  $"40 {tag}: each of the {treeLines} tree lines is one line ({(tall.Count == 0 ? "all" : "not: " + string.Join("; ", tall.Take(3)))})");
                         }
                     });
                     // the one tree (2026-12-14): the "Needs you" filter, a filter button pressed by a click where it is
@@ -1141,6 +1138,10 @@ internal static class Program
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left · ", StringComparison.Ordinal) && TextOf(t).Contains(" done", StringComparison.Ordinal)
                                                                          && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
                                       $"40g {tag}: a section's counts say the rules left and done");
+                                // the compact lines with the done counts in them: each tree line still one line, its counts too
+                                var (doneLines, doneTall) = NotOneLine(p);
+                                Check(doneLines > 0 && doneTall.Count == 0,
+                                      $"40g {tag}: with rules done, each of the {doneLines} tree lines is still one line ({(doneTall.Count == 0 ? "all" : "not: " + string.Join("; ", doneTall.Take(3)))})");
                                 var verdict = FindAll<StackPanel>(p.View).FirstOrDefault(s => s.IsVisible && Equals(s.Tag, ResultsView.VerdictTag));
                                 Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal)),
                                       $"40g {tag}: the verdict never says Complies while rules are left");
@@ -1853,6 +1854,21 @@ internal static class Program
         var top = box.TranslatePoint(new Point(0, 0), p.View).Y;
         return FindAll<TextBlock>(p.View).Where(t => t.IsVisible && t.ActualHeight > 0 && t.TranslatePoint(new Point(0, 0), p.View).Y < top)
                                          .Sum(t => TextOf(t).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length);
+    }
+
+    /// <summary>The tree's lines drawn (book, chapter, section) and those not one line: a name taller than a line, anything
+    /// under the name, or counts (done counts included: "✎ 82 left · 6 done") taller than a line.</summary>
+    internal static (int Lines, List<string> NotOne) NotOneLine(Pane p)
+    {
+        Settle(p.View);
+        var names = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.TreeLineTag)).ToList();
+        var notOne = names.Where(t => t.ActualHeight > 1.6 * t.FontSize * 1.4
+                                      || t.Parent is Panel words && words.Children.OfType<UIElement>().Count(c => c.Visibility == Visibility.Visible) != 1)
+                          .Select(TextOf).ToList();
+        notOne.AddRange(FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, EntryView.TreeCountsTag))
+                                                   .SelectMany(s => s.Children.OfType<TextBlock>())
+                                                   .Where(t => t.ActualHeight > 1.6 * t.FontSize * 1.4).Select(t => "counts " + TextOf(t)));
+        return (names.Count, notOne);
     }
 
     /// <summary>The words drawn above the first list item that matches (the tree's first line), or -1 if none is drawn.</summary>
