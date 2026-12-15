@@ -1,0 +1,156 @@
+using System.Text;
+using System.Text.Json;
+using Gordium.Worker;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>Count tasks, not rules (plan A4, Ben approved 2026-12-15): the filter buttons and the pane's line under the
+/// verdict count jobs (Fail, Checklist, Questions, Fixes by cause, Your call, Pass), each from the checker's own asks and
+/// verdicts, and each job's button still filters the same code-book tree. Held on the real answers the pane tests read
+/// (the four-unit apartment; the twelve-unit where it is made) and on hand-made asks. Each test fails when its part is
+/// taken out.</summary>
+public sealed class PaneJobsTests
+{
+    private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
+    private static readonly string Answers = Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests", "answers");
+
+    private static ResultModel? Load(string file)
+    {
+        var path = Path.Combine(Answers, file);
+        if (!File.Exists(path))
+            return null;
+        var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+        var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
+        return ResultRows.Build(r, "New Construction", [], null) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
+    }
+
+    /// <summary>The answers held: the four-unit (always made before the C# tests), and the twelve-unit where it is made.</summary>
+    private static IEnumerable<(string Name, ResultModel Model)> Real()
+    {
+        foreach (var (name, file) in new[] { ("four-unit", "four_unit_apartment_check_answer.json"), ("twelve-unit", "twelve_unit_apartment_check_answer.json") })
+            if (Load(file) is { } m)
+                yield return (name, m);
+    }
+
+    private static IReadOnlyList<ListEntry> Layout(ResultModel m, IReadOnlySet<string> open) =>
+        CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false)!;
+
+    /// <summary>Every key the list opens under <paramref name="filter"/>: every book, chapter, section and rule line.</summary>
+    private static HashSet<string> AllOpen(ResultModel m, PaneFilter filter)
+    {
+        var open = new HashSet<string>();
+        PaneTree.Choose(open, filter);
+        for (var i = 0; i < 8; i++)
+            foreach (var e in Layout(m, open))
+                if (e is CodeNodeEntry or RuleLineEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                    open.Add(k);
+        return open;
+    }
+
+    /// <summary>The counts are the checker's own: fails and passes are RuleWork's; the rules the checklist, the questions
+    /// and the fixes are asked by are exactly RuleWork's rules waiting on you (never one more, never one less); every
+    /// fix card is in one cause; and each job is each ask once.</summary>
+    [Fact]
+    public void The_jobs_are_the_checkers_own_asks_and_the_rules_add_up_to_RuleWork()
+    {
+        Assert.NotEmpty(Real());
+        foreach (var (name, m) in Real())
+        {
+            var v = m.Views!;
+            var work = v.Work;
+            var jobs = PaneJobs.Of(v);
+            Assert.Equal(work.Fails.Count, jobs.Counts.Fail);
+            Assert.Equal(work.Complies, jobs.Counts.Pass);
+            var rows = (v.WholeFix ?? v.Fix).SelectMany(g => g.Cards).SelectMany(c => c.Rows).DistinctBy(r => r.Id).ToDictionary(r => r.Id);
+            var youRules = jobs.RowJobs.Where(kv => kv.Value.Overlaps([Job.Checklist, Job.Question, Job.Fix]))
+                               .Select(kv => rows[kv.Key].RuleKey).Where(r => !work.Fails.Contains(r)).ToHashSet(StringComparer.Ordinal);
+            Assert.True(youRules.SetEquals(work.FromYou), $"{name}: {youRules.Count} rules asked a job, RuleWork's waiting on you {work.FromYou.Count}");
+            // a call left to the architect is never a rule waiting on something else of them, nor a pass
+            var calls = jobs.RowJobs.Where(kv => kv.Value.Contains(Job.YourCall)).Select(kv => rows[kv.Key].RuleKey).ToHashSet(StringComparer.Ordinal);
+            Assert.All(calls, r => Assert.True(work.Fails.Contains(r) || work.FromYou.Contains(r) || work.ByHand.Contains(r), $"{name}: {r}"));
+            // each ask once: the fixes are no more than the fix cards, the others exactly their distinct asks
+            var cards = (v.WholeFix ?? v.Fix).SelectMany(g => g.Cards).Where(c => PaneJobs.JobOf(c) is not null
+                            && c.Rows.Any(r => r.Verdict == Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)))
+                            .DistinctBy(c => c.Kind + "|" + c.Key).ToList();
+            var fixCards = cards.Where(c => PaneJobs.JobOf(c) == Job.Fix).ToList();
+            Assert.Equal(fixCards.Select(PaneJobs.CauseOf).Distinct().Count(), jobs.Counts.Fixes);
+            Assert.True(jobs.Counts.Fixes <= fixCards.Count);
+            Assert.Equal(cards.Where(c => PaneJobs.JobOf(c) == Job.YourCall).Select(c => c.Key).Distinct().Count(), jobs.Counts.YourCall);
+            Assert.Equal(cards.Where(c => PaneJobs.JobOf(c) == Job.Question).Select(c => c.Key).Distinct().Count(), jobs.Counts.Questions);
+        }
+    }
+
+    /// <summary>The buttons are one row, in the plan's order, counting jobs; each job's button shows exactly the results
+    /// asking that job, every fail too (safety rule 2); the tree's lines keep their rule counts.</summary>
+    [Fact]
+    public void Each_jobs_button_filters_the_same_tree_to_its_own_results_and_every_fail()
+    {
+        Assert.Equal([PaneFilter.Fail, PaneFilter.Checklist, PaneFilter.Questions, PaneFilter.Fixes, PaneFilter.YourCall, PaneFilter.ByHand,
+                      PaneFilter.Pass, PaneFilter.All], PaneTree.Filters);
+        foreach (var (name, m) in Real())
+        {
+            var jobs = PaneJobs.Of(m.Views!);
+            var bar = Layout(m, new HashSet<string>()).OfType<FilterBarEntry>().Single();
+            Assert.Equal(jobs.Counts, bar.Jobs);
+            Assert.Equal($"Fixes {jobs.Counts.Fixes}", PaneTree.ChipWords(PaneFilter.Fixes, bar.Counts, bar.Jobs));
+            var fails = m.Views!.Code.SelectMany(RowsUnder).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).ToHashSet();
+            foreach (var f in PaneTree.Filters.Where(f => PaneTree.JobOf(f) is not null))
+            {
+                var job = PaneTree.JobOf(f)!.Value;
+                var shown = Layout(m, AllOpen(m, f)).OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet();
+                Assert.All(shown, id => Assert.True(fails.Contains(id) || jobs.Asks(id, job), $"{name} {f}: {id}"));
+                Assert.True(fails.IsSubsetOf(shown), $"{name} {f}: a fail hidden");
+                var asking = jobs.RowJobs.Where(kv => kv.Value.Contains(job)).Select(kv => kv.Key)
+                                 .Where(id => m.Views.Code.SelectMany(RowsUnder).Any(r => r.Id == id)).ToHashSet();
+                Assert.True(asking.IsSubsetOf(shown), $"{name} {f}: {asking.Except(shown).Count()} results asking it not shown");
+                Assert.Equal(jobs.Counts.Of(job) > 0, asking.Count > 0);
+            }
+        }
+    }
+
+    /// <summary>A fix's cause: the doors whose reason differs only in the elements it lists are one fix; a reason left
+    /// empty is one per part kind; a reason with something else in it, or a mark, is its own.</summary>
+    [Fact]
+    public void Fixes_are_grouped_by_cause_never_across_reasons()
+    {
+        static FixCard Card(string key, FixKind kind = FixKind.FixModel) => new(key, kind, "h", null, null, [], []);
+        const string Id1 = "7c40392f-02f3-40e2-b590-04a828ceea02-0005bafa";
+        const string Id2 = "7c40392f-02f3-40e2-b590-04a828ceea02-0005bb05";
+        Assert.Equal(PaneJobs.CauseOf(Card($"model:door:occupant_load:a stair may stand in {Id1}, {Id2}, or discharge")),
+                     PaneJobs.CauseOf(Card($"model:door:occupant_load:a stair may stand in {Id2}, or discharge")));
+        Assert.Equal(PaneJobs.CauseOf(Card("model:window:sill_above_floor:")), PaneJobs.CauseOf(Card("model:window:operable:")));
+        Assert.NotEqual(PaneJobs.CauseOf(Card("model:window:sill:the frame isn't given")), PaneJobs.CauseOf(Card("model:window:sill:")));
+        Assert.NotEqual(PaneJobs.CauseOf(Card("model:door:a:the frame isn't given")), PaneJobs.CauseOf(Card("model:window:a:the frame isn't given")));
+        Assert.Equal("mark:door:exit", PaneJobs.CauseOf(Card("mark:door:exit", FixKind.Mark)));
+        Assert.Equal("stop:open_solid:LS New 6\"", PaneJobs.CauseOf(Card("stop:open_solid:LS New 6\"")));
+        // a checklist fact's question is a checklist line, whatever kind it came as; another question a question
+        Assert.Equal(Job.Checklist, PaneJobs.JobOf(new FixCard("k", FixKind.Answer, "h", null, "building.elevators", [], [])));
+        Assert.Equal(Job.Checklist, PaneJobs.JobOf(new FixCard("k", FixKind.Mark, "h", null, "has_none: ramp", [], [])));
+        Assert.Equal(Job.Question, PaneJobs.JobOf(new FixCard("k", FixKind.Answer, "h", null, "building.occupancy_groups", [], [])));
+        Assert.Equal(Job.YourCall, PaneJobs.JobOf(Card("flag", FixKind.Decide)));
+        Assert.Null(PaneJobs.JobOf(Card("confirm:x", FixKind.Confirm)));
+    }
+
+    /// <summary>The pane's line counts jobs and keeps what isn't checked; the Summary's (no jobs) is the rule line as before.</summary>
+    [Fact]
+    public void The_panes_line_counts_jobs_and_the_summarys_keeps_rules()
+    {
+        foreach (var (name, m) in Real())
+        {
+            var jobs = PaneJobs.Of(m.Views!).Counts;
+            var pane = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), jobs: true);
+            var summary = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0));
+            Assert.Equal(summary.Title, pane.Title);
+            Assert.Equal(summary.Status, pane.Status);
+            Assert.Equal(CalmPane.CountLine(m.Views!.Work), summary.Line);
+            Assert.Contains($"{jobs.ToDo} things to do", pane.Line, StringComparison.Ordinal);
+            if (m.Views.Work.Fails.Count > 0)
+                Assert.StartsWith($"{m.Views.Work.Fails.Count} fail", pane.Line, StringComparison.Ordinal);
+            Assert.DoesNotContain("wait on you", pane.Line, StringComparison.Ordinal);
+            Console.WriteLine($"{name}: {pane.Line} | buttons {jobs}");
+        }
+    }
+
+    private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));
+}

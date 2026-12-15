@@ -35,3 +35,26 @@ reaches the request as the architect's; a blank checklist sends nothing; the eva
 the renders 03d and 03e (each line drawn once, blank lines with no answer, the statement said to be the architect's),
 and `apps/revit_addin/tools/evals/building_checklist_eval.py` on the twelve-unit building: rules needing review 498 →
 302, fails unchanged (2), and with the checklist blank no rule reading one of its facts passes.
+
+## A4: count tasks, not rules
+
+1. **One row of buttons, as before, relabeled to jobs.** ✕ Fail · Checklist · Questions · Fixes · Your call · ✎ Check by
+   hand · ✓ Pass · All (`PaneTree.Filters`). Fail and Pass count rules (`RuleWork`, as before); each job's button counts
+   the checker's own asks, each once (`PaneJobs.Of`): a checklist fact asked (whatever rules ask it), another question,
+   a fix in the model **by cause**, a call the code leaves to the architect. Check by hand stays a button until A5
+   moves those rules to their own folded section.
+2. **A fix's cause** (`PaneJobs.CauseOf`): the checker keys a model fix `model:{part kind}:{measure}:{reason}`
+   (design_checker/panel_data.py); one cause per part kind and reason, the element ids a reason lists taken out (the
+   twelve-unit's 54 doors "another story's occupants may pass through the door" are one fix), a reason left empty one
+   per part kind. A mark in the model, a survey or a measure is its own fix. Counting only: no verdict moves.
+3. **Each button still filters the same tree.** A job's button keeps the results that ask that job, and every fail
+   (safety rule 2); the code-book → chapter → section tree, its lines' rule counts and colours, are unchanged. "Needs
+   you" is no button: it stays the list a result's "Answer N questions" opens, each question once.
+4. **The pane's line under the verdict counts jobs** (`PaneJobs.Line`): "2 fail · 100 things to do · 272 rules to check
+   by hand · 8 not checked yet · 10 pass". The verdict word and status are the same everywhere; the Summary, Excel and
+   the ribbon's badge keep the rule counts (a permit's record counts rules).
+
+**How we know:** `PaneJobsTests` (on the four-unit and twelve-unit answers: the rules asking a checklist line, a
+question or a fix are exactly `RuleWork`'s rules waiting on you; each job is each ask once; each job's button shows
+exactly its results and every fail; the Summary's line unchanged), the renders (the buttons' words, the line's things
+to do, a job's button filtering), and `tools/flow_metrics` before and after.

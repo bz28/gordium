@@ -316,8 +316,8 @@ public sealed class HandChecksTests
         var h = HandChecks.None.With(Row(m, "general.h@-/s1"), true);
         var tally = PaneTree.Count(m.Views!, h);
         Assert.Equal(new StatusCounts(0, 1, 2, 1) { Done = 1 }, tally.Total);
-        Assert.Equal(["✕ Fail 0", "? Needs you 1", "✎ Check by hand 1 left · 1 done", "✓ Pass 1", "All"],
-                     PaneTree.Filters.Select(f => PaneTree.ChipWords(f, tally.Total)));
+        Assert.Equal(["✕ Fail 0", "✎ Check by hand 1 left · 1 done", "✓ Pass 1", "All"],
+                     PaneTree.Filters.Where(f => PaneTree.JobOf(f) is null).Select(f => PaneTree.ChipWords(f, tally.Total)));
         var bc = m.Views!.Code.Single();
         Assert.Equal("? 1 · ✎ 1 left · 1 done · ✓ 1", tally.Counts[bc].Short);
         Assert.Equal("1 needs you, 1 left to check by hand, 1 done, 1 passes", tally.Counts[bc].Spoken);
@@ -465,7 +465,7 @@ public sealed class HandChecksTests
         // read with every check, passed to the pane's verdict and tree alone
         Assert.Contains("Ticks = HandChecksMark.Read(doc),", File.ReadAllText(Path.Combine(addin, "CheckProject.cs"), Encoding.UTF8), StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"), Encoding.UTF8);
-        Assert.Contains("CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks)", view, StringComparison.Ordinal);
+        Assert.Contains("CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true)", view, StringComparison.Ordinal);
         // review round 1: a double-click on the box keeps to the box (never opens the row, never ticks twice); Tab reaches
         // the box from its row; a save Revit didn't take puts the tick back, so "click again" ticks it again
         Assert.Contains("if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)",

@@ -1108,8 +1108,8 @@ public sealed class EntryView : C.Border
         var chips = new C.WrapPanel();
         foreach (var f in PaneTree.Filters)
         {
-            var status = PaneTree.StatusOf(f);
-            var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts) }, Caption);
+            var status = PaneTree.ColourOf(f);
+            var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts, e.Jobs) }, Caption);
             var chosen = e.Filter == f;
             // the chosen button filled with its status's colour, its words on it; the others in their colour, words and
             // frame (the design of 2026-12-14). Once stale, muted: never the pass green (nor any status colour) over
@@ -1132,7 +1132,8 @@ public sealed class EntryView : C.Border
             {
                 Content = face, IsChecked = chosen, Padding = new W.Thickness(1), Margin = new W.Thickness(0, 2, 6, 2),
                 Tag = FilterChipTag + f.ToString().ToLowerInvariant(), Cursor = I.Cursors.Hand,
-                ToolTip = status is { } s2 ? $"Show only what is {PaneTree.Word(s2)} (every fail stays shown)" : "Show everything",
+                ToolTip = PaneTree.JobOf(f) is { } jt ? $"Show only the results that ask this: {PaneTree.JobWord(jt)} (every fail stays shown)"
+                    : status is { } s2 ? $"Show only what is {PaneTree.Word(s2)} (every fail stays shown)" : "Show everything",
             };
             if (!e.Stale && status is { } sb)
                 chip.SetResourceReference(BorderBrushProperty, PaneTree.Colour(sb));
@@ -1145,7 +1146,7 @@ public sealed class EntryView : C.Border
                 chip.Padding = new W.Thickness(0);
                 chip.BorderThickness = new W.Thickness(0);
             }
-            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));
+            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen, e.Jobs));
             var pressed = f;
             chip.Click += (_, a) =>
             {

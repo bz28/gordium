@@ -1068,7 +1068,7 @@ public static class ResultViewList
         TopicNextEntry n => n.Next is { } next ? $"Next topic: {next.Title}" : "The last topic",
         StillOpenEntry s => $"{s.Words}. {TopicView.StillOpenWords}",
         // the calm pane's (2026-12-07)
-        FilterBarEntry f => (f.Stale ? "Last check: " : "") + "Show: " + string.Join(", ", PaneTree.Filters.Select(x => PaneTree.ChipWords(x, f.Counts) + (x == f.Filter ? " (chosen)" : ""))),
+        FilterBarEntry f => (f.Stale ? "Last check: " : "") + "Show: " + string.Join(", ", PaneTree.Filters.Select(x => PaneTree.ChipWords(x, f.Counts, f.Jobs) + (x == f.Filter ? " (chosen)" : ""))),
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         DetailsTopEntry => DetailsTopEntry.Spoken,
 

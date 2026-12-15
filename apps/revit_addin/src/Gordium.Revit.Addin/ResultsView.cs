@@ -910,7 +910,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             summary.Children.Add(StaleNotice(model));
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
-        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
+        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
         var box = new C.StackPanel { Tag = VerdictTag };
         box.Children.Add(WithGlyph(verdict.Status, Ink(Typed(new C.TextBlock { Text = verdict.Title, TextWrapping = W.TextWrapping.Wrap },
                                                               stale ? "type.title" : "type.state"), StatusLook.Colour(verdict.Status)), size: stale ? 16 : 18));

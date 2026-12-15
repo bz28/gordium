@@ -127,7 +127,8 @@ public sealed class CalmPaneTests
             var entries = Layout(m);
             // the first entry is the filter buttons, counting what the verdict line counts; the fail's book opens down
             // to it at first, and every filter shows it
-            Assert.Equal(new FilterBarEntry(new StatusCounts(1, 1, 40, 2), PaneFilter.All), entries[0]);
+            var bar = Assert.IsType<FilterBarEntry>(entries[0]);
+            Assert.Equal((new StatusCounts(1, 1, 40, 2), PaneFilter.All), (bar.Counts, bar.Filter));
             Assert.Equal(["z1"], Shown(entries, RowStatus.Fail));
             foreach (var f in PaneTree.Filters)
             {

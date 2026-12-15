@@ -1220,7 +1220,8 @@ internal static class Program
                         {
                             p.Show(title, when, rows, labels);
                             Settle(p.View);
-                            foreach (var f in new[] { PaneFilter.NeedsYou, PaneFilter.ByHand, PaneFilter.Pass, PaneFilter.Fail })
+                            // a job's button (plan A4: Fixes) in the Needs you amber; Needs you is no button since A4
+                            foreach (var f in new[] { PaneFilter.Fixes, PaneFilter.ByHand, PaneFilter.Pass, PaneFilter.Fail })
                             {
                                 var name = EntryView.FilterChipTag + f.ToString().ToLowerInvariant();
                                 var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, name));
@@ -1231,7 +1232,15 @@ internal static class Program
                                 Settle(p.View);
                                 var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(t => t.IsVisible && Equals(t.Tag, name))
                                     .SelectMany(FindAll<Border>).FirstOrDefault(b => Equals(b.Tag, EntryView.FilterFaceTag));
-                                var st = PaneTree.StatusOf(f)!.Value;
+                                var st = PaneTree.ColourOf(f)!.Value;
+                                // a job's button shows the results asking it, and every fail (plan A4, safety rule 2)
+                                if (PaneTree.JobOf(f) is { } job)
+                                {
+                                    var tasks = PaneJobs.Of(views);
+                                    var shownRows = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<RowItem>().ToList();
+                                    Check(shownRows.All(r => r.Mark?.Status == RowStatus.Fail || tasks.Asks(r.Row.Row.Id, job)),
+                                          $"40f {tag}: under {f} only results asking it, and fails ({shownRows.Count} rows)");
+                                }
                                 // at its edge too (x=1, in the face's border): filled to its edge, never a frame of the chosen style around it
                                 Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got)
                                       && Coloured(p.View, face, new Point(1, face.ActualHeight / 2), PaneTree.Colour(st), st, out _),
@@ -1621,14 +1630,20 @@ internal static class Program
         var box = FindAll<StackPanel>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.VerdictTag));
         Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == verdict.Title), $"{tag}: the verdict at the top ({verdict.Title})");
         var work = rows.Views!.Work;
-        Check(work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{work.ByHand.Count} to check by hand", StringComparison.Ordinal)),
+        Check(work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains($"{work.ByHand.Count} to check by hand", StringComparison.Ordinal)
+                                                                                           || TextOf(t).Contains($"{RuleCounts.RulesWords(work.ByHand.Count)} to check by hand", StringComparison.Ordinal))),
               $"{tag}: the count line says the {work.ByHand.Count} rules to check by hand");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its
         // book opened down to it, exactly when something fails
         var counts = PaneTree.Buttons(work);
         var bar = FindAll<DockPanel>(p.View).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, EntryView.FilterBarTag));
-        Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts))),
-              $"{tag}: the filter buttons say the verdict line's counts ({counts.Short})");
+        // the job buttons count jobs (plan A4: the checker's own asks, each once)
+        var jobs = PaneJobs.Of(rows.Views!).Counts;
+        Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts, jobs))),
+              $"{tag}: the filter buttons say the verdict line's counts ({counts.Short}; jobs {jobs})");
+        // the pane's line counts jobs (plan A4): its things to do said, never "wait on you" where jobs are told apart
+        Check(!work.Told || jobs.ToDo == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{jobs.ToDo} thing", StringComparison.Ordinal)),
+              $"{tag}: the line under the verdict says the {jobs.ToDo} things to do");
         var failRows = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<RowItem>().Count(r => r.Mark?.Status == RowStatus.Fail);
         Check(failRows > 0 == failing, $"{tag}: a fail shown at first exactly when something fails ({failing}, {failRows})");
         Check(!FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"{tag}: the code menu folded under Details");

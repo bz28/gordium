@@ -78,11 +78,15 @@ public static class CalmPane
     /// verdict says how many rules to check by hand are done; the verdict itself, its word and its status, never takes
     /// them: it is the one the badge, the Summary and Excel say (Ben, 2026-12-14: never Complies while anything is open,
     /// and one verdict everywhere).</remarks>
-    public static PaneVerdict Verdict(ResultModel model, DateTime checkedAt, HandChecks? checks = null)
+    /// <remarks>With <paramref name="jobs"/> (the pane's own line, plan A4) the line counts jobs (<see cref="PaneJobs.Line"/>);
+    /// without (the Summary, Excel) the rules, as before. The verdict and its status are the same either way.</remarks>
+    public static PaneVerdict Verdict(ResultModel model, DateTime checkedAt, HandChecks? checks = null, bool jobs = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Views?.Work ?? RuleWork.None;
         var done = HandChecks.DoneRules(work, checks).Count;
+        var tasks = jobs && model.Views is { } v ? PaneJobs.Of(v).Counts : null;
+        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, d) : CalmPane.CountLine(w, d);
         var stale = model.Stale is not null;
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
@@ -243,13 +247,15 @@ public static class CalmPane
         var filter = PaneTree.FilterOf(open);
         // the buttons count what the verdict line counts (RuleWork), the tree's books adding up to them (safety rule 4);
         // the rules done by hand said apart, still counted to check by hand (HandChecks rule 3)
-        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale));
+        // the job buttons count jobs (plan A4: the checker's own asks, each once; fixes by cause), filtering the same tree
+        var jobs = PaneJobs.Of(model);
+        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
         // an answer that tells nothing apart (no asks: RuleWork.Told) has no asks to list: its rules in review are the
         // tree's, pruned to them (review round 1: the list was empty under "Needs you 300")
         if (filter == PaneFilter.NeedsYou && model.Work.Told)
             NeedsYou(entries, model, tally, open, byId, stale, fields, draft);
         else
-            PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft);
+            PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs);
         var detailsOpen = open.Contains(DetailsKey);
         entries.Add(new DetailsEntry(DetailsKey, detailsOpen));
         if (detailsOpen)
