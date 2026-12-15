@@ -144,7 +144,7 @@ public sealed class PaneJobsTests
             Assert.Equal(summary.Title, pane.Title);
             Assert.Equal(summary.Status, pane.Status);
             Assert.Equal(CalmPane.CountLine(m.Views!.Work), summary.Line);
-            Assert.Contains($"{jobs.ToDo} things to do", pane.Line, StringComparison.Ordinal);
+            Assert.Contains($"{jobs.ToDo} to do", pane.Line, StringComparison.Ordinal);
             if (m.Views.Work.Fails.Count > 0)
                 Assert.StartsWith($"{m.Views.Work.Fails.Count} fail", pane.Line, StringComparison.Ordinal);
             Assert.DoesNotContain("wait on you", pane.Line, StringComparison.Ordinal);
@@ -164,7 +164,7 @@ public sealed class PaneJobsTests
             Assert.NotEmpty(calls);
             var line = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), jobs: true).Line;
             // one count with the ✎ button and the tree (RuleWork's), saying the calls are among them (review round 2)
-            Assert.Contains($"{v.Work.ByHand.Count} rules to check by hand, your calls among them", line, StringComparison.Ordinal);
+            Assert.Contains($"{v.Work.ByHand.Count} to check by hand, calls included", line, StringComparison.Ordinal);
             Assert.Equal(v.Work.ByHand.Count, Layout(m, new HashSet<string>()).OfType<FilterBarEntry>().Single().Counts.ByHand);
             // tick every place of every call rule: Your call lists none of them (a call left is on a rule that waits on
             // something else of the architect, or fails: a tick never makes that rule done), and fewer calls are counted
@@ -182,7 +182,7 @@ public sealed class PaneJobsTests
             Assert.True(done >= calls.Count(r => v.Work.ByHandPlaces[r].Count > 0), name);
             Assert.Contains($"({done} done)", ticked.Line, StringComparison.Ordinal);
             // review round 3: every call rule done, the calls are no longer said to be among the rules left
-            Assert.DoesNotContain("your calls among them", ticked.Line, StringComparison.Ordinal);
+            Assert.DoesNotContain("calls included", ticked.Line, StringComparison.Ordinal);
             Console.WriteLine($"{name}: {calls.Count} call rules; {line}");
         }
     }
@@ -194,10 +194,10 @@ public sealed class PaneJobsTests
     {
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
-        Assert.Equal("2 rules to check by hand · all 2 done by you · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, done: 2));
+        Assert.Equal("2 to check by hand, all 2 done by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, done: 2));
         // review round 3: calls counted (on rules waiting on something else) but none among these rules: never said so
-        Assert.Equal("2 things to do · 2 rules to check by hand · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { YourCall = 2, Pass = 11 }));
-        Assert.Equal("2 things to do · 2 rules to check by hand, your calls among them · 11 pass",
+        Assert.Equal("2 to do · 2 to check by hand", PaneJobs.Line(work, JobCounts.Zero with { YourCall = 2, Pass = 11 }));
+        Assert.Equal("2 to do · 2 to check by hand, calls included",
                      PaneJobs.Line(work, JobCounts.Zero with { YourCall = 2, Pass = 11 }, callsAmong: true));
     }
 

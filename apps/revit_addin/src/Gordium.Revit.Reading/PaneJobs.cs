@@ -159,14 +159,15 @@ public static class PaneJobs
         _ => n == 1 ? "1 your call" : $"{n} your calls",
     };
 
-    /// <summary>The pane's line under the verdict, in jobs (plan A4): "2 fail · 75 things to do · 237 rules to check by
-    /// hand · 11 pass", then what isn't checked as the rule count says it (<see cref="CalmPane.CountLine"/>). Zero
-    /// counts are left out. The Summary, Excel and the ribbon's badge keep the rule counts (a permit's record counts
+    /// <summary>The pane's line under the verdict, in jobs (plan A4): "2 fail · 100 to do · 272 to check by hand, calls
+    /// included · 8 not checked yet", then what isn't checked as the rule count says it (<see cref="CalmPane.CountLine"/>).
+    /// The passes are the ✓ button's, beside it (the words before the first fail stay under 100: render 40). Zero counts
+    /// are left out. The Summary, Excel and the ribbon's badge keep the rule counts (a permit's record counts
     /// rules); the verdict above is the same everywhere.</summary>
     /// <remarks>The rules to check by hand are RuleWork's, as the ✎ button and the tree's lines count them (one count:
     /// safety rule 4); <paramref name="done"/>, those ticked done. A rule with a call left to the architect is one of
-    /// them and its call one of the things to do, so the line says so where a call is still counted ("272 rules to
-    /// check by hand, your calls among them": review round 2, never a count that seems to add the two).</remarks>
+    /// them and its call one of the things to do, so the line says so while a call rule is still open ("272 to check
+    /// by hand, calls included": reviews 2 and 3, never a count that seems to add the two).</remarks>
     public static string Line(RuleWork work, JobCounts jobs, int done = 0, bool callsAmong = false)
     {
         ArgumentNullException.ThrowIfNull(work);
@@ -178,28 +179,26 @@ public static class PaneJobs
         if (!work.Told && work.FromYou.Count > 0)
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
         else if (jobs.ToDo > 0)
-            parts.Add(jobs.ToDo == 1 ? "1 thing to do" : $"{jobs.ToDo} things to do");
+            parts.Add($"{jobs.ToDo} to do");
         else if (work.FromYou.Count > 0)
             // rules waiting on the architect with no ask this pane counts as a job: said as rules, never hidden
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you");
         // said of the rules themselves (a call rule open among them), never of the Your call count, whose calls may sit on
         // rules that wait on something else or fail (review round 3)
-        var among = callsAmong ? ", your calls among them" : "";
+        var among = callsAmong ? ", calls included" : "";
         var left = work.ByHand.Count - done;
         if (done > 0 && left > 0)
-            parts.Add($"{RuleCounts.RulesWords(left)} left to check by hand{among} ({done} done)");
+            parts.Add($"{left} left to check by hand{among} ({done} done)");
         else if (done > 0)
-            parts.Add($"{RuleCounts.RulesWords(done)} to check by hand · {(done == 1 ? "done" : $"all {done} done")} by you");
+            parts.Add($"{done} to check by hand, {(done == 1 ? "done" : $"all {done} done")} by you");
         else if (work.ByHand.Count > 0)
-            parts.Add($"{RuleCounts.RulesWords(work.ByHand.Count)} to check by hand{among}");
+            parts.Add($"{work.ByHand.Count} to check by hand{among}");
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
         if (notCheckedRules > 0)
             parts.Add($"{notCheckedRules} not checked yet");
         parts.AddRange(work.NotCheckedBooks);
         if (work.LawsDown.Count > 0)
             parts.Add(work.LawsDown.Count == 1 ? "1 law didn't run" : $"{work.LawsDown.Count} laws didn't run");
-        if (work.Complies > 0)
-            parts.Add($"{work.Complies} pass");
         return string.Join(" · ", parts);
     }
 }
