@@ -280,6 +280,11 @@ internal static class Program
                                   "03g: None of the others left the drawn lines blank (never none where one is drawn)");
                             Check(card is not null && FindAll<Button>(card).Any(b => Equals(b.Tag, SetupView.UseModelTag) && b.IsVisible),
                                   "03g: \"Use what the model shows\" offered");
+                            // the statement's words count the lines it covers; the drawn ones said left, never "untick and tick again"
+                            var texts = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(!texts.Any(t => t.Contains("more blank since", StringComparison.Ordinal))
+                                  && texts.Any(t => t == "The 2 lines the model shows one on are left for you to answer."),
+                                  "03g: the drawn lines said left to the architect, no \"tick again\" note");
                             scrollTo(p, card);
                         });
                     }

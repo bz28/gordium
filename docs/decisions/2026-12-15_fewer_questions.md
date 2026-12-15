@@ -104,7 +104,8 @@ counts and on the four-unit and twelve-unit answers), and render 03f.
 ## A2: the checklist pre-ticked from the model
 
 1. **What Revit draws is read with the Setup form** (`RevitMarks.ReadDrawn`): every Ramp, every Shaft Opening, and
-   every family instance in Specialty Equipment, Generic Models or Mechanical Equipment whose family or type name says
+   every family instance in Vertical Circulation (Revit's own category for elevators since 2022), Specialty Equipment,
+   Generic Models or Mechanical Equipment whose family or type name says
    elevator, lift, escalator or moving walk, as whole words (`ChecklistFromModel.IsElevator`: a "Liftgate" isn't one).
    Only what is in the design checked (its phase, its design option) counts.
 2. **Drawn: a suggestion with what was found** ("From the model: Yes · 2 elevators or lifts drawn: Elevator - Hydraulic
@@ -112,7 +113,8 @@ counts and on the four-unit and twelve-unit answers), and render 03f.
    chosen by itself. Yes is the safe side: it keeps the feature's rules a person's check.
 3. **None drawn: said, never suggested as none** ("none in the model"): a model may hold only part of the building, a
    lift may be drawn as a plain box, a floor opening may be cut by a floor's own boundary. Nothing found is never "none".
-4. **"None of the others" never answers "none" on a line the model draws one on**: it stays blank for the architect.
+4. **"None of the others" never answers "none" on a line the model draws one on**: it stays blank for the architect,
+   and the card says so; the box's count and words are the lines it covers (`BuildingChecklist.Coverable`).
 5. **Exterior exit stairways aren't read**: whether a stair is outside the building isn't known from Revit's stairs
    alone; the line is asked as before.
 

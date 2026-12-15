@@ -52,6 +52,13 @@ public sealed class ChecklistFromModelTests
         Assert.Equal(2, use.Count);
         Assert.Contains((Marks.NoRamps, "No"), use);
         Assert.Contains((Marks.ShaftsOrFloorOpenings, "Yes"), use);
+        // review round 1: the card's count and words are the lines it covers, the drawn ones said left to the architect
+        Assert.Equal(stated.Count, BuildingChecklist.Coverable(Items(m, draft), draft).Count);
+        Assert.DoesNotContain(BuildingChecklist.Coverable(Items(m, draft), draft), i => i.Hint is { Drawn: true });
+        Assert.Equal("The 2 lines the model shows one on are left for you to answer.", BuildingChecklist.DrawnLeftWords(Items(m, draft), draft));
+        var ticked = new SetupDraft();
+        ticked.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(Items(m, ticked), ticked));
+        Assert.Empty(BuildingChecklist.Coverable(Items(m, ticked), ticked));     // nothing "more blank since" to cover
         // answered by the architect: no longer suggested
         draft.Choose(Marks.ShaftsOrFloorOpenings, "No");
         Assert.DoesNotContain(ChecklistFromModel.Suggested(Items(m, draft), draft), x => x.Mark == Marks.ShaftsOrFloorOpenings);
@@ -67,6 +74,17 @@ public sealed class ChecklistFromModelTests
         var unread = new RevitModel { Document = "x.rvt", ProjectMarks = TestPlaces.Placed(null), ProjectAddress = TestPlaces.IthacaAddress };
         Assert.All(Items(unread), i => Assert.Null(i.Hint));
         Assert.Empty(ChecklistFromModel.Of(unread));
+    }
+
+    /// <summary>Review round 1: the Revit reader looks for elevators in Vertical Circulation too (Revit's own category for
+    /// them since 2022), beside the categories they are often drawn in; pinned on its words (Revit isn't on CI).</summary>
+    [Fact]
+    public void The_reader_looks_in_vertical_circulation_too()
+    {
+        var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
+        Assert.Matches(@"new\[\] \{ BuiltInCategory\.OST_VerticalCirculation, BuiltInCategory\.OST_SpecialityEquipment,\s*BuiltInCategory\.OST_GenericModel, BuiltInCategory\.OST_MechanicalEquipment \}", reader);
+        Assert.Contains("drawn.AddRange(Of(BuiltInCategory.OST_ShaftOpening)", reader, StringComparison.Ordinal);
+        Assert.Contains("drawn.AddRange(Of(BuiltInCategory.OST_Ramps)", reader, StringComparison.Ordinal);
     }
 
     [Theory]

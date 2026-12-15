@@ -1207,7 +1207,8 @@ internal sealed class SetupView : C.StackPanel
         }
         // ticked while the statement still answers a line (its choices pending: unticking takes them back); with no
         // blank line and none of its choices pending there is nothing for it to state
-        var blank = BuildingChecklist.Blank(items, _draft).Count;
+        // the lines it can cover: never one the model draws one on (left to the architect, said below)
+        var blank = BuildingChecklist.Coverable(items, _draft).Count;
         var stated = _draft.NoneOfTheOthersCount;
         if (blank > 0 || stated > 0)
         {
@@ -1227,8 +1228,14 @@ internal sealed class SetupView : C.StackPanel
             if (stated > 0 && blank > 0)
                 card.Children.Add(Muted($"{blank} more blank since (shown or changed after the tick): untick and tick again to cover them too.", top: 2));
         }
-        else
+        else if (BuildingChecklist.Blank(items, _draft).Count == 0)
             card.Children.Add(Muted(BuildingChecklist.AllAnswered, top: 8));
+        if (BuildingChecklist.DrawnLeftWords(items, _draft) is { } left)
+        {
+            var said = Muted(left, top: 4, wrap: true);
+            said.Tag = DrawnLeftTag;
+            card.Children.Add(said);
+        }
         Children.Add(Card(card, top: 18));
     }
 
@@ -1284,6 +1291,7 @@ internal sealed class SetupView : C.StackPanel
 
     internal const string ChecklistHintTag = "setup.checklist.hint";
     internal const string UseModelTag = "setup.checklist.use_model";
+    internal const string DrawnLeftTag = "setup.checklist.drawn_left";
 
     /// <summary>The checklist card's tag, its lines' and its statement's (the renders find them by them).</summary>
     internal const string ChecklistTag = "setup.checklist";

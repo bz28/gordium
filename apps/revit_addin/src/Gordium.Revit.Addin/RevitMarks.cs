@@ -79,7 +79,8 @@ internal static class RevitMarks
     };
 
     /// <summary>The elements the building checklist reads (plan A2): every Ramp, every Shaft Opening, and every family
-    /// instance in Specialty Equipment, Generic Models or Mechanical Equipment whose family or type name says elevator,
+    /// instance in Vertical Circulation (Revit's own category for elevators and escalators since 2022), Specialty
+    /// Equipment, Generic Models or Mechanical Equipment whose family or type name says elevator,
     /// lift, escalator or moving walk (<see cref="ChecklistFromModel.IsElevator"/>), each with its phase and design option;
     /// null when they can't be listed (then nothing is suggested or said).</summary>
     private static List<DrawnFeature>? ReadDrawn(Document doc)
@@ -93,7 +94,8 @@ internal static class RevitMarks
             var drawn = new List<DrawnFeature>();
             drawn.AddRange(Of(BuiltInCategory.OST_Ramps).Select(e => Feature(ChecklistFromModel.Ramp, e, e.Name)));
             drawn.AddRange(Of(BuiltInCategory.OST_ShaftOpening).Select(e => Feature(ChecklistFromModel.Shaft, e, e.Name)));
-            foreach (var c in new[] { BuiltInCategory.OST_SpecialityEquipment, BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_MechanicalEquipment })
+            foreach (var c in new[] { BuiltInCategory.OST_VerticalCirculation, BuiltInCategory.OST_SpecialityEquipment,
+                                      BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_MechanicalEquipment })
                 foreach (var fi in Of(c).OfType<FamilyInstance>())
                 {
                     var family = fi.Symbol?.Family?.Name;

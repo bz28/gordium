@@ -136,9 +136,22 @@ public static class BuildingChecklist
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
         (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft)).ToList();
 
+    /// <summary>The lines "None of the others" can cover: blank, and none the model draws one on (A2's review round 1:
+    /// the card's count, words and notes say these, never the drawn lines left to the architect).</summary>
+    public static IReadOnlyList<ChecklistItem> Coverable(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
+        Blank(items, draft).Where(i => i.Hint is not { Drawn: true }).ToList();
+
+    /// <summary>The words beside the box for the blank lines the model draws one on, left to the architect, or null.</summary>
+    public static string? DrawnLeftWords(IReadOnlyList<ChecklistItem> items, SetupDraft? draft)
+    {
+        var n = Blank(items, draft).Count(i => i.Hint is { Drawn: true });
+        return n == 0 ? null : n == 1 ? "The 1 line the model shows one on is left for you to answer."
+            : $"The {n} lines the model shows one on are left for you to answer.";
+    }
+
     /// <summary>What ticking "None of the others" chooses: each blank line's "none" value, and nothing else (a line
     /// answered, in the model or the form, keeps its answer), never a line the model shows one on (plan A2: never "none"
     /// where one is drawn; it stays blank for the architect to answer).</summary>
     public static IReadOnlyList<(MarkDefinition Mark, string Value)> NoneOfTheOthersChoices(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
-        Blank(items, draft).Where(i => i.Hint is not { Drawn: true }).Select(i => (i.Mark, i.NoneValue)).ToList();
+        Coverable(items, draft).Select(i => (i.Mark, i.NoneValue)).ToList();
 }
