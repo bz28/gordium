@@ -90,6 +90,44 @@ public sealed class BuildingChecklistTests
         Assert.Equal(0, draft.NoneOfTheOthersCount);
     }
 
+    /// <summary>Review round 1: a fact Code that governs asks (Bed and breakfast decides the code) is never a line, so
+    /// the statement never answers it unseen; the card, the tick and the count are one list.</summary>
+    [Fact]
+    public void A_fact_that_decides_the_code_is_never_stated_by_the_tick()
+    {
+        var model = Model();
+        var draft = new SetupDraft();
+        var screen = Screen(model, draft);
+        Assert.Contains(Marks.BedAndBreakfast, screen.Governing!.Deciding);
+        Assert.Contains(screen.Fields, f => f.Mark == Marks.BedAndBreakfast);            // asked, under Code that governs
+        var items = BuildingChecklist.Items(screen);
+        Assert.DoesNotContain(items, i => screen.Governing.Deciding.Contains(i.Mark));
+        var stated = BuildingChecklist.NoneOfTheOthersChoices(items, draft);
+        draft.StateNoneOfTheOthers(stated);
+        Assert.Null(draft.Chosen(Marks.BedAndBreakfast));
+        Assert.Equal(BuildingChecklist.Blank(items, null).Count, draft.NoneOfTheOthersCount);
+    }
+
+    /// <summary>Review round 1: once Save forgets a line the statement answered, a hand answer of the same value is the
+    /// architect's own, never the statement's, so unticking never takes it back.</summary>
+    [Fact]
+    public void A_hand_answer_after_the_statement_is_never_taken_back_with_it()
+    {
+        var model = Model();
+        var draft = new SetupDraft();
+        draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(Screen(model, draft)), draft));
+        var before = draft.NoneOfTheOthersCount;
+        draft.Forget(Marks.ShaftsOrFloorOpenings);                                        // as Save forgets what it wrote
+        draft.Choose(Marks.ShaftsOrFloorOpenings, "No");                                  // then the architect's own No
+        draft.Choose(Marks.ElevatorsOrLifts, "Yes");
+        draft.Choose(Marks.ElevatorsOrLifts, "No");                                       // changed and changed back by hand
+        Assert.Equal(before - 2, draft.NoneOfTheOthersCount);
+        draft.TakeBackNoneOfTheOthers();
+        Assert.Equal("No", draft.Chosen(Marks.ShaftsOrFloorOpenings));
+        Assert.Equal("No", draft.Chosen(Marks.ElevatorsOrLifts));
+        Assert.Null(draft.Chosen(Marks.SmokeBarriers));                                   // the statement's own: taken back
+    }
+
     [Fact]
     public void A_line_the_last_check_said_settles_nothing_is_not_shown_nor_stated()
     {

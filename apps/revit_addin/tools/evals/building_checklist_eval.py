@@ -17,7 +17,10 @@ and prints, for each, the rules that need review, fail and pass, and the questio
 
   - fails unchanged: the same rules fail either way (a statement of "none" never hides a fail);
   - a blank never passes: with the checklist blank, no rule whose formulas read a checklist fact the request leaves
-    unstated passes (it needs review: principle 4);
+    unstated passes (it needs review: principle 4); and a blank decides nothing: each such rule settled with the
+    checklist blank (complies, met as stated, doesn't apply: by something else it reads) is settled the same way once
+    the facts are stated (review round 1: a rule set aside on a blank would show here). The has_none claims are no
+    formula's names: the checker's own has_none tests hold them;
   - fewer rules need review with the statement than without.
 
     python apps/revit_addin/tools/evals/building_checklist_eval.py [--keep DIR]   # minutes; exit 1 when one fails
@@ -46,7 +49,7 @@ BUILDING = [
     "special_fire_protectives", "areas_of_refuge", "egress_balconies", "smoke_control_system", "smokeproof_enclosures",
     "special_door_hardware", "alternative_systems", "accessory_occupancies", "shared_exits_or_corridors",
     "manual_fire_alarm_system", "assembly_spaces", "stages_or_platforms", "service_corridors",
-    "aircraft_related_occupancy", "bed_and_breakfast",
+    "aircraft_related_occupancy",
 ]
 # the card's "has none" ticks, in HasNone.Claims' order, each sent with the source HasNone.Source gives it
 HAS_NONE = ["basement", "ramp"]
@@ -87,6 +90,7 @@ def summary(answer: dict) -> dict:
         "review": sorted(r for r, s in by_rule.items() if "needs_review" in s),
         "fail": sorted(r for r, s in by_rule.items() if "does_not_comply" in s),
         "pass": sorted(r for r, s in by_rule.items() if s <= set(PASS)),
+        "statuses": {r: sorted(s) for r, s in by_rule.items()},
         "asks": {k: (len(kinds[k]), len(asks[k])) for k in sorted(kinds)},
     }
 
@@ -126,10 +130,15 @@ def main(argv: list[str]) -> int:
     passed = sorted(set(blank["pass"]) & read)
     if passed:
         problems.append(f"with the checklist blank, rules reading one of its facts pass: {passed}")
+    settled = ("complies", "met_as_stated", "not_applicable")
+    moved = sorted(r for r in read & set(blank["statuses"])
+                   if set(blank["statuses"][r]) <= set(settled) and checklist["statuses"].get(r) != blank["statuses"][r])
+    if moved:
+        problems.append(f"rules settled with the checklist blank changed once it was stated (the blank decided them): {moved}")
     if not len(checklist["review"]) < len(blank["review"]):
         problems.append(f"the statement settled nothing: {len(blank['review'])} -> {len(checklist['review'])}")
     print(f"checklist facts the request leaves blank: {len(blank_facts)}; rules reading one: {len(read)}, "
-          f"passing with them blank: {len(passed)}")
+          f"passing with them blank: {len(passed)}; settled with them blank and moved by stating them: {len(moved)}")
     print(f"rules that need review: {len(blank['review'])} -> {len(checklist['review'])}; "
           f"fails: {len(blank['fail'])} -> {len(checklist['fail'])} ({'unchanged' if blank['fail'] == checklist['fail'] else 'CHANGED'})")
     for p in problems:

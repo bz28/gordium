@@ -1167,7 +1167,7 @@ internal sealed class SetupView : C.StackPanel
     /// the lines left blank. Nothing is answered for them: a blank line stays blank.</summary>
     private void Checklist()
     {
-        var items = BuildingChecklist.Items(_screen).Where(i => !(_screen.Governing?.Deciding.Contains(i.Mark) ?? false)).ToList();
+        var items = BuildingChecklist.Items(_screen);
         if (items.Count == 0)
             return;
         var card = new C.StackPanel { Tag = ChecklistTag };

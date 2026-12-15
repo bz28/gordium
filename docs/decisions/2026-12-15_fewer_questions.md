@@ -18,7 +18,8 @@ waiting on 37 building yes/no facts, each asked one by one in the results.
    first ten shown, the rest folded. A line is the fact's own mark on Project Information: an answer here is the same
    statement as one typed in Properties, and the check reads it the same way (`BuildingFacts.Read`, `HasNone`). A line
    the last check said settles nothing is not shown (`setup_facts`), as before; nor is one folded under topics turned
-   off, nor one holding a value the check can't read (a step to correct instead).
+   off, nor one holding a value the check can't read (a step to correct instead), nor a fact that decides which code
+   governs (Bed and breakfast: asked under Code that governs, never stated by the tick unseen; review round 1).
 2. **"None of the others" is the architect's statement, never Gordium's.** Ticked, it chooses the "none" answer
    (No; Yes on a "has none" tick; None for the smokeproof enclosures) for exactly the lines blank when it is ticked, and
    nothing else: a line answered, in the model or the form, keeps its answer. Unticked, it takes back exactly the

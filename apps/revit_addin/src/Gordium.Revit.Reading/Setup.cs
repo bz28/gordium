@@ -833,10 +833,15 @@ public sealed class SetupDraft
         ArgumentNullException.ThrowIfNull(mark);
         ArgumentNullException.ThrowIfNull(value);
         _chosen[mark.Guid] = value;
+        _noneOfTheOthers.Remove(mark.Guid);               // a hand answer ends "None of the others"' claim on the line
     }
 
-    /// <summary>The choice taken back (the field shows what the mark holds again).</summary>
-    public void Forget(MarkDefinition mark) => _chosen.Remove(mark.Guid);
+    /// <summary>The choice taken back (the field shows what the mark holds again); Save forgets what it wrote.</summary>
+    public void Forget(MarkDefinition mark)
+    {
+        _chosen.Remove(mark.Guid);
+        _noneOfTheOthers.Remove(mark.Guid);
+    }
 
     public string? Chosen(MarkDefinition mark) => _chosen.TryGetValue(mark.Guid, out var v) ? v : null;
 
@@ -957,10 +962,6 @@ public sealed class SetupDraft
     /// <summary>The lines the statement still answers (chosen by it, not changed since).</summary>
     public int NoneOfTheOthersCount =>
         _noneOfTheOthers.Count(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value);
-
-    /// <summary>Whether the statement chose this line's answer (it still holds it).</summary>
-    public bool StatedNone(MarkDefinition mark) =>
-        _noneOfTheOthers.TryGetValue(mark.Guid, out var v) && _chosen.TryGetValue(mark.Guid, out var now) && now == v;
 
     public void Clear()
     {

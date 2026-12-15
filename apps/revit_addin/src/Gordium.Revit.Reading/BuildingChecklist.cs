@@ -80,7 +80,6 @@ public static class BuildingChecklist
         (Marks.StagesOrPlatforms, null),
         (Marks.ServiceCorridors, null),
         (Marks.AircraftRelatedOccupancy, null),
-        (Marks.BedAndBreakfast, null),
     ];
 
     /// <summary>Whether <paramref name="m"/> is one of the checklist's facts (the More facts fold then leaves it out).</summary>
@@ -91,14 +90,17 @@ public static class BuildingChecklist
 
     /// <summary>The checklist's lines on this screen: each of its facts the form shows (the last check said it can still
     /// settle a row, or it is stated: <see cref="SetupFacts.Shown"/>), never one folded under the topics turned off, nor
-    /// one holding what the check can't read (a step to correct instead).</summary>
+    /// one holding what the check can't read (a step to correct instead), nor one Code that governs asks (a fact that
+    /// decides the code: <see cref="GoverningCode.Deciding"/>). The one list the card draws and "None of the others"
+    /// states (review round 1: the tick stated a deciding fact the card never showed).</summary>
     public static IReadOnlyList<ChecklistItem> Items(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
         var items = new List<ChecklistItem>();
         foreach (var (m, title) in Facts)
         {
-            if (screen.Fields.FirstOrDefault(f => f.Mark == m) is not { } f || f.OffTopic || f.Problem is not null)
+            if (screen.Fields.FirstOrDefault(f => f.Mark == m) is not { } f || f.OffTopic || f.Problem is not null
+                || (screen.Governing?.Deciding.Contains(m) ?? false))
                 continue;
             if (IsNoneTick(m))
                 items.Add(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes"));
