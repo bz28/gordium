@@ -85,8 +85,12 @@ public static class CalmPane
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Views?.Work ?? RuleWork.None;
         var done = HandChecks.DoneRules(work, checks).Count;
-        var tasks = jobs && model.Views is { } v ? PaneJobs.Of(v).Counts : null;
-        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, d) : CalmPane.CountLine(w, d);
+        var tasks = jobs && model.Views is { } v ? PaneJobs.Of(v, checks).Counts : null;
+        var calls = tasks is not null ? PaneJobs.CallRules(model.Views!) : null;
+        // the calls are things to do: the rules done by hand said of the others alone
+        string CountLine(RuleWork w, int d) => tasks is not null
+            ? PaneJobs.Line(w, tasks, HandChecks.DoneRules(w, checks).Count(r => !calls!.Contains(r)), calls)
+            : CalmPane.CountLine(w, d);
         var stale = model.Stale is not null;
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
@@ -248,7 +252,7 @@ public static class CalmPane
         // the buttons count what the verdict line counts (RuleWork), the tree's books adding up to them (safety rule 4);
         // the rules done by hand said apart, still counted to check by hand (HandChecks rule 3)
         // the job buttons count jobs (plan A4: the checker's own asks, each once; fixes by cause), filtering the same tree
-        var jobs = PaneJobs.Of(model);
+        var jobs = PaneJobs.Of(model, checks);
         entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
         // an answer that tells nothing apart (no asks: RuleWork.Told) has no asks to list: its rules in review are the
         // tree's, pruned to them (review round 1: the list was empty under "Needs you 300")

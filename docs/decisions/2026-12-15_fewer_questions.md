@@ -50,8 +50,11 @@ and `apps/revit_addin/tools/evals/building_checklist_eval.py` on the twelve-unit
 3. **Each button still filters the same tree.** A job's button keeps the results that ask that job, and every fail
    (safety rule 2); the code-book → chapter → section tree, its lines' rule counts and colours, are unchanged. "Needs
    you" is no button: it stays the list a result's "Answer N questions" opens, each question once.
-4. **The pane's line under the verdict counts jobs** (`PaneJobs.Line`): "2 fail · 100 things to do · 272 rules to check
-   by hand · 8 not checked yet · 10 pass". The verdict word and status are the same everywhere; the Summary, Excel and
+4. **The pane's line under the verdict counts jobs** (`PaneJobs.Line`): "2 fail · 100 things to do · 237 other rules to
+   check by hand · 8 not checked yet · 10 pass". A rule with a call (a decide ask) is counted once, as a thing to do,
+   never again among the rules to check by hand (`PaneJobs.CallRules`); once every place of it is ticked "Done, I
+   checked it", its call is done, neither counted nor listed (review round 1). An older checker's answer, which tells
+   nothing apart, counts no job. The verdict word and status are the same everywhere; the Summary, Excel and
    the ribbon's badge keep the rule counts (a permit's record counts rules).
 
 **How we know:** `PaneJobsTests` (on the four-unit and twelve-unit answers: the rules asking a checklist line, a

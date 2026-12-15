@@ -92,12 +92,36 @@ public static class PaneJobs
         return card.Key;
     }
 
-    /// <summary>The jobs of <paramref name="model"/>: every ask of every result (What to fix's groups of every result,
-    /// whatever the check sets: <see cref="ResultViewsModel.WholeFix"/>), each card once, of results in review only.</summary>
-    public static JobTally Of(ResultViewsModel model)
+    /// <summary>The rules with a call left to the architect (a decide ask on a place in review), whatever is ticked:
+    /// <see cref="RuleWork"/> counts them to check by hand (a decide ask is no work "from you" there), so the line counts
+    /// them once, as things to do, never again among the rules to check by hand (review round 1 of A4).</summary>
+    public static IReadOnlySet<string> CallRules(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Work;
+        var rules = new HashSet<string>(StringComparer.Ordinal);
+        if (!work.Told)
+            return rules;
+        foreach (var g in model.WholeFix ?? model.Fix)
+            foreach (var c in g.Cards.Where(c => c.Kind == FixKind.Decide))
+                foreach (var r in c.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)))
+                    if (work.ByHand.Contains(r.RuleKey))
+                        rules.Add(r.RuleKey);
+        return rules;
+    }
+
+    /// <summary>The jobs of <paramref name="model"/>: every ask of every result (What to fix's groups of every result,
+    /// whatever the check sets: <see cref="ResultViewsModel.WholeFix"/>), each card once, of results in review only. A
+    /// call whose rules are all ticked "Done, I checked it" (<paramref name="checks"/>: <see cref="HandChecks.DoneRules"/>)
+    /// is done, never counted or listed as to do (review round 1 of A4). An answer that tells nothing apart (an older
+    /// checker: <see cref="RuleWork.Told"/> false, every row a card of its own) counts no job.</summary>
+    public static JobTally Of(ResultViewsModel model, HandChecks? checks = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var work = model.Work;
+        if (!work.Told)
+            return new JobTally(JobCounts.Zero with { Fail = work.Fails.Count, Pass = work.Complies }, new Dictionary<string, IReadOnlySet<Job>>());
+        var done = HandChecks.DoneRules(work, checks);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var keys = new Dictionary<Job, HashSet<string>>();
         var rows = new Dictionary<string, HashSet<Job>>(StringComparer.Ordinal);
@@ -106,7 +130,8 @@ public static class PaneJobs
             {
                 if (JobOf(c) is not { } job || !seen.Add(c.Kind + "|" + c.Key))
                     continue;
-                var waiting = c.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)).ToList();
+                var waiting = c.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)
+                                                && !(job == Job.YourCall && done.Contains(r.RuleKey))).ToList();
                 if (waiting.Count == 0)
                     continue;
                 if (!keys.TryGetValue(job, out var set))
@@ -137,7 +162,10 @@ public static class PaneJobs
     /// hand · 11 pass", then what isn't checked as the rule count says it (<see cref="CalmPane.CountLine"/>). Zero
     /// counts are left out. The Summary, Excel and the ribbon's badge keep the rule counts (a permit's record counts
     /// rules); the verdict above is the same everywhere.</summary>
-    public static string Line(RuleWork work, JobCounts jobs, int done = 0)
+    /// <remarks><paramref name="calls"/>: <see cref="CallRules"/>, counted among the things to do, so never again among
+    /// the rules to check by hand ("237 other rules to check by hand"); <paramref name="done"/>: of those others, the
+    /// ones ticked done.</remarks>
+    public static string Line(RuleWork work, JobCounts jobs, int done = 0, IReadOnlySet<string>? calls = null)
     {
         ArgumentNullException.ThrowIfNull(work);
         ArgumentNullException.ThrowIfNull(jobs);
@@ -152,13 +180,15 @@ public static class PaneJobs
         else if (work.FromYou.Count > 0)
             // rules waiting on the architect with no ask this pane counts as a job: said as rules, never hidden
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you");
-        var left = work.ByHand.Count - done;
+        var hand = calls is null ? work.ByHand.Count : work.ByHand.Count(r => !calls.Contains(r));
+        var other = calls is { Count: > 0 } && jobs.ToDo > 0 ? "other " : "";
+        var left = hand - done;
         if (done > 0 && left > 0)
-            parts.Add($"{RuleCounts.RulesWords(left)} left to check by hand ({done} done)");
+            parts.Add($"{left} {other}{(left == 1 ? "rule" : "rules")} left to check by hand ({done} done)");
         else if (done > 0)
-            parts.Add($"{RuleCounts.RulesWords(done)} to check by hand · {(done == 1 ? "done" : $"all {done} done")} by you");
-        else if (work.ByHand.Count > 0)
-            parts.Add($"{RuleCounts.RulesWords(work.ByHand.Count)} to check by hand");
+            parts.Add($"{done} {other}{(done == 1 ? "rule" : "rules")} to check by hand · {(done == 1 ? "done" : $"all {done} done")} by you");
+        else if (hand > 0)
+            parts.Add($"{hand} {other}{(hand == 1 ? "rule" : "rules")} to check by hand");
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
         if (notCheckedRules > 0)
             parts.Add($"{notCheckedRules} not checked yet");

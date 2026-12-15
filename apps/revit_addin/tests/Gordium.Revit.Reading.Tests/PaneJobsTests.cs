@@ -152,5 +152,45 @@ public sealed class PaneJobsTests
         }
     }
 
+    /// <summary>Review round 1: a rule with a call is counted once, as a thing to do, never again among the rules to check
+    /// by hand; and once every place of it is ticked done, its call is done, neither counted nor listed under Your call.</summary>
+    [Fact]
+    public void A_call_is_counted_once_and_a_ticked_call_is_done()
+    {
+        foreach (var (name, m) in Real())
+        {
+            var v = m.Views!;
+            var calls = PaneJobs.CallRules(v);
+            Assert.NotEmpty(calls);
+            var line = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), jobs: true).Line;
+            var others = v.Work.ByHand.Count(r => !calls.Contains(r));
+            Assert.Contains($"{others} other rules to check by hand", line, StringComparison.Ordinal);
+            Assert.DoesNotContain($"{v.Work.ByHand.Count} rules to check by hand", line, StringComparison.Ordinal);
+            // tick every place of every call rule: Your call lists none of them (a call left is on a rule that waits on
+            // something else of the architect, or fails: a tick never makes that rule done), and fewer calls are counted
+            var checks = HandChecks.None.WithAll(calls.SelectMany(r => v.Work.ByHandPlaces[r]), true);
+            var before = PaneJobs.Of(v);
+            var after = PaneJobs.Of(v, checks);
+            var rows = v.Code.SelectMany(RowsUnder).ToDictionary(r => r.Id, r => r.RuleKey);
+            Assert.DoesNotContain(after.RowJobs.Where(kv => kv.Value.Contains(Job.YourCall)), kv => calls.Contains(rows[kv.Key]));
+            Assert.True(after.Counts.YourCall < before.Counts.YourCall, $"{name}: {before.Counts.YourCall} -> {after.Counts.YourCall}");
+            Assert.Equal(before.Counts with { YourCall = after.Counts.YourCall }, after.Counts);
+            Assert.Equal(CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0)).Title, CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true).Title);
+            Console.WriteLine($"{name}: {calls.Count} call rules; {line}");
+        }
+    }
+
+    /// <summary>Review round 1: an answer that tells nothing apart (an older checker) counts no job.</summary>
+    [Fact]
+    public void An_answer_that_tells_nothing_apart_counts_no_job()
+    {
+        var m = Real().First().Model;
+        var v = m.Views! with { Work = m.Views!.Work with { Told = false } };
+        var jobs = PaneJobs.Of(v);
+        Assert.Equal(0, jobs.Counts.ToDo);
+        Assert.Empty(jobs.RowJobs);
+        Assert.Empty(PaneJobs.CallRules(v));
+    }
+
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));
 }

@@ -109,6 +109,19 @@ public sealed class HandChecks
         return new HandChecks(keys);
     }
 
+    /// <summary>These ticks with every one of <paramref name="rows"/> ticked or not.</summary>
+    public HandChecks WithAll(IEnumerable<ResultRow> rows, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var keys = new HashSet<string>(_keys, StringComparer.Ordinal);
+        foreach (var row in rows)
+            if (done)
+                keys.Add(KeyOf(row));
+            else
+                keys.Remove(KeyOf(row));
+        return new HandChecks(keys);
+    }
+
     /// <summary>A tick (or untick) of <paramref name="row"/> the project didn't keep, taken back: that one result put back as
     /// it was, every other tick left as it is now (review round 4: two saves refused in a row, the first one's restore was
     /// skipped and the second put back a copy that still held the first tick). Unchanged when the row is no longer as
