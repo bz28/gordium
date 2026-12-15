@@ -1,7 +1,6 @@
 # Fewer questions: the building checklist, tasks not rules, "not checked yet" (2026-12-15)
 
-**Purpose:** why the Revit add-in asks the building-wide "does it have X?" facts once on Setup, and the rules that
-keep that from ever reading a blank as No.\
+**Purpose:** why the Revit add-in asks the building-wide "does it have X?" facts once on Setup, counts tasks not rules, and lists what Gordium doesn't check yet apart, and the rules that keep each from ever reading as a pass.\
 **For:** engineers changing Setup, the building facts, the results pane's counts; Ben; reviewers of Stack A (GOD-11).\
 **Kept current by:** the engineer who changes what the checklist asks or states, in that same PR.
 
