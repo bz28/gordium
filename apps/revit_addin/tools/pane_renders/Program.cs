@@ -1630,10 +1630,8 @@ internal static class Program
         var box = FindAll<StackPanel>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.VerdictTag));
         Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == verdict.Title), $"{tag}: the verdict at the top ({verdict.Title})");
         var work = rows.Views!.Work;
-        // (plan A4: the rules with a call are things to do, so the line counts the others: "237 other rules to check by hand")
-        var calls = PaneJobs.CallRules(rows.Views!);
-        var others = work.ByHand.Count(r => !calls.Contains(r));
-        Check(others == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && System.Text.RegularExpressions.Regex.IsMatch(TextOf(t), $@"\b{others} (other )?rules? to check by hand")),
+        // (plan A4: one count with the ✎ button and the tree, the calls among them: "272 rules to check by hand, your calls among them")
+        Check(work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{RuleCounts.RulesWords(work.ByHand.Count)} to check by hand", StringComparison.Ordinal)),
               $"{tag}: the count line says the {work.ByHand.Count} rules to check by hand");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its
         // book opened down to it, exactly when something fails

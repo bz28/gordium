@@ -86,11 +86,7 @@ public static class CalmPane
         var work = model.Views?.Work ?? RuleWork.None;
         var done = HandChecks.DoneRules(work, checks).Count;
         var tasks = jobs && model.Views is { } v ? PaneJobs.Of(v, checks).Counts : null;
-        var calls = tasks is not null ? PaneJobs.CallRules(model.Views!) : null;
-        // the calls are things to do: the rules done by hand said of the others alone
-        string CountLine(RuleWork w, int d) => tasks is not null
-            ? PaneJobs.Line(w, tasks, HandChecks.DoneRules(w, checks).Count(r => !calls!.Contains(r)), calls)
-            : CalmPane.CountLine(w, d);
+        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, d) : CalmPane.CountLine(w, d);
         var stale = model.Stale is not null;
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;

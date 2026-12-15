@@ -162,10 +162,11 @@ public static class PaneJobs
     /// hand · 11 pass", then what isn't checked as the rule count says it (<see cref="CalmPane.CountLine"/>). Zero
     /// counts are left out. The Summary, Excel and the ribbon's badge keep the rule counts (a permit's record counts
     /// rules); the verdict above is the same everywhere.</summary>
-    /// <remarks><paramref name="calls"/>: <see cref="CallRules"/>, counted among the things to do, so never again among
-    /// the rules to check by hand ("237 other rules to check by hand"); <paramref name="done"/>: of those others, the
-    /// ones ticked done.</remarks>
-    public static string Line(RuleWork work, JobCounts jobs, int done = 0, IReadOnlySet<string>? calls = null)
+    /// <remarks>The rules to check by hand are RuleWork's, as the ✎ button and the tree's lines count them (one count:
+    /// safety rule 4); <paramref name="done"/>, those ticked done. A rule with a call left to the architect is one of
+    /// them and its call one of the things to do, so the line says so where a call is still counted ("272 rules to
+    /// check by hand, your calls among them": review round 2, never a count that seems to add the two).</remarks>
+    public static string Line(RuleWork work, JobCounts jobs, int done = 0)
     {
         ArgumentNullException.ThrowIfNull(work);
         ArgumentNullException.ThrowIfNull(jobs);
@@ -180,15 +181,14 @@ public static class PaneJobs
         else if (work.FromYou.Count > 0)
             // rules waiting on the architect with no ask this pane counts as a job: said as rules, never hidden
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you");
-        var hand = calls is null ? work.ByHand.Count : work.ByHand.Count(r => !calls.Contains(r));
-        var other = calls is { Count: > 0 } && jobs.ToDo > 0 ? "other " : "";
-        var left = hand - done;
+        var among = jobs.YourCall > 0 ? ", your calls among them" : "";
+        var left = work.ByHand.Count - done;
         if (done > 0 && left > 0)
-            parts.Add($"{left} {other}{(left == 1 ? "rule" : "rules")} left to check by hand ({done} done)");
+            parts.Add($"{RuleCounts.RulesWords(left)} left to check by hand{among} ({done} done)");
         else if (done > 0)
-            parts.Add($"{done} {other}{(done == 1 ? "rule" : "rules")} to check by hand · {(done == 1 ? "done" : $"all {done} done")} by you");
-        else if (hand > 0)
-            parts.Add($"{hand} {other}{(hand == 1 ? "rule" : "rules")} to check by hand");
+            parts.Add($"{RuleCounts.RulesWords(done)} to check by hand · {(done == 1 ? "done" : $"all {done} done")} by you");
+        else if (work.ByHand.Count > 0)
+            parts.Add($"{RuleCounts.RulesWords(work.ByHand.Count)} to check by hand{among}");
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
         if (notCheckedRules > 0)
             parts.Add($"{notCheckedRules} not checked yet");

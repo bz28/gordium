@@ -163,9 +163,9 @@ public sealed class PaneJobsTests
             var calls = PaneJobs.CallRules(v);
             Assert.NotEmpty(calls);
             var line = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), jobs: true).Line;
-            var others = v.Work.ByHand.Count(r => !calls.Contains(r));
-            Assert.Contains($"{others} other rules to check by hand", line, StringComparison.Ordinal);
-            Assert.DoesNotContain($"{v.Work.ByHand.Count} rules to check by hand", line, StringComparison.Ordinal);
+            // one count with the ✎ button and the tree (RuleWork's), saying the calls are among them (review round 2)
+            Assert.Contains($"{v.Work.ByHand.Count} rules to check by hand, your calls among them", line, StringComparison.Ordinal);
+            Assert.Equal(v.Work.ByHand.Count, Layout(m, new HashSet<string>()).OfType<FilterBarEntry>().Single().Counts.ByHand);
             // tick every place of every call rule: Your call lists none of them (a call left is on a rule that waits on
             // something else of the architect, or fails: a tick never makes that rule done), and fewer calls are counted
             var checks = HandChecks.None.WithAll(calls.SelectMany(r => v.Work.ByHandPlaces[r]), true);
@@ -175,9 +175,24 @@ public sealed class PaneJobsTests
             Assert.DoesNotContain(after.RowJobs.Where(kv => kv.Value.Contains(Job.YourCall)), kv => calls.Contains(rows[kv.Key]));
             Assert.True(after.Counts.YourCall < before.Counts.YourCall, $"{name}: {before.Counts.YourCall} -> {after.Counts.YourCall}");
             Assert.Equal(before.Counts with { YourCall = after.Counts.YourCall }, after.Counts);
-            Assert.Equal(CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0)).Title, CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true).Title);
+            var ticked = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true);
+            Assert.Equal(CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0)).Title, ticked.Title);
+            // review round 2: a ticked call rule, still open, is said in the line as done, never left out of it
+            var done = HandChecks.DoneRules(v.Work, checks).Count;
+            Assert.True(done >= calls.Count(r => v.Work.ByHandPlaces[r].Count > 0), name);
+            Assert.Contains($"({done} done)", ticked.Line, StringComparison.Ordinal);
             Console.WriteLine($"{name}: {calls.Count} call rules; {line}");
         }
+    }
+
+    /// <summary>Review round 2: with only ticked rules open (calls among them), the line still says them, never a Needs
+    /// review explained by its passes alone.</summary>
+    [Fact]
+    public void Rules_ticked_done_but_open_are_always_said()
+    {
+        var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
+                                [new RuleTally(Verdict.Complies, 11, 11)]);
+        Assert.Equal("2 rules to check by hand · all 2 done by you · 11 pass", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, done: 2));
     }
 
     /// <summary>Review round 1: an answer that tells nothing apart (an older checker) counts no job.</summary>
