@@ -333,6 +333,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     routes_memo = {}                    # the routes measured once per check for every law asking the same (_routes_once)
     settle = None                       # the Setup facts that can still settle a row (setup_facts.py), or None: all
     settle_sets = None                  # each of them with the check sets (topics) of the rows it can settle
+    settle_rules = None                 # each of them with the rules it can settle (their ids; setup_facts.ANY: any)
     for law in run:
         measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured, found.get("folder"))
@@ -361,6 +362,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             where = setup_facts.settling_where(law, measured, law_values, law_allowed, block, interior, decide)
             settle = (settle or set()) | set(where)
             settle_sets = _fact_sets(law, where, settle_sets)
+            settle_rules = settle_rules or {}
+            for fact, rules in where.items():
+                settle_rules.setdefault(fact, set()).update(rules)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
         for i in mine:                                       # one id per item, across laws too (hosts refuse twins)
             if i["id"] in ids:
@@ -387,7 +391,14 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                 k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else [],
             # each Setup fact's topics: the check sets of the rows it can settle, or "all" (words only: the pane asks
             # a fact under its topics, docs/decisions/2026-12-04_check_first_topics.md; never part of a verdict)
-            "setup_fact_sets": None if settle_sets is None else {f: sorted(s) for f, s in sorted(settle_sets.items())}}
+            "setup_fact_sets": None if settle_sets is None else {f: sorted(s) for f, s in sorted(settle_sets.items())},
+            # each Setup fact's count of the rules whose row an answer to it can settle (setup_facts.settling_where; a
+            # fact that moves the governing code, an occupant load or the routes, "any", counted as every rule of the
+            # laws run): the Revit Setup form asks the building checklist's biggest first (plan A3). Words only: an
+            # order, never part of a verdict
+            "setup_fact_rules": None if settle_rules is None else {
+                f: (sum(len(law["rules"]) for law in run) if setup_facts.ANY in r else len(r))
+                for f, r in sorted(settle_rules.items())}}
 
 
 ALL_SETS = "all"          # a fact whose answer can move rows of any topic (setup_facts.ANY), or one not placed

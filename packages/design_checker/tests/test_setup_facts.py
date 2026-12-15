@@ -273,3 +273,33 @@ def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, fact):
         moved = {k: base[k][1] for k in base if (now.get(k) or (None,))[0] != base[k][0]}
         moved |= {k: now[k][1] for k in now.keys() - base.keys()}
         assert all(s is None or s in sets[fact] for s in moved.values()), (fact, v, sets[fact], moved)
+
+
+def test_each_fact_says_how_many_rules_it_can_settle(core):
+    """The answer's `setup_fact_rules` (plan A3: the Revit Setup checklist asks the biggest first): the same facts as
+    `setup_facts`, each with a count of 1 or more, never more than the laws' rules; a fact that moves rows of any topic
+    ("all") counts every rule. Words only: an order."""
+    counts = core["setup_fact_rules"]
+    assert set(counts) == set(core["setup_facts"])
+    assert all(isinstance(n, int) and n >= 1 for n in counts.values()), counts
+    every = max(counts.values())
+    assert counts["corridors_within_dwelling_units"] == every           # read by the routes: any rule may move
+    assert counts["areas_of_refuge"] < every
+
+
+@pytest.mark.parametrize("fact", ["areas_of_refuge", "elevators", "fire_rated_glazing"])
+def test_a_facts_count_is_never_fewer_than_the_rules_its_answer_moves(core, fact):
+    """The property, checked by whole checks run again: stating the fact either way moves no more rules than its count
+    says (a count too low would rank a question below one that settles less)."""
+    counts = core["setup_fact_rules"]
+    if fact not in counts:
+        return
+    base = {}
+    for i in core["view"]["items"]:
+        base.setdefault(i["rule"], set()).add(i["status"])
+    for v in (True, False):
+        now = {}
+        for i in _ask({**CORE, fact: v})["view"]["items"]:
+            now.setdefault(i["rule"], set()).add(i["status"])
+        moved = {r for r in base.keys() | now.keys() if base.get(r) != now.get(r)}
+        assert len(moved) <= counts[fact], (fact, v, counts[fact], sorted(moved)[:10])
