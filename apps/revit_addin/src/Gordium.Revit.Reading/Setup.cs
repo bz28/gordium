@@ -226,6 +226,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The suggestions for the five facts (<see cref="FactSuggestions"/>), each chosen only by Accept.</summary>
     public IReadOnlyList<FactSuggestion> Suggestions { get; init; } = [];
 
+    /// <summary>What the model shows of the building checklist's lines (plan A2: <see cref="ChecklistFromModel"/>), by mark.</summary>
+    public IReadOnlyDictionary<Guid, ChecklistHint> Drawn { get; init; } = new Dictionary<Guid, ChecklistHint>();
+
     /// <summary>Each building fact's count of the rules the last check said an answer to it can settle (its
     /// <c>setup_fact_rules</c>), or null: the building checklist asks the biggest first (plan A3).</summary>
     public IReadOnlyDictionary<string, int>? SettleRules { get; init; }
@@ -301,7 +304,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         return screen with
         {
             Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
-            Governing = governing, Edition = edition, SettleRules = settleRules,
+            Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = ChecklistFromModel.Of(model),
             // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
             // only for the full check: a zoning-only check (a fact still blank) shows Zoning alone, so no card promises topics
             // it won't open on (review round 2)

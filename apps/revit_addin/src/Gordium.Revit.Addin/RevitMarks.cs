@@ -74,7 +74,41 @@ internal static class RevitMarks
         // step shows the working per level (each level said, none suggested) and asks (Ben's tweak: a suggestion only
         // when the ground level is known)
         StoryLevels = ReadStoryLevels(doc, phase.Id),
+        // what the model draws of the building checklist's features (plan A2): the Setup card's suggestions
+        Drawn = ReadDrawn(doc),
     };
+
+    /// <summary>The elements the building checklist reads (plan A2): every Ramp, every Shaft Opening, and every family
+    /// instance in Specialty Equipment, Generic Models or Mechanical Equipment whose family or type name says elevator,
+    /// lift, escalator or moving walk (<see cref="ChecklistFromModel.IsElevator"/>), each with its phase and design option;
+    /// null when they can't be listed (then nothing is suggested or said).</summary>
+    private static List<DrawnFeature>? ReadDrawn(Document doc)
+    {
+        try
+        {
+            IEnumerable<Element> Of(BuiltInCategory c) =>
+                new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().Where(e => !e.ViewSpecific);
+            DrawnFeature Feature(string kind, Element e, string name) =>
+                new(kind, e.UniqueId, name, e.Category?.Name ?? "", Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id));
+            var drawn = new List<DrawnFeature>();
+            drawn.AddRange(Of(BuiltInCategory.OST_Ramps).Select(e => Feature(ChecklistFromModel.Ramp, e, e.Name)));
+            drawn.AddRange(Of(BuiltInCategory.OST_ShaftOpening).Select(e => Feature(ChecklistFromModel.Shaft, e, e.Name)));
+            foreach (var c in new[] { BuiltInCategory.OST_SpecialityEquipment, BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_MechanicalEquipment })
+                foreach (var fi in Of(c).OfType<FamilyInstance>())
+                {
+                    var family = fi.Symbol?.Family?.Name;
+                    var type = fi.Symbol?.Name;
+                    if (ChecklistFromModel.IsElevator(family) || ChecklistFromModel.IsElevator(type))
+                        drawn.Add(Feature(ChecklistFromModel.Elevator, fi, family is null ? type ?? fi.Name : type is null ? family : $"{family} : {type}"));
+                }
+            return drawn;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                       or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Each level with its elevation (project datum, feet), whether a placed room of the phase checked is on it (an
     /// earlier phase's Room is the space as it was, never the proposed building's), and its Not a story mark (Yes); a

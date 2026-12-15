@@ -112,7 +112,18 @@ public sealed record RevitModel
     /// <summary>The house's inside beyond the marks (rooms' geometry, windows' placement, enclosed areas, links), for the
     /// interior reader (<see cref="InteriorReader"/>); null when the Revit layer didn't read it (the marking list alone).</summary>
     public InteriorRecords? Interior { get; init; }
+
+    /// <summary>What the model draws of the building checklist's features (plan A2: elevators and lifts, ramps, shaft
+    /// openings), for the Setup card's suggestions (<see cref="ChecklistFromModel"/>); null when the Revit layer didn't
+    /// read them (then nothing is suggested or said).</summary>
+    public IReadOnlyList<DrawnFeature>? Drawn { get; init; }
 }
+
+/// <summary>One element the model draws of a checklist feature: its kind (<see cref="ChecklistFromModel.Elevator"/>,
+/// <see cref="ChecklistFromModel.Ramp"/>, <see cref="ChecklistFromModel.Shaft"/>), its <c>UniqueId</c>, its name for the
+/// words ("Elevator - Hydraulic : 3500 lb", "Shaft Opening"), its Revit category and its phase and design option.</summary>
+public sealed record DrawnFeature(string Kind, string UniqueId, string Name, string Category, string? PhaseDemolished = null,
+                                  string? DesignOption = null);
 
 /// <summary>A bed drawn in a room: the room's <c>UniqueId</c>, and the family and type names that say it is a bed.</summary>
 public sealed record BedInRoom(string RoomId, string? Family, string? Type);

@@ -402,6 +402,13 @@ internal static class SetupRun
             Redraw();
         },
         LookUp = LookUpAddress,
+        // what the model shows on the building checklist, taken by the architect's click (plan A2)
+        UseModel = chosen =>
+        {
+            foreach (var (mark, value) in chosen)
+                Draft.Choose(mark, value);
+            Redraw();
+        },
         // the building checklist's statement covers exactly the lines blank on the form now (never one shown later)
         NoneOfTheOthers = ticked =>
         {

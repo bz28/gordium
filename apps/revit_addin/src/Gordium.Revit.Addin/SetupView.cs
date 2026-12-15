@@ -38,6 +38,9 @@ internal sealed record SetupHandlers(
     /// statement, each blank line chosen as none, or those choices taken back (the draft only, written on Save).</summary>
     public Action<bool> NoneOfTheOthers { get; init; } = _ => { };
 
+    /// <summary>"Use what the model shows" (plan A2): the drawn lines' suggestions chosen (the draft only, written on Save).</summary>
+    public Action<IReadOnlyList<(MarkDefinition Mark, string Value)>> UseModel { get; init; } = _ => { };
+
     /// <summary>Choose what the lookup found, all at once (the draft only, written on Save).</summary>
     public Action<IReadOnlyList<(MarkDefinition Mark, string Value)>> ChooseAll { get; init; } = _ => { };
 
@@ -1173,6 +1176,18 @@ internal sealed class SetupView : C.StackPanel
         var card = new C.StackPanel { Tag = ChecklistTag };
         card.Children.Add(Words(BuildingChecklist.Heading, Caption, semibold: true));
         card.Children.Add(Muted(BuildingChecklist.Intro, top: 2, wrap: true));
+        // what the model shows, taken only with this click (plan A2): each drawn line still blank, its suggestion
+        var fromModel = ChecklistFromModel.Suggested(items, _draft);
+        if (fromModel.Count > 0)
+        {
+            var use = Button(ChecklistFromModel.UseWords(fromModel.Count), primary: false,
+                             "Answers Yes on each line the model draws one on (it says what it found). Nothing is saved until Save.");
+            use.Tag = UseModelTag;
+            use.HorizontalAlignment = W.HorizontalAlignment.Left;
+            use.Margin = new W.Thickness(0, 6, 0, 0);
+            use.Click += (_, _) => _do.UseModel(fromModel);
+            card.Children.Add(use);
+        }
         foreach (var i in items.Take(BuildingChecklist.Shown))
             card.Children.Add(ChecklistRow(i));
         if (items.Count > BuildingChecklist.Shown)
@@ -1220,6 +1235,17 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>A checklist line: its title (the law on hover) and its answers; none chosen is blank.</summary>
     private W.UIElement ChecklistRow(ChecklistItem i)
     {
+        var line = ChecklistLine(i);
+        if (HintRow(i) is not { } hint)
+            return line;
+        var box = new C.StackPanel();
+        box.Children.Add(line);
+        box.Children.Add(hint);
+        return box;
+    }
+
+    private W.UIElement ChecklistLine(ChecklistItem i)
+    {
         var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = ChecklistRowTag };
         var control = Segmented(i.Field, i.Choices, i.Shown(_draft), stretch: false, name: i.Title);
         ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
@@ -1242,6 +1268,22 @@ internal sealed class SetupView : C.StackPanel
         W.Automation.AutomationProperties.SetName(row, i.Title + (i.Blank(_draft) ? ", blank" : ""));
         return row;
     }
+
+    /// <summary>What the model shows of a line (plan A2), under it: "Suggested Yes · 2 elevators or lifts drawn: …", or
+    /// "none in the model" (words only, never an answer).</summary>
+    private static W.UIElement? HintRow(ChecklistItem i)
+    {
+        if (i.Hint is not { } h)
+            return null;
+        var said = h.Drawn ? $"From the model: {i.Choices.FirstOrDefault(c => c.Value == h.Value)?.Label ?? h.Value} · {h.Words}" : h.Words;
+        var t = Muted(said, top: 0, wrap: true);
+        t.Tag = ChecklistHintTag;
+        t.Margin = new W.Thickness(0, 0, 0, 2);
+        return t;
+    }
+
+    internal const string ChecklistHintTag = "setup.checklist.hint";
+    internal const string UseModelTag = "setup.checklist.use_model";
 
     /// <summary>The checklist card's tag, its lines' and its statement's (the renders find them by them).</summary>
     internal const string ChecklistTag = "setup.checklist";

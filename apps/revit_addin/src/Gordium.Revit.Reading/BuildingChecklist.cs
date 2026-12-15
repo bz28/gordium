@@ -13,6 +13,10 @@ public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList
     /// <summary>How many rules the last check said an answer to it can settle (plan A3), or null when not known.</summary>
     public int? Rules { get; init; }
 
+    /// <summary>What the model shows of it (plan A2): a suggestion with what was found, or "none in the model"; null
+    /// where Gordium doesn't read it from the model.</summary>
+    public ChecklistHint? Hint { get; init; }
+
     public MarkDefinition Mark => Field.Mark;
 
     /// <summary>The value the line shows: chosen in the form, else held in the model (null: blank).</summary>
@@ -104,6 +108,7 @@ public static class BuildingChecklist
     {
         ArgumentNullException.ThrowIfNull(screen);
         var items = new List<ChecklistItem>();
+        var hints = screen.Drawn;
         foreach (var (m, title) in Facts)
         {
             if (screen.Fields.FirstOrDefault(f => f.Mark == m) is not { } f || f.OffTopic || f.Problem is not null
@@ -113,11 +118,11 @@ public static class BuildingChecklist
             int? rules = screen.SettleRules is { } counts && m.Feeds.StartsWith(building, StringComparison.Ordinal)
                          && counts.TryGetValue(m.Feeds[building.Length..], out var n) ? n : null;
             if (IsNoneTick(m))
-                items.Add(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes") { Rules = rules });
+                items.Add(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes") { Rules = rules, Hint = hints.TryGetValue(m.Guid, out var h) ? h : null });
             else if (m == Marks.SmokeproofEnclosures)
-                items.Add(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None") { Rules = rules });
+                items.Add(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None") { Rules = rules, Hint = hints.TryGetValue(m.Guid, out var h) ? h : null });
             else
-                items.Add(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No") { Rules = rules });
+                items.Add(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No") { Rules = rules, Hint = hints.TryGetValue(m.Guid, out var h) ? h : null });
         }
         // the biggest first (plan A3): the lines the last check counted, most rules settled first, then the others in the
         // card's own order (a stable sort: two of one count keep it): the "has none" ticks and the lines already answered
@@ -132,7 +137,8 @@ public static class BuildingChecklist
         (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft)).ToList();
 
     /// <summary>What ticking "None of the others" chooses: each blank line's "none" value, and nothing else (a line
-    /// answered, in the model or the form, keeps its answer).</summary>
+    /// answered, in the model or the form, keeps its answer), never a line the model shows one on (plan A2: never "none"
+    /// where one is drawn; it stays blank for the architect to answer).</summary>
     public static IReadOnlyList<(MarkDefinition Mark, string Value)> NoneOfTheOthersChoices(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
-        Blank(items, draft).Select(i => (i.Mark, i.NoneValue)).ToList();
+        Blank(items, draft).Where(i => i.Hint is not { Drawn: true }).Select(i => (i.Mark, i.NoneValue)).ToList();
 }

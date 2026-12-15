@@ -252,6 +252,37 @@ internal static class Program
                             scrollTo(p, card);
                         });
                     }
+                    // plan A2: the checklist pre-ticked from the model: an elevator and a ramp drawn (as a model would
+                    // list them), suggested with what was found, a shaft none drawn said; "None of the others" never
+                    // answers a drawn line none
+                    {
+                        var drawnModel = model with
+                        {
+                            Drawn = [new DrawnFeature(ChecklistFromModel.Elevator, "e1", "Elevator - Hydraulic : 3500 lb", "Specialty Equipment"),
+                                     new DrawnFeature(ChecklistFromModel.Ramp, "r1", "Ramp 1:12", "Ramps")],
+                        };
+                        var drawnDraft = Filled(blank, "apartment");
+                        drawnDraft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+                            BuildingChecklist.Items(SetupScreen.Build(drawnModel, sides, options, drawnDraft)), drawnDraft));
+                        var drawnScreen = SetupScreen.Build(drawnModel, sides, options, drawnDraft);
+                        Step(make(theme, []), "03g_setup_building_checklist_from_model_apartment", 1150, dark, p =>
+                        {
+                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            var hints = card is null ? [] : FindAll<TextBlock>(card).Where(t => Equals(t.Tag, SetupView.ChecklistHintTag)).Select(TextOf).ToList();
+                            Check(hints.Any(h => h.StartsWith("From the model: Yes · 1 elevator or lift drawn", StringComparison.Ordinal))
+                                  && hints.Any(h => h == ChecklistFromModel.NoneWords),
+                                  $"03g: the elevator suggested with what was found, a shaft none in the model said ({string.Join(" | ", hints)})");
+                            var items = BuildingChecklist.Items(drawnScreen);
+                            Check(items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Blank(drawnDraft) && items.Single(i => i.Mark == Marks.NoRamps).Blank(drawnDraft),
+                                  "03g: None of the others left the drawn lines blank (never none where one is drawn)");
+                            Check(card is not null && FindAll<Button>(card).Any(b => Equals(b.Tag, SetupView.UseModelTag) && b.IsVisible),
+                                  "03g: \"Use what the model shows\" offered");
+                            scrollTo(p, card);
+                        });
+                    }
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());
