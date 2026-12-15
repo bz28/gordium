@@ -313,8 +313,18 @@ public sealed class CheckProjectCommand : IExternalCommand
                                                 .After(ClearPrefills.StatusLine(check.MarksAdded, check.Clear), check.Wrote));
                 return;
             }
+            // where the show's time goes (the pane's draw, 2026-12-14): the answer's words and rows, then the project's
+            // marks read for the pane (RevitMarks.Reads), the rest the labels and the pane's own
+            var answering = Stopwatch.GetTimestamp();
             var run = Answer(doc, check.Prepared!, sent.Result, log);
+            log["show_answer_s"] = Stopwatch.GetElapsedTime(answering).TotalSeconds;
+            var marksBefore = RevitMarks.Reads;
             Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale);
+            log["show_marks"] = new Dictionary<string, object?>
+            {
+                ["reads"] = RevitMarks.Reads.Count - marksBefore.Count,
+                ["seconds"] = Math.Round(RevitMarks.Reads.Seconds - marksBefore.Seconds, 3),
+            };
             End(use == AnswerUse.ShowStale ? "shown_stale" : "shown");
         }
         catch (Exception e)
@@ -515,24 +525,29 @@ public sealed class CheckProjectCommand : IExternalCommand
         }
         else
             files = $"Logged to {Trial.LogPath()}";
+        // the project's marks read once for everything below (a full read of its rooms, doors, windows and levels with
+        // their marks, and the phase checked): read once each by the four of them, it was 3.1 s of Europa's 4.4 s show on
+        // Revit's thread (live, 2026-12-14; one read 0.9 s). Nothing below writes to the model, so one read is what
+        // each of the four read; a read Revit refuses is refused to each, as its own read was (Lazy keeps the exception)
+        var marks = new Lazy<RevitModel>(() => RevitMarks.Model(doc));
         // the project's facts as the Setup form's fields: what the questions card asks with, and what What changed says
         // the architect changed since the check before (UI polish change 40)
         // what the Setup form asks from now on (setup_facts); a check gone stale while it ran keeps nothing
-        SetupRun.Checked(doc, run.Model is not null && !stale ? run.Model.SetupFacts : null,
+        SetupRun.Checked(doc, marks, run.Model is not null && !stale ? run.Model.SetupFacts : null,
                          run.Model is not null && !stale ? run.Model.SetupFactSets : null, run.Model?.Views?.Sets?.Catalog);
         // the code the check said governs, for the Setup form's Code that governs (while its deciding facts stand)
-        SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null);
+        SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null, marks);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other
         // topic off (a fail anywhere still shows, and the check is stamped partial); never kept on Project Information
         // whether zoning ran is the answer's own (its code books), never a place kept from an earlier address (review
         // round 5); an older worker names no books: the place as known, else zoning as before
         var zoningRan = model?.Views?.Sets?.Books is { Count: > 0 } ranBooks
             ? ranBooks.Any(b => b.Key == "zoning") : SetupRun.Place?.Zoning ?? true;
-        var zoningOnly = FiveFacts.ZoningOnly(RevitMarks.Model(doc), zoningRan);
+        var zoningOnly = FiveFacts.ZoningOnly(marks.Value, zoningRan);
         var sets = model?.Views?.Sets is { } shownSets ? CheckSetsMark.Read(doc) : null;
         if (zoningOnly && sets is not null && model?.Views?.Sets?.Catalog is { } cat && cat.Set(FiveFacts.ZoningSet) is not null)
             sets = sets.Only(FiveFacts.ZoningSet, cat);
-        var questions = model?.Views is not null ? SetupRun.Questions(doc) : null;
+        var questions = model?.Views is not null ? SetupRun.Questions(marks) : null;
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,
@@ -542,7 +557,11 @@ public sealed class CheckProjectCommand : IExternalCommand
                                                    NotStated: run.Prepared.NotStated.Select(m => SetupWords.SentWithout(m, SetupWords.Noun(
                                                        run.Prepared.Request?.Facts["use"]?.GetValue<string>()), LengthUnits.Of(doc.GetUnits()
                                                        .GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId).Symbol,
-                                                       AreaUnits.Of(doc.GetUnits().GetFormatOptions(SpecTypeId.Area).GetUnitTypeId().TypeId).Symbol)).ToList()));
+                                                       AreaUnits.Of(doc.GetUnits().GetFormatOptions(SpecTypeId.Area).GetUnitTypeId().TypeId).Symbol)).ToList())
+        {
+            // the "Done, I checked it" ticks the project keeps (HandChecks): each matches only its own result, unchanged
+            Ticks = HandChecksMark.Read(doc),
+        });
     }
 
     /// <summary>Whether the active view is a plan (a site plan or floor plan) with a property line visible in it:

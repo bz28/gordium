@@ -35,7 +35,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
-        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings,
+        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, SaveTicks = SaveTicks,
         // Summary and Export to Excel in the results' foot (PR 7 of the redesign): the ribbon's own, run on Revit's thread
         SaveSummary = () => Post("Summary", _ => SaveSummaryCommand.Run()),
         ExportExcel = () => Post("Export to Excel", _ => ExportExcelCommand.Run()),
@@ -51,6 +51,50 @@ internal sealed class ResultsPane : IDockablePaneProvider
         if (CheckSetsMark.Write(doc, ui.Application, words) is { } why)
             Say(why);
     });
+
+    /// <summary>The "Done, I checked it" ticks changed in the pane, kept on Project Information (<see cref="HandChecksMark"/>)
+    /// in one transaction of Gordium's own (one Ctrl+Z; the results stay current); nothing is checked again. A write Revit
+    /// refuses is said, and the tick holds in the pane until the next check.</summary>
+    private static void SaveTicks(string key, bool done, Action<bool?> refused) => Post("Save the hand checks", ui =>
+    {
+        // any tick not saved is taken back off the pane (review round 3: only a busy Revit took it back, so a refused
+        // write left the verdict resting on a tick the project doesn't keep), to what Project Information keeps (review
+        // round 4: read here, on Revit's thread, so two refused clicks on one box never leave it ticked)
+        if (_checked is not { IsValidObject: true } doc)
+        {
+            refused(null);
+            Say("The project checked is closed: open it and click Check project.");
+            return;
+        }
+        string? why;
+        try
+        {
+            why = HandChecksMark.Write(doc, ui.Application, key, done);
+        }
+        catch
+        {
+            refused(Kept(doc, key));
+            throw;
+        }
+        if (why is not null)
+        {
+            refused(Kept(doc, key));
+            Say(why);
+        }
+    }, () => refused(null));
+
+    /// <summary>Whether Project Information keeps the tick <paramref name="key"/> now; null when it can't be read.</summary>
+    private static bool? Kept(Document doc, string key)
+    {
+        try
+        {
+            return HandChecksMark.Read(doc).Keys.Contains(key);
+        }
+        catch (Exception e) when (e is InvalidOperationException or Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>"Save and check again" in the questions card (UI polish changes 22, 23): the answers written to Project
     /// Information in one transaction (one Ctrl+Z, named for Gordium like the Setup form's Save), then the project

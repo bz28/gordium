@@ -40,7 +40,12 @@ internal sealed record PanelContent(string Project, DateTime When, ResultModel? 
                                     string ClearWords, IReadOnlyDictionary<string, long>? Ids = null,
                                     IReadOnlyList<string>? NotStated = null, string? Key = null,
                                     IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null,
-                                    bool ChooseFirst = false, bool ZoningOnly = false);
+                                    bool ChooseFirst = false, bool ZoningOnly = false)
+{
+    /// <summary>The "Done, I checked it" ticks Project Information keeps (Gordium: Hand checks done: HandChecksMark), read
+    /// with the check; a tick changed in the pane is the content's own from then on.</summary>
+    public HandChecks Ticks { get; init; } = HandChecks.None;
+}
 
 /// <summary>
 /// The results panel itself (a WPF view in Revit's dockable pane, beside Properties), matching the agreed mockup
@@ -68,6 +73,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
     /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
     internal Action<string> SaveSets { get; init; } = _ => { };
+    /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
+    /// thread; nothing by default.</summary>
+    internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
     /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
     /// nothing by default.</summary>
     internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
@@ -135,6 +143,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The summary's headline sentence of the results shown, or null (none drawn).</summary>
     private C.TextBlock? _headline;
     private readonly C.ListBox _list = new();
+    // each hand check's clicks counted, by fingerprint: a refused save puts its box back only when it was the latest click
+    // on it (review round 4)
+    private readonly Dictionary<string, int> _tickClicks = new(StringComparer.Ordinal);
     // UI changes 13-15: every write of _content goes through this one setter, which raises Shown (PaneExtras follows
     // it for the ribbon badge, the selection strip and the summary); never write _contentValue but here
     private PanelContent? _contentValue;
@@ -272,7 +283,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         };
         _list.MouseDoubleClick += (_, e) =>
         {
-            if (Within<C.Button>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
+            // any button in a row (a "Done, I checked it" box too: review round 1, a double-click on it opened the row and
+            // ticked it twice) keeps its own clicks
+            if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
                 return;
             e.Handled = true;
             OpenDetail(row.Row.Row.Id);
@@ -533,9 +546,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         content = WithSets(content);
         if (_openFiltered && content.Model?.Views is { Sets: not null } filtered)
         {
-            // a new check: what opens at first is what the check sets list (the first group of work, what fails)
+            // a new check: what opens at first is what the check sets list (the first group of work, what fails), under
+            // the filter the check chose (NewCheck)
+            var filter = PaneTree.FilterOf(_openView);
             _openView.Clear();
             _openView.UnionWith(ResultViewList.OpenAtFirst(filtered));
+            PaneTree.Choose(_openView, filter);
             // and the topic the architect was in, so a check again lands back on it, not at the top (PR 3)
             if (_topicIn.TryGetValue(content.Key ?? content.Project, out var topic))
             {
@@ -632,7 +648,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return ResultList.WithCauses(ResultList.Layout(_placed, _filter, _search.Text, labels, stale, _opened),
                                          _summary is not null && AllCards.Count > 0, _filter, _search.Text);
         if (_view == ResultsViewKind.Topics
-            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers) is { } calm)
+            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks) is { } calm)
             return calm;
         return ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, labels, stale, _content?.Questions, _answers);
     }
@@ -707,12 +723,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (_shownCheck == (content.Key ?? content.Project, content.When))
             return;
+        // the filter the architect had on this project's check before (none on its first check here): kept by a check again
+        var filterBefore = _shownCheck is { } shownBefore && shownBefore.Project == (content.Key ?? content.Project) ? PaneTree.FilterOf(_openView) : (PaneFilter?)null;
         _shownCheck = (content.Key ?? content.Project, content.When);
         _answers = new SetupDraft();
         _openCards.Clear();
         _openView.Clear();
         if (content.Model?.Views is { } views)
+        {
             _openView.UnionWith(ResultViewList.OpenAtFirst(views));
+            PaneTree.Choose(_openView, PaneTree.OpensOn(views, filterBefore));     // a first check on Fail when anything fails
+        }
         _openFiltered = true;                                    // Show opens them again from the check sets' views
         _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Topics;         // Topics (decision 4), unless the project was left in By code
         // topics picked while the check ran (decision 3): the results open on them, in their order
@@ -889,7 +910,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             summary.Children.Add(StaleNotice(model));
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
-        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now);
+        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
         var box = new C.StackPanel { Tag = VerdictTag };
         box.Children.Add(WithGlyph(verdict.Status, Ink(Typed(new C.TextBlock { Text = verdict.Title, TextWrapping = W.TextWrapping.Wrap },
                                                               stale ? "type.title" : "type.state"), StatusLook.Colour(verdict.Status)), size: stale ? 16 : 18));
@@ -1796,6 +1817,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// (a check again lands back on it).</summary>
     public void ToggleOpen(string key)
     {
+        // a filter button (the one tree, 2026-12-14): one filter at a time; pressed again, or All, shows everything
+        if (PaneTree.FilterFromKey(key) is { } pressed)
+        {
+            PaneTree.Choose(_openView, PaneTree.Pressed(PaneTree.FilterOf(_openView), pressed));
+            var keyboard = _list.IsKeyboardFocusWithin;
+            Relayout();
+            // the list drawn again took the button pressed with it: the keyboard back on that button (review round 2)
+            if (keyboard)
+                FocusFilter(pressed);
+            return;
+        }
         if (!_openView.Remove(key))
         {
             _openView.Add(key);
@@ -1839,6 +1871,57 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     private string? _choosingAgain;
+
+    /// <summary>The keyboard on the "Done, I checked it" box of result <paramref name="id"/>'s row, once drawn again.</summary>
+    private void FocusTick(string id)
+    {
+        var at = _items.FindIndex(i => i is RowItem r && r.Row.Row.Id == id);
+        FocusEntry(at);
+        if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
+            Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
+    }
+
+    /// <summary>"Done, I checked it" ticked or not (HandChecks): the content's ticks changed for that one result alone, the
+    /// verdict, the counts and the list drawn again, and the ticks kept on Project Information (one Ctrl+Z). Nothing is
+    /// checked again, and a tick never makes a row pass. Not while stale: the result may not hold now.</summary>
+    public void TickHandCheck(ResultRow row, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (_content?.Model is not { Views: not null, Stale: null })
+            return;
+        var before = _content.Ticks;
+        var ticks = before.With(row, done);
+        if (ticks.Words() == before.Words())
+            return;
+        _content = _content with { Ticks = ticks };
+        // the summary's verdict reads the content's ticks when drawn again: the list made again draws it; the keyboard
+        // back on the box it ticked (review round 2: the list drawn again took the box with it)
+        var keyboard = _list.IsKeyboardFocusWithin;
+        Relayout();
+        if (keyboard)
+            FocusTick(row.Id);
+        var shown = _content;
+        // the save not made (Revit busy or refused it, the project closed): this one tick put back as it was, so "click
+        // again" ticks it again (review round 1: it stayed ticked, and the click again unticked it); on the same check
+        // alone, whatever else changed on the pane since, and every other tick as it is now (review round 4: a second
+        // tick since skipped the first's restore, then put back a copy holding the first tick)
+        // the box's latest click alone decides (a later click's own save says what the project keeps), set to what
+        // Project Information keeps (review round 4: ticked then unticked, both refused, it came back ticked)
+        var key = HandChecks.KeyOf(row);
+        var click = _tickClicks[key] = _tickClicks.GetValueOrDefault(key) + 1;
+        SaveTicks(key, done, kept =>
+        {
+            if (_tickClicks.GetValueOrDefault(key) != click)
+                return;
+            if (_content is not { } now || now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key)
+                return;
+            var back = now.Ticks.Refused(row, done, kept);
+            if (ReferenceEquals(back, now.Ticks))
+                return;
+            _content = now with { Ticks = back };
+            Relayout();
+        });
+    }
 
     /// <summary>A topic dropped on another on the card (the drag's own step; the renders call it as a drop does).</summary>
     internal void DropTopic(string set, string target, bool after)
@@ -1968,20 +2051,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     items.Add(new LogoItem(this));
                     break;
                 // the calm pane's (CalmPane)
-                case FailsHeadEntry fh:
-                    items.Add(new FailsHeadItem(this, fh));
-                    break;
-                case FailLineEntry fl:
-                    items.Add(new FailLineItem(this, fl));
-                    break;
-                case QuestionsHeadEntry qh:
-                    items.Add(new QuestionsHeadItem(this, qh));
-                    break;
-                case MoreByBookEntry mb:
-                    items.Add(new MoreByBookItem(this, mb));
-                    break;
-                case ByHandEntry bh:
-                    items.Add(new ByHandItem(this, bh));
+                case FilterBarEntry fb:
+                    items.Add(new FilterBarItem(this, fb));
                     break;
                 case DetailsEntry de:
                     items.Add(new DetailsItem(this, de));
@@ -1990,7 +2061,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     items.Add(new DetailsTopItem(this, DetailsTop));
                     break;
                 case ListRowEntry r:
-                    var row = new RowItem(this, r.Row);
+                    var row = new RowItem(this, r.Row, r.Mark);
                     if (r.Row.Row.Id == _selectedId)
                         selected ??= row;                        // its first place (a result can be listed twice)
                     items.Add(row);
@@ -2030,7 +2101,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or OffQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
-                && _list.SelectedItem is not (FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem)      // the calm pane's openers
+                && _list.SelectedItem is not (FilterBarItem or DetailsItem or DetailsTopItem)      // the calm pane's: the filter buttons and Details
                 && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))
 
                 _list.SelectedItem = null;
@@ -2042,6 +2113,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     private RowItem? SelectedRow => _list.SelectedItem as RowItem;
+
+    /// <summary>The keyboard on a filter button of the bar, the bar's line selected.</summary>
+    private void FocusFilter(PaneFilter filter)
+    {
+        var at = _items.FindIndex(i => i is FilterBarItem);
+        FocusEntry(at);
+        if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem bar)
+            Descendants(bar).OfType<C.Primitives.ToggleButton>()
+                .FirstOrDefault(b => Equals(b.Tag, FilterChipTag(filter)))?.Focus();
+    }
+
+    /// <summary>A filter button's tag ("pane.filter:fail").</summary>
+    internal static string FilterChipTag(PaneFilter filter) => EntryView.FilterChipTag + filter.ToString().ToLowerInvariant();
 
     /// <summary>Selects entry <paramref name="index"/> (a row), brings it into view and gives it the keyboard focus.</summary>
     private void FocusEntry(int index)
@@ -2065,9 +2149,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
         }
         var on = Within<C.ListBoxItem>(e.OriginalSource)?.DataContext;
-        // in a question's controls: Tab and Shift+Tab move between them (Yes, No), Esc goes back to its line in the list
+        // in a question's controls, or the filter buttons: Tab and Shift+Tab move between them (Yes, No; Fail … All), Esc goes back to its line in the list
         // (the list takes Tab once: without this the keyboard could never reach No; review round 1)
-        if (on is QuestionItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
+        // a Check-by-hand row: Tab goes into its controls, its "Done, I checked it" box among them (Space ticks it there;
+        // review round 1: the keyboard could never reach the tick), Esc back to the row
+        if (on is RowItem { Mark.Done: not null } && e.Key == I.Key.Tab && (I.Keyboard.Modifiers & (I.ModifierKeys.Shift | I.ModifierKeys.Control)) == 0
+            && !OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } rowBox && Controls(rowBox).FirstOrDefault() is { } first)
+        {
+            first.Focus();
+            e.Handled = true;
+            return;
+        }
+        if (on is QuestionItem or FilterBarItem or RowItem && OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } inItem)
         {
             if (e.Key == I.Key.Escape)
             {
@@ -2093,7 +2186,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
-                                            or OffTopicsItem or RuleLineItem or FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem,
+                                            or OffTopicsItem or RuleLineItem or FilterBarItem or DetailsItem or DetailsTopItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -2171,7 +2264,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>A question's own controls, in order (its dropdown, its Yes and No, its box).</summary>
     private static List<C.Control> Controls(W.DependencyObject item) =>
-        [.. Descendants(item).OfType<C.Control>().Where(c => c is C.ComboBox or C.Primitives.ToggleButton or C.TextBox && c.TemplatedParent is null && c.IsVisible && c.Focusable)];
+        [.. Descendants(item).OfType<C.Control>().Where(c => c is C.ComboBox or C.Primitives.ToggleButton or C.TextBox && c.TemplatedParent is null && c.IsVisible && c.Focusable && c.IsEnabled)];
 
     /// <summary>Whether a key's source is a control inside an entry that takes keys itself (a dropdown or an item of
     /// its open list, a text box, a button): the list leaves the key to it.</summary>
@@ -2422,6 +2515,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _detailId = null;
             _bodyHost.Child = _results;
             _view = ResultsViewKind.Topics;
+            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the "Needs you" filter
             _openView.UnionWith(calm.Keys);
             ShowSearch(false);
             Chips(Stale);
@@ -2439,6 +2533,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _detailId = null;
             _bodyHost.Child = _results;
             _view = ResultsViewKind.Topics;
+            PaneTree.Choose(_openView, PaneFilter.All);              // no filter prunes the way to it
             _openView.UnionWith(path);
             ShowSearch(false);
             Chips(Stale);
@@ -2812,19 +2907,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public void ShowRoom(CauseCard card, CauseRoom room) => _card(new CardRequest(card, CardAction.Show, [room.Id], room.Name));
 
-    /// <summary>A fail's Show (the calm pane): every place of its rule zoomed to at once (their elements, each once).</summary>
-    public void ShowPlaces(IReadOnlyList<ResultRow> rows)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        var elements = rows.SelectMany(r => r.Elements).Distinct(StringComparer.Ordinal).ToList();
-        if (rows.Count == 0 || elements.Count == 0)
-        {
-            Say(rows.Count == 0 ? "" : $"{rows[0].Name} names no element in the model to show.");
-            return;
-        }
-        _zoom(rows[0] with { Elements = elements });
-    }
-
     public void OpenRow(string id)
     {
         if (!ShowsFirstCard)                                     // no result opens over the first-check card
@@ -2845,13 +2927,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // no result opens over "What should Gordium check first?": the choice is made first (review round 1)
         if (ShowsFirstCard)
             return;
-        // the calm pane: a fail opens in the fails stack, its line opened, even where its topic under Details lists it too
-        // (review round 1: safety rule 3, a fail is never reached inside Details)
+        // the calm pane: a fail opens in its code book, the way to it opened (the one tree: a fail is never folded away)
         if (Calm && _content?.Model?.Views is { } calmViews && _search.Text.Length == 0
             && _placed.FirstOrDefault(p => p.Row.Id == id)?.Row.Verdict == Gordium.Worker.Verdict.DoesNotComply
             && CalmPane.PathTo(calmViews, id, _content?.Questions, _answers) is { Count: > 0 } failWay && !failWay.All(_openView.Contains))
         {
             _openView.UnionWith(failWay);
+            Relayout();
+        }
+        // a filter may prune the result (a fail never): the tree shows everything again to reach it
+        if (Calm && !_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id) && PaneTree.FilterOf(_openView) != PaneFilter.All)
+        {
+            PaneTree.Choose(_openView, PaneFilter.All);
             Relayout();
         }
         if (!_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id))

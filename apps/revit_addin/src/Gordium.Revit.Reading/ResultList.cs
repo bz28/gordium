@@ -43,7 +43,11 @@ public sealed record ListHeading(ListSection Section, string Title, int Rows, bo
 public sealed record ListSubheading(string Key, string Title, PanelStatus Status) : ListEntry;
 
 /// <summary>A row of the list.</summary>
-public sealed record ListRowEntry(ListRow Row) : ListEntry;
+public sealed record ListRowEntry(ListRow Row) : ListEntry
+{
+    /// <summary>In the one tree (<see cref="PaneTree"/>): the row's status, what it needs and its depth; null elsewhere.</summary>
+    public TreeMark? Mark { get; init; }
+}
 
 /// <summary>The list's first entry: the worker's state and counts (and the stale notice), scrolling away with the rows
 /// so the docked pane's height goes to the list; never selected or moved to (<see cref="ResultList.Next"/>).</summary>
@@ -380,9 +384,8 @@ public static class ResultList
                                              // and a rule's line (PR 6 review round 1: its places, fails included, are
                                              // under it, so the keyboard must reach and open it)
                                              or RuleLineEntry
-                                             // the calm pane's openers (2026-12-07): a fail's line, the questions' way to
-                                             // the topics, the check-by-hand stack and Details
-                                             or FailLineEntry or MoreByBookEntry or ByHandEntry or DetailsEntry or DetailsTopEntry;
+                                             // the calm pane's: the filter buttons (the one tree, 2026-12-14) and Details
+                                             or FilterBarEntry or DetailsEntry or DetailsTopEntry;
 
     /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over
     /// "1031.2": the UX audit of 2026-12-06 found each row naming its section twice). The section stays in the row's

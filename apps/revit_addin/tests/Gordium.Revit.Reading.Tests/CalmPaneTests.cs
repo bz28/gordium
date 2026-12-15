@@ -5,11 +5,12 @@ using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
 
-/// <summary>The calm results pane (docs/decisions/2026-12-07_calm_pane.md): the verdict and one count line over every
-/// rule, the fails always open and first, the top 3 questions, the rules to check by hand folded, Details folded. Its four
-/// safety rules are pinned here, each on a small answer counted by hand and on the four-unit apartment's real answer:
-/// 1. the verdict counts every rule (topics ticked or not, stacks folded or open) and always says the check-by-hand count;
-/// 2. no pass word while anything is open; 3. a fail is never folded; 4. the badge says the verdict's counts.</summary>
+/// <summary>The calm results pane (docs/decisions/2026-12-07_calm_pane.md), as one tree since 2026-12-14 (PaneTree): the
+/// verdict and one count line over every rule, the filter buttons, the one tree by code book (a book with a fail open down
+/// to it), Details folded. Its four safety rules are pinned here, each on a small answer counted by hand and on the
+/// four-unit apartment's real answer: 1. the verdict counts every rule (topics ticked or not, books folded or open) and
+/// always says the check-by-hand count; 2. no pass word while anything is open; 3. a fail is never hidden; 4. the badge
+/// says the verdict's counts. The tree's own rules (counts adding up, filters, passes, questions) are PaneTreeTests'.</summary>
 public sealed class CalmPaneTests
 {
     private static readonly DateTime At = new(2026, 12, 7, 13, 11, 0);
@@ -79,19 +80,25 @@ public sealed class CalmPaneTests
             yield return CheckSetChoice.All.Toggle(s.Key, false, cat);
     }
 
+    /// <summary>The calm list as a new check opens it (<see cref="ResultViewList.OpenAtFirst"/>: a book with a fail open
+    /// down to it), or with <paramref name="open"/>.</summary>
     private static IReadOnlyList<ListEntry> Layout(ResultModel m, IReadOnlySet<string>? open = null) =>
-        CalmPane.Layout(m.Views!, ResultList.Place(m), open ?? new HashSet<string>(), null, null, m.Stale is not null)!;
+        CalmPane.Layout(m.Views!, ResultList.Place(m), open ?? ResultViewList.OpenAtFirst(m.Views!).ToHashSet(), null, null, m.Stale is not null)!;
 
-    /// <summary>Every key the calm list can open: both stacks, every topic, every rule line and ask.</summary>
+    /// <summary>Every key the calm list can open: Details, every book, chapter, section, rule line and ask.</summary>
     private static IReadOnlySet<string> AllOpen(ResultModel m)
     {
-        var open = new HashSet<string> { CalmPane.ByHandKey, CalmPane.DetailsKey, CalmPane.MoreKey, CalmPane.MarksKey, CalmPane.FixesKey, CalmPane.MeasuresKey };
-        for (var i = 0; i < 3; i++)
+        var open = new HashSet<string> { CalmPane.DetailsKey };
+        for (var i = 0; i < 6; i++)
             foreach (var e in Layout(m, open))
                 if (ResultViewList.KeyToggles(e, "Right") is { } k)
                     open.Add(k);
         return open;
     }
+
+    /// <summary>The results the list shows as rows of the tree with <paramref name="status"/>.</summary>
+    private static List<string> Shown(IReadOnlyList<ListEntry> entries, RowStatus status) =>
+        [.. entries.OfType<ListRowEntry>().Where(e => e.Mark?.Status == status).Select(e => e.Row.Row.Id)];
 
     // a fail in zoning (turned off in design development) beside a question and many rules to check by hand
     private static CheckResult Mixed(int byHand = 40) => Answer("does_not_comply",
@@ -118,21 +125,19 @@ public sealed class CalmPaneTests
             // over every rule, whatever the ticks: 1 fail, 1 waits on you, 40 to check by hand (20 of them in zoning)
             Assert.Equal("1 fail · 1 rule waits on you · 40 to check by hand", v.Line);
             var entries = Layout(m);
-            // the first entry is the fails' head and the fail's line, never folded, whatever is open
-            Assert.Equal(new FailsHeadEntry(1, false), entries[0]);
-            var line = Assert.IsType<FailLineEntry>(entries[1]);
-            Assert.Equal("z1", Assert.Single(line.Rows).Id);
-            Assert.Equal(PanelStatus.Fails, line.Status);
-            // the fail before the questions, the stack to check by hand and Details
-            var order = entries.Select(e => e.GetType()).ToList();
-            Assert.True(order.IndexOf(typeof(FailLineEntry)) < order.IndexOf(typeof(QuestionsHeadEntry)));
-            Assert.True(order.IndexOf(typeof(QuestionsHeadEntry)) < order.IndexOf(typeof(ByHandEntry)));
-            Assert.True(order.IndexOf(typeof(ByHandEntry)) < order.IndexOf(typeof(CodeNodeEntry)));      // then the code books
-            Assert.True(order.IndexOf(typeof(CodeNodeEntry)) < order.IndexOf(typeof(DetailsEntry)));
-            Assert.Equal(new ByHandEntry(CalmPane.ByHandKey, 40, false), entries.OfType<ByHandEntry>().Single());
-            // opening everything never moves it nor folds it, and lists it once
+            // the first entry is the filter buttons, counting what the verdict line counts; the fail's book opens down
+            // to it at first, and every filter shows it
+            Assert.Equal(new FilterBarEntry(new StatusCounts(1, 1, 40, 2), PaneFilter.All), entries[0]);
+            Assert.Equal(["z1"], Shown(entries, RowStatus.Fail));
+            foreach (var f in PaneTree.Filters)
+            {
+                var open = ResultViewList.OpenAtFirst(m.Views!).ToHashSet();
+                PaneTree.Choose(open, f);
+                Assert.Equal(["z1"], Shown(Layout(m, open), RowStatus.Fail));
+            }
+            // opening everything never folds it, and lists it once
             var all = Layout(m, AllOpen(m));
-            Assert.IsType<FailLineEntry>(all[1]);
+            Assert.Equal(["z1"], Shown(all, RowStatus.Fail));
             Assert.DoesNotContain(all, e => e is PinnedFailsEntry);
         }
     }
@@ -152,8 +157,9 @@ public sealed class CalmPaneTests
         var m = Model(r, DesignDevelopment);
         Assert.Equal("1 fail · 1 rule waits on you · 1 to check by hand · 1 not checked yet", CalmPane.Verdict(m, At).Line);
         Assert.Equal(2, m.Views!.Work.FailPlaces);
-        var line = Layout(m).OfType<FailLineEntry>().Single();
-        Assert.Equal(["f1", "f2"], line.Rows.Select(x => x.Id).Order(StringComparer.Ordinal));
+        // the failing rule's two places, each its row, never folded; the rule counted once on the Fail button
+        Assert.Equal(["f1", "f2"], Shown(Layout(m), RowStatus.Fail).Order(StringComparer.Ordinal));
+        Assert.Equal(1, Layout(m).OfType<FilterBarEntry>().Single().Counts.Fail);
     }
 
     // ---- safety rule 2: no pass word while anything is open ------------------------------------------------------------
@@ -180,7 +186,7 @@ public sealed class CalmPaneTests
         foreach (var e in Layout(m, AllOpen(m)))
             switch (e)
             {
-                case FailsHeadEntry or QuestionsHeadEntry or MoreByBookEntry or ByHandEntry or DetailsEntry or TopicsStripEntry or TopicEntry:
+                case FilterBarEntry or DetailsEntry or TopicsStripEntry or TopicEntry:
                     NoPassWord(ResultViewList.Spoken(e), e.GetType().Name);
                     break;
                 case StillOpenEntry s:
@@ -205,7 +211,7 @@ public sealed class CalmPaneTests
             var v = CalmPane.Verdict(m, At);
             Assert.Equal(CalmPane.NeedsReview, v.Title);
             Assert.Equal("2 rules to check by hand", v.Line);
-            Assert.DoesNotContain(Layout(m), e => e is FailsHeadEntry or QuestionsHeadEntry);
+            Assert.Empty(Shown(Layout(m), RowStatus.Fail));
             NoPassWordAnywhere(m);
         }
     }
@@ -316,14 +322,14 @@ public sealed class CalmPaneTests
         // the last check's counts, said so (review round 1: never read as current under the stamped title)
         Assert.StartsWith("Before the model changed: 1 fail", fv.Line, StringComparison.Ordinal);
         var entries = Layout(failing);
-        Assert.Equal(new FailsHeadEntry(1, true), entries[0]);
-        Assert.IsType<FailLineEntry>(entries[1]);
+        Assert.Equal(["z1"], Shown(entries, RowStatus.Fail));
+        Assert.All(entries.OfType<ListRowEntry>(), e => Assert.Equal(PanelStatus.Stale, e.Row.Status));     // never green once stale
     }
 
-    // ---- the stacks --------------------------------------------------------------------------------------------------
+    // ---- the "Needs you" filter: each question once, the most rules first -------------------------------------------
 
     [Fact]
-    public void The_top_questions_come_from_every_topic_ranked_by_the_rules_each_holds()
+    public void The_needs_you_list_asks_each_question_once_from_every_topic_ranked_by_the_rules_each_holds()
     {
         // q_big holds 3 rules (in zoning, turned off in design development), q_mid 2, the rest 1 each
         JsonObject Asking(string set, string id, string field, string rule)
@@ -344,23 +350,17 @@ public sealed class CalmPaneTests
         var asks = CalmPane.Asks(m.Views!, null, null);
         Assert.Equal(4, asks.Count);
         Assert.Equal([3, 2, 1, 1], asks.Select(a => a.Rules));
-        var entries = Layout(m);
-        var head = entries.OfType<QuestionsHeadEntry>().Single();
-        Assert.Equal((3, 4), (head.Shown, head.All));
-        Assert.Equal(3, entries.SkipWhile(e => e is not QuestionsHeadEntry).Skip(1).TakeWhile(e => e is FixCardEntry or QuestionEntry).Count());
-        var more = entries.OfType<MoreByBookEntry>().Single();
-        Assert.Equal((1, false), (more.More, more.Open));
-        // the top ask's key is the calm pane's own, never the same key as the same ask inside its topic
-        Assert.All(entries.OfType<FixCardEntry>(), c => Assert.StartsWith("you|", c.Key, StringComparison.Ordinal));
-        // GOD-7: "More questions, by code book" opens (and folds) the rest in place, under the code book of their
-        // results, every ask once (a mark of any topic too: no topic is ever off)
-        Assert.Equal(CalmPane.MoreKey, ResultViewList.KeyToggles(more, "Enter"));
-        var opened = Layout(m, new HashSet<string> { CalmPane.MoreKey });
-        var rest = opened.SkipWhile(e => e is not MoreByBookEntry).Skip(1).TakeWhile(e => e is not ByHandEntry and not CodeNodeEntry and not DetailsEntry).ToList();
-        Assert.IsType<ListSubheading>(rest[0]);
-        Assert.Single(rest.OfType<FixCardEntry>());
-        Assert.Equal(4, opened.OfType<FixCardEntry>().Count());                       // each ask once, top and rest
-        Assert.Equal(4, opened.OfType<FixCardEntry>().Select(c => c.Key).Distinct().Count());
+        var open = new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) };
+        var entries = Layout(m, open);
+        Assert.Contains(entries, e => e is ListSubheading { Key: CalmPane.NeedsQuestionsKey });
+        // every ask once (a mark of any topic too: no topic is ever off), the most rules first, each with its own key
+        var cards = entries.OfType<FixCardEntry>().ToList();
+        Assert.Equal(["building.big", "building.mid", "building.one", "building.two"], cards.Select(c => c.Card.Field));
+        Assert.All(cards, c => Assert.StartsWith("you|", c.Key, StringComparison.Ordinal));
+        Assert.Equal(4, cards.Select(c => c.Key).Distinct().Count());
+        // opened, an ask lists the results that ask it
+        var opened = Layout(m, new HashSet<string>(open) { cards[0].Key });
+        Assert.Equal(["b1", "b2", "b3"], opened.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
     }
 
     /// <summary>The client-model eval of 2026-12-08: "More questions (213)" held 34 questions, the rest marks to set,
@@ -370,7 +370,7 @@ public sealed class CalmPaneTests
     /// what it holds and counting it, every ask once; the number beside a question the rules asking it, and the ranking by
     /// that number.</summary>
     [Fact]
-    public void Only_questions_are_more_questions_and_each_other_kind_of_ask_has_its_own_named_fold()
+    public void The_needs_you_list_asks_questions_first_then_fixes_and_measures_by_code_book()
     {
         JsonObject Asking(string id, string kind, string key, string? field = null, string? rule = null)
         {
@@ -393,29 +393,20 @@ public sealed class CalmPaneTests
             Asking("x3", "fix_model", "fix:room", rule: "X3"),
             Asking("u1", "measure", "measure:sill"), Asking("u2", "survey", "survey:lot"));
         var m = Model(r, CheckSetChoice.All);
-        var entries = Layout(m);
-        var head = entries.OfType<QuestionsHeadEntry>().Single();
-        Assert.Equal((3, 5), (head.Shown, head.All));                             // questions only: never 9
-        var folds = entries.OfType<MoreByBookEntry>().ToList();
-        Assert.Equal([(CalmPane.MoreKey, 2, "More questions, by code book (2) ›"), (CalmPane.MarksKey, 1, "Marks to set in the model (1) ›"),
-                      (CalmPane.FixesKey, 1, "Fix the model (1) ›"), (CalmPane.MeasuresKey, 2, "To measure or survey (2) ›")],
-                     folds.Select(f => (f.Key, f.More, f.Shown)));
-        Assert.Equal("Fix the model: 1, folded", ResultViewList.Spoken(folds[2]));
-        // "by hand" is the stack of rules to check by hand alone: the things to measure wait on you (review round 1)
-        Assert.All(folds, f => Assert.DoesNotContain("by hand", f.Shown, StringComparison.OrdinalIgnoreCase));
-        Assert.All(folds, f => Assert.Equal(f.Key, ResultViewList.KeyToggles(f, "Enter")));
-        // opened, every ask once, each in its own fold, under the code book of its results
-        var opened = Layout(m, folds.Select(f => f.Key).ToHashSet());
-        var cards = opened.OfType<FixCardEntry>().Select(c => c.Card).ToList();
+        var entries = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) });
+        // the questions (5: never the 9 asks), each once, then the marks, fixes and measures under their code book
+        List<FixKind> Under(string key) => [.. entries.SkipWhile(e => e is not ListSubheading h || h.Key != key).Skip(1)
+                                                      .TakeWhile(e => e is not ListSubheading { Key: CalmPane.NeedsFixKey } and not DetailsEntry)
+                                                      .OfType<FixCardEntry>().Select(c => c.Card.Kind)];
+        Assert.Equal(5, Under(CalmPane.NeedsQuestionsKey).Count);
+        Assert.All(Under(CalmPane.NeedsQuestionsKey), k => Assert.True(CalmPane.IsQuestion(k)));
+        Assert.Equal(new[] { FixKind.Mark, FixKind.FixModel, FixKind.Measure, FixKind.Survey }.Order(), Under(CalmPane.NeedsFixKey).Order());
+        Assert.Contains(entries, e => e is ListSubheading h && h.Key.StartsWith("needs:book:", StringComparison.Ordinal));
+        var cards = entries.OfType<FixCardEntry>().Select(c => c.Card).ToList();
         Assert.Equal(9, cards.Count);                                             // 9 asks (q1's 3 rows one, the fix's 3 one)
         Assert.Equal(cards.Count, cards.Select(c => c.Key).Distinct().Count());
-        List<FixKind> Under(string key) => [.. opened.SkipWhile(e => e is not MoreByBookEntry f || f.Key != key).Skip(1)
-                                                     .TakeWhile(e => e is not MoreByBookEntry and not ByHandEntry and not CodeNodeEntry)
-                                                     .OfType<FixCardEntry>().Select(c => c.Card.Kind)];
-        Assert.Equal([FixKind.Answer, FixKind.OpenQuestion], Under(CalmPane.MoreKey).Order());
-        Assert.Equal([FixKind.Mark], Under(CalmPane.MarksKey));
-        Assert.Equal([FixKind.FixModel], Under(CalmPane.FixesKey));
-        Assert.Equal(new[] { FixKind.Measure, FixKind.Survey }.Order(), Under(CalmPane.MeasuresKey).Order());
+        // "by hand" is the rules to check by hand alone: the things to measure wait on you (review round 1)
+        Assert.DoesNotContain("by hand", CalmPane.NeedsFixWords, StringComparison.OrdinalIgnoreCase);
         // the number beside a question: the rules asking it, each once ("Asked by 2 rules", never its 3 places), and the stack is
         // ranked by that number
         var asks = CalmPane.Asks(m.Views!, null, null).Where(a => CalmPane.IsQuestion(a.Card.Kind)).ToList();
@@ -423,10 +414,10 @@ public sealed class CalmPaneTests
         Assert.Equal("Asked by 2 rules", ProjectQuestions.AskedByWords(asks[0].Card.Rows));
         Assert.All(asks, a => Assert.Equal(RuleCounts.Rules(a.Card.Rows), a.Rules));
         Assert.Equal(asks.Select(a => a.Rules).OrderDescending(), asks.Select(a => a.Rules));
-        // a result's question opens where the stack lists it, counted among the questions alone: q4's the 3rd (the fix
-        // asked by 3 rules never pushes it out of the top), q5's the 4th, in "More questions"
-        Assert.Empty(CalmPane.AnswerWay(m.Views!, "q4", null, null)!.Value.Keys);
-        Assert.Equal([CalmPane.MoreKey], CalmPane.AnswerWay(m.Views!, "q5", null, null)!.Value.Keys);
+        // a result's question opens in the "Needs you" list, the keyboard on it; a fix asks no question
+        Assert.Equal([PaneTree.FilterKey(PaneFilter.NeedsYou)], CalmPane.AnswerWay(m.Views!, "q5", null, null)!.Value.Keys);
+        Assert.Equal(CalmPane.AskKey(asks.Single(a => a.Card.Rows.Any(x => x.Id == "q5")).Card), CalmPane.AnswerWay(m.Views!, "q5", null, null)!.Value.Focus);
+        Assert.Null(CalmPane.AnswerWay(m.Views!, "x1", null, null));
     }
 
     /// <summary>The client-model eval of 2026-12-08: the verdict said "1 not checked yet" for the local zoning of a place
@@ -462,20 +453,22 @@ public sealed class CalmPaneTests
         // GOD-7: no topics anywhere in the calm list, open or folded: the results by code book
         Assert.DoesNotContain(folded, e => e is TopicEntry or TopicsStripEntry or DetailsTopEntry);
         Assert.DoesNotContain(Layout(m, AllOpen(m)), e => e is TopicEntry or TopicsStripEntry or PinnedFailsEntry);
-        // the stack to check by hand, opened: by code book, each rule (zoning's h1, h3 too)
-        var hand = Layout(m, new HashSet<string> { CalmPane.ByHandKey });
-        var rows = hand.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToList();
-        Assert.Equal(["h0", "h1", "h2", "h3"], rows.Order(StringComparer.Ordinal));
-        Assert.All(hand.OfType<ListSubheading>(), s => Assert.StartsWith("byhand:", s.Key, StringComparison.Ordinal));
+        // the rules to check by hand: the filter shows them, every one (zoning's h1, h3 too), and the fail
+        var hand = Layout(m, new HashSet<string>(AllOpen(m)) { PaneTree.FilterKey(PaneFilter.ByHand) });
+        Assert.Equal(["h0", "h1", "h2", "h3"], Shown(hand, RowStatus.ByHand).Order(StringComparer.Ordinal));
+        Assert.Equal(["z1"], Shown(hand, RowStatus.Fail));
+        Assert.Empty(Shown(hand, RowStatus.Pass));
+        Assert.Empty(Shown(hand, RowStatus.NeedsYou));
         // Details opened: its top only (the counts and the facts)
         var details = Layout(m, new HashSet<string> { CalmPane.DetailsKey });
         Assert.IsType<DetailsTopEntry>(details[^1]);
-        // the way to a result: a fail, its line in the fails stack (never inside a fold)
-        Assert.Equal([ResultViewList.RuleLineKey(ResultViewList.PinnedScope, "z1")], CalmPane.PathTo(m.Views!, "z1"));
-        // any other result: the way to it in its code book (By code's tree, in the calm list)
-        Assert.Equal(ResultViewList.PathTo(m.Views!, ResultsViewKind.ByCode, "s1"), CalmPane.PathTo(m.Views!, "s1"));
-        Assert.Equal(ResultViewList.PathTo(m.Views!, ResultsViewKind.ByCode, "h1"), CalmPane.PathTo(m.Views!, "h1"));
-        Assert.NotEmpty(CalmPane.PathTo(m.Views!, "h1"));
+        // the way to any result, a fail too: its code book's (the tree's keys)
+        foreach (var id in new[] { "z1", "s1", "h1" })
+        {
+            Assert.Equal(ResultViewList.PathTo(m.Views!, ResultsViewKind.ByCode, id), CalmPane.PathTo(m.Views!, id));
+            Assert.NotEmpty(CalmPane.PathTo(m.Views!, id));
+            Assert.Contains(Layout(m, CalmPane.PathTo(m.Views!, id).ToHashSet()).OfType<ListRowEntry>(), e => e.Row.Row.Id == id);
+        }
     }
 
     // ---- GOD-7 (Ben, 2026-12-07): no phase, no topics view, the results by code book ----------------------------------
@@ -520,16 +513,16 @@ public sealed class CalmPaneTests
         var bookOf = CalmPane.BookOf(m.Views);
         Assert.Equal("Ithaca City Code Chapter 325", bookOf["gap.height_exceptions"]);
         Assert.Equal("Ithaca City Code Chapter 325", bookOf["release.overlays"]);
-        // counted in the verdict (safety rule 1), the fail first (safety rule 3), each book one line after the stacks
+        // counted in the verdict (safety rule 1), each book one line, folded
         Assert.Equal("1 fail · 2 rules not checked yet", CalmPane.Verdict(m, At).Line);
-        var layout = Layout(m);
-        Assert.IsType<FailsHeadEntry>(layout[0]);
+        var layout = Layout(m, new HashSet<string>());
         Assert.Equal(books, layout.OfType<CodeNodeEntry>().Select(e => e.Node.Title));
         Assert.All(layout.OfType<CodeNodeEntry>(), e => Assert.Equal(0, e.Depth));
-        // and so as a new check opens it (review round 1 of GOD-7: every book was opened at first, its chapters listed)
-        var first = Layout(m, ResultViewList.OpenAtFirst(m.Views).ToHashSet());
-        Assert.Equal(books, first.OfType<CodeNodeEntry>().Select(e => e.Node.Title));
-        Assert.All(first.OfType<CodeNodeEntry>(), e => Assert.False(e.Open));
+        // as a new check opens it, every book folded but the one with the fail, open down to it (the one tree: review
+        // round 1 of GOD-7 opened every book; since 2026-12-14 only the fail's)
+        var first = Layout(m);
+        Assert.Equal(["f1"], Shown(first, RowStatus.Fail));
+        Assert.All(first.OfType<CodeNodeEntry>().Where(e => e.Depth == 0), e => Assert.Equal(e.Node.Title == "Ithaca City Code Chapter 325", e.Open));
         // the way to a not-checked line: its book, then its chapter
         Assert.Equal(CalmPane.BookKey(books.IndexOf("Ithaca City Code Chapter 325")), CalmPane.PathTo(m.Views, "gap.height_exceptions")[0]);
     }
@@ -660,9 +653,7 @@ public sealed class CalmPaneTests
         Assert.Equal(2, m.Views!.Work.NotChecked.Count);
         var v = CalmPane.Verdict(m, At);
         Assert.Equal((CalmPane.DoesNotComply, "1 fail · 2 rules not checked yet"), (v.Title, v.Line));
-        var layout = Layout(m);
-        Assert.IsType<FailsHeadEntry>(layout[0]);
-        Assert.Contains(layout, e => e is FailLineEntry);
+        Assert.Single(Shown(Layout(m), RowStatus.Fail));
     }
 
     [Fact]

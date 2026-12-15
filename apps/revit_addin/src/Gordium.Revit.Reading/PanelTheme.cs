@@ -74,6 +74,22 @@ public static class PanelTokens
     public const string StatusFailGlyph = "status.fail.glyph";
     public const string StatusReviewGlyph = "status.review.glyph";
     public const string StatusPassGlyph = "status.pass.glyph";
+    /// <summary>The one tree's status colours (Ben's design of 2026-12-14, "one tree by code book"): Fail red, Needs you
+    /// amber, Check by hand blue, Pass green (not checked stays <see cref="StatusNa"/>), each a mark (an edge, a filled
+    /// button: <c>tree.*</c>) and its words' ink (<c>tree.*.ink</c>); a filled button's words <see cref="TreeOn"/>. The
+    /// dark theme is the design's own hexes, its words a little lighter (to hold 4.5:1 on a hovered or selected row:
+    /// colour review); the light theme the nearest shades holding 4.5:1 as words on every background and 3:1 as marks on
+    /// the pane and a card.</summary>
+    public const string TreeFail = "tree.fail";
+    public const string TreeFailInk = "tree.fail.ink";
+    public const string TreeNeeds = "tree.needs";
+    public const string TreeNeedsInk = "tree.needs.ink";
+    public const string TreeByHand = "tree.byhand";
+    public const string TreeByHandInk = "tree.byhand.ink";
+    public const string TreePass = "tree.pass";
+    public const string TreePassInk = "tree.pass.ink";
+    public const string TreeOn = "tree.on";
+
     /// <summary>The Gordium colours themselves, for the logo only (never a status, a word or a line).</summary>
     public const string BrandSlate = "brand.slate";
     public const string BrandSand = "brand.sand";
@@ -93,7 +109,9 @@ public static class PanelTokens
         (StatusPass, "#35545B"), (StatusPassFill, "#E1EAEC"), (StatusNa, "#4F5A5C"), (StatusStale, "#465659"),
         (Marked, "#5B4E32"), (MarkedFill, "#E6E2D6"),
         (StatusFailGlyph, "#8C7046"), (StatusReviewGlyph, "#737962"), (StatusPassGlyph, "#5D767C"),
-        (BrandSlate, "#5D767C"), (BrandSand, "#B8A47D"), (BrandOchre, "#A5875A"));
+        (BrandSlate, "#5D767C"), (BrandSand, "#B8A47D"), (BrandOchre, "#A5875A"),
+        (TreeFail, "#CF222E"), (TreeFailInk, "#A40E26"), (TreeNeeds, "#9A6700"), (TreeNeedsInk, "#7D4E00"),
+        (TreeByHand, "#0969DA"), (TreeByHandInk, "#0550AE"), (TreePass, "#1A7F37"), (TreePassInk, "#116329"), (TreeOn, "#FFFFFF"));
 
     private static readonly Dictionary<string, Rgb> DarkColours = Table(
         (BgPane, "#232D30"), (BgSurface, "#2D3A3D"), (BgHover, "#36464A"), (BgSelected, "#3A5157"), (Line, "#6B5F47"),
@@ -102,7 +120,9 @@ public static class PanelTokens
         (StatusPass, "#A6C7CE"), (StatusPassFill, "#2A4046"), (StatusNa, "#D2CBBB"), (StatusStale, "#CCC4B2"),
         (Marked, "#E0CFA6"), (MarkedFill, "#463D2B"),
         (StatusFailGlyph, "#D9B27A"), (StatusReviewGlyph, "#B9C09F"), (StatusPassGlyph, "#9CBEC5"),
-        (BrandSlate, "#9CBEC5"), (BrandSand, "#B8A47D"), (BrandOchre, "#D9B27A"));
+        (BrandSlate, "#9CBEC5"), (BrandSand, "#B8A47D"), (BrandOchre, "#D9B27A"),
+        (TreeFail, "#E5534B"), (TreeFailInk, "#FFA8A2"), (TreeNeeds, "#D29922"), (TreeNeedsInk, "#E5B950"),
+        (TreeByHand, "#4C9AFF"), (TreeByHandInk, "#8DC3FF"), (TreePass, "#3FB950"), (TreePassInk, "#62D66F"), (TreeOn, "#10191B"));
 
     private static Dictionary<string, Rgb> Table(params (string Name, string Hex)[] rows) =>
         rows.ToDictionary(r => r.Name, r => Rgb.Parse(r.Hex), StringComparer.Ordinal);
@@ -128,6 +148,10 @@ public static class PanelTokens
     private static readonly string[] Backgrounds = [BgPane, BgSurface, BgHover, BgSelected];
     private static readonly string[] Fills = [StatusFailFill, StatusReviewFill, StatusPassFill, MarkedFill];
 
+    /// <summary>What the one tree's marks (edges) are held to 3:1 on: the pane and a card (declared before the tables
+    /// that name it).</summary>
+    private static readonly string[] TreeGrounds = [BgPane, BgSurface];
+
     /// <summary>Every text colour and each background the panel puts it on (WCAG 1.4.3: at least 4.5:1): text and
     /// muted text on the pane, a card, a hovered or selected row and every fill (a count chip, a banner); a link
     /// (accent) on the pane and a row in any state; a primary button's text on the accent; each status ink and the
@@ -145,7 +169,10 @@ public static class PanelTokens
         (StatusNa, Backgrounds),
         (StatusStale, [.. Backgrounds, StatusReviewFill]),
         (Marked, [.. Backgrounds, MarkedFill]),
+        (TreeFailInk, Backgrounds), (TreeNeedsInk, Backgrounds), (TreeByHandInk, Backgrounds), (TreePassInk, Backgrounds),
+        (TreeOn, [TreeFail, TreeNeeds, TreeByHand, TreePass]),
     ];
+
 
     /// <summary>Every status colour and each background its glyph or bar sits on (WCAG 1.4.11: at least 3:1; each
     /// also passes 4.5:1 as text, <see cref="TextOn"/>), the selected row's accent outline, and each glyph's own ink on
@@ -162,6 +189,7 @@ public static class PanelTokens
         (StatusFailGlyph, [.. Backgrounds, StatusFailFill]),
         (StatusReviewGlyph, [.. Backgrounds, StatusReviewFill]),
         (StatusPassGlyph, [.. Backgrounds, StatusPassFill]),
+        (TreeFail, TreeGrounds), (TreeNeeds, TreeGrounds), (TreeByHand, TreeGrounds), (TreePass, TreeGrounds),
     ];
 
     /// <summary>The type tokens of section 2.5 (Segoe UI, Revit's own; the law's words in a serif, so they read as the

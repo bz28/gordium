@@ -23,7 +23,23 @@ internal static class RevitMarks
 
     /// <summary>The model's phases, design options and marked elements, with the project's bindings: what the
     /// marking list and (later) the interior reader need.</summary>
-    internal static RevitModel Model(Document doc) => Model(doc, RevitPhases.Checked(doc));
+    internal static RevitModel Model(Document doc)
+    {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        try
+        {
+            return Model(doc, RevitPhases.Checked(doc));
+        }
+        finally
+        {
+            Reads = (Reads.Count + 1, Reads.Seconds + System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalSeconds);
+        }
+    }
+
+    /// <summary>How many times <see cref="Model(Document)"/> has read a model, and its seconds in all, since Revit started
+    /// (Revit's thread only): the check's log says what showing an answer spent on it (CheckProject.Answered's
+    /// show_marks).</summary>
+    internal static (int Count, double Seconds) Reads { get; private set; }
 
     private static RevitModel Model(Document doc, (string? Id, string? Why, string? BuiltLast) phase) => new()
     {

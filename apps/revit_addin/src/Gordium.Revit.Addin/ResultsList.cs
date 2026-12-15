@@ -55,9 +55,9 @@ internal interface IListHost
     /// <summary>"Reorder or change topics": "What should Gordium check first?" again, from the choice shown.</summary>
     void ChooseTopics();
 
-    /// <summary>A fail's Show (the calm pane): every place of its rule zoomed to and selected at once.</summary>
-    void ShowPlaces(IReadOnlyList<ResultRow> rows);
-
+    /// <summary>"Done, I checked it" ticked or not on a Check-by-hand row: the list made again and the ticks kept on
+    /// Project Information (HandChecks). Never a pass.</summary>
+    void TickHandCheck(ResultRow row, bool done);
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -85,9 +85,12 @@ internal sealed class SubItem(IListHost host, ListSubheading sub) : ListItem(hos
 }
 
 /// <summary>A row (Enter or a double click opens its detail, DetailView, in place of the list).</summary>
-internal sealed class RowItem(IListHost host, ListRow row) : ListItem(host)
+internal sealed class RowItem(IListHost host, ListRow row, TreeMark? mark = null) : ListItem(host)
 {
     internal ListRow Row { get; } = row;
+
+    /// <summary>In the one tree: its status, what it needs and its depth (PaneTree); null elsewhere.</summary>
+    internal TreeMark? Mark { get; } = mark;
 }
 
 /// <summary>A "What to fix" group's heading (UI polish PR 3).</summary>
@@ -274,46 +277,12 @@ internal sealed class OffFailsItem(IListHost host, OffFailsEntry entry) : ListIt
 
 // ---- the calm pane's entries (2026-12-07: CalmPane) --------------------------------------------------------------
 
-/// <summary>"FAILS (2)": the head of the fails, always open (never selected).</summary>
-internal sealed class FailsHeadItem(IListHost host, FailsHeadEntry entry) : ListItem(host)
+/// <summary>The filter buttons under the verdict (the one tree, 2026-12-14: PaneTree).</summary>
+internal sealed class FilterBarItem(IListHost host, FilterBarEntry entry) : ListItem(host)
 {
-    internal FailsHeadEntry Entry { get; } = entry;
-
-    internal override string? Spoken => Entry.Words;
-}
-
-/// <summary>One failing rule on one line, with Show; opened, its places.</summary>
-internal sealed class FailLineItem(IListHost host, FailLineEntry entry) : ListItem(host)
-{
-    internal FailLineEntry Entry { get; } = entry;
+    internal FilterBarEntry Entry { get; } = entry;
 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
-}
-
-/// <summary>"QUESTIONS FOR YOU" (never selected).</summary>
-internal sealed class QuestionsHeadItem(IListHost host, QuestionsHeadEntry entry) : ListItem(host)
-{
-    internal QuestionsHeadEntry Entry { get; } = entry;
-
-    internal override string? Spoken => QuestionsHeadEntry.Words;
-}
-
-/// <summary>"More questions, by code book ›".</summary>
-internal sealed class MoreByBookItem(IListHost host, MoreByBookEntry entry) : ListItem(host)
-{
-    internal MoreByBookEntry Entry { get; } = entry;
-
-    internal override string? Spoken => ResultViewList.Spoken(Entry);
-}
-
-/// <summary>"› Check by hand (244 rules)".</summary>
-internal sealed class ByHandItem(IListHost host, ByHandEntry entry) : ListItem(host)
-{
-    internal ByHandEntry Entry { get; } = entry;
-
-    internal override string? Spoken => ResultViewList.Spoken(Entry);
-
-    internal override string? Tip => ByHandEntry.Means;
 }
 
 /// <summary>"› Details: counts and facts".</summary>
@@ -384,7 +353,7 @@ internal sealed class EntryStyles : C.StyleSelector
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
             TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
-            FailLineItem or MoreByBookItem or ByHandItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's openers
+            FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -440,11 +409,7 @@ public sealed class EntryView : C.Border
             SetToggleItem s => SetToggleView(s),
             PhaseNamesItem n => PhaseNamesView(n),
             OffFailsItem f => OffFailsView(f),
-            FailsHeadItem h => FailsHeadView(h),
-            FailLineItem f => FailLineView(f),
-            QuestionsHeadItem q => QuestionsHeadView(q),
-            MoreByBookItem m => MoreByBookView(m),
-            ByHandItem b => ByHandView(b),
+            FilterBarItem f => FilterBarView(f),
             DetailsItem d => DetailsView(d),
             DetailsTopItem t => DetailsTopView(t),
             CodeBookItem b => ChapterEntries.Book(b),
@@ -573,6 +538,10 @@ public sealed class EntryView : C.Border
         }, "type.body"), n.Greyed ? PanelTokens.TextMuted : PanelTokens.Text));
         if (n.Note is { } note)                                  // which code governs, the law's quoted words on hover
             words.Children.Add(Ink(Typed(new C.TextBlock { Text = note, TextWrapping = W.TextWrapping.Wrap, ToolTip = n.NoteTooltip }, "type.caption"), PanelTokens.TextMuted));
+        // the one tree (2026-12-14): the counts at the right, each status in its colour, and the line's own words under the
+        // title, always: they say what the counts don't count (a part not checked yet, a rule met as you stated, one whose
+        // law didn't run; review rounds 1 and 4)
+        var tree = e.Counts is not null;
         words.Children.Add(Ink(Typed(new C.TextBlock { Text = n.Line, TextWrapping = W.TextWrapping.Wrap }, "type.caption"), PanelTokens.TextMuted));
         if (n.Scope is { } scope)                                // the scope note, once, under the book it is said of
         {
@@ -580,11 +549,21 @@ public sealed class EntryView : C.Border
             scopeNote.Margin = new W.Thickness(0, 4, 0, 2);
             words.Children.Add(scopeNote);
         }
+        if (tree)
+        {
+            line.Children[1].Visibility = W.Visibility.Collapsed;            // the edge and the counts say its status
+            var counts = TreeCounts(e.Counts!, e.Status == PanelStatus.Stale);
+            C.DockPanel.SetDock(counts, C.Dock.Right);
+            line.Children.Add(counts);
+        }
         line.Children.Add(words);
         // which code governs and the law's words: said and shown on its list item (EntryStyles: ResultViewList.Spoken,
         // Tip, review round 5), and on hover here
         line.ToolTip = ResultViewList.Tip(e);
-        return line;
+        if (!tree)
+            return line;
+        line.Margin = new W.Thickness(4 + 14 * e.Depth, top, 0, 2);
+        return Edged(line, e.Edge ?? RowStatus.NotChecked, e.Status == PanelStatus.Stale);
     }
 
     // ---- UI polish changes 22 to 24: the questions asked in the card --------------------------------------------
@@ -601,15 +580,18 @@ public sealed class EntryView : C.Border
         {
             // counted by rule, the places in brackets (Ben's decision 5 of 2026-12-06)
             // "Asked by 67 rules": what asks it, never what answering it alone settles (client-model eval of 2026-12-08)
-            Text = ProjectQuestions.AskedByWords(q.Card.Rows), Margin = new W.Thickness(8, 0, 0, 0), Cursor = I.Cursors.Hand,
-            ToolTip = e.Open ? "Hide the results that ask it" : $"See the {PaneWords.RulesAndPlaces(q.Card.Rows)} that ask it",
+            Text = ProjectQuestions.AskedByWords(q.Card.Rows) + (e.Books > 1 ? $" · in {e.Books} books" : ""), Margin = new W.Thickness(8, 0, 0, 0),
+            Cursor = e.OnRow ? null : I.Cursors.Hand,
+            ToolTip = e.OnRow ? null : e.Open ? "Hide the results that ask it" : $"See the {PaneWords.RulesAndPlaces(q.Card.Rows)} that ask it",
         }, "type.caption");
-        Ink(count, PanelTokens.Accent);
-        count.MouseLeftButtonDown += (_, a) =>
-        {
-            a.Handled = true;
-            item.Host.ToggleOpen(e.Key);
-        };
+        Ink(count, e.OnRow ? PanelTokens.TextMuted : PanelTokens.Accent);
+        // on its row in the one tree, the results that ask it are the tree's own: nothing more to open
+        if (!e.OnRow)
+            count.MouseLeftButtonDown += (_, a) =>
+            {
+                a.Handled = true;
+                item.Host.ToggleOpen(e.Key);
+            };
         C.DockPanel.SetDock(count, C.Dock.Right);
         head.Children.Add(count);
         head.Children.Add(Typed(new C.TextBlock { Text = q.Card.Headline, TextWrapping = W.TextWrapping.Wrap }, Body));
@@ -964,8 +946,20 @@ public sealed class EntryView : C.Border
         places.VerticalAlignment = W.VerticalAlignment.Top;
         C.DockPanel.SetDock(places, C.Dock.Right);
         line.Children.Add(places);
-        line.Children.Add(Typed(new C.TextBlock { Text = e.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
-        return line;
+        if (e.Mark is not { } mark)
+        {
+            line.Children.Add(Typed(new C.TextBlock { Text = e.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+            return line;
+        }
+        // the one tree (2026-12-14): its status in words above its name, indented as deep as it sits, its colour's edge
+        var stale = e.Status == PanelStatus.Stale;
+        line.Children[1].Visibility = W.Visibility.Collapsed;
+        line.Margin = new W.Thickness(8 + 14 * mark.Depth, 6, 8, 6);
+        var words = new C.StackPanel();
+        words.Children.Add(StatusWords(mark, stale));
+        words.Children.Add(Typed(new C.TextBlock { Text = e.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        line.Children.Add(words);
+        return Edged(line, mark.Status, stale);
     }
 
     /// <summary>The tags of the pinned fails' head and the topics-off line (renders 40 and 13o find them by them).</summary>
@@ -1039,6 +1033,18 @@ public sealed class EntryView : C.Border
     {
         var e = item.Entry;
         var box = new C.StackPanel { Margin = new W.Thickness(28, 10, 4, 8) };
+        // an answer chosen on a row (the one tree): what it applies to, in every row and book that asks it
+        if (e.Note is { } note)
+        {
+            var said = Typed(new C.TextBlock { Text = note, TextWrapping = W.TextWrapping.Wrap }, Body);
+            var frame = new C.Border
+            {
+                Child = said, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(8, 6, 8, 6),
+                Margin = new W.Thickness(0, 0, 0, 6), Tag = AnswerNoteTag,
+            };
+            frame.SetResourceReference(BorderBrushProperty, PanelTokens.Accent);
+            box.Children.Add(frame);
+        }
         if (e.Scope is { } scope)
             box.Children.Add(ScopeNote(scope));
         box.Children.Add(Muted(ProjectQuestions.NothingSaved, top: e.Scope is null ? 0 : 8));
@@ -1067,89 +1073,155 @@ public sealed class EntryView : C.Border
     // ---- the calm pane (2026-12-07: CalmPane) -----------------------------------------------------------------
 
     /// <summary>The calm pane's tags (the renders find them by them).</summary>
-    internal const string FailsHeadTag = "pane.fails_head";
-    internal const string FailLineTag = "pane.fail_line";
-    internal const string QuestionsHeadTag = "pane.questions_head";
-    internal const string MoreByBookTag = "pane.more_by_book";
-    internal const string ByHandTag = "pane.by_hand";
+    internal const string FilterBarTag = "pane.filter_bar";
+    internal const string FilterChipTag = "pane.filter:";
+    /// <summary>A filter button's face: filled with its status's colour when chosen (render 40f samples it).</summary>
+    internal const string FilterFaceTag = "pane.filter_face";
+    internal const string TreeCountsTag = "pane.tree_counts";
+    internal const string RowStatusTag = "pane.row_status";
+    internal const string AnswerNoteTag = "pane.answer_note";
     internal const string DetailsTag = "pane.details";
     internal const string DetailsTopTag = "pane.details_top";
 
-    /// <summary>A stack's head: an overline in its colour (fails: the fails' red, the clock's grey once stale).</summary>
-    private static C.DockPanel StackHead(string words, string ink, PanelStatus? glyphStatus, object tag)
+    /// <summary>The filter buttons (the one tree, 2026-12-14): ✕ Fail, ? Needs you, ✎ Check by hand, ✓ Pass, each with its
+    /// count in its colour, wrapping in a narrow pane, and All at the right. A press shows that status alone (fails
+    /// always kept: PaneTree); pressed again, or All, shows everything.</summary>
+    private static W.UIElement FilterBarView(FilterBarItem item)
     {
-        var line = new C.DockPanel { Margin = new W.Thickness(0, 14, 0, 4), Tag = tag };
-        if (glyphStatus is { } st)
+        var e = item.Entry;
+        var bar = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 6), Tag = FilterBarTag };
+        var chips = new C.WrapPanel();
+        foreach (var f in PaneTree.Filters)
         {
-            var glyph = PanelLook.Glyph(st, 12);
-            glyph.Margin = new W.Thickness(0, 1, 6, 0);
-            glyph.VerticalAlignment = W.VerticalAlignment.Top;
-            C.DockPanel.SetDock(glyph, C.Dock.Left);
-            line.Children.Add(glyph);
+            var status = PaneTree.StatusOf(f);
+            var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts) }, Caption);
+            var chosen = e.Filter == f;
+            // the chosen button filled with its status's colour, its words on it; the others in their colour, words and
+            // frame (the design of 2026-12-14). Once stale, muted: never the pass green (nor any status colour) over
+            // results that may not hold now
+            var fill = chosen && !e.Stale ? status is { } sf ? PaneTree.Colour(sf) : PanelTokens.Accent : null;
+            Ink(words, e.Stale ? PanelTokens.TextMuted
+                : fill is not null ? status is null ? PanelTokens.AccentInk : PanelTokens.TreeOn
+                : status is { } st ? PaneTree.Ink(st) : PanelTokens.Text);
+            var face = new C.Border { Child = words, Padding = new W.Thickness(8, 1, 8, 1), CornerRadius = new W.CornerRadius(3), Tag = FilterFaceTag };
+            if (fill is not null)
+            {
+                face.SetResourceReference(BackgroundProperty, fill);
+                // its keyboard-focus ring, in the words' own ink (the chosen style's ring is covered by the fill: the
+                // colour review's to-do)
+                face.BorderThickness = new W.Thickness(2);
+                face.Padding = new W.Thickness(6, 0, 6, 0);
+                face.SetResourceReference(C.Border.BorderBrushProperty, fill);      // the fill to its edge, unfocused
+            }
+            var chip = new C.Primitives.ToggleButton
+            {
+                Content = face, IsChecked = chosen, Padding = new W.Thickness(1), Margin = new W.Thickness(0, 2, 6, 2),
+                Tag = FilterChipTag + f.ToString().ToLowerInvariant(), Cursor = I.Cursors.Hand,
+                ToolTip = status is { } s2 ? $"Show only what is {PaneTree.Word(s2)} (every fail stays shown)" : "Show everything",
+            };
+            if (!e.Stale && status is { } sb)
+                chip.SetResourceReference(BorderBrushProperty, PaneTree.Colour(sb));
+            // filled: the face is the whole button, never inside the chosen style's slate frame (colour review)
+            if (fill is not null)
+            {
+                // focused: a ring in the text colour, which stands out from the pane and the fill alike
+                chip.IsKeyboardFocusWithinChanged += (_, _) =>
+                    face.SetResourceReference(C.Border.BorderBrushProperty, chip.IsKeyboardFocusWithin ? PanelTokens.Text : fill);
+                chip.Padding = new W.Thickness(0);
+                chip.BorderThickness = new W.Thickness(0);
+            }
+            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));
+            var pressed = f;
+            chip.Click += (_, a) =>
+            {
+                a.Handled = true;
+                item.Host.ToggleOpen(PaneTree.FilterKey(pressed));
+            };
+            // All last, in the buttons' own order: the keyboard's first button is Fail (review round 2: All, docked
+            // right and so first in the bar's children, took the keyboard first)
+            chips.Children.Add(chip);
         }
-        line.Children.Add(Ink(Typed(new C.TextBlock { Text = words.ToUpperInvariant(), TextWrapping = W.TextWrapping.Wrap }, "type.overline"), ink));
-        line.MouseLeftButtonDown += (_, a) => a.Handled = true;              // a heading, never selected
+        bar.Children.Add(chips);
+        bar.MouseLeftButtonDown += (_, a) => a.Handled = true;              // a bar of buttons, never selected
+        return bar;
+    }
+
+    /// <summary>A status said in its icon and word, in its colour ("✕ Fail"; a stale one muted), and the "Needs you"
+    /// tag beside it (Answer, Fix model, Measure).</summary>
+    private static C.StackPanel StatusWords(TreeMark mark, bool stale)
+    {
+        var line = new C.StackPanel { Orientation = C.Orientation.Horizontal, Tag = RowStatusTag };
+        var word = Typed(new C.TextBlock { Text = PaneTree.StatusText(mark, stale), FontWeight = W.FontWeights.SemiBold }, Caption);
+        Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
+        line.Children.Add(word);
+        if (mark.Tag is { } tag)
+        {
+            var t = Typed(new C.TextBlock { Text = PaneTree.TagWord(tag), Padding = new W.Thickness(4, 0, 4, 0) }, Caption);
+            Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
+            line.Children.Add(new C.Border
+            {
+                Child = t, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(3), Margin = new W.Thickness(6, 0, 0, 0),
+                VerticalAlignment = W.VerticalAlignment.Center,
+            });
+            ((C.Border)line.Children[1]).SetResourceReference(BorderBrushProperty, stale ? PanelTokens.Line : PaneTree.Colour(mark.Status));
+        }
         return line;
     }
 
-    private static W.UIElement FailsHeadView(FailsHeadItem item) =>
-        StackHead(item.Entry.Words, item.Entry.Stale ? PanelTokens.TextMuted : PanelTokens.StatusFail,
-                  item.Entry.Stale ? PanelStatus.Stale : PanelStatus.Fails, FailsHeadTag);
-
-    private static W.UIElement QuestionsHeadView(QuestionsHeadItem item) =>
-        StackHead(QuestionsHeadEntry.Words, PanelTokens.Accent, null, QuestionsHeadTag);
-
-    /// <summary>A failing rule: a card with the fails' outline, its name, its section and places under it, Show at its
-    /// right (every place's elements); a click opens its places, each its row.</summary>
-    private static W.UIElement FailLineView(FailLineItem item)
+    /// <summary>A book's, chapter's or section's counts at its right: "✕ 1  ? 12  ✎ 88  ✓ 140", each in its colour.</summary>
+    private static C.StackPanel TreeCounts(StatusCounts counts, bool stale)
     {
-        var e = item.Entry;
-        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14, new W.Thickness(0));
-
-        var show = new C.Button
+        var line = new C.StackPanel { Orientation = C.Orientation.Horizontal, Tag = TreeCountsTag, Margin = new W.Thickness(8, 1, 0, 0),
+                                      VerticalAlignment = W.VerticalAlignment.Top };
+        foreach (var st in PaneTree.Counted.Where(st => counts.Of(st) > 0))
         {
-            Content = "Show", Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
-            VerticalAlignment = W.VerticalAlignment.Top, Focusable = false,
-            ToolTip = e.Rows.Count == 1 ? "Zoom to it in the model" : $"Zoom to its {e.Rows.Count} places in the model",
-            IsEnabled = e.Rows.Any(r => r.Elements.Count > 0),
-        };
-        show.Click += (_, a) =>
-        {
-            a.Handled = true;
-            item.Host.ShowPlaces(e.Rows);
-        };
-        C.DockPanel.SetDock(show, C.Dock.Right);
-        line.Children.Add(show);
-        var words = new C.StackPanel();
-        words.Children.Add(Typed(new C.TextBlock { Text = e.Name, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
-        words.Children.Add(Muted(e.Sub, top: 2));
-        line.Children.Add(words);
-        var card = new C.Border
-        {
-            Child = line, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(8, 6, 8, 6),
-            Margin = new W.Thickness(0, 2, 0, 2), Tag = FailLineTag,
-        };
-        card.SetResourceReference(BorderBrushProperty, e.Status == PanelStatus.Stale ? PanelTokens.Line : PanelTokens.StatusFail);
-        return card;
+            // Check by hand with some ticked done: "✎ 82 left · 6 done" (HandChecks)
+            var t = Typed(new C.TextBlock { Text = $"{PaneTree.Icon(st)} {PaneTree.CountShort(st, counts)}", Margin = new W.Thickness(line.Children.Count == 0 ? 0 : 8, 0, 0, 0) }, Caption);
+            Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(st));
+            line.Children.Add(t);
+        }
+        return line;
     }
 
-    /// <summary>"More questions, by code book (31) ›", "Fix the model (12) ›": a link opening (or folding) the other asks
-    /// of one kind, by code book.</summary>
-    private static W.UIElement MoreByBookView(MoreByBookItem item)
+    /// <summary>The tick of a Check-by-hand row: "Done, I checked it", in the row's own words, its click the box's alone
+    /// (never the row's: a click on the row opens it).</summary>
+    private static C.CheckBox DoneTick(ListItem item, ResultRow row, bool done, bool stale)
     {
-        var words = item.Entry.Shown;
-        var t = Typed(new C.TextBlock { Text = words, Margin = new W.Thickness(28, 6, 0, 4), Cursor = I.Cursors.Hand, Tag = MoreByBookTag }, Body);
-        Ink(t, PanelTokens.Accent);
-        t.MouseLeftButtonDown += (_, a) =>
+        var box = new C.CheckBox
+        {
+            Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = done, IsEnabled = !stale,
+            Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
+            ToolTip = stale ? "Check again before ticking: the model changed since this check"
+                            : "Your own check: kept in this Revit project. It never makes the rule pass.",
+        };
+        Ink((C.TextBlock)box.Content, stale ? PanelTokens.TextMuted : PanelTokens.Text);
+        C.ToolTipService.SetShowOnDisabled(box, true);              // why it can't be ticked, said while stale too
+        W.Automation.AutomationProperties.SetName(box, $"{HandChecks.TickWords}: {row.Name}");
+        box.Click += (_, a) =>
         {
             a.Handled = true;
-            item.Host.ToggleOpen(item.Entry.Key);
+            item.Host.TickHandCheck(row, box.IsChecked == true);
         };
-        return t;
+        box.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        return box;
+    }
+
+    internal const string DoneTickTag = "pane.done_tick";
+
+    /// <summary>A line with its status's edge at its left (the one tree: a red edge always leads to a fail).</summary>
+    private static C.DockPanel Edged(W.UIElement content, RowStatus edge, bool stale)
+    {
+        var bar = new S.Rectangle { Width = 3 };
+        bar.SetResourceReference(S.Shape.FillProperty, stale ? PanelLook.StaleHatch : PaneTree.Colour(edge));
+        var dock = new C.DockPanel();
+        C.DockPanel.SetDock(bar, C.Dock.Left);
+        dock.Children.Add(bar);
+        dock.Children.Add(content);
+        return dock;
     }
 
     /// <summary>A folded stack's one line: a chevron, its words, a frame (the check-by-hand stack on the surface's tint).</summary>
-    private static W.UIElement Folded(IListHost host, string key, bool open, string words, string? sub, bool tinted, object tag)
+    private static W.UIElement Folded(IListHost host, string key, bool open, string words, string? sub, object tag)
     {
         var line = Opener(host, key, canOpen: true, open, PanelStatus.NotApplicable, 12, new W.Thickness(0));
         line.Children[1].Visibility = W.Visibility.Collapsed;              // a fold, not a status: no glyph
@@ -1164,16 +1236,11 @@ public sealed class EntryView : C.Border
             Margin = new W.Thickness(0, 10, 0, 2), Tag = tag,
         };
         frame.SetResourceReference(BorderBrushProperty, PanelTokens.Line);
-        if (tinted)
-            frame.SetResourceReference(BackgroundProperty, PanelTokens.BgSurface);
         return frame;
     }
 
-    private static W.UIElement ByHandView(ByHandItem item) =>
-        Folded(item.Host, item.Entry.Key, item.Entry.Open, item.Entry.Words, item.Entry.Open ? ByHandEntry.Means : null, tinted: true, ByHandTag);
-
     private static W.UIElement DetailsView(DetailsItem item) =>
-        Folded(item.Host, item.Entry.Key, item.Entry.Open, DetailsEntry.Words, null, tinted: false, DetailsTag);
+        Folded(item.Host, item.Entry.Key, item.Entry.Open, DetailsEntry.Words, null, DetailsTag);
 
     private static W.UIElement DetailsTopView(DetailsTopItem item)
     {
@@ -1261,7 +1328,16 @@ public sealed class EntryView : C.Border
     {
         var p = item.Row;
         var r = p.Row;
-        var text = new C.StackPanel { Margin = new W.Thickness(8, 6, 8, 6) };
+        var mark = item.Mark;
+        var stale = p.Status == PanelStatus.Stale;
+        var text = new C.StackPanel { Margin = new W.Thickness(8 + 14 * (mark?.Depth ?? 0), 6, 8, 6) };
+        // the one tree (2026-12-14): the status first, in its icon, word and colour, and what a "Needs you" row needs
+        if (mark is not null)
+            text.Children.Add(StatusWords(mark, stale));
+        // "Done, I checked it" on a Check-by-hand row (HandChecks): the architect's own check, kept in the project; the
+        // row stays "Check by hand" (never a pass); while stale it can't change (the result may not hold now)
+        if (mark?.Done is { } done)
+            text.Children.Add(DoneTick(item, r, done, stale));
 
         // line 1: the glyph and the rule's name, the name with the row's whole width (nothing beside it: Revit trial,
         // a section in a column beside it squeezed the name to a word a line)
@@ -1271,6 +1347,8 @@ public sealed class EntryView : C.Border
         glyph.VerticalAlignment = W.VerticalAlignment.Top;
         C.DockPanel.SetDock(glyph, C.Dock.Left);
         first.Children.Add(glyph);
+        if (mark is not null)
+            glyph.Visibility = W.Visibility.Collapsed;          // the status words above say it
         first.Children.Add(Typed(new C.TextBlock { Text = r.Name, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Body));
         text.Children.Add(first);
 
@@ -1280,7 +1358,7 @@ public sealed class EntryView : C.Border
         if (words.Length > 0)
         {
             var figures = r.Figures is not null || r.HowFar is not null;
-            var cause = Typed(new C.TextBlock { Text = words, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(20, 2, 0, 0) },
+            var cause = Typed(new C.TextBlock { Text = words, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(mark is null ? 20 : 0, 2, 0, 0) },
                               figures ? "type.figure" : Caption);
             if (!figures)
             {
@@ -1291,19 +1369,30 @@ public sealed class EntryView : C.Border
             }
             text.Children.Add(cause);
         }
+        // a fail's short quote of the code's own words; a row not checked says why where its own words don't
+        if (mark is { Status: RowStatus.Fail } && r.Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
+        {
+            var q = Muted("“" + (quote.Length > QuoteLength ? quote[..QuoteLength].TrimEnd() + "…" : quote) + "”", top: 2);
+            q.FontStyle = W.FontStyles.Italic;
+            q.ToolTip = quote;
+            text.Children.Add(q);
+        }
+        if (mark is { Why: { } why })
+            text.Children.Add(Muted(why, top: 2));
 
         // line 3: the section on its own line (muted, trimmed, the whole on hover), Show at its right, and before it
         // the "looked at" tick of a row in review or to check by hand (the architect's note: never a verdict)
-        var tickable = LookedAt.Tickable(p);
+        // a row with the Done tick has no "Looked at" box beside it: one checkbox a row (Ben, 2026-12-14)
+        var tickable = LookedAt.Tickable(p) && mark?.Done is null;
         var section = ResultList.SectionShown(r);                  // never the section the name already says
         if (section is not null || r.Elements.Count > 0 || tickable)
         {
-            var third = new C.DockPanel { Margin = new W.Thickness(20, 3, 0, 0) };
+            var third = new C.DockPanel { Margin = new W.Thickness(mark is null ? 20 : 0, 3, 0, 0) };
             if (r.Elements.Count > 0)
             {
                 var show = new C.Button
                 {
-                    Content = "Show", Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
+                    Content = mark is null ? "Show" : "Show in model", Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
                     VerticalAlignment = W.VerticalAlignment.Center, Focusable = false,
                     ToolTip = "Zoom to " + (r.Elements.Count == 1 ? "it" : $"its {r.Elements.Count} elements") + " in the model (Space)",
                 };
@@ -1336,11 +1425,14 @@ public sealed class EntryView : C.Border
         // the bar: the status colour, or muted stripes once stale (never a verdict's colour on a stale row)
         var bar = new S.Rectangle { Width = 4 };
         bar.SetResourceReference(S.Shape.FillProperty, p.Status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(p.Status));
+        // in the one tree, its status's colour: green only for a pass (the checker's "complies", measured), never stale
+        if (mark is not null && !stale)
+            bar.SetResourceReference(S.Shape.FillProperty, PaneTree.Colour(mark.Status));
         var dock = new C.DockPanel();
         C.DockPanel.SetDock(bar, C.Dock.Left);
         dock.Children.Add(bar);
         dock.Children.Add(text);
-        W.Automation.AutomationProperties.SetName(dock, $"{StatusLook.Word(p.Status)}: {r.Name}");
+        W.Automation.AutomationProperties.SetName(dock, mark is null ? $"{StatusLook.Word(p.Status)}: {r.Name}" : PaneTree.RowName(mark, stale, r.Name));
         return dock;
     }
 
@@ -1386,6 +1478,9 @@ public sealed class EntryView : C.Border
     // ---- small pieces (as ResultsView's) --------------------------------------------------------------------
 
     private const string Body = "type.body";
+
+    /// <summary>The characters of a fail's quote shown on its row (the whole on hover and in its detail).</summary>
+    private const int QuoteLength = 140;
     private const string Caption = "type.caption";
 
     internal static C.TextBlock Typed(C.TextBlock t, string token)
