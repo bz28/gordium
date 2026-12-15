@@ -90,6 +90,13 @@ public sealed class ChecklistFromModelTests
         Assert.False(ChecklistFromModel.IsElevatorInstance("OST_VerticalCirculation", "Exterior Stair", null));
         Assert.False(ChecklistFromModel.IsElevatorInstance("OST_GenericModel", "Hydraulic Passenger", "2500 lb"));
         Assert.True(ChecklistFromModel.IsElevatorInstance("OST_GenericModel", "M_Elevator-Electric", null));
+        // review round 3: a stair or ramp lift is a lift wherever it is; a ramp family in Vertical Circulation is a ramp
+        Assert.True(ChecklistFromModel.IsElevatorInstance("OST_VerticalCirculation", "Stair Lift", null));
+        Assert.True(ChecklistFromModel.IsElevatorInstance("OST_VerticalCirculation", "Inclined Platform", "Ramp Lift"));
+        Assert.True(ChecklistFromModel.IsRampInstance("OST_VerticalCirculation", "Curb Ramp", null));
+        Assert.False(ChecklistFromModel.IsRampInstance("OST_VerticalCirculation", "Ramp Lift", null));
+        Assert.False(ChecklistFromModel.IsRampInstance("OST_GenericModel", "Curb Ramp", null));
+        Assert.Contains("else if (ChecklistFromModel.IsRampInstance(c.ToString(), family, type))", reader, StringComparison.Ordinal);
         Assert.Contains("drawn.AddRange(Of(BuiltInCategory.OST_Ramps)", reader, StringComparison.Ordinal);
     }
 

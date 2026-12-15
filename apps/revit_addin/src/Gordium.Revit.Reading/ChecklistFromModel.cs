@@ -46,14 +46,23 @@ public static class ChecklistFromModel
     private static readonly Regex StairOrRamp = new(@"(?<![A-Za-z0-9])(stairs?|ramps?)(?![A-Za-z0-9])",
                                                     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
-    /// <summary>Whether a family instance is read as an elevator or lift: in Vertical Circulation, Revit's category says
-    /// so whatever its name ("Hydraulic Passenger 2500 lb"), unless its name says stair or ramp (read by their own
-    /// categories); in a borrowed category (Specialty Equipment, Generic Models, Mechanical Equipment), only by its
-    /// family or type name (<see cref="IsElevator"/>).</summary>
+    /// <summary>Whether a family instance is read as an elevator or lift: by its family or type name in any category
+    /// (<see cref="IsElevator"/>: a "Stair Lift" is a platform lift); in Vertical Circulation, Revit's own category,
+    /// also whatever its name ("Hydraulic Passenger 2500 lb"), but one named only a stair or ramp (A2's review rounds 2
+    /// and 3).</summary>
     public static bool IsElevatorInstance(string category, string? family, string? type) =>
-        category == VerticalCirculation
-            ? !(family is not null && StairOrRamp.IsMatch(family) || type is not null && StairOrRamp.IsMatch(type))
-            : IsElevator(family) || IsElevator(type);
+        IsElevator(family) || IsElevator(type)
+        || category == VerticalCirculation && !(Named(StairOrRamp, family) || Named(StairOrRamp, type));
+
+    private static readonly Regex RampWords = new(@"(?<![A-Za-z0-9])ramps?(?![A-Za-z0-9])",
+                                                  RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    private static bool Named(Regex words, string? name) => name is not null && words.IsMatch(name);
+
+    /// <summary>Whether a Vertical Circulation instance is read as a ramp: named a ramp, and no elevator or lift (a family
+    /// placed there instead of Revit's Ramps: never left out of both lines).</summary>
+    public static bool IsRampInstance(string category, string? family, string? type) =>
+        category == VerticalCirculation && !IsElevatorInstance(category, family, type) && (Named(RampWords, family) || Named(RampWords, type));
 
     /// <summary>Each kind's line: the mark and the value that says the building has one.</summary>
     private static readonly (string Kind, MarkDefinition Mark, string Has, string One, string Many)[] Lines =

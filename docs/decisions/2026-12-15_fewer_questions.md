@@ -104,9 +104,10 @@ counts and on the four-unit and twelve-unit answers), and render 03f.
 ## A2: the checklist pre-ticked from the model
 
 1. **What Revit draws is read with the Setup form** (`RevitMarks.ReadDrawn`): every Ramp, every Shaft Opening, every
-   family instance in Vertical Circulation (Revit's own category for elevators since 2022, whatever its name, but a stair
-   or ramp), and in Specialty Equipment, Generic Models or Mechanical Equipment one whose family or type name says
-   elevator, lift, escalator or moving walk as whole words, "_" and "-" separating them
+   family instance whose family or type name says elevator, lift, escalator or moving walk as whole words ("_" and "-"
+   separating them: a "Stair Lift" is a platform lift) in Vertical Circulation, Specialty Equipment, Generic Models or
+   Mechanical Equipment, and in Vertical Circulation (Revit's own category for elevators since 2022) any other but one
+   named only a stair or ramp (a ramp-named one read as a ramp)
    (`ChecklistFromModel.IsElevatorInstance`: "M_Elevator-Electric" is one, a "Liftgate" isn't). Only what is in the
    design checked (its phase, its design option) counts.
 2. **Drawn: a suggestion with what was found** ("From the model: Yes · 2 elevators or lifts drawn: Elevator - Hydraulic
