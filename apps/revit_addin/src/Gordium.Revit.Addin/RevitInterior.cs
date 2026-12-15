@@ -937,7 +937,7 @@ internal static class RevitInterior
         try
         {
             var ramps = Models(doc, BuiltInCategory.OST_Ramps)
-                .Select(e => new RampRecord(e.UniqueId, e.Name, Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))).ToList();
+                .Select(e => new RampRecord(e.UniqueId, e.Name, Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id), BoxOf(e))).ToList();
             diagnostics.Add($"ramps: {ramps.Count} elements in Ramps");
             return ramps;
         }

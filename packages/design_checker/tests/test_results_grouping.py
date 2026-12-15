@@ -17,7 +17,7 @@ import sys
 
 import pytest
 
-from design_checker import egress, grouping, present
+from design_checker import egress, grouping, panel_data, present
 from design_checker import rhino_logic as logic
 from design_checker.check import check_site
 from rule_format.rulebook import REPO
@@ -425,6 +425,48 @@ def test_a_guard_value_the_rule_does_not_read_yet_is_shown_on_its_rules():
     sphere = [i["id"] for i in items if i.get("rule") == "general.r321_1_3_guard_opening_4_inch_sphere"]
     assert sphere and not any(x in ln["items"] for ln in got[grouping.BY_HAND_T] for x in sphere)
     assert any("guard opening sphere 31 in" in ln["title"] for ln in got[grouping.REVIEW_T])
+
+
+def test_guards_found_show_their_measures_and_the_guards_left_out_and_change_no_status():
+    """The guards found (`guards_found`: the Revit reader's railings off any stair without the tick "these are all the
+    guards") are measured and shown on the open-side rules, with one more part for the guards the model may leave out;
+    a guard only stands in for an open side (words), so every rule's status is as with no guard read at all: never a
+    new pass (the guards found, 2026-12-14)."""
+    import copy
+    from permit_sheets import goldens as sheet_goldens
+    from design_checker.check import check_site
+
+    def statuses(house):
+        r = check_site(sheet_goldens.site(), dict(sheet_goldens.FACTS), name="4_loft", today=sheet_goldens.DATE,
+                       interior=house)
+        items = law_items(r)
+        return items, {i["id"]: i["status"] for i in items}     # every row by its own id (review round 1)
+    loft = sheet_goldens.interior_of("4_loft")
+    none = copy.deepcopy(loft)
+    del none["guards"]
+    found = copy.deepcopy(loft)
+    found["guards_found"] = found.pop("guards")
+    found["guards_not_complete"] = ["Gordium: These are all the guards and handrails is not set on Project Information"]
+    _, without = statuses(none)
+    items, got = statuses(found)
+    assert got == without
+    assert not any(i["status"] == present.COMPLIES for i in items if "r321_1" in (i.get("rule") or ""))
+    assert any("r321_1" in (i.get("rule") or "") for i in items)
+    titles = " ".join(ln["title"] for ln in grouping.lines(items)[grouping.REVIEW_T])
+    assert "Loft guard: guard height 36 in" in titles
+    assert "Guards the model may leave out: guard height and guard opening sphere not measured (the model may " \
+           "leave out guards: only the guards found in it are read (Gordium: These are all the guards" in titles
+    # the drawing's row stays, its card the tick "these are all the guards" (field `guards`), as with no guard read
+    # (review round 1: the pane had lost its ask); with the tick set and a blocker left, the model's fix instead
+    drawing = [i for i in items if "the model may leave out guards" in (i.get("reason") or "")]
+    assert [c["kind"] for i in drawing for c in present.law_causes(i)] == [panel_data.MARK]
+    assert [c.get("field") for i in drawing for c in present.law_causes(i)] == ["guards"]
+    blocked = copy.deepcopy(found)
+    blocked["guards_not_complete"] = ['Railing "Pipe" on stair "Exterior": a guard along a stair isn\'t read yet']
+    items, got = statuses(blocked)
+    assert got == without
+    drawing = [i for i in items if "the model may leave out guards" in (i.get("reason") or "")]
+    assert [(c["kind"], c.get("field")) for i in drawing for c in present.law_causes(i)] == [(panel_data.FIX_MODEL, None)]
 
 
 def test_every_guard_is_named_on_the_line_the_measured_and_the_one_not_measured():

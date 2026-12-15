@@ -71,8 +71,16 @@ exactly:
   `stairs_found` with why they may not be all (`stairs_not_complete`), never as `stairs`. Each flight is measured as
   any; the measuring adds a part for the stairs the model may leave out, nothing measured, so no stair rule passes the
   building on the flights found, and every question about the building's stairs as a whole (a story reached, "no
-  stairs", a window with none below) reads `stairs` alone (docs/interior/interior_description_format.md). Guards stay
-  on (a) and (b).
+  stairs", a window with none below) reads `stairs` alone (docs/interior/interior_description_format.md). **The
+  guards found** (2026-12-14, the same pattern): each railing on no stair, in the phase checked, that nothing says
+  may be a guard along a stair (not refused by a flight read, nor within 1 ft of a stair run or of the box of anything
+  that may be a stair drawn by hand, nor beside stairs not read; none at all beside a Revit stair with no run to measure
+  from, or a multistory one, or a link not loaded, of unknown extent or holding links, or a coordination model; a closed workset is
+  only said, since a stair hidden in it can't be told apart and a railing beside one is at worst measured to a level
+  guard's limits, as strict as a stair guard's or stricter, in words) is read without (a) or (b) as `guards_found`, with why they may not be all (`guards_not_complete`), never as
+  `guards`; the measuring adds a part for the guards the model may leave out, nothing measured. The guard rules are
+  over open sides, for which a guard only stands in (words and concerns, never a row's status), so a guard found can
+  never make a rule pass.
 - **A part found is never dropped.** The format has no place for a reader to report a problem, so the only safe ways
   to say "can't read this" are the format's own: a part found but not readable exactly is sent **with only the
   values it can't read left out** (a winder flight with no `nosings`), so those measures get no value and their rules

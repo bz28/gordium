@@ -28,6 +28,10 @@ public sealed record InteriorReadResult(JsonObject Interior, IReadOnlyList<strin
     /// all), 0 where none was; <see cref="StairsNotRead"/> then says why they may not be all.</summary>
     public int StairsFound { get; init; }
 
+    /// <summary>How many guards were sent as found only (<c>guards_found</c>: read without the guards being known to be
+    /// all), 0 where none was; <see cref="GuardsNotRead"/> then says why they may not be all.</summary>
+    public int GuardsFound { get; init; }
+
     /// <summary>Each escape-route value left out (section 10), apart from <see cref="InteriorReadResult.Notes"/>: a house
     /// never sets the route marks, so its count of values left out stays as it was (review round 1).</summary>
     public IReadOnlyList<InteriorNote> RouteNotes { get; init; } = [];
@@ -74,6 +78,12 @@ public static class InteriorReader
 {
     /// <summary>1/16 in, in feet: the measuring code's drawing-noise allowance.</summary>
     public const double Sixteenth = 1.0 / 16 / 12;
+
+    /// <summary>Why the guards found may not be all while the stairs are found only (<c>stairs_found</c>).</summary>
+    public const string StairsFoundOnly = "The stairs are found only, not known to be every stair: a guard along a stair not read would go unchecked";
+
+    /// <summary>The same, where no flight was found and the stairs aren't stated as none (review round 2).</summary>
+    public const string StairsNotAll = "No stair is found, and the model doesn't say it has none: a guard along a stair not read would go unchecked";
 
     /// <summary>How far above or below a room's floor a slab top is looked for (ft).</summary>
     public const double SlabBand = 1.0;
@@ -258,7 +268,7 @@ public static class InteriorReader
         var stairsNotRead = StairReader.NotRead(model);
         var stairEvidence = new JsonObject();
         var stairsFound = 0;
-        StairReader.RailingUse? use = null;
+        StairReader.RailingUse? use = null, foundUse = null;
         if (noStairs.Sent)
         {
             interior["stairs"] = new JsonArray();
@@ -282,7 +292,10 @@ public static class InteriorReader
             // stair the reader doesn't walk: each flight measured (`stairs_found`), never the building's stairs (the
             // list stays not given, so no rule over every stair passes, and nothing reads "none"); the measuring adds
             // a part for the stairs the model may leave out, saying why (`stairs_not_complete`: these reasons)
-            var found = StairReader.Flights(model, notes, stairEvidence);
+            // what these flights make of the railings beside them, for the guards found alone: never `use`, which says
+            // the stairs are all read (the guards' list and "no guards" stay on that)
+            foundUse = new StairReader.RailingUse();
+            var found = StairReader.Flights(model, notes, stairEvidence, foundUse);
             if (found.Count > 0)
             {
                 interior["stairs_found"] = found;
@@ -319,6 +332,7 @@ public static class InteriorReader
         var noGuards = HasNone.Read(model, HasNone.Guards, use);
         var guardsNotRead = GuardReader.NotRead(model, use);
         var guardEvidence = new JsonObject();
+        var guardsFound = 0;
         if (noGuards.Sent)
         {
             interior["guards"] = new JsonArray();
@@ -333,6 +347,25 @@ public static class InteriorReader
                 guardsNotRead = ["No guards are drawn as railings off a stair: no guard is read for egress (never read as a house with none)"];
             else
                 interior["guards"] = guards;
+        }
+        else
+        {
+            // the guards found (2026-12-14, as the stairs found): each railing on no stair that nothing says may be a
+            // guard along a stair, read without the architect's tick or beside what keeps the guards from being all;
+            // each measured (`guards_found`), never the building's guards (the list stays not given, nothing reads
+            // "none"), and the measuring adds a part for the guards the model may leave out (`guards_not_complete`).
+            // With the stairs found only, why the guards may not be all is said from what those flights made of the
+            // railings (never "the stairs aren't read" of a flight read), and that the stairs aren't known to be all;
+            // the branch above stays on `use` (review round 1: else the guards' list could be sent as all)
+            if (use is null && foundUse is not null)
+                guardsNotRead = [.. GuardReader.NotRead(model, foundUse), stairsFound > 0 ? StairsFoundOnly : StairsNotAll];
+            var found =GuardReader.Guards(model, notes, guardEvidence, GuardReader.Found(model, use ?? foundUse));
+            if (found.Count > 0)
+            {
+                interior["guards_found"] = found;
+                interior["guards_not_complete"] = new JsonArray(guardsNotRead.Select(w => (JsonNode?)w).ToArray());
+                guardsFound = found.Count;
+            }
         }
         if (guardEvidence.Count > 0)
             evidence["guards"] = guardEvidence;
@@ -351,7 +384,8 @@ public static class InteriorReader
         return new(interior, roomsNotRead, openingsNotRead, notes, evidence)
         {
             RouteNotes = routeNotes,
-            StairsNotRead = stairsNotRead, StairsFound = stairsFound, DoorsNotRead = doorsNotRead, GuardsNotRead = guardsNotRead, Ticks = ticks,
+            StairsNotRead = stairsNotRead, StairsFound = stairsFound, DoorsNotRead = doorsNotRead, GuardsNotRead = guardsNotRead,
+            GuardsFound = guardsFound, Ticks = ticks,
             UnknownSpaces = unknown.Count > 0 ? UnknownAreaWords(model) : [], LevelConflicts = LevelConflicts(model),
             NotAStair = [.. StairReader.NotAStairLines(model), .. StairReader.NotAStairByFamilyLines(model)], NotAStairConflicts = StairReader.NotAStairConflicts(model),
         };

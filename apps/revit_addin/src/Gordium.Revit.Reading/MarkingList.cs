@@ -352,6 +352,9 @@ public static class MarkingList
                : t.Kind.Kind == "stairs" && read.StairsFound > 0
                    ? $"{read.StairsFound} {(read.StairsFound == 1 ? "flight is" : "flights are")} found and read, not known to be every stair (" +
                      string.Join("; ", NotRead(read, t.Kind)) + ")."
+               : t.Kind.Kind == "guards" && read.GuardsFound > 0
+                   ? $"{read.GuardsFound} {(read.GuardsFound == 1 ? "railing is" : "railings are")} found and read as guards, not known to be every guard (" +
+                     string.Join("; ", NotRead(read, t.Kind)) + ")."
                : $"no {t.Kind.Words} are read for egress (" + string.Join("; ", NotRead(read, t.Kind)) + ").")   // every reason: one left off could be the one still blocking (review round 2)
             : $"{name}: not set on Project Information: not stated, never read as none." + proposal;
     }

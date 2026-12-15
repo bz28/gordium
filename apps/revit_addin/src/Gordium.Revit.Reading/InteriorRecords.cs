@@ -208,8 +208,10 @@ public sealed record EnclosedArea(string Level, double Area, bool HasRoom, Xyz? 
 public sealed record InteriorLink(string UniqueId, string Name, bool Loaded, RevitBox? Box, int Rooms, int WindowsAndDoors,
                                   bool HasLinks, int Stairs = 0, int Ramps = 0);
 
-/// <summary>An element in Ramps (step 6), for the words and the design checked.</summary>
-public sealed record RampRecord(string UniqueId, string? Name, string? PhaseDemolished = null, string? DesignOption = null);
+/// <summary>An element in Ramps (step 6), for the words and the design checked; <paramref name="Box"/> its extent
+/// (the guards found hold back a railing near it), or null where Revit gave none.</summary>
+public sealed record RampRecord(string UniqueId, string? Name, string? PhaseDemolished = null, string? DesignOption = null,
+                                RevitBox? Box = null);
 
 /// <summary>A Room's own geometry and what stands in, under and over it.</summary>
 public sealed record RoomRecord

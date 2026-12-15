@@ -70,16 +70,8 @@ public static class GuardReader
                 continue;
             if ((records.Stairs ?? []).FirstOrDefault(s => StairReader.OnStair(s, r)) is not { } stair)
             {
-                // a railing on no stair standing beside a flight can't be told apart from a guard along that stair, which
-                // isn't read yet (review round 1); with stairs drawn but not read, where it stands isn't known
-                if (stairs is not null && stairs.Refused.Contains(r.UniqueId))
-                    why.Add($"Railing \"{r.Name ?? r.UniqueId}\" stands beside a flight and isn't the stair's: it may be a guard along the stair, which isn't read yet");
-                else if (stairs is null && (records.Stairs ?? []).Any(s => SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption)))
-                    why.Add($"Railing \"{r.Name ?? r.UniqueId}\": the stairs aren't read, so whether it stands beside one (a guard along a stair, not read yet) isn't known");
-                // and whatever reading a flight got to (a winder, a run unread, a side refused first): by where the runs
-                // and the railing are drawn, never by how far a flight was read (review round 2)
-                else if (NearARun(model, records, r) is { } near)
-                    why.Add($"Railing \"{r.Name ?? r.UniqueId}\" {near}: it may be a guard along the stair, which isn't read yet");
+                if (AlongAStair(model, records, r, stairs) is { } along)
+                    why.Add(along);
                 continue;
             }
             var name = $"Railing \"{r.Name ?? r.UniqueId}\" on stair \"{stair.Name ?? stair.UniqueId}\"";
@@ -89,6 +81,88 @@ public static class GuardReader
                 why.Add($"{name} isn't read as a handrail beside a wall: a guard along a stair isn't read yet");
         }
         return why;
+    }
+
+    /// <summary>Why a railing on no stair may be a guard along a stair (null when nothing says so): it stands beside a
+    /// flight read and isn't the stair's, or the stairs drawn aren't read, or it stands near a stair run.</summary>
+    private static string? AlongAStair(RevitModel model, InteriorRecords records, RailingRecord r, StairReader.RailingUse? stairs)
+    {
+        // a railing on no stair standing beside a flight can't be told apart from a guard along that stair, which isn't
+        // read yet (review round 1); with stairs drawn but not read, where it stands isn't known
+        if (stairs is not null && stairs.Refused.Contains(r.UniqueId))
+            return $"Railing \"{r.Name ?? r.UniqueId}\" stands beside a flight and isn't the stair's: it may be a guard along the stair, which isn't read yet";
+        if (stairs is null && (records.Stairs ?? []).Any(s => SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption)))
+            return $"Railing \"{r.Name ?? r.UniqueId}\": the stairs aren't read, so whether it stands beside one (a guard along a stair, not read yet) isn't known";
+        // and whatever reading a flight got to (a winder, a run unread, a side refused first): by where the runs and the
+        // railing are drawn, never by how far a flight was read (review round 2)
+        return NearARun(model, records, r) is { } near
+            ? $"Railing \"{r.Name ?? r.UniqueId}\" {near}: it may be a guard along the stair, which isn't read yet"
+            : null;
+    }
+
+    /// <summary>The guards found (<c>guards_found</c>, 2026-12-14): the ids of every railing in the design checked that
+    /// is on no stair and that nothing says may be a guard along a stair (<see cref="AlongAStair"/>), read without the
+    /// architect's tick and whatever else keeps the guards from being all. None when the railings or the stairs couldn't
+    /// be read (a railing beside a stair not read can't be told from a guard along it).</summary>
+    public static HashSet<string> Found(RevitModel model, StairReader.RailingUse? stairs)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        if (model.Interior is not { Railings: { } railings, Stairs: { } all } records)
+            return ids;
+        // a Revit stair with no run to measure from (neither made of components nor sketched) or with copies on other
+        // levels that aren't read (a multistory stair): where its guards stand isn't known, so none is found (review
+        // round 1)
+        if (all.Any(s => SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption)
+                         && ((!s.IsByComponent && !s.Sketched) || s.MultistoryStairsId is not null
+                             || s is { Sketched: true, MultistoryTopLevel: not null })))
+            return ids;
+        // a stair could be in a link that isn't loaded, a loaded link whose extent isn't known (Guard.Read leaves out a
+        // guard a link's box reaches), or a coordination model: where it stands isn't known, so none is found (review
+        // round 2). A closed workset is said in the reasons but doesn't stop them: routine on a workshared model, and
+        // a stair in it is read once it is opened; a railing beside one may be measured as a level guard, whose limits
+        // are as strict as a stair guard's or stricter, and only ever in words (a guard stands in for an open side)
+        // a loaded link holding links of its own: theirs aren't read, nor where they stand (review round 4)
+        if (records.CoordinationModels > 0 || records.Links.Any(l => !l.Loaded || l.Box is null || l.HasLinks))
+            return ids;
+        foreach (var r in railings)
+            if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && !all.Any(s => StairReader.OnStair(s, r))
+                && AlongAStair(model, records, r, stairs) is null && !NearAStairOrRamp(model, records, r))
+                ids.Add(r.UniqueId);
+        return ids;
+    }
+
+    /// <summary>Whether a railing stands near something that may be a stair the reader doesn't walk (a stair candidate
+    /// <see cref="StairReader.Blockers"/> counts: an in-place family, a DirectShape or a generic family that may be a
+    /// stair drawn by hand): within <see cref="NearRun"/> of its box in plan, its height range meeting the box's from
+    /// <see cref="NearRun"/> under it to <see cref="OverRun"/> over it. Such a railing may be a guard along that stair, so
+    /// it is never found as a level guard (review round 1). A candidate whose box isn't known, or a railing with nothing
+    /// drawn, counts as near. A ramp too (the live eval, 2026-12-14): a railing hosted on one or near its box, and every
+    /// railing where the ramps couldn't be read, may be a ramp's guard or handrail along a slope.</summary>
+    private static bool NearAStairOrRamp(RevitModel model, InteriorRecords records, RailingRecord r)
+    {
+        var t = model.InternalToShared;
+        var mine = r.Path.SelectMany(c => new[] { c.Start, c.End })
+            .Concat(r.Parts.SelectMany(p => p.Solids ?? []).SelectMany(s => s).SelectMany(f => f.Points)).Select(t.Apply).ToList();
+        // and a ramp (the live eval, Auburn: a "Handrail - Pipe" hosted on a ramp, and one carried on from it): a railing
+        // on or near a ramp may be its guard or handrail along a slope, never a level guard
+        var boxes = records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
+                                                       && !StairReader.InsideWindowOrDoor(c) && !StairReader.ClearedByArchitect(c)
+                                                       && !c.GradeMarker && StairReader.NotAStairByItsFamily(c) is null)
+            .Select(c => c.Box)
+            .Concat((records.Ramps ?? []).Where(m => SiteReader.InDesignChecked(model, m.PhaseDemolished, m.DesignOption)).Select(m => m.Box));
+        if (records.Ramps is null || records.Ramps.Any(m => m.UniqueId == r.Host))
+            return true;
+        foreach (var maybe in boxes)
+        {
+            if (maybe is not { } box || mine.Count == 0)
+                return true;
+            var b = Box3.Turned(box.Min, box.Max, box.Transform is { } own ? t.After(own) : t);
+            if (mine.Min(p => p.X) <= b.Max.X + NearRun && mine.Max(p => p.X) >= b.Min.X - NearRun
+                && mine.Min(p => p.Y) <= b.Max.Y + NearRun && mine.Max(p => p.Y) >= b.Min.Y - NearRun
+                && mine.Min(p => p.Z) <= b.Max.Z + OverRun && mine.Max(p => p.Z) >= b.Min.Z - NearRun)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>How far around a stair run a railing on no stair is held back (ft): beyond the run's own drawn extent
@@ -128,14 +202,15 @@ public static class GuardReader
     }
 
     /// <summary>Every railing in the design checked that isn't on a stair, as a level guard (the list is the caller's to
-    /// send or not).</summary>
-    public static JsonArray Guards(RevitModel model, List<InteriorNote> notes, JsonObject evidence)
+    /// send or not); with <paramref name="only"/>, only those railings (<see cref="Found"/>).</summary>
+    public static JsonArray Guards(RevitModel model, List<InteriorNote> notes, JsonObject evidence, IReadOnlySet<string>? only = null)
     {
         var guards = new JsonArray();
         var stairs = model.Interior?.Stairs ?? [];
         foreach (var r in model.Interior?.Railings ?? [])
         {
-            if (!SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) || stairs.Any(s => StairReader.OnStair(s, r)))
+            if (!SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) || stairs.Any(s => StairReader.OnStair(s, r))
+                || (only is not null && !only.Contains(r.UniqueId)))
                 continue;
             guards.Add(new Guard(model, r, notes, evidence).Read());
         }
