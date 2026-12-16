@@ -953,13 +953,25 @@ def _settled_failing(rule: dict, values: dict, allowed: dict) -> str | None:
     got = values.get(name)
     if op is not ast.LtE or type(got) is not int or got < 1:
         return None
-    # every count above the rule's largest number (its check's, applies_when's and reviews') gives the same outcome,
-    # so the walk starts no higher (round 1: a typed 100000 stories walked 100000 outcomes)
-    texts = [check, rule.get("applies_when")] + [r.get("when") for r in rule.get("review_when") or []
-                                                 if isinstance(r, dict)]
-    numbers = [c.value for text in texts if isinstance(text, str) for c in ast.walk(formula.parse(text).body)
-               if isinstance(c, ast.Constant) and type(c.value) in (int, float)]
-    top = int(max(numbers, default=0)) + 1
+    # where every limit the count is compared with (in the check, applies_when and the reviews) is a number written
+    # out, or an if/else choosing among such numbers, every count above the largest of them gives the same outcome,
+    # so the walk starts no higher (review round 1: a typed 100000 stories walked 100000 outcomes); a limit worked out
+    # (2 * 3, a measure) has no such bound, so the line keeps the title (round 2: never a wrong "needs ≤")
+    texts = [t for t in [check, rule.get("applies_when")] + [r.get("when") for r in rule.get("review_when") or []
+                                                             if isinstance(r, dict)] if isinstance(t, str)]
+
+    def written(node) -> bool:
+        if isinstance(node, ast.IfExp):
+            return written(node.body) and written(node.orelse)
+        return isinstance(node, ast.Constant) and type(node.value) in (int, float)
+
+    for text in texts:
+        for c in ast.walk(formula.parse(text).body):
+            if isinstance(c, ast.Compare):
+                sides = [c.left, *c.comparators]
+                if any(isinstance(x, ast.Name) and x.id == name for x in sides) and                         not all(written(x) for x in sides if not (isinstance(x, ast.Name) and x.id == name)):
+                    return None
+    top = int(max((n for t in texts for n in formula.numbers(t)), default=0)) + 1
     for n in range(min(got - 1, top), -1, -1):
         if part_outcome(rule, {**values, name: n}, allowed) != "fail":
             return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs ≤ {n}{_unit(rule, name)}"

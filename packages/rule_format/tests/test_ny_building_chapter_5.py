@@ -378,3 +378,18 @@ def test_a_huge_stated_count_fails_quickly_with_its_limit(rules, ctx):
     got = _line("R-2", _given("R-2", "S", "VB", 10 ** 7), rules, ctx)
     assert got == ("fail", f"Level 1: {stories} 10000000, needs ≤ 3")
     assert time.perf_counter() - start < 5
+
+
+def test_a_worked_out_limit_is_never_said_as_a_written_number_s_bound(rules, ctx):
+    """Review round 2: the walk's cap holds only where every limit of the count is a number written out (or an if/else
+    of them); a limit worked out (2 * 3) never gives a wrong, stricter "needs ≤ 4": the true 6, or the title."""
+    rule = {**_rule(rules, "R-2"), "review_when": [],
+            "check": '(sprinklered_903_3_1_1 and construction_type in ["VB"] '
+                     'and stories_above_grade_plane <= 2 * 3) or (not sprinklered_903_3_1_1 '
+                     'and construction_type in ["VB"] and stories_above_grade_plane <= 2 * 2)'}
+    from design_checker import each_part
+    values = _given("R-2", "S", "VB", 8)
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
+    assert row["outcome"] == "fail"
+    text = each_part.line(row, rule, values, ctx.allowed())
+    assert "needs ≤ 4" not in text and (text.endswith("needs ≤ 6") or text == f"Level 1: {rule['title']}"), text
