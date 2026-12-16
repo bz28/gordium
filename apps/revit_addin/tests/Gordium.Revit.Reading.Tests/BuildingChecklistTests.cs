@@ -434,7 +434,7 @@ public sealed class BuildingChecklistTests
         Assert.Equal(items.Count - BuildingChecklist.Shown, BuildingChecklist.Blank(items, draft).Count);
         // opened: every line is on screen, and the statement covers every blank one
         Assert.Equal(items.Count, BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.OnScreen(items, foldOpen: true), null).Count);
-        Assert.Equal("3 lines under “16 more” are blank and not covered: open “16 more” to answer them or to include them; left blank, they stay questions in the results.",
+        Assert.Equal("3 lines under “16 more” are blank and not covered: open “16 more” to answer them or to include them.",
                      BuildingChecklist.FoldedBlankWords(3, 16));
     }
 
@@ -442,7 +442,7 @@ public sealed class BuildingChecklistTests
     /// exits or corridors was off it (the check's setup_facts: moot for new work); closed and opened again, every line
     /// shows and that one came back blank under the fold. Reviews of #487 found words keyed to whether a check is held
     /// false in some state (a stale answer, a code-choice fact changed since), so the folded words are one wording, true
-    /// in every state: blank, not covered, a question in the results if left so; never why a line shows or is left out.
+    /// in every state: blank and not covered; never why a line shows or is left out, nor that it becomes a question.
     /// The line is never hidden nor stated: it stays on the card, blank, until answered.</summary>
     [Fact]
     public void A_folded_blank_line_is_said_in_one_true_wording_whatever_was_checked()
@@ -455,8 +455,14 @@ public sealed class BuildingChecklistTests
         foreach (var screen in new[] { Screen(model), Screen(model, settles: new HashSet<string> { "shared_exits_or_corridors" }),
                                        SetupScreen.Build(model, [], null, draft, unread: AllUnread()) })
             Assert.Contains(BuildingChecklist.Items(screen), i => i.Mark == Marks.SharedExitsOrCorridors);
-        Assert.Equal("1 line under “16 more” is blank and not covered: open “16 more” to answer it or to include it; left blank, it stays a question in the results.",
+        Assert.Equal("1 line under “16 more” is blank and not covered: open “16 more” to answer it or to include it.",
                      BuildingChecklist.FoldedBlankWords(1, 16));
+        // round 3: no promise of a question in the results (a line no rule reads shows while nothing is kept, and never
+        // becomes one), on the folded words nor the card's intro; a blank line is never taken as a No, in every state
+        Assert.DoesNotContain("question", BuildingChecklist.FoldedBlankWords(1, 16), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("question", BuildingChecklist.FoldedBlankWords(3, 16), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("question", BuildingChecklist.Intro, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Answer what the building has. Revit can't show most of these. A line left blank is never taken as a No.", BuildingChecklist.Intro);
         Assert.DoesNotContain("check", BuildingChecklist.FoldedBlankWords(1, 16), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("check", BuildingChecklist.FoldedBlankWords(3, 16), StringComparison.OrdinalIgnoreCase);
         // the card draws them from the counts alone, no state of the screen or the Setup run
