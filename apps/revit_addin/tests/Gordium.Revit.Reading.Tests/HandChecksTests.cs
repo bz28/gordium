@@ -611,8 +611,13 @@ public sealed class HandChecksTests
         var results = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(id)));", results, StringComparison.Ordinal);
         Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));", results, StringComparison.Ordinal);
-        // a result opened from elsewhere (the selection strip) while ticked: its group opened to it
-        Assert.Contains("&& _entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => y.Holds.Contains(id)) is { } byYou)\n        {\n            _openView.Add(byYou.Key);",
-                        results.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+        // a result opened from elsewhere (the selection strip) while ticked, or ticked on its open page: its group opened
+        // to it (review round 1 of PR 6: ticked on the page, the row left the list and the page lost it)
+        var flat = results.Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Contains("&& entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou", flat, StringComparison.Ordinal);
+        Assert.Contains("if (OpenByYouHolding(id, _entries) is { } byYou)\n        {\n            _openView.Add(byYou);", flat, StringComparison.Ordinal);
+        var relayout = flat[flat.IndexOf("    private void Relayout()", StringComparison.Ordinal)..];
+        Assert.Contains("if (OpenByYouHolding(_detailId, layout) is { } byYou)\n        {\n            _openView.Add(byYou);\n            layout = LayoutNow();",
+                        relayout[..relayout.IndexOf("_entries = ", StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 }
