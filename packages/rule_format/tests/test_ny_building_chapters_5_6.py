@@ -58,8 +58,11 @@ def test_a_pointer_to_a_law_not_brought_in_is_a_flag_and_a_live_work_units_egres
     assert labels["508.5.9"]["label"] == labels["508.5.10"]["label"] == "flag"
     # review round 2 (P2): a permission on a condition only a law not brought in states (2303.2, Chapter 15, the
     # Mechanical and Plumbing Codes, 1011.10) is a person's check too, as 602.4.4.2's CLT already was
-    for pid in ("602.4.4.1", "602.4.3.4", "603.1.1", "603.1.2", "508.5.5", "509.2"):
+    for pid in ("602.4.4.1", "602.4.3.4", "603.1.1", "603.1.2", "603.1.3", "508.5.5", "509.2"):
         assert labels[pid]["label"] == "flag", pid
+    # review round 3 (P3): a rule partly a person's says which part (labeling guide, rule 2)
+    for pid in ("507.8.1.1.1", "507.8.1.1.2"):
+        assert "NFPA 30" in labels[pid]["reason"] and "person" in labels[pid]["reason"], pid
     pieces = {p["id"]: p for p in _pieces()}
     brought = {p["id"] for p in _pieces()}
     elsewhere = r"Chapter (?:11|15|29)\b|(?:Mechanical|Plumbing|Fire) Code|Section (?:2303|1011\.10|1607)"
@@ -98,6 +101,9 @@ def test_no_text_calls_chapter_5_or_6_not_brought_in():
     for pid, lab in load(LABELS)["labels"].items():
         bad += [(pid, c) for c in stale(lab.get("reason") or "")]
     assert not bad, bad
+    readme = (NY / "README.md").read_text(encoding="utf-8")
+    for named_elsewhere in ("NFPA 30", "907.5.2.1", "704.9", "722.7", "1705.15", "NFPA 80", "NFPA 70"):   # round 3
+        assert named_elsewhere in readme, named_elsewhere
     assert stale("Chapter 5 and 706.8 aren't brought in.") and stale("aren't brought in, nor Table 601;")
     assert not stale("1511 isn't brought in (Table 601 came in with Chapter 6, not checked yet).")
     assert not stale("The Mechanical Code isn't brought in (its Section 603).")

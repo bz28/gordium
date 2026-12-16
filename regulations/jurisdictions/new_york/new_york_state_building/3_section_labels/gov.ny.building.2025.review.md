@@ -53,7 +53,7 @@ Never checked: a rule wrongly put here could let a design pass that should fail.
 | 1029 | EGRESS COURTS | not_for_checking | draft | A heading only: its title, with no requirement of its own (the parts under it are labeled one by one). | SECTION 1029—EGRESS COURTS |
 | 1030 | ASSEMBLY | not_for_checking | draft | A heading only: its title, with no requirement of its own (the parts under it are labeled one by one). | SECTION 1030—ASSEMBLY |
 
-## Labeled reference but using requirement words (141)
+## Labeled reference but using requirement words (140)
 
 Only rules become formulas: check each is really only a definition or pointer, not a requirement.
 
@@ -116,7 +116,6 @@ Only rules become formulas: check each is really only a definition or pointer, n
 | 508.4 | Separated occupancies | reference | draft | Says what separated occupancies are: buildings complying with 508.4, whose parts are labeled one by one. | 508.4 Separated occupancies. Buildings or portions of buildings that comply with the provisions of this section shall be considered as separated occupancies. | shall be considered |
 | 602.1.1 | Minimum requirements | reference | draft | A building need not meet a higher type than its occupancy needs: how to read the type, no requirement of its own. | 602.1.1 Minimum requirements. A building or portion thereof shall not be required to conform to the details of a type of construction higher than that type which meets the minimum requirements based on occupancy even though certain features of such a building actually conform to a higher type of construction. | minimum, shall not |
 | 602.4.3.3 | Floors | reference | draft | A permission: floor finishes per 804 on a Type IV-C floor. | 602.4.3.3 Floors. Floor finishes in accordance with Section 804 shall be permitted on top of the floor construction. | shall be permitted |
-| 603.1.3 | Electrical | reference | draft | A permission: electrical wiring with combustible insulation where this code allows. | 603.1.3 Electrical. The use of electrical wiring methods with combustible insulation, tubing, raceways and related components shall be permitted where installed in accordance with the limitations of this code. | shall be permitted |
 | 705.1 | General | reference | draft | A pointer: exterior walls comply with Section 705, whose egress parts are brought in, each labeled on its own. | 705.1 General. Exterior walls shall comply with this section. | shall comply |
 | 705.9 | Openings | reference | draft | A pointer: openings in exterior walls comply with 705.9.1 to 705.9.6, each labeled on its own. | 705.9 Openings. Openings in exterior walls shall comply with Sections 705.9.1 through 705.9.6. | shall comply |
 | 707.1 | General | reference | draft | Scope only: fire barriers that other sections require comply with Section 707, whose parts are labeled one by one. | 707.1 General. Fire barriers installed as required elsewhere in this code or the Fire Code of New York State shall comply with this section. | shall comply |

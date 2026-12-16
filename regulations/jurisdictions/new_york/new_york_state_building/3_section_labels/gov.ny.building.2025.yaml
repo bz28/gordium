@@ -10797,8 +10797,7 @@ labels:
   507.8.1.1.1:
     label: rule
     topic: dimensions
-    reason: 'Open-system liquid rooms of at most 500 square feet need not be at the perimeter: an exception with a measurable
-      limit.'
+    reason: 'Open-system liquid rooms of at most 500 square feet need not be at the perimeter: an exception with a measurable limit; whether the room is in accordance with the Fire Code of New York State and NFPA 30 (not brought in) is a person''s part.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 146
@@ -10816,8 +10815,7 @@ labels:
   507.8.1.1.2:
     label: rule
     topic: dimensions
-    reason: 'Liquid storage and closed-system rooms of at most 1,000 square feet need not be at the perimeter: an exception
-      with a measurable limit.'
+    reason: 'Liquid storage and closed-system rooms of at most 1,000 square feet need not be at the perimeter: an exception with a measurable limit; whether the room is in accordance with the Fire Code of New York State and NFPA 30 (not brought in) is a person''s part.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 146
@@ -12671,9 +12669,9 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   603.1.3:
-    label: reference
+    label: flag
     topic: fire_separation
-    reason: 'A permission: electrical wiring with combustible insulation where this code allows.'
+    reason: 'A permission on a condition: electrical wiring with combustible insulation where installed within this code''s limitations, which the electrical chapter and NFPA 70 (not brought in) set; a person checks it.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 158
