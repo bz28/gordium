@@ -138,13 +138,14 @@ internal static class RevitMarks
         // an element's phase and design option for the design checked: its own in this model, its link instance's in a link
         (string? Demolished, string? Option) InDesign(Element e) =>
             link is null ? (Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id)) : (linkDemolished, linkOption);
-        // the elements whose outline couldn't be read, one gap per phase and option they are in (review round 2: a
-        // demolished or secondary-option one isn't in the design checked, so it leaves no line unsure)
+        // the elements whose outline couldn't be read, one gap each with its own phase and option (review rounds 2 and
+        // 3: a demolished or secondary-option one isn't in the design checked, so it leaves no line unsure; those that
+        // are, are counted together by ChecklistFromModel.Of)
         void Unread(List<(string? Demolished, string? Option)> unreadIn, string one, string many)
         {
-            foreach (var g in unreadIn.GroupBy(x => x))
-                gaps.Add(new(ChecklistFromModel.Shaft, $"{(g.Count() == 1 ? $"1 {one}" : $"{g.Count()} {many}")} couldn't be read"
-                                                       + (link is null ? "" : $" in linked model \"{link}\""), g.Key.Demolished, g.Key.Option));
+            foreach (var (demolished, option) in unreadIn)
+                gaps.Add(new(ChecklistFromModel.Shaft, $"1 {one} couldn't be read" + (link is null ? "" : $" in linked model \"{link}\""),
+                             demolished, option) { Counted = (one, many) });
         }
         var stairs = Of(BuiltInCategory.OST_Stairs).Select(e => e.get_BoundingBox(null)).OfType<BoundingBoxXYZ>().ToList();
         drawn.AddRange(Of(BuiltInCategory.OST_Ramps).Select(e => Feature(ChecklistFromModel.Ramp, e, e.Name)));

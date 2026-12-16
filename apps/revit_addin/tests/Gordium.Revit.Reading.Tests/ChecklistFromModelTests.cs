@@ -309,8 +309,34 @@ public sealed class ChecklistFromModelTests
         // the Revit reader: each unread element's own phase and option in this model, its link instance's in a link
         var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
         Assert.Contains("link is null ? (Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id)) : (linkDemolished, linkOption);", reader, StringComparison.Ordinal);
-        Assert.Contains("foreach (var g in unreadIn.GroupBy(x => x))", reader, StringComparison.Ordinal);
-        Assert.Contains("g.Key.Demolished, g.Key.Option));", reader, StringComparison.Ordinal);
+        Assert.Contains("foreach (var (demolished, option) in unreadIn)", reader, StringComparison.Ordinal);
+        Assert.Contains("demolished, option) { Counted = (one, many) });", reader, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 3 (R3-1): each element that couldn't be read is its own gap with its own phase and option;
+    /// those in the design checked are counted together after the filter ("2 openings' outlines couldn't be read": the
+    /// main model's and the primary option's), one demolished never counted.</summary>
+    [Fact]
+    public void Unread_outlines_in_the_design_checked_are_counted_together()
+    {
+        DrawnGap Opening(string? demolished = null, string? option = null) =>
+            new(ChecklistFromModel.Shaft, "1 opening's outline couldn't be read", demolished, option) { Counted = ("opening's outline", "openings' outlines") };
+        var m = Model() with
+        {
+            OptionSets = [new("wing", "Wing", [new("w1", "Narrow", true), new("w2", "Wide", false)])],
+            DrawnGaps = [Opening(), Opening(option: "w1"), Opening(demolished: "p2"), Opening(option: "w2"),
+                         new(ChecklistFromModel.Shaft, "1 floor's outline couldn't be read") { Counted = ("floor's outline", "floors' outlines") }],
+        };
+        var hint = Items(m).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!;
+        Assert.True(hint.Unsure);
+        Assert.Equal("none found in what Gordium could read, but 2 openings' outlines couldn't be read; 1 floor's outline couldn't be read: answer it", hint.Words);
+        // a linked model's: its words kept after the count
+        var linked = Model() with
+        {
+            DrawnGaps = [.. Enumerable.Repeat(new DrawnGap(ChecklistFromModel.Shaft, "1 opening's outline couldn't be read in linked model \"Core.rvt\"")
+                                              { Counted = ("opening's outline", "openings' outlines") }, 3)],
+        };
+        Assert.Contains("3 openings' outlines couldn't be read in linked model \"Core.rvt\"", Items(linked).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Words, StringComparison.Ordinal);
         Assert.Contains("unread.Add(InDesign(floor));", reader, StringComparison.Ordinal);
         Assert.Contains("Unread(unread, \"floor's outline\", \"floors' outlines\");", reader, StringComparison.Ordinal);
     }
@@ -338,6 +364,16 @@ public sealed class ChecklistFromModelTests
     [InlineData("Platform Lift - Glass Panel", null, false)]
     [InlineData("Platform Lift - 2 Doors", null, false)]
     [InlineData("Elevator Guide Rail", null, true)]
+    // review round 3 (R3-2): by its words: a kind of lift makes it whole whatever part word follows; a part word first
+    // ("Door - Elevator") is a part
+    [InlineData("Stair Lift - Rail", null, false)]
+    [InlineData("Stairlift Rail", null, false)]
+    [InlineData("Platform Lift - Door", null, false)]
+    [InlineData("Hall Lantern - Elevator", null, true)]
+    [InlineData("Door - Elevator", null, true)]
+    [InlineData("Call Button - Elevator", null, true)]
+    [InlineData("Elevator-Hydraulic : 3500 lbs", null, false)]
+    [InlineData("Elevator Door-Center : 48\" x 84\"", null, true)]
     public void An_elevators_door_or_part_is_not_an_elevator(string? family, string? type, bool part) =>
         Assert.Equal(part, ChecklistFromModel.IsElevatorPart(family, type));
 

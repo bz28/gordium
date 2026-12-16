@@ -88,25 +88,50 @@ public static class ChecklistFromModel
         IsElevator(family) || IsElevator(type)
         || category == VerticalCirculation && !(Named(StairOrRamp, family) || Named(StairOrRamp, type));
 
-    /// <summary>The words a family name says it is a part of an elevator, not one (live run on Snowdon Towers,
-    /// 2026-12-16: "Elevator Door-Center" families counted as 15 more elevators): a door, hoistway door or entrance, a
-    /// frame, jamb, sill or threshold, a button, panel, call, hall or car station, a fixture, lantern, indicator or
-    /// signal, a cab interior, a controller, a rail; only where the part word names the whole family, right after
-    /// "elevator", "lift" or "hoistway" ("Elevator Door-Center", "Hoistway Door", "ElevatorDoor", "Elevator Call
-    /// Button"), never a word further on (review round 2: a "Stair Lift - Straight Rail" or a "Platform Lift - Glass
-    /// Panel" is a whole lift).</summary>
-    public static readonly Regex ElevatorPartWords = new(
-        @"(elevator|lift|hoistway)s?[\s_-]*((call|hall|car|landing)[\s_-]*)?("
-        + @"doors?|entrances?|frames?|jambs?|sills?|thresholds?|buttons?|panels?|fixtures?|lanterns?|indicators?|signals?"
-        + @"|stations?|cab[\s_-]*interiors?|controllers?|(guide[\s_-]*)?rails?"
-        + @")(?![A-Za-z0-9])",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    /// <summary>The words that name a part of an elevator (live run on Snowdon Towers, 2026-12-16: "Elevator
+    /// Door-Center" families counted as 15 more elevators): a door or entrance, a frame, jamb, sill or threshold, a
+    /// button, panel or station, a fixture, lantern, indicator or signal, an interior, a controller, a rail.</summary>
+    public static readonly IReadOnlySet<string> ElevatorPartWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "door", "doors", "entrance", "entrances", "frame", "frames", "jamb", "jambs", "sill", "sills", "threshold",
+        "thresholds", "button", "buttons", "panel", "panels", "fixture", "fixtures", "lantern", "lanterns", "indicator",
+        "indicators", "signal", "signals", "station", "stations", "interior", "interiors", "controller", "controllers",
+        "rail", "rails",
+    };
+
+    /// <summary>The words that name a kind of elevator or lift (review round 3): one of these makes the family a whole
+    /// one even with a part word in it ("Stair Lift - Rail", "Platform Lift - Door", "Elevator-Hydraulic").</summary>
+    public static readonly IReadOnlySet<string> ElevatorKindWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "stair", "stairs", "stairlift", "stairlifts", "platform", "platformlift", "wheelchair", "wheelchairlift", "home",
+        "homelift", "residential", "porch", "chair", "hydraulic", "traction", "mrl", "machine", "passenger", "freight",
+        "service", "escalator", "escalators", "lula", "vpl", "inclined", "inclinator", "moving", "walk", "travelator",
+        "travellator",
+    };
+
+    private static readonly Regex WordBreak = new(@"[^A-Za-z0-9]+|(?<=[a-z])(?=[A-Z])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>A name's words: split at spaces, "-", "_" and other marks, and where a lower-case letter meets a
+    /// capital ("ElevatorDoor": elevator, door).</summary>
+    public static IReadOnlyList<string> Words(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return WordBreak.Split(name).Where(w => w.Length > 0).ToList();
+    }
 
     /// <summary>Whether an elevator family instance is only a part of one (its door, frame, sill, button…), by its family
-    /// name (its type's where the family has none): still one drawn (an elevator's door shows the building has one, so
-    /// the line still suggests Yes and it is sent when no whole one is), but never counted or named as an elevator.</summary>
-    public static bool IsElevatorPart(string? family, string? type) =>
-        family is not null ? ElevatorPartWords.IsMatch(family) : type is not null && ElevatorPartWords.IsMatch(type);
+    /// name (its type's where the family has none): a part word in it (<see cref="ElevatorPartWords"/>) and no word naming a
+    /// kind of elevator or lift (<see cref="ElevatorKindWords"/>), in any order ("Elevator Door-Center", "Door - Elevator",
+    /// "Hall Lantern - Elevator" are parts; "Stair Lift - Rail", "Platform Lift - Door" are whole: review round 3). Still
+    /// one drawn (an elevator's door shows the building has one, so the line still suggests Yes and it is sent when no
+    /// whole one is), but never counted or named as an elevator.</summary>
+    public static bool IsElevatorPart(string? family, string? type)
+    {
+        if ((family ?? type) is not { } name)
+            return false;
+        var words = Words(name);
+        return words.Any(ElevatorPartWords.Contains) && !words.Any(ElevatorKindWords.Contains);
+    }
 
     private static readonly Regex RampWords = new(@"(?<![A-Za-z0-9])ramps?(?![A-Za-z0-9])",
                                                   RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
@@ -152,7 +177,7 @@ public static class ChecklistFromModel
             var parts = found.Where(d => !d.AroundStair && d.Part).ToList();
             var sure = found.Where(d => !d.AroundStair && !d.Part).ToList();
             var gaps = model.DrawnGaps.Where(g => (g.Kind is null || g.Kind == kind) && SiteReader.InDesignChecked(model, g.PhaseDemolished, g.DesignOption))
-                .Select(g => g.Words).Distinct(StringComparer.Ordinal).ToList();
+                .GroupBy(g => g.Words, StringComparer.Ordinal).Select(Counted).ToList();
             if (sure.Count > 0)
             {
                 var words = $"{sure.Count} {(sure.Count == 1 ? one : many)} drawn: {Named(sure)}";
@@ -172,6 +197,16 @@ public static class ChecklistFromModel
                 hints[mark.Guid] = new(mark, null, $"none found: {lookedIn}");
         }
         return hints;
+    }
+
+    /// <summary>A gap's words, those said the same counted together: elements that couldn't be read, one gap each, said
+    /// once with their count ("2 openings' outlines couldn't be read": review round 3); any other gap said once.</summary>
+    private static string Counted(IGrouping<string, DrawnGap> same)
+    {
+        var n = same.Count();
+        return n > 1 && same.First().Counted is { } noun && same.Key.StartsWith($"1 {noun.One}", StringComparison.Ordinal)
+            ? $"{n} {noun.Many}{same.Key[(2 + noun.One.Length)..]}"
+            : same.Key;
     }
 
     private static string PartWords(int n) => n == 1 ? "1 elevator door or part" : $"{n} elevator doors or parts";

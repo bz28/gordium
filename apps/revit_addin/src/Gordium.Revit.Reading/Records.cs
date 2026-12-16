@@ -128,7 +128,13 @@ public sealed record RevitModel
 /// draws isn't read"), and, for one in a linked model, the link instance's phase demolished and design option in this
 /// model (A2's eval fixes: a gap from a link placed only in a secondary option, or demolished, isn't in the design
 /// checked, so it leaves no line unsure).</summary>
-public sealed record DrawnGap(string? Kind, string Words, string? PhaseDemolished = null, string? DesignOption = null);
+public sealed record DrawnGap(string? Kind, string Words, string? PhaseDemolished = null, string? DesignOption = null)
+{
+    /// <summary>For one element that couldn't be read (its <see cref="Words"/> begin "1 " and <c>One</c>), the noun once
+    /// and for many ("opening's outline", "openings' outlines"): those in the design checked are counted together
+    /// ("2 openings' outlines couldn't be read": review round 3); null for a gap said as it is.</summary>
+    public (string One, string Many)? Counted { get; init; }
+}
 
 /// <summary>One element the model draws of a checklist feature: its kind (<see cref="ChecklistFromModel.Elevator"/>,
 /// <see cref="ChecklistFromModel.Ramp"/>, <see cref="ChecklistFromModel.Shaft"/>), its <c>UniqueId</c>, its name for the
