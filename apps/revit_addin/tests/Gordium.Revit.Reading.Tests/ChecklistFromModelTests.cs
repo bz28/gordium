@@ -84,7 +84,7 @@ public sealed class ChecklistFromModelTests
     {
         var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
         Assert.Matches(@"new\[\] \{ BuiltInCategory\.OST_VerticalCirculation, BuiltInCategory\.OST_SpecialityEquipment,\s*BuiltInCategory\.OST_GenericModel, BuiltInCategory\.OST_MechanicalEquipment \}", reader);
-        Assert.Contains("drawn.AddRange(Of(BuiltInCategory.OST_ShaftOpening)", reader, StringComparison.Ordinal);
+        Assert.Contains("foreach (var c in new[] { BuiltInCategory.OST_ShaftOpening, BuiltInCategory.OST_FloorOpening })", reader, StringComparison.Ordinal);
         Assert.Contains("if (ChecklistFromModel.IsElevatorInstance(c.ToString(), family, type))", reader, StringComparison.Ordinal);
         // review round 2: Revit's own category says elevator whatever the name; a borrowed one only by the name
         Assert.True(ChecklistFromModel.IsElevatorInstance("OST_VerticalCirculation", "Hydraulic Passenger", "2500 lb"));
@@ -226,7 +226,7 @@ public sealed class ChecklistFromModelTests
         Assert.Contains("a stair stands in", hint.Words, StringComparison.Ordinal);
         Assert.Contains("exit stair", hint.Words, StringComparison.Ordinal);
         Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(Items(stairOnly, draft), draft), x => x.Mark == Marks.ShaftsOrFloorOpenings);
-        Assert.Equal(0, ChecklistFromModel.FeaturesDrawn(stairOnly)!["shaft"]!.AsArray().Count);
+        Assert.Empty(ChecklistFromModel.FeaturesDrawn(stairOnly)!["shaft"]!.AsArray());
         var both = Model(new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings") { AroundStair = true },
                          new DrawnFeature(ChecklistFromModel.Shaft, "s2", "Chute", "Shaft Openings"));
         var bothHint = Items(both).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!;
