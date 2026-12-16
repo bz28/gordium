@@ -740,7 +740,9 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
                     " and the ".join(gone(m) for m in row["unknown"])
             names = " and the ".join(_words(rule, m) for m in row["unknown"])
             return f"{head}: {_title(rule)}: does not comply whatever the {names} (not measured)"
-        said = _not_permitted(rule, known, allowed) or _first_failing(rule, known, allowed) or             _choice_failing(rule, known, allowed) or _settled_failing(rule, known, allowed) or _title(rule)
+        said = (_not_permitted(rule, known, allowed) or _first_failing(rule, known, allowed)
+                or _choice_failing(rule, known, allowed) or _settled_failing(rule, known, allowed)
+                or _title(rule))
         return f"{head}: {said}"
     if row["outcome"] == "needs_review":
         from rule_format.rulebook import _kinds
@@ -905,7 +907,7 @@ def _words(rule: dict, measure: str) -> str:
 
 
 def _not_permitted(rule: dict, values: dict, allowed: dict) -> str | None:
-    """A fail on a Table 504.4 NP cell, in plain words: "Type of construction VB: not permitted (NP) for this type",
+    """A fail on a Table 504.4 NP cell, in plain words: "Type of construction VB: not permitted (NP) in Group H-1",
     never the stories limit of another type's cell (#494's eval: H-1 Type VB said "needs ≤ 1"). Said only where the
     stated type fails at no stories at all under every sprinkler column the check names (and under none), so the type
     itself, not the count or the system, is what fails it; decided by outcome() itself (part_outcome). None
@@ -923,7 +925,9 @@ def _not_permitted(rule: dict, values: dict, allowed: dict) -> str | None:
     for trial in [none] + [{**none, c: True} for c in columns]:
         if part_outcome(plain, {**values, **trial, "stories_above_grade_plane": 0}, allowed) != "fail":
             return None
-    return f"Type of construction {kind}: not permitted (NP) for this type"
+    group = values.get("occupancy_group")
+    where = f"in Group {group}" if isinstance(group, str) else "for the stated group"
+    return f"Type of construction {kind}: not permitted (NP) {where}"
 
 
 def _settled_failing(rule: dict, values: dict, allowed: dict) -> str | None:
@@ -949,7 +953,14 @@ def _settled_failing(rule: dict, values: dict, allowed: dict) -> str | None:
     got = values.get(name)
     if op is not ast.LtE or type(got) is not int or got < 1:
         return None
-    for n in range(got - 1, -1, -1):
+    # every count above the rule's largest number (its check's, applies_when's and reviews') gives the same outcome,
+    # so the walk starts no higher (round 1: a typed 100000 stories walked 100000 outcomes)
+    texts = [check, rule.get("applies_when")] + [r.get("when") for r in rule.get("review_when") or []
+                                                 if isinstance(r, dict)]
+    numbers = [c.value for text in texts if isinstance(text, str) for c in ast.walk(formula.parse(text).body)
+               if isinstance(c, ast.Constant) and type(c.value) in (int, float)]
+    top = int(max(numbers, default=0)) + 1
+    for n in range(min(got - 1, top), -1, -1):
         if part_outcome(rule, {**values, name: n}, allowed) != "fail":
             return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs ≤ {n}{_unit(rule, name)}"
     return None

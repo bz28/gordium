@@ -257,7 +257,8 @@ def test_over_the_s_cell_every_system_fails(group, rules, ctx):
                     "needs_review", (kind, name, provisions)
             assert _outcome(rule, {**_given(group, "NS", None, over), **system}, ctx) == "needs_review", (kind, name)
             # no count: a person's check, but an NP type (every column NP) fails whatever the count
-            assert _outcome(rule, {**_given(group, "NS", kind, None), **system}, ctx) ==                 ("fail" if cell == "NP" else "needs_review"), (kind, name)
+            assert _outcome(rule, {**_given(group, "NS", kind, None), **system}, ctx) == \
+                ("fail" if cell == "NP" else "needs_review"), (kind, name)
 
 
 def _r2_13r(stories, kind="VA", provisions=False, heights_within=True):
@@ -342,10 +343,12 @@ def test_a_fail_line_names_the_stories_limit(rules, ctx):
     assert _line("R-2", _given("R-2", "S", "IB", 13), rules, ctx) == ("fail", f"Level 1: {stories} 13, needs ≤ 12")
     assert _line("A-1", _given("A-1", "NS", "VB", 2), rules, ctx) == ("fail", f"Level 1: {stories} 2, needs ≤ 1")
     # A-1 with 13R (no S13R column): 2 stories is a person's check (which column), so 3 needs ≤ 2, never NS's 1
-    assert _line("A-1", {**_given("A-1", "NS", "VB", 3), "nfpa_13r_stated": True}, rules, ctx) ==         ("fail", f"Level 1: {stories} 3, needs ≤ 2")
+    assert _line("A-1", {**_given("A-1", "NS", "VB", 3), "nfpa_13r_stated": True}, rules, ctx) == \
+        ("fail", f"Level 1: {stories} 3, needs ≤ 2")
     # I-1: 3 stories (Condition 1's VB) is a person's check, 4 fails: needs ≤ 3, never Condition 2's 2
     assert _line("I-1", _given("I-1", "S", "VB", 4), rules, ctx) == ("fail", f"Level 1: {stories} 4, needs ≤ 3")
-    assert _line("H-1", _given("H-1", "S", "VB", 2), rules, ctx) ==         ("fail", "Level 1: Type of construction VB: not permitted (NP) for this type")
+    assert _line("H-1", _given("H-1", "S", "VB", 2), rules, ctx) == \
+        ("fail", "Level 1: Type of construction VB: not permitted (NP) in Group H-1")
 
 
 @pytest.mark.parametrize("group, kind", [("H-1", "VB"), ("I-2", "IIIB"), ("I-2", "VB")])
@@ -358,9 +361,20 @@ def test_an_np_cells_fail_says_not_permitted(group, kind, rules, ctx):
         [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
         assert row["outcome"] == "fail"
         text = each_part.line(row, rule, values, ctx.allowed())
-        assert text == f"Level 1: Type of construction {kind}: not permitted (NP) for this type", text
+        assert text == f"Level 1: Type of construction {kind}: not permitted (NP) in Group {group}", text
     # a numbered cell's fail still says its count
     values = _given("H-1", "S", "VA", 2)
     rule = _rule(rules, "H-1")
     [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
     assert "not permitted" not in each_part.line(row, rule, values, ctx.allowed())
+
+
+def test_a_huge_stated_count_fails_quickly_with_its_limit(rules, ctx):
+    """Review round 1 of #494's eval fixes: the fail line's limit is found from the check's largest number down, never
+    from the stated count (a typed 10,000,000 stories once walked every count below it)."""
+    import time
+    stories = "stories above grade plane (the building's, as the architect counts them)"
+    start = time.perf_counter()
+    got = _line("R-2", _given("R-2", "S", "VB", 10 ** 7), rules, ctx)
+    assert got == ("fail", f"Level 1: {stories} 10000000, needs ≤ 3")
+    assert time.perf_counter() - start < 5
