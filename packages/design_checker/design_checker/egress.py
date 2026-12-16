@@ -421,7 +421,7 @@ def _facts_unread(would: list, scope: dict | None, values: dict, building, allow
     block = building if isinstance(building, dict) else {}
     unread = []
     for fact, kind in code_scope.FACTS.items():
-        if kind != "yes_no" or fact in read or fact in setup_facts.CORE or block.get(fact) is not None:
+        if kind not in ("yes_no", "smokeproof") or fact in read or fact in setup_facts.CORE or block.get(fact) is not None:
             continue
         if any(code_scope.decide(values, {**block, fact: answer}, (allowed or {}).get("use"), folder,
                                  interior)["code"] != code_scope.RESIDENTIAL for answer in (True, False)):
