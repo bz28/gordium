@@ -35,7 +35,7 @@ waiting on 37 building yes/no facts, each asked one by one in the results.
    (No; Yes on a "has none" tick; None for the smokeproof enclosures) for exactly the lines blank **on screen** when it
    is ticked, and nothing else: a line answered, in the model or the form, keeps its answer. A line folded under a
    closed "N more" is never answered unseen (Revit eval 2026-12-15): it stays blank, the card says how many are left
-   there ("3 lines under “16 more” are blank and not covered: open it…"), and with the fold open the box covers them
+   there ("3 lines under “16 more” are blank and not covered: open “16 more”…"), and with the fold open the box covers them
    too. (Chosen over opening the fold on the tick: the statement is then always made over lines already in view, as
    the sleeping rooms' "the others" covers only the rooms the tab shows.) Unticked, it takes back exactly the
    choices it made and still holds (a line answered by hand since keeps that answer). Nothing is written until Save.
