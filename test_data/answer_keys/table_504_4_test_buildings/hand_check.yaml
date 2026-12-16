@@ -32,8 +32,11 @@ buildings:
     type_stated: IIIB                    # statements.yaml: "a 3 story brick building (type IIIB)"
     hand: needs_review
     why: >-
-      Group R-3, not sprinklered, 3 stories, Type IIIB. The NS column's IIIB cell is 4, but note d makes the NS value
-      only for evaluating an existing building under the Existing Building Code; a person checks.
+      Group R-3, not sprinklered, 3 stories, Type IIIB: work on an existing building (a change of occupancy). Note d
+      makes the NS value exactly the one for evaluating an existing building under the Existing Building Code, and the
+      R-3 row's NS IIIB cell is 4, so by hand 3 stories is within it. Gordium never reads the NS value of a note-d row
+      (it doesn't yet tell when the Existing Building Code sends a building here), so it says needs review: safe, a
+      pass missed, written down as a to-do in the plan.
   385_rhode_island:
     request: test_data/permit_models/385_rhode_island/revit_request_after_setup.json
     type_stated: VB                      # statements.yaml: "a two story wood frame building (type VB)"
