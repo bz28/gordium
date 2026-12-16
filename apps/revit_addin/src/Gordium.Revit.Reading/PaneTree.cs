@@ -21,8 +21,9 @@ namespace Gordium.Revit.Reading;
 public enum RowStatus { Fail, NeedsYou, ByHand, Pass, NotChecked }
 
 /// <summary>What the filter buttons show: everything, one status, or one kind of job (plan A4: Checklist, Questions,
-/// Fixes, Your call; fails always kept: safety rule 2). Needs you is no button since A4: it is the list a result's
-/// "Answer N questions" opens (<see cref="CalmPane.AnswerWay"/>), each question once.</summary>
+/// Fixes, Your call; fails always kept: safety rule 2). Needs you is no button since A4; a key can still name it, and it
+/// prunes the same tree by chapter (GOD-12 item 7). A result's "Answer N questions" opens the Questions filter's tree at
+/// the result (<see cref="CalmPane.AnswerWay"/>).</summary>
 public enum PaneFilter { All, Fail, NeedsYou, ByHand, Pass, Checklist, Questions, Fixes, YourCall }
 
 /// <summary>What a "Needs you" row needs: the three kinds of ask the pane has (an answer, a fix in the model, a measure).</summary>
@@ -112,8 +113,8 @@ public static class PaneTree
         PaneFilter.Fail, PaneFilter.Checklist, PaneFilter.Questions, PaneFilter.Fixes, PaneFilter.YourCall, PaneFilter.Pass, PaneFilter.All,
     ];
 
-    /// <summary>Every filter a key can name: the buttons', and Needs you, the list a result's "Answer N questions" opens
-    /// (no button since plan A4).</summary>
+    /// <summary>Every filter a key can name: the buttons', and Needs you (no button since plan A4; the tree pruned to what
+    /// waits on the architect, GOD-12 item 7).</summary>
     public static IReadOnlyList<PaneFilter> Keyed { get; } = [.. Filters, PaneFilter.NeedsYou];
 
     /// <summary>The job a filter shows (null for a status's filter, and All).</summary>
@@ -725,7 +726,7 @@ public static class PaneTree
                 return;
             var books = BooksOf(model, bookOf, q.Card.Rows);
             var status = stale ? PanelStatus.Stale : PanelStatus.Review;
-            to.Add(new QuestionEntry(q, "onrow|" + r.Id, false, status) { Books = books.Count, OnRow = true });
+            to.Add(new QuestionEntry(q, CalmPane.OnRowKey(r.Id), false, status) { Books = books.Count, OnRow = true });
             // what an answer applies to and Save, always under it (never brought in by the first key typed: a list drawn
             // again under the typing took the keyboard from the box, review round 1)
             if (q.Field is not null && answers is not null)
