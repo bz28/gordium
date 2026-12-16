@@ -48,9 +48,9 @@ def state_settings_problems(folder: Path, ctx: Context) -> list[str]:
     except Exception as e:  # reported, never raised
         return [f"{STATE_SETTINGS} can't be read ({type(e).__name__}: {e})"]
     if not isinstance(s, dict) or set(s) - {"name", "law", "results_title", "scope", "waiting_why", "plain_words",
-                                            "runs_for", "cites"}:
+                                            "runs_for", "cites", "complies_words"}:
         return [f"{STATE_SETTINGS} must be a mapping of name, law, results_title, scope, waiting_why, plain_words, "
-                f"runs_for and cites only"]
+                f"runs_for, cites and complies_words only"]
     out = [] if isinstance(s.get("name"), str) and s["name"].strip() else ["no name"]
     if "cites" in s:
         out += cites_problems(Path(folder), s["cites"])
@@ -67,6 +67,9 @@ def state_settings_problems(folder: Path, ctx: Context) -> list[str]:
         out.append(f"runs_for must be {RUNS_FOR} (left out: the law runs for every building its scope covers)")
     if "waiting_why" in s and not (isinstance(s["waiting_why"], str) and s["waiting_why"].strip()):
         out.append("waiting_why must be words: what a check says this law will check once rooms are drawn")
+    if "complies_words" in s and not (isinstance(s["complies_words"], str) and s["complies_words"].strip()):
+        out.append("complies_words must be words: what a check never says complies while a section of this law is "
+                   "left unchecked, e.g. \"the building\" (left out: the results title's first word)")
     if "results_title" in s and not (isinstance(s["results_title"], str) and s["results_title"].strip()):
         out.append("results_title must be words: how a check's results of this law are headed, e.g. "
                    "\"Egress (NY State Residential Code 2025)\" (left out: \"<name> building code\")")
