@@ -164,14 +164,6 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// or null: the checklist's Basements line then says it, and "None of the others" never states it none.</summary>
     public BasementShown? BasementShown { get; init; }
 
-    /// <summary>A check of this project is held (the Setup run keeps one for the document, its core facts and use as
-    /// they were: Build's <c>checkHeld</c>), whatever its answer said of the facts (a check waiting for rooms, or one
-    /// whose laws send no <c>setup_facts</c>, is held too: review of #487), and no core fact is chosen since; false when
-    /// none is held (no check yet this session, Revit restarted or the project closed and opened again, a core fact
-    /// changed or chosen since): then every line shows, even one no rule here needs
-    /// (<see cref="BuildingChecklist.FoldedWords"/>).</summary>
-    public bool CheckHeld { get; init; }
-
     /// <summary>A Residential Code check is held: its answer's <c>setup_facts_unread</c> kept and still current (Build's
     /// <c>unread</c>, dropped the moment the form may say another code). Such a check counts no line, and the next one
     /// like it wouldn't either (<see cref="BuildingChecklist.CountsLaterWords"/>).</summary>
@@ -269,7 +261,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null,
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
                                     CheckSetChoice? sets = null, bool setsAsked = false, IReadOnlySet<string>? unread = null,
-                                    BasementShown? basement = null, SettleCounts? settleRules = null, bool checkHeld = false)
+                                    BasementShown? basement = null, SettleCounts? settleRules = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -282,7 +274,6 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         {
             settles = offTopic = null;                    // the use chosen may change which code governs, too
             settleRules = null;
-            checkHeld = false;
         }
         // the checklist lines the Residential Code reads none of come back the moment the form may say another code:
         // the Building Code by its own reading of the facts, or any fact the code choice reads chosen and not saved
@@ -312,7 +303,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement, Rooms = SleepingRooms.Rows(model, draft),
-            CheckHeld = checkHeld, ResidentialHeld = unread is not null,
+            ResidentialHeld = unread is not null,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
