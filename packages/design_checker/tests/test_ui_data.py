@@ -1277,6 +1277,22 @@ def test_a_not_checked_yet_line_asks_in_a_short_headline():
         assert ask["kind"] == ui_data.DECIDE and ask["headline"] == ui_data.NOT_YET_HEADLINE, ask
 
 
+def test_a_not_checked_yet_line_that_cant_list_its_sections_is_checked_by_hand_too():
+    """Review round 1 of #492's eval fixes: the line's other wording (egress.NO_COVERAGE, the coverage list unreadable)
+    is the same item, so the same Check by hand, never "Needs you · Measure"; known by the item, never by its words."""
+    from design_checker import egress, present
+    law = {"title": "Egress (NY State Building Code 2025)", "short": "Egress", "key": "new_york/new_york_state_building",
+           "coverage_problem": "the coverage report can't be read", "not_checked_yet": []}
+    item = egress._not_yet_items(law)[0]
+    assert item["status"] == present.REVIEW and item["id"] == "egress.not_checked_yet"
+    words = item["reason"]
+    assert not words.startswith(ui_data.NOT_YET_HEAD)
+    item["causes"] = [{"kind": "measure_by_hand", "key": f"by_hand:{words}", "words": words}]
+    ask, = ui_data.asks_of(item, {})
+    assert ask["kind"] == ui_data.DECIDE, ask
+    assert ui_data.asks_of({**item, "id": "egress.other", "open": None}, {})[0]["kind"] == ui_data.MEASURE
+
+
 def test_the_building_codes_not_checked_yet_line_never_says_egress_for_its_heights_and_areas():
     """Live eval of #492 (L6): Chapters 5 and 6 are heights, areas and construction types, so the Building Code's line
     says Gordium never says the building complies (state.yaml complies_words); the house code's still says egress."""

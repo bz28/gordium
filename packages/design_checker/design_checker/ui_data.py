@@ -287,7 +287,7 @@ def _fact_ask(fact: str, why: str, elements=()) -> dict:
             "elements": list(elements), "field": f"facts.{fact}"}
 
 
-def _from_cause(c: dict, rule_kind: str | None) -> dict:
+def _from_cause(c: dict, rule_kind: str | None, not_yet: bool = False) -> dict:
     """One of panel_data's (or present.law_causes') causes as an ask: the same words as its why, a headline, the
     field that answers it (C1: a building measure by the fact it is worked out from)."""
     from model_measurement.routes.stops import STOPS
@@ -373,10 +373,13 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
             m = measure if isinstance(measure, str) else key.rsplit(":", 1)[-1]
             return {**base, "kind": MEASURE, "headline": BY_HAND_QUESTIONS.get(m) or
                     f"Measure the {_measure_name(m, rule_kind)} by hand: Gordium doesn't measure it yet"}
-        # a law's "not checked yet" line: its sections, said short (B1: 147 chars), and a person's check by hand (the
-        # pane's Check by hand), never "Needs you · Measure": nothing in it is measured (live eval of #492, L5)
-        if words.startswith(NOT_YET_HEAD):
-            return {**base, "kind": DECIDE, "headline": NOT_YET_HEADLINE}
+        # a law's "not checked yet" line (`not_yet`: known by the item, never by its words, so its other wording, the
+        # sections that can't be listed, egress.NO_COVERAGE, too): its sections, said short (B1: 147 chars), and a
+        # person's check by hand (the pane's Check by hand), never "Needs you · Measure": nothing in it is measured
+        # (live eval of #492, L5; review round 1 of its fixes)
+        if not_yet or words.startswith(NOT_YET_HEAD):
+            return {**base, "kind": DECIDE,
+                    "headline": NOT_YET_HEADLINE if words.startswith(NOT_YET_HEAD) else _clause_head(words) or "Check this by hand"}
         return {**base, "kind": MEASURE, "headline": _clause_head(words) or "Check this by hand"}
     # a person decides
     if key == "flag":
@@ -608,8 +611,15 @@ def asks_of(item: dict, ctx: dict) -> list[dict] | None:
             return [{"kind": MARK, "key": f"field:{_scope_field(f)}", "headline": _scope_headline(f),
                      "why": str(item.get("reason") or ""), "elements": [], "field": _scope_field(f)} for f in facts]
         kind = (ctx.get("rule_kinds") or {}).get(item.get("rule"))
-        return _deduped([_from_cause(c, kind) for c in item.get("causes") or []])
+        return _deduped([_from_cause(c, kind, _not_yet_line(item)) for c in item.get("causes") or []])
     return _zoning_asks(item, ctx)
+
+
+def _not_yet_line(item: dict) -> bool:
+    """Whether a law's item is its "not checked yet" line (egress._not_yet_items: its id's tail, or the sections it
+    opens), in either wording: the sections listed, or that they can't be told."""
+    from design_checker import egress
+    return str(item.get("id") or "").endswith("." + egress.NOT_YET_ID) or         (item.get("open") or {}).get("gordium") == egress.SECTIONS
 
 
 def judgment_term(item: dict) -> str | None:
