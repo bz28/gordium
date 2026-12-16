@@ -74,8 +74,9 @@ public sealed class ConstructionTypeMarkTests
         Assert.Contains(m, SetupFacts.AlwaysShown);
         var field = SetupScreen.Build(Model([]), [], null, null).Fields.Single(f => f.Mark == m);
         Assert.Equal((SetupFacts.CodeGroup, false), (field.Group, field.Required));
-        // review round 1: a choice of the twelve types, never a free text box (a word not listed is said to correct)
-        Assert.Equal(Book, field.Choices.Select(c => c.Value));
+        // review round 1: a choice of the twelve types, never a free text box (a word not listed is said to correct);
+        // then not stated (live eval of #493: optional, so blank is a correction too)
+        Assert.Equal([.. Book, SetupFacts.LeaveBlank], field.Choices.Select(c => c.Value));
         Assert.NotEqual(FieldKind.Text, field.Kind);
         // shown even where the last check said no row reads it yet (no rule reads it before B3)
         Assert.True(SetupFacts.Shown(m, new HashSet<string>(), required: false, held: null, chosen: null));
@@ -83,5 +84,49 @@ public sealed class ConstructionTypeMarkTests
         Assert.Equal([m], CauseCards.MarksOf(card));
         foreach (var each in new[] { "602.1", "Blank: optional", "never works it out from the model", "Table 601" })
             Assert.Contains(each, m.Description, StringComparison.Ordinal);
+        // live eval of #493 (L2): no rule reads it yet, so the description never says it decides anything today
+        Assert.Contains("Gordium doesn't check it yet", m.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("It decides the allowable", m.Description, StringComparison.Ordinal);
+        Assert.Contains("more than one type", m.Description, StringComparison.Ordinal);
+    }
+
+    /// <summary>Live eval of #493 (L1): "Type 5B" typed in Project Information holds the check, and the correction offers
+    /// the twelve types and not stated: chosen, Save clears the mark (its rules need review), never a type guessed.</summary>
+    [Fact]
+    public void A_word_not_listed_holds_the_check_and_can_be_corrected_to_not_stated()
+    {
+        var m = Marks.ConstructionType;
+        var model = new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue> { [m.Guid] = new(true, Text: "Type 5B") } };
+        var field = SetupScreen.Build(model, [], null, null).Fields.Single(f => f.Mark == m);
+        Assert.Equal("“Type 5B” isn't a construction type the code lists (IA to VB). Choose one, or leave it not stated.", field.Problem);
+        Assert.Contains(m.Name, SetupGate.Needed(model, [field], []));             // held until the architect chooses
+        Assert.Null(field.CurrentChoice);                                          // never shown as a type
+        Assert.Equal(SetupFacts.LeaveBlankWords, field.Choices[^1].Label);
+        var draft = new SetupDraft();
+        draft.Choose(m, SetupFacts.LeaveBlank);
+        Assert.True(draft.Changes(field));
+        var (writes, problems) = draft.Writes([field]);
+        Assert.Empty(problems);
+        var write = Assert.Single(writes);
+        Assert.Equal((m, ""), (write.Mark, write.Value.Text));                     // cleared, never a type
+        Assert.Null(Marks.Text(write.Value));
+        Assert.True(SetupSteps.Done(field, draft));
+        // typed in Revit, the choice's own value is a word to correct like any other, never read as blank or a type
+        Assert.False(SetupFacts.Reads(m, SetupFacts.LeaveBlank, field.Choices));
+        // blank over blank is no change
+        var blank = SetupScreen.Build(Model([]), [], null, null).Fields.Single(f => f.Mark == m);
+        var again = new SetupDraft();
+        again.Choose(m, SetupFacts.LeaveBlank);
+        Assert.False(again.Changes(blank));
+    }
+
+    /// <summary>Live eval of #493 (L8): the list is tall enough for every choice, the twelve types and not stated.</summary>
+    [Fact]
+    public void Its_list_shows_every_choice()
+    {
+        var field = SetupScreen.Build(Model([]), [], null, null).Fields.Single(f => f.Mark == Marks.ConstructionType);
+        Assert.Equal(13, field.Choices.Count);
+        Assert.True(SetupFacts.DropDownHeight(field.Choices.Count) >= 13 * 26);
+        Assert.Equal(280, SetupFacts.DropDownHeight(3));                          // a short list as before
     }
 }

@@ -880,7 +880,7 @@ internal sealed class SetupView : C.StackPanel
                 return GroupTicks(SetupSteps.Title(f.Mark, f.Label), f.Choices, shown, (box, value) => ChooseFrom(box, f.Mark, value));
             case FieldKind.Choice:
             {
-                var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), MaxDropDownHeight = 280, IsEditable = false };
+                var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), MaxDropDownHeight = SetupFacts.DropDownHeight(f.Choices.Count), IsEditable = false };
                 W.Automation.AutomationProperties.SetName(combo, SetupSteps.Title(f.Mark, f.Label));
                 foreach (var c in f.Choices)
                     combo.Items.Add(new C.ComboBoxItem { Content = c.Label, Tag = c.Value });
