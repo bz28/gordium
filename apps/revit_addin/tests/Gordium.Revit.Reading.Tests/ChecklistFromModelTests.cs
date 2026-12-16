@@ -384,9 +384,9 @@ public sealed class ChecklistFromModelTests
         {
             // Comment lines joined, so a count split over two lines is still seen; only the Snowdon history note may quote it.
             var text = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file), @"\s*\r?\n\s*///\s*", " ");
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"\d+ elevators? or lifts?"))
-                Assert.True(text[Math.Max(0, m.Index - 120)..m.Index].Contains("Snowdon", StringComparison.Ordinal),
-                            $"{Path.GetFileName(file)}: ...{text[Math.Max(0, m.Index - 60)..Math.Min(text.Length, m.Index + 40)]}...");
+            foreach (System.Text.RegularExpressions.Match hit in System.Text.RegularExpressions.Regex.Matches(text, @"\d+ elevators? or lifts?"))
+                Assert.True(text[Math.Max(0, hit.Index - 120)..hit.Index].Contains("Snowdon", StringComparison.Ordinal),
+                            $"{Path.GetFileName(file)}: ...{text[Math.Max(0, hit.Index - 60)..Math.Min(text.Length, hit.Index + 40)]}...");
         }
     }
 
