@@ -204,7 +204,13 @@ the four-unit and twelve-unit answers), and render 03f.
    the line says so, suggests nothing, and "None of the others" never covers it. A linked model's features and gaps
    carry the phase and design option of the link instance they are read through in this model (a link inside a link:
    its top instance's), so a link placed only in a secondary option, or demolished, is filtered as the host's own
-   elements are: it suggests nothing, isn't sent, and leaves no line unsure. *S2:* an opening a stair stands in
+   elements are: it suggests nothing, isn't sent, and leaves no line unsure. *Live run on Snowdon Towers (2026-12-16):*
+   an elevator's door, frame, sill, button, panel, cab interior or the like ("Elevator Door-Center", "Hoistway Door",
+   by its family name, in Vertical Circulation too) is a part of one, never counted or named as an elevator; it still
+   shows the building has one, so where only parts are drawn the line still suggests Yes ("2 elevator doors or parts
+   drawn: …") and they are sent. An Elevators or Shafts No the model's drawing overrules (sent as `features_drawn`, so
+   the checker doesn't use it) is said in What changed: "No, stated, but not used: the model shows 16 elevators or
+   lifts". *S2:* an opening a stair stands in
    (a stair's box centred in its outline, heights meeting) may be an interior exit stair's enclosure, which isn't one
    of the Shafts line's, or an open stair's opening, which is: it is said apart, never suggested on its own, never
    covered as none, and never sent to the checker as a shaft drawn. *C1:* the description now sends
