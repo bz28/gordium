@@ -1251,7 +1251,8 @@ public sealed class EntryView : C.Border
     private static C.DockPanel Edged(W.UIElement content, RowStatus edge, bool stale)
     {
         var bar = new S.Rectangle { Width = 3 };
-        bar.SetResourceReference(S.Shape.FillProperty, stale ? PanelLook.StaleHatch : PaneTree.Colour(edge));
+        // out of date (GOD-12 item 5): a fail, needs-you or by-hand edge dimmed, a pass grey (never green), no stripes
+        bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(edge) : PaneTree.Colour(edge));
         var dock = new C.DockPanel();
         C.DockPanel.SetDock(bar, C.Dock.Left);
         dock.Children.Add(bar);
@@ -1495,12 +1496,13 @@ public sealed class EntryView : C.Border
             text.Children.Add(third);
         }
 
-        // the bar: the status colour, or muted stripes once stale (never a verdict's colour on a stale row)
+        // the bar: the status colour, or the stale grey once stale (never a verdict's colour on a stale row)
         var bar = new S.Rectangle { Width = 4 };
-        bar.SetResourceReference(S.Shape.FillProperty, p.Status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(p.Status));
-        // in the one tree, its status's colour: green only for a pass (the checker's "complies", measured), never stale
-        if (mark is not null && !stale)
-            bar.SetResourceReference(S.Shape.FillProperty, PaneTree.Colour(mark.Status));
+        bar.SetResourceReference(S.Shape.FillProperty, p.Status == PanelStatus.Stale ? PanelTokens.StatusStale : StatusLook.Colour(p.Status));
+        // in the one tree, its status's colour: green only for a pass (the checker's "complies", measured), never stale;
+        // once stale (GOD-12 item 5) a fail, needs-you or by-hand edge dimmed and a pass grey, the row's words saying so
+        if (mark is not null)
+            bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(mark.Status) : PaneTree.Colour(mark.Status));
         var dock = new C.DockPanel();
         C.DockPanel.SetDock(bar, C.Dock.Left);
         dock.Children.Add(bar);

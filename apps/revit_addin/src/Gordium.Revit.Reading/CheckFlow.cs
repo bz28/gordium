@@ -304,6 +304,21 @@ public static class CheckWords
     /// while it waited, so a click looked like nothing happened).</summary>
     public const string Waiting = "Checking…";
 
+    /// <summary>The header button once the results are out of date (GOD-12 item 5: it said "Check again" while every
+    /// edge was greyed in stripes, and Ben asked for "Update").</summary>
+    public const string Update = "Update";
+
+    /// <summary>What a screen reader says for <see cref="Update"/>: "Update results: the model changed after the 14:32
+    /// check", or for the earlier results after a cancel, "Update results: these are from the 14:32 check, before the
+    /// check you cancelled".</summary>
+    public static string UpdateName(StaleReason reason, DateTime checkedAt)
+    {
+        var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        return reason == StaleReason.Cancelled
+            ? $"Update results: these are from the {at} check, {PaneWords.StaleBefore(reason)}"
+            : $"Update results: the model changed after the {at} check";
+    }
+
     /// <summary>The line under the header once a check's results are shown, until the next action (GOD-12 item 1:
     /// before, the line was cleared and nothing said the check had ended): "Checked 14:32 · nothing changed",
     /// "Checked 14:32 · 3 results changed" (each result whose verdict changed, is new or left the check, as

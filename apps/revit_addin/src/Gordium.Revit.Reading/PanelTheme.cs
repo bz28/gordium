@@ -89,6 +89,20 @@ public static class PanelTokens
     public const string TreePass = "tree.pass";
     public const string TreePassInk = "tree.pass.ink";
     public const string TreeOn = "tree.on";
+    /// <summary>The Fail, Needs you and Check by hand edges once the results are out of date (GOD-12 item 5): each
+    /// hue mixed a quarter of the way to the pane, so the edge reads as "as it was" (PaneTree.StaleColour). Held to
+    /// <see cref="StaleMarkContrast"/> on the pane and a card, not 3:1: the row's "◷ … last check:" words carry the
+    /// meaning (an out-of-date edge is never the only signal). No pass edge is dimmed: a stale pass is the stale grey.</summary>
+    public const string TreeFailStale = "tree.fail.stale";
+    public const string TreeNeedsStale = "tree.needs.stale";
+    public const string TreeByHandStale = "tree.byhand.stale";
+
+    /// <summary>The least contrast an out-of-date edge (<see cref="StaleMarks"/>) keeps on the pane and a card.</summary>
+    public const double StaleMarkContrast = 2.0;
+
+    /// <summary>The out-of-date edges, each on what it sits on (the pane and a card).</summary>
+    public static IReadOnlyList<(string Mark, IReadOnlyList<string> On)> StaleMarks { get; } =
+        [(TreeFailStale, [BgPane, BgSurface]), (TreeNeedsStale, [BgPane, BgSurface]), (TreeByHandStale, [BgPane, BgSurface])];
 
     /// <summary>The Gordium colours themselves, for the logo only (never a status, a word or a line).</summary>
     public const string BrandSlate = "brand.slate";
@@ -111,7 +125,8 @@ public static class PanelTokens
         (StatusFailGlyph, "#8C7046"), (StatusReviewGlyph, "#737962"), (StatusPassGlyph, "#5D767C"),
         (BrandSlate, "#5D767C"), (BrandSand, "#B8A47D"), (BrandOchre, "#A5875A"),
         (TreeFail, "#CF222E"), (TreeFailInk, "#A40E26"), (TreeNeeds, "#9A6700"), (TreeNeedsInk, "#7D4E00"),
-        (TreeByHand, "#0969DA"), (TreeByHandInk, "#0550AE"), (TreePass, "#1A7F37"), (TreePassInk, "#116329"), (TreeOn, "#FFFFFF"));
+        (TreeByHand, "#0969DA"), (TreeByHandInk, "#0550AE"), (TreePass, "#1A7F37"), (TreePassInk, "#116329"), (TreeOn, "#FFFFFF"),
+        (TreeFailStale, "#D34E50"), (TreeNeedsStale, "#AC822E"), (TreeByHandStale, "#3F84D2"));
 
     private static readonly Dictionary<string, Rgb> DarkColours = Table(
         (BgPane, "#232D30"), (BgSurface, "#2D3A3D"), (BgHover, "#36464A"), (BgSelected, "#3A5157"), (Line, "#6B5F47"),
@@ -122,7 +137,8 @@ public static class PanelTokens
         (StatusFailGlyph, "#D9B27A"), (StatusReviewGlyph, "#B9C09F"), (StatusPassGlyph, "#9CBEC5"),
         (BrandSlate, "#9CBEC5"), (BrandSand, "#B8A47D"), (BrandOchre, "#D9B27A"),
         (TreeFail, "#E5534B"), (TreeFailInk, "#FFA8A2"), (TreeNeeds, "#D29922"), (TreeNeedsInk, "#E5B950"),
-        (TreeByHand, "#4C9AFF"), (TreeByHandInk, "#8DC3FF"), (TreePass, "#3FB950"), (TreePassInk, "#62D66F"), (TreeOn, "#10191B"));
+        (TreeByHand, "#4C9AFF"), (TreeByHandInk, "#8DC3FF"), (TreePass, "#3FB950"), (TreePassInk, "#62D66F"), (TreeOn, "#10191B"),
+        (TreeFailStale, "#B44A44"), (TreeNeedsStale, "#A67E26"), (TreeByHandStale, "#427FCB"));
 
     private static Dictionary<string, Rgb> Table(params (string Name, string Hex)[] rows) =>
         rows.ToDictionary(r => r.Name, r => Rgb.Parse(r.Hex), StringComparer.Ordinal);

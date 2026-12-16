@@ -211,6 +211,18 @@ public static class PaneTree
         _ => PanelTokens.StatusNa,
     };
 
+    /// <summary>A status's edge once the results are out of date (GOD-12 item 5, no more grey stripes): Fail, Needs you
+    /// and Check by hand keep their hue, dimmed (showing them can't make a false pass); Pass and Not checked are the
+    /// stale grey, so an out-of-date result is never green ("a stale result is never green": ui_design_pass.md). The
+    /// row's words ("◷ … last check: Fail") still say it is out of date, so colour is never the only signal.</summary>
+    public static string StaleColour(RowStatus s) => s switch
+    {
+        RowStatus.Fail => PanelTokens.TreeFailStale,
+        RowStatus.NeedsYou => PanelTokens.TreeNeedsStale,
+        RowStatus.ByHand => PanelTokens.TreeByHandStale,
+        _ => PanelTokens.StatusStale,
+    };
+
     /// <summary>A status's colour as words (its icon, word and counts): the same hue, a shade that reads as text.</summary>
     public static string Ink(RowStatus s) => s switch
     {

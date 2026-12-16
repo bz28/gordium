@@ -93,6 +93,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly C.TextBlock _title;
     private readonly C.Button _again;
     private readonly C.TextBlock _status = Small("");
+    // GOD-12 item 5: "Model changed after 14:32" pinned under the header while the results are out of date (the banner in
+    // the list scrolls away with it)
+    private readonly C.Border _staleStrip = new() { Visibility = W.Visibility.Collapsed, Tag = StaleStripTag };
+    private readonly C.TextBlock _staleWords = Small("");
     private readonly C.Border _bodyHost = new();
     private readonly C.StackPanel _missing = new() { Margin = new W.Thickness(12, 4, 12, 12) };
     private readonly C.ScrollViewer _missingScroll;
@@ -247,6 +251,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // a live region (GOD-12 item 1): a screen reader says "Checking…" and "Checked 14:32 · nothing changed" as they come
         W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);
         head.Children.Add(_status);
+        // out of date (GOD-12 item 5): one line pinned here, the clock and "Model changed after 14:32", never scrolled away
+        _staleWords.TextWrapping = W.TextWrapping.NoWrap;
+        _staleWords.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        _staleWords.FontWeight = W.FontWeights.SemiBold;
+        _staleStrip.Child = WithGlyph(PanelStatus.Stale, _staleWords, size: 12);
+        _staleStrip.BorderThickness = new W.Thickness(1);
+        _staleStrip.CornerRadius = new W.CornerRadius(4);
+        _staleStrip.Padding = new W.Thickness(8, 3, 8, 3);
+        _staleStrip.Margin = new W.Thickness(0, 4, 0, 2);
+        _staleStrip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        _staleStrip.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        head.Children.Add(_staleStrip);
 
         // what to fill in first (nothing checked): one scrolling column
         _missingScroll = new C.ScrollViewer
@@ -583,7 +599,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.IsEnabled = _checkAgainState.Enabled;             // a check still waiting keeps it greyed
         _everShown |= content.Model is not null;
         if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel; a click waiting, "Checking…"
-            _again.Content = _checkAgainState.Button(_everShown);
+            HeaderButton();                                     // out of date: "Update" (GOD-12 item 5)
+        StaleStrip();
         _title.Text = PaneWords.HeaderTitle(content.Project);
         _sub.Text = SubWords(content);
         // the check that just ended says so, and what changed, until the next action (GOD-12 item 1: before, the line was
@@ -1134,7 +1151,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(segments[i].Count, W.GridUnitType.Star) });
             var seg = new System.Windows.Shapes.Rectangle { Margin = new W.Thickness(i == 0 ? 0 : 1, 0, 0, 0), ToolTip = segments[i].Words };
             seg.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,
-                                     segments[i].Status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(segments[i].Status));
+                                     segments[i].Status == PanelStatus.Stale ? PanelTokens.StatusStale : StatusLook.Colour(segments[i].Status));
             C.Grid.SetColumn(seg, i);
             grid.Children.Add(seg);
         }
@@ -1217,6 +1234,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _failed = true;
         _title.Text = PaneWords.HeaderTitle(null);              // nothing of a project shown: never the last one's name
         _content = null;
+        if (!_checkAgainState.IsRunning)
+            HeaderButton();                                     // no results: never "Update"
+        StaleStrip();
         _detailId = null;
         _placed = [];
         _summary = null;
@@ -1284,6 +1304,38 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
 
     /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
+    /// <summary>The header button's words (CheckAgainState.Button): "Update" while the results shown are out of date,
+    /// its screen-reader name then saying why ("Update results: the model changed after the 14:32 check": GOD-12 item 5);
+    /// else its words are its name.</summary>
+    private void HeaderButton()
+    {
+        var stale = _content is { Model.Stale: not null };
+        _again.Content = _checkAgainState.Button(_everShown, stale);
+        if (stale && !_checkAgainState.Busy && _content is { Model: { } m } c)
+            W.Automation.AutomationProperties.SetName(_again, CheckWords.UpdateName(m.StaleKind ?? StaleReason.ModelChanged, c.When));
+        else
+            _again.ClearValue(W.Automation.AutomationProperties.NameProperty);
+    }
+
+    /// <summary>The strip pinned under the header (GOD-12 item 5): shown exactly while the results shown are out of date,
+    /// "Model changed after 14:32" (PaneWords.StaleStrip), the longer words on hover.</summary>
+    private void StaleStrip()
+    {
+        if (_content is { Model: { Stale: not null } m } c)
+        {
+            var why = m.StaleKind ?? StaleReason.ModelChanged;
+            _staleWords.Text = PaneWords.StaleStrip(why, c.When);
+            _staleStrip.ToolTip = PaneWords.StaleWords(why, c.When);
+            W.Automation.AutomationProperties.SetName(_staleStrip, _staleWords.Text);
+            _staleStrip.Visibility = W.Visibility.Visible;
+        }
+        else
+            _staleStrip.Visibility = W.Visibility.Collapsed;
+    }
+
+    /// <summary>The pinned strip's tag (the renders find it by it).</summary>
+    internal const string StaleStripTag = "pane.stale_strip";
+
     internal void Say(string words) => Say(words, announce: true);
 
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
@@ -1322,7 +1374,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _checkAgainState.Start();
         _checkedLine = null;
         Say(Checking);
-        _again.Content = _checkAgainState.Button(_everShown);       // "Checking…" at once (GOD-12 item 1), greyed till Revit takes it
+        HeaderButton();                                         // "Checking…" at once (GOD-12 item 1), greyed till Revit takes it
         _again.IsEnabled = _checkAgainState.Enabled;
     }
 
@@ -1353,6 +1405,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _checkAgainState.Running(CheckWords.Progress(stage, DateTime.Now - since) ?? Checking);
         Say(_checkAgainState.Line);
         _again.Content = CheckWords.Button(stage);
+        _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
         // the progress as a card where the architect is looking (the intuitive pane, change 12): in the empty body
@@ -1402,6 +1455,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_setup is not null)
             _setup.ReadOnly = true;
         _again.Content = CheckWords.Button(_stage);
+        _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
         Say("");                                            // the card says the progress: not the line under the header too
@@ -1415,7 +1469,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _ticks = null;
         _ended = _checkAgainState.Busy;                         // a check ended: the results shown next say "Checked 14:32 · …"
         Say(_checkAgainState.Stop(_status.Text));        // what the check's redraw had to say, or a failure's words
-        _again.Content = CheckWords.Idle(_everShown);          // "Check" until a check's results were shown
+        HeaderButton();                                         // "Check" until a check's results were shown; "Update" once out of date
         _again.IsEnabled = _checkAgainState.Enabled;
         _progressCard = null;
         _stage = CheckStage.Idle;
@@ -1549,6 +1603,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setupNotice = notice;
         // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
+        StaleStrip();                                           // the form: no results, no strip
+        if (!_checkAgainState.IsRunning)
+            HeaderButton();
         _failed = false;
         _detailId = null;
         _placed = [];

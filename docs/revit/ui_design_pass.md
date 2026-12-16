@@ -309,7 +309,7 @@ then one section per kind of fact, each a row with its count and state, expandin
 | `status.review` | #8A5C00 (amber), fill #FFF4D6 | #F2C14E, fill #4A3F1E |
 | `status.pass` | #0B6E61 (blue-green), fill #DDF3EF | #5ED3C0, fill #1C3E3A |
 | `status.na` | #5F6672 | #B4BCC6 |
-| `status.stale` | hatched `text.muted` | hatched `text.muted` |
+| `status.stale` | `text.muted`, solid (GOD-12 item 5, 2026-12-16: no more stripes; a stale fail, needs-you or by-hand edge keeps its hue dimmed, `tree.*.stale`; a stale pass edge is this grey, never green; the header button says Update and a strip pinned under it says "Model changed after 14:32") | `text.muted`, solid |
 | `marked` (a fact the architect set: a marked exit, a finished checklist) | #1F5FAD, fill #E3EEFB | #9CC4F3, fill #22344D |
 
 The status hues follow the Okabe-Ito colour-blind-safe set (vermilion, amber, blue-green), and **every status has its

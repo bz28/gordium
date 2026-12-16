@@ -506,7 +506,7 @@ internal static class DetailView
         fill.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(bar.MeasuredAt, W.GridUnitType.Star) });
         fill.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(Math.Max(0, 1 - bar.MeasuredAt), W.GridUnitType.Star) });
         var found = new System.Windows.Shapes.Rectangle();
-        found.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(status));
+        found.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, status == PanelStatus.Stale ? PanelTokens.StatusStale : StatusLook.Colour(status));
         fill.Children.Add(found);
         track.Children.Add(fill);
         var limit = new C.Grid();
