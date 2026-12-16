@@ -96,7 +96,7 @@ public static class PaneTree
     /// <summary>The filters in the buttons' order (All last, at the right).</summary>
     /// Since plan A4 (Ben approved 2026-12-15) the jobs, not the rules waiting on you: Fail, Checklist, Questions, Fixes,
     /// Your call, then Pass; one row of buttons as before, each filtering the same tree. Since A5 the rules to check by
-    /// hand are no button: they are "Gordium doesn't check these yet" at the list's foot (<see cref="NotCheckedYet"/>).
+    /// hand are no button: they are "For you to check against the code's words" at the list's foot (<see cref="NotCheckedYet"/>).
     public static IReadOnlyList<PaneFilter> Filters { get; } =
     [
         PaneFilter.Fail, PaneFilter.Checklist, PaneFilter.Questions, PaneFilter.Fixes, PaneFilter.YourCall, PaneFilter.Pass, PaneFilter.All,

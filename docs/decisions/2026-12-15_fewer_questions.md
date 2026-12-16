@@ -1,6 +1,6 @@
 # Fewer questions: the building checklist, tasks not rules, "not checked yet" (2026-12-15)
 
-**Purpose:** why the Revit add-in asks the building-wide "does it have X?" facts once on Setup, counts tasks not rules, and lists what Gordium doesn't check yet apart, and the rules that keep each from ever reading as a pass.\
+**Purpose:** why the Revit add-in asks the building-wide "does it have X?" facts once on Setup, counts tasks not rules, and lists the rules left to the architect's own check against the code's words apart, and the rules that keep each from ever reading as a pass.\
 **For:** engineers changing Setup, the building facts, the results pane's counts; Ben; reviewers of Stack A (GOD-11).\
 **Kept current by:** the engineer who changes what the checklist asks or states, in that same PR.
 
@@ -64,14 +64,17 @@ question or a fix are exactly `RuleWork`'s rules waiting on you; each job is eac
 exactly its results and every fail; the Summary's line unchanged), the renders (the buttons' words, the line's things
 to do, a job's button filtering), and `tools/flow_metrics` before and after.
 
-## A5: "Gordium doesn't check these yet"
+## A5: "For you to check against the code's words"
 
 1. **The rules left to the architect's own check** (in review, nothing asked, no call to make: the checker's "confirm"
    alone; `NotCheckedYet.Rules`, `RuleWork.ByHand` less the rules with a call, which are things to do) **leave the
    pane's line and the filter buttons**: Check by hand is no button. Only where nothing else is open does the line point
    to them ("237 rules for you to check below"), so a Needs review is never left unexplained.
-2. **One folded section at the list's foot**, before Details, whatever the filter: "Gordium doesn't check these yet ·
-   36 sections, 237 rules" (the twelve-unit). Opened: by chapter in the code's order, one line per section, each rule in
+2. **One folded section at the list's foot**, before Details, whatever the filter: "For you to check against the code's words ·
+   36 sections, 237 rules" (the twelve-unit). Named so after the live Revit eval of 2026-12-15 (finding U11): its
+   first name, "Gordium doesn't check these yet", read as the line's "8 not checked yet" (rules with nothing to check
+   them by) and By code's "Not checked by Gordium yet: Chapters…", which mean something else; these are rules Gordium
+   has and leaves to the architect to compare with the code's words. Opened: by chapter in the code's order, one line per section, each rule in
    exactly one line (the first section, in the code's order, holding a place of it).
 3. **Each line has the existing "Done, I checked it"**, ticking every open place of its rules together (one save, one
    Ctrl+Z), kept on Project Information as a row's tick is. Never a pass: the rules stay open, the verdict never takes

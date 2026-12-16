@@ -94,7 +94,7 @@ public static class PaneJobs
 
     /// <summary>The rules to check by hand (<see cref="RuleWork.ByHand"/>) with a call left to the architect (a decide ask
     /// on a place in review), whatever is ticked: RuleWork counts them to check by hand (a decide ask is no work "from you"
-    /// there); since plan A5 their calls are things to do, never in "Gordium doesn't check these yet"
+    /// there); since plan A5 their calls are things to do, never in "For you to check against the code's words"
     /// (<see cref="NotCheckedYet.Rules"/>), and those ticked done are said in the line ("2 calls you checked").</summary>
     public static IReadOnlySet<string> CallRules(ResultViewsModel model)
     {

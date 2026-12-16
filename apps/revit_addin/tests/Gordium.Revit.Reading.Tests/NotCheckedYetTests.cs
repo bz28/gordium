@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
 
-/// <summary>"Gordium doesn't check these yet" (plan A5, Ben approved 2026-12-15): the rules left to the architect's own
+/// <summary>"For you to check against the code's words" (plan A5, Ben approved 2026-12-15): the rules left to the architect's own
 /// check against the code's words leave the pane's line and the filter buttons, and are listed once, folded at the
 /// list's foot, by chapter in the code's order, one line per section with "Done, I checked it". Held on the real answers
 /// the pane tests read. Each test fails when its part is taken out.</summary>
@@ -157,6 +157,24 @@ public sealed class NotCheckedYetTests
         Assert.Equal("2 rules for you to check below", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2));
         Assert.Equal("1 rule left for you to check below (1 done)", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2, handDone: 1));
         Assert.Equal("2 rules for you to check below, all 2 done by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 2, handDone: 2));
+    }
+
+    /// <summary>The live Revit eval of 2026-12-15 (finding U11): the fold is named for what it holds, rules Gordium has and
+    /// leaves to the architect to compare with the code's words, never in the words of "8 not checked yet" (rules with
+    /// nothing to check them by) or By code's "Not checked by Gordium yet: Chapters…", which mean something else.</summary>
+    [Fact]
+    public void The_fold_is_named_for_the_architects_own_check_never_not_checked()
+    {
+        var words = NotCheckedYet.Words(new NotCheckedYetEntry(NotCheckedYet.Key, false, 36, 237, 0));
+        Assert.Equal("For you to check against the code's words · 36 sections, 237 rules", words);
+        Assert.Equal("For you to check against the code's words · 1 section, 1 rule · 1 done",
+                     NotCheckedYet.Words(new NotCheckedYetEntry(NotCheckedYet.Key, false, 1, 1, 1)));
+        foreach (var said in new[] { words, NotCheckedYet.Sub })
+        {
+            Assert.DoesNotContain("not checked", said, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("check these yet", said, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("pass", said.Replace("never makes a rule pass", "", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));

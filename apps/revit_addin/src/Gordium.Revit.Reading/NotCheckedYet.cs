@@ -1,6 +1,6 @@
 namespace Gordium.Revit.Reading;
 
-/// <summary>One section of "Gordium doesn't check these yet" (plan A5): its rules Gordium leaves to the architect to check
+/// <summary>One section of "For you to check against the code's words" (plan A5): its rules Gordium leaves to the architect to check
 /// against the code's words (nothing asked, no call to make), each rule in exactly one section line, and every open place
 /// of them, which the line's "Done, I checked it" ticks together.</summary>
 /// <param name="Key">The line's key in the list.</param>
@@ -11,14 +11,14 @@ namespace Gordium.Revit.Reading;
 /// <param name="Places">Every open place of those rules (<see cref="RuleWork.ByHandPlaces"/>), wherever each sits.</param>
 public sealed record HandSection(string Key, string Book, string Chapter, string Title, IReadOnlyList<string> Rules, IReadOnlyList<ResultRow> Places);
 
-/// <summary>The folded section at the list's foot (plan A5): "Gordium doesn't check these yet · 36 sections, 237 rules".</summary>
+/// <summary>The folded section at the list's foot (plan A5): "For you to check against the code's words · 36 sections, 237 rules".</summary>
 public sealed record NotCheckedYetEntry(string Key, bool Open, int Sections, int Rules, int Done) : ListEntry;
 
 /// <summary>One section's line in the fold: its title, its rules' count and its "Done, I checked it" tick.</summary>
 public sealed record HandSectionEntry(HandSection Section, bool Done, bool Stale) : ListEntry;
 
 /// <summary>
-/// "Gordium doesn't check these yet" (plan A5, Ben approved 2026-12-15): the rules Gordium leaves to the architect to check
+/// "For you to check against the code's words" (plan A5, Ben approved 2026-12-15): the rules Gordium leaves to the architect to check
 /// against the code's words alone (in review, nothing asked of the architect and no call to make: "confirm" only) leave the
 /// verdict's line and the filter buttons, and are listed once, at the list's foot, folded: by chapter in the code's order,
 /// one line per section, each with the existing "Done, I checked it" tick (<see cref="HandChecks"/>), which ticks every
@@ -29,16 +29,16 @@ public static class NotCheckedYet
 {
     public const string Key = "nocheck";
 
-    /// <summary>The fold's words: "Gordium doesn't check these yet · 36 sections, 237 rules", with "· 6 done" once ticked.</summary>
+    /// <summary>The fold's words: "For you to check against the code's words · 36 sections, 237 rules", with "· 6 done" once ticked.</summary>
     public static string Words(NotCheckedYetEntry e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return $"Gordium doesn't check these yet · {e.Sections} section{(e.Sections == 1 ? "" : "s")}, {RuleCounts.RulesWords(e.Rules)}"
+        return $"For you to check against the code's words · {e.Sections} section{(e.Sections == 1 ? "" : "s")}, {RuleCounts.RulesWords(e.Rules)}"
                + (e.Done > 0 ? $" · {e.Done} done" : "");
     }
 
     /// <summary>Said under the fold's words.</summary>
-    public const string Sub = "Check each against the code's words. A tick is your own check: it never makes a rule pass.";
+    public const string Sub = "Gordium has these rules but leaves each to you. A tick is your own check: it never makes a rule pass.";
 
     /// <summary>A section line's words: "1010 Doors, Gates and Turnstiles · 4 rules".</summary>
     public static string LineWords(HandSection s) =>

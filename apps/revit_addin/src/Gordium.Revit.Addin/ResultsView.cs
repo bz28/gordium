@@ -1945,7 +1945,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         });
     }
 
-    /// <summary>A section's "Done, I checked it" in "Gordium doesn't check these yet" (plan A5): every open place of its
+    /// <summary>A section's "Done, I checked it" in "For you to check against the code's words" (plan A5): every open place of its
     /// rules ticked or not together, kept on Project Information in one save (one Ctrl+Z), as one row's tick is. A save
     /// not kept puts the section back as Project Information keeps it. Never while stale; never a pass.</summary>
     public void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done)

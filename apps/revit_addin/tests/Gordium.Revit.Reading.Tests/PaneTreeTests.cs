@@ -241,7 +241,7 @@ public sealed class PaneTreeTests
             Assert.All(rows, e => Assert.True(e.Mark!.Status == PaneTree.StatusOf(f) || e.Mark.Status == RowStatus.Fail, $"{f}: {e.Row.Row.Id}"));
             Assert.Contains(rows, e => e.Mark!.Status == PaneTree.StatusOf(f));
         }
-        // Check by hand: no button since plan A5; the lock is in "Gordium doesn't check these yet", at the foot
+        // Check by hand: no button since plan A5; the lock is in "For you to check against the code's words", at the foot
         var hand = Layout(m, new HashSet<string> { NotCheckedYet.Key });
         Assert.Equal(["L"], hand.OfType<HandSectionEntry>().SelectMany(e => e.Section.Rules));
         // a fail's book opens down to it at first; a book without one starts folded
