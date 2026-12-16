@@ -1073,7 +1073,7 @@ results:
   # Table 504.4 (B3, worked by hand): Group R-2, its stories above grade plane stated (3) but no type of
   # construction stated, so the R-2 row's cell isn't known: needs review; every other row and 504.2's flag (two or
   # more groups) not applicable
-  general.bc_504_2_mixed_stories: not_applicable
+  general.bc_504_4_mixed_stories: not_applicable
   general.bc_table_504_4_a1: not_applicable
   general.bc_table_504_4_a2: not_applicable
   general.bc_table_504_4_a3: not_applicable

@@ -108,7 +108,7 @@ egress_rows:
     needs_review: 1
   general.bc_407_4_2_sleeping_room_travel:
     not_applicable: 2
-  general.bc_504_2_mixed_stories:
+  general.bc_504_4_mixed_stories:
     needs_review: 2
   general.bc_508_2_3_accessory_area:
     needs_review: 2
@@ -763,7 +763,7 @@ egress_results:
   general.bc_422_3_2_refuge_area: needs_review
   general.bc_422_3_3_independent_egress: needs_review
   general.bc_422_3_smoke_compartments: needs_review
-  general.bc_504_2_mixed_stories: needs_review
+  general.bc_504_4_mixed_stories: needs_review
   general.bc_508_2_1_classification: needs_review
   general.bc_508_2_2_height: needs_review
   general.bc_508_2_3_accessory_area: needs_review

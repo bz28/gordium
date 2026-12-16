@@ -1,7 +1,7 @@
 # Chapter 5 (general building heights and areas): its rules, in the rulebook's order. One of general.yaml's
 # rule_files (the rulebook is them, read in that order: docs/decisions/2026-11-28_rulebook_by_chapter.md).
 rules:
-- id: general.bc_504_2_mixed_stories
+- id: general.bc_504_4_mixed_stories
   kind: flag
   topic: dimensions
   title: 'Mixed occupancy: each occupancy within its stories (BCNYS 504.2)'

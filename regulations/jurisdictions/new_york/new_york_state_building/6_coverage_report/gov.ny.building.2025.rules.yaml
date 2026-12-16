@@ -814,8 +814,7 @@ pieces:
   '504.2':
     label: rule
     heading: Building height and number of stories › Mixed occupancy
-    rules:
-    - general.bc_504_2_mixed_stories
+    rules: []
   '504.3':
     label: rule
     heading: Building height and number of stories › Height in feet
@@ -827,7 +826,8 @@ pieces:
   '504.4':
     label: rule
     heading: Building height and number of stories › Number of stories
-    rules: []
+    rules:
+    - general.bc_504_4_mixed_stories
   Table 504.4:
     label: rule
     heading: Allowable number of stories above grade plane
@@ -4773,9 +4773,9 @@ not_checked_yet:
 - 503.1.4
 - 503.1.4.1
 - '504.1'
+- '504.2'
 - '504.3'
 - Table 504.3
-- '504.4'
 - '505.2'
 - 505.2.1
 - 505.2.1.1

@@ -4460,11 +4460,9 @@
        "title": "General"
       },
       {
-       "coverage": "rules",
+       "coverage": "not_checked_yet",
        "id": "504.2",
-       "rules": [
-        "general.bc_504_2_mixed_stories"
-       ],
+       "rules": [],
        "title": "Mixed occupancy"
       },
       {
@@ -4480,9 +4478,11 @@
        "title": "ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "504.4",
-       "rules": [],
+       "rules": [
+        "general.bc_504_4_mixed_stories"
+       ],
        "title": "Number of stories"
       },
       {

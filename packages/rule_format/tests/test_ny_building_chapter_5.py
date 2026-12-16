@@ -137,7 +137,7 @@ def test_a_13r_or_13d_system_outside_group_r_is_a_persons_check(rules, ctx):
 
 
 def test_two_or_more_groups_are_504_2s_persons_check(rules, ctx):
-    rule = rules["general.bc_504_2_mixed_stories"]
+    rule = rules["general.bc_504_4_mixed_stories"]
     assert rule["kind"] == "flag" and _outcome(rule, {"occupancy_group": "mixed"}, ctx) == "needs_review"
     assert _outcome(_rule(rules, "B"), _given("mixed", "S", "VB", 1), ctx) == "not_applicable"
 
@@ -157,7 +157,7 @@ def test_the_test_buildings_answer_as_worked_by_hand_and_never_pass_otherwise(ru
         block.update(b.get("extra") or {})
         given = code_scope.building_measures(block)
         group = given.get("occupancy_group")
-        rule = rules["general.bc_504_2_mixed_stories"] if group == "mixed" else _rule(rules, group)
+        rule = rules["general.bc_504_4_mixed_stories"] if group == "mixed" else _rule(rules, group)
         got = _outcome(rule, given, ctx)
         assert got == b["hand"], (name, got)
         assert got != "pass" or b["hand"] == "pass", name
@@ -175,3 +175,13 @@ def test_every_text_asking_the_special_provisions_names_every_exception():
     for where, text in texts.items():
         for section in ("402", "406.5", "412.2.1.1", "426.1.1", "503.1.1", "507", "510"):
             assert section in text, (where, section)
+
+
+def test_section_504_4_is_checked_not_listed_not_checked_yet():
+    """Review round 4: section 504.4 itself ("shall not exceed the limits specified in Table 504.4") has a rule named
+    for it (504.2's flag applied to the stories, quoting 504.4), so the check's "not checked yet" line never names it."""
+    report = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/6_coverage_report/"
+                         "gov.ny.building.2025.rules.yaml")
+    left = report["not_checked_yet"]
+    names = set(left) if isinstance(left, (list, dict)) else set()
+    assert "504.4" not in names and "Table 504.4" not in names
