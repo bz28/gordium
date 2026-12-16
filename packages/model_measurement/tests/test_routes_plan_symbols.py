@@ -720,6 +720,25 @@ def test_the_guard_stops_for_a_strip_a_person_may_stand_in_never_a_hair(monkeypa
             assert _stops(k) is stops, gap
 
 
+def test_a_face_is_named_for_the_piece_holding_most_of_it(monkeypatch):
+    # review round 4: a face's representative point may lie in a hair of another piece. Here the one face over a grab
+    # bar (0.12 in deep, its whole area) also takes a spike 0.006 in wide of the cabinet beside it, up 12 in: the face's
+    # point lies in the spike, in the cabinet, while nearly all its area is the bar's. It is named for the bar alone, so
+    # the bar is taken as floor (its own world) and the cabinet in another. Fails if a face is named by its point again
+    # (the bar in no world: the guard stops)
+    import shapely
+    from shapely.geometry import GeometryCollection, box
+    from model_measurement.routes import remote
+    k = _room(_plain(24, 16, 14, [], _hung("Bar", "a", rect(10, 0, 12, 0.01)) + _hung("Cabinet", "b", rect(12, 0, 14, 2))))
+    bar = next(p for n, p in k.plan_pieces if n.startswith("Bar"))
+    cab = next(p for n, p in k.plan_pieces if n.startswith("Cabinet"))
+    spike = box(12 * FT, 0, 12 * FT + 0.006, 12)
+    face = bar.union(spike)
+    assert cab.covers(face.representative_point())            # the point named the cabinet
+    monkeypatch.setattr(shapely, "polygonize", lambda lines: GeometryCollection([face, cab.difference(spike)]))
+    assert sorted(names for names, _ in remote._cover_sets(k)) == ["Bar hung over its floor", "Cabinet hung over its floor"]
+
+
 def _turned(desc, angle, origin):
     """The description turned by `angle` (radians) about (0, 0) and moved to `origin` (ft): a building on survey axes."""
     import copy
