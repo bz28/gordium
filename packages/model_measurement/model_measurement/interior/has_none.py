@@ -180,9 +180,10 @@ def doors_out(description: dict) -> list[tuple[dict, float]]:
 
 def below_entrance(description: dict) -> dict | None:
     """The lowest floor holding rooms where it may stand below the ground (BELOW_ENTRANCE_FT): more than 4 ft below the
-    highest bottom of a door to the outside (a walk-out's lower door counts no more than its main entrance), or, with
-    rooms on floors more than 4 ft apart and no door to the outside placed, the lowest of them (nothing shows which is
-    at the ground). {"what": words, "level": its level's name or None, "elevation", "rooms": how many rooms on that
+    lowest bottom of a door to the outside (the way in at the ground: a door out upstairs, to a balcony, a deck or an
+    exterior stair, stands above the ground, so the ground floor under it is never compared with it; a walk-out, a floor
+    with its own door out, is left to below_ground's comparison with the ground given), or, with rooms on floors more
+    than 4 ft apart and no door to the outside placed, the lowest of them (nothing shows which is at the ground). {"what": words, "level": its level's name or None, "elevation", "rooms": how many rooms on that
     floor}, or None. Only refuses "no basements": it never says there is a basement."""
     times, per = INCHES.get(description.get("units"), (None, None)) if isinstance(description.get("units"), str) \
         else (None, None)
@@ -204,7 +205,7 @@ def below_entrance(description: dict) -> dict | None:
     if not outs:
         return {**found, "what": f"room {_name(first)} on {where} is more than {BELOW_ENTRANCE_FT:g} ft below other "
                                  "rooms' floors, and no door to the outside shows which floor is at the ground"}
-    door, top = max(outs, key=lambda o: o[1])
+    door, top = min(outs, key=lambda o: o[1])        # the lowest door out: the way in at the ground
     if low < top - BELOW_ENTRANCE_FT:
         return {**found, "what": f"room {_name(first)} on {where} is {top - low:.1f} ft below door {_name(door)} to "
                                  "the outside"}
