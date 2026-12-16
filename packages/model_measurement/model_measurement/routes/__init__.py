@@ -735,7 +735,9 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
     how = SOLID_EXACT if held.exact else SOLID_CEILING
     sp["more"][SOLID] = {"label": SOLID_LABEL.format(how=how), "exact": held.exact,
                          "left_out": {k: {"name": named.get(k, k), "why": why} for k, why in sorted(held.gone.items())}}
-    story_why = Stop("solid_story", **_solid_words(held, named, held.gone)).reason
+    story_why = Stop("solid_story", **{**_solid_words(held, named, held.gone),           # (the story's own words for
+                                       "why": "; ".join(dict.fromkeys(whole.stops))}).reason   # its parts: areas said
+                                                                                          # together, once)
     for m in ROUTE_MEASURES:                             # (none worked out: _story_routes' own_only)
         sp["measures"].pop(m, None)
         sp["not_measured"][m] = story_why

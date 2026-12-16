@@ -1,7 +1,7 @@
 # What stands in a room, and a room left out of the routes (2026-12-02)
 
 **Purpose:** why one room Gordium can't read no longer stops the tracing of every escape route on its story, what the Revit reader now walks round instead of giving up on a room, and why neither can ever pass a design it shouldn't.\
-**For:** whoever changes `model_measurement/routes` (`floor.without_left_out`, `_without_left_out`), the Revit reader's obstructions (`RouteReader.StandingKinds`, `StandingProblem`, `InteriorReader.GroundRise`, `WalkedOn`), or a rule that reads a route figure; the architects, for what a figure "among the rooms read" means.\
+**For:** whoever changes `model_measurement/routes` (`floor.solid`, `_solid_withheld`, `floor.without_left_out`, `_without_left_out`), the Revit reader's obstructions (`RouteReader.StandingKinds`, `StandingProblem`, `InteriorReader.GroundRise`, `WalkedOn`), or a rule that reads a route figure; the architects, for what a figure "among the rooms read" means.\
 **Kept current by:** the PR that changes what is left out of a story's routes, or what the reader walks round.
 
 ## The problem
@@ -35,7 +35,21 @@ And any one of these stopped **every** route on the story.
 - The story's `more` shows each room's travel and the exit it reaches, and "greatest over the rooms measured" beside each part left out. These are labelled no verdict, and no bound either way.
 - Every figure of each room stays not measured too. No figure traced this way is ever sent as a bound (see below).
 
+### GOD-14 (2026-12-16): the room left out is taken as solid
+
+Before, the deleting tracing above was all Gordium did, so one room it couldn't read still turned every route row of its floor into "needs review" (the four-unit apartment: one room, 20 results). Now (`floor.solid`, `routes._solid_withheld`) a room or space left out is taken as **solid**: an obstacle no route enters. Its doors are kept as closed recesses on the sides read, each with its jambs' 12-in rings, exactly as a door into a room no route crosses always was. So the 52.7 ft of round 1 is now read as 53.8 ft, as when the room is read (pinned in `test_routes_solid.py`).
+
+Why each figure is sound:
+- **Never shorter than the real one.** Every route on the solid story is a route of the real story: a zone is only ever its own rooms, its door halves on its own side and their jambs, and no opening joins a part left out. The real routes may also cross the part, or reach an exit in it, which can only make them shorter. So a figure taken round the part is the most the real one can be (a ceiling): a pass on an "at most" limit holds, a fail doesn't prove anything.
+- **Exact where no route can cross it.** Where every part left out is a room stated end-only (sleeping, an end-only use, lockable, or pass_through false, read from its own marks), no route of anyone's crosses it, as for any end-only room read. Then each other room's figures are exactly its own, so a fail is as sound as a pass. The one exception is a closet, storeroom or toilet with a door onto the part: its way out may run through it (decision 1a), so its figures aren't known.
+- **Otherwise a ceiling only.** Where a route may cross the part (or an enclosed area with no Room, which may be anything), a space's common path is sent as a ceiling (`bounds`, which `rule_format.parts.under_bounds` reads: a verdict only where every value up to it gives the same one). Its exit count stands only where every door and opening of it reaches an exit among the rooms read and none is onto the part (more floor never takes a route away). Everything else of it needs review, naming the part. Its corridors' dead ends need review too.
+- **The story's own figures never.** Travel, common path, exit count, room-door travel, remoteness and travel in a sleeping room may have their farthest point, or an exit, in the part left out. They stay not measured, the reason naming it, either way.
+
+When the solid reading is refused (nothing measured, as before): a stop that isn't one part's own; a door left out whose own geometry isn't read (its jambs aren't known); an opening with no door onto the part (the corners at its ends are rings the solid floor lacks); a door marked an exit onto the part or into it (an exit room joined through it may be one exit with another); a part that may be a vestibule beside an exit room (two stairs through it may be one exit, `_vestibules`); or the solid story with no exit. Doors' sides and occupant loads are worked as before (not known on that story).
+
 ## Why this can't pass a design it shouldn't
+
+(The deleting tracing, still shown where the solid reading is refused. The solid reading's own argument is above.)
 
 - **Nothing traced this way is a verdict.** Every route figure of the story and of its rooms stays not measured. What was traced is shown beside the reasons, for the architect and for evals.
 - **Nor is it a bound, either way.** A way through a part left out may be shorter. And a door left out takes its jambs' 12-in clearance with it, so a route may run closer to the jamb than the building allows. Review round 1 found this: a room's common path read 52.7 ft among the rooms read, where its own is 53.8 ft. So an "at most" ceiling would have passed a 53 ft limit falsely. No ceiling is sent; `test_routes_left_out.py` pins it on that case.
@@ -48,6 +62,6 @@ And any one of these stopped **every** route on the story.
 ## Not done here
 
 - **A solid platform 4 to 6.7 ft high** (a box drawn as a generic model, its top over its own body, with no steps of its own lower down) is walked round: a tall cabinet's top can't be told from it yet.
-- **Verdicts for the rooms read.** A sound ceiling on a room's figures would need every door left out kept as a closed opening (its jambs' rings standing), and a room's exit count and whether it is an exit measured first. Every rule reading a space's common path checks those first. That is a later PR.
+- **Verdicts for the rooms read:** done in GOD-14 (above). Still to do: a story figure that fails for sure (the rooms read already exceed the limit where no route crosses the part) needs a floor ("at least") beside `bounds`; the doors' sides and loads on such a story; the remoteness ratio where the part's outline is read (an unconfirmed floor).
 - A **sloped slab** under a kitchen floor (to its drains) leaves the floor unconfirmed. Reading a gentle slope as floor would let the kitchen's exit be reached. That is a later PR: a sloped floor's length is longer than its plan, so the slope must be bounded first.
 - **Room marks** (whether a room can be locked, whether a route may pass through it) are the architect's answers. Without them, a room is end-only, and a route never crosses it.
