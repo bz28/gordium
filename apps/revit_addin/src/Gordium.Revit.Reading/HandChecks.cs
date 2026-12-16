@@ -12,7 +12,8 @@ namespace Gordium.Revit.Reading;
 //      2026-12-14: never Complies while anything is open; one verdict everywhere); the line under it says how many are
 //      done (CalmPane.Verdict, CountLine);
 //   3. the counts stay one set: the pane's "left" plus "done" is the by-hand count the badge, the Summary and Excel say
-//      (which never read the ticks);
+//      (which never read the ticks); since plan A5 the pane says them in "For you to check against the code's words" (its fold's
+//      "· N done") and, the calls among them, in the line ("2 calls you checked");
 //   4. a tick on one result never ticks another: its fingerprint is the rule, where it applies (the worker's result id:
 //      rule, the part it sits in and the part) and its words; when any of them changes the tick drops, never carried over.
 
@@ -107,6 +108,51 @@ public sealed class HandChecks
         else
             keys.Remove(KeyOf(row));
         return new HandChecks(keys);
+    }
+
+    /// <summary>These ticks with every one of <paramref name="rows"/> ticked or not (a section's line: plan A5).</summary>
+    public HandChecks WithAll(IEnumerable<ResultRow> rows, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var keys = new HashSet<string>(_keys, StringComparer.Ordinal);
+        foreach (var row in rows)
+            if (done)
+                keys.Add(KeyOf(row));
+            else
+                keys.Remove(KeyOf(row));
+        return new HandChecks(keys);
+    }
+
+    /// <summary>A section's tick (or untick) the project didn't keep (plan A5, review round 1): with what Project
+    /// Information keeps known (<paramref name="kept"/>, the section's fingerprints it keeps), each place set to that;
+    /// else (Revit never ran the save) only the places that click changed (<paramref name="before"/>: the ticks before it)
+    /// put back as they were. A place is never set to what the project doesn't keep, and a row ticked on its own before
+    /// the click keeps its tick (as <see cref="Refused"/> does for one row).</summary>
+    public HandChecks RefusedAll(IReadOnlyList<ResultRow> rows, bool done, IReadOnlySet<string>? kept, HandChecks before)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(before);
+        var now = this;
+        foreach (var row in rows)
+        {
+            var key = KeyOf(row);
+            if (kept is not null)
+                now = now.WithKey(key, kept.Contains(key));
+            else if (before.Has(row) != done && now.Has(row) == done)
+                now = now.WithKey(key, !done);          // this click's change alone, taken back
+        }
+        return now;
+    }
+
+    /// <summary>These ticks with each fingerprint of <paramref name="keys"/> ticked or not (one that isn't a key changes
+    /// nothing): a section's change the pane saves, applied to what the project keeps (HandChecksMark).</summary>
+    public HandChecks WithKeys(IEnumerable<string> keys, bool done)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var now = this;
+        foreach (var k in keys)
+            now = now.WithKey(k, done);
+        return now;
     }
 
     /// <summary>A tick (or untick) of <paramref name="row"/> the project didn't keep, taken back: that one result put back as

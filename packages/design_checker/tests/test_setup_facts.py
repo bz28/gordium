@@ -273,3 +273,43 @@ def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, fact):
         moved = {k: base[k][1] for k in base if (now.get(k) or (None,))[0] != base[k][0]}
         moved |= {k: now[k][1] for k in now.keys() - base.keys()}
         assert all(s is None or s in sets[fact] for s in moved.values()), (fact, v, sets[fact], moved)
+
+
+def test_each_fact_says_how_it_settles_rules(core):
+    """The answer's `setup_fact_rules`, `setup_fact_rules_with` and `setup_fact_whole` (plan A3: the Revit Setup
+    checklist asks the biggest first): between them the same facts as `setup_facts`, each once. A count is the rules
+    an answer settles on its own; the rules it settles only beside other answers are said apart, with those facts
+    (eval 2026-12-15, C6: Elevators said 22 where its answer alone settles 9, the other 13 reading
+    `shafts_or_floor_openings or elevators`); a fact moving the occupant loads, the routes or the code is never a
+    number (the eval's Assembly spaces said 907). Words only: an order."""
+    counts, with_, whole = core["setup_fact_rules"], core["setup_fact_rules_with"], core["setup_fact_whole"]
+    assert set(counts) | set(whole) == set(core["setup_facts"])
+    assert not set(counts) & set(whole)
+    assert set(with_) <= set(counts)
+    assert all(isinstance(n, int) and n >= 0 for n in counts.values()), counts
+    assert all(counts[f] >= 1 or f in with_ for f in counts), counts          # every fact asked settles something
+    assert all(w["rules"] >= 1 and w["with"] for w in with_.values()), with_
+    assert "corridors_within_dwelling_units" in whole                    # read by the routes: any rule may move
+    assert counts["elevators"] == 9 and with_["elevators"] == {"rules": 13, "with": ["shafts_or_floor_openings"]}
+    assert counts["shafts_or_floor_openings"] == 0 and with_["shafts_or_floor_openings"]["with"] == ["elevators"]
+    assert "areas_of_refuge" in counts and "areas_of_refuge" not in with_
+
+
+@pytest.mark.parametrize("fact", ["areas_of_refuge", "elevators", "fire_rated_glazing", "shafts_or_floor_openings"])
+def test_a_facts_count_is_the_rules_its_answer_alone_moves(core, fact):
+    """The property, checked by whole checks run again: stating the fact either way, every other blank fact left
+    blank, moves exactly the rules its count says (too high ranked Elevators above lines that settle more: C6; too low
+    would rank a question below one that settles less)."""
+    counts = core["setup_fact_rules"]
+    if fact not in counts:
+        return
+    base = {}
+    for i in core["view"]["items"]:
+        base.setdefault(i["rule"], set()).add(i["status"])
+    moved = set()
+    for v in (True, False):
+        now = {}
+        for i in _ask({**CORE, fact: v})["view"]["items"]:
+            now.setdefault(i["rule"], set()).add(i["status"])
+        moved |= {r for r in base.keys() | now.keys() if base.get(r) != now.get(r)}
+    assert len(moved) == counts[fact], (fact, counts[fact], sorted(moved)[:10])

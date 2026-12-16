@@ -367,15 +367,68 @@ def test_a_blank_measure_whose_fact_is_stated_keeps_its_person_check():
         assert any(a["why"].startswith(flag_why) for a in i["asks"]), rid
     # each fact whose blank is an answer pinned alone (round 3): its measure blank waits on no question
     for fact, measure in (("standpipe_system", "standpipe_any_class"),
-                          ("manual_fire_alarm_system", "manual_fire_alarm_system"),
-                          ("smokeproof_enclosures", "smokeproof_enclosures")):
+                          ("manual_fire_alarm_system", "manual_fire_alarm_system")):
         assert fact in code_scope.BLANK_IS_AN_ANSWER
-        if measure in code_scope.DERIVED:          # smokeproof_enclosures: main's (#301)
-            assert egress._waiting_facts({"applies_when": f"not {measure}"}, {}, {measure: "boolean"}) == [], fact
+        assert egress._waiting_facts({"applies_when": f"not {measure}"}, {}, {measure: "boolean"}) == [], fact
+    # but not the smokeproof enclosures (GOD-11's eval, 2026-12-15): their Some is sent as itself, stated, so a blank
+    # one is unanswered and asked; Some (stated) is never asked again
+    assert "smokeproof_enclosures" not in code_scope.BLANK_IS_AN_ANSWER
+    spe = ({"applies_when": "not smokeproof_enclosures"}, {}, {"smokeproof_enclosures": "boolean"})
+    assert egress._waiting_facts(*spe) == ["smokeproof_enclosures"]
+    assert egress._waiting_facts(*spe, {"smokeproof_enclosures"}) == []
     allowed = {"sprinklered_903_3_1_2": "boolean", "nfpa_13r_stated": "boolean", "group_r_alone": "boolean"}
     rule = {"applies_when": "not sprinklered_903_3_1_2"}
     assert egress._waiting_facts(rule, {}, allowed) == ["sprinklered_903_3_1_2"]                 # nothing stated
     assert egress._waiting_facts(rule, {}, allowed, {"sprinkler_system"}) == []                  # the system stated
+
+
+def test_a_blank_smokeproof_line_is_asked_and_some_is_a_persons_check():
+    """GOD-11's eval of 2026-12-15 (finding C3): on the twelve-unit building 909.20's fifteen rows and 1023.12.1-2 (their
+    applies_when "smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or
+    aircraft_related_occupancy") waited on the building checklist's two blank lines, Smoke control and Smokeproof
+    enclosures, but asked neither (a smokeproof blank was read as Some), so the pane filed them under "Gordium doesn't
+    check these yet". Blank, each such row asks both facts (the checklist's lines), never a person's check; Some
+    (sent as "some": stated) asks nothing again and keeps the person's check; neither ever passes or is met on Some,
+    and Some is no longer a Setup question (it is stated)."""
+    from design_checker import egress
+    from design_checker.__main__ import answer
+    both, spe = ["smoke_control_system", "smokeproof_enclosures"], ["smokeproof_enclosures"]
+    rows = {"egress.general.bc_909_20_smokeproof_enclosures": both, "egress.general.bc_909_20_4_stair_pressurization": both,
+            "egress.general.bc_1023_12_1_smokeproof_termination": spe, "egress.general.bc_1023_12_2_smokeproof_access": spe}
+    three = {"underground_building": False, "high_rise_building": False, "aircraft_related_occupancy": False}
+    flag_why = egress.FLAG_WHY.split("{")[0]
+
+    def check(smokeproof, spared=three):
+        req = json.loads(APARTMENT.read_text(encoding="utf-8"))
+        req["interior"]["building"] = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r",
+                                       "stories_above_grade_plane": 3, **spared,
+                                       **({} if smokeproof is None else {"smokeproof_enclosures": smokeproof})}
+        got = answer(req)
+        assert got["ok"], got.get("error")
+        return got["result"], {i["id"]: i for i in got["result"]["view"]["items"]}
+
+    result, items = check(None)
+    for rid, facts in rows.items():
+        i = items[rid]
+        assert i["status"] == present.REVIEW, rid
+        assert i.get("waiting_facts") == facts, rid
+        assert {a.get("field") for a in i["asks"]} == {f"building.{f}" for f in facts}, rid
+        assert not any(a["why"].startswith(flag_why) for a in i["asks"]), rid      # no person's check: a question
+    assert {"smoke_control_system", "smokeproof_enclosures"} <= set(result["setup_facts"])
+    result, items = check("some")
+    for rid in rows:
+        i = items[rid]
+        assert i["status"] == present.REVIEW and not i.get("waiting_facts"), rid
+        assert not any(a.get("field") == "building.smokeproof_enclosures" for a in i["asks"]), rid
+        assert any(a["why"].startswith(flag_why) for a in i["asks"]), rid
+    assert "smokeproof_enclosures" not in result["setup_facts"]
+    # Some never meets 1023.12's requirement to provide them where a section may require them (All does: met as stated)
+    req1023 = "egress.general.bc_1023_12_smokeproof_enclosures"
+    assert check("some", {})[1][req1023]["status"] == present.REVIEW
+    assert check(True, {})[1][req1023]["status"] == present.MET
+    assert "smokeproof_enclosures" not in code_scope.building_measures({"smokeproof_enclosures": "some"})
+    assert code_scope._given({"smokeproof_enclosures": "some"}) == ({"smokeproof_enclosures": "some"}, [])
+    assert code_scope._given({"smokeproof_enclosures": "Some"})[1]                    # another word: can't be read
 
 
 # ---- C4: plain names for measures ---------------------------------------------------------------------------

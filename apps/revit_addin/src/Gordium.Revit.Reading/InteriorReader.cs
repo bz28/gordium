@@ -41,6 +41,10 @@ public sealed record InteriorReadResult(JsonObject Interior, IReadOnlyList<strin
     /// <summary>Every "this house has none of" tick, read (step 6): the lists' and the claims', sent or not and why.</summary>
     public IReadOnlyList<NoneTick> Ticks { get; init; } = [];
 
+    /// <summary>The checklist lines <c>features_drawn</c> shows, by mark, in words ("the model shows elevator or lift
+    /// families drawn (…)": ChecklistFromModel.Shown): a No stated on one isn't used by the check, and What changed says so.</summary>
+    public IReadOnlyDictionary<Guid, string> DrawnShown { get; init; } = new Dictionary<Guid, string>();
+
     /// <summary>Each enclosed area with no Room sent as a space whose use isn't known (<c>unknown_spaces</c>), in words.</summary>
     public IReadOnlyList<string> UnknownSpaces { get; init; } = [];
 
@@ -342,9 +346,15 @@ public static class InteriorReader
         if (records is not null)
             RouteReader.Add(model, records, interior, plans, routeNotes, evidence);
 
+        // the elevators and shafts the model draws (features_drawn: the building checklist's own read, a shaft a stair
+        // stands in left out; eval 2026-12-15, C1): a No stated over one isn't taken by the checker, its rows saying what
+        // is drawn; nothing read, nothing sent (never "none")
+        if (ChecklistFromModel.FeaturesDrawn(model) is { } features)
+            interior["features_drawn"] = features;
+
         // step 6: the format's has_none claims, each only on its tick, with nothing drawn against it and nothing that
         // could hide one; every tick's reading kept as evidence
-        List<NoneTick> ticks = [noStairs, noDoors, noGuards, .. HasNone.Claims.Select(k => HasNone.Read(model, k, use))];
+        List<NoneTick> ticks = [noStairs, noDoors, noGuards, .. HasNone.Claims.Select(k => HasNone.Read(model, k, use, interior))];
         if (HasNone.Entries(ticks) is { } claims)
             interior["has_none"] = claims;
         evidence["has_none"] = new JsonObject(ticks.Select(t => KeyValuePair.Create(t.Kind.Kind, (JsonNode?)HasNone.Evidence(t))));
@@ -352,6 +362,7 @@ public static class InteriorReader
         {
             RouteNotes = routeNotes,
             StairsNotRead = stairsNotRead, StairsFound = stairsFound, DoorsNotRead = doorsNotRead, GuardsNotRead = guardsNotRead, Ticks = ticks,
+            DrawnShown = ChecklistFromModel.Shown(model),
             UnknownSpaces = unknown.Count > 0 ? UnknownAreaWords(model) : [], LevelConflicts = LevelConflicts(model),
             NotAStair = [.. StairReader.NotAStairLines(model), .. StairReader.NotAStairByFamilyLines(model)], NotAStairConflicts = StairReader.NotAStairConflicts(model),
         };

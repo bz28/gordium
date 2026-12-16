@@ -830,7 +830,7 @@ public static class Marks
         "No or blank: it doesn't.");
 
     /// <summary>Which interior exit stairways and ramps are smokeproof enclosures per BCNYS 909.20 and 1023.12, one of
-    /// <see cref="SmokeproofWords"/> (<c>building.smokeproof_enclosures</c>: All true, None false, Some nothing; the
+    /// <see cref="SmokeproofWords"/> (<c>building.smokeproof_enclosures</c>: All true, None false, Some "some"; the
     /// building facts' marks, PR C): which stairs are smokeproof isn't read from the model's rooms, so the architect
     /// states it. A word, not a Yes/No: a Revit Yes/No can't be cleared back to blank once set, and Some is a real
     /// answer (review round 1 of PR C).</summary>
@@ -1574,7 +1574,8 @@ public static class SprinklerWords
 }
 
 /// <summary>Which interior exit stairways and ramps are smokeproof enclosures (<c>Gordium: Smokeproof enclosures</c>) →
-/// <c>building.smokeproof_enclosures</c>: All true, None false, Some sent as nothing (not stated).</summary>
+/// <c>building.smokeproof_enclosures</c>: All true, None false, Some "some" (stated: never asked again, every check
+/// shows; code_scope.SOME_SMOKEPROOF).</summary>
 public static class SmokeproofWords
 {
     public const string Some = "some";
