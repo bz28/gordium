@@ -11,7 +11,7 @@ namespace Gordium.Revit.Reading;
 /// <param name="Places">Every open place of those rules (<see cref="RuleWork.ByHandPlaces"/>), wherever each sits.</param>
 public sealed record HandSection(string Key, string Book, string Chapter, string Title, IReadOnlyList<string> Rules, IReadOnlyList<ResultRow> Places);
 
-/// <summary>The folded section at the list's foot (plan A5): "For you to check against the code's words · 36 sections, 237 rules".</summary>
+/// <summary>The folded section at the list's foot (plan A5): "For you to check against the code's words · 36 sections, 221 rules".</summary>
 public sealed record NotCheckedYetEntry(string Key, bool Open, int Sections, int Rules, int Done) : ListEntry;
 
 /// <summary>One section's line in the fold: its title, its rules' count and its "Done, I checked it" tick.</summary>
@@ -29,7 +29,7 @@ public static class NotCheckedYet
 {
     public const string Key = "nocheck";
 
-    /// <summary>The fold's words: "For you to check against the code's words · 36 sections, 237 rules", with "· 6 done" once ticked.</summary>
+    /// <summary>The fold's words: "For you to check against the code's words · 36 sections, 221 rules", with "· 6 done" once ticked.</summary>
     public static string Words(NotCheckedYetEntry e)
     {
         ArgumentNullException.ThrowIfNull(e);
