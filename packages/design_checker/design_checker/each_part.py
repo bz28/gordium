@@ -965,12 +965,15 @@ def _settled_failing(rule: dict, values: dict, allowed: dict) -> str | None:
             return written(node.body) and written(node.orelse)
         return isinstance(node, ast.Constant) and type(node.value) in (int, float)
 
+    # every place the count appears must be a bare side of a comparison whose other sides are written out: the count
+    # inside arithmetic (stories / 2 <= 3), a call or another comparison's limit keeps the title (round 3)
     for text in texts:
-        for c in ast.walk(formula.parse(text).body):
-            if isinstance(c, ast.Compare):
-                sides = [c.left, *c.comparators]
-                if any(isinstance(x, ast.Name) and x.id == name for x in sides) and                         not all(written(x) for x in sides if not (isinstance(x, ast.Name) and x.id == name)):
-                    return None
+        tree = formula.parse(text).body
+        bare = {id(x) for c in ast.walk(tree) if isinstance(c, ast.Compare)
+                for x in [c.left, *c.comparators] if isinstance(x, ast.Name) and x.id == name
+                and all(written(y) for y in [c.left, *c.comparators] if y is not x)}
+        if any(isinstance(x, ast.Name) and x.id == name and id(x) not in bare for x in ast.walk(tree)):
+            return None
     top = int(max((n for t in texts for n in formula.numbers(t)), default=0)) + 1
     for n in range(min(got - 1, top), -1, -1):
         if part_outcome(rule, {**values, name: n}, allowed) != "fail":
