@@ -17,7 +17,7 @@ from shapely.geometry import Point
 
 from model_measurement.routes import measure
 from model_measurement.routes.floor import read
-from model_measurement.routes.stops import Stop
+from model_measurement.routes.stops import Stop, plan_piece_words
 
 sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
 from routes_layouts import description, door, rect, room  # noqa: E402
@@ -405,7 +405,8 @@ def test_a_rug_across_an_opening_never_shortens_the_common_path():
                                  door("s2", (2.5, -0.25), (1, 0), ("k", "outside"), exit_id="e2")])
     got = measure(desc([_piece("Rug", [(9, 19), (14.5, 19), (14.5, 21), (9, 21)])]))["parts"]["story"][0]
     assert "common_path_of_travel" not in got["measures"]
-    assert Stop("plan_piece_common_path").reason in str(got["not_measured"]["common_path_of_travel"])
+    said = str(got["not_measured"]["common_path_of_travel"])
+    assert "common path isn't bounded" in said and "a fixture drawn in plan alone" in said and "draw it in 3D" in said
 
 
 def test_a_2d_chair_beside_a_table_is_measured():
@@ -657,3 +658,64 @@ def test_a_hung_piece_is_walked_round_with_it_solid():
     assert _travel(_plain(24, 16, 14, [], wall))["figure"] >= _travel(_plain(24, 16, 14, [], solid))["figure"] - 1e-9
     k = _room(_plain(24, 16, 14, [], wall))
     assert len(k.obstructions) == 1 and abs(k.obstructions[0].area - 14.5 * FT * FT) < 1e-6
+
+
+# GOD-14 review round 2: a hung piece with a hole (an island countertop overhanging its base on every side) was never
+# taken as floor once the room held a second piece: remote._cover_sets noded the pieces' outlines alone, so the
+# countertop's one face had its middle point in the hole, over no piece, and the floor under the overhang went unsampled
+# (26.91 ft read; 30.40 ft with the countertop floor)
+
+BASE = [{"outline": [list(q) for q in rect(20, 1, 23, 4)], "kind": "casework", "fixed": True}]
+TOP = _hung('Casework "Countertop"', "top", rect(19, 0, 24, 1), rect(19, 4, 24, 5), rect(19, 1, 20, 4), rect(23, 1, 24, 4))
+
+
+def test_a_countertop_round_its_base_is_taken_as_floor_beside_another_piece():
+    # fails if _cover_sets nodes the pieces' outlines alone again (26.91 ft, the countertop in no set)
+    from model_measurement.routes.remote import _cover_sets
+    desc = _plain(24, 16, 14, [], BASE + TOP + _hung('Specialty Equipment "Grab Bar"', "bar", rect(5, 15.875, 8, 16)))
+    k = _room(desc)
+    assert any(p.interiors for _, p in k.plan_pieces)                       # the countertop: a ring round its base
+    assert any("Countertop" in names for names, _ in _cover_sets(k))
+    truth = _travel(_plain(24, 16, 14, [], BASE))["figure"]                  # the countertop floor: 30.40 ft
+    assert truth > 30.3
+    assert _travel(desc)["figure"] >= truth - 1e-9
+
+
+def test_every_piece_is_wholly_in_the_faces_it_is_taken_as_floor_over(monkeypatch):
+    # the guard: were the faces ever to miss part of a piece (the outlines alone noded, as before round 2), the figure
+    # stops rather than leave that part solid in every world. Fails if the guard is taken out
+    from shapely.geometry import LineString
+    from model_measurement.routes import remote
+    k = _room(_plain(24, 16, 14, [], BASE + TOP + _hung('Specialty Equipment "Grab Bar"', "bar", rect(5, 15.875, 8, 16))))
+    real = remote.unary_union
+    # each piece's outline alone (a ring's boundary is its outline and its hole's: the hole's dropped)
+    monkeypatch.setattr(remote, "unary_union", lambda gs: real([LineString(g.geoms[0].coords)
+                                                                if g.geom_type == "MultiLineString" else g for g in gs]))
+    try:
+        remote._cover_sets(k)
+        raise AssertionError("no stop")
+    except Stop as s:
+        assert s.key == "plan_piece_faces"
+
+
+def test_a_hung_piece_is_said_as_what_it_is():
+    # review round 2: a stop raised for a hung 3D element told the architect to "draw it in 3D", calling it "drawn in
+    # plan alone". Each piece is said as what it is, with advice that fits it. Fails if the words go back to one kind
+    hung = _room(_plain(24, 16, 14, [], LAV))
+    drawn = _room(_plain(24, 16, 14, _ring([(12, 0), (24, 0), (24, 9), (12, 9)])))
+    both = _room(_plain(24, 16, 14, _ring([(2, 6), (6, 6), (6, 9), (2, 9)]), LAV))
+    for key, blanks in [("plan_piece_pocket", {}), ("plan_piece_unbounded", {}), ("plan_piece_common_path", {}),
+                        ("plan_piece_many", {"name": "k", "n": 7, "most": 6})]:
+        plural = key == "plan_piece_many"
+        said = Stop(key, **blanks, **plan_piece_words([hung], plural=plural)).reason
+        assert "drawn in plan alone" not in said and "in 3D" not in said, said
+        assert "hung off the floor" in said and "nothing needs redrawing" in said, said
+        said = Stop(key, **blanks, **plan_piece_words([drawn], plural=plural)).reason
+        assert "drawn in plan alone" in said and "in 3D" in said and "hung" not in said, said
+        said = Stop(key, **blanks, **plan_piece_words([both], plural=plural)).reason
+        assert "drawn in plan alone" in said and "hung off the floor" in said and "nothing needs redrawing" in said
+    # raised from the route code itself: a room with 7 hung grab bars, each its own set, more than the 6 measured
+    bars = [o for i in range(7) for o in _hung(f'Specialty Equipment "Bar {i}"', f"b{i}", rect(1 + 3 * i, 15.875, 3 + 3 * i, 16))]
+    got = measure(_plain(24, 16, 14, [], bars))["parts"]["story"][0]
+    said = str(got["not_measured"]["egress_travel_distance"])
+    assert "more than the 6" in said and "hung off the floor" in said and "in 3D" not in said, said

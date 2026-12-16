@@ -23,7 +23,7 @@ from shapely.ops import unary_union
 
 from model_measurement.interior.read import FORMAT, INCHES, Reader, choice, name_of, number, tidy, yes_no
 from model_measurement.interior.stops import Stop as InteriorStop, counted, given_text, items
-from model_measurement.routes.stops import Stop
+from model_measurement.routes.stops import DRAWN, HUNG, Stop
 
 CLEARANCE = 12.0        # in: NFPA 101 7.6.1(2) "with a 12 in. (305 mm) clearance therefrom", both books (decision 1)
 SAME = 1 / 16           # in: points this close are the same point (decision 9)
@@ -713,7 +713,7 @@ def _room(item, reader, level) -> Room:
                 pieces = _symbol(ob, n, reader, name)          # a fixture drawn in plan alone: its drawing
                 label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
                 obstructions.extend(pieces)
-                plan_pieces.extend((f"{label} drawn in plan alone", p) for p in pieces)
+                plan_pieces.extend((f"{label}{DRAWN}", p) for p in pieces)
             elif ob.get("hung") is not None:                   # a piece of something standing off the floor over
                 label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
                 hung.setdefault(str(ob["hung"]), (label, []))[1].append(    # bare floor: joined below
@@ -725,7 +725,7 @@ def _room(item, reader, level) -> Room:
         for label, parts in hung.values():
             pieces = _joined(parts)
             obstructions.extend(pieces)
-            plan_pieces.extend((f"{label} hung over its floor", p) for p in pieces)
+            plan_pieces.extend((f"{label}{HUNG}", p) for p in pieces)
         plan = {id(p) for _, p in plan_pieces}           # a piece drawn in plan alone never hides floor on no slab:
         unconfirmed = _unconfirmed(on_no_slab, outline,  # it may be floor (remote.py takes it so)
                                    holes + [o for o in obstructions if id(o) not in plan], holes)
@@ -1200,7 +1200,7 @@ def region(story: Story, room_ids, crossable: bool = False, joined=()) -> Zone:
     corners = [v for p in polys for v in _reflex(p)]
     rings, kept = [], Kept()
     for c in [j for d in doors for k in story.doors[d].face if k in ids for j in story.doors[d].jambs(k)] + corners \
-            + [v for r in rooms for o in r.obstructions for v in o.exterior.coords[:-1]] + _under_plan(rooms):
+            + [v for r in rooms for o in r.obstructions for ring in [o.exterior, *o.interiors] for v in ring.coords[:-1]]             + _under_plan(rooms):                    # a hole's corners too (a hung countertop round its base: GOD-14)
         if not kept.near(c, rings):
             rings.append(tuple(c))
             kept.add(tuple(c))

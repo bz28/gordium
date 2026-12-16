@@ -23,7 +23,8 @@ Two parts, the figure the greater:
   round, but maybe floor a person stands on, a rug or a curbless shower: round 4 of the plan-symbol PR), and so too
   what stands off the floor over floor nothing reaching the floor is under (a wall-hung sink, a grab bar: the reader
   sends that part of it `hung`, GOD-14): a person may stand under it, and may not walk through it. Where they
-  are cut into faces by each other's edges, each set of pieces over a face is taken as floor, every other piece solid,
+  are cut into faces by each other's edges (every ring's, a hole's too; a piece not wholly within the faces it is over
+  stops the figure, `plan_piece_faces`), each set of pieces over a face is taken as floor, every other piece solid,
   and that room's figure worked the same way in that world (`floor.with_floor`): a part of the figure. A route with
   more floor is never longer (floor.region rings every corner under a piece, so a route with a piece solid keeps clear
   of every corner it would have as floor), so for a point of that face, in any world where it is floor, that figure
@@ -54,7 +55,7 @@ from shapely.ops import unary_union
 from model_measurement.routes.floor import _reflex, with_floor
 from model_measurement.routes.paths import (BINS, EPS, NEIGHBOUR_SLACK, StoryRoutes, _circle_walls, _Leg, _show, exact,
                                            ring_index)
-from model_measurement.routes.stops import Stop
+from model_measurement.routes.stops import Stop, plan_piece_words
 
 START = 24.0          # in: the triangles' longest side to begin with
 FINE = 3.0            # in: the longest side they are cut to
@@ -398,7 +399,8 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
         for room in [x for x in routes.story.rooms.values() if x is not None and getattr(x, "plan_pieces", None)]:
             n = len(_cover_sets(room))
             if n > PLAN_WORLDS_MOST:
-                raise Stop("plan_piece_many", name=room.name, n=n, most=PLAN_WORLDS_MOST)
+                raise Stop("plan_piece_many", name=room.name, n=n, most=PLAN_WORLDS_MOST,
+                           **plan_piece_words([room], plural=True))
     cache = {}
     found = {"best": -math.inf, "at": None}
 
@@ -491,7 +493,8 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
             # a pocket (a way out only through a gap too narrow for the clearance) is bounded by its walk out, which a
             # piece drawn in plan alone taken as floor may open onto a longer route (its skeptic: a rug closing a
             # partition's end, 10.6 ft short): with such a piece on the story, needs review
-            raise Stop("plan_piece_pocket")
+            raise Stop("plan_piece_pocket", **plan_piece_words(
+                (whole.story if whole is not None else routes.story).rooms.values()))
         pockets = _pockets(floor, rings, r, [p for p, _ in shut[shut_before:]]) if len(shut) > shut_before else []
         # the clusters
         for group in _groups(rings, r):
@@ -562,18 +565,27 @@ def _cover_sets(room) -> list:
     if len(pieces) == 1:
         faces = [pieces[0][1]]
     else:
-        noded = unary_union([p.exterior for _, p in pieces])
+        # every ring noded, its holes' too (GOD-14 review round 2: an island countertop over its base, a piece with a
+        # hole, noded by its outline alone gave one face whose middle point fell in the hole: no piece over it, so the
+        # countertop was never taken as floor, the floor under its overhang never sampled, 3.5 ft short)
+        noded = unary_union([p.boundary for _, p in pieces])
         faces = list(shapely.polygonize(list(getattr(noded, "geoms", [noded]))).geoms)
     out, seen = [], set()
+    covered = {id(p): 0.0 for _, p in pieces}
     for face in faces:
         if face.area <= EPS:
             continue
         inside = face.representative_point()
         over = [(n, p) for n, p in pieces if p.covers(inside)]
+        for _, p in over:
+            covered[id(p)] += face.area
         key = frozenset(id(p) for _, p in over)
         if over and key not in seen:
             seen.add(key)
             out.append((" and the ".join(dict.fromkeys(n for n, _ in over)), [p for _, p in over]))
+    # every piece wholly within the faces it is taken as floor over: never a part of one silently left solid
+    if any(abs(covered[id(p)] - p.area) > 1e-6 * max(p.area, 1.0) for _, p in pieces):
+        raise Stop("plan_piece_faces", name=room.name)
     return out
 
 
@@ -607,7 +619,7 @@ def _world(routes, rid, pieces):
         return _OneRoom(plan_routes(routes, rid, pieces), rid)
     hook = getattr(routes, "plan_world", None)
     if hook is None:
-        raise Stop("plan_piece_unbounded")
+        raise Stop("plan_piece_unbounded", **plan_piece_words([routes.story.rooms.get(rid)], {id(p) for p in pieces}))
     return hook(rid, pieces)
 
 

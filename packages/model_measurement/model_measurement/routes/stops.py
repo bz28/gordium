@@ -138,20 +138,20 @@ STOPS = {
                     "opening too narrow for NFPA 7.6.1's 12-in clearance from both sides)",
     "nothing_to_sample": "the story has no clear floor to sample (every room's floor is under obstructions or "
                          "within 12 in of a corner): its travel figure isn't measured",
-    "plan_piece_common_path": "a room sampled holds a fixture drawn in plan alone, or hung over floor nothing standing "
-                              "on the floor is under (a wall-hung sink), which may be floor a person stands on (a rug, "
-                              "a curbless shower, the floor under the sink): taken as floor, two ways out may part "
-                              "later, so the common path isn't bounded with it either way (needs review)",
-    "plan_piece_many": "{name} holds fixtures drawn in plan alone, or hung over floor nothing standing on the floor is "
-                       "under, that may be floor a person stands on (a rug, a curbless shower, the floor under a "
-                       "wall-hung sink) in {n} sets over one another, more than the {most} it is measured again with, "
-                       "taken as floor: its travel figure isn't measured (draw them in 3D)",
-    "plan_piece_pocket": "part of the floor is reached only through a gap too narrow for the 12-in clearance, and a "
-                         "fixture drawn in plan alone on this story may be floor a person stands on (a rug): taken as "
-                         "floor it may open that part onto a longer route, so the travel figure isn't measured (draw it "
-                         "in 3D)",
-    "plan_piece_unbounded": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands on "
-                            "(a rug, a curbless shower), and this figure isn't worked with it taken as floor",
+    # {what} and {advice} from plan_piece_words: each piece said as what it is (drawn in plan alone, or hung over
+    # floor nothing standing on the floor is under), with what the architect can do about it
+    "plan_piece_common_path": "a room sampled holds {what}: taken as floor, two ways out may part later, so the "
+                              "common path isn't bounded with it either way ({advice})",
+    "plan_piece_many": "{name} holds {what} in {n} sets over one another, more than the {most} it is measured again "
+                       "with, taken as floor: its travel figure isn't measured ({advice})",
+    "plan_piece_pocket": "part of the floor is reached only through a gap too narrow for the 12-in clearance, and this "
+                         "story holds {what}: taken as floor it may open that part onto a longer route, so the travel "
+                         "figure isn't measured ({advice})",
+    "plan_piece_unbounded": "a room sampled holds {what}, and this figure isn't worked with it taken as floor "
+                            "({advice})",
+    "plan_piece_faces": "{name} holds pieces that may be floor (drawn in plan alone, or hung over its floor) whose "
+                        "overlaps couldn't be told apart, so not every part of them is measured taken as floor: its "
+                        "travel figure isn't measured",
     "walk_shut": "a point within 12 in of a corner has no walk on the floor out to its rings' clear "
                  "edge",
     # dead ends and corridor widths (dead_ends.py)
@@ -553,6 +553,37 @@ STOPS = {
     "door_wall_rating_not_read": "the wall the door {name} is in gives its Fire Rating as {got}, not a duration Gordium "
                                  "reads (such as 1 hr, 2 hr, 120 min)",
 }
+
+
+# how floor.py names each piece that may be floor a person stands on (a room's plan_pieces), and so how it is said
+DRAWN = " drawn in plan alone"
+HUNG = " hung over its floor"
+
+
+def plan_piece_words(rooms, ids=None, plural=False) -> dict:
+    """The blanks {what} and {advice} of a plan_piece stop, from the pieces of these rooms (only those whose id() is in
+    `ids`, when given): a piece drawn in plan alone may be a rug (draw it in 3D); one hung over floor nothing standing
+    on the floor is under (a wall-hung sink) has floor a person may stand on under it, and nothing needs redrawing."""
+    names = [n for r in rooms if r is not None for n, p in (getattr(r, "plan_pieces", None) or [])
+             if ids is None or id(p) in ids]
+    hung = any(n.endswith(HUNG) for n in names)
+    drawn = any(not n.endswith(HUNG) for n in names) or not names
+    if plural:
+        d = "fixtures drawn in plan alone that may be floor a person stands on (a rug, a curbless shower)"
+        h = ("fixtures hung off the floor over floor nothing standing on the floor is under (a wall-hung sink, a grab "
+             "bar), floor a person may stand on under them")
+    else:
+        d = "a fixture drawn in plan alone, which may be floor a person stands on (a rug, a curbless shower)"
+        h = ("a fixture hung off the floor over floor nothing standing on the floor is under (a wall-hung sink, a grab "
+             "bar), floor a person may stand on under it")
+    them = "them" if plural or (hung and drawn) else "it"
+    hung_advice = (f"nothing needs redrawing: a person checks the floor under {them}, or, where one does reach the "
+                   "floor, model it reaching the floor")
+    if hung and drawn:
+        return {"what": f"{d} and {h}", "advice": f"draw those drawn in plan alone in 3D; for those hung, {hung_advice}"}
+    if hung:
+        return {"what": h, "advice": hung_advice}
+    return {"what": d, "advice": f"draw {them} in 3D"}
 
 
 class Stop(Exception):
