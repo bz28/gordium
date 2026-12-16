@@ -682,7 +682,7 @@ public static class Marks
     public static readonly MarkDefinition SpecialHeightAreaProvisions = new(
         "Gordium: Special height and area provisions", new("b33628b8-2dc0-4011-a17a-65e5ce7ac634"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.special_height_area_provisions",
-        "Yes when the building uses BCNYS 503.1.1's exemption for special industrial occupancies or one of Section 510's special provisions (510.2: buildings above a 3-hour horizontal assembly over a Type IA building; 510.3 to 510.9: parking garages beneath or above, and Groups R-1 and R-2 of Types IIIA and IIA). " +
+        "Yes when the building uses an exception the Building Code's Chapters 4 and 5 give beyond Tables 504.3, 504.4 and 506.2 (their note a; 503.1): 503.1.1's exemption for special industrial occupancies, 406.5.4.1's and 406.5.5's open parking garages by tiers, 402's mall buildings, Section 507's unlimited area buildings (507.4 exception 1's rack storage too), or one of Section 510's special provisions (510.2: buildings above a 3-hour horizontal assembly over a Type IA building; 510.3 to 510.9: parking garages beneath or above, multiple buildings above, and Groups R-1 and R-2 of Types IIIA and IIA). " +
         "Their conditions aren't in the model, so Gordium never decides them. " +
         "Yes: a building over Chapter 5's limits (Table 504.4's stories) needs review, a person checking the provision. No: over the limits fails. Blank: as for Yes, never a fail.");
 

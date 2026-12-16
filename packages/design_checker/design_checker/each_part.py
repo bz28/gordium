@@ -795,7 +795,7 @@ MEASURE_NAMES = {
     "egress_balcony_increase_taken": "egress balcony travel increase (whether the design takes it)",
     "building_has_atrium": "atrium (whether the building has one)",
     "occupancy_group": "occupancy group (the building's one group, or mixed)",
-    "special_height_area_provisions": "special height and area provisions (503.1.1's exemption or one of Section 510's)",
+    "special_height_area_provisions": "special height and area provisions (an exception Chapters 4 and 5 give beyond the tables: 503.1.1, 406.5.4, 507, 510)",
     "construction_type": "construction type (602: IA to VB, as the drawings state it)",
     "sprinklered_903_3_1_3": "sprinkler system (NFPA 13D)",
     "assembly_fixed_seating": "fixed assembly seating (whether any room has it)",

@@ -11060,8 +11060,8 @@ labels:
   508.2.2:
     label: flag
     topic: dimensions
-    reason: 'The building''s allowable height and stories follow Section 504 (brought in with Chapter 5, not checked yet) for the main
-      occupancy: a person checks.'
+    reason: 'The building''s allowable height and stories follow Section 504 (Table 504.4''s stories checked by their own rules, the height
+      in feet not yet) for the main occupancy: a person checks.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 147

@@ -109,6 +109,12 @@ def test_group_i1_passes_within_both_conditions_and_fails_over_both(rules, ctx):
         assert _outcome(rule, _given("I-1", "S", kind, hi + 1), ctx) == "fail", kind
         if lo < hi:
             assert _outcome(rule, _given("I-1", "S", kind, hi), ctx) == "needs_review", kind     # which condition
+        for provisions in (True, None):          # review round 1: over both, a special provision not ruled out
+            assert _outcome(rule, _given("I-1", "S", kind, hi + 1, provisions), ctx) == "needs_review", kind
+    # note d: unsprinklered never a pass; an NFPA 13R or 13D system (no S13R or S13D row) a person's check
+    assert _outcome(rule, _given("I-1", "NS", "IB", 1), ctx) == "needs_review"
+    for system in ({"nfpa_13r_stated": True}, {"sprinklered_903_3_1_3": True}):
+        assert _outcome(rule, {**_given("I-1", "NS", "IB", 1), **system}, ctx) == "needs_review", system
 
 
 @pytest.mark.parametrize("group", ["B", "R-2", "H-3"])

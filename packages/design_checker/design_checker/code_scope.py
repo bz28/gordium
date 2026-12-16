@@ -139,8 +139,9 @@ FACTS = {
     # as 602 classifies it (CONSTRUCTION_TYPES), the architect's statement, never worked out from the model; optional:
     # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING)
     "construction_type": "construction_type",
-    # B3: the building uses 503.1.1's special industrial exemption or one of Section 510's special provisions (a podium,
-    # parking beneath, Group R's increases): Yes or blank, a row over Chapter 5's limits needs review; No lets it fail
+    # B3: the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (note a: 503.1.1,
+    # 406.5.4.1's open garages, 402's malls, 507's unlimited areas, Section 510): Yes or blank, a row over the tables needs
+    # review; No lets it fail
     "special_height_area_provisions": "yes_no",
     # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
     # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):

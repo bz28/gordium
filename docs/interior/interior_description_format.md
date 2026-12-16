@@ -343,6 +343,10 @@ building:
                                        # IIIB, IV-A, IV-B, IV-C, IV-HT, VA or VB, as the drawings state it; never worked
                                        # out from the model; optional: left out, only the rules that read it need review
                                        # (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md)
+  special_height_area_provisions: false # the building uses an exception BCNYS Chapters 4 and 5 give beyond Tables 504.3,
+                                       # 504.4 and 506.2 (503.1.1, 406.5.4.1 and 406.5.5's open garages, 402's malls,
+                                       # 507's unlimited areas, Section 510): true or left out, a building over the tables
+                                       # needs review; false lets it fail (Chapters 5 and 6, B3)
   standpipe_system: class_iii          # the standpipe system by its NFPA 14 class (none: no standpipe anywhere;
                                        # class_i, class_ii, class_iii: that class throughout; part of the building or
                                        # two classes: left out): BCNYS 905.3.1's rule (Class III; Class I where

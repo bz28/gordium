@@ -83,10 +83,12 @@ rules:
       (1 if construction_type in ["VB"] else 5 if construction_type in ["IB"] else 2 if construction_type in ["IIB", "IIIB",
       "VA"] else 3))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -332,10 +334,12 @@ rules:
       and stories_above_grade_plane <= (1 if construction_type in ["VB"] else 11 if construction_type in ["IB"] else 2 if
       construction_type in ["IIB", "IIIB", "VA"] else 3))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -581,10 +585,12 @@ rules:
       and stories_above_grade_plane <= (1 if construction_type in ["VB"] else 11 if construction_type in ["IB"] else 2 if
       construction_type in ["IIB", "IIIB", "VA"] else 3))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -830,10 +836,12 @@ rules:
       and stories_above_grade_plane <= (1 if construction_type in ["VB"] else 11 if construction_type in ["IB"] else 2 if
       construction_type in ["IIB", "IIIB", "VA"] else 3))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -1072,10 +1080,12 @@ rules:
       "IIIB", "IV-HT", "VA", "VB"] or (construction_type in ["IV-A", "IV-B", "IV-C"] and stories_above_grade_plane <= (1)))))
       and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -1265,10 +1275,12 @@ rules:
       and stories_above_grade_plane <= (2 if construction_type in ["VB"] else 11 if construction_type in ["IB"] else 3 if
       construction_type in ["IIB", "IIIB", "VA"] else 5))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -1513,10 +1525,12 @@ rules:
       if construction_type in ["IB"] else 1 if construction_type in ["VA", "VB"] else 2 if construction_type in ["IIB", "IIIB"]
       else 3))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -1763,10 +1777,12 @@ rules:
       in ["IB"] else 4 if construction_type in ["IIA", "IV-HT"] else 2 if construction_type in ["IIB", "IIIB", "VA"] else
       3))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -2012,10 +2028,12 @@ rules:
       and stories_above_grade_plane <= (2 if construction_type in ["VB"] else 4 if construction_type in ["IIIA"] else 11 if
       construction_type in ["IB"] else 3 if construction_type in ["IIB", "IIIB", "VA"] else 5))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -2255,10 +2273,12 @@ rules:
   - when: not ((sprinklered_903_3_1_1 and ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B",
       "IV-C", "IV-HT", "VA"] and stories_above_grade_plane <= (1))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -2514,10 +2534,12 @@ rules:
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (3 if construction_type in ["IB"]
       else 1 if construction_type in ["IIB", "IIIB", "VA", "VB"] else 2))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -2773,10 +2795,12 @@ rules:
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (1 if construction_type in ["VB"]
       else 6 if construction_type in ["IB"] else 2 if construction_type in ["IIB", "IIIB", "VA"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -3034,10 +3058,12 @@ rules:
       else 7 if construction_type in ["IV-B"] else 8 if construction_type in ["IB", "IV-A"] else 4 if construction_type in
       ["IIB", "IIIB", "VA"] else 6))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -3293,10 +3319,12 @@ rules:
       "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (2 if construction_type in ["VB"] else 4 if construction_type
       in ["IA", "IB"] else 3))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -3544,10 +3572,12 @@ rules:
       else 6 if construction_type in ["IV-B"] else 5 if construction_type in ["IIA"] else 10 if construction_type in ["IB",
       "IV-A"] else 4 if construction_type in ["IIIA", "IV-C", "IV-HT"] else 3))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -3815,10 +3845,12 @@ rules:
       "IV-A", "IV-B", "IV-C", "IV-HT", "VA"] and stories_above_grade_plane <= (7 if construction_type in ["IV-A"] else 3 if
       construction_type in ["IIA"] else 5 if construction_type in ["IB", "IV-B"] else 1))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -4093,10 +4125,12 @@ rules:
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (7 if construction_type in ["IV-A"]
       else 5 if construction_type in ["IB", "IV-B"] else 2 if construction_type in ["IIB", "IIIB", "VB"] else 3))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -4354,10 +4388,12 @@ rules:
       else 2 if construction_type in ["VA", "VB"] else 3 if construction_type in ["IIB", "IIIB"] else 6 if construction_type
       in ["IB", "IV-B"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -4616,10 +4652,12 @@ rules:
       "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (1 if construction_type in ["VB"] else 3 if construction_type
       in ["VA"] else 11 if construction_type in ["IB"] else 2 if construction_type in ["IIB", "IIIB"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -4870,10 +4908,12 @@ rules:
       ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane
       <= (3 if construction_type in ["VB"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -5151,10 +5191,12 @@ rules:
       ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane
       <= (3 if construction_type in ["VB"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -5434,10 +5476,12 @@ rules:
       and sprinklered_903_3_1_3 and ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
       "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (3 if construction_type in ["VA", "VB"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -5738,10 +5782,12 @@ rules:
       in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane
       <= (2 if construction_type in ["VB"] else 3 if construction_type in ["VA"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -6039,10 +6085,12 @@ rules:
       and stories_above_grade_plane <= (1 if construction_type in ["VB"] else 11 if construction_type in ["IB"] else 3 if
       construction_type in ["IIIA", "VA"] else 2 if construction_type in ["IIB", "IIIB"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -6288,10 +6336,12 @@ rules:
       and stories_above_grade_plane <= (2 if construction_type in ["VB"] else 11 if construction_type in ["IB"] else 3 if
       construction_type in ["IIB", "IIIB"] else 5 if construction_type in ["IIA", "IV-HT"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -6537,10 +6587,12 @@ rules:
       and stories_above_grade_plane <= (1 if construction_type in ["VB"] else 3 if construction_type in ["IIIA"] else 5 if
       construction_type in ["IB"] else 2 if construction_type in ["IIB", "IIIB", "VA"] else 4))))) and special_height_area_provisions
     reason: 'Over Table 504.4''s stories for the stated group, type of construction and sprinkler system, in a building stated
-      to use (or not stated not to use) 503.1.1''s special industrial exemption or one of Section 510''s special provisions
-      (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building, 510.3, 510.4''s parking beneath Group
-      R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open parking garage beneath, 510.8): their
-      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 503.1.1''s special
+      industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking garages by tiers, 507.4 exception 1''s rack storage,
+      or Section 510''s special provisions (510.2''s buildings above a 3-hour horizontal assembly over a Type IA building,
+      510.3, 510.4''s parking beneath Group R, 510.5 and 510.6 for Groups R-1 and R-2 of Types IIIA and IIA, 510.7''s open
+      parking garage beneath, 510.8, 510.9): their conditions aren''t in the model, so a person checks (Gordium: Special height
+      and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -6811,7 +6863,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Section 504 is brought in with Chapter 5 but not checked yet: a person checks.'
+    note: 'Section 504 for the main occupancy: Table 504.4''s stories are its own rules (B3), but the height in feet (Table 504.3) isn''t checked yet, and which occupancy is the main one isn''t stated: a person checks.'
   - given:
       accessory_occupancies: true
     expect: needs_review
