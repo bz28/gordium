@@ -884,7 +884,7 @@ internal sealed class SetupView : C.StackPanel
                 W.Automation.AutomationProperties.SetName(combo, SetupSteps.Title(f.Mark, f.Label));
                 foreach (var c in f.Choices)
                     combo.Items.Add(new C.ComboBoxItem { Content = c.Label, Tag = c.Value });
-                var at = f.Choices.ToList().FindIndex(c => c.Value == shown);
+                var at = f.SelectedIndex(chosen);
                 combo.SelectedIndex = at;
                 // only the architect's own pick is a choice: setting the shown value above is not
                 combo.SelectionChanged += (_, _) =>

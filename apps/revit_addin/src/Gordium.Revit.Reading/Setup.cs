@@ -84,6 +84,16 @@ public sealed record SetupField(MarkDefinition Mark, string Label, FieldKind Kin
     /// <summary>The choice the check reads what the mark holds as (SetupFacts.Reads, the one matcher: a ground word in
     /// any case, a zone or use word for word), or null: what the form shows selected.</summary>
     public FieldChoice? CurrentChoice => Current is null ? null : Choices.FirstOrDefault(c => SetupFacts.Reads(Mark, Current, [c]));
+
+    /// <summary>The choice a list shows selected: the architect's <paramref name="chosen"/>, else what the check reads the
+    /// mark as (<see cref="CurrentChoice"/>); -1 for none. Never the mark's raw text: "(leave blank)" typed in Revit is
+    /// the not-stated choice's value, and shown selected beside its problem, choosing it again changed nothing (review
+    /// round 2 of #493's eval fixes). The Setup form's and the pane's lists both use it.</summary>
+    public int SelectedIndex(string? chosen)
+    {
+        var value = chosen ?? CurrentChoice?.Value;
+        return value is null ? -1 : Choices.ToList().FindIndex(c => c.Value == value);
+    }
 }
 
 /// <summary>A window's or door's rooms on each side and its level (FamilyInstance.FromRoom / ToRoom in the phase checked,
