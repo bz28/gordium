@@ -666,6 +666,17 @@ public static class Marks
         "Where 905.3's exceptions are ruled out (no Group R-3, no Group R-2 townhouses): Class III passes it; Class I passes where the building is stated sprinklered throughout with NFPA 13, or with an NFPA 13R system that counts per 903.3.1.2 (Group R alone, four stories or fewer above grade plane stated, Gordium: 13R heights within limits Yes, not a Group R-2 high-rise), or is stated as one group, B or E, else a person checks; None or Class II fails with four or more stories above grade plane stated (a person checks in a building of two or more groups with a Group R occupancy), else a person checks. " +
         "None also sets aside the sections that bind a system provided (905.3.7, 905.4.2), and None or Class II those for Class I hose connections (905.4, 905.4.1). Blank: each needs review.");
 
+    /// <summary>The building's type of construction as BCNYS 602 classifies it (<c>building.construction_type</c>, one of
+    /// <see cref="ConstructionTypeWords"/>; Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md,
+    /// B2). Optional: blank holds back only the rules that read it.</summary>
+    public static readonly MarkDefinition ConstructionType = new(
+        "Gordium: Construction type", new("d1619da8-0b5b-409d-9171-042579778356"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "building.construction_type",
+        "The building's type of construction, as the drawings state it, one of: " + ConstructionTypeWords.Table.Listed + ". " +
+        "BCNYS 602.1 classifies every building in one of the five types of 602.2 to 602.5 (Types I and II: noncombustible; III: noncombustible exterior walls; IV: mass timber or heavy timber, IV-A, IV-B, IV-C or IV-HT; V: any material): \"The building elements shall have a fire-resistance rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than that specified in Table 705.5.\" " +
+        "It decides the allowable height, stories and area (Chapter 5) and each building element's rating (Table 601). Gordium never works it out from the model. " +
+        "Blank: optional; only the rules that read the type need review.");
+
     // ---- the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each something the
     // building may not have at all, whose Building Code rules apply only where it has it. Yes: those rules stay a
     // person's check. No: only the rules whose law applies solely where the building has one are set aside (not
@@ -1260,7 +1271,7 @@ public static class Marks
         SprinklerSystem, AssemblyFixedSeating, SpecialEgressSpaces, MerchandisePads, EgressBalconyIncrease, R2SleepingUnits,
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
-        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
+        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem, ConstructionType,
         FireRatedGlazing, SpecialFireProtectives, SmokeBarriers, SmokePartitions, ElevatorsOrLifts, AreasOfRefuge, ShaftsOrFloorOpenings, ExitPassageways, HorizontalExits,
         EgressBalconies, ExteriorExitStairways, SmokeControl, SpecialRoomsOrUses, SpecialInteriorFinishes, SpecialDoorHardware, AlternativeSystems, AccessoryOccupancies,
         NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,
@@ -1567,6 +1578,15 @@ public static class StandpipeWords
 {
     public static WordTable Table { get; } = new(
         ("None", "none"), ("Class I", "class_i"), ("Class II", "class_ii"), ("Class III", "class_iii"));
+}
+
+/// <summary>The type of construction (<c>Gordium: Construction type</c>) to <c>building.construction_type</c>
+/// (code_scope.CONSTRUCTION_TYPES), each word as BCNYS 602 and Table 601 write it.</summary>
+public static class ConstructionTypeWords
+{
+    public static WordTable Table { get; } = new(
+        ("IA", "IA"), ("IB", "IB"), ("IIA", "IIA"), ("IIB", "IIB"), ("IIIA", "IIIA"), ("IIIB", "IIIB"), ("IV-A", "IV-A"),
+        ("IV-B", "IV-B"), ("IV-C", "IV-C"), ("IV-HT", "IV-HT"), ("VA", "VA"), ("VB", "VB"));
 }
 
 /// <summary>Which exit a door is (<c>Gordium: Exit</c>) → <c>doors[].exit_kind</c>, IBC 2009 1016.1's own list (the

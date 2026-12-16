@@ -342,6 +342,18 @@ public static class BuildingFacts
                             $"leave it blank{Where}.");
             }
         }
+        if (Marks.Text(Get(Marks.ConstructionType)) is { } type)
+        {
+            if (ConstructionTypeWords.Table.Of(type) is { } word)
+                b["construction_type"] = word;
+            else
+            {
+                b["construction_type"] = type;
+                notRead.Add(Marks.ConstructionType);
+                missing.Add($"{Marks.ConstructionType.Name} is \"{type}\": type one of {ConstructionTypeWords.Table.Listed}, or " +
+                            $"leave it blank{Where}.");
+            }
+        }
         return new BuildingFactsRead(b.Count > 0 ? b : null, missing) { NotRead = notRead };
     }
 }

@@ -598,7 +598,10 @@ public static class SetupFacts
     /// <summary>The building facts asked of every project whatever a check says can settle (who the building is, how
     /// high, how it is sprinklered, whether it is work on an existing building): never left out of the form.</summary>
     public static IReadOnlyList<MarkDefinition> AlwaysAsked { get; } =
-        [Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem, Marks.ProjectWork];
+        [Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem, Marks.ProjectWork,
+         // the type of construction (B2): optional, never required, and shown before any rule reads it (B3, B4), so
+         // the architect can state it from the first check
+         Marks.ConstructionType];
 
     /// <summary>Whether the form shows <paramref name="m"/>: every fact but a building fact the last check said can
     /// settle no row (<paramref name="settles"/>: its <c>setup_facts</c>, design_checker/setup_facts.py), unless it is
