@@ -611,5 +611,8 @@ public sealed class HandChecksTests
         var results = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(id)));", results, StringComparison.Ordinal);
         Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));", results, StringComparison.Ordinal);
+        // a result opened from elsewhere (the selection strip) while ticked: its group opened to it
+        Assert.Contains("&& _entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => y.Holds.Contains(id)) is { } byYou)\n        {\n            _openView.Add(byYou.Key);",
+                        results.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 }
