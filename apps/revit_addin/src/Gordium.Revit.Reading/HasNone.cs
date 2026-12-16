@@ -71,8 +71,10 @@ public static class HasNone
         Marks.YesNo(model.ProjectMarks.TryGetValue(kind.Mark.Guid, out var v) ? v : null);
 
     /// <summary>One tick, read. <paramref name="stairs"/> is what the flights made of the railings beside them (null
-    /// when the stairs weren't read): a railing on a stair counts as a handrail only when read so (the guards').</summary>
-    public static NoneTick Read(RevitModel model, NoneKind kind, StairReader.RailingUse? stairs = null)
+    /// when the stairs weren't read): a railing on a stair counts as a handrail only when read so (the guards').
+    /// <paramref name="interior"/> is the description being sent (InteriorReader.Read's, its rooms and doors read), so
+    /// "no basements" is held against exactly what the checker reads; null: read here.</summary>
+    public static NoneTick Read(RevitModel model, NoneKind kind, StairReader.RailingUse? stairs = null, JsonObject? interior = null)
     {
         var tick = Tick(model, kind);
         var conflicts = new List<string>();
@@ -141,7 +143,7 @@ public static class HasNone
                 blockers.AddRange(InteriorReader.AreaBlockers(model));
                 // a floor of rooms below the way in may stand below the ground (Revit eval 2026-12-15, U2: Europa's
                 // Basement Floor; the checker's has_none.below_entrance refuses it too)
-                if (kind.Kind == "basement" && BelowEntrance(model) is { } low)
+                if (kind.Kind == "basement" && BelowEntrance(model, interior) is { } low)
                     blockers.Add(low);
                 blockers.AddRange(Hidden(model, worksetsAndLinks: false));
                 break;
@@ -160,16 +162,27 @@ public static class HasNone
     public static string SignedFeetInches(double feet) => (feet < 0 ? "−" : "") + EdgeWords.FeetInches(Math.Abs(feet));
 
     /// <summary>The lowest floor of rooms where it may stand below the ground, in words, or null: more than
-    /// <see cref="BelowEntranceFeet"/> below the highest bottom of a door to the outside (a door with a Room on one side
-    /// only, its level's elevation and Sill Height), or, with rooms on floors that far apart and no such door read, the
-    /// lowest of them. The add-in's own copy of the checker's has_none.below_entrance: "no basements" isn't sent beside
-    /// it (refuse-only: it never says there is a basement). Null when the inside wasn't read.</summary>
-    public static string? BelowEntrance(RevitModel model)
+    /// <see cref="BelowEntranceFeet"/> below the lowest bottom of a door to the outside (the way in at the ground: a door
+    /// out upstairs, to a balcony, a deck or an exterior stair, stands above the ground; a walk-out, a floor with its own
+    /// door out, is left to the ground given), or, with rooms on floors that far apart and no such door read, the lowest
+    /// of them. The add-in's own copy of the checker's has_none.below_entrance, over what the description sends (review
+    /// of #487, F2): its rooms (the phase and design option checked's), and its doors to the outside (<c>sides</c> holding
+    /// <see cref="RouteReader.Outside"/>, as RouteReader resolves them, or an exterior door at discharge), each at its
+    /// level's elevation (and Sill Height, a door's; a room's Base Offset), so the add-in and the checker refuse the same
+    /// claims: "no basements" isn't sent beside it (refuse-only: it never says there is a basement). A door with a Room
+    /// on one side only isn't a door out on that alone (a closet, an attic or a stair hall with no Room). Null when the
+    /// inside wasn't read. <paramref name="interior"/>: the description being sent; null: read here.</summary>
+    public static string? BelowEntrance(RevitModel model, JsonObject? interior = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         if (model.Interior is not { } records)
             return null;
-        var floors = records.Rooms.Where(r => r.LevelElevation is not null)
+        interior ??= InteriorReader.Read(model).Interior;
+        static IEnumerable<JsonObject> Parts(JsonObject d, string key) =>
+            d[key] is JsonArray a ? a.OfType<JsonObject>() : [];
+        static string? Text(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var t) ? t : null;
+        var sent = Parts(interior, "rooms").Select(r => Text(r["id"])).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var floors = records.Rooms.Where(r => sent.Contains(r.UniqueId) && r.LevelElevation is not null)
                             .Select(r => (Room: r, Z: r.LevelElevation!.Value + (r.BaseOffset ?? 0))).ToList();
         if (floors.Count == 0)
             return null;
@@ -179,14 +192,17 @@ public static class HasNone
         var first = floors.First(f => f.Z - low <= BelowEntranceFeet / 8).Room;
         var name = model.Marked.FirstOrDefault(e => e.UniqueId == first.UniqueId) is { } e ? $"\"{MarkingList.Label(e)}\"" : first.UniqueId;
         var where = first.Level is { } level ? $"level \"{level}\"" : "its level";
-        var doors = MarkReading.Doors(model).Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
-        var outs = records.Openings.Where(o => doors.Contains(o.UniqueId) && (o.FromRoom is null) != (o.ToRoom is null) && o.LevelElevation is not null)
+        var doorsOut = Parts(interior, "doors")
+            .Where(d => (d["sides"] is JsonArray sides && sides.Any(x => Text(x) == RouteReader.Outside))
+                        || Text(d["exit_kind"]) == "exterior_at_discharge")
+            .Select(d => Text(d["id"])).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var outs = records.Openings.Where(o => doorsOut.Contains(o.UniqueId) && o.LevelElevation is not null)
                           .Select(o => o.LevelElevation!.Value + (o.SillHeight ?? 0)).ToList();
         if (outs.Count == 0)
             return $"room {name} on {where} is more than 4 ft below other rooms' floors, and no door to the outside shows which floor is at the ground: it may be a basement";
-        var top = outs.Max();
-        return low < top - BelowEntranceFeet
-            ? $"room {name} on {where} is {EdgeWords.FeetInches(top - low)} below a door to the outside: it may be a basement"
+        var way = outs.Min();                              // the lowest door out: the way in at the ground
+        return low < way - BelowEntranceFeet
+            ? $"room {name} on {where} is {EdgeWords.FeetInches(way - low)} below a door to the outside: it may be a basement"
             : null;
     }
 
