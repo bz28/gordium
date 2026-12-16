@@ -195,9 +195,16 @@ the four-unit and twelve-unit answers), and render 03f.
    drawn is read on the Shafts line. *S1:* the read covers linked models loaded (their own links once more; only what
    is never demolished there and in no secondary design option, as a link's phases can't be told against the host's),
    floor openings (Opening by face or vertical), and holes in a floor's sketched outline; where none is found the line
-   says where it looked ("none found: no Shaft Opening, floor opening, hole in a floor's outline or dumbwaiter in this
-   model or its loaded links"); where something couldn't be read (a link not loaded or unreadable, a floor's outline)
-   the line says so, suggests nothing, and "None of the others" never covers it. *S2:* an opening a stair stands in
+   says where it looked, naming the categories names are read in ("none found: no Shaft Opening, floor opening or hole
+   in a floor's outline, and nothing in Vertical Circulation, Specialty Equipment, Generic Models or Mechanical
+   Equipment named a dumbwaiter, in this model or its loaded links"; names aren't read in every category, as a "Lift
+   and Slide" door or a "Lift-top" table isn't a lift, and one read as drawn is sent to the checker, which then refuses
+   the architect's No); where something couldn't be read (a link not loaded or unreadable, a floor's outline, an
+   opening's outline or box: such an opening can't be told from a stair's enclosure, so it is never a sure shaft)
+   the line says so, suggests nothing, and "None of the others" never covers it. A linked model's features and gaps
+   carry the phase and design option of the link instance they are read through in this model (a link inside a link:
+   its top instance's), so a link placed only in a secondary option, or demolished, is filtered as the host's own
+   elements are: it suggests nothing, isn't sent, and leaves no line unsure. *S2:* an opening a stair stands in
    (a stair's box centred in its outline, heights meeting) may be an interior exit stair's enclosure, which isn't one
    of the Shafts line's, or an open stair's opening, which is: it is said apart, never suggested on its own, never
    covered as none, and never sent to the checker as a shaft drawn. *C1:* the description now sends
