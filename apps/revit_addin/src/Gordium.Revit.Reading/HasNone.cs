@@ -157,7 +157,7 @@ public static class HasNone
     public const double BelowEntranceFeet = 4.0;
 
     /// <summary>A length in feet, signed: −7'-4 1/2".</summary>
-    public static string SignedFeetInches(double feet) => (feet < 0 ? "−" : "") + SetupSteps.FeetInches(Math.Abs(feet));
+    public static string SignedFeetInches(double feet) => (feet < 0 ? "−" : "") + EdgeWords.FeetInches(Math.Abs(feet));
 
     /// <summary>The lowest floor of rooms where it may stand below the ground, in words, or null: more than
     /// <see cref="BelowEntranceFeet"/> below the highest bottom of a door to the outside (a door with a Room on one side
@@ -186,7 +186,7 @@ public static class HasNone
             return $"room {name} on {where} is more than 4 ft below other rooms' floors, and no door to the outside shows which floor is at the ground: it may be a basement";
         var top = outs.Max();
         return low < top - BelowEntranceFeet
-            ? $"room {name} on {where} is {SetupSteps.FeetInches(top - low)} below a door to the outside: it may be a basement"
+            ? $"room {name} on {where} is {EdgeWords.FeetInches(top - low)} below a door to the outside: it may be a basement"
             : null;
     }
 
