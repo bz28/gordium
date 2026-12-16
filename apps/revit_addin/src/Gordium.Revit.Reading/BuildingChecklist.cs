@@ -131,6 +131,16 @@ public static class BuildingChecklist
     public static string FoldedBlankWords(int blank, int more) =>
         $"{(blank == 1 ? "1 line" : $"{blank} lines")} under “{more} more” {(blank == 1 ? "is" : "are")} blank and not covered: open it to answer {(blank == 1 ? "it" : "them")} or to include {(blank == 1 ? "it" : "them")}.";
 
+    /// <summary><see cref="FoldedBlankWords"/> on <paramref name="screen"/>: while no check is held (<see
+    /// cref="SetupScreen.CheckHeld"/>: the project closed and opened again, Revit restarted, none yet) every line shows,
+    /// even one the last check found no rule here needs and so left off the card (Revit eval of #491: the twelve-unit's
+    /// Shared exits or corridors, read only by the Existing Building Code, came back blank after a reopen, said "not
+    /// covered" as if the statement had missed it). Then said as blank, with why it shows, never "not covered"; the line
+    /// is never hidden nor stated (a later check may need it: the Existing Building Code's rules read it).</summary>
+    public static string FoldedWords(SetupScreen screen, int blank, int more) =>
+        (screen ?? throw new ArgumentNullException(nameof(screen))).CheckHeld ? FoldedBlankWords(blank, more)
+        : $"{(blank == 1 ? "1 line" : $"{blank} lines")} under “{more} more” {(blank == 1 ? "is" : "are")} blank: open it to answer {(blank == 1 ? "it" : "them")} or to include {(blank == 1 ? "it" : "them")}. Until the next check every line shows, even one no rule here needs.";
+
     /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state.</summary>
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
         (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft)).ToList();

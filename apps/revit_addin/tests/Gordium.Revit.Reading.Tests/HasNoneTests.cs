@@ -230,6 +230,17 @@ public sealed class HasNoneTests
         Assert.False(tick.Sent);
         Assert.Contains(low, tick.Blockers);
         Assert.Contains(low!, HasNone.NotUsed([tick], null)[Marks.NoBasements.Guid], StringComparison.Ordinal);
+        // Revit eval of #491 (Europa): beside a room whose floor isn't read too, the floor below the door out leads, the
+        // plainest reason, and the rest is counted, never listed (it was a page of rooms and areas, the floor last)
+        var bed = house.MarkedIndex("bed1");
+        var was = house.Marked[bed];
+        house.Marked[bed] = was with { Placement = RoomPlacement.NotEnclosed };
+        var both = Tick(InteriorReader.Read(house.Model()), Claim("basement"));
+        Assert.Equal(2, both.Blockers.Count);
+        Assert.Equal(low, both.Blockers[0]);
+        Assert.Equal(low + "; and 1 more reason", HasNone.NotUsed([both], null)[Marks.NoBasements.Guid]);
+        Assert.Equal("a; and 2 more reasons", HasNone.NotUsed([new NoneTick(Claim("basement"), true, ["a"], ["b", "c"], null)], null)[Marks.NoBasements.Guid]);
+        house.Marked[bed] = was;
         // the other space claims aren't held back by it
         house.ProjectMarks[Claim("habitable_attic").Mark.Guid] = Yes;
         Assert.DoesNotContain(low, Tick(InteriorReader.Read(house.Model()), Claim("habitable_attic")).Blockers);
