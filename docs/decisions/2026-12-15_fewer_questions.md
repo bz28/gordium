@@ -45,9 +45,11 @@ waiting on 37 building yes/no facts, each asked one by one in the results.
    **A basement the model shows is never stated none** (Revit eval 2026-12-15, U2: on Europa, one click on "None of
    the others" stated "no basements" beside a Basement Floor level 7'-4 1/2" down with a room on it; with nothing else
    in the way, the checker took the claim and the basement rules read "doesn't apply"). Now, refuse-only: the checker
-   (`has_none.below_entrance`) and the add-in (`HasNone.BelowEntrance`, a blocker on the tick) refuse "no basements"
-   beside a floor of rooms more than 4 ft below the highest door to the outside (or, with no door out read, below other
-   rooms' floors by that much): about half a story, more than a step down within a floor (Europa's mercantile is
+   (`has_none.below_entrance`) and the add-in (`HasNone.BelowEntrance`, a blocker on the tick, over the rooms and doors out the description sends) refuse "no basements"
+   beside a floor of rooms more than 4 ft below the lowest door to the outside, the way in at the ground (a door out
+   upstairs, to a balcony, a deck or an exterior stair, stands above the ground; a walk-out, a floor with its own door
+   out, is left to the comparison with the ground given) (or, with no door out read, below other rooms' floors by that
+   much): about half a story, more than a step down within a floor (Europa's mercantile is
    10 3/4" down) and less than any story under another. After a check that found one (`basement_shown`), the Basements
    line says "The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms. Answer it by hand." and "None of the others"
    leaves it blank. A tick stated Yes but not used (held back by the add-in or refused by the checker,
@@ -67,9 +69,12 @@ waiting on 37 building yes/no facts, each asked one by one in the results.
 reaches the request as the architect's; a blank checklist sends nothing; the eval tool states what the card states;
 after a Residential Code check no unread building line shows and every one comes back on a deciding change; the
 statement never answers a folded line; a basement the model shows is said and never stated none; a tick not used is
-said so), `HasNoneTests.No_basements_is_held_back_beside_a_floor_of_rooms_below_the_door_out`,
-test_has_none_below_entrance.py (Europa-shaped synthetic data: the claim refused; a step down, upper stories and one
-floor still taken), test_code_scope.py's unread-facts and basement tests (the checker's side),
+said so), `HasNoneTests.No_basements_is_held_back_beside_a_floor_of_rooms_below_the_door_out` (and, over what the description
+sends, as the checker reads it: an upstairs door into a space with no Room, an upstairs door out and a demolished room
+below hold nothing back),
+test_has_none_below_entrance.py (Europa-shaped synthetic data: the claim refused, with a balcony door upstairs too; a
+step down, upper stories, an upstairs balcony door over the ground floor and one floor still taken; a walk-out left to
+the ground given), test_code_scope.py's unread-facts and basement tests (the checker's side),
 the renders 03d and 03e (each line drawn once, blank lines with no answer, the statement said to be the architect's),
 and `apps/revit_addin/tools/evals/building_checklist_eval.py` on the twelve-unit building: rules needing review 498 →
 302, fails unchanged (2), and with the checklist blank no rule reading one of its facts passes.

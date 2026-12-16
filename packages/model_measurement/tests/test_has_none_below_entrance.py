@@ -35,7 +35,7 @@ def test_a_room_on_a_level_below_every_door_out_refuses_no_basements():
               [door("Main door", "L1", 0), door("Side door", "L1", 0.083)])
     claims, problems = has_none.read(d)
     assert "basement" not in claims
-    assert any("Basement Floor" in p and "7.5 ft below door Side door" in p for p in problems), problems
+    assert any("Basement Floor" in p and "7.4 ft below door Main door" in p for p in problems), problems
     low = has_none.below_entrance(d)
     assert low["level"] == "Basement Floor" and low["elevation"] == -7.375 and low["rooms"] == 1
 
@@ -47,9 +47,34 @@ def test_a_step_down_within_a_floor_and_upper_stories_leave_the_claim_taken():
     assert has_none.below_entrance(d) is None
 
 
-def test_a_walk_out_with_a_door_out_below_still_refuses():
-    # a lower door out does not make the floor the way in: the main entrance above still stands over it
+def test_a_walk_out_is_left_to_the_ground_given():
+    # a floor with its own door out (a walk-out) isn't below the way in: the lowest door out is the way in at the ground
+    # (review of #487, F1). Whether it stands below the uphill ground is below_ground's, with the ground given
     d = model([room("Rec room", "B"), room("Living", "L1")], [door("Patio door", "B", -7.375), door("Front", "L1", 0)])
+    assert has_none.below_entrance(d) is None
+    assert taken(d)
+    uphill = {"id": "w1", "name": "w1", "ground_outside": -2}
+    d = {**d, "rooms": [room("Rec room", "B", floor_elevation=-7.375), room("Living", "L1")], "openings": [uphill]}
+    assert not taken(d)                # the ground given above its floor: refused, as before
+
+
+def test_an_upper_floor_door_out_leaves_the_ground_floor_alone():
+    # a two-storey house with an upstairs balcony door (or a second unit's door at the top of an exterior stair): the
+    # ground floor isn't below the way in (review of #487, F1: it was measured against the highest door out, so the
+    # ground floor was named a basement 10 ft below door Balcony)
+    levels = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    d = model([room("Kitchen", "L1"), room("Bedroom", "L2")],
+              [door("Front", "L1", 0, ("Kitchen", "outside")), door("Balcony", "L2", 10, ("Bedroom", "outside"))], levels)
+    assert has_none.below_entrance(d) is None
+    assert taken(d) is True
+
+
+def test_a_floor_below_every_door_out_is_still_refused_with_an_upper_door_out():
+    # the lowest door out on the 1st floor, a balcony door above: the Basement Floor is still below the way in
+    d = model([room("Living", "L1"), room("Bedroom", "L2"), room("Rec room", "B")],
+              [door("Front", "L1", 0), door("Balcony", "L2", 13)])
+    low = has_none.below_entrance(d)
+    assert low["level"] == "Basement Floor" and "7.4 ft below door Front" in low["what"]
     assert not taken(d)
 
 

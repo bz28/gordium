@@ -420,7 +420,7 @@
   },
   "permit_models/365_connecticut/round_3": {
    "parts": {
-    "basement_shown": "70024f15507b32a0cb1e419355128541d28435548b788789390eced94f8c10db",
+    "basement_shown": "0b4b4115f1c9492bae4dcbe0b86aa222a029c650e4437f2f9de629eb729d8753",
     "dims": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "egress": "a8ebcc67dd00a592e2124d5590c92f7e5b34653f874f68015dcbb0f75a72dfad",
     "envelope": "42db8a8b6514771855ae866a74a41f832073179fdbef056463affde07cae569a",
@@ -441,7 +441,7 @@
     "view": "5eb6cf2a2a8340692baecd14791e92833989c898abcd5217c70ff40cf86310bf",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "447eff715844ece0fce520dd0f4b3b6906eab74e45a94757245adb0b3a0f6202"
+   "sha256": "83067b0e1d7f167265cd851dc4cc9fc7ecd0368c47a41c7f8d3c487b4e965291"
   },
   "scenarios/01_every_limit_at_the_line/check_as_drawn": {
    "parts": {
