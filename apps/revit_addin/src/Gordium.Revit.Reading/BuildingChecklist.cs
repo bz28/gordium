@@ -127,19 +127,15 @@ public static class BuildingChecklist
     }
 
     /// <summary>The words under the box while blank lines are folded away unseen: they stay blank until the fold is
-    /// opened (then the box covers them too) or each is answered.</summary>
+    /// opened (then the box covers them too) or each is answered, and a line left blank stays a question in the results.
+    /// One wording in every state, never saying why a line shows or is left out (Revit eval of #491: closed and opened
+    /// again, no check is held, so the twelve-unit's Shared exits or corridors, left off the card by the check before,
+    /// came back blank under the fold; reviews of #487: words keyed to whether a check is held were each false in some
+    /// state: a stale answer, a code-choice fact changed since).</summary>
     public static string FoldedBlankWords(int blank, int more) =>
-        $"{(blank == 1 ? "1 line" : $"{blank} lines")} under “{more} more” {(blank == 1 ? "is" : "are")} blank and not covered: open it to answer {(blank == 1 ? "it" : "them")} or to include {(blank == 1 ? "it" : "them")}.";
-
-    /// <summary><see cref="FoldedBlankWords"/> on <paramref name="screen"/>: while no check is held (<see
-    /// cref="SetupScreen.CheckHeld"/>: the project closed and opened again, Revit restarted, none yet) every line shows,
-    /// even one the last check found no rule here needs and so left off the card (Revit eval of #491: the twelve-unit's
-    /// Shared exits or corridors, read only by the Existing Building Code, came back blank after a reopen, said "not
-    /// covered" as if the statement had missed it). Then said as blank, with why it shows, never "not covered"; the line
-    /// is never hidden nor stated (a later check may need it: the Existing Building Code's rules read it).</summary>
-    public static string FoldedWords(SetupScreen screen, int blank, int more) =>
-        (screen ?? throw new ArgumentNullException(nameof(screen))).CheckHeld ? FoldedBlankWords(blank, more)
-        : $"{(blank == 1 ? "1 line" : $"{blank} lines")} under “{more} more” {(blank == 1 ? "is" : "are")} blank: open it to answer {(blank == 1 ? "it" : "them")} or to include {(blank == 1 ? "it" : "them")}. Until the next check every line shows, even one no rule here needs.";
+        blank == 1
+            ? $"1 line under “{more} more” is blank and not covered: open “{more} more” to answer it or to include it; left blank, it stays a question in the results."
+            : $"{blank} lines under “{more} more” are blank and not covered: open “{more} more” to answer them or to include them; left blank, they stay questions in the results.";
 
     /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state.</summary>
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
