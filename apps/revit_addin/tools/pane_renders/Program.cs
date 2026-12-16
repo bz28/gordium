@@ -1346,9 +1346,9 @@ internal static class Program
                                 Check(one is not null, $"40i {tag}: a row of one place offers the tick");
                                 if (one is null)
                                     return;
-                                string Chip(string f) => FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
-                                    .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + f)).Content is Border { Child: TextBlock ct } ? TextOf(ct) : "";
-                                var chipsBefore = string.Join("|", new[] { "fail", "needsyou", "pass" }.Select(Chip));
+                                // the filter bar's counts (every status; the by-hand rules done said apart, so left out here)
+                                StatusCounts? Bar() => FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<FilterBarItem>().FirstOrDefault()?.Entry.Counts is { } bc ? bc with { Done = 0 } : null;
+                                var chipsBefore = Bar();
                                 list.ScrollIntoView(one);
                                 Settle(p.View);
                                 var box = list.ItemContainerGenerator.ContainerFromItem(one) is DependencyObject oc
@@ -1372,7 +1372,7 @@ internal static class Program
                                 var next = list.Items.Cast<object>().Skip(at + 1).FirstOrDefault(x => x is RowItem or RuleLineItem or CodeNodeItem or CheckedByYouItem);
                                 var nextDepth = next switch { RowItem r => r.Mark?.Depth, RuleLineItem l => l.Entry.Mark?.Depth, CodeNodeItem n => n.Entry.Depth, _ => null };
                                 Check(nextDepth is null || nextDepth < group.Entry.Depth, $"40i {tag}: at its section's end ({nextDepth} after depth {group.Entry.Depth})");
-                                Check(string.Join("|", new[] { "fail", "needsyou", "pass" }.Select(Chip)) == chipsBefore, $"40i {tag}: the filter counts never move ({chipsBefore})");
+                                Check(chipsBefore is not null && Bar() == chipsBefore, $"40i {tag}: the filter counts never move ({chipsBefore} → {Bar()})");
                                 list.ScrollIntoView(group);
                                 Settle(p.View);
                                 if (list.ItemContainerGenerator.ContainerFromItem(group) is FrameworkElement gc)
