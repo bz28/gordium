@@ -387,7 +387,47 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                 k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else [],
             # each Setup fact's topics: the check sets of the rows it can settle, or "all" (words only: the pane asks
             # a fact under its topics, docs/decisions/2026-12-04_check_first_topics.md; never part of a verdict)
-            "setup_fact_sets": None if settle_sets is None else {f: sorted(s) for f, s in sorted(settle_sets.items())}}
+            "setup_fact_sets": None if settle_sets is None else {f: sorted(s) for f, s in sorted(settle_sets.items())},
+            # the building facts nothing here reads, said only where the Residential Code alone would run (words only:
+            # the Revit form leaves those of its building checklist out; None, or an older worker: every one shown)
+            "setup_facts_unread": _facts_unread(would, scope, values, building, allowed, found.get("folder"), interior),
+            # a floor of rooms that may stand below the ground (has_none.below_entrance): the Revit checklist then
+            # shows its Basements line as the model shows one, never stated none by "None of the others" (Revit eval
+            # 2026-12-15, U2); and each "has none" claim the measuring refuses, with why, for the pane to say beside the
+            # tick ("stated, but not used"). Words only: the rows read the claims as the measuring takes them
+            **({"basement_shown": shown} if isinstance(interior, dict)
+               and (shown := has_none.below_entrance(interior)) else {}),
+            **({"has_none_not_used": refused} if isinstance(interior, dict)
+               and (refused := has_none.not_taken(interior)) else {})}
+
+
+def _facts_unread(would: list, scope: dict | None, values: dict, building, allowed: dict, folder, interior) -> list | None:
+    """The yes/no building facts (code_scope.FACTS) no rule of a law that would run here reads and no answer to which
+    moves the code choice off the Residential Code, where the code choice says the Residential Code and every law that
+    would run is the Residential Code's (Revit eval 2026-12-15: a house's Setup listed every Building Code feature
+    fact, though none can settle a row of the Residential Code). Each fact is tried both ways in code_scope.decide,
+    as setup_facts tries one against the code choice. A fact stated, a core fact (setup_facts.CORE), and every fact
+    where the Building Code, a law run for existing work, or a law no code choice scopes would run (each may read
+    them; setup_facts says which settle there): never listed. None: nothing is said (every fact shown). Words only:
+    never read as answered."""
+    if scope is None or scope.get("code") != code_scope.RESIDENTIAL or not would:
+        return None
+    if any(law.get("scope") != code_scope.RESIDENTIAL or law.get("runs_for") for law in would):
+        return None
+    read = set()
+    for law in would:
+        for _rule, _text, names in setup_facts._formulas(law.get("rules")):
+            read |= names
+    block = building if isinstance(building, dict) else {}
+    unread = []
+    for fact, kind in code_scope.FACTS.items():
+        if kind not in ("yes_no", "smokeproof") or fact in read or fact in setup_facts.CORE or block.get(fact) is not None:
+            continue
+        if any(code_scope.decide(values, {**block, fact: answer}, (allowed or {}).get("use"), folder,
+                                 interior)["code"] != code_scope.RESIDENTIAL for answer in (True, False)):
+            continue                                  # it can move the code choice: the Building Code may then read it
+        unread.append(fact)
+    return sorted(unread)
 
 
 ALL_SETS = "all"          # a fact whose answer can move rows of any topic (setup_facts.ANY), or one not placed

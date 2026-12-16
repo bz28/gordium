@@ -17,7 +17,7 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 from model_measurement.interior.stops import Stop, given_as, said
-from model_measurement.interior.read import flights_given
+from model_measurement.interior.read import INCHES, flights_given
 
 KEY = "has_none"
 # every kind a description may say the house has none of:
@@ -120,6 +120,94 @@ def below_ground(description: dict) -> str | None:
                 return f"{what} {_name(part)} can't be read, to compare with the ground outside the openings"
             if level < top:
                 return f"{what} {_name(part)} is below the ground outside an opening"
+    return None
+
+
+# Gordium's reading (Revit eval 2026-12-15, Europa: a Basement Floor level 7 ft 4 1/2 in below the floor every door out
+# is on, with a room on it, and no ground given at any opening): a floor holding rooms more than 4 ft below a door to
+# the outside may stand below the ground there, so a "no basements" claim isn't taken beside it. 4 ft: about half a
+# story, more than any step down within one floor (Europa's mercantile, 10 3/4 in down) and less than any story below
+# another (7 ft at the least, RCNYS R305.1's ceiling height); the outside landing may be up to 7 3/4 in below a door
+# (R318.3.1), so such a floor's top is still feet below the ground at the door. RCNYS R202 BASEMENT: "A story that is
+# not a story above grade plane"; with no ground given the model can't show which; refuse-only, never "there is one".
+BELOW_ENTRANCE_FT = 4.0
+
+
+def _level_heights(description: dict) -> dict:
+    """{level id: its elevation} of every level `levels` and `all_levels` give that can be read."""
+    out = {}
+    for key in ("levels", "all_levels"):
+        for lv in description.get(key) or [] if isinstance(description.get(key), list) else []:
+            if isinstance(lv, dict) and isinstance(lv.get("id"), str) and (z := _value(lv.get("elevation"))) is not None:
+                out.setdefault(lv["id"], z)
+    return out
+
+
+def _level_name(description: dict, level_id) -> str | None:
+    for key in ("levels", "all_levels"):
+        for lv in description.get(key) or [] if isinstance(description.get(key), list) else []:
+            if isinstance(lv, dict) and lv.get("id") == level_id and isinstance(lv.get("name"), str):
+                return lv["name"]
+    return None
+
+
+def room_floors(description: dict) -> list[tuple[dict, float]]:
+    """(room, its floor's height) for every room whose floor can be placed: its own `floor_elevation`, else its
+    level's elevation (`levels`, `all_levels`). A room neither places is left out (its story's routes say so)."""
+    heights, out = _level_heights(description), []
+    for r in _rooms(description):
+        z = _value(r.get("floor_elevation")) if r.get("floor_elevation") is not None else heights.get(r.get("level"))
+        if z is not None:
+            out.append((r, z))
+    return out
+
+
+def doors_out(description: dict) -> list[tuple[dict, float]]:
+    """(door, its bottom's height) for every door to the outside (`outside` on a side, or marked an exterior exit door
+    at discharge) whose bottom can be placed: its `sill_elevation`, else its level's elevation."""
+    heights, out = _level_heights(description), []
+    for d in description.get("doors") or [] if isinstance(description.get("doors"), list) else []:
+        if not isinstance(d, dict):
+            continue
+        sides = d.get("sides") if isinstance(d.get("sides"), list) else []
+        if "outside" not in sides and d.get("exit_kind") != "exterior_at_discharge":
+            continue
+        z = _value(d.get("sill_elevation")) if d.get("sill_elevation") is not None else heights.get(d.get("level"))
+        if z is not None:
+            out.append((d, z))
+    return out
+
+
+def below_entrance(description: dict) -> dict | None:
+    """The lowest floor holding rooms where it may stand below the ground (BELOW_ENTRANCE_FT): more than 4 ft below the
+    highest bottom of a door to the outside (a walk-out's lower door counts no more than its main entrance), or, with
+    rooms on floors more than 4 ft apart and no door to the outside placed, the lowest of them (nothing shows which is
+    at the ground). {"what": words, "level": its level's name or None, "elevation", "rooms": how many rooms on that
+    floor}, or None. Only refuses "no basements": it never says there is a basement."""
+    times, per = INCHES.get(description.get("units"), (None, None)) if isinstance(description.get("units"), str) \
+        else (None, None)
+    if times is None:
+        return None                                  # units not read: the description is refused elsewhere
+    ft = times / per / 12                            # one of the description's units, in feet
+    floors = [(r, z * ft) for r, z in room_floors(description)]
+    if not floors:
+        return None
+    low = min(z for _, z in floors)
+    if max(z for _, z in floors) - low <= BELOW_ENTRANCE_FT:
+        return None                                  # every room on one floor (a step within it at most)
+    there = [r for r, z in floors if z - low <= BELOW_ENTRANCE_FT / 8]       # within 6 in of the lowest floor
+    first = there[0]
+    level = _level_name(description, first.get("level"))
+    where = f"{level} ({low:g} ft)" if level else f"a floor at {low:g} ft"
+    found = {"level": level, "elevation": low, "rooms": len(there)}
+    outs = [(d, z * ft) for d, z in doors_out(description)]
+    if not outs:
+        return {**found, "what": f"room {_name(first)} on {where} is more than {BELOW_ENTRANCE_FT:g} ft below other "
+                                 "rooms' floors, and no door to the outside shows which floor is at the ground"}
+    door, top = max(outs, key=lambda o: o[1])
+    if low < top - BELOW_ENTRANCE_FT:
+        return {**found, "what": f"room {_name(first)} on {where} is {top - low:.1f} ft below door {_name(door)} to "
+                                 "the outside"}
     return None
 
 
@@ -292,6 +380,9 @@ def read(description: dict) -> tuple[dict, list[str]]:
         if kind == "basement" and (below := below_ground(description)):
             problems.append(Stop("has_none_below_ground", what=below).reason)
             continue
+        if kind == "basement" and (low := below_entrance(description)):
+            problems.append(Stop("has_none_below_entrance", what=low["what"]).reason)
+            continue
         if kind == "sleeping_loft" and (inside := room_within(description)):
             problems.append(Stop("has_none_room_within", what=inside).reason)
             continue
@@ -302,4 +393,21 @@ def read(description: dict) -> tuple[dict, list[str]]:
     return claims, problems
 
 
-__all__ = ["KEY", "KINDS", "LISTED", "read", "words"]
+def not_taken(description: dict) -> dict:
+    """{kind: why} for each kind the description claims none of whose claim read refuses (each claim read alone, as
+    read reads it beside the description; a kind said twice, refused for that), for a host to say beside the
+    architect's tick ("stated, but not used: ..."); {} where every claim is taken or none is made."""
+    given = description.get(KEY) if isinstance(description, dict) else None
+    if not isinstance(given, list):
+        return {}
+    kinds = [e.get("kind") for e in given if isinstance(e, dict) and isinstance(e.get("kind"), str)]
+    out = {}
+    for kind in dict.fromkeys(kinds):
+        entries = [e for e in given if isinstance(e, dict) and e.get("kind") == kind]
+        claims, problems = read({**description, KEY: entries})
+        if kind not in claims and problems:
+            out[kind] = "; ".join(problems)
+    return out
+
+
+__all__ = ["KEY", "KINDS", "LISTED", "below_entrance", "not_taken", "read", "words"]
