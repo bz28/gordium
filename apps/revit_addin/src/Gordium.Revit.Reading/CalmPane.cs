@@ -391,7 +391,14 @@ public static class CalmPane
     public static string Calmed(string words, bool mayComply)
     {
         ArgumentNullException.ThrowIfNull(words);
-        var s = words.Replace("for you to confirm against the code", "to check by hand", StringComparison.Ordinal);
+        // the split of the rules in review, said as rules: the pane's line counts things to do (plan A4: each ask once,
+        // "434 to do"), so "421 need something from you" read as a second, contradicting count (the live eval's U8)
+        var s = System.Text.RegularExpressions.Regex.Replace(words,
+            @"\b(\d+) (needs?) something from you and (\d+) (is|are) for you to confirm against the code",
+            m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} something from you and " +
+                 $"{m.Groups[3].Value} {(m.Groups[3].Value == "1" ? "rule" : "rules")} {m.Groups[4].Value} to check by hand",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        s = s.Replace("for you to confirm against the code", "to check by hand", StringComparison.Ordinal);
         if (mayComply)
             return s;
         s = s.Replace("Nothing fails yet. ", "", StringComparison.Ordinal)
