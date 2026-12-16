@@ -342,6 +342,12 @@ public static class InteriorReader
         if (records is not null)
             RouteReader.Add(model, records, interior, plans, routeNotes, evidence);
 
+        // the elevators and shafts the model draws (features_drawn: the building checklist's own read, a shaft a stair
+        // stands in left out; eval 2026-12-15, C1): a No stated over one isn't taken by the checker, its rows saying what
+        // is drawn; nothing read, nothing sent (never "none")
+        if (ChecklistFromModel.FeaturesDrawn(model) is { } features)
+            interior["features_drawn"] = features;
+
         // step 6: the format's has_none claims, each only on its tick, with nothing drawn against it and nothing that
         // could hide one; every tick's reading kept as evidence
         List<NoneTick> ticks = [noStairs, noDoors, noGuards, .. HasNone.Claims.Select(k => HasNone.Read(model, k, use))];
