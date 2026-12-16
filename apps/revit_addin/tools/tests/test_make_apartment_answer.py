@@ -192,6 +192,22 @@ def test_ci_draws_the_pane_for_every_pr_that_changes_it_from_both_buildings_answ
     assert upload[0]["with"]["path"] == "${{ env.RENDERS }}"
 
 
+def test_the_use_conflict_building_is_the_four_units_request_stated_as_a_house_of_group_a1(tmp_path):
+    """GOD-12 item 4: the four-unit building's request with the use one_family_detached and Group A-1 (the use and the
+    occupancy group disagree), into its own file; the request on disk is never changed."""
+    request, out = tool.BUILDINGS["four_unit_use_conflict"]
+    assert request == tool.REQUEST
+    assert out == REPO / "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_use_conflict_check_answer.json"
+    before = request.read_text(encoding="utf-8")
+    sent = []
+    tool.write(tmp_path / "a.json", request, answer=lambda r: sent.append(r) or {"ok": True, "result": {}},
+               publish=lambda: [], change=tool.CHANGES["four_unit_use_conflict"])
+    assert sent[0]["facts"]["use"] == "one_family_detached"
+    assert sent[0]["interior"]["building"]["occupancy_groups"] == ["A-1"]
+    assert sent[0]["interior"]["rooms"] == json.loads(before)["interior"]["rooms"]
+    assert request.read_text(encoding="utf-8") == before
+
+
 def test_a_checker_error_names_which_buildings_request_it_was(tmp_path):
     """Both buildings' requests are named revit_check_site_request.json: an error names the request by its path in the
     repository, so a run of both says which one failed (review round 1)."""

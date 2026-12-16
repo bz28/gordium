@@ -39,7 +39,23 @@ BUILDINGS = {
     "four_unit": (REQUEST, OUT),
     "twelve_unit": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
                     ANSWERS / "twelve_unit_apartment_check_answer.json"),
+    # the four-unit building's request stated as a one-family detached house of Group A-1 (GOD-12 item 4): the use and
+    # the occupancy group disagree, so the checker decides no book and asks to correct one, saying why; the pane
+    # renders draw that question with its reason (render 16c)
+    "four_unit_use_conflict": (REQUEST, ANSWERS / "four_unit_use_conflict_check_answer.json"),
 }
+
+
+def _use_conflict(request: dict) -> dict:
+    """The request with the use one_family_detached and the building's occupancy groups A-1 (Project Information's
+    Gordium: Use and Gordium: Occupancy groups, as the add-in sends them: facts.use and interior.building)."""
+    interior = dict(request.get("interior") or {})
+    interior["building"] = {**(interior.get("building") or {}), "occupancy_groups": ["A-1"]}
+    return {**request, "facts": {**request.get("facts", {}), "use": "one_family_detached"}, "interior": interior}
+
+
+# a building whose request is a changed copy of another's, by its name: the change
+CHANGES = {"four_unit_use_conflict": _use_conflict}
 
 
 class CheckerFailed(RuntimeError):
@@ -86,10 +102,11 @@ def _named(request: Path) -> str:
         return str(request)
 
 
-def write(out: Path = OUT, request: Path = REQUEST, answer=None, publish=None) -> Path:
+def write(out: Path = OUT, request: Path = REQUEST, answer=None, publish=None, change=None) -> Path:
     """Writes the answer to `out` whole or not at all (a temporary file, then one replace), so a C# test never reads
-    half a file and a failed run keeps the earlier one."""
-    made = text(json.loads(request.read_text(encoding="utf-8")), answer, publish, _named(request))
+    half a file and a failed run keeps the earlier one. `change`: what is changed in the request first (CHANGES)."""
+    sent = json.loads(request.read_text(encoding="utf-8"))
+    made = text(change(sent) if change else sent, answer, publish, _named(request))
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(f".{out.name}.{os.getpid()}.tmp")         # hidden: a generated name (rulebook.generated_name)
     try:
@@ -110,7 +127,8 @@ def main(argv: list[str] | None = None) -> int:
     for name in names:
         request, out = BUILDINGS[name]
         try:
-            path = write(out, request)
+            change = CHANGES.get(name)
+            path = write(out, request, change=change) if change else write(out, request)
         except CheckerFailed as e:
             print(e, file=sys.stderr)
             return 1
