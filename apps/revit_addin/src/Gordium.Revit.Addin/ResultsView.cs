@@ -681,6 +681,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private bool Calm => _view == ResultsViewKind.Topics && _content?.Model?.Views?.Sets is not null;
 
     /// <summary>The list's entries as the view shown lays them out (the calm pane's in Topics).</summary>
+    /// <summary>The key of the folded "Checked by you" (GOD-12 item 2b) holding result <paramref name="id"/> when
+    /// <paramref name="entries"/> don't show its row, else null (the calm pane only).</summary>
+    private string? OpenByYouHolding(string? id, IReadOnlyList<ListEntry> entries) =>
+        id is not null && Calm && !entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id)
+        && entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou
+            ? byYou.Key : null;
+
     private IReadOnlyList<ListEntry> LayoutNow()
     {
         var labels = _content?.Labels;
@@ -2110,6 +2117,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         ExportFoot();                                            // the foot follows what is shown (partial, stale)
         var layout = LayoutNow();
+        // the result whose page is open, ticked done (from its page or anywhere), gathered into its section's folded
+        // "Checked by you" (GOD-12 item 2b): that group opened, so the open page keeps its row (review round 1: the row
+        // left the entries, and the page's untick, Copy, Show in model, Alt+Up/Down and Back found nothing)
+        if (OpenByYouHolding(_detailId, layout) is { } byYou)
+        {
+            _openView.Add(byYou);
+            layout = LayoutNow();
+        }
         _entries = _summary is null ? layout : ResultList.WithSummary(layout);
         var items = new List<ListItem>(_entries.Count + 2);
         RowItem? selected = null;
@@ -3140,10 +3155,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Relayout();
         }
         // ticked done, it is in its section's "Checked by you", folded (GOD-12 item 2b): that opened too
-        if (Calm && !_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id)
-            && _entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => y.Holds.Contains(id)) is { } byYou)
+        if (OpenByYouHolding(id, _entries) is { } byYou)
         {
-            _openView.Add(byYou.Key);
+            _openView.Add(byYou);
             Relayout();
         }
         OpenDetail(id);
