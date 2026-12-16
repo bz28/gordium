@@ -1,0 +1,216 @@
+"""A room or space left out of a story's routes (not read, floor with no slab under it, an enclosed space with no room)
+is taken as SOLID (floor.solid; routes._solid_withheld): an obstacle no route enters, its doors kept as closed recesses
+on the sides read, so every door's jambs keep their 12-in rings. One unreadable room no longer turns every route figure
+on its floor into "needs review" (GOD-14: the four-unit apartment's first floor, one room).
+
+The safety argument, pinned at each boundary:
+- a figure measured round the solid room is never shorter than the real one (the real routes may also cross it), so a
+  space's common path is a sound CEILING: a pass on an at-most limit holds, a fail needs review;
+- where every room left out is stated end-only, no route crosses it, so the other rooms' figures are EXACT (a fail too);
+- the story's own figures may have their farthest point inside the room left out: never a verdict, the room named;
+- a room whose way out must cross the room left out has no figure: needs review, never a pass;
+- the door into the room left out keeps its jambs' rings (the 52.7 ft read where 53.8 is true, on main's tracing).
+Each test fails if the change is undone."""
+
+import sys
+from pathlib import Path
+
+from model_measurement.routes import SOLID, measure
+from model_measurement.routes.floor import UNREAD_SIDES, read, solid
+from model_measurement.routes.stops import STOPS
+from rule_format.parts import rows
+
+sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
+from routes_layouts import description, door, rect, room  # noqa: E402
+
+
+def _corridor(u_marks=None, unread=True, extra_rooms=(), extra_doors=()):
+    """A corridor c (0-60 by 10.5-14) with an exit at each end (A west, B east); off its south side office a (0-10),
+    the room u (10.5-20.5) and office b (21-31), each by one door. Routes from a to exit B pass u's door. `u_marks`:
+    u's marks (default: lockable, so stated end-only); `unread`: u's `obstructions` left out (the four-unit's
+    "what stands on its floor isn't given")."""
+    u = room("u", rect(10.5, 0, 20.5, 10), **({"use": "other", "lockable": True} | (u_marks or {})))
+    if unread:
+        del u["obstructions"]
+    rooms = [room("a", rect(0, 0, 10, 10), use="other"), u, room("b", rect(21, 0, 31, 10), use="other"),
+             room("c", rect(0, 10.5, 60, 14), use="corridor")]
+    doors = [door("ac", (5, 10.25), (1, 0), ("a", "c")), door("uc", (15, 10.25), (1, 0), ("u", "c")),
+             door("bc", (26, 10.25), (1, 0), ("b", "c")),
+             door("cA", (-0.25, 12.25), (0, 1), ("c", "outside"), exit_id="A"),
+             door("cB", (60.25, 12.25), (0, 1), ("c", "outside"), exit_id="B")]
+    return description(rooms + list(extra_rooms), doors + list(extra_doors))
+
+
+def _parts(desc):
+    got = measure(desc)["parts"]
+    return got["story"][0], {p["id"]: p for p in got["space"]}, {p["id"]: p for p in got["corridor"]}
+
+
+def _rule(check, kind="space"):
+    return {"id": "synthetic.solid", "kind": "rule", "topic": "egress", "title": "SYNTHETIC", "for_each": kind,
+            "when_none": "not_applicable", "check": check}
+
+
+def _outcome(rule, part, kind="space"):
+    [row] = [r for r in rows(rule, {kind: [part]}, {}, {}) if r.get("id") == part["id"]]
+    return row["outcome"]
+
+
+def test_one_unread_room_off_a_corridor_leaves_the_other_rooms_their_verdicts():
+    # all read: a's and b's figures, the story's too
+    story0, spaces0, corridors0 = _parts(_corridor(unread=False))
+    for rid in ("a", "b"):
+        assert "space_common_path" in spaces0[rid]["measures"] and "space_exit_count" in spaces0[rid]["measures"]
+    # u not read (stated end-only, lockable): before, every route figure of the story needed review; now a's and b's
+    # are measured round u's closed door, exactly as when u is read (no route crosses a room that can be locked)
+    floor = read(_corridor()).stories["L1"]
+    assert floor.stops and "uc" in floor.closed and floor.closed["uc"].face.keys() == {"c"}
+    held = solid(floor)
+    assert held is not None and held.exact and set(held.gone) == {"u"} and held.beside == {"c"}
+    story, spaces, corridors = _parts(_corridor())
+    for rid in ("a", "b"):
+        for m in ("space_common_path", "space_exit_count"):
+            assert spaces[rid]["measures"][m] == spaces0[rid]["measures"][m], (rid, m)
+        assert "bounds" not in spaces[rid]
+    # a fail is as sound as a pass (exact)
+    a = spaces["a"]["measures"]["space_common_path"]
+    assert _outcome(_rule(f"space_common_path <= {a + 1}"), spaces["a"]) == "pass"
+    assert _outcome(_rule(f"space_common_path <= {a - 1}"), spaces["a"]) == "fail"
+    # the corridor's dead ends too (u has no other door: the dead ends' second reading can't change)
+    assert corridors["c"]["measures"] == corridors0["c"]["measures"]
+    # the story says how it was measured, and u's own part needs review, naming why
+    assert story["more"][SOLID]["exact"] is True and set(story["more"][SOLID]["left_out"]) == {"u"}
+    assert spaces["u"]["not_measured"]["space_common_path"].startswith("the room u isn't read")
+    assert "what stands on its floor" in spaces["u"]["more"]["routes_not_measured"]
+
+
+def test_a_room_that_may_be_crossed_gives_ceilings_a_pass_holds_and_a_fail_needs_review():
+    # u marked a corridor (a route may cross it) and not read: a's common path is only the most it can be
+    _, spaces0, _ = _parts(_corridor(u_marks={"use": "corridor", "lockable": False}, unread=False))
+    a0 = spaces0["a"]["measures"]["space_common_path"]
+    floor = read(_corridor(u_marks={"use": "corridor", "lockable": False})).stories["L1"]
+    assert solid(floor).exact is False
+    story, spaces, corridors = _parts(_corridor(u_marks={"use": "corridor", "lockable": False}))
+    a = spaces["a"]
+    assert "space_common_path" not in a["measures"] and a["bounds"]["space_common_path"]["at_most"] >= a0 - 1e-9
+    assert "may cross u" in a["not_measured"]["space_common_path"]
+    assert _outcome(_rule(f"space_common_path <= {a0 + 1}"), a) == "pass"          # holds at every value up to it
+    assert _outcome(_rule(f"space_common_path <= {a0 - 1}"), a) == "needs_review"  # a real route may be shorter
+    # its exits: every door of a reaches one among the rooms read, so its count stands (more floor never takes a
+    # route away); the rooms it passes through, not known (a route may cross u)
+    assert a["measures"]["space_exit_count"] == 1
+    assert "space_egress_through_other_room" not in a["measures"]
+    # the corridor beside u: its dead ends as without routes (u may be the way out of one)
+    assert "corridor_dead_end_length" not in corridors["c"]["measures"]
+
+
+def test_the_storys_farthest_point_may_be_in_the_unread_room_so_story_figures_stay_review_naming_it():
+    for marks in (None, {"use": "corridor", "lockable": False}):
+        story, _, _ = _parts(_corridor(u_marks=marks))
+        for m in ("egress_travel_distance", "common_path_of_travel", "egress_travel_from_room_door",
+                  "story_exit_count", "exit_remoteness_ratio"):
+            assert m not in story["measures"], m
+            assert "farthest point may lie in it" in story["not_measured"][m] and "u" in story["not_measured"][m]
+        # however generous the limit: never a pass (nor a fail)
+        assert _outcome(_rule("egress_travel_distance <= 1000", "story"), story, "story") == "needs_review"
+        assert _outcome(_rule("egress_travel_distance <= 1", "story"), story, "story") == "needs_review"
+        assert "egress_travel_distance" not in story["more"]          # never worked out, so never shown as one
+
+
+def test_a_room_whose_way_out_must_cross_the_unread_room_needs_review_never_a_pass():
+    # hall h (40-50 by 0-10) opens only into u's east side... here: office d off hall h, and h's only door is into u,
+    # which opens onto the corridor: d's routes must cross u. u marked a corridor (may be crossed), not read
+    def layout(unread):
+        desc = _corridor(u_marks={"use": "corridor", "lockable": False}, unread=unread,
+                         extra_rooms=[room("h", rect(10.5, -14, 20.5, -0.5), use="corridor"),
+                                      room("d", rect(21, -14, 31, -0.5), use="other")],
+                         extra_doors=[door("hu", (15, -0.25), (1, 0), ("h", "u")),
+                                      door("dh", (20.75, -7), (0, 1), ("d", "h"))])
+        return desc
+    _, spaces0, _ = _parts(layout(False))
+    assert "space_common_path" in spaces0["d"]["measures"]          # read: d's route runs through h and u
+    _, spaces, _ = _parts(layout(True))
+    d = spaces["d"]
+    assert "space_common_path" not in d["measures"] and "space_common_path" not in (d.get("bounds") or {})
+    assert "space_exit_count" not in d["measures"]
+    for limit in (1, 1000):
+        assert _outcome(_rule(f"space_common_path <= {limit}"), d) == "needs_review"
+        assert _outcome(_rule("space_exit_count >= 1"), d) == "needs_review"
+    # stated end-only (no route crosses u, so d has none either way): never a pass on a figure from it
+    desc = layout(True)
+    [u] = [r for r in desc["rooms"] if r["id"] == "u"]
+    u.update(use="other", lockable=True)
+    _, spaces, _ = _parts(desc)
+    assert _outcome(_rule("space_common_path <= 1000"), spaces["d"]) != "pass"
+
+
+def _jamb_layout(how):
+    """Review round 1 of the left-out PR: office a's door into y near its corner, y left out; a's common path is 53.8 ft
+    with y's door's jambs' rings standing, 52.7 ft with the door deleted."""
+    y = room("y", rect(10.5, 0, 20.5, 10), use="other", lockable=True,
+             unconfirmed=[rect(10.5, 0, 20.5, 10)] if how == "unconfirmed" else ())
+    if how == "unread":
+        del y["obstructions"]
+    rooms = [room("a", rect(0, 0, 10, 10), use="other", lockable=False), y,
+             room("c", rect(0, 10.5, 40, 14), use="corridor")]
+    return description(rooms, [door("ac", (1.5, 10.25), (1, 0), ("a", "c")), door("ay", (10.25, 2.5), (0, 1), ("a", "y")),
+                               door("ce", (40.25, 12), (0, 1), ("c", "outside"), exit_id="ce")])
+
+
+def test_the_door_into_the_unread_room_keeps_its_jambs_clearance():
+    own = _parts(_jamb_layout("read"))[1]["a"]["measures"]["space_common_path"]
+    assert 53.7 < own < 53.9
+    for how in ("unconfirmed", "unread"):
+        a = _parts(_jamb_layout(how))[1]["a"]
+        assert a["measures"]["space_common_path"] == own, how      # never 52.7: the door's rings stand
+        assert _outcome(_rule("space_common_path <= 53"), a) == "fail"
+        assert _outcome(_rule("space_common_path <= 54"), a) == "pass"
+
+
+def test_what_the_solid_reading_refuses_stays_as_before():
+    # an exit door onto the room left out (it may be one exit with another): nothing measured
+    desc = _corridor(extra_doors=[door("uX", (15, -0.25), (1, 0), ("u", "outside"), exit_id="X")])
+    assert solid(read(desc).stories["L1"]) is None
+    assert "space_common_path" not in _parts(desc)[1]["a"]["measures"]
+    # an opening with no door onto it (its ends' corners are rings the solid floor lacks)
+    desc = _corridor(u_marks={"use": "corridor", "lockable": False})
+    desc["passages"] = [{"rooms": ["u", "c"], "line": [[11, 10.25], [12, 10.25]]}]
+    assert solid(read(desc).stories["L1"]) is None
+    # a door left out whose own geometry isn't read (its jambs aren't known)
+    desc = _corridor(extra_doors=[{"id": "dx", "name": "dx", "level": "L1", "sides": ["a", "b"]}])
+    assert solid(read(desc).stories["L1"]) is None
+    # a room left out that may be a vestibule beside an exit room (two stairs through it may be one exit)
+    desc = _corridor(u_marks={"use": "lobby", "lockable": False},
+                     extra_rooms=[room("s", rect(10.5, -14, 20.5, -0.5), use="other")],
+                     extra_doors=[door("su", (15, -0.25), (1, 0), ("u", "s"), exit_id="s", kind="exit_enclosure")])
+    assert solid(read(desc).stories["L1"]) is None
+    # a stop of the whole story: as before
+    desc = _corridor(extra_rooms=[room("z", rect(1, 1, 3, 3), use="other")])
+    assert solid(read(desc).stories["L1"]) is None
+
+
+def test_the_door_onto_an_unread_room_says_what_it_said_and_is_kept_only_when_its_own_geometry_is_read():
+    floor = read(_corridor()).stories["L1"]
+    assert STOPS["door_side"].format(name="uc", side="u", what=UNREAD_SIDES[1]) in floor.stops
+    assert set(floor.closed) == {"uc"} and "uc" in floor.left_out_doors
+    # a door whose other side is read but not in its wall: that side's stop came first only if it was first, as before
+    desc = _corridor(extra_doors=[door("ua", (11, 5), (0, 1), ("u", "a"))])      # not on a's outline
+    floor = read(desc).stories["L1"]
+    assert STOPS["door_side"].format(name="ua", side="u", what=UNREAD_SIDES[1]) in floor.stops
+    assert "ua" not in floor.closed and solid(floor) is None
+
+
+def test_the_unread_rooms_marks_are_read_strictly():
+    from model_measurement.routes.floor import _stated_end_only
+    assert _stated_end_only({"sleeping": True})
+    assert _stated_end_only({"use": "closet"})
+    assert _stated_end_only({"lockable": True, "use": "other"})
+    assert _stated_end_only({"use": "other", "lockable": False, "pass_through": False})
+    assert not _stated_end_only({"use": "other", "lockable": False})                # crossing not stated
+    assert not _stated_end_only({"use": "corridor", "lockable": False, "pass_through": False})
+    assert not _stated_end_only({"lockable": "yes", "use": "other"})                 # not a plain yes or no
+    assert not _stated_end_only({"lockable": True, "pass_through": True})            # refused when read
+    assert not _stated_end_only({"use": "kitchenette", "lockable": True})            # a use not on the list
+    # unmarked: a ceiling only, never exact
+    assert solid(read(_corridor(u_marks={"use": None, "lockable": None, "pass_through": None})).stories["L1"]).exact \
+        is False
