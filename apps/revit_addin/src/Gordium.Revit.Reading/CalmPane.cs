@@ -253,7 +253,8 @@ public static class CalmPane
         var filter = PaneTree.FilterOf(open);
         // the buttons count what the verdict line counts (RuleWork), the tree's books adding up to them (safety rule 4);
         // the rules done by hand said apart, still counted to check by hand (HandChecks rule 3)
-        // the job buttons count jobs (plan A4: the checker's own asks, each once; fixes by cause), filtering the same tree
+        // the job buttons count jobs (plan A4: the checker's own asks, a question each once; fixes by cause; a call one
+        // per rule), filtering the same tree
         var jobs = PaneJobs.Of(model, checks);
         entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
         // an answer that tells nothing apart (no asks: RuleWork.Told) has no asks to list: its rules in review are the
@@ -397,8 +398,8 @@ public static class CalmPane
     public static string Calmed(string words, bool mayComply)
     {
         ArgumentNullException.ThrowIfNull(words);
-        // the split of the rules in review, said as rules: the pane's line counts things to do (plan A4: each ask once,
-        // "434 to do"), so "421 need something from you" read as a second, contradicting count (the live eval's U8)
+        // the split of the rules in review, said as rules: the pane's line counts things to do (plan A4: a question
+        // each once, fixes by cause, a call one per rule, "434 to do"), so "421 need something from you" read as a second, contradicting count (the live eval's U8)
         var s = System.Text.RegularExpressions.Regex.Replace(words,
             @"\b(\d+) (needs?) something from you and (\d+) (is|are) for you to confirm against the code",
             m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} something from you and " +
