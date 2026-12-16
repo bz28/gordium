@@ -721,7 +721,8 @@ public static class SetupFacts
                     // the ground's words in any case, as ProjectFacts.Read does); a zone or use in another case is a
                     // problem (choose it from the list), kept as typed so a Save writes it over
                     if (text is not null && kind == FieldKind.Choice && !Reads(m, text, choices!))
-                        problem = choices!.Any(c => string.Equals(c.Value, text, StringComparison.OrdinalIgnoreCase))
+                        // the not-stated choice's own value typed in Revit is a word to correct, never "another case"
+                        problem = choices!.Any(c => c.Value != LeaveBlank && string.Equals(c.Value, text, StringComparison.OrdinalIgnoreCase))
                                   ? $"“{text}” is typed in another case. Choose it from the list."
                                   : m == Marks.Zone ? $"Gordium has no rules for “{text}”. Choose a district."
                                   : m == Marks.Use ? $"“{text}” isn't one of the City's uses Gordium knows. Choose one."
@@ -947,8 +948,10 @@ public sealed class SetupDraft
     /// holding 19.999999999999996 ft is written, so it is 20 ft); anything else by its text.</summary>
     private static bool Holds(SetupField f, string chosen)
     {
-        if (chosen == SetupFacts.LeaveBlank)
-            return f.Current is null;                       // blank over blank: nothing to write
+        // blank over blank: nothing to write; only for a list that offers not stated (a number box given the same text
+        // is a change Save refuses, never "held")
+        if (chosen == SetupFacts.LeaveBlank && f.Kind == FieldKind.Choice && f.Choices.Any(c => c.Value == SetupFacts.LeaveBlank))
+            return f.Current is null;
         if (f.Kind != FieldKind.Feet)
             return chosen == f.Current;
         return f.HeldFeet is { } held && double.TryParse(chosen, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var typed)
