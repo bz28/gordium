@@ -583,7 +583,7 @@ public sealed class EntryView : C.Border
                 counts.Children.Add(Ink(Typed(new C.TextBlock
                 {
                     Text = aside, Tag = TreeAsideTag, Margin = new W.Thickness(counts.Children.Count == 0 ? 0 : 8, 0, 0, 0),
-                    ToolTip = aside == PaneTree.PartNotChecked ? PaneTree.PartNotCheckedWords : null,
+                    ToolTip = PaneTree.AsideTip(n),                     // the mark's words on hover (GOD-12 item 6)
                 }, Caption), PanelTokens.TextMuted));
             C.DockPanel.SetDock(counts, C.Dock.Right);
             line.Children.Add(counts);
