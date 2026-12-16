@@ -63,8 +63,16 @@ public static class PanelTokens
     public const string StatusPass = "status.pass";
     public const string StatusPassFill = "status.pass.fill";
     public const string StatusNa = "status.na";
-    /// <summary>Stale: the muted text colour (hatched where it fills a bar), never a status hue.</summary>
+    /// <summary>Stale: the muted text colour, never a status hue.</summary>
     public const string StatusStale = "status.stale";
+    /// <summary>A bar filled once the results are out of date (a measured bar, a cause card's edge, a row's edge with no
+    /// tree mark: <see cref="StatusLook.Bar"/>): a grey clearly apart from the pass slate (at least
+    /// <see cref="StaleBarFromPass"/>; <see cref="StatusStale"/>, a text ink, is 1.06:1 from it and read as a pass once
+    /// the hatching went, GOD-12 item 5 review round 1), at least <see cref="StaleMarkContrast"/> on the pane and a card.</summary>
+    public const string StatusStaleBar = "status.stale.bar";
+
+    /// <summary>The least contrast between <see cref="StatusStaleBar"/> and the pass slate, in both themes.</summary>
+    public const double StaleBarFromPass = 1.5;
     /// <summary>A fact the architect marked (a confirmed mark, the checklist, met as stated): sand, never the pass slate.</summary>
     public const string Marked = "marked";
     public const string MarkedFill = "marked.fill";
@@ -102,7 +110,8 @@ public static class PanelTokens
 
     /// <summary>The out-of-date edges, each on what it sits on (the pane and a card).</summary>
     public static IReadOnlyList<(string Mark, IReadOnlyList<string> On)> StaleMarks { get; } =
-        [(TreeFailStale, [BgPane, BgSurface]), (TreeNeedsStale, [BgPane, BgSurface]), (TreeByHandStale, [BgPane, BgSurface])];
+        [(TreeFailStale, [BgPane, BgSurface]), (TreeNeedsStale, [BgPane, BgSurface]), (TreeByHandStale, [BgPane, BgSurface]),
+         (StatusStaleBar, [BgPane, BgSurface])];
 
     /// <summary>The Gordium colours themselves, for the logo only (never a status, a word or a line).</summary>
     public const string BrandSlate = "brand.slate";
@@ -120,7 +129,7 @@ public static class PanelTokens
         (BgPane, "#E0D4B8"), (BgSurface, "#FCF9F2"), (BgHover, "#F0E8D6"), (BgSelected, "#D8E1E2"), (Line, "#B8A47D"),
         (Text, "#2C3D41"), (TextMuted, "#465659"), (Accent, "#3B5A62"), (AccentInk, "#FFFFFF"),
         (StatusFail, "#6F5122"), (StatusFailFill, "#F3E9D6"), (StatusReview, "#4E5440"), (StatusReviewFill, "#E9ECDF"),
-        (StatusPass, "#35545B"), (StatusPassFill, "#E1EAEC"), (StatusNa, "#4F5A5C"), (StatusStale, "#465659"),
+        (StatusPass, "#35545B"), (StatusPassFill, "#E1EAEC"), (StatusNa, "#4F5A5C"), (StatusStale, "#465659"), (StatusStaleBar, "#857F72"),
         (Marked, "#5B4E32"), (MarkedFill, "#E6E2D6"),
         (StatusFailGlyph, "#8C7046"), (StatusReviewGlyph, "#737962"), (StatusPassGlyph, "#5D767C"),
         (BrandSlate, "#5D767C"), (BrandSand, "#B8A47D"), (BrandOchre, "#A5875A"),
@@ -132,7 +141,7 @@ public static class PanelTokens
         (BgPane, "#232D30"), (BgSurface, "#2D3A3D"), (BgHover, "#36464A"), (BgSelected, "#3A5157"), (Line, "#6B5F47"),
         (Text, "#F1EADB"), (TextMuted, "#CCC4B2"), (Accent, "#A9CCD4"), (AccentInk, "#10191B"),
         (StatusFail, "#E3C08A"), (StatusFailFill, "#4A3D28"), (StatusReview, "#C6CCAF"), (StatusReviewFill, "#3B4033"),
-        (StatusPass, "#A6C7CE"), (StatusPassFill, "#2A4046"), (StatusNa, "#D2CBBB"), (StatusStale, "#CCC4B2"),
+        (StatusPass, "#A6C7CE"), (StatusPassFill, "#2A4046"), (StatusNa, "#D2CBBB"), (StatusStale, "#CCC4B2"), (StatusStaleBar, "#7F7A6F"),
         (Marked, "#E0CFA6"), (MarkedFill, "#463D2B"),
         (StatusFailGlyph, "#D9B27A"), (StatusReviewGlyph, "#B9C09F"), (StatusPassGlyph, "#9CBEC5"),
         (BrandSlate, "#9CBEC5"), (BrandSand, "#B8A47D"), (BrandOchre, "#D9B27A"),

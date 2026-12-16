@@ -33,8 +33,9 @@ public enum CalloutAction
 /// thing), or null for a result that is settled (no callout).</param>
 /// <param name="Action">The callout's button.</param>
 /// <param name="ActionWords">Its words ("Answer 2 questions", "Show in model"), or null.</param>
-/// <param name="Asks">What the headline box lists under its headline (GOD-12 item 3): the checker's hint for the result,
-/// then each of its asks when it asks more than one ("Start with these N things"); empty when the headline says it all.</param>
+/// <param name="Asks">What the headline box lists under its headline (GOD-12 item 3): each of the checker's asks when it
+/// asks more than one ("Start with these N things": exactly N), else none; the checker's hint is <see cref="DetailPage.Hint"/>,
+/// a plain line apart, never one of the N (review round 1).</param>
 /// <param name="ShowMeasured">Whether "Measured against the limit" is shown: only when a figure was measured.</param>
 /// <param name="FirstQuote">The law's first quote, shown, or null when none was sent.</param>
 /// <param name="MoreQuotes">The rest, folded.</param>
@@ -53,9 +54,13 @@ public sealed record DetailPage(string Cite, string? Headline, CalloutAction Act
     /// never makes the rule pass.</summary>
     public bool? Done { get; init; }
 
-    /// <summary>The headline box's lines after the headline, as plain text: each ask "• …", then the tick.</summary>
+    /// <summary>The checker's hint for the result, a plain line in the headline box before the asks (never a bullet, so
+    /// the bullets are exactly the N things the headline counts: review round 1 of GOD-12 PR 4), or null.</summary>
+    public string? Hint { get; init; }
+
+    /// <summary>The headline box's lines after the headline, as plain text: the hint, each ask "• …", then the tick.</summary>
     public IReadOnlyList<string> BoxLines() =>
-        [.. Asks.Select(a => "• " + a), .. Done is { } done ? new[] { $"[{(done ? "x" : " ")}] {HandChecks.TickWords}" } : []];
+        [.. Hint is { } hint ? new[] { hint } : [], .. Asks.Select(a => "• " + a), .. Done is { } done ? new[] { $"[{(done ? "x" : " ")}] {HandChecks.TickWords}" } : []];
 
     /// <summary>The page as plain text, top to bottom (what the tests read).</summary>
     public string Text()
@@ -131,10 +136,8 @@ public static class DetailPages
                 if (asks.Count > 0)
                 {
                     headline = asks.Count == 1 ? Sentence(asks[0].Headline) : byHand ? SeveralByHand(asks.Count) : Several(asks.Count);
-                    // in the headline box: the hint, then every ask when there are several (their headline says how
-                    // many: none of them is lost with the What to do box, GOD-12 item 3); one ask is the headline itself
-                    if (r.Hint is not null)
-                        list.Add(Sentence(r.Hint));
+                    // in the headline box: the hint (a line apart), then every ask when there are several (their headline
+                    // says how many: none of them is lost with the What to do box, GOD-12 item 3); one ask is the headline
                     if (asks.Count > 1)
                         list.AddRange(asks.Select(a => Sentence(a.Headline)));
                     var questions = asks.Count(a => a.Kind == FixKind.Answer);
@@ -147,8 +150,6 @@ public static class DetailPages
                     headline = notChecked ? "Not checked by Gordium yet. Check it by hand against the code's words below."
                         : row.Section == ListSection.ByHand ? "Check it by hand against the code's words below: Gordium doesn't decide this one yet."
                         : "Decide it by hand against the code's words below.";
-                    if (r.Hint is not null)
-                        list.Add(Sentence(r.Hint));
                 }
                 break;
         }
@@ -163,7 +164,12 @@ public static class DetailPages
                               more.Count == 0 && d.Links.Count < 2 ? null : MoreWords(more.Count, d.Links.Count - 1),
                               link, link is null ? null : OpenWords(link), [.. d.Links.Skip(1)],
                               link is null ? NoLinkWords(d.Section, d.Quotes.FirstOrDefault()) : null)
-               { Done = headline is null ? null : done };          // the saved tick, in the headline box (GOD-12 item 2a)
+               {
+                   Done = headline is null ? null : done,                   // the saved tick, in the headline box (GOD-12 item 2a)
+                   // the hint where something is left to do, a line apart from the counted asks (a failing result's
+                   // hint is its headline already)
+                   Hint = headline is null || row.Section == ListSection.Fails || r.Hint is null ? null : Sentence(r.Hint),
+               };
     }
 
     /// <summary>The one cite under the title (change 32): the element when the result is about one, and the first of
