@@ -41,6 +41,10 @@ public sealed record InteriorReadResult(JsonObject Interior, IReadOnlyList<strin
     /// <summary>Every "this house has none of" tick, read (step 6): the lists' and the claims', sent or not and why.</summary>
     public IReadOnlyList<NoneTick> Ticks { get; init; } = [];
 
+    /// <summary>The checklist lines <c>features_drawn</c> shows, by mark, in words ("the model shows 16 elevators or
+    /// lifts": ChecklistFromModel.Shown): a No stated on one isn't used by the check, and What changed says so.</summary>
+    public IReadOnlyDictionary<Guid, string> DrawnShown { get; init; } = new Dictionary<Guid, string>();
+
     /// <summary>Each enclosed area with no Room sent as a space whose use isn't known (<c>unknown_spaces</c>), in words.</summary>
     public IReadOnlyList<string> UnknownSpaces { get; init; } = [];
 
@@ -358,6 +362,7 @@ public static class InteriorReader
         {
             RouteNotes = routeNotes,
             StairsNotRead = stairsNotRead, StairsFound = stairsFound, DoorsNotRead = doorsNotRead, GuardsNotRead = guardsNotRead, Ticks = ticks,
+            DrawnShown = ChecklistFromModel.Shown(model),
             UnknownSpaces = unknown.Count > 0 ? UnknownAreaWords(model) : [], LevelConflicts = LevelConflicts(model),
             NotAStair = [.. StairReader.NotAStairLines(model), .. StairReader.NotAStairByFamilyLines(model)], NotAStairConflicts = StairReader.NotAStairConflicts(model),
         };

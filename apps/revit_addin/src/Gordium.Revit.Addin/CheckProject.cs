@@ -565,8 +565,9 @@ public sealed class CheckProjectCommand : IExternalCommand
         {
             // the "Done, I checked it" ticks the project keeps (HandChecks): each matches only its own result, unchanged
             Ticks = HandChecksMark.Read(doc),
-            // a "has none" tick stated Yes but not used (not sent, or refused by the checker), with why (U2)
-            NotUsed = HasNone.NotUsed(run.Prepared.Inside?.Ticks, model?.HasNoneNotUsed),
+            // a "has none" tick stated Yes but not used (not sent, or refused by the checker), with why (U2); and an
+            // Elevators or Shafts No the model's drawing overrules (features_drawn sent)
+            NotUsed = HasNone.NotUsed(run.Prepared.Inside?.Ticks, model?.HasNoneNotUsed, run.Prepared.Inside?.DrawnShown),
         });
     }
 

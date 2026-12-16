@@ -144,6 +144,10 @@ public sealed record DrawnFeature(string Kind, string UniqueId, string Name, str
     /// which is: said apart, never sent to the checker as a shaft drawn.</summary>
     public bool AroundStair { get; init; }
 
+    /// <summary>A part of an elevator, not one (its door, frame, sill, button…: <see cref="ChecklistFromModel.IsElevatorPart"/>;
+    /// live run on Snowdon Towers, 2026-12-16): it shows the building has one, but is never counted or named as one.</summary>
+    public bool Part { get; init; }
+
     /// <summary>The linked model it is drawn in (its name), or null: this model (S1).</summary>
     public string? Linked { get; init; }
 }

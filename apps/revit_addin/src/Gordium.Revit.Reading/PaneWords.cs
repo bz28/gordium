@@ -514,7 +514,9 @@ public static class PaneWords
     /// <summary>What the architect changed between the two checks (change 40: "You changed: …"), from both checks'
     /// project facts as the Setup form reads them (null: not known for one of them); null when nothing changed.
     /// <paramref name="notUsed"/>: a "has none" tick stated Yes that this check didn't use, by its mark, with why
-    /// (HasNone.NotUsed): said as "stated, but not used: why", never as used (Revit eval 2026-12-15, U2).</summary>
+    /// (HasNone.NotUsed): said as "stated, but not used: why", never as used (Revit eval 2026-12-15, U2); likewise an
+    /// Elevators or Shafts No the model's drawing overrules ("stated, but not used: the model shows 16 elevators or
+    /// lifts": ChecklistFromModel.Shown), each by the value that states its line none (ChecklistFromModel.NoneValue).</summary>
     public static string? FactsChanged(IReadOnlyList<SetupField>? before, IReadOnlyList<SetupField>? after,
                                        IReadOnlyDictionary<Guid, string>? notUsed = null)
     {
@@ -538,7 +540,8 @@ public static class PaneWords
                      : f.Current is null ? $"{label} cleared"
                      : f.Kind == FieldKind.StreetPick ? $"{label} picked again"            // never the edge's coordinates
                      : $"{label}: {f.CurrentLabel}"
-                       + (notUsed is not null && notUsed.TryGetValue(f.Mark.Guid, out var why) && f.CurrentChoice?.Value == "Yes"
+                       + (notUsed is not null && notUsed.TryGetValue(f.Mark.Guid, out var why)
+                          && f.CurrentChoice?.Value == ChecklistFromModel.NoneValue(f.Mark)
                           ? $", stated, but not used: {why}" : ""));
         }
         return said.Count == 0 ? null : "You changed: " + string.Join("; ", said) + ".";

@@ -283,6 +283,82 @@ public sealed class ChecklistFromModelTests
         Assert.Contains("gaps.Add(Gap(ChecklistFromModel.Shaft,", reader, StringComparison.Ordinal);
     }
 
+    /// <summary>Live run on Snowdon Towers (2026-12-16): "Elevator Door-Center" families were counted and named as
+    /// elevators ("16 elevators or lifts drawn"). An elevator's door, frame, sill, button… is a part of one: never
+    /// counted or named as an elevator, but it still shows the building has one (only parts drawn: still Yes, and sent).</summary>
+    [Theory]
+    [InlineData("Elevator Door-Center", null, true)]
+    [InlineData("Elevator Door - Single", "36\" x 84\"", true)]
+    [InlineData("Hoistway Door", null, true)]
+    [InlineData("ElevatorDoor", null, true)]
+    [InlineData("Elevator_Frame", null, true)]
+    [InlineData("Elevator Call Button", null, true)]
+    [InlineData("Elevator Cab Interior", null, true)]
+    [InlineData("Elevator Sill", null, true)]
+    [InlineData(null, "Elevator Door", true)]
+    [InlineData("Elevator-Hydraulic", "3500 lbs", false)]
+    [InlineData("Elevator - Hydraulic", "Door Opening 42\"", false)]       // the family decides: a whole elevator
+    [InlineData("Wheelchair Lift", null, false)]
+    [InlineData("Escalator", null, false)]
+    [InlineData("Outdoor Lift", null, false)]
+    public void An_elevators_door_or_part_is_not_an_elevator(string? family, string? type, bool part) =>
+        Assert.Equal(part, ChecklistFromModel.IsElevatorPart(family, type));
+
+    [Fact]
+    public void An_elevators_doors_are_not_counted_as_elevators()
+    {
+        var doors = Enumerable.Range(1, 15).Select(i => new DrawnFeature(ChecklistFromModel.Elevator, $"d{i}", "Elevator Door-Center : 48\" x 84\"",
+                                                                         "Specialty Equipment") { Part = true });
+        var m = Model([new DrawnFeature(ChecklistFromModel.Elevator, "e1", "Elevator-Hydraulic : 3500 lbs", "Vertical Circulation"), .. doors]);
+        var lift = Items(m).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!;
+        Assert.Equal("Yes", lift.Value);
+        Assert.Equal("1 elevator or lift drawn: Elevator-Hydraulic : 3500 lbs (Vertical Circulation); and 15 elevator doors or parts", lift.Words);
+        Assert.Equal(["Elevator-Hydraulic : 3500 lbs (Vertical Circulation)"],
+                     ChecklistFromModel.FeaturesDrawn(m)!["elevator"]!.AsArray().Select(x => x!.GetValue<string>()));
+        Assert.Equal("the model shows 1 elevator or lift", ChecklistFromModel.Shown(m)[Marks.ElevatorsOrLifts.Guid]);
+        // only doors drawn: they still show one (Yes, sent), said as doors or parts
+        var onlyDoors = Model([.. doors.Take(2)]);
+        var hint = Items(onlyDoors).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!;
+        Assert.Equal("Yes", hint.Value);
+        Assert.Equal("2 elevator doors or parts drawn: Elevator Door-Center : 48\" x 84\" (Specialty Equipment)", hint.Words);
+        Assert.Single(ChecklistFromModel.FeaturesDrawn(onlyDoors)!["elevator"]!.AsArray());
+        Assert.Equal("the model shows 2 elevator doors or parts", ChecklistFromModel.Shown(onlyDoors)[Marks.ElevatorsOrLifts.Guid]);
+        // the Revit reader marks each elevator read by its name (Revit isn't on CI)
+        var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
+        Assert.Contains("drawn.Add(Feature(ChecklistFromModel.Elevator, fi, named) with { Part = ChecklistFromModel.IsElevatorPart(family, type) });", reader, StringComparison.Ordinal);
+    }
+
+    /// <summary>Live run on Snowdon Towers (2026-12-16): Elevators stated No over 16 drawn elevators left the rules in
+    /// needs review (the checker doesn't use a No features_drawn overrules), but What changed said nothing of it. It now
+    /// says "stated, but not used: the model shows N elevators or lifts"; a Yes stated says nothing more.</summary>
+    [Fact]
+    public void A_no_the_model_overrules_is_said_not_used_in_what_changed()
+    {
+        var elevators = Enumerable.Range(1, 16).Select(i => new DrawnFeature(ChecklistFromModel.Elevator, $"e{i}", "Elevator-Hydraulic : 3500 lbs", "Vertical Circulation")).ToArray();
+        RevitModel Stated(int? yes) => Model(elevators) with
+        {
+            ProjectMarks = TestPlaces.Placed(yes is { } v ? new Dictionary<Guid, MarkValue> { [Marks.ElevatorsOrLifts.Guid] = new(true, v) } : null),
+        };
+        var before = SetupScreen.Build(Stated(null), [], null).Fields;
+        var no = Stated(0);
+        var shown = ChecklistFromModel.Shown(no);
+        Assert.Equal("the model shows 16 elevators or lifts", shown[Marks.ElevatorsOrLifts.Guid]);
+        var said = PaneWords.FactsChanged(before, SetupScreen.Build(no, [], null).Fields, HasNone.NotUsed(null, null, shown));
+        Assert.Equal("No", SetupScreen.Build(no, [], null).Fields.Single(f => f.Mark == Marks.ElevatorsOrLifts).CurrentChoice!.Value);
+        Assert.Contains(", stated, but not used: the model shows 16 elevators or lifts", said, StringComparison.Ordinal);
+        var yes = Stated(1);
+        var saidYes = PaneWords.FactsChanged(before, SetupScreen.Build(yes, [], null).Fields, HasNone.NotUsed(null, null, ChecklistFromModel.Shown(yes)));
+        Assert.DoesNotContain("not used", saidYes, StringComparison.Ordinal);
+        // the none value of each line: No on Elevators and Shafts, Yes on a has-none tick
+        Assert.Equal("No", ChecklistFromModel.NoneValue(Marks.ElevatorsOrLifts));
+        Assert.Equal("No", ChecklistFromModel.NoneValue(Marks.ShaftsOrFloorOpenings));
+        Assert.Equal("Yes", ChecklistFromModel.NoneValue(Marks.NoRamps));
+        Assert.Equal("Yes", ChecklistFromModel.NoneValue(Marks.NoBasements));
+        // the check passes what the read shows to What changed (Revit isn't on CI)
+        var check = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
+        Assert.Contains("HasNone.NotUsed(run.Prepared.Inside?.Ticks, model?.HasNoneNotUsed, run.Prepared.Inside?.DrawnShown)", check, StringComparison.Ordinal);
+    }
+
     /// <summary>S1: a floor's holes are the loops of its sketch lying inside another (an island in a hole isn't one).</summary>
     [Fact]
     public void A_floors_holes_are_its_inner_loops()

@@ -88,6 +88,24 @@ public static class ChecklistFromModel
         IsElevator(family) || IsElevator(type)
         || category == VerticalCirculation && !(Named(StairOrRamp, family) || Named(StairOrRamp, type));
 
+    /// <summary>The words a family name says it is a part of an elevator, not one (live run on Snowdon Towers,
+    /// 2026-12-16: "Elevator Door-Center" families counted as 15 more elevators): a door, hoistway door or entrance, a
+    /// frame, jamb, sill or threshold, a button, panel, call, hall or car station, a fixture, lantern, indicator or
+    /// signal, a cab interior, a controller, a rail; whole words, or joined to "elevator", "lift" or "hoistway"
+    /// ("ElevatorDoor").</summary>
+    public static readonly Regex ElevatorPartWords = new(
+        @"(?:(?<![A-Za-z0-9])|(?<=elevator|lift|hoistway))("
+        + @"doors?|entrances?|frames?|jambs?|sills?|thresholds?|buttons?|panels?|fixtures?|lanterns?|indicators?|signals?"
+        + @"|(call|hall|car)[\s_-]*stations?|cab[\s_-]*interiors?|controllers?|rails?"
+        + @")(?![A-Za-z0-9])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>Whether an elevator family instance is only a part of one (its door, frame, sill, button…), by its family
+    /// name (its type's where the family has none): still one drawn (an elevator's door shows the building has one, so
+    /// the line still suggests Yes and it is sent when no whole one is), but never counted or named as an elevator.</summary>
+    public static bool IsElevatorPart(string? family, string? type) =>
+        family is not null ? ElevatorPartWords.IsMatch(family) : type is not null && ElevatorPartWords.IsMatch(type);
+
     private static readonly Regex RampWords = new(@"(?<![A-Za-z0-9])ramps?(?![A-Za-z0-9])",
                                                   RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
@@ -129,16 +147,21 @@ public static class ChecklistFromModel
         {
             var found = InDesign(model, drawn, kind).ToList();
             var stair = found.Where(d => d.AroundStair).ToList();
-            var sure = found.Where(d => !d.AroundStair).ToList();
+            var parts = found.Where(d => !d.AroundStair && d.Part).ToList();
+            var sure = found.Where(d => !d.AroundStair && !d.Part).ToList();
             var gaps = model.DrawnGaps.Where(g => (g.Kind is null || g.Kind == kind) && SiteReader.InDesignChecked(model, g.PhaseDemolished, g.DesignOption))
                 .Select(g => g.Words).Distinct(StringComparer.Ordinal).ToList();
             if (sure.Count > 0)
             {
                 var words = $"{sure.Count} {(sure.Count == 1 ? one : many)} drawn: {Named(sure)}";
+                if (parts.Count > 0)
+                    words += $"; and {PartWords(parts.Count)}";
                 if (stair.Count > 0)
                     words += $"; and {StairWords(stair.Count)}";
                 hints[mark.Guid] = new(mark, has, words);
             }
+            else if (parts.Count > 0)                 // only an elevator's parts drawn: they show it has one
+                hints[mark.Guid] = new(mark, has, $"{PartWords(parts.Count)} drawn: {Named(parts)}");
             else if (stair.Count > 0)
                 hints[mark.Guid] = new(mark, null, $"{Cap(StairWords(stair.Count))} ({Named(stair)}): an interior exit stair's own enclosure isn't one, an open stair's opening is; answer it") { Unsure = true };
             else if (gaps.Count > 0)
@@ -148,6 +171,40 @@ public static class ChecklistFromModel
         }
         return hints;
     }
+
+    private static string PartWords(int n) => n == 1 ? "1 elevator door or part" : $"{n} elevator doors or parts";
+
+    /// <summary>The drawn ones that count, of a kind: the whole ones, none a stair stands in; an elevator's parts only
+    /// where no whole one is drawn (they still show one).</summary>
+    private static List<DrawnFeature> Shows(RevitModel model, IReadOnlyList<DrawnFeature> drawn, string kind)
+    {
+        var found = InDesign(model, drawn, kind).Where(d => !d.AroundStair).ToList();
+        return found.Any(d => !d.Part) ? found.Where(d => !d.Part).ToList() : found;
+    }
+
+    /// <summary>Said where the architect states a line none that the model shows (features_drawn sent: the checker
+    /// doesn't use the statement), by its mark: "the model shows 16 elevators or lifts" (live run on Snowdon Towers,
+    /// 2026-12-16: What changed said nothing of the No not used). Only the lines sent (elevators, shafts).</summary>
+    public static IReadOnlyDictionary<Guid, string> Shown(RevitModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var shown = new Dictionary<Guid, string>();
+        if (model.Drawn is not { } drawn)
+            return shown;
+        foreach (var (kind, mark, _, one, many, _) in Lines.Where(l => l.Kind is Elevator or Shaft))
+        {
+            var found = Shows(model, drawn, kind);
+            if (found.Count > 0)
+                shown[mark.Guid] = found.All(d => d.Part) ? $"the model shows {PartWords(found.Count)}"
+                    : $"the model shows {found.Count} {(found.Count == 1 ? one : many)}";
+        }
+        return shown;
+    }
+
+    /// <summary>The value that states a line none: "No" on a line whose Yes says the building has one (Elevators, Shafts),
+    /// "Yes" on a "has none" tick (No ramps, and every other has-none mark).</summary>
+    public static string NoneValue(MarkDefinition mark) =>
+        Lines.Any(l => l.Mark.Guid == mark.Guid && l.Has == "Yes") ? "No" : "Yes";
 
     private static string StairWords(int n) => n == 1 ? "1 opening a stair stands in" : $"{n} openings a stair stands in";
 
@@ -177,7 +234,7 @@ public static class ChecklistFromModel
         if (model.Drawn is not { } drawn)
             return null;
         System.Text.Json.Nodes.JsonArray Names(string kind) =>
-            [.. InDesign(model, drawn, kind).Where(d => !d.AroundStair).Select(d => $"{d.Name} ({d.Category})")
+            [.. Shows(model, drawn, kind).Select(d => $"{d.Name} ({d.Category})")
                 .Distinct(StringComparer.Ordinal).Select(n => (System.Text.Json.Nodes.JsonNode?)n)];
         return new() { ["elevator"] = Names(Elevator), ["shaft"] = Names(Shaft) };
     }

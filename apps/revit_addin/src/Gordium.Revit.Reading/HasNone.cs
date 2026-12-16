@@ -222,8 +222,11 @@ public static class HasNone
 
     /// <summary>Why each ticked "has none" field isn't used, by its mark: the add-in's own reasons (a tick not sent:
     /// <see cref="NoneTick.WhyNot"/>, from <paramref name="ticks"/>) and the check's (<paramref name="refused"/>, by
-    /// kind). The pane says it beside the tick (PaneWords.FactsChanged: "stated, but not used: ..."), never as used.</summary>
-    public static IReadOnlyDictionary<Guid, string> NotUsed(IEnumerable<NoneTick>? ticks, IReadOnlyDictionary<string, string>? refused)
+    /// kind), and each checklist line the model's drawing overrules (<paramref name="shown"/>:
+    /// ChecklistFromModel.Shown, sent as features_drawn: a No stated over it isn't used). The pane says it beside the
+    /// tick (PaneWords.FactsChanged: "stated, but not used: ..."), never as used.</summary>
+    public static IReadOnlyDictionary<Guid, string> NotUsed(IEnumerable<NoneTick>? ticks, IReadOnlyDictionary<string, string>? refused,
+                                                            IReadOnlyDictionary<Guid, string>? shown = null)
     {
         var out_ = new Dictionary<Guid, string>();
         foreach (var t in ticks ?? [])
@@ -232,6 +235,8 @@ public static class HasNone
         foreach (var (kind, why) in refused ?? new Dictionary<string, string>())
             if (All.FirstOrDefault(k => k.Kind == kind) is { } k)
                 out_.TryAdd(k.Mark.Guid, why);
+        foreach (var (mark, why) in shown ?? new Dictionary<Guid, string>())
+            out_.TryAdd(mark, why);
         return out_;
     }
 
