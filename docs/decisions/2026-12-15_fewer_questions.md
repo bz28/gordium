@@ -54,6 +54,13 @@ waiting on 37 building yes/no facts, each asked one by one in the results.
    `has_none_not_used`) is said so in What changed: "…: Yes, stated, but not used: <why>", never as used.
 3. **A blank stays blank.** A line left blank is not stated, never No: nothing is sent for it and every rule reading it
    needs review (principle 4). The card never blocks a check: it is no numbered step.
+   The Smokeproof enclosures line (All / None / Some) too (Revit eval 2026-12-15, C3): a blank one is unanswered and
+   asked where an answer settles a rule, as any line; it is not among `code_scope.BLANK_IS_AN_ANSWER` (the standpipe and
+   fire alarm facts, whose blank the architect is told to give as an answer). Some is sent as "some"
+   (`code_scope.SOME_SMOKEPROOF`, `SmokeproofWords.Some`): stated, so never asked again, but it settles nothing, so
+   the rules reading it (909.20 and its parts, 1023.12.1, 1023.12.2) stay needs review, never met. (A blank had been
+   read as Some: on the twelve-unit building 16 rules waiting on it and Smoke control were never asked and were filed
+   as rules to check by hand.)
 4. **More facts no longer holds these lines** (they are on the card, never twice).
 
 **How we know:** `BuildingChecklistTests` (the statement answers only blank lines and takes back only its own; it
