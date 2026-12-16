@@ -1070,7 +1070,7 @@ results:
   general.bc_308_5_2_religious_worship: needs_review
   general.bc_308_5_3_five_or_fewer: needs_review
   general.bc_308_5_4_dwelling_unit: needs_review
-  # Table 504.4 (B3, worked by hand): Group R-2, its stories above grade plane stated (3) but no type of
+  # Table 504.4 (B3, worked by hand): Group R-2, with neither its stories above grade plane nor its type of
   # construction stated, so the R-2 row's cell isn't known: needs review; every other row and 504.2's flag (two or
   # more groups) not applicable
   general.bc_504_4_mixed_stories: not_applicable
