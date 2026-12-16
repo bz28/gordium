@@ -382,6 +382,26 @@ def test_a_room_with_a_ceiling_under_7_ft():
     assert m == {} and "R312.3" in stopped["sleeping_room_floor_area"] and more["floor_area_drawn"] == 100.0
 
 
+def test_a_room_whose_floor_area_the_host_says_isnt_its_outline_is_never_measured():
+    # GOD-14 C: a bedroom with a column or a wardrobe standing in it is sent with its floor, so its routes are walked
+    # round it, and `floor_area_not_read` says why its floor area isn't the outline's (which would count the column's
+    # floor: a false pass of R312.1's 70 sq ft). Never measured then, whatever the ceiling; fails if the field is ignored
+    why = "what stands on its floor (Column) may not count as floor area, and how much of its floor does isn't measured yet"
+    m, stopped, more = room(changed(("rooms", 0, "floor_area_not_read"), "  " + why + "\n"))
+    assert m == {} and stopped["sleeping_room_floor_area"] == STOPS["floor_area_not_read"].format(why=why)
+    assert more == {"floor_area_drawn": 100.0, "least_ceiling_height": 96.0}
+    # said before a ceiling that isn't read, which also leaves the area out
+    d = changed(("rooms", 0, "floor_area_not_read"), why)
+    d["rooms"][0].pop("ceiling_height")
+    _, stopped, _ = room(d)
+    assert stopped["sleeping_room_floor_area"] == STOPS["floor_area_not_read"].format(why=why)
+    assert "ceiling isn't given" in stopped["least_ceiling_height"]
+    # any value counts, never read as nothing
+    for odd in ("", " ", True, 0, []):
+        m, stopped, _ = room(changed(("rooms", 0, "floor_area_not_read"), odd))
+        assert m == {} and "the model doesn't say why" in stopped["sleeping_room_floor_area"], odd
+
+
 def ceilings(*pieces):
     d = changed(("rooms", 0, "ceiling_height"), _DELETE)
     d["rooms"][0]["ceilings"] = list(pieces)
@@ -1994,6 +2014,7 @@ STOP_CASES = {
     "two_ceilings": _with(base, lambda d: d["rooms"][0].update(ceilings=[[[0, 0, 96], [120, 0, 96], [0, 120, 96]]])),
     "no_ceiling": _set(("rooms", 0, "ceiling_height"), _DELETE),
     "low_ceiling": _set(("rooms", 0, "ceiling_height"), 80),
+    "floor_area_not_read": _set(("rooms", 0, "floor_area_not_read"), "a column inside it isn't taken off its floor area yet"),
     "surface_vertical": _stair(overhead=[[[0, 0, 96], [30, 0, 96], [30, 0, 50]]]),
     "surface_out_of_range": _stair(overhead=[[[-5, -5, 60], [1e200, -5, 60], [1e200, 1e200, 60], [-5, 1e200, 60]]]),
     "surface_not_flat": _stair(overhead=[[[-5, -5, 120], [40, -5, 120], [40, 41, 130], [-5, 41, 120]]]),

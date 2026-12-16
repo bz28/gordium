@@ -2643,7 +2643,7 @@ def _floor_area(p: dict, name: str, item, reader) -> None:
     than the floor its occupants have). Read from `floor`, the routes' own outline, where the host gives it (the same
     polygon the routes walk, so the occupant load and every area counted from the story's rooms agree), else from
     `area_outline`, the same outline the host gives for the area alone where it leaves `floor` out (something stands
-    inside the room without bounding it, a linked model reaches over it, a sleeping room with a column in it:
+    inside the room without bounding it, a linked model reaches over it:
     docs/interior/interior_description_format.md). A room off the plan (not enclosed, redundant, unplaced), one with
     neither outline (a curved boundary, never its chord) or one whose outline can't be read: not measured, with why,
     never 0.
