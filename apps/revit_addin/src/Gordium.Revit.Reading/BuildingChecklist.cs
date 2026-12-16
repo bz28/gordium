@@ -129,11 +129,11 @@ public static class BuildingChecklist
     /// <summary>The words under the heading while no counts are held (eval 2026-12-15, U7): before the first check, after
     /// Revit restarts (the counts are kept for the session only), or with the use or a core fact changed since: the lines
     /// are then in the card's own order, said so, never an order that looks ranked. Null while counts are held, while a
-    /// check held gave none (<see cref="SetupScreen.CheckHeld"/>: the Residential Code alone ran, which counts no line,
-    /// so the next check wouldn't either: Revit eval of #491, a house's Ramps and Basements said counts would show), or
-    /// there is no line.</summary>
+    /// Residential Code check is held (<see cref="SetupScreen.ResidentialHeld"/>: it counts no line, so the next check
+    /// wouldn't either: Revit eval of #491, a house's Ramps and Basements said counts would show), or there is no line.
+    /// A Building Code check held that gave none (one waiting for rooms) still says it: the next may give them.</summary>
     public static string? CountsLaterWords(SetupScreen screen, IReadOnlyList<ChecklistItem> items) =>
-        (screen ?? throw new ArgumentNullException(nameof(screen))).SettleRules is null && !screen.CheckHeld
+        (screen ?? throw new ArgumentNullException(nameof(screen))).SettleRules is null && !screen.ResidentialHeld
         && (items ?? throw new ArgumentNullException(nameof(items))).Count > 0 ? CountsLater : null;
 
     /// <summary><see cref="CountsLaterWords"/>'s words.</summary>

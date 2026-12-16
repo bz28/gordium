@@ -294,6 +294,14 @@ public sealed class BuildingChecklistTests
         draft.Choose(Marks.FollowsBuildingCode, "Yes");
         var other = SetupScreen.Build(model, [], null, draft, unread: AllUnread());
         Assert.Equal(BuildingChecklist.CountsLater, BuildingChecklist.CountsLaterWords(other, BuildingChecklist.Items(other)));
+        // held by the Setup run too: still nothing of counts
+        var held = SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread(), checkHeld: true);
+        Assert.Null(BuildingChecklist.CountsLaterWords(held, BuildingChecklist.Items(held)));
+        // review of #487: a Building Code check held that sent no counts (waiting for rooms) still says they come, as
+        // the next may give them: the note is silenced by a Residential Code check, never by any check held
+        var waiting = SetupScreen.Build(model, [], null, new SetupDraft(), checkHeld: true);
+        Assert.True(waiting.CheckHeld);
+        Assert.Equal(BuildingChecklist.CountsLater, BuildingChecklist.CountsLaterWords(waiting, BuildingChecklist.Items(waiting)));
     }
 
     /// <summary>Plan A3's eval on the checker's real answers (the four-unit, always made before the C# tests; the

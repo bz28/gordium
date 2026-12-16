@@ -172,6 +172,11 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// (<see cref="BuildingChecklist.FoldedWords"/>).</summary>
     public bool CheckHeld { get; init; }
 
+    /// <summary>A Residential Code check is held: its answer's <c>setup_facts_unread</c> kept and still current (Build's
+    /// <c>unread</c>, dropped the moment the form may say another code). Such a check counts no line, and the next one
+    /// like it wouldn't either (<see cref="BuildingChecklist.CountsLaterWords"/>).</summary>
+    public bool ResidentialHeld { get; init; }
+
     /// <summary>The street edge kept on Project Information in words ("the south edge, 100'-0\""), when the Revit
     /// layer could say it; null otherwise.</summary>
     public string? StreetWords { get; init; }
@@ -307,7 +312,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement, Rooms = SleepingRooms.Rows(model, draft),
-            CheckHeld = checkHeld,
+            CheckHeld = checkHeld, ResidentialHeld = unread is not null,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
