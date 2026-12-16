@@ -105,17 +105,31 @@ public static class NotCheckedYet
         entries.Add(new NotCheckedYetEntry(Key, isOpen, sections.Count, rules, sections.Sum(s => s.Rules.Count(done.Contains))));
         if (!isOpen)
             return;
-        string? chapter = null;
-        foreach (var s in sections)
+        // the sections ticked done, folded in "Checked by you (N)" at the fold's end (GOD-12 item 2b); the rest as before
+        var left = sections.Where(s => !Done(s, checks)).ToList();
+        var ticked = sections.Where(s => Done(s, checks)).ToList();
+        void Lines(IEnumerable<HandSection> list, string suffix, bool done)
         {
-            if ((s.Book + "\u001f" + s.Chapter) != chapter)
+            string? chapter = null;
+            foreach (var s in list)
             {
-                chapter = s.Book + "\u001f" + s.Chapter;
-                entries.Add(new ListSubheading(s.Key + ":ch", s.Chapter == s.Book ? s.Book : $"{s.Chapter} · {s.Book}",
-                                               stale ? PanelStatus.Stale : PanelStatus.NotApplicable));
+                if ((s.Book + "\u001f" + s.Chapter) != chapter)
+                {
+                    chapter = s.Book + "\u001f" + s.Chapter;
+                    entries.Add(new ListSubheading(s.Key + ":ch" + suffix, s.Chapter == s.Book ? s.Book : $"{s.Chapter} · {s.Book}",
+                                                   stale ? PanelStatus.Stale : PanelStatus.NotApplicable));
+                }
+                entries.Add(new HandSectionEntry(s, done, stale));
             }
-            entries.Add(new HandSectionEntry(s, Done(s, checks), stale));
         }
+        Lines(left, "", false);
+        if (ticked.Count == 0)
+            return;
+        var groupKey = CheckedByYou.KeyOf(Key);
+        var groupOpen = open.Contains(groupKey);
+        entries.Add(new CheckedByYouEntry(groupKey, ticked.Count, ticked.Select(s => s.Key).ToHashSet(StringComparer.Ordinal), groupOpen, 0, stale, "section"));
+        if (groupOpen)
+            Lines(ticked, CheckedByYou.Suffix, true);
     }
 
 }
