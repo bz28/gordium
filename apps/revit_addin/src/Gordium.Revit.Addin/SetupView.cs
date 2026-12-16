@@ -1249,7 +1249,7 @@ internal sealed class SetupView : C.StackPanel
             card.Children.Add(said);
         }
         if (folded > 0)
-            card.Children.Add(Muted(BuildingChecklist.FoldedWords(_screen, folded, items.Count - BuildingChecklist.Shown), top: 4, wrap: true));
+            card.Children.Add(Muted(BuildingChecklist.FoldedBlankWords(folded, items.Count - BuildingChecklist.Shown), top: 4, wrap: true));
         Children.Add(Card(card, top: 18));
     }
 

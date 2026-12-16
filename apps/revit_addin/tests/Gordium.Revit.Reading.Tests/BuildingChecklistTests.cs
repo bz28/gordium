@@ -294,6 +294,25 @@ public sealed class BuildingChecklistTests
         draft.Choose(Marks.FollowsBuildingCode, "Yes");
         var other = SetupScreen.Build(model, [], null, draft, unread: AllUnread());
         Assert.Equal(BuildingChecklist.CountsLater, BuildingChecklist.CountsLaterWords(other, BuildingChecklist.Items(other)));
+        Assert.True(house.ResidentialHeld);
+        Assert.False(other.ResidentialHeld);
+        // review of #487, round 2: a code-choice fact chosen since (the units: GoverningCode.StaleFacts) clears it too
+        var units = new SetupDraft();
+        units.Choose(Marks.DwellingUnits, "3");
+        var unitsChosen = SetupScreen.Build(model, [], null, units, unread: AllUnread());
+        Assert.False(unitsChosen.ResidentialHeld);
+        Assert.Equal(BuildingChecklist.CountsLater, BuildingChecklist.CountsLaterWords(unitsChosen, BuildingChecklist.Items(unitsChosen)));
+        // a stale answer, or a code-choice fact changed in Revit since: the Setup run passes no unread list (CheckProject
+        // keeps none from a stale answer; SetupRun.Unread only on the same UnreadBasis), so none is held and the note
+        // says counts come; a Building Code check that sent no counts (waiting for rooms) gives no list either
+        var none = SetupScreen.Build(model, [], null, new SetupDraft());
+        Assert.False(none.ResidentialHeld);
+        Assert.Equal(BuildingChecklist.CountsLater, BuildingChecklist.CountsLaterWords(none, BuildingChecklist.Items(none)));
+        var check = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
+        Assert.Contains("run.Model is not null && !stale ? run.Model.SetupFactsUnread : null", check, StringComparison.Ordinal);
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        Assert.Contains("s.UnreadBasis == SetupSettles.UnreadBasis(_model) ? s.Unread : null", flow, StringComparison.Ordinal);
+        Assert.NotEqual(SetupSettles.UnreadBasis(model), SetupSettles.UnreadBasis(Model(new() { [Marks.DwellingUnits.Guid] = new(true, 3) })));
     }
 
     /// <summary>Plan A3's eval on the checker's real answers (the four-unit, always made before the C# tests; the
@@ -415,33 +434,40 @@ public sealed class BuildingChecklistTests
         Assert.Equal(items.Count - BuildingChecklist.Shown, BuildingChecklist.Blank(items, draft).Count);
         // opened: every line is on screen, and the statement covers every blank one
         Assert.Equal(items.Count, BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.OnScreen(items, foldOpen: true), null).Count);
-        Assert.Equal("3 lines under “16 more” are blank and not covered: open it to answer them or to include them.",
+        Assert.Equal("3 lines under “16 more” are blank and not covered: open “16 more” to answer them or to include them.",
                      BuildingChecklist.FoldedBlankWords(3, 16));
     }
 
     /// <summary>Revit eval of #491: on the twelve-unit, "None of the others" stated every line on the card, but Shared
-    /// exits or corridors was off it (the check's setup_facts: moot for new work); closed and opened again, no check is
-    /// held, so every line shows and that one came back blank, said "not covered" as if the statement had missed it.
-    /// With no check held the folded blank line is said blank, with why it shows; with one held, "not covered" as
-    /// before. Never hidden, never stated: the line stays blank and on the card either way.</summary>
+    /// exits or corridors was off it (the check's setup_facts: moot for new work); closed and opened again, every line
+    /// shows and that one came back blank under the fold. Reviews of #487 found words keyed to whether a check is held
+    /// false in some state (a stale answer, a code-choice fact changed since), so the folded words are one wording, true
+    /// in every state: blank and not covered; never why a line shows or is left out, nor that it becomes a question.
+    /// The line is never hidden nor stated: it stays on the card, blank, until answered.</summary>
     [Fact]
-    public void A_folded_blank_line_with_no_check_held_is_said_blank_never_not_covered()
+    public void A_folded_blank_line_is_said_in_one_true_wording_whatever_was_checked()
     {
         var model = Model();
-        var reopened = Screen(model);
-        Assert.False(reopened.CheckHeld);
-        Assert.Contains(BuildingChecklist.Items(reopened), i => i.Mark == Marks.SharedExitsOrCorridors);
-        Assert.Equal("1 line under “16 more” is blank: open it to answer it or to include it. Until the next check every line shows, even one no rule here needs.",
-                     BuildingChecklist.FoldedWords(reopened, 1, 16));
-        // a check held (its setup_facts, or the Residential Code's unread list): the folded line is one it needs
-        var held = Screen(model, settles: new HashSet<string> { "shared_exits_or_corridors" });
-        Assert.True(held.CheckHeld);
-        Assert.Equal(BuildingChecklist.FoldedBlankWords(1, 16), BuildingChecklist.FoldedWords(held, 1, 16));
-        Assert.True(SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread()).CheckHeld);
-        // a core fact chosen since the check: every line back, so none held
+        // reopened (nothing kept), after a check (its lists kept), after a stale answer (none kept), after a code-choice
+        // fact chosen since (the lists dropped): the line is on the card in each, and the words take none of it
         var draft = new SetupDraft();
-        draft.Choose(Marks.OccupancyGroups, "R-2");
-        Assert.False(Screen(model, draft, new HashSet<string> { "shared_exits_or_corridors" }).CheckHeld);
+        draft.Choose(Marks.FollowsBuildingCode, "Yes");
+        foreach (var screen in new[] { Screen(model), Screen(model, settles: new HashSet<string> { "shared_exits_or_corridors" }),
+                                       SetupScreen.Build(model, [], null, draft, unread: AllUnread()) })
+            Assert.Contains(BuildingChecklist.Items(screen), i => i.Mark == Marks.SharedExitsOrCorridors);
+        Assert.Equal("1 line under “16 more” is blank and not covered: open “16 more” to answer it or to include it.",
+                     BuildingChecklist.FoldedBlankWords(1, 16));
+        // round 3: no promise of a question in the results (a line no rule reads shows while nothing is kept, and never
+        // becomes one), on the folded words nor the card's intro; a blank line is never taken as a No, in every state
+        Assert.DoesNotContain("question", BuildingChecklist.FoldedBlankWords(1, 16), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("question", BuildingChecklist.FoldedBlankWords(3, 16), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("question", BuildingChecklist.Intro, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Answer what the building has. Revit can't show most of these. A line left blank is never taken as a No.", BuildingChecklist.Intro);
+        Assert.DoesNotContain("check", BuildingChecklist.FoldedBlankWords(1, 16), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("check", BuildingChecklist.FoldedBlankWords(3, 16), StringComparison.OrdinalIgnoreCase);
+        // the card draws them from the counts alone, no state of the screen or the Setup run
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("BuildingChecklist.FoldedBlankWords(folded, items.Count - BuildingChecklist.Shown)", view, StringComparison.Ordinal);
     }
 
     /// <summary>Revit eval 2026-12-15 (U2): after a check that found a floor of rooms below the way in (the worker's
