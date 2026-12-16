@@ -64,8 +64,8 @@ from model_measurement.routes.common_path import UNREACHED, _TravelOnly, at_poin
 from model_measurement import fire_rating
 from model_measurement.routes import discharge_level, outdoor, room_use, stair_rooms, work_area
 from model_measurement.routes.doors import door_parts, enclosure_sides
-from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, USES, function_of, read, region, \
-    without_left_out
+from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, SERVING_USES, USES, function_of, read, \
+    region, solid, without_left_out
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest, plan_routes
 from model_measurement.routes.serves import door_serves
@@ -400,30 +400,37 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     first_space = len(parts.get("space") or [])
     first_corridor = len(parts.get("corridor") or [])
     routes = None
+    whole = story                                            # the story as read (its stops), for what isn't routes
+    held = solid(story) if story.stops else None             # its parts left out taken as solid (floor.solid)
     if story.stops:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
         for m in ROUTE_MEASURES:
             sp["not_measured"][m] = why
-        _without_left_out(sp, story, r, named or {})
+        if held is None:
+            _without_left_out(sp, story, r, named or {})
+        else:
+            story = held.story                               # the routes are measured on the solid story
+            whole.solid = held                               # (said with the level readings: _confirm_level_changes)
     access, figures = {}, {}
     if not story.stops:
         routes = StoryRoutes(story, r)
         access = _exit_access(story, routes, uses)
-        figures = _story_routes(sp, story, routes, uses, items, access, _untraced(story, discharging), discharging)
+        figures = _story_routes(sp, story, routes, uses, items, access, _untraced(story, discharging), discharging,
+                                own_only=held is not None)
         if story.served_by:                                  # Gordium's reading reaches these figures: said so
             words = READING.format(rooms="; ".join(
                 f"{story.rooms[k].name} through {story.rooms[h].name}" for k, h in sorted(story.served_by.items())))
             sp["confirm"] = {m: words for m in READ_THROUGH}
-    _story_areas(sp, story, uses, [name_of(u) for u in unknown], items)
+    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items)
     try:
-        sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(story, items, building, stairs, listed)
+        sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed)
     except Stop as s:
         sp["not_measured"][OUTSIDE_FACT] = s.reason
     try:
         sp["measures"][UNITS_FACT] = dwelling_units.units_on(
-            story, items, _is_exit, lambda group: any(_stair_in(st, group, story) for st in stairs),
-            lambda: links_read_here(story, listed, "units"))
-        if dwelling_units.marked(story, items):          # the architect's unit marks: their statement, beside the count
+            whole, items, _is_exit, lambda group: any(_stair_in(st, group, whole) for st in stairs),
+            lambda: links_read_here(whole, listed, "units"))
+        if dwelling_units.marked(whole, items):          # the architect's unit marks: their statement, beside the count
             sp.setdefault("architect_stated", {})[UNITS_FACT] = dwelling_units.MARKED
         else:                                            # Gordium's grouping: its reading and 1016.2.1 (0 too)
             sp.setdefault("rests_on", {})[UNITS_FACT] = dwelling_units.RESTS_ON
@@ -431,7 +438,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         sp["not_measured"][UNITS_FACT] = s.reason
         if s.key == "units_use_read":                    # the rooms whose Gordium: Use its card asks (panel_data)
             sp["more"][UNITS_FACT] = {work_area.UNMARKED: sorted(
-                rid for rid in story.rooms if uses.get(rid) is None and room_use.read_use(items.get(rid)))}
+                rid for rid in whole.rooms if uses.get(rid) is None and room_use.read_use(items.get(rid)))}
     for m in ("story_occupant_load",):
         sp["not_measured"][m] = Stop("stated_not_given", what=STATED[m]).reason
     # the common path read them already (a dead end is one path): worked once, from the same rooms' uses, where every
@@ -440,6 +447,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     untraced_here = _untraced(story, discharging)
     found = (corridors_of(routes) if routes is not None and not untraced_here
              else dead_ends.corridors(story, uses, routes, untraced_here))
+    if held is not None:                                 # a corridor's dead ends where a route may cross a part left
+        found = _solid_corridors(found, held, whole, uses, untraced_here)   # out: as before (none measured)
     for rid, room in sorted(story.rooms.items()):
         use, item = uses.get(rid), items.get(rid) or {}
         name = room.name if room is not None else name_of(item)
@@ -573,9 +582,12 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                     part["not_measured"][m] = why                                     # story: with their readings
             if part.get("readings") == {}:
                 del part["readings"]
-    k = _slope_factor(story)
+    k = _slope_factor(whole)
     if k > 1:                                            # a floor sloped up to 1:20: never a figure shorter than it is
         _lengthen([sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:], k)
+    if held is not None:                                 # what the solid story can't give (floor.solid): withheld
+        _solid_withheld(sp, (parts.get("space") or [])[first_space:], held, whole, named or {})
+        return None                                      # its doors' sides and loads: as before (not known)
     return access if routes is not None else None
 
 
@@ -674,6 +686,103 @@ def _without_left_out(sp, story, r, named) -> None:
         out["lengthened_for_slope"] = SLOPE_WORDS.format(pct=f"{(k - 1) * 100:.3f}%", slope=f"1:{1 / math.sqrt(k * k - 1):.1f}")
 
 
+# --- a story measured with its parts left out taken as solid (floor.solid) ---------------------------------------------
+
+SOLID = "routes_solid"                    # the story's `more`: how its routes were measured round the parts left out
+SOLID_LABEL = ("the rooms read, measured with the rooms and spaces left out taken as solid (never walked through, their "
+               "doors kept closed, so every door's 12-in clearance stands): {how}")
+SOLID_EXACT = ("each one is stated end-only, so no route of anyone's crosses it: a room's own figures are exact (a "
+               "pass and a fail alike), but those of a room with a door onto one, and the story's own (its farthest "
+               "point may lie in one), aren't known")
+SOLID_CEILING = ("a route may cross one, so a room's common path is only the most it can be (a pass on an at-most limit "
+                 "holds; a fail needs review), its exits counted only where every door of it reaches one; the story's "
+                 "own figures aren't known")
+SPACE_ROUTED = ("space_exit_count", "space_common_path", *intervening.MEASURES)   # a space's figures from the routes
+SPACE_ROUTED_MORE = ("exit_access", "space_common_path", "exits_reached", work_area.SEPARATE, "served_through")
+
+
+def _solid_words(held, named, ids) -> dict:
+    names = sorted({named.get(k, k) for k in ids})
+    one = len(names) == 1
+    return {"names": ", ".join(names), "it": "it" if one else "them", "its": "its" if one else "their",
+            "why": "; ".join(dict.fromkeys(held.gone[k] for k in sorted(ids)))}
+
+
+def _solid_corridors(found, held, whole, uses, untraced) -> dict:
+    """The corridors' widths and dead ends on the solid story (floor.solid): as measured where no route crosses a part
+    left out and none beside a corridor has another door (the dead ends' second reading, a door into a room with
+    another way out, would read it); else as without routes (each needs review)."""
+    def doors_of(g):
+        return [d for d in {**whole.doors, **whole.closed}.values() if g in d.sides]
+    if held.exact and not any(len(doors_of(g)) > 1 for g in held.gone
+                              if any(uses.get(r) == "corridor" for d in doors_of(g) for r in d.sides)):
+        return found
+    return dead_ends.corridors(whole, uses, None, untraced)
+
+
+def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
+    """What the solid story (floor.solid) can't give, withheld, each reason naming the parts left out:
+
+    - the story's own route figures (travel, common path, exit count, room-door travel, remoteness, travel in a
+      sleeping room): its farthest point, or an exit, may lie in a part left out. What was measured stays in `more`,
+      labelled no verdict;
+    - where every part left out is stated end-only (`exact`): a room with a door onto one (its way out may be through
+      it, decision 1a), every route figure; the other rooms' figures stand, exact;
+    - else (a route may cross one): every route figure but the common path, which becomes a ceiling (`bounds`: the
+      most it can be, rule_format.parts.under_bounds: a pass only where every value up to it passes), and the exit
+      count where every door and opening of the room reaches an exit among the rooms read (more floor only adds
+      routes, never takes one away, so each still does) and none is onto a part left out."""
+    how = SOLID_EXACT if held.exact else SOLID_CEILING
+    sp["more"][SOLID] = {"label": SOLID_LABEL.format(how=how), "exact": held.exact,
+                         "left_out": {k: {"name": named.get(k, k), "why": why} for k, why in sorted(held.gone.items())}}
+    story_why = Stop("solid_story", **_solid_words(held, named, held.gone)).reason
+    for m in ROUTE_MEASURES:                             # (none worked out: _story_routes' own_only)
+        sp["measures"].pop(m, None)
+        sp["not_measured"][m] = story_why
+    world = held.story
+    for p in spaces_here:
+        rid = p["id"]
+        room = world.rooms.get(rid)
+        if room is None or "maybe" in p:
+            continue
+        near = [g for g in held.gone if any(rid in d.sides and g in d.sides
+                                            for d in {**whole.doors, **whole.closed}.values())]
+        if held.exact and not near:
+            continue
+        if near:
+            why = Stop("solid_beside", name=room.name, **_solid_words(held, named, near)).reason
+        else:
+            why = Stop("solid_ceiling", **_solid_words(held, named, held.gone)).reason
+        common, count = p["measures"].get("space_common_path"), p["measures"].get("space_exit_count")
+        if held.exact and room.use not in SERVING_USES:
+            # no route crosses a part left out, so a room's way out runs through one only as the room it serves
+            # (decision 1a: a closet, storeroom or toilet); any other room's exits and common path are its own. The
+            # rooms it passes through: never through a door onto a part left out (intervening.passed), said so
+            for m in intervening.MEASURES:
+                if m in p["not_measured"]:
+                    p["not_measured"][m] = why
+            continue
+        for m in SPACE_ROUTED:
+            if m in p["measures"] or m in (p.get("readings") or {}):
+                p["measures"].pop(m, None)
+                (p.get("readings") or {}).pop(m, None)
+                p["not_measured"][m] = why
+        for m in SPACE_ROUTED_MORE:
+            p["more"].pop(m, None)
+        if p.get("readings") == {}:
+            del p["readings"]
+        if held.exact:
+            continue
+        ways = sum(1 for d in world.doors.values() if rid in d.face) + sum(1 for a, b, _ in world.passages
+                                                                         if rid in (a, b))
+        if not near and isinstance(count, int) and count == ways:
+            p["measures"]["space_exit_count"] = count        # every way out of it reaches an exit already
+            p["not_measured"].pop("space_exit_count", None)
+        stated = any("space_common_path" in (p.get(k) or {}) for k in ("confirm", "rests_on", "architect_stated"))
+        if isinstance(common, (int, float)) and math.isfinite(common) and not stated and not _level_readings(world):
+            p.setdefault("bounds", {})["space_common_path"] = {"at_most": float(common), "why": why}
+
+
 LEVEL_READING = ("Gordium's reading, to confirm: a change in level of 1/4 in or less is walked as the same floor "
                  "(ICC A117.1 303.2 lets it be vertical; BCNYS 1003.5): {where}")
 LEVEL_READINGS = "level_change_readings"   # the building's `more`: each room's change in level walked, by name
@@ -696,7 +805,7 @@ def _confirm_level_changes(parts, floor, out) -> None:
     said, where = {}, []
     for lv, st in sorted(floor.stories.items()):
         levels = _level_readings(st)
-        if levels and not st.stops:
+        if levels and (not st.stops or getattr(st, "solid", None) is not None):   # (floor.solid: measured too)
             said[lv] = LEVEL_READING.format(where="; ".join(levels))
             where += levels
     if not said:
@@ -1015,7 +1124,12 @@ def _area_exits(story) -> list:
     return out
 
 
-def _story_routes(sp, story, routes, uses, items, access, untraced=frozenset(), discharging=None) -> dict:
+def _story_routes(sp, story, routes, uses, items, access, untraced=frozenset(), discharging=None, own_only=False) -> dict:
+    """The story's route figures, and each space's own common path (returned); `own_only` (a story measured round its
+    parts left out, floor.solid: its own figures are withheld) the spaces' alone."""
+    if own_only:
+        return {rid: _attempt(lambda rid=rid: story_figure(routes, rooms={rid}))
+                for rid in sorted(k for k, v in story.rooms.items() if v is not None and uses.get(k) != "corridor")}
     m, more = sp["measures"], sp["more"]
     areas = _area_exits(story)                    # each area's own exits (1006.3.3: "all spaces ... shall have
     apart = len({frozenset(x) for _, x, _, _ in areas}) > 1   # access"): where areas reach different numbers (an
@@ -2680,7 +2794,8 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
         why = Stop("room_not_measured", name=name, reason="its story's routes need review").reason
         for m in ("space_exit_count", "space_common_path", *intervening.MEASURES):
             p["not_measured"][m] = why
-        p["more"][ROUTES_NOT_MEASURED] = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
+        p["more"][ROUTES_NOT_MEASURED] = Stop("story_not_measured", reasons="; ".join(
+            story.stops or [story.left_out.get(rid) or "its floor isn't read"])).reason   # (the solid story: its own)
         return p
     if routes is None:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason

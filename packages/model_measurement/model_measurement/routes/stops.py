@@ -108,6 +108,14 @@ STOPS = {
     "way_through_left_out": "no route out of {name} is found among the rooms read ({reason}); its way out may run "
                             "through a room, space or door that isn't read ({names}), so it needs review, never \"no "
                             "route\"",
+    # the story measured with its parts left out taken as solid (floor.solid, routes._solid_withheld)
+    "solid_story": "measured among the rooms read with {names} taken as solid (never walked through, {its} doors kept "
+                   "closed): the story's farthest point may lie in {it}, which isn't read ({why}), so the story's own "
+                   "figure isn't known",
+    "solid_beside": "{name} has a door onto {names}, which isn't read ({why}): its way out may run through {it}, so "
+                    "this isn't known",
+    "solid_ceiling": "a route may cross {names}, which isn't read ({why}), so this is measured only as the most it can "
+                     "be (routes taken round {it}, never through: a real route may only be shorter)",
     "outline_not_read": "the story's outline isn't read: {reason}",
     # paths (one route, or the story's routes)
     "story_not_measured": "the story's routes aren't measured: {reasons}",
