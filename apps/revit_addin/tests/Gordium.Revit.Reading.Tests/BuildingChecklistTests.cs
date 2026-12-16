@@ -277,6 +277,25 @@ public sealed class BuildingChecklistTests
         Assert.Contains("BuildingChecklist.CountsLaterWords(_screen, items)", view, StringComparison.Ordinal);
     }
 
+    /// <summary>Revit eval of #491: a house checked under the Residential Code (its answer's setup_facts_unread; no
+    /// counts, as no Building Code law ran) showed only Ramps and Basements, under "How many rules each line settles ...
+    /// show after the next check": a check like it counts no line, so the card says nothing of counts. The words come
+    /// back the moment the form may say another code (Follows the Building Code chosen: the unread list dropped).</summary>
+    [Fact]
+    public void After_a_Residential_Code_check_the_card_never_says_counts_will_come()
+    {
+        var model = Model();
+        var house = SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread());
+        var items = BuildingChecklist.Items(house);
+        Assert.Equal([Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
+        Assert.Null(house.SettleRules);
+        Assert.Null(BuildingChecklist.CountsLaterWords(house, items));
+        var draft = new SetupDraft();
+        draft.Choose(Marks.FollowsBuildingCode, "Yes");
+        var other = SetupScreen.Build(model, [], null, draft, unread: AllUnread());
+        Assert.Equal(BuildingChecklist.CountsLater, BuildingChecklist.CountsLaterWords(other, BuildingChecklist.Items(other)));
+    }
+
     /// <summary>Plan A3's eval on the checker's real answers (the four-unit, always made before the C# tests; the
     /// twelve-unit where made): its setup_fact_rules read, the card's counted lines the facts it says can settle a row,
     /// biggest first, every one of them a line (none dropped), none it says settles nothing (moot: hidden).</summary>
