@@ -736,9 +736,14 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
     how = SOLID_EXACT if held.exact else SOLID_CEILING
     sp["more"][SOLID] = {"label": SOLID_LABEL.format(how=how), "exact": held.exact,
                          "left_out": {k: {"name": named.get(k, k), "why": why} for k, why in sorted(held.gone.items())}}
-    story_why = Stop("solid_story", **{**_solid_words(held, named, held.gone),           # (the story's own words for
-                                       "why": "; ".join(dict.fromkeys(whole.stops))}).reason   # its parts: areas said
-                                                                                          # together, once)
+    from model_measurement.interior.enclosed import TOGETHER
+    areas = [k for k in held.gone if k not in whole.rooms]   # enclosed areas with no Room: said together, once,
+    words = _solid_words(held, named, held.gone)              # never one each (the story's own stop says which)
+    if len(areas) >= TOGETHER:
+        rooms = sorted({named.get(k, k) for k in held.gone if k in whole.rooms})
+        words["names"] = ", ".join(rooms + [f"the {len(areas)} enclosed areas with no Room"])
+        words.update(it="them", its="their")
+    story_why = Stop("solid_story", **{**words, "why": "; ".join(dict.fromkeys(whole.stops))}).reason
     for m in ROUTE_MEASURES:                             # (none worked out: _story_routes' own_only)
         sp["measures"].pop(m, None)
         sp["not_measured"][m] = story_why
