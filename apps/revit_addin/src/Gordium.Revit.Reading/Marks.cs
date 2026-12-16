@@ -673,7 +673,7 @@ public static class Marks
         "Gordium: Construction type", new("d1619da8-0b5b-409d-9171-042579778356"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "building.construction_type",
         "The building's type of construction, as the drawings state it, one of: " + ConstructionTypeWords.Table.Listed + ". " +
-        "BCNYS 602.1 classifies every building in one of the five types of 602.2 to 602.5 (Types I and II: noncombustible; III: noncombustible exterior walls; IV: mass timber or heavy timber, IV-A, IV-B, IV-C or IV-HT; V: any material): \"The building elements shall have a fire-resistance rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than that specified in Table 705.5.\" " +
+        "BCNYS 602.1 classifies every building in one of the five types of 602.2 to 602.5 (Types I and II: noncombustible; III: noncombustible exterior walls; IV-A, IV-B and IV-C: mass timber or noncombustible; IV-HT: heavy timber; V: any material): \"The building elements shall have a fire-resistance rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than that specified in Table 705.5.\" " +
         "It decides the allowable height, stories and area (Chapter 5) and each building element's rating (Table 601). Gordium never works it out from the model. " +
         "Blank: optional; only the rules that read the type need review.");
 

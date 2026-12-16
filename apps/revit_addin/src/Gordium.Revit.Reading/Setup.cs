@@ -516,6 +516,7 @@ public static class SetupFacts
         [Marks.SprinklerSystem.Guid] = () => SprinklerWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.R2SleepingUnits.Guid] = () => R2UnitWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.StandpipeSystem.Guid] = () => StandpipeWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        [Marks.ConstructionType.Guid] = () => ConstructionTypeWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.SmokeproofEnclosures.Guid] = () => SmokeproofWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.ProjectWork.Guid] = () => ProjectWorkWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.ExistingBuildingMethod.Guid] = () => ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
@@ -598,10 +599,13 @@ public static class SetupFacts
     /// <summary>The building facts asked of every project whatever a check says can settle (who the building is, how
     /// high, how it is sprinklered, whether it is work on an existing building): never left out of the form.</summary>
     public static IReadOnlyList<MarkDefinition> AlwaysAsked { get; } =
-        [Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem, Marks.ProjectWork,
-         // the type of construction (B2): optional, never required, and shown before any rule reads it (B3, B4), so
-         // the architect can state it from the first check
-         Marks.ConstructionType];
+        [Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem, Marks.ProjectWork];
+
+    /// <summary>Optional facts always shown, whatever a check says can settle, but none of what the facts above do (a
+    /// choice not saved never opens every other fact, a saved one never drops the kept list, and its card is never
+    /// asked first): the type of construction (Chapters 5 and 6's B2), so the architect can state it before any rule
+    /// reads it (B3, B4) and it never decides which code governs.</summary>
+    public static IReadOnlyList<MarkDefinition> AlwaysShown { get; } = [Marks.ConstructionType];
 
     /// <summary>Whether the form shows <paramref name="m"/>: every fact but a building fact the last check said can
     /// settle no row (<paramref name="settles"/>: its <c>setup_facts</c>, design_checker/setup_facts.py), unless it is
@@ -609,7 +613,8 @@ public static class SetupFacts
     public static bool Shown(MarkDefinition m, IReadOnlySet<string>? settles, bool required, MarkValue? held, string? chosen)
     {
         const string building = "building.";
-        if (settles is null || required || AlwaysAsked.Contains(m) || !m.Feeds.StartsWith(building, StringComparison.Ordinal))
+        if (settles is null || required || AlwaysAsked.Contains(m) || AlwaysShown.Contains(m)
+            || !m.Feeds.StartsWith(building, StringComparison.Ordinal))
             return true;
         if (held is { HasValue: true } || chosen is not null)
             return true;                                  // a stated fact is never hidden

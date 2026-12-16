@@ -57,9 +57,14 @@ public sealed class ConstructionTypeMarkTests
     {
         var m = Marks.ConstructionType;
         Assert.DoesNotContain(m, SetupFacts.Required);
-        Assert.Contains(m, SetupFacts.AlwaysAsked);
+        // review round 1: always shown, but never one of the facts that open every other fact or are asked first
+        Assert.DoesNotContain(m, SetupFacts.AlwaysAsked);
+        Assert.Contains(m, SetupFacts.AlwaysShown);
         var field = SetupScreen.Build(Model([]), [], null, null).Fields.Single(f => f.Mark == m);
         Assert.Equal((SetupFacts.CodeGroup, false), (field.Group, field.Required));
+        // review round 1: a choice of the twelve types, never a free text box (a word not listed is said to correct)
+        Assert.Equal(Book, field.Choices.Select(c => c.Value));
+        Assert.NotEqual(FieldKind.Text, field.Kind);
         // shown even where the last check said no row reads it yet (no rule reads it before B3)
         Assert.True(SetupFacts.Shown(m, new HashSet<string>(), required: false, held: null, chosen: null));
         var card = new CauseCard("field:building.construction_type", CauseKind.Mark, "Set", [], ["r"], null, "review") { Fields = ["building.construction_type"] };

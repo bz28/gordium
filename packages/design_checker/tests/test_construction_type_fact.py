@@ -65,3 +65,9 @@ def test_the_measure_is_recorded_stated_and_a_classification():
         encoding="utf-8"))["construction_type"]
     assert record["stated"] is True and record["fact"] == "classification" and record["unit"] == "text"
     assert tuple(record["values"]) == code_scope.CONSTRUCTION_TYPES
+
+
+def test_setup_facts_tries_every_type_once_a_rule_reads_it():
+    """Review round 1: the setup facts list (which facts can still settle a row) tries each of the twelve types."""
+    from design_checker import setup_facts
+    assert setup_facts.ANSWERS["construction_type"] == code_scope.CONSTRUCTION_TYPES

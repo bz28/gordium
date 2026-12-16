@@ -51,6 +51,7 @@ ANSWERS = {
     "yes_no": (True, False),
     "sprinkler": code_scope.SPRINKLERS,
     "standpipe": code_scope.STANDPIPES,
+    "construction_type": code_scope.CONSTRUCTION_TYPES,       # Chapters 5 and 6's B2: tried once a rule reads it
     "method": code_scope.METHODS,
     "level": code_scope.LEVELS,
     "count": (1, 2, 3, 4, 5, 6, 8, 12, 40),
