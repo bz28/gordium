@@ -167,13 +167,13 @@ public static class PaneJobs
     /// <summary>The pane's line under the verdict, in jobs (plan A4): "2 fail · 100 to do · 8 not checked yet" (the passes
     /// are the ✓ button's, beside it). Since plan A5 the rules Gordium leaves to the architect's own check (<paramref name="handOnly"/>:
     /// <see cref="NotCheckedYet.Rules"/>) are not in it: they are listed at the foot; only where nothing else is open is
-    /// the line said to point there ("237 rules for you to check below"), so a Needs review is never left unexplained.
+    /// the line said to point there ("221 rules for you to check below"), so a Needs review is never left unexplained.
     /// The calls left to the architect are things to do. Zero counts are left out. The Summary, Excel and the ribbon's
     /// badge keep the rule counts (a permit's record counts rules); the verdict above is the same everywhere.</summary>
     /// <remarks><paramref name="callsDone"/>: the rules with a call the architect ticked done, which leave Your call but
     /// are still open: said ("2 calls you checked"), never left out of the line (A4's review round 2).</remarks>
     /// <remarks><paramref name="handDone"/>: of <paramref name="handOnly"/>, those ticked done, said with them (A5's review
-    /// round 1: never "237 rules for you to check" once all 237 are done).</remarks>
+    /// round 1: never "221 rules for you to check" once all 221 are done).</remarks>
     public static string Line(RuleWork work, JobCounts jobs, int handOnly = 0, int callsDone = 0, int handDone = 0)
     {
         ArgumentNullException.ThrowIfNull(work);
