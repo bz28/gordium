@@ -740,7 +740,7 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
                     " and the ".join(gone(m) for m in row["unknown"])
             names = " and the ".join(_words(rule, m) for m in row["unknown"])
             return f"{head}: {_title(rule)}: does not comply whatever the {names} (not measured)"
-        said = _not_permitted(rule, known, allowed) or _first_failing(rule, known, allowed) or             _choice_failing(rule, known, allowed) or _title(rule)
+        said = _not_permitted(rule, known, allowed) or _first_failing(rule, known, allowed) or             _choice_failing(rule, known, allowed) or _settled_failing(rule, known, allowed) or _title(rule)
         return f"{head}: {said}"
     if row["outcome"] == "needs_review":
         from rule_format.rulebook import _kinds
@@ -924,6 +924,35 @@ def _not_permitted(rule: dict, values: dict, allowed: dict) -> str | None:
         if part_outcome(plain, {**values, **trial, "stories_above_grade_plane": 0}, allowed) != "fail":
             return None
     return f"Type of construction {kind}: not permitted (NP) for this type"
+
+
+def _settled_failing(rule: dict, values: dict, allowed: dict) -> str | None:
+    """A failing count limit picked by the building's stated classification, Table 504.4's (the type of construction
+    and the sprinkler column), in plain words: "stories above grade plane 4, needs ≤ 3" (#494's eval: the check is an
+    `or` over the sprinkler columns, so neither the first comparison nor one choice of limit could be said). The limit
+    said is the largest whole count below the stated one that the rule itself, its reviews included, doesn't fail
+    (outcome() itself: part_outcome, so the words never disagree with the result): the stated column's cell where the
+    stated system settles the column, and where it doesn't (an NFPA 13R 903.3.1.2 doesn't count, 13D in a row without
+    S13D, Group I-1 between its two conditions) the most stories that are a person's check rather than a fail, never a
+    stricter limit the building may not be held to. Only for a rule whose check reads the type of construction and
+    compares one whole count with `<=`; None otherwise, or where no count below fails less (an NP type:
+    _not_permitted)."""
+    check = rule.get("check")
+    if not isinstance(check, str) or "construction_type" not in formula_names(check):
+        return None
+    compared = {(c.left.id, type(c.ops[0])) for c in ast.walk(formula.parse(check).body)
+                if isinstance(c, ast.Compare) and len(c.ops) == 1 and type(c.ops[0]) in SIGNS
+                and isinstance(c.left, ast.Name)}
+    if len(compared) != 1:
+        return None
+    [(name, op)] = compared
+    got = values.get(name)
+    if op is not ast.LtE or type(got) is not int or got < 1:
+        return None
+    for n in range(got - 1, -1, -1):
+        if part_outcome(rule, {**values, name: n}, allowed) != "fail":
+            return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs ≤ {n}{_unit(rule, name)}"
+    return None
 
 
 def _first_failing(rule: dict, values: dict, allowed: dict, if_it_applies: bool = False) -> str | None:

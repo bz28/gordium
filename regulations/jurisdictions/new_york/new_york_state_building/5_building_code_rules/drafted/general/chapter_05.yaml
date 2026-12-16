@@ -2520,9 +2520,9 @@ rules:
       portion against its own cell.'
   - when: not (sprinklered_903_3_1_1) and (construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B",
       "IV-C", "IV-HT", "VA"] and stories_above_grade_plane <= (1))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group H-1 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S column names (stated: none, or an NFPA 13R or 13D system): a new Group H-1 building
+      is required to be sprinklered (903.2, the row''s notes), and the NS value is only for evaluating an existing building''s
+      height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB",
       "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA"] and stories_above_grade_plane <= (1))
     reason: 'An NFPA 13R or 13D system stated: the row''s S column is a 903.3.1.1 (NFPA 13) system only, and its NS column
@@ -2808,9 +2808,9 @@ rules:
   - when: not (sprinklered_903_3_1_1) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (3 if construction_type in ["IB"]
       else 1 if construction_type in ["IIB", "IIIB", "VA", "VB"] else 2)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group H-2 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S column names (stated: none, or an NFPA 13R or 13D system): a new Group H-2 building
+      is required to be sprinklered (903.2, the row''s notes), and the NS value is only for evaluating an existing building''s
+      height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <=
       (3 if construction_type in ["IB"] else 1 if construction_type in ["IIB", "IIIB", "VA", "VB"] else 2)))
@@ -3098,9 +3098,9 @@ rules:
   - when: not (sprinklered_903_3_1_1) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (1 if construction_type in ["VB"]
       else 6 if construction_type in ["IB"] else 2 if construction_type in ["IIB", "IIIB", "VA"] else 4)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group H-3 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S column names (stated: none, or an NFPA 13R or 13D system): a new Group H-3 building
+      is required to be sprinklered (903.2, the row''s notes), and the NS value is only for evaluating an existing building''s
+      height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <=
       (1 if construction_type in ["VB"] else 6 if construction_type in ["IB"] else 2 if construction_type in ["IIB", "IIIB",
@@ -3391,9 +3391,9 @@ rules:
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (3 if construction_type in ["VB"]
       else 7 if construction_type in ["IV-B"] else 8 if construction_type in ["IB", "IV-A"] else 4 if construction_type in
       ["IIB", "IIIB", "VA"] else 6)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group H-4 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S column names (stated: none, or an NFPA 13R or 13D system): a new Group H-4 building
+      is required to be sprinklered (903.2, the row''s notes), and the NS value is only for evaluating an existing building''s
+      height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <=
       (3 if construction_type in ["VB"] else 7 if construction_type in ["IV-B"] else 8 if construction_type in ["IB", "IV-A"]
@@ -3683,9 +3683,9 @@ rules:
   - when: not (sprinklered_903_3_1_1) and (construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B",
       "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (2 if construction_type in ["VB"] else 4 if construction_type
       in ["IA", "IB"] else 3))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group H-5 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S column names (stated: none, or an NFPA 13R or 13D system): a new Group H-5 building
+      is required to be sprinklered (903.2, the row''s notes), and the NS value is only for evaluating an existing building''s
+      height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB",
       "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (2 if construction_type
       in ["VB"] else 4 if construction_type in ["IA", "IB"] else 3))
@@ -3965,9 +3965,9 @@ rules:
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (3 if construction_type in ["VB"]
       else 7 if construction_type in ["IV-B"] else 10 if construction_type in ["IB", "IV-A"] else 4 if construction_type in
       ["IIB", "IIIB", "VA"] else 5)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group I-1 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S column names (stated: none, or an NFPA 13R or 13D system): a new Group I-1 building
+      is required to be sprinklered (903.2, the row''s notes), and the NS value is only for evaluating an existing building''s
+      height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <=
       (3 if construction_type in ["VB"] else 7 if construction_type in ["IV-B"] else 10 if construction_type in ["IB", "IV-A"]
@@ -4269,9 +4269,9 @@ rules:
   - when: not (sprinklered_903_3_1_1) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
       "IV-A", "IV-B", "IV-C", "IV-HT", "VA"] and stories_above_grade_plane <= (7 if construction_type in ["IV-A"] else 3 if
       construction_type in ["IIA"] else 5 if construction_type in ["IB", "IV-B"] else 1)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group I-2 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S column names (stated: none, or an NFPA 13R or 13D system): a new Group I-2 building
+      is required to be sprinklered (903.2, the row''s notes), and the NS value is only for evaluating an existing building''s
+      height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IV-A", "IV-B", "IV-C", "IV-HT", "VA"] and stories_above_grade_plane <= (7 if construction_type
       in ["IV-A"] else 3 if construction_type in ["IIA"] else 5 if construction_type in ["IB", "IV-B"] else 1)))
@@ -4578,9 +4578,9 @@ rules:
   - when: not (sprinklered_903_3_1_1) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (7 if construction_type in ["IV-A"]
       else 5 if construction_type in ["IB", "IV-B"] else 2 if construction_type in ["IIB", "IIIB", "VB"] else 3)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group I-3 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S column names (stated: none, or an NFPA 13R or 13D system): a new Group I-3 building
+      is required to be sprinklered (903.2, the row''s notes), and the NS value is only for evaluating an existing building''s
+      height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <=
       (7 if construction_type in ["IV-A"] else 5 if construction_type in ["IB", "IV-B"] else 2 if construction_type in ["IIB",
@@ -4871,9 +4871,9 @@ rules:
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (9 if construction_type in ["IV-A"]
       else 2 if construction_type in ["VA", "VB"] else 3 if construction_type in ["IIB", "IIIB"] else 6 if construction_type
       in ["IB", "IV-B"] else 4)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group I-4 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S column names (stated: none, or an NFPA 13R or 13D system): a new Group I-4 building
+      is required to be sprinklered (903.2, the row''s notes), and the NS value is only for evaluating an existing building''s
+      height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <=
       (9 if construction_type in ["IV-A"] else 2 if construction_type in ["VA", "VB"] else 3 if construction_type in ["IIB",
@@ -5458,9 +5458,9 @@ rules:
       "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (3 if construction_type
       in ["VB"] else 4 if construction_type in ["VA"] else 8 if construction_type in ["IV-C"] else 18 if construction_type
       in ["IV-A"] else 12 if construction_type in ["IB", "IV-B"] else 5)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S, S13R): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group R-1 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S or S13R columns name (stated: none, NFPA 13D, or an NFPA 13R that 903.3.1.2
+      doesn''t count): a new Group R-1 building is required to be sprinklered (903.2.8, note h), and the NS value is only
+      for evaluating an existing building''s height under the Existing Building Code (note d): a person checks.'
   - when: not ((sprinklered_903_3_1_1 and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (3 if construction_type in ["VB"]
       else 4 if construction_type in ["VA"] else 8 if construction_type in ["IV-C"] else 18 if construction_type in ["IV-A"]
@@ -5775,9 +5775,9 @@ rules:
       "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (3 if construction_type
       in ["VB"] else 4 if construction_type in ["VA"] else 8 if construction_type in ["IV-C"] else 18 if construction_type
       in ["IV-A"] else 12 if construction_type in ["IB", "IV-B"] else 5)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S, S13R): the NS value is only for use in evaluating
-      an existing building''s height under the Existing Building Code (note d), and a new Group R-2 building is required to
-      be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S or S13R columns name (stated: none, NFPA 13D, or an NFPA 13R that 903.3.1.2
+      doesn''t count): a new Group R-2 building is required to be sprinklered (903.2.8, note h), and the NS value is only
+      for evaluating an existing building''s height under the Existing Building Code (note d): a person checks.'
   - when: not ((sprinklered_903_3_1_1 and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (3 if construction_type in ["VB"]
       else 4 if construction_type in ["VA"] else 8 if construction_type in ["IV-C"] else 18 if construction_type in ["IV-A"]
@@ -6187,9 +6187,9 @@ rules:
       (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane
       <= (18 if construction_type in ["IV-A"] else 4 if construction_type in ["VA", "VB"] else 12 if construction_type in
       ["IB", "IV-B"] else 5)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S, S13R, S13D): the NS value is only for use in
-      evaluating an existing building''s height under the Existing Building Code (note d), and a new Group R-3 building is
-      required to be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S, S13R or S13D columns name (stated: none, or an NFPA 13R that 903.3.1.2 doesn''t
+      count): a new Group R-3 building is required to be sprinklered (903.2.8, note h), and the NS value is only for evaluating
+      an existing building''s height under the Existing Building Code (note d): a person checks.'
   - when: not ((sprinklered_903_3_1_1 and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
       "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane <= (18 if construction_type in ["IV-A"]
       else 4 if construction_type in ["VA", "VB"] else 12 if construction_type in ["IB", "IV-B"] else 5)))) or (not sprinklered_903_3_1_1
@@ -6524,9 +6524,9 @@ rules:
       (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane
       <= (3 if construction_type in ["VB"] else 4 if construction_type in ["VA"] else 18 if construction_type in ["IV-A"]
       else 12 if construction_type in ["IB", "IV-B"] else 5)))
-    reason: 'Not stated sprinklered throughout as the row''s columns name (S, S13R, S13D): the NS value is only for use in
-      evaluating an existing building''s height under the Existing Building Code (note d), and a new Group R-4 building is
-      required to be sprinklered (903.2, the row''s notes): a person checks.'
+    reason: 'No sprinkler system the row''s S, S13R or S13D columns name (stated: none, or an NFPA 13R that 903.3.1.2 doesn''t
+      count): a new Group R-4 building is required to be sprinklered (903.2.8, note h), and the NS value is only for evaluating
+      an existing building''s height under the Existing Building Code (note d): a person checks.'
   - when: not sprinklered_903_3_1_1 and not sprinklered_903_3_1_2 and sprinklered_903_3_1_3 and (construction_type in ["IA"]
       or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and stories_above_grade_plane
       <= (3 if construction_type in ["VB"] else 4 if construction_type in ["VA"] else 18 if construction_type in ["IV-A"]

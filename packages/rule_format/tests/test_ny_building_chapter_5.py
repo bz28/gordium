@@ -298,7 +298,54 @@ def test_a_13r_not_counted_within_the_s_cell_says_why_first(rules, ctx):
     held = [r["reason"] for r in rule["review_when"] if _condition(r["when"], given, kinds)]
     assert held[0].startswith("NFPA 13R stated, but 903.3.1.2 permits it only in Group R buildings of four stories"), \
         held
-    assert held[1].startswith("Not stated sprinklered throughout"), held
+    assert held[1].startswith("No sprinkler system the row's S or S13R columns name (stated: none, NFPA 13D, or an "
+                              "NFPA 13R that 903.3.1.2 doesn't count): a new Group R-2 building is required to be "
+                              "sprinklered (903.2.8, note h)"), held
+
+
+@pytest.mark.parametrize("group, words", [
+    ("R-2", "No sprinkler system the row's S or S13R columns name (stated: none, NFPA 13D, or an NFPA 13R that "
+            "903.3.1.2 doesn't count): a new Group R-2 building is required to be sprinklered (903.2.8, note h)"),
+    ("R-4", "No sprinkler system the row's S, S13R or S13D columns name (stated: none, or an NFPA 13R that 903.3.1.2 "
+            "doesn't count): a new Group R-4 building is required to be sprinklered (903.2.8, note h)"),
+    ("H-3", "No sprinkler system the row's S column names (stated: none, or an NFPA 13R or 13D system): a new Group "
+            "H-3 building is required to be sprinklered (903.2, the row's notes)")])
+def test_the_unsprinklered_review_leads_with_its_point(group, words, rules, ctx):
+    """#494's eval (B): the review fires where a system was stated that the row's columns don't name (none, 13D, a
+    13R not counted), so its reason says that first, never "Not stated sprinklered throughout" (clipped in the pane
+    before its point)."""
+    from rule_format.rulebook import _condition, _kinds
+    rule = _rule(rules, group)
+    given = _given(group, "NS", "IIIA", 1)
+    held = [r["reason"] for r in rule["review_when"] if _condition(r["when"], given, _kinds(ctx.allowed()))]
+    assert held and held[0].startswith(words), held
+    assert held[0].endswith("the NS value is only for evaluating an existing building's height under the Existing "
+                            "Building Code (note d): a person checks."), held[0]
+
+
+def _line(group, values, rules, ctx):
+    from design_checker import each_part
+    rule = _rule(rules, group)
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
+    return row["outcome"], each_part.line(row, rule, values, ctx.allowed())
+
+
+def test_a_fail_line_names_the_stories_limit(rules, ctx):
+    """#494's eval (A): a fail says the count and the limit, never the title alone: the stated column's cell where the
+    stated system settles it, else the most stories that aren't a fail (never a stricter limit than the building is
+    held to); an NP type says it isn't permitted."""
+    stories = "stories above grade plane (the building's, as the architect counts them)"
+    counted = {**_given("R-2", "S13R", "VB", 4), "nfpa_13r_stated": True}
+    assert _line("R-2", counted, rules, ctx) == ("fail", f"Level 1: {stories} 4, needs ≤ 3")
+    not_counted = {**_given("R-2", "NS", "VA", 5), "nfpa_13r_stated": True}           # over every VA cell
+    assert _line("R-2", not_counted, rules, ctx) == ("fail", f"Level 1: {stories} 5, needs ≤ 4")
+    assert _line("R-2", _given("R-2", "S", "IB", 13), rules, ctx) == ("fail", f"Level 1: {stories} 13, needs ≤ 12")
+    assert _line("A-1", _given("A-1", "NS", "VB", 2), rules, ctx) == ("fail", f"Level 1: {stories} 2, needs ≤ 1")
+    # A-1 with 13R (no S13R column): 2 stories is a person's check (which column), so 3 needs ≤ 2, never NS's 1
+    assert _line("A-1", {**_given("A-1", "NS", "VB", 3), "nfpa_13r_stated": True}, rules, ctx) ==         ("fail", f"Level 1: {stories} 3, needs ≤ 2")
+    # I-1: 3 stories (Condition 1's VB) is a person's check, 4 fails: needs ≤ 3, never Condition 2's 2
+    assert _line("I-1", _given("I-1", "S", "VB", 4), rules, ctx) == ("fail", f"Level 1: {stories} 4, needs ≤ 3")
+    assert _line("H-1", _given("H-1", "S", "VB", 2), rules, ctx) ==         ("fail", "Level 1: Type of construction VB: not permitted (NP) for this type")
 
 
 @pytest.mark.parametrize("group, kind", [("H-1", "VB"), ("I-2", "IIIB"), ("I-2", "VB")])
