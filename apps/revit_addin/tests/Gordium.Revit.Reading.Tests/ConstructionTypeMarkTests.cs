@@ -141,7 +141,7 @@ public sealed class ConstructionTypeMarkTests
         {
             var model = Model(new() { [m.Guid] = new(true, Text: typed) });
             var field = SetupScreen.Build(model, [], null, null).Fields.Single(f => f.Mark == m);
-            Assert.Equal($"“{typed}” isn't a construction type the code lists (IA to VB). Choose one, or leave it not stated.", field.Problem);
+            Assert.Equal($"“{typed}” isn't a construction type the code lists (IA to VB). Choose one, More than one type, or leave it not stated.", field.Problem);
         }
     }
 
