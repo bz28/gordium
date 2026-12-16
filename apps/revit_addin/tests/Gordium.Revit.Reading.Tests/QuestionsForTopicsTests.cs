@@ -262,7 +262,9 @@ public sealed class QuestionsForTopicsTests
                                        settles: settles, offTopic: off);
         Assert.Equal([Marks.Mezzanines, Marks.SpecialInteriorFinishes], SetupSteps.OffTopicFields(screen).Select(f => f.Mark).OrderBy(m => m.Name));
         Assert.DoesNotContain(SetupSteps.MoreFields(screen), f => f.OffTopic);
-        Assert.Contains(SetupSteps.MoreFields(screen), f => f.Mark == Marks.ExteriorExitStairways);
+        // a building checklist line is on the checklist's card (plan A1), never in More facts
+        Assert.Contains(BuildingChecklist.Items(screen), i => i.Mark == Marks.ExteriorExitStairways);
+        Assert.DoesNotContain(SetupSteps.MoreFields(screen), f => f.Mark == Marks.ExteriorExitStairways);
         // the core facts are never folded, whatever their topics
         Assert.All(SetupFacts.AlwaysAsked, m => Assert.False(screen.Fields.Single(f => f.Mark == m).OffTopic));
         // stated: never folded

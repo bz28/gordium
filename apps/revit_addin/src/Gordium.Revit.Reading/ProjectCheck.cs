@@ -314,14 +314,12 @@ public static class BuildingFacts
             }
         }
         // the building facts' marks, PR C: which interior exit stairways and ramps are smokeproof enclosures: All true,
-        // None false, Some nothing (not stated: every check shows); another word asked again, sent as typed
+        // None false, Some "some" (stated, so never asked again: every check shows; GOD-11's eval of 2026-12-15, a blank
+        // one is asked where an answer settles a row); another word asked again, sent as typed
         if (Marks.Text(Get(Marks.SmokeproofEnclosures)) is { } smokeproof)
         {
             if (SmokeproofWords.Table.Of(smokeproof) is { } word)
-            {
-                if (word != SmokeproofWords.Some)
-                    b["smokeproof_enclosures"] = word == "true";
-            }
+                b["smokeproof_enclosures"] = word == SmokeproofWords.Some ? JsonValue.Create(word) : JsonValue.Create(word == "true");
             else
             {
                 b["smokeproof_enclosures"] = smokeproof;

@@ -1233,7 +1233,16 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {}),
             # and the check sets (topics) of the rows each can settle, "all" where any: the pane asks a fact under the
             # topics turned on and folds the rest (docs/decisions/2026-12-04_check_first_topics.md); words only
-            **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {})}
+            **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {}),
+            # and how each settles rules (setup_facts.settling_detail): the Setup checklist asks the biggest first (plan A3)
+            **{k: law[k] for k in ("setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole")
+               if law.get(k) is not None},
+            # the building facts nothing here reads, said only where the Residential Code alone runs (egress.py
+            # _facts_unread): the form leaves those of its building checklist out; words only
+            **({"setup_facts_unread": law["setup_facts_unread"]} if law.get("setup_facts_unread") is not None else {}),
+            # the floor of rooms that may stand below the ground and the "has none" claims not taken (egress.py):
+            # words for the Revit checklist and the pane, never a verdict
+            **{k: law[k] for k in ("basement_shown", "has_none_not_used") if k in law}}
 
 
 def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_path: Path | None, extras: dict | None,
@@ -1293,7 +1302,14 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
             "egress": {k: law[k] for k in ("rows", "results", "interior", "interior_sha256")},
             "which_code": egress.which_code(law),
             **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {}),
-            **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {})}
+            **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {}),
+            # and how each settles rules (setup_facts.settling_detail): the Setup checklist asks the biggest first (plan A3)
+            **{k: law[k] for k in ("setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole")
+               if law.get(k) is not None},
+            **({"setup_facts_unread": law["setup_facts_unread"]} if law.get("setup_facts_unread") is not None else {}),
+            # the floor of rooms that may stand below the ground and the "has none" claims not taken (egress.py):
+            # words for the Revit checklist and the pane, never a verdict
+            **{k: law[k] for k in ("basement_shown", "has_none_not_used") if k in law}}
 
 
 def _story_ground(facts: dict) -> dict:

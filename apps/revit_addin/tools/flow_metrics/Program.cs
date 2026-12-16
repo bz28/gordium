@@ -167,7 +167,8 @@ return 0;
     var calmLayout = Type.GetType("Gordium.Revit.Reading.CalmPane, Gordium.Revit.Reading")?.GetMethod("Layout");
     Func<IReadOnlySet<string>, IReadOnlyList<ListEntry>> lay = o =>
         calmLayout is not null && view == ResultsViewKind.Topics && views.Sets is not null
-        && calmLayout.Invoke(null, [views, placed, o, null, null, false, screen.Fields, draft]) is IReadOnlyList<ListEntry> calm
+        && calmLayout.Invoke(null, [views, placed, o, null, null, false, screen.Fields, draft,
+                                    .. Enumerable.Repeat<object?>(null, calmLayout.GetParameters().Length - 8)]) is IReadOnlyList<ListEntry> calm
             ? calm : ResultViewList.Layout(views, placed, view, o, null, null, false, screen.Fields, draft);
     var layout = lay(open);
     // the result lines listed: a row each, or one line per rule where the code draws one
@@ -231,6 +232,14 @@ return 0;
     }
     Console.WriteLine($"   questions: card {questions.Count}, folded {folded.Count}, distinct with Setup's optional facts {distinct}");
     Console.WriteLine($"   lines listed as the results open: {listed.Count} (of {result.Items.Count} results)");
+    // the line under the verdict and the filter buttons, as the pane says them (plan A4 counts jobs: the verdict's
+    // jobs overload where the code has one, found by its parameters, so an older checkout still builds)
+    var verdictOf = typeof(CalmPane).GetMethods().Where(x => x.Name == "Verdict").OrderByDescending(x => x.GetParameters().Length).First();
+    var at = new DateTime(2026, 12, 15, 9, 30, 0);
+    var said = verdictOf.Invoke(null, verdictOf.GetParameters().Length == 4 ? [rows, at, null, true] : [rows, at, null])!;
+    Console.WriteLine($"   verdict line: {said.GetType().GetProperty("Line")!.GetValue(said)}");
+    if (layout.FirstOrDefault(e => e.GetType().Name == "FilterBarEntry") is { } bar)
+        Console.WriteLine($"   filter buttons: {ResultViewList.Spoken(bar)}");
     return (setupClicks + cardClicks, clicks, steps, setupClicks, distinct, atOnce, listed.Count);
 }
 

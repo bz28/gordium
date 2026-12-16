@@ -78,11 +78,21 @@ public static class CalmPane
     /// verdict says how many rules to check by hand are done; the verdict itself, its word and its status, never takes
     /// them: it is the one the badge, the Summary and Excel say (Ben, 2026-12-14: never Complies while anything is open,
     /// and one verdict everywhere).</remarks>
-    public static PaneVerdict Verdict(ResultModel model, DateTime checkedAt, HandChecks? checks = null)
+    /// <remarks>With <paramref name="jobs"/> (the pane's own line, plan A4) the line counts jobs (<see cref="PaneJobs.Line"/>);
+    /// without (the Summary, Excel) the rules, as before. The verdict and its status are the same either way.</remarks>
+    public static PaneVerdict Verdict(ResultModel model, DateTime checkedAt, HandChecks? checks = null, bool jobs = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Views?.Work ?? RuleWork.None;
         var done = HandChecks.DoneRules(work, checks).Count;
+        var tally = jobs && model.Views is { } v ? PaneJobs.Of(v, checks) : null;
+        var tasks = tally?.Counts;
+        var handRules = tally is not null ? NotCheckedYet.Rules(model.Views!) : null;
+        var handOnly = handRules?.Count ?? 0;
+        var handDone = handRules is null ? 0 : HandChecks.DoneRules(work, checks).Count(handRules.Contains);
+        // a call ticked done leaves Your call but is still open: said in the line (A4's review round 2)
+        var callsDone = tally is not null ? HandChecks.DoneRules(work, checks).Count(PaneJobs.CallRules(model.Views!).Contains) : 0;
+        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, handOnly, callsDone, handDone) : CalmPane.CountLine(w, d);
         var stale = model.Stale is not null;
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
@@ -243,13 +253,18 @@ public static class CalmPane
         var filter = PaneTree.FilterOf(open);
         // the buttons count what the verdict line counts (RuleWork), the tree's books adding up to them (safety rule 4);
         // the rules done by hand said apart, still counted to check by hand (HandChecks rule 3)
-        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale));
+        // the job buttons count jobs (plan A4: the checker's own asks, a question each once; fixes by cause; a call one
+        // per rule), filtering the same tree
+        var jobs = PaneJobs.Of(model, checks);
+        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
         // an answer that tells nothing apart (no asks: RuleWork.Told) has no asks to list: its rules in review are the
         // tree's, pruned to them (review round 1: the list was empty under "Needs you 300")
         if (filter == PaneFilter.NeedsYou && model.Work.Told)
             NeedsYou(entries, model, tally, open, byId, stale, fields, draft);
         else
-            PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft);
+            PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs);
+        // the rules Gordium leaves to the architect's own check, at the foot, folded (plan A5), whatever the filter
+        NotCheckedYet.Entries(entries, model, open, checks, stale);
         var detailsOpen = open.Contains(DetailsKey);
         entries.Add(new DetailsEntry(DetailsKey, detailsOpen));
         if (detailsOpen)
@@ -383,7 +398,15 @@ public static class CalmPane
     public static string Calmed(string words, bool mayComply)
     {
         ArgumentNullException.ThrowIfNull(words);
-        var s = words.Replace("for you to confirm against the code", "to check by hand", StringComparison.Ordinal);
+        // the split of the rules in review, said as rules: the pane's line counts things to do (plan A4: a question
+        // each once, fixes by cause, a call one per rule, "434 to do"), so "421 need something from you" read as a
+        // second, contradicting count (the live eval's U8)
+        var s = System.Text.RegularExpressions.Regex.Replace(words,
+            @"\b(\d+) (needs?) something from you and (\d+) (is|are) for you to confirm against the code",
+            m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} something from you and " +
+                 $"{m.Groups[3].Value} {(m.Groups[3].Value == "1" ? "rule" : "rules")} {m.Groups[4].Value} to check by hand",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        s = s.Replace("for you to confirm against the code", "to check by hand", StringComparison.Ordinal);
         if (mayComply)
             return s;
         s = s.Replace("Nothing fails yet. ", "", StringComparison.Ordinal)
