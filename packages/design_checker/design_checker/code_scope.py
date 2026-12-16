@@ -140,7 +140,7 @@ FACTS = {
     # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING)
     "construction_type": "construction_type",
     # B3: the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (note a: 503.1.1,
-    # 406.5.4.1's open garages, 402's malls, 507's unlimited areas, Section 510): Yes or blank, a row over the tables needs
+    # 406.5.4.1's open garages, 402's malls, 412.2.1.1's towers, 426.1.1's grain elevators, 507's unlimited areas, Section 510): Yes or blank, a row over the tables needs
     # review; No lets it fail
     "special_height_area_provisions": "yes_no",
     # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code

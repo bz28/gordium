@@ -190,7 +190,7 @@ public static class BuildingFacts
                      (Marks.EgressBalconies, "egress_balconies"), (Marks.ExteriorExitStairways, "exterior_exit_stairways"), (Marks.SmokeControl, "smoke_control_system"),
                      (Marks.SpecialRoomsOrUses, "special_rooms_or_uses"), (Marks.SpecialInteriorFinishes, "special_interior_finishes"), (Marks.SpecialDoorHardware, "special_door_hardware"),
                      (Marks.AlternativeSystems, "alternative_systems"), (Marks.AccessoryOccupancies, "accessory_occupancies"),
-                     // Chapters 5 and 6's B3: 503.1.1's exemption or a Section 510 special provision
+                     // Chapters 5 and 6's B3: an exception Chapters 4 and 5 give beyond the height, story and area tables
                      (Marks.SpecialHeightAreaProvisions, "special_height_area_provisions"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within"),

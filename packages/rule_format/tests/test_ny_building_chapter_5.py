@@ -85,6 +85,8 @@ def test_every_cell_of_table_504_4_is_its_rows_limit(group, rules, ctx):
             given = lambda n: _given(group, column, kind, n)
             if column == "NS" and group.startswith(NOTE_D):
                 assert _outcome(rule, given(1), ctx) == "needs_review", (column, kind)       # note d
+            elif group == "R-4" and column == "S13D":    # review round 2: 13D only in R-4 Condition 1 (903.3.1.3)
+                assert _outcome(rule, given(1), ctx) == "needs_review", (column, kind)
             elif cell == "UL":
                 assert _outcome(rule, given(99), ctx) == "pass", (column, kind)
             elif cell == "NP":
