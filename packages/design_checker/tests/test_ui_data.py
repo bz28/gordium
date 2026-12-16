@@ -1261,3 +1261,10 @@ def test_a_building_fact_no_host_states_is_checked_by_hand():
     ask = ui_data._from_cause(cause, "stair")
     assert ask["kind"] == ui_data.MEASURE and ask["headline"] == ui_data.BY_HAND_QUESTIONS[
         "stair_nosings_under_floor_opening"] and "field" not in ask
+
+
+def test_a_not_checked_yet_line_asks_in_a_short_headline():
+    """B1 (Chapters 5 and 6): the Building Code's "not checked yet" line's ask headline was its reason up to the list,
+    147 characters; it is said short, and the words it is known by are the line's own (egress.NOT_YET_WHY)."""
+    from design_checker import egress
+    assert egress.NOT_YET_WHY.startswith(ui_data.NOT_YET_HEAD) and len(ui_data.NOT_YET_HEADLINE) <= 100

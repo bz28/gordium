@@ -89,8 +89,14 @@ DATA = {
 }
 # words let through on purpose, each with its reason: none (egress.py's two, deferred while the NY building code
 # branch changed it, were made plain once it merged, 2026-11-23)
-NOT_YET: dict = {}
-NOT_YET_PARTS: tuple = ()
+NOT_YET: dict = {
+    # the book's own heading of Table 506.2 (BCNYS p.141), its A's subscript t printed on the line under it: the law's
+    # words, never an engineer's (Chapters 5 and 6, B1)
+    "ALLOWABLE AREA FACTOR (A = NS, S1, S13R, S13D or SM, as applicable) IN SQUARE FEET": "Table 506.2's title",
+}
+# ... and where a line lists sections by their headings (the waiting row, the "not checked yet" line), that heading
+# inside it (B1)
+NOT_YET_PARTS: tuple = ("ALLOWABLE AREA FACTOR (A = NS, S1, S13R, S13D or SM, as applicable)",)
 
 
 def _strings(x, path=()):
@@ -315,6 +321,8 @@ def every_word(answer: dict) -> list[str]:
     out = []
     for top in ("view", "sections", "which_code"):
         for where, text in _strings(answer.get(top), (top,)):
+            if text in NOT_YET or any(p in text for p in NOT_YET_PARTS):
+                continue                         # the law's own words, let through on purpose (above)
             ours = QUOTED.sub("“…”", text)
             for name, pat in (("back-quote", BACK_QUOTE), ("identifier", IDENTIFIER), ("name = value", NAME_IS_VALUE),
                               ("section tag", SECTION_TAG), ("code value", PYTHON_WORD)):

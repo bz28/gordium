@@ -196,6 +196,9 @@ OPEN_STOPS = ("readings_differ", "all_street", "rear_on_street", "no_side_line",
               "corner_outside_residential", "lines_unclear")
 # the questions a by-hand check asks, for the measures Gordium doesn't measure yet, or couldn't on this model
 # (strings.md, Checker reasons)
+# the ask of a law's "not checked yet" line (egress.NOT_YET_WHY), whose own words, up to their list, run past a headline
+NOT_YET_HEAD = "Gordium doesn't check these sections of the "
+NOT_YET_HEADLINE = "Check by hand the sections Gordium doesn't check yet"
 BY_HAND_QUESTIONS = {
     "space_egress_through_locked_room": "Check by hand: does the path pass through a room that can be locked?",
     "space_egress_through_other_room": "Check by hand: does the path pass through another room?",
@@ -369,6 +372,8 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
             m = measure if isinstance(measure, str) else key.rsplit(":", 1)[-1]
             return {**base, "kind": MEASURE, "headline": BY_HAND_QUESTIONS.get(m) or
                     f"Measure the {_measure_name(m, rule_kind)} by hand: Gordium doesn't measure it yet"}
+        if words.startswith(NOT_YET_HEAD):      # a law's "not checked yet" line: its sections, said short (B1: 147 chars)
+            return {**base, "kind": MEASURE, "headline": NOT_YET_HEADLINE}
         return {**base, "kind": MEASURE, "headline": _clause_head(words) or "Check this by hand"}
     # a person decides
     if key == "flag":
