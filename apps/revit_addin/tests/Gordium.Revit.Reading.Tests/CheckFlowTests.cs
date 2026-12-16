@@ -574,7 +574,9 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         var end = Between(view, "    internal void EndProgress()", "\n    }\n");
         Assert.Contains("_ended = _checkAgainState.Busy;", end[..end.IndexOf("_checkAgainState.Stop(", StringComparison.Ordinal)], StringComparison.Ordinal);
         var show = Between(view, "    internal void Show(PanelContent content)", "\n    }\n");
-        Assert.Contains("var fresh = _shownCheck != (content.Key ?? content.Project, content.When);\n        NewCheck(content);", show, StringComparison.Ordinal);
+        // read before NewCheck takes the check as shown (the pinned "ChooseFirst = false" then NewCheck pair kept whole)
+        var freshAt = show.IndexOf("var fresh = _shownCheck != (content.Key ?? content.Project, content.When);", StringComparison.Ordinal);
+        Assert.InRange(freshAt, 0, show.IndexOf("content = content with { ChooseFirst = false };\n        NewCheck(content);", StringComparison.Ordinal));
         Assert.Contains("_checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(content.When, _change) : null;", show, StringComparison.Ordinal);
         Assert.Contains("else if (content.Model?.Stale is not null)\n            _checkedLine = null;", show, StringComparison.Ordinal);
         Assert.Contains("Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,", show, StringComparison.Ordinal);

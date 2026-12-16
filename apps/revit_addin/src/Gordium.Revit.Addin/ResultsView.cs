@@ -554,11 +554,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // that project's only, and never over a zoning-only check's forced Zoning (decision 1: review round 1)
         if (_preview.OpensOn(content.Key ?? content.Project, content.Model?.Views?.Sets is not null, content.ZoningOnly) is { } picked)
             content = content with { ChooseFirst = false, Sets = picked };
-        // GOD-7 (Ben, 2026-12-07): "Which phase are you in?" is never asked, whatever the caller says: the results at once
-        content = content with { ChooseFirst = false };
         var ended = _ended;                                      // a check just ended: these are its results (GOD-12 item 1)
         _ended = false;
         var fresh = _shownCheck != (content.Key ?? content.Project, content.When);
+        // GOD-7 (Ben, 2026-12-07): "Which phase are you in?" is never asked, whatever the caller says: the results at once
+        content = content with { ChooseFirst = false };
         NewCheck(content);
         content = WithSets(content);
         if (_openFiltered && content.Model?.Views is { Sets: not null } filtered)
