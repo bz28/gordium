@@ -923,6 +923,12 @@ internal static class Program
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as TextBlock)?.Text == $"Answer {asked} questions"), $"17 detail: Answer {asked} questions beside it");
                             Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "MEASURED AGAINST THE LIMIT"), "17 detail: nothing measured, so no Measured block");
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "WHAT THE CODE SAYS"), "17 detail: What the code says");
+                            // GOD-12 item 3: no What to do box; the several asks listed inside the callout, every one
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Equals("What to do", StringComparison.OrdinalIgnoreCase)), "17 detail: no What to do box");
+                            var exitAsks = ResultViews.CardsOf(views, exits.Id).Count(c => c.Kind is not (FixKind.Fails or FixKind.NotChecked or FixKind.Done));
+                            var inBox = callout is null ? 0 : FindAll<DockPanel>(callout).Count(d => d.IsVisible && Equals(d.Tag, DetailView.AskTag));
+                            Check(exitAsks > 1 && inBox >= exitAsks, $"17 detail: each of its {exitAsks} asks listed in the callout ({inBox} lines)");
+                            Check(!FindAll<CheckBox>(p.View).Any(b => b.IsVisible), "17 detail: no tick on a result that waits on questions (no Mark as looked at)");
                             if (why)
                             {
                                 var link = FindAll<Button>(p.View).First(b => b.IsVisible && (b.Content as TextBlock)?.Text == "Why?");
@@ -930,6 +936,24 @@ internal static class Program
                                 Settle(p.View);
                                 Check(FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, DetailView.WhyTag)), "17b detail: Why? opens the checker's own words");
                             }
+                        });
+                    // GOD-12 item 2a: a result to check by hand has the saved "Done, I checked it" in its headline box
+                    var byHand = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => HandChecks.DoneOf(r.Id, views, HandChecks.None) is not null);
+                    Check(byHand is not null, "17c: the apartment has a result to check by hand that offers the tick");
+                    if (byHand is not null)
+                        Step(make(theme, []), "17c_detail_by_hand_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions);
+                            p.OpenResult(byHand.Id);
+                            Settle(p.View);
+                            var callout = FindAll<Border>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag));
+                            var tick = callout is null ? null : FindAll<CheckBox>(callout).SingleOrDefault(b => Equals(b.Tag, DetailView.DoneTag));
+                            Check(tick is { IsVisible: true, IsEnabled: true, IsChecked: false }, "17c: the Done, I checked it tick in the headline box, not ticked");
+                            Check(tick?.Content is TextBlock { Text: HandChecks.TickWords }, "17c: it says Done, I checked it");
+                            Check((tick?.ToolTip as string)?.Contains("It never makes the rule pass", StringComparison.Ordinal) == true, "17c: its hover says it never makes the rule pass");
+                            Check(FindAll<CheckBox>(p.View).Count(b => b.IsVisible) == 1, "17c: one tick on the page (no Mark as looked at)");
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Equals("What to do", StringComparison.OrdinalIgnoreCase) || TextOf(t).Contains("looked at", StringComparison.OrdinalIgnoreCase))),
+                                  "17c: no What to do box, no looked at");
                         });
                     Step(make(theme, []), "18_detail_answer_goes_to_questions_apartment", 900, dark, p =>
                     {

@@ -42,8 +42,10 @@ public sealed class DetailPageTests
 
     private static readonly Regex Passes = new(@"\b(will|would|now) (pass|comply|complies)\b|\bpasses\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    /// <summary>GOD-12 item 3: no page has a "What to do" box; a page with several asks lists every one inside its
+    /// headline box, in the checker's order, so none is lost; nothing in the box says a result will pass.</summary>
     [Fact]
-    public void Every_page_ends_with_what_moves_it_unless_settled_and_never_says_it_will_pass()
+    public void Every_page_lists_its_asks_in_the_headline_box_and_never_says_it_will_pass()
     {
         foreach (var m in new[] { Apartment(), House() })
             foreach (var (row, d, page) in Pages(m))
@@ -52,89 +54,87 @@ public sealed class DetailPageTests
                 if (settled)
                 {
                     Assert.Null(page.Headline);                       // nothing to do: no callout
-                    Assert.Empty(page.Steps);
+                    Assert.Empty(page.Asks);
+                    Assert.Null(page.Done);
                 }
                 else
                 {
                     Assert.NotNull(page.Headline);
-                    // egress UI audit, finding 2: a result only a person can settle ends with the tick, never Check again
-                    // (which changes nothing for it); anything a check can change ends with Check again
                     var asks = ResultViews.CardsOf(m.Views!, row.Row.Id).Where(c => c.Kind is not (FixKind.Fails or FixKind.NotChecked or FixKind.Done)).ToList();
-                    var byHand = row.Section != ListSection.Fails && asks.All(a => DetailPages.ByHand(a.Kind));
-                    Assert.Equal(byHand ? DetailPages.CheckAfterChangeStep : DetailPages.CheckAgainStep, page.Steps[^1]);   // not stale here
-                    Assert.Equal(byHand, page.Steps.Contains(DetailPages.LookedStep));
-                    Assert.Equal(!byHand, page.Steps.Contains(DetailPages.CheckAgainStep));
-                    if (byHand)
-                    {
-                        Assert.True(LookedAt.Tickable(row));                       // the tick it points to is on the page
-                        Assert.DoesNotContain("check again", page.Headline!, StringComparison.OrdinalIgnoreCase);
-                    }
+                    var listed = asks.Select(a => DetailPages.Sentence(a.Headline)).ToList();
+                    if (row.Section != ListSection.Fails && asks.Count > 1)
+                        Assert.Equal(listed, page.Asks.TakeLast(listed.Count));         // every ask, in its order
+                    else
+                        Assert.DoesNotContain(page.Headline!, page.Asks);               // the headline says it, once
+                    // only the checker's hint and its asks: no general step ("Check again", "Mark as looked at")
+                    Assert.All(page.Asks, a => Assert.True(listed.Contains(a) || row.Row.Hint is { } h && a == DetailPages.Sentence(h), a));
                 }
-                foreach (var words in page.Steps.Append(page.Headline ?? ""))
+                foreach (var words in page.Asks.Append(page.Headline ?? ""))
                     Assert.DoesNotMatch(Passes, words);
+                Assert.DoesNotContain("WHAT TO DO", (d with { Page = page }).Text(), StringComparison.Ordinal);
             }
+        // the view draws no What to do box on the page, and the asks inside the callout
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "DetailView.cs")).Replace("\r\n", "\n");
+        var built = view[view.IndexOf("    private static W.FrameworkElement BuildPage(", StringComparison.Ordinal)..view.IndexOf("    private static C.DockPanel TopBar(", StringComparison.Ordinal)];
+        Assert.DoesNotContain("What to do", built, StringComparison.Ordinal);
+        Assert.Contains("foreach (var ask in p.Asks)", built[..built.IndexOf("var callout = new C.Border", StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 
-    /// <summary>Egress UI audit, finding 2: the apartment's hand checks (its judgment flags) say what to check and to
-    /// tick it; the model changed after the check, Check again comes first, then the tick. A result with several hand
-    /// checks says so in its headline, whatever the apartment holds today (CI on #229: the apartment's only such
-    /// results were each corridor's 716.1.2, 1020.2 fire-partition and 1020.7 continuity flags, a rating worked out by
-    /// hand and a judgment, until the rating got its room mark, Gordium: Corridor rating minutes; a result a mark can
-    /// settle isn't only a person's, so it ends with Check again).</summary>
+    /// <summary>GOD-12 item 2a: a page to check by hand has the saved "Done, I checked it" tick in its headline box (the
+    /// row's own tick, kept in the project, its hover saying it never makes the rule pass); the in-memory "Mark as
+    /// looked at" and its steps are gone. A result with several hand checks still says how many and lists them.</summary>
     [Fact]
-    public void A_result_only_a_person_settles_ends_with_the_tick_and_check_again_only_when_the_model_changed()
+    public void A_page_to_check_by_hand_has_the_saved_tick_in_its_headline_box_and_no_looked_at()
     {
         var m = Apartment();
         var pages = Pages(m);
-        var hand = pages.Where(p => p.Row.Section != ListSection.Complies && p.Page.Steps[^1] == DetailPages.CheckAfterChangeStep).ToList();
-        Assert.NotEmpty(hand);
-        Assert.All(hand, p => Assert.Equal(DetailPages.LookedStep, p.Page.Steps[^2]));
-        foreach (var p in hand)                                   // several hand checks: the headline says how many
-        {
-            var asks = ResultViews.CardsOf(m.Views!, p.Row.Row.Id).Where(c => c.Kind is not (FixKind.Fails or FixKind.NotChecked or FixKind.Done)).ToList();
-            if (asks.Count > 1)
-                Assert.Equal(DetailPages.SeveralByHand(asks.Count), p.Page.Headline);
-        }
-        var one = hand[0];                                        // two hand checks on one result, built here
-        FixCard Card(string key) => new(key, FixKind.Decide, "Look at it", null, null, [], [one.Row.Row]);
-        var two = DetailPages.Of(one.Detail, one.Row, [Card("a"), Card("b")]);
+        var offered = pages.Where(p => HandChecks.DoneOf(p.Row.Row.Id, m.Views!, HandChecks.None) is not null).ToList();
+        Assert.NotEmpty(offered);
+        Assert.DoesNotContain(pages, p => p.Row.Section is ListSection.Fails or ListSection.Complies && HandChecks.DoneOf(p.Row.Row.Id, m.Views!, HandChecks.None) is not null);
+        var one = offered[0];
+        var cards = ResultViews.CardsOf(m.Views!, one.Row.Row.Id);
+        var unticked = DetailPages.Of(one.Detail, one.Row, cards, done: false);
+        Assert.False(unticked.Done);
+        Assert.Contains("[ ] Done, I checked it", unticked.BoxLines());
+        // ticked in the project: the page says so; the verdict and the page's headline as they were (never a pass)
+        var ticks = HandChecks.None.With(one.Row.Row, true);
+        Assert.True(HandChecks.DoneOf(one.Row.Row.Id, m.Views!, ticks));
+        var ticked = DetailPages.Of(one.Detail, one.Row, cards, done: true);
+        Assert.Contains("[x] Done, I checked it", ticked.BoxLines());
+        Assert.Equal(unticked.Headline, ticked.Headline);
+        Assert.Equal(unticked.Asks, ticked.Asks);
+        Assert.DoesNotMatch(Passes, ticked.Text());
+        Assert.Contains("[x] Done, I checked it", (one.Detail with { Page = ticked }).Text(), StringComparison.Ordinal);
+        Assert.Contains("It never makes the rule pass", HandChecks.TickTip, StringComparison.Ordinal);
+        // a settled result offers nothing, even if asked to
+        var complies = pages.First(p => p.Row.Section == ListSection.Complies);
+        Assert.Null(DetailPages.Of(complies.Detail, complies.Row, [], done: false).Done);
+        // two hand checks on one result: the headline says how many, the box lists both, nothing else
+        FixCard Card(string key, string words) => new(key, FixKind.Decide, words, null, null, [], [one.Row.Row]);
+        var two = DetailPages.Of(one.Detail, one.Row with { Row = one.Row.Row with { Hint = null } }, [Card("a", "Look at the stair"), Card("b", "Look at the door")]);
         Assert.Equal(DetailPages.SeveralByHand(2), two.Headline);
-        Assert.Equal([DetailPages.LookedStep, DetailPages.CheckAfterChangeStep], two.Steps.TakeLast(2));
-        // a hand check beside one a mark settles: not only a person's, so Check again (the corridor's fire partitions)
-        var marked = DetailPages.Of(one.Detail, one.Row, [Card("a"), new("m", FixKind.Mark, "Give the corridor walls' fire rating", null, "rooms[].fire_rating_hours", [], [one.Row.Row])]);
-        Assert.Equal(DetailPages.CheckAgainStep, marked.Steps[^1]);
-        Assert.DoesNotContain(DetailPages.LookedStep, marked.Steps);
-        var partitions = pages.Where(p => p.Row.Row.Id.Contains("bc_1020_2_fire_partitions", StringComparison.Ordinal)).ToList();
-        Assert.NotEmpty(partitions);
-        Assert.All(partitions, p => Assert.Equal(DetailPages.CheckAgainStep, p.Page.Steps[^1]));
-        Assert.Contains(pages, p => p.Page.Steps[^1] == DetailPages.CheckAgainStep);              // and the rest still do
-        var stale = Pages(Apartment(), new DateTime(2026, 11, 23, 14, 32, 0));
-        var after = stale.Single(p => p.Row.Row.Id == hand[0].Row.Row.Id);
-        Assert.Equal([DetailPages.CheckAgainStep, DetailPages.LookedStep], after.Page.Steps.TakeLast(2));
-        Assert.DoesNotContain(DetailPages.CheckAfterChangeStep, after.Page.Steps);
-        // the step names the tick by its own label, which the page draws (confirm round)
-        Assert.Contains(DetailPages.LookedLabel, DetailPages.LookedStep, StringComparison.Ordinal);
-        Assert.Contains("host.TickDetail, DetailPages.LookedLabel)",
-                        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "DetailView.cs")), StringComparison.Ordinal);
-        Assert.DoesNotMatch(Passes, DetailPages.LookedStep);
-        Assert.DoesNotMatch(Passes, DetailPages.CheckAfterChangeStep);
-        // review round 1: never "it stays Needs review" as if for good (spot grades, a design change, a reading met can
-        // let a later check decide it), never "check by hand" for an open question about the law, and "yet"
-        Assert.DoesNotContain("stays", DetailPages.LookedStep + DetailPages.CheckAfterChangeStep, StringComparison.Ordinal);
-        Assert.Contains("not a verdict", DetailPages.LookedStep, StringComparison.Ordinal);
+        Assert.Equal(["Look at the stair.", "Look at the door."], two.Asks);
         Assert.Contains("yet", DetailPages.SeveralByHand(2), StringComparison.Ordinal);
         Assert.DoesNotContain("by hand", DetailPages.SeveralByHand(2), StringComparison.Ordinal);
-        Assert.Contains("only a check does", LookedAt.Tip, StringComparison.Ordinal);
+        // the view: the tick in the callout, the row's own (TickHandCheck), and no "looked at" on either page
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "DetailView.cs")).Replace("\r\n", "\n");
+        Assert.Contains("if (p.Done is { } done)\n                inside.Children.Add(DoneTick(done, d.Stale is not null, d.Name, host));", view, StringComparison.Ordinal);
+        Assert.Contains("ToolTip = stale ? HandChecks.TickStaleTip : HandChecks.TickTip,", view, StringComparison.Ordinal);
+        foreach (var gone in new[] { "DetailLooked", "TickDetail(", "Mark as looked at", "CauseCardsView.Tick(" })
+            Assert.DoesNotContain(gone, view, StringComparison.Ordinal);
+        var pane = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs")).Replace("\r\n", "\n");
+        Assert.Contains("ResultViews.CardsOf(views, id, _content?.Questions, _answers), DoneOf(id)) };", pane, StringComparison.Ordinal);
+        Assert.Contains("TickHandCheck(r.Row, done);", pane[pane.IndexOf("    public void TickDetailDone(bool done)", StringComparison.Ordinal)..], StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_settled_result_the_model_changed_after_says_check_again_and_nothing_else()
+    public void A_settled_result_the_model_changed_after_has_no_callout_its_stale_words_say_check_again()
     {
         var stale = Pages(Apartment(), new DateTime(2026, 11, 23, 14, 32, 0));
         var complies = stale.First(p => p.Row.Section == ListSection.Complies);
-        Assert.Equal([DetailPages.CheckAgainStep], complies.Page.Steps);
+        Assert.Empty(complies.Page.Asks);
         Assert.Null(complies.Page.Headline);
-        Assert.NotNull(complies.Detail.Stale);
+        Assert.Contains("Check again", complies.Detail.Stale, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -181,8 +181,9 @@ public sealed class DetailPageTests
                 Assert.Equal(DetailPages.Sentence(asks[0].Headline), page.Headline);
             else if (asks.Count > 1)
                 Assert.Equal(asks.All(a => DetailPages.ByHand(a.Kind)) ? DetailPages.SeveralByHand(asks.Count) : DetailPages.Several(asks.Count), page.Headline);
-            // every ask is a step, in its order
-            Assert.Equal(asks.Select(a => DetailPages.Sentence(a.Headline)), page.Steps.Where(s => asks.Any(a => DetailPages.Sentence(a.Headline) == s)));
+            // several asks: every one listed in the box, in its order (GOD-12 item 3)
+            if (asks.Count > 1)
+                Assert.Equal(asks.Select(a => DetailPages.Sentence(a.Headline)), page.Asks.Where(s => asks.Any(a => DetailPages.Sentence(a.Headline) == s)));
             var questions = asks.Count(a => a.Kind == FixKind.Answer);
             if (questions > 0)
             {
@@ -197,8 +198,8 @@ public sealed class DetailPageTests
         Assert.True(exitQuestions >= 2, $"{exitQuestions} questions");
         Assert.Equal(CalloutAction.Answer, exits.Page.Action);
         Assert.Equal($"Answer {exitQuestions} questions", exits.Page.ActionWords);
-        Assert.Contains("Set the occupancy group.", exits.Page.Steps);
-        Assert.Equal(exits.Page.Steps.Any(st => st.StartsWith("Work out the occupant load by hand", StringComparison.Ordinal)),
+        Assert.Contains("Set the occupancy group.", exits.Page.Asks);
+        Assert.Equal(exits.Page.Asks.Any(st => st.StartsWith("Work out the occupant load by hand", StringComparison.Ordinal)),
                      ResultViews.CardsOf(m.Views!, exits.Row.Row.Id).Any(c => c.Headline.StartsWith("Work out the occupant load", StringComparison.Ordinal)));
     }
 
@@ -218,9 +219,8 @@ public sealed class DetailPageTests
     {
         foreach (var (_, _, page) in Pages(House()).Concat(Pages(Apartment())).Where(p => p.Row.Section == ListSection.Fails))
         {
-            Assert.DoesNotContain(page.Steps, st => st.StartsWith("Change the design so it meets the limit", StringComparison.Ordinal));
-            Assert.DoesNotContain(page.Headline!, page.Steps);
-            Assert.Equal(DetailPages.CheckAgainStep, page.Steps[^1]);
+            Assert.Empty(page.Asks);                              // nothing under it (GOD-12 item 3)
+            Assert.Null(page.Done);
         }
     }
 
