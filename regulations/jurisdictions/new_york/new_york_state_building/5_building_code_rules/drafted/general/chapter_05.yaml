@@ -7738,7 +7738,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -8122,7 +8123,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -8496,9 +8498,17 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
+      or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
+      <= (22000 if construction_type in ["VB"] else 46000 if construction_type in ["VA"] else 60000 if construction_type in
+      ["IV-HT"] else 75000 if construction_type in ["IV-C"] else 120000 if construction_type in ["IV-B"] else 180000 if construction_type
+      in ["IV-A"] else 56000 if construction_type in ["IIIA"] else 62000 if construction_type in ["IIA"] else 34000) + 0.75
+      * (5500 if construction_type in ["VB"] else 11500 if construction_type in ["VA"] else 15000 if construction_type in
+      ["IV-HT"] else 18750 if construction_type in ["IV-C"] else 30000 if construction_type in ["IV-B"] else 45000 if construction_type
+      in ["IV-A"] else 14000 if construction_type in ["IIIA"] else 15500 if construction_type in ["IIA"] else 8500)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -8866,7 +8876,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -9250,7 +9261,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -9624,9 +9636,17 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
+      or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
+      <= (24000 if construction_type in ["VB"] else 46000 if construction_type in ["VA"] else 60000 if construction_type in
+      ["IV-HT"] else 75000 if construction_type in ["IV-C"] else 120000 if construction_type in ["IV-B"] else 180000 if construction_type
+      in ["IV-A"] else 56000 if construction_type in ["IIIA"] else 62000 if construction_type in ["IIA"] else 38000) + 0.75
+      * (6000 if construction_type in ["VB"] else 11500 if construction_type in ["VA"] else 15000 if construction_type in
+      ["IV-HT"] else 18750 if construction_type in ["IV-C"] else 30000 if construction_type in ["IV-B"] else 45000 if construction_type
+      in ["IV-A"] else 14000 if construction_type in ["IIIA"] else 15500 if construction_type in ["IIA"] else 9500)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -9994,7 +10014,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -10378,7 +10399,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -10752,9 +10774,17 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
+      or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
+      <= (24000 if construction_type in ["VB"] else 46000 if construction_type in ["VA"] else 60000 if construction_type in
+      ["IV-HT"] else 75000 if construction_type in ["IV-C"] else 120000 if construction_type in ["IV-B"] else 180000 if construction_type
+      in ["IV-A"] else 56000 if construction_type in ["IIIA"] else 62000 if construction_type in ["IIA"] else 38000) + 0.75
+      * (6000 if construction_type in ["VB"] else 11500 if construction_type in ["VA"] else 15000 if construction_type in
+      ["IV-HT"] else 18750 if construction_type in ["IV-C"] else 30000 if construction_type in ["IV-B"] else 45000 if construction_type
+      in ["IV-A"] else 14000 if construction_type in ["IIIA"] else 15500 if construction_type in ["IIA"] else 9500)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -11122,7 +11152,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -11506,7 +11537,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -11880,9 +11912,17 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
+      or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
+      <= (24000 if construction_type in ["VB"] else 46000 if construction_type in ["VA"] else 60000 if construction_type in
+      ["IV-HT"] else 75000 if construction_type in ["IV-C"] else 120000 if construction_type in ["IV-B"] else 180000 if construction_type
+      in ["IV-A"] else 56000 if construction_type in ["IIIA"] else 62000 if construction_type in ["IIA"] else 38000) + 0.75
+      * (6000 if construction_type in ["VB"] else 11500 if construction_type in ["VA"] else 15000 if construction_type in
+      ["IV-HT"] else 18750 if construction_type in ["IV-C"] else 30000 if construction_type in ["IV-B"] else 45000 if construction_type
+      in ["IV-A"] else 14000 if construction_type in ["IIIA"] else 15500 if construction_type in ["IIA"] else 9500)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -12253,7 +12293,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -12643,7 +12684,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -13019,9 +13061,18 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
+      or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
+      <= (36000 if construction_type in ["VB"] else 72000 if construction_type in ["VA"] else 144000 if construction_type
+      in ["IV-HT"] else 180000 if construction_type in ["IV-C"] else 288000 if construction_type in ["IV-B"] else 432000 if
+      construction_type in ["IV-A"] else 76000 if construction_type in ["IIIB"] else 114000 if construction_type in ["IIIA"]
+      else 92000 if construction_type in ["IIB"] else 150000) + 0.75 * (9000 if construction_type in ["VB"] else 18000 if
+      construction_type in ["VA"] else 36000 if construction_type in ["IV-HT"] else 45000 if construction_type in ["IV-C"]
+      else 72000 if construction_type in ["IV-B"] else 108000 if construction_type in ["IV-A"] else 19000 if construction_type
+      in ["IIIB"] else 28500 if construction_type in ["IIIA"] else 23000 if construction_type in ["IIB"] else 37500)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -13390,7 +13441,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -13775,7 +13827,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -14149,9 +14202,17 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
+      or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
+      <= (38000 if construction_type in ["VB"] else 74000 if construction_type in ["VA"] else 102000 if construction_type
+      in ["IV-HT"] else 127500 if construction_type in ["IV-C"] else 204000 if construction_type in ["IV-B"] else 306000 if
+      construction_type in ["IV-A"] else 94000 if construction_type in ["IIIA"] else 106000 if construction_type in ["IIA"]
+      else 58000) + 0.75 * (9500 if construction_type in ["VB"] else 18500 if construction_type in ["VA"] else 25500 if construction_type
+      in ["IV-HT"] else 31875 if construction_type in ["IV-C"] else 51000 if construction_type in ["IV-B"] else 76500 if construction_type
+      in ["IV-A"] else 23500 if construction_type in ["IIIA"] else 26500 if construction_type in ["IIA"] else 14500)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -14522,7 +14583,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -14912,7 +14974,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -15288,9 +15351,18 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
+      or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
+      <= (34000 if construction_type in ["VB"] else 56000 if construction_type in ["VA"] else 134000 if construction_type
+      in ["IV-HT"] else 167500 if construction_type in ["IV-C"] else 268000 if construction_type in ["IV-B"] else 402000 if
+      construction_type in ["IV-A"] else 48000 if construction_type in ["IIIB"] else 76000 if construction_type in ["IIIA"]
+      else 62000 if construction_type in ["IIB"] else 100000) + 0.75 * (8500 if construction_type in ["VB"] else 14000 if
+      construction_type in ["VA"] else 33500 if construction_type in ["IV-HT"] else 41875 if construction_type in ["IV-C"]
+      else 67000 if construction_type in ["IV-B"] else 100500 if construction_type in ["IV-A"] else 12000 if construction_type
+      in ["IIIB"] else 19000 if construction_type in ["IIIA"] else 15500 if construction_type in ["IIB"] else 25000)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -15661,7 +15733,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -16051,7 +16124,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -16427,9 +16501,18 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
+      or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
+      <= (52000 if construction_type in ["VB"] else 84000 if construction_type in ["VA"] else 202000 if construction_type
+      in ["IV-HT"] else 252500 if construction_type in ["IV-C"] else 404000 if construction_type in ["IV-B"] else 606000 if
+      construction_type in ["IV-A"] else 72000 if construction_type in ["IIIB"] else 114000 if construction_type in ["IIIA"]
+      else 92000 if construction_type in ["IIB"] else 150000) + 0.75 * (13000 if construction_type in ["VB"] else 21000 if
+      construction_type in ["VA"] else 50500 if construction_type in ["IV-HT"] else 63125 if construction_type in ["IV-C"]
+      else 101000 if construction_type in ["IV-B"] else 151500 if construction_type in ["IV-A"] else 18000 if construction_type
+      in ["IIIB"] else 28500 if construction_type in ["IIIA"] else 23000 if construction_type in ["IIB"] else 37500)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -16789,7 +16872,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -17151,7 +17235,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -17507,7 +17592,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -17855,7 +17941,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -18232,7 +18319,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -18606,7 +18694,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -18992,7 +19081,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -19371,7 +19461,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -19761,7 +19852,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -20138,7 +20230,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -20524,7 +20617,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -20891,7 +20985,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -21282,7 +21377,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -21674,7 +21770,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -22053,7 +22150,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -22430,7 +22528,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -22816,7 +22915,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -23191,7 +23291,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -23586,7 +23687,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -23970,9 +24072,17 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
+      or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
+      <= (36000 if construction_type in ["VB"] else 56000 if construction_type in ["VA"] else 82000 if construction_type in
+      ["IV-HT"] else 102500 if construction_type in ["IV-C"] else 164000 if construction_type in ["IV-B"] else 246000 if construction_type
+      in ["IV-A"] else 74000 if construction_type in ["IIIA"] else 86000 if construction_type in ["IIA"] else 50000) + 0.75
+      * (9000 if construction_type in ["VB"] else 14000 if construction_type in ["VA"] else 20500 if construction_type in
+      ["IV-HT"] else 26625 if construction_type in ["IV-C"] else 41000 if construction_type in ["IV-B"] else 61500 if construction_type
+      in ["IV-A"] else 18500 if construction_type in ["IIIA"] else 21500 if construction_type in ["IIA"] else 12500)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -27672,7 +27782,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -28058,7 +28169,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -28433,9 +28545,17 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area <= (36000
+      if construction_type in ["VB"] else 56000 if construction_type in ["VA"] else 102000 if construction_type in ["IV-HT"]
+      else 127500 if construction_type in ["IV-C"] else 204000 if construction_type in ["IV-B"] else 306000 if construction_type
+      in ["IV-A"] else 192000 if construction_type in ["IB"] else 70000 if construction_type in ["IIB", "IIIB"] else 104000)
+      + 0.75 * (9000 if construction_type in ["VB"] else 14000 if construction_type in ["VA"] else 25500 if construction_type
+      in ["IV-HT"] else 31875 if construction_type in ["IV-C"] else 51000 if construction_type in ["IV-B"] else 76500 if construction_type
+      in ["IV-A"] else 48000 if construction_type in ["IB"] else 17500 if construction_type in ["IIB", "IIIB"] else 26000)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -28804,7 +28924,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -29190,7 +29311,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -29565,9 +29687,18 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area <= (54000
+      if construction_type in ["VB"] else 84000 if construction_type in ["VA"] else 154000 if construction_type in ["IV-HT"]
+      else 192500 if construction_type in ["IV-C"] else 308000 if construction_type in ["IV-B"] else 462000 if construction_type
+      in ["IV-A"] else 316000 if construction_type in ["IB"] else 104000 if construction_type in ["IIB", "IIIB"] else 156000)
+      + 0.75 * (13500 if construction_type in ["VB"] else 21000 if construction_type in ["VA"] else 38500 if construction_type
+      in ["IV-HT"] else 48125 if construction_type in ["IV-C"] else 77000 if construction_type in ["IV-B"] else 115500 if
+      construction_type in ["IV-A"] else 79000 if construction_type in ["IB"] else 26000 if construction_type in ["IIB", "IIIB"]
+      else 39000)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -29936,7 +30067,8 @@ rules:
       No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -30330,7 +30462,8 @@ rules:
       out of the building''s total floor area, and the model doesn''t tell a basement from a story above, so a person checks.'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -30712,9 +30845,18 @@ rules:
       elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
       special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
       No lets it fail).'
-  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area <= (22000
+      if construction_type in ["VB"] else 36000 if construction_type in ["VA"] else 72000 if construction_type in ["IV-HT"]
+      else 90000 if construction_type in ["IV-C"] else 144000 if construction_type in ["IV-B"] else 216000 if construction_type
+      in ["IV-A"] else 56000 if construction_type in ["IIIA"] else 76000 if construction_type in ["IIA"] else 142000 if construction_type
+      in ["IB"] else 34000) + 0.75 * (5500 if construction_type in ["VB"] else 9000 if construction_type in ["VA"] else 18000
+      if construction_type in ["IV-HT"] else 22500 if construction_type in ["IV-C"] else 36000 if construction_type in ["IV-B"]
+      else 54000 if construction_type in ["IV-A"] else 14000 if construction_type in ["IIIA"] else 19000 if construction_type
+      in ["IIA"] else 35500 if construction_type in ["IB"] else 8500)))
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
-      NS column a building not sprinklered throughout, so which column applies isn''t settled: a person checks.'
+      NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
+      row''s sprinklered area (S1 with the most frontage): a person checks.'
   - when: stories_above_grade_plane <= 2 and construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
       "IV-HT", "VA", "VB"] and story_building_area > (5500 if construction_type in ["VB"] else 9000 if construction_type in
       ["VA"] else 18000 if construction_type in ["IV-HT"] else 22500 if construction_type in ["IV-C"] else 36000 if construction_type

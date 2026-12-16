@@ -553,3 +553,15 @@ def test_group_u_one_or_two_stories_over_the_table_may_be_note_is_or_appendix_cs
         [row] = parts.rows(rule, {"story": [{"id": "p1", "measures": {"story_building_area": 50000}}]}, given,
                            ctx.allowed())
         assert row["outcome"] == "needs_review", stories
+
+
+def test_a_13r_or_13d_system_outside_group_r_is_a_check_only_within_the_sprinklered_area(rules, ctx):
+    """As #494's stories: the NS rule's review for a stated NFPA 13R or 13D system holds only within the row's
+    sprinklered most (S1 with the most frontage), so over it every system fails (Group B, Type VB: S1 36,000, NS
+    9,000: 36,000 + 6,750 = 42,750)."""
+    rule = _area_rule(rules, "B", "NS")
+    for system in ({"sprinklered_903_3_1_3": True}, {"nfpa_13r_stated": True}):
+        given = {**_given("B", "NS", "VB", 3), **system, "unwalled_covered_areas": False}
+        story = lambda a: {"story": [{"id": "p1", "measures": {"story_building_area": a}}]}
+        assert parts.rows(rule, story(42750), given, ctx.allowed())[0]["outcome"] == "needs_review", system
+        assert parts.rows(rule, story(42751), given, ctx.allowed())[0]["outcome"] == "fail", system
