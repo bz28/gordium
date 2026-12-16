@@ -302,12 +302,14 @@ def _in_feet(length: dict, quote: str) -> dict:
 
 COLUMN_FEET = "a length in feet"     # a verification flag's words for a table cell whose column heading prints "(feet)"
 COLUMN_INCHES = "a length in inches"  # ... and for one whose heading prints "(inches)" (Table 1020.3, section group 4)
+COLUMN_SQUARE_FEET = "an area in square feet"   # ... and for one whose title prints "IN SQUARE FEET" (Table 506.2: B3)
 
 
 def _column_feet(length: dict) -> dict:
     """A table cell prints its unit in its column's heading ("(feet)": Tables 1006.2.1 and 1017.2 of the 2025 Building
     Code of New York State; "(inches)": Table 1020.3), never beside the number, so numbers.py reads it with no unit.
-    A flag of the second reading quoting the number that says it is "a length in feet" (or "a length in inches")
+    A flag of the second reading quoting the number that says it is "a length in feet" (or "a length in inches", or
+    "an area in square feet": Table 506.2, whose title prints "IN SQUARE FEET")
     (its column read by position and on the page image: text_verification.yaml) makes it one. Only a number with no
     unit of its own, and only by such a flag: another table's cells (an occupant load) stay counts. Its comparison
     stays the second reading's."""
@@ -318,6 +320,8 @@ def _column_feet(length: dict) -> dict:
         return dict(length, values=dict(length["values"], ft=value, **{"in": value * 12}))
     if any(COLUMN_INCHES in f for f in length["flags"]):
         return dict(length, values=dict(length["values"], ft=value / 12, **{"in": value}))
+    if any(COLUMN_SQUARE_FEET in f for f in length["flags"]):
+        return dict(length, values=dict(length["values"], sf=value))
     return length
 
 
