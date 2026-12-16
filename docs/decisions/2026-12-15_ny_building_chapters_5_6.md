@@ -20,4 +20,5 @@ The plan Ben approved (2026-12-15, Blob page "Gordium plan: fewer questions + co
 ## Status
 
 - **B1 (labels):** drafted 2026-12-15. 188 pieces: 167 of Chapters 5 and 6 and 21 definitions their italics name (CONSTRUCTION TYPES, MASS TIMBER, CROSS-LAMINATED TIMBER and others). Every number read a second time from the page images. Table 601's title now cut from its undotted number (`document_extraction/icc_sections.py` ICC_TABLE_TITLE).
-- B2 to B5: not started.
+- **B2 (the fact):** drafted 2026-12-15. `building.construction_type` (code_scope FACTS and CONSTRUCTION_TYPES), a text measure of the same name for the rules (proposed_measures.yaml, stated, a classification), never one of the facts that decide which book governs; the Revit mark `Gordium: Construction type` on Project Information (Marks.cs, ConstructionTypeWords, BuildingFacts.Read), always shown in Setup under "Building code" and never required (SetupFacts.AlwaysAsked); G-001 of the permit set says the stated type. No rule reads it yet: B3 and B4 do. The Setup form's numbered "6 · Construction type (optional)" step waits on Stack A's A1 (PR #487), which changes that form, and comes stacked on it.
+- B3 to B5: not started.
