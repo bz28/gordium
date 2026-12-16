@@ -76,7 +76,10 @@ public sealed class PaneJobsTests
             var fixCards = cards.Where(c => PaneJobs.JobOf(c) == Job.Fix).ToList();
             Assert.Equal(fixCards.Select(PaneJobs.CauseOf).Distinct().Count(), jobs.Counts.Fixes);
             Assert.True(jobs.Counts.Fixes <= fixCards.Count);
-            Assert.Equal(cards.Where(c => PaneJobs.JobOf(c) == Job.YourCall).Select(c => c.Key).Distinct().Count(), jobs.Counts.YourCall);
+            // a call is one per rule (the checker keys a decide ask per place: the live eval's U9)
+            Assert.Equal(cards.Where(c => PaneJobs.JobOf(c) == Job.YourCall)
+                              .SelectMany(c => c.Rows.Where(r => r.Verdict == Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)))
+                              .Select(r => r.RuleKey).Distinct().Count(), jobs.Counts.YourCall);
             Assert.Equal(cards.Where(c => PaneJobs.JobOf(c) == Job.Question).Select(c => c.Key).Distinct().Count(), jobs.Counts.Questions);
         }
     }
@@ -107,6 +110,68 @@ public sealed class PaneJobsTests
                 Assert.True(asking.IsSubsetOf(shown), $"{name} {f}: {asking.Except(shown).Count()} results asking it not shown");
                 Assert.Equal(jobs.Counts.Of(job) > 0, asking.Count > 0);
             }
+        }
+    }
+
+    /// <summary>The live Revit eval of 2026-12-15 (finding U9): on Europa the checker asked 317 calls ("decide", keyed per
+    /// place: reason:{row id}) over 70 rules, and Your call said 317. A call is one per rule: however many places' asks
+    /// (here each decide ask split into one card per place, and each again in two), Your call is the rules they are on.</summary>
+    [Fact]
+    public void Your_call_counts_rules_never_each_places_ask()
+    {
+        foreach (var (name, m) in Real())
+        {
+            var v = m.Views!;
+            var whole = v.WholeFix ?? v.Fix;
+            var callRules = whole.SelectMany(g => g.Cards).Where(c => c.Kind == FixKind.Decide)
+                                 .SelectMany(c => c.Rows.Where(r => r.Verdict == Verdict.NeedsReview && !v.Work.LawsDown.Contains(r.RuleKey)))
+                                 .Select(r => r.RuleKey).ToHashSet(StringComparer.Ordinal);
+            Assert.NotEmpty(callRules);
+            // Europa's shape: every place its own decide ask, and twice over
+            var split = whole.Select(g => g with
+            {
+                Cards = [.. g.Cards.SelectMany(c => c.Kind != FixKind.Decide ? (IEnumerable<FixCard>)new[] { c }
+                    : c.Rows.SelectMany(r => new[] { c with { Key = "reason:" + r.Id, Rows = [r] }, c with { Key = "reason:" + r.Id + "#2", Rows = [r] } }))],
+            }).ToList();
+            var asks = split.SelectMany(g => g.Cards).Count(c => c.Kind == FixKind.Decide);
+            Assert.True(asks > callRules.Count, $"{name}: {asks} asks over {callRules.Count} rules");
+            var jobs = PaneJobs.Of(v with { WholeFix = split });
+            Assert.Equal(callRules.Count, jobs.Counts.YourCall);
+            Assert.Equal(PaneJobs.Of(v).Counts, jobs.Counts);
+        }
+    }
+
+    /// <summary>The live eval's U9: a row says what its button says. A row asking a job says the job ("Fix", "Your call":
+    /// a call's row said "Check by hand"), never "Needs you", a button gone since A4; its status, colour and icon are
+    /// unchanged; a row asking none says its status.</summary>
+    [Fact]
+    public void A_rows_word_is_its_jobs_as_the_buttons_say_it()
+    {
+        foreach (var (name, m) in Real())
+        {
+            var jobs = PaneJobs.Of(m.Views!);
+            var rows = Layout(m, AllOpen(m, PaneFilter.All)).OfType<ListRowEntry>().Where(e => e.Mark is not null).ToList();
+            Assert.NotEmpty(rows);
+            var said = new HashSet<Job>();
+            foreach (var e in rows)
+            {
+                var mark = e.Mark!;
+                Assert.Equal(PaneTree.AskOf(jobs, e.Row.Row.Id), mark.Ask);
+                var text = PaneTree.StatusText(mark, false);
+                Assert.DoesNotContain(PaneTree.Word(RowStatus.NeedsYou), text, StringComparison.Ordinal);
+                Assert.StartsWith(PaneTree.Icon(mark.Status) + " ", text, StringComparison.Ordinal);
+                if (mark.Ask is { } j)
+                {
+                    said.Add(j);
+                    Assert.EndsWith(j == Job.Question ? "Question" : j == Job.Fix ? "Fix" : PaneTree.JobWord(j), text, StringComparison.Ordinal);
+                }
+                else
+                    Assert.Equal($"{PaneTree.Icon(mark.Status)} {(mark.Status == RowStatus.NeedsYou ? PaneTree.ToDoWord : PaneTree.Word(mark.Status))}", text);
+            }
+            // a call's row says "Your call", never "Check by hand"
+            Assert.Contains(Job.YourCall, said);
+            Assert.All(rows.Where(e => e.Mark!.Ask == Job.YourCall), e => Assert.EndsWith("Your call", PaneTree.StatusText(e.Mark!, false), StringComparison.Ordinal));
+            Console.WriteLine($"{name}: row words {string.Join(", ", said)}");
         }
     }
 

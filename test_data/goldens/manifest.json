@@ -384,10 +384,10 @@
     "setup_facts": "e0f8f62253f4bb742e98a55cac0b7540a674cd745dc4628eece811b3097083af",
     "statuses": "3e39e6ef30ded1e8c4f21ce63b2733b197c3a74d3726b770c6ae2a566b5d48de",
     "summary": "3ed7afc160c549f79e3edd13ccb0391999a6517620baec49f00bbdae9957f6ab",
-    "view": "e9df2e4e52e7f5930c557ddca41f7800c95143534304dce7bb368f8c7909e78b",
+    "view": "912c7efa7d2f3c87720c3d0e349260398258fac971b812f78b6ddfffdb3540a0",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "cb706cde67d9d284f53553daaa5a2abf5c575f194014f4a7e05b2f184fe58a11"
+   "sha256": "54307a0ad61bfe513501614a22ae0844ad1f6274813b87e30016998f37cd936e"
   },
   "permit_models/365_connecticut/as_received": {
    "parts": {
@@ -408,10 +408,10 @@
     "setup_facts": "e7dd882c4afc3b24003b28ce229996b51b9a0844b3722eb445196841baf0e7c0",
     "statuses": "bf4aecb2178ee594df6381a3da1b498a1172b33adfdef65384cbc9aae3c53816",
     "summary": "f703128006d78b5b0d396e04388fbf271e8155d0dbbb208de7dd4a0be5f880c4",
-    "view": "d5ddf617546e122f04c5c5a07947968080d53f374c3a1ea94004d766212e4db1",
+    "view": "0db077cf789dd0aef5f6a1a5c9b97a3eaa1efbb844d614beb4c40c215ed638e3",
     "which_code": "251fa4c8ee39ee8954f86cf3e7ebfeb5b4f41bfc5d7c3a986bf17ca7bbceda2a"
    },
-   "sha256": "29a667dc412a0dedd8983956bfa31a791309b610f2f11a3e858d8aa0fba83e67"
+   "sha256": "bd4858aba7a577f3db672abe9e6279d6b36801d09897130f03cbacfb5a8d4786"
   },
   "permit_models/365_connecticut/round_3": {
    "parts": {

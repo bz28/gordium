@@ -3,12 +3,16 @@ using Gordium.Worker;
 namespace Gordium.Revit.Reading;
 
 // The results pane as one tree by code book (Ben approved the design on 2026-12-14: "Gordium results pane: one tree by
-// code book"): under the verdict, five filter buttons (Fail, Needs you, Check by hand, Pass, and All), then one tree,
+// code book"): under the verdict, the filter buttons (Fail, the jobs of plan A4, Check by hand, Pass, All), then one tree,
 // code book → chapter → section → rule rows, in the code's own order. Each book, chapter and section line counts the
-// rules under it by status; each rule row says its status in colour, icon and word. Revit-free and tested
-// (PaneTreeTests); the pane only draws these entries. Its safety rules, each pinned by a test:
-//   1. one set of counts: the filter buttons are the verdict line's counts (RuleWork), and every book's, chapter's and
-//      section's counts add up to them exactly (each rule counted once, at the first place it has its worst verdict);
+// rules under it by status; each rule row says its status in colour and icon, and in words its job where it asks one
+// (plan A4: "Fix", "Your call"), else its status. Revit-free and tested (PaneTreeTests); the pane only draws these
+// entries. Its safety rules, each pinned by a test:
+//   1. one set of rule counts: the status buttons (Fail, Check by hand, Pass) are RuleWork's rule counts, and every
+//      book's, chapter's and section's counts are rules too, adding up to RuleWork's exactly (each rule counted once,
+//      at the first place it has its worst verdict); since plan A4 the job buttons (Checklist, Questions, Fixes, Your
+//      call) and the line's "N to do" count jobs (PaneJobs), each ask once, never rules, so they don't add up to the
+//      tree's;
 //   2. no filter hides a fail while anything fails;
 //   3. never a false pass: a row is Pass (green) only where the checker measured it and it complies, never once stale;
 //   4. one question, one answer: a question asked by many rules is answered once, for every row that asks it.
@@ -79,6 +83,12 @@ public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string
     /// <summary>A Check-by-hand row's tick (<see cref="HandChecks"/>): true ticked, false not; null where the row offers
     /// none. Never changes <see cref="Status"/>: a ticked row is still "Check by hand", never a pass.</summary>
     public bool? Done { get; init; }
+
+    /// <summary>The job the row asks (plan A4: <see cref="PaneJobs"/>), said as its word in place of the status's, so a row
+    /// says what its button says ("Fix", "Your call"); null where it asks none (its status's word). Never changes
+    /// <see cref="Status"/>, its colour or its counts (the live eval's U9: a call's row said "Check by hand", a question's
+    /// "Needs you", a button gone since A4).</summary>
+    public Job? Ask { get; init; }
 }
 
 /// <summary>The filter buttons under the verdict: each status's count (the verdict line's) and the one chosen.</summary>
@@ -130,6 +140,34 @@ public static class PaneTree
     public static RowStatus? ColourOf(PaneFilter f) => StatusOf(f) ?? (JobOf(f) is not null ? RowStatus.NeedsYou : null);
 
     // ---- words, icons, colours ------------------------------------------------------------------------------------
+
+    /// <summary>A row's word: its job's (<see cref="TreeMark.Ask"/>: "Checklist", "Question", "Fix", "Your call"), else
+    /// "To do" for a row waiting on the architect (the line's "N to do"; no Needs you button since A4), else its
+    /// status's.</summary>
+    public static string RowWord(TreeMark mark) => (mark ?? throw new ArgumentNullException(nameof(mark))).Ask switch
+    {
+        Job.Checklist => "Checklist",
+        Job.Question => "Question",
+        Job.Fix => "Fix",
+        Job.YourCall => "Your call",
+        _ => mark.Status == RowStatus.NeedsYou ? ToDoWord : Word(mark.Status),
+    };
+
+    /// <summary>The word of a row waiting on the architect that asks no counted job.</summary>
+    public const string ToDoWord = "To do";
+
+    /// <summary>The job a result's word says, of those it asks (<paramref name="jobs"/>), the button order's first; null
+    /// for none.</summary>
+    public static Job? AskOf(JobTally? jobs, string rowId)
+    {
+        ArgumentNullException.ThrowIfNull(rowId);
+        if (jobs is null || !jobs.RowJobs.TryGetValue(rowId, out var mine))
+            return null;
+        foreach (var j in new[] { Job.Checklist, Job.Question, Job.Fix, Job.YourCall })
+            if (mine.Contains(j))
+                return j;
+        return null;
+    }
 
     public static string Word(RowStatus s) => s switch
     {
@@ -535,7 +573,7 @@ public static class PaneTree
     public static string StatusText(TreeMark mark, bool stale)
     {
         ArgumentNullException.ThrowIfNull(mark);
-        return stale ? $"{StaleIcon} Stale · last check: {Word(mark.Status)}" : $"{Icon(mark.Status)} {Word(mark.Status)}";
+        return stale ? $"{StaleIcon} Stale · last check: {RowWord(mark)}" : $"{Icon(mark.Status)} {RowWord(mark)}";
     }
 
     /// <summary>Said of a ticked row to a screen reader, after its status (still "Check by hand").</summary>
@@ -548,7 +586,7 @@ public static class PaneTree
     public static string RowName(TreeMark mark, bool stale, string name)
     {
         ArgumentNullException.ThrowIfNull(mark);
-        var said = $"{Word(mark.Status)}{(mark.Tag is { } t ? " (" + TagWord(t) + ")" : "")}{(mark.Done == true ? ", " + DoneSpoken : "")}";
+        var said = $"{RowWord(mark)}{(mark.Tag is { } t ? " (" + TagWord(t) + ")" : "")}{(mark.Done == true ? ", " + DoneSpoken : "")}";
         return stale ? $"{StatusLook.Word(PanelStatus.Stale)}. Last check: {said}: {name}" : $"{said}: {name}";
     }
 
@@ -629,7 +667,7 @@ public static class PaneTree
         {
             if (!byId.TryGetValue(r.Id, out var p) || !tally.Marks.TryGetValue(r.Id, out var mark))
                 return;
-            entries.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth } });
+            entries.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth, Ask = AskOf(jobs, r.Id) } });
             if (mark.Status != RowStatus.NeedsYou || !questions.TryGetValue(r.Id, out var q) || asked is null || !asked.Add(q.Card.Key))
                 return;
             var books = BooksOf(model, bookOf, q.Card.Rows);
