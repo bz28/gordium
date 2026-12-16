@@ -301,6 +301,8 @@ internal static class Program
                         // the check's answer, round 4 of #491's review), the elevators line answered No there too
                         var held = Filled(blank, "apartment");
                         held.Choose(Marks.ElevatorsOrLifts, "No");
+                        held.Choose(Marks.NoRamps, "Yes");          // the ticks always on the card (never hidden by a check),
+                        held.Choose(Marks.NoBasements, "Yes");      // answered too, so only the shafts line is left blank
                         var takenMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
                         // the fields of the form as filled (the Building Code's, so the checklist's lines among them)
                         var (heldWrites, heldProblems) = held.Writes(SetupScreen.Build(model, sides, options, held).Fields);
