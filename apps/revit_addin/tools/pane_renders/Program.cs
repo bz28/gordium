@@ -980,6 +980,44 @@ internal static class Program
                                 Check(Tick() is { IsChecked: false }, $"17d ({how}): the save {how}, the page's tick back to not done (as saved)");
                             });
                         }
+                    // review round 1 of GOD-12 PR 6: ticked on its open page, the result goes into its section's "Checked by
+                    // you"; the page keeps it, so unticking there is saved and the page still steps and goes back
+                    if (byHand is not null)
+                    {
+                        var asked = new List<string>();
+                        var saves = new List<(string Key, bool Done)>();
+                        Step(new Pane(theme, asked, (key, done, _) => saves.Add((key, done))), "17e_detail_tick_untick_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions);
+                            p.OpenResult(byHand.Id);
+                            Settle(p.View);
+                            CheckBox? Tick() => FindAll<CheckBox>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.DoneTag));
+                            void Click(bool on)
+                            {
+                                if (Tick() is not { } box)
+                                    return;
+                                box.IsChecked = on;
+                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                Settle(p.View);
+                            }
+                            Click(true);
+                            Check(Tick() is { IsChecked: true } && saves is [(_, true)], $"17e: ticked on the page, saved ({saves.Count} saves)");
+                            Click(false);
+                            Check(Tick() is { IsChecked: false } && saves.Count == 2 && !saves[1].Done && saves[1].Key == saves[0].Key,
+                                  $"17e: unticked on the same page, that saved too ({string.Join(", ", saves.Select(s => s.Done))})");
+                            asked.Clear();
+                            p.StepDetail(1);
+                            p.StepDetail(-1);
+                            Settle(p.View);
+                            Check(asked.Any(a => a.StartsWith("select ", StringComparison.Ordinal)), $"17e: the page still steps to another result ({string.Join(", ", asked)})");
+                            p.BackToList();
+                            Settle(p.View);
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            Check(!list.Items.OfType<CheckedByYouItem>().Any(), "17e: back on the list, nothing in Checked by you (unticked)");
+                            p.OpenResult(byHand.Id);
+                            Settle(p.View);
+                        });
+                    }
                     Step(make(theme, []), "18_detail_answer_goes_to_questions_apartment", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment), questions);

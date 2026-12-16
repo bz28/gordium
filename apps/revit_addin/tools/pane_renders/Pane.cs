@@ -103,6 +103,12 @@ internal sealed class Pane
     /// <summary>A result opened wherever it is (the way to it opened first), as the selection strip opens one.</summary>
     public void OpenResult(string id) => _view.OpenResult(id);
 
+    /// <summary>The open result's page steps to the next (1) or previous (-1) result, as Alt+Down and Alt+Up do.</summary>
+    public void StepDetail(int by) => _view.Step(by);
+
+    /// <summary>The page's "‹ Back": the list again.</summary>
+    public void BackToList() => _view.Back();
+
     /// <summary>Fixes shown at first, fixes in all, and the worker's cause cards.</summary>
     public (int Shown, int Total, int Cards) Cards => (Fixes.Shown(_view.Groups, _view.AllShown).Count, _view.Groups.Count, _view.AllCards.Count);
 
