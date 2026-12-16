@@ -357,8 +357,10 @@ public static class SetupSteps
     {
         ArgumentNullException.ThrowIfNull(screen);
         // never a field drawn as a step (a number box emptied over a held value: final pass, review round 4: drawn twice)
+        // nor a line of the building checklist (its own card: BuildingChecklist, plan A1)
         return screen.Fields.Where(f => !f.Required && f.Problem is null && f.Mark != Marks.Address && !f.OffTopic
-                                        && !screen.Steps.Any(s => s.Field?.Mark == f.Mark)).ToList();
+                                        && !screen.Steps.Any(s => s.Field?.Mark == f.Mark)
+                                        && !BuildingChecklist.Covers(f.Mark)).ToList();
     }
 
     /// <summary>The optional facts that settle only results of topics turned off (<see cref="SetupField.OffTopic"/>):

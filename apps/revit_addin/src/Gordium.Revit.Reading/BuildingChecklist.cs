@@ -1,0 +1,319 @@
+namespace Gordium.Revit.Reading;
+
+/// <summary>One line of the building checklist: a project fact asked as "does the building have it?" (<see
+/// cref="Field"/>), its title, the answers it shows and the one that says the building has none.</summary>
+/// <param name="Field">The fact's field (its mark, what the model holds, any problem).</param>
+/// <param name="Title">"Elevators or lifts", "Ramps".</param>
+/// <param name="Choices">The answers shown, "has it" first: a where-provided feature's Yes and No; a "has none" tick's
+/// Yes and No too, each its mark's opposite (the tick holds Yes for none); the smokeproof enclosures' All, Some, None.</param>
+/// <param name="NoneValue">The value written on the mark for "the building has none" (No; Yes on a "has none" tick;
+/// None for the smokeproof enclosures).</param>
+/// <param name="Shows">What the model shows of it, said on the line ("The model shows one: Basement Floor (−7'-4 1/2"),
+/// 2 rooms"), or null. A line the model shows one of is never stated none by "None of the others" (Revit eval
+/// 2026-12-15, U2); the architect may still answer it by hand.</param>
+public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList<FieldChoice> Choices, string NoneValue, string? Shows = null)
+{
+    /// <summary>How many rules the last check said an answer to it alone can settle (plan A3; the other blank lines
+    /// left blank), or null when not known or when its answer can move the whole check (<see cref="Whole"/>).</summary>
+    public int? Rules { get; init; }
+
+    /// <summary>What the model shows of it (plan A2): a suggestion with what was found, or "none found: …" with where it looked; null
+    /// where Gordium doesn't read it from the model.</summary>
+    public ChecklistHint? Hint { get; init; }
+
+    /// <summary>How many more rules it settles only beside other answers (0: none), and the first of the facts they wait
+    /// on, by its title (null: none the card can name), and whether there are others (eval 2026-12-15, C6).</summary>
+    public int MoreRules { get; init; }
+
+    /// <inheritdoc cref="MoreRules"/>
+    public string? MoreWith { get; init; }
+
+    /// <inheritdoc cref="MoreRules"/>
+    public bool MoreWithOthers { get; init; }
+
+    /// <summary>Its answer can move the governing code, an occupant load or the routes, so any rule may move: said in
+    /// words, never as a number (the eval saw Assembly spaces said 907 rules where answering every line moved 200).</summary>
+    public bool Whole { get; init; }
+
+    /// <summary>The last check took the model's reading of it (<see cref="SetupScreen.ModelSettled"/>: a blank line the
+    /// model draws one on is read Yes, so no answer settles a row): shown with what the model shows and that Gordium
+    /// uses it, no count, never an open line (review of #491: Snowdon's Shafts dropped off the card after a check).</summary>
+    public bool ModelUsed { get; init; }
+
+    /// <summary>Gordium uses the model's reading of it now: <see cref="ModelUsed"/> and still blank (an answer chosen or
+    /// held is the architect's own, and that is what is read).</summary>
+    public bool UsesModel(SetupDraft? draft) => ModelUsed && Blank(draft);
+
+    public MarkDefinition Mark => Field.Mark;
+
+    /// <summary>The value the line shows: chosen in the form, else held in the model (null: blank).</summary>
+    public string? Shown(SetupDraft? draft) => draft?.Chosen(Mark) ?? Field.CurrentChoice?.Value ?? Field.Current;
+
+    /// <summary>Blank: nothing chosen and nothing held. A blank line is never read as none: its rules need review.</summary>
+    public bool Blank(SetupDraft? draft) => Shown(draft) is not { Length: > 0 };
+}
+
+/// <summary>
+/// The building checklist (plan A1, Ben approved 2026-12-15): the building-wide "does it have X?" facts asked once, as
+/// one Setup card, instead of one by one in the results. Each line is the fact's own mark on Project Information, so
+/// an answer here is the same statement as one typed in Revit's Properties; "None of the others" is the architect's own
+/// statement that the building has none of the lines left blank, and it writes exactly those lines' "none" value, never
+/// one already answered and never a fact the card doesn't show. A line left blank stays blank: not stated, never No,
+/// and every rule reading it stays needs review (principle 4). Revit-free: the form only draws it.
+/// </summary>
+public static class BuildingChecklist
+{
+    /// <summary>The card's heading.</summary>
+    public const string Heading = "WHAT'S IN THIS BUILDING";
+
+    /// <summary>The line under the heading: true in every state (review of #487, round 3: "stays a question in the
+    /// results" was false for a line no rule reads, shown while no check is kept); a blank fact is never stated.</summary>
+    public const string Intro = "Answer what the building has. Revit can't show most of these. A line left blank is never taken as a No.";
+
+    /// <summary>The statement's box.</summary>
+    public const string NoneOfTheOthers = "None of the others";
+
+    /// <summary>What the box states, said beside it (and on its hover): never a guess of Gordium's.</summary>
+    public static string NoneWords(int blank) =>
+        $"Your statement: the building has none of the {(blank == 1 ? "1 line" : $"{blank} lines")} left blank. Save records \"none\" on each; the rules that apply only where a building has one are then set aside, resting on your statement (never a pass).";
+
+    /// <summary>The words once every line is answered and none waits for the box.</summary>
+    public const string AllAnswered = "Every line is answered.";
+
+    /// <summary>The words once nothing is left blank but lines Gordium takes from the model (<see cref="ChecklistItem.UsesModel"/>).</summary>
+    public const string AllAnsweredOrFromModel = "Every line is answered or taken from the model.";
+
+    /// <summary>The words under the card once no line waits on the architect, or null while one does: <see
+    /// cref="AllAnswered"/> when no line is blank, <see cref="AllAnsweredOrFromModel"/> when the only blank lines are
+    /// those taken from the model (review of #491: "Every line is answered." showed over a blank Shafts line).</summary>
+    public static string? AllAnsweredWords(IReadOnlyList<ChecklistItem> items, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        if (Blank(items, draft).Count > 0)
+            return null;
+        return items.Any(i => i.Blank(draft)) ? AllAnsweredOrFromModel : AllAnswered;
+    }
+
+    /// <summary>A line's name as a screen reader says it: its title, with ", blank" while nothing is chosen or held, or
+    /// ", taken from the model" on a blank line Gordium takes from the model (review of #491).</summary>
+    public static string RowName(ChecklistItem item, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Title + (item.UsesModel(draft) ? TakenFromModel : item.Blank(draft) ? ", blank" : "");
+    }
+
+    /// <summary><see cref="RowName"/>'s ending on a line taken from the model.</summary>
+    public const string TakenFromModel = ", taken from the model";
+
+    /// <summary>How many lines are shown before the rest are folded.</summary>
+    public const int Shown = 10;
+
+    /// <summary>The checklist's facts, in the card's order: each a building-wide "does it have X?" fact the Building
+    /// Code's rules read (design_checker/code_scope.py FACTS of kind yes_no, the where-provided features of
+    /// docs/decisions/2026-12-01_where_provided_features.md and their like), and the "has none" ticks of the rules the
+    /// twelve-unit test building waits on (ramps, basements). Each with its title where the mark's name isn't one.</summary>
+    public static IReadOnlyList<(MarkDefinition Mark, string? Title)> Facts { get; } =
+    [
+        (Marks.FireRatedGlazing, "Fire-rated glazing"),
+        (Marks.ElevatorsOrLifts, null),
+        (Marks.SpecialRoomsOrUses, null),
+        (Marks.NoRamps, "Ramps"),
+        (Marks.SpecialInteriorFinishes, null),
+        (Marks.ShaftsOrFloorOpenings, null),
+        (Marks.ExitPassageways, null),
+        (Marks.SmokeBarriers, null),
+        (Marks.HorizontalExits, null),
+        (Marks.ExteriorExitStairways, null),
+        (Marks.NoBasements, "Basements"),
+        (Marks.SmokePartitions, null),
+        (Marks.SpecialFireProtectives, null),
+        (Marks.AreasOfRefuge, null),
+        (Marks.EgressBalconies, null),
+        (Marks.SmokeControl, null),
+        (Marks.SmokeproofEnclosures, null),
+        (Marks.SpecialDoorHardware, null),
+        (Marks.AlternativeSystems, null),
+        (Marks.AccessoryOccupancies, null),
+        (Marks.SharedExitsOrCorridors, null),
+        (Marks.ManualFireAlarmSystem, null),
+        (Marks.AssemblySpaces, null),
+        (Marks.StagesOrPlatforms, null),
+        (Marks.ServiceCorridors, null),
+        (Marks.AircraftRelatedOccupancy, null),
+    ];
+
+    /// <summary>Whether <paramref name="m"/> is one of the checklist's facts (the More facts fold then leaves it out).</summary>
+    public static bool Covers(MarkDefinition m) => Facts.Any(f => f.Mark == m);
+
+    /// <summary>A "has none" tick (Yes on the mark: the building has none).</summary>
+    private static bool IsNoneTick(MarkDefinition m) => m == Marks.NoRamps || m == Marks.NoBasements;
+
+    /// <summary>What a line's answer can settle, beside it (plan A3), or null when not counted: "29 rules"; "9 rules;
+    /// 13 more with Shafts or floor openings" where some settle only beside another answer; "13 rules with Elevators or
+    /// lifts" where all do; "can change results across the check" where it moves the code, an occupant load or the
+    /// routes. Words only: an order, never a verdict.</summary>
+    public static string? RulesWords(ChecklistItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Whole)
+            return WholeWords;
+        if (item.Rules is not { } n)
+            return null;
+        var with = item.MoreWith is null ? "other answers" : item.MoreWithOthers ? $"{item.MoreWith} and other answers" : item.MoreWith;
+        return item.MoreRules == 0 ? RuleCounts.RulesWords(n)
+             : n == 0 ? $"{RuleCounts.RulesWords(item.MoreRules)} with {with}"
+             : $"{RuleCounts.RulesWords(n)}; {item.MoreRules} more with {with}";
+    }
+
+    /// <summary>The words under the heading while no counts are held (eval 2026-12-15, U7): before the first check, after
+    /// Revit restarts (the counts are kept for the session only), or with the use or a core fact changed since: the lines
+    /// are then in the card's own order, said so, never an order that looks ranked. Null while counts are held, while a
+    /// Residential Code check is held (<see cref="SetupScreen.ResidentialHeld"/>: it counts no line, so the next check
+    /// wouldn't either: Revit eval of #491, a house's Ramps and Basements said counts would show), or there is no line.
+    /// A Building Code check held that gave none (one waiting for rooms) still says it: the next may give them.</summary>
+    public static string? CountsLaterWords(SetupScreen screen, IReadOnlyList<ChecklistItem> items) =>
+        (screen ?? throw new ArgumentNullException(nameof(screen))).SettleRules is null && !screen.ResidentialHeld
+        && (items ?? throw new ArgumentNullException(nameof(items))).Count > 0 ? CountsLater : null;
+
+    /// <summary><see cref="CountsLaterWords"/>'s words.</summary>
+    public const string CountsLater = "How many rules each line settles, and the biggest first, show after the next check.";
+
+    /// <summary>The words beside a line whose answer can move the whole check (<see cref="ChecklistItem.Whole"/>).</summary>
+    public const string WholeWords = "can change results across the check";
+
+    /// <summary>The checklist's lines on this screen: each of its facts the form shows (the last check said it can still
+    /// settle a row, or it is stated: <see cref="SetupFacts.Shown"/>), never one folded under the topics turned off, nor
+    /// one holding what the check can't read (a step to correct instead), nor one Code that governs asks (a fact that
+    /// decides the code: <see cref="GoverningCode.Deciding"/>). The one list the card draws and "None of the others"
+    /// states (review round 1: the tick stated a deciding fact the card never showed).</summary>
+    public static IReadOnlyList<ChecklistItem> Items(SetupScreen screen)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        var items = new List<ChecklistItem>();
+        var hints = screen.Drawn;
+        const string building = "building.";
+        string? Key(MarkDefinition m) => m.Feeds.StartsWith(building, StringComparison.Ordinal) ? m.Feeds[building.Length..] : null;
+        // a fact's name as the card says it: its line's title, else its field's label (null: one the form doesn't show)
+        string? TitleOf(string fact) =>
+            Facts.Where(x => Key(x.Mark) == fact).Select(x => x.Title).FirstOrDefault()
+            ?? screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact)?.Label;
+        foreach (var (m, title) in Facts)
+        {
+            if (screen.Fields.FirstOrDefault(f => f.Mark == m) is not { } f || f.OffTopic || f.Problem is not null
+                || (screen.Governing?.Deciding.Contains(m) ?? false))
+                continue;
+            ChecklistItem Counted(ChecklistItem item)
+            {
+                // what the model shows of it (plan A2)
+                item = item with { Hint = hints.TryGetValue(m.Guid, out var h) ? h : null };
+                // taken from the model by the last check: no count, nothing to answer (review of #491)
+                if (Key(m) is { } used && screen.ModelSettled.Contains(used))
+                    return item with { ModelUsed = item.Hint is { Drawn: true } };
+                if (screen.SettleRules is not { } counts || Key(m) is not { } fact)
+                    return item;
+                if (counts.Whole.Contains(fact))
+                    return item with { Whole = true };
+                if (!counts.Alone.TryGetValue(fact, out var n))
+                    return item;
+                var more = counts.With.TryGetValue(fact, out var w) ? w : null;
+                return item with
+                {
+                    Rules = n, MoreRules = more?.Rules ?? 0,
+                    MoreWith = more?.With.Count > 0 ? TitleOf(more.With[0]) : null, MoreWithOthers = more?.With.Count > 1,
+                };
+            }
+            if (IsNoneTick(m))
+                items.Add(Counted(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes",
+                              m == Marks.NoBasements ? screen.BasementShown?.Words : null)));
+            else if (m == Marks.SmokeproofEnclosures)
+                items.Add(Counted(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None")));
+            else
+                items.Add(Counted(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No")));
+        }
+        // the biggest first (plan A3), by what a line's answer settles on its own (eval 2026-12-15, C6): the lines whose
+        // answer alone settles rules, the most first; then those that settle rules only beside other answers (shown,
+        // never hidden as moot), the most first; then those that can move the whole check (no number to rank them by);
+        // then the others in the card's own order (a stable sort: two of one count keep it): the "has none" ticks and
+        // the lines already answered (the checker counts the facts left to answer: review round 1). A line it said
+        // settles nothing isn't here at all (setup_facts: moot, not asked), but one it took from the model (ModelSettled:
+        // drawn, so read Yes), said with nothing to answer; an order only, never an answer
+        static int Group(ChecklistItem i) => i.Rules is > 0 ? 0 : i.Rules is not null ? 1 : i.Whole ? 2 : 3;
+        return [.. items.Select((item, i) => (item, i)).OrderBy(x => Group(x.item))
+                         .ThenByDescending(x => x.item.Rules ?? 0).ThenByDescending(x => x.item.MoreRules)
+                         .ThenBy(x => x.i).Select(x => x.item)];
+    }
+
+    /// <summary>The lines on screen: the first <see cref="Shown"/>, and the rest only while their "N more" fold is open
+    /// (<paramref name="foldOpen"/>). "None of the others" states only these (Revit eval 2026-12-15: it also answered
+    /// lines folded under "N more" the architect never opened; a statement is never made over a line unseen, as review
+    /// round 1 refused the tick over a deciding fact the card never showed).</summary>
+    public static IReadOnlyList<ChecklistItem> OnScreen(IReadOnlyList<ChecklistItem> items, bool foldOpen)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return foldOpen ? items : items.Take(Shown).ToList();
+    }
+
+    /// <summary>The words under the box while blank lines are folded away unseen: they stay blank until the fold is
+    /// opened (then the box covers them too) or each is answered. One wording in every state, never saying why a line shows or is left out (Revit eval of #491: closed and opened
+    /// again, no check is held, so the twelve-unit's Shared exits or corridors, left off the card by the check before,
+    /// came back blank under the fold; reviews of #487: words keyed to whether a check is held were each false in some
+    /// state: a stale answer, a code-choice fact changed since; round 3: "left blank, a question in the results" was false
+    /// for a line no rule reads, shown while no check is kept).</summary>
+    public static string FoldedBlankWords(int blank, int more) =>
+        blank == 1
+            ? $"1 line under “{more} more” is blank and not covered: open “{more} more” to answer it or to include it."
+            : $"{blank} lines under “{more} more” are blank and not covered: open “{more} more” to answer them or to include them.";
+
+    /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state. Never one
+    /// Gordium takes the model's reading of (<see cref="ChecklistItem.UsesModel"/>): nothing waits on it (review of
+    /// #491); "Use what the model shows" still writes it in (<see cref="ChecklistFromModel.Suggested"/>).</summary>
+    public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
+        (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft) && !i.UsesModel(draft)).ToList();
+
+    /// <summary>The lines "None of the others" can cover: blank, and none the model draws one on or its read can't be sure
+    /// of (A2's review round 1: the card's count, words and notes say these, never the lines left to the architect;
+    /// eval 2026-12-15, S1: never a false "none" where a link or a floor's outline wasn't read), nor one the last check
+    /// said the model shows one of (<see cref="ChecklistItem.Shows"/>: Basements on a floor below the way in, U2).</summary>
+    public static IReadOnlyList<ChecklistItem> Coverable(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
+        Blank(items, draft).Where(i => i.Shows is null && i.Hint is not { LeftToYou: true }).ToList();
+
+    /// <summary>The words beside the box for the blank lines left to the architect, or null: those the model draws one
+    /// on, and those its read can't be sure of (eval 2026-12-15, S1 and S2: a link not loaded, an opening a stair stands
+    /// in).</summary>
+    public static string? DrawnLeftWords(IReadOnlyList<ChecklistItem> items, SetupDraft? draft)
+    {
+        var left = Blank(items, draft).Where(i => i.Hint is { LeftToYou: true }).ToList();
+        var what = left.All(i => i.Hint!.Drawn) ? "the model shows one on" : "the model shows one on, or can't be sure of,";
+        return left.Count == 0 ? null : left.Count == 1 ? $"The 1 line {what} is left for you to answer."
+            : $"The {left.Count} lines {what} are left for you to answer.";
+    }
+
+    /// <summary>What ticking "None of the others" chooses: each blank line's "none" value, and nothing else (a line
+    /// answered, in the model or the form, keeps its answer), never a line the model shows one on (plan A2: never "none"
+    /// where one is drawn; it stays blank for the architect to answer).</summary>
+    public static IReadOnlyList<(MarkDefinition Mark, string Value)> NoneOfTheOthersChoices(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
+        Coverable(items, draft).Select(i => (i.Mark, i.NoneValue)).ToList();
+}
+
+/// <summary>A floor of rooms the last check said may stand below the ground (the worker's <c>basement_shown</c>,
+/// model_measurement has_none.below_entrance: more than 4 ft below the doors out): its level's name, its height
+/// (feet) and how many rooms stand on it.</summary>
+public sealed record BasementShown(string? Level, double Elevation, int Rooms)
+{
+    /// <summary>"The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms".</summary>
+    public string Words =>
+        $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it by hand.";
+
+    /// <summary>The answer's <c>basement_shown</c>, or null: none sent (an older worker, nothing below the way in), or
+    /// one not read.</summary>
+    public static BasementShown? Read(System.Text.Json.JsonElement result)
+    {
+        if (result.ValueKind != System.Text.Json.JsonValueKind.Object || !result.TryGetProperty("basement_shown", out var b)
+            || b.ValueKind != System.Text.Json.JsonValueKind.Object
+            || !b.TryGetProperty("elevation", out var z) || !z.TryGetDouble(out var elevation)
+            || !b.TryGetProperty("rooms", out var n) || !n.TryGetInt32(out var rooms))
+            return null;
+        var level = b.TryGetProperty("level", out var l) && l.ValueKind == System.Text.Json.JsonValueKind.String ? l.GetString() : null;
+        return new(level, elevation, rooms);
+    }
+}

@@ -200,6 +200,145 @@ internal static class Program
                               $"03c: the groups' box says all three groups (“{said}”), the step set");
                         HelpInInfoCodeFolded(p.View, "03c apartment");
                     });
+                    // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
+                    // "None of the others" ticked over two lines answered by hand (its other lines folded open)
+                    Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
+                    {
+                        p.Setup(title, filled, draft, [SetupView.ChecklistMoreKey]);
+                        Settle(p.View);
+                        ChecklistShown(p.View, "03d blank", filled, draft, stated: false);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                        var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
+                    });
+                    var listed = Filled(blank, "apartment");
+                    listed.Choose(Marks.FireRatedGlazing, "Yes");
+                    listed.Choose(Marks.SmokeBarriers, "No");
+                    listed.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+                        BuildingChecklist.Items(SetupScreen.Build(model, sides, options, listed)), listed));
+                    var listedScreen = SetupScreen.Build(model, sides, options, listed);
+                    Step(make(theme, []), "03e_setup_building_checklist_none_of_the_others_apartment", 1500, dark, p =>
+                    {
+                        p.Setup(title, listedScreen, listed, [SetupView.ChecklistMoreKey]);
+                        Settle(p.View);
+                        ChecklistShown(p.View, "03e none of the others", listedScreen, listed, stated: true);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                        var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
+                    });
+                    // plan A3: the checklist biggest first, from the twelve-unit's real answer (its setup_facts and
+                    // setup_fact_rules: the facts that can still settle a row and how many rules each)
+                    if (File.Exists(twelvePath) && System.Text.Json.JsonDocument.Parse(File.ReadAllText(twelvePath)).RootElement.GetProperty("result").Clone() is var twelveRaw
+                        && SetupSettles.ReadRules(twelveRaw) is { } twelveRules && SetupSettles.Read(twelveRaw) is { } twelveSettles)
+                    {
+                        var rankedScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules);
+                        Step(make(theme, []), "03f_setup_building_checklist_biggest_first_apartment", 1150, dark, p =>
+                        {
+                            p.Setup(title, rankedScreen, new SetupDraft(), [SetupView.ChecklistMoreKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => Equals(d.Tag, SetupView.ChecklistRowTag)).ToList();
+                            // C6 (eval 2026-12-15): each line says what its answer settles alone, the rules it settles
+                            // only beside another answer said apart, a line that moves the whole check said in words;
+                            // the lines settling rules alone first, the most first
+                            var ranked = BuildingChecklist.Items(rankedScreen);
+                            var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesTag)) is { } t ? TextOf(t) : null).ToList();
+                            var alone = ranked.Where(i => i.Rules is > 0).Select(i => i.Rules!.Value).ToList();
+                            Check(rows.Count > 0 && said.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesWords))
+                                  && alone.Count > 0 && alone.SequenceEqual(alone.OrderByDescending(n => n))
+                                  && ranked.TakeWhile(i => i.Rules is > 0).Count() == alone.Count,
+                                  $"03f: the checklist's lines biggest first by what each settles alone, each saying it ({string.Join(" | ", said)})");
+                            Check(rows.All(r => BuildingChecklist.Items(rankedScreen).Any(i => System.Windows.Automation.AutomationProperties.GetName(r).StartsWith(i.Title, StringComparison.Ordinal)
+                                                                                          && (i.Rules is null || twelveSettles.Contains(i.Mark.Feeds["building.".Length..])))),
+                                  "03f: every line one the twelve-unit's check said can still settle a row (moot ones hidden)");
+                            scrollTo(p, card);
+                        });
+                    }
+                    // plan A2: the checklist pre-ticked from the model: an elevator and a ramp drawn (as a model would
+                    // list them), suggested with what was found, a shaft none drawn said; "None of the others" never
+                    // answers a drawn line none
+                    {
+                        var drawnModel = model with
+                        {
+                            Drawn = [new DrawnFeature(ChecklistFromModel.Elevator, "e1", "Elevator - Hydraulic : 3500 lb", "Specialty Equipment"),
+                                     new DrawnFeature(ChecklistFromModel.Ramp, "r1", "Ramp 1:12", "Ramps")],
+                        };
+                        var drawnDraft = Filled(blank, "apartment");
+                        drawnDraft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+                            BuildingChecklist.Items(SetupScreen.Build(drawnModel, sides, options, drawnDraft)), drawnDraft));
+                        var drawnScreen = SetupScreen.Build(drawnModel, sides, options, drawnDraft);
+                        Step(make(theme, []), "03g_setup_building_checklist_from_model_apartment", 1150, dark, p =>
+                        {
+                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            var hints = card is null ? [] : FindAll<TextBlock>(card).Where(t => Equals(t.Tag, SetupView.ChecklistHintTag)).Select(TextOf).ToList();
+                            Check(hints.Any(h => h.StartsWith("From the model: Yes · " + ChecklistFromModel.ElevatorFamilies + ": ", StringComparison.Ordinal))
+                                  && hints.Any(h => h.StartsWith(ChecklistFromModel.NoneWords + ": no Shaft Opening", StringComparison.Ordinal)),
+                                  $"03g: the elevator suggested with what was found, a shaft none found said with where it looked ({string.Join(" | ", hints)})");
+                            var items = BuildingChecklist.Items(drawnScreen);
+                            Check(items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Blank(drawnDraft) && items.Single(i => i.Mark == Marks.NoRamps).Blank(drawnDraft),
+                                  "03g: None of the others left the drawn lines blank (never none where one is drawn)");
+                            Check(card is not null && FindAll<Button>(card).Any(b => Equals(b.Tag, SetupView.UseModelTag) && b.IsVisible),
+                                  "03g: \"Use what the model shows\" offered");
+                            // the statement's words count the lines it covers; the drawn ones said left, never "untick and tick again"
+                            var texts = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(!texts.Any(t => t.Contains("more blank since", StringComparison.Ordinal))
+                                  && texts.Any(t => t == "The 2 lines the model shows one on are left for you to answer."),
+                                  "03g: the drawn lines said left to the architect, no \"tick again\" note");
+                            scrollTo(p, card);
+                        });
+                    }
+                    // #491's review: a line the check takes from the model (shafts drawn, the check says no answer can
+                    // settle a row) stays on the card with nothing to answer, named so, and the card never says "Every
+                    // line is answered." over it
+                    {
+                        // the facts held in the model, as after a Save (a draft that chooses an always-asked fact drops
+                        // the check's answer, round 4 of #491's review), the elevators line answered No there too
+                        var held = Filled(blank, "apartment");
+                        held.Choose(Marks.ElevatorsOrLifts, "No");
+                        held.Choose(Marks.NoRamps, "Yes");          // the ticks always on the card (never hidden by a check),
+                        held.Choose(Marks.NoBasements, "Yes");      // answered too, so only the shafts line is left blank
+                        var takenMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
+                        // the fields of the form as filled (the Building Code's, so the checklist's lines among them)
+                        var (heldWrites, heldProblems) = held.Writes(SetupScreen.Build(model, sides, options, held).Fields);
+                        Check(heldProblems.Count == 0 && heldWrites.Any(w => w.Mark == Marks.ElevatorsOrLifts) && heldWrites.Any(w => w.Mark == Marks.Use),
+                              $"03h: the facts and the elevators line held in the model ({string.Join("; ", heldProblems)})");
+                        foreach (var w in heldWrites)
+                            takenMarks[w.Mark.Guid] = w.Value;
+                        var takenModel = model with
+                        {
+                            ProjectMarks = takenMarks,
+                            Drawn = [new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings")],
+                        };
+                        var takenDraft = new SetupDraft();
+                        var takenScreen = SetupScreen.Build(takenModel, sides, options, takenDraft,
+                                                            settles: new HashSet<string>(StringComparer.Ordinal) { "elevators" });
+                        Check(BuildingChecklist.Items(takenScreen).Any(i => i.ModelUsed),
+                              "03h: the scenario has a line the check takes from the model");
+                        Step(make(theme, []), "03h_setup_building_checklist_taken_from_model_apartment", 740, dark, p =>
+                        {
+                            p.Setup(title, takenScreen, takenDraft, [SetupView.ChecklistMoreKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => Equals(d.Tag, SetupView.ChecklistRowTag)).ToList();
+                            var names = rows.Select(r => System.Windows.Automation.AutomationProperties.GetName(r)).ToList();
+                            var shaft = BuildingChecklist.Items(takenScreen).SingleOrDefault(i => i.Mark == Marks.ShaftsOrFloorOpenings);
+                            Check(shaft is not null && shaft.UsesModel(takenDraft) && names.Count(n => n == shaft.Title + BuildingChecklist.TakenFromModel) == 1
+                                  && !names.Any(n => n.EndsWith(", blank", StringComparison.Ordinal)),
+                                  $"03h: the shafts line on the card, named taken from the model, no line blank ({string.Join(" | ", names)})");
+                            var texts = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(texts.Contains(BuildingChecklist.AllAnsweredOrFromModel) && !texts.Contains(BuildingChecklist.AllAnswered)
+                                  && texts.Any(t => t.EndsWith(ChecklistFromModel.UsedWords, StringComparison.Ordinal)),
+                                  "03h: the card says every line is answered or taken from the model, the shafts hint says Gordium uses it");
+                            scrollTo(p, card);
+                        });
+                    }
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());
@@ -1060,38 +1199,42 @@ internal static class Program
                             p.Show(title, when, rows, labels);
                             Settle(p.View);
                             var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
-                                .FirstOrDefault(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand"));
-                            Check(chip is not null, $"40d {tag}: the Check by hand button is drawn");
+                                .FirstOrDefault(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "fixes"));
+                            Check(chip is not null, $"40d {tag}: the Fixes button is drawn");
                             if (chip is null)
                                 return;
                             chip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, chip));
                             Settle(p.View);
-                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), $"40d {tag}: the click chooses Check by hand");
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fixes)), $"40d {tag}: the click chooses Fixes");
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                            var shown = list.Items.OfType<RowItem>().Where(r => r.Mark is not null).Select(r => r.Mark!.Status).Distinct().ToList();
-                            Check(shown.All(st => st is RowStatus.ByHand or RowStatus.Fail), $"40d {tag}: only rules to check by hand and fails shown ({string.Join(", ", shown)})");
+                            var fixJobs = PaneJobs.Of(views);
+                            var shown = list.Items.OfType<RowItem>().ToList();
+                            Check(shown.All(r => r.Mark?.Status == RowStatus.Fail || fixJobs.Asks(r.Row.Row.Id, Job.Fix)),
+                                  $"40d {tag}: only results asking a fix, and fails, shown ({shown.Count})");
                             // pressed again, it lets go: everything shown
-                            var again = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand"));
+                            var again = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "fixes"));
                             again.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, again));
                             Settle(p.View);
                             Check(PaneTree.FilterOf(new HashSet<string>(PaneTree.Filters.Select(PaneTree.FilterKey).Where(p.IsOpen))) == PaneFilter.All,
                                   $"40d {tag}: pressed again, it lets go");
                         });
-                        // "Done, I checked it" (PR 2 of the one tree, 2026-12-14): under Check by hand, a section opened and
-                        // two rules of one place each ticked by a click on their box: the rows stay "Check by hand", the
-                        // button and the lines say the rules left and done, and the verdict never says Complies
+                        // "Done, I checked it" (PR 2 of the one tree, 2026-12-14): a section opened and two rules of one place
+                        // each ticked by a click on their box: the rows stay "Check by hand", the lines say the rules left and
+                        // done, and the verdict never says Complies (since plan A5 under All: Check by hand is no button)
                         if (views.Work.ByHandPlaces.Count(x => x.Value.Count == 1) >= 2)
                             Step(make(theme, []), $"40g_done_ticks_{tag}", 900, dark, p =>
                             {
                                 p.Show(title, when, rows, labels);
-                                p.Toggle(PaneTree.FilterKey(PaneFilter.ByHand));
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
                                 Settle(p.View);
                                 var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 // open the way down to the first section holding a rule of one place to check by hand
                                 bool Single(RowItem r) => r.Mark?.Done is not null && views.Work.ByHandPlaces.TryGetValue(r.Row.Row.RuleKey, out var at) && at.Count == 1;
-                                for (var i = 0; i < 6 && !list.Items.OfType<RowItem>().Any(Single); i++)
+                                // (under All since plan A5: only lines holding a rule to check by hand are opened, more of them)
+                                for (var i = 0; i < 40 && !list.Items.OfType<RowItem>().Any(Single); i++)
                                 {
-                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open);
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open
+                                                                                                     && n.Entry.Counts is { ByHand: > 0 });
                                     if (shut is null)
                                         break;
                                     p.Toggle(shut.Entry.Key);
@@ -1128,10 +1271,13 @@ internal static class Program
                                       $"40g {tag}: the two rows ticked, no other ({ticked.Count})");
                                 Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
                                 var done = HandChecks.DoneRules(views.Work, ticks);
-                                var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand"));
-                                var want = PaneTree.ChipWords(PaneFilter.ByHand, PaneTree.Buttons(views.Work, done));
-                                Check(done.Count == 2 && chip.Content is Border { Child: TextBlock ct } && TextOf(ct) == want && want.EndsWith("left · 2 done", StringComparison.Ordinal),
-                                      $"40g {tag}: the Check by hand button says the rules left and done ({want})");
+                                // the fold at the foot says the rules it holds that are done (plan A5)
+                                var handRules = NotCheckedYet.Rules(views);
+                                var foldDone = done.Count(handRules.Contains);
+                                var fold = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<NotCheckedYetItem>().SingleOrDefault();
+                                Check(done.Count == 2 && fold is not null && fold.Entry.Done == foldDone
+                                      && (foldDone == 0 || NotCheckedYet.Words(fold.Entry).EndsWith($"· {foldDone} done", StringComparison.Ordinal)),
+                                      $"40g {tag}: the \"for you to check against the code's words\" fold says the rules done ({(fold is null ? "none" : NotCheckedYet.Words(fold.Entry))})");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
@@ -1178,8 +1324,6 @@ internal static class Program
                                 if (waiting is not null)
                                     Check(Boxes(waiting, Looked) == 1 && Boxes(waiting, b => Equals(b.Tag, EntryView.DoneTickTag)) == 0,
                                           $"40g {tag}: a row waiting on you keeps its \"Looked at\" ({waiting.Row.Row.Id})");
-                                p.Toggle(PaneTree.FilterKey(PaneFilter.ByHand));
-                                Settle(p.View);
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 // scrolled to the first ticked row, for the picture
                                 list.ScrollIntoView(list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Done == true) ?? (object)list.Items[0]);
@@ -1192,7 +1336,8 @@ internal static class Program
                         {
                             p.Show(title, when, rows, labels);
                             Settle(p.View);
-                            foreach (var f in new[] { PaneFilter.NeedsYou, PaneFilter.ByHand, PaneFilter.Pass, PaneFilter.Fail })
+                            // a job's button (plan A4: Fixes) in the Needs you amber; Needs you is no button since A4
+                            foreach (var f in new[] { PaneFilter.Fixes, PaneFilter.Pass, PaneFilter.Fail })
                             {
                                 var name = EntryView.FilterChipTag + f.ToString().ToLowerInvariant();
                                 var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, name));
@@ -1203,7 +1348,15 @@ internal static class Program
                                 Settle(p.View);
                                 var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(t => t.IsVisible && Equals(t.Tag, name))
                                     .SelectMany(FindAll<Border>).FirstOrDefault(b => Equals(b.Tag, EntryView.FilterFaceTag));
-                                var st = PaneTree.StatusOf(f)!.Value;
+                                var st = PaneTree.ColourOf(f)!.Value;
+                                // a job's button shows the results asking it, and every fail (plan A4, safety rule 2)
+                                if (PaneTree.JobOf(f) is { } job)
+                                {
+                                    var tasks = PaneJobs.Of(views);
+                                    var shownRows = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<RowItem>().ToList();
+                                    Check(shownRows.All(r => r.Mark?.Status == RowStatus.Fail || tasks.Asks(r.Row.Row.Id, job)),
+                                          $"40f {tag}: under {f} only results asking it, and fails ({shownRows.Count} rows)");
+                                }
                                 // at its edge too (x=1, in the face's border): filled to its edge, never a frame of the chosen style around it
                                 Check(face is not null && Coloured(p.View, face, new Point(3, face.ActualHeight / 2), PaneTree.Colour(st), st, out var got)
                                       && Coloured(p.View, face, new Point(1, face.ActualHeight / 2), PaneTree.Colour(st), st, out _),
@@ -1218,6 +1371,51 @@ internal static class Program
                             Check(edge is not null && Coloured(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2), PaneTree.Colour(RowStatus.Fail), RowStatus.Fail, out _),
                                   $"40f {tag}: a fail's left edge is red ({(edge is null ? "none" : Seen(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2)))})");
                         });
+                        // "For you to check against the code's words" (plan A5): the fold at the foot opened, one line per section by
+                        // chapter, every rule in exactly one line; a section's tick ticks its rules together, never a pass
+                        if (NotCheckedYet.Sections(views) is { Count: > 0 } handSections)
+                            Step(make(theme, []), $"40i_not_checked_yet_{tag}", 900, dark, p =>
+                            {
+                                p.Show(title, when, rows, labels);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                                p.Toggle(NotCheckedYet.Key);
+                                Settle(p.View);
+                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                var lines = list.Items.OfType<HandSectionItem>().ToList();
+                                var listedRules = lines.SelectMany(l => l.Entry.Section.Rules).ToList();
+                                Check(lines.Count == handSections.Count && listedRules.Count == listedRules.Distinct().Count()
+                                      && listedRules.ToHashSet().SetEquals(NotCheckedYet.Rules(views)),
+                                      $"40i {tag}: {lines.Count} section lines, every rule in exactly one ({listedRules.Count} rules)");
+                                Check(!FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand")),
+                                      $"40i {tag}: no Check by hand button");
+                                var first = lines[0];
+                                list.ScrollIntoView(first);
+                                Settle(p.View);
+                                var box = list.ItemContainerGenerator.ContainerFromItem(first) is DependencyObject c
+                                    ? FindAll<CheckBox>(c).FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag)) : null;
+                                Check(box is { IsChecked: false, IsEnabled: true }, $"40i {tag}: the first section offers \"{HandChecks.TickWords}\"");
+                                if (box is null)
+                                    return;
+                                var passBefore = PaneTree.Count(views).Total.Pass;
+                                box.IsChecked = true;
+                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                var now = list.Items.OfType<HandSectionItem>().First(l => l.Entry.Section.Key == first.Entry.Section.Key);
+                                var fold = list.Items.OfType<NotCheckedYetItem>().Single();
+                                Check(now.Entry.Done && fold.Entry.Done == first.Entry.Section.Rules.Count,
+                                      $"40i {tag}: the section ticked, its {first.Entry.Section.Rules.Count} rule(s) done ({NotCheckedYet.Words(fold.Entry)})");
+                                list.ScrollIntoView(list.Items[0]);                      // the verdict, at the top
+                                Settle(p.View);
+                                var verdict = FindAll<StackPanel>(p.View).FirstOrDefault(v => v.IsVisible && Equals(v.Tag, ResultsView.VerdictTag));
+                                Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal))
+                                      && PaneTree.Count(views).Total.Pass == passBefore,
+                                      $"40i {tag}: the verdict never says Complies while rules are left, the passes unmoved ({passBefore} pass)");
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                now = list.Items.OfType<HandSectionItem>().First(l => l.Entry.Section.Key == first.Entry.Section.Key);
+                                list.ScrollIntoView(now);
+                                Settle(p.View);
+                            });
                         // the pane at its narrowest: the buttons wrap, the counts and words never clip past the edge
                         Step(make(theme, []), $"40e_narrow_{tag}", 900, dark, p =>
                         {
@@ -1476,6 +1674,41 @@ internal static class Program
         return draft;
     }
 
+    /// <summary>Scrolls the Setup form to <paramref name="el"/> (its top just below the pane's top).</summary>
+    private static void scrollTo(Pane p, FrameworkElement? el)
+    {
+        if (el is null)
+            return;
+        var form = FindAll<SetupView>(p.View).Single();
+        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+        scroll.ScrollToVerticalOffset(el.TranslatePoint(new Point(0, 0), form).Y - 8);
+    }
+
+    /// <summary>The building checklist's card (plan A1): every line of <see cref="BuildingChecklist.Items"/> drawn once (the
+    /// fold opened or not), none of them in More facts too; a line blank shows no answer chosen; "None of the
+    /// others" ticked exactly when the statement answers a line, its words saying it is the architect's.</summary>
+    private static void ChecklistShown(FrameworkElement view, string what, SetupScreen screen, SetupDraft draft, bool stated)
+    {
+        var form = FindAll<SetupView>(view).Single();
+        var items = BuildingChecklist.Items(screen);
+        var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+        var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => Equals(d.Tag, SetupView.ChecklistRowTag)).ToList();
+        var names = rows.Select(r => System.Windows.Automation.AutomationProperties.GetName(r)).ToList();
+        Check(card is { IsVisible: true } && rows.Count == items.Count
+              && items.All(i => names.Count(n => n == i.Title + (i.UsesModel(draft) ? BuildingChecklist.TakenFromModel
+                                                                  : i.Blank(draft) ? ", blank" : "")) == 1),
+              $"{what}: the checklist card draws each of its {items.Count} lines once ({rows.Count} drawn)");
+        var blankRows = rows.Where(r => System.Windows.Automation.AutomationProperties.GetName(r).EndsWith(", blank", StringComparison.Ordinal)).ToList();
+        Check(blankRows.Count == BuildingChecklist.Blank(items, draft).Count
+              && blankRows.All(r => !FindAll<System.Windows.Controls.Primitives.ToggleButton>(r).Any(t => t.IsChecked == true)),
+              $"{what}: {blankRows.Count} line(s) blank, none showing an answer");
+        var box = card is null ? null : FindAll<CheckBox>(card).SingleOrDefault(c => Equals(c.Tag, SetupView.NoneOfTheOthersTag));
+        Check(box is { IsVisible: true } && box.IsChecked == stated
+              && FindAll<TextBlock>(card!).Any(t => t.IsVisible && TextOf(t).StartsWith("Your statement:", StringComparison.Ordinal)),
+              $"{what}: \"{BuildingChecklist.NoneOfTheOthers}\" {(stated ? "ticked" : "not ticked")}, said to be the architect's statement");
+        Check(!SetupSteps.MoreFields(screen).Any(f => BuildingChecklist.Covers(f.Mark)), $"{what}: no checklist line in More facts too");
+    }
+
     /// <summary>Every numbered step of the Setup form is above the fold of a docked pane <paramref name="fold"/> px tall
     /// (UI polish change 1: Ben saw "6 facts to set" and found 4; the other 2 were ~1,100 px down).</summary>
     private static void StepsAboveFold(FrameworkElement view, string what, int fold)
@@ -1569,14 +1802,22 @@ internal static class Program
         var box = FindAll<StackPanel>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.VerdictTag));
         Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == verdict.Title), $"{tag}: the verdict at the top ({verdict.Title})");
         var work = rows.Views!.Work;
-        Check(work.ByHand.Count == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{work.ByHand.Count} to check by hand", StringComparison.Ordinal)),
-              $"{tag}: the count line says the {work.ByHand.Count} rules to check by hand");
+        // since plan A5 the rules left to the architect's own check aren't in the line: they are the fold at the foot,
+        // "For you to check against the code's words", which counts them (the calls among them are things to do)
+        var handRules = NotCheckedYet.Rules(rows.Views!).Count;
+        Check(handRules == 0 || FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<NotCheckedYetItem>().SingleOrDefault() is { Entry.Rules: var n } && n == handRules,
+              $"{tag}: the fold at the foot holds the {handRules} rules for you to check against the code's words");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its
         // book opened down to it, exactly when something fails
         var counts = PaneTree.Buttons(work);
         var bar = FindAll<DockPanel>(p.View).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, EntryView.FilterBarTag));
-        Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts))),
-              $"{tag}: the filter buttons say the verdict line's counts ({counts.Short})");
+        // the job buttons count jobs (plan A4: the checker's own asks, each once)
+        var jobs = PaneJobs.Of(rows.Views!).Counts;
+        Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts, jobs))),
+              $"{tag}: the filter buttons say the verdict line's counts ({counts.Short}; jobs {jobs})");
+        // the pane's line counts jobs (plan A4): its things to do said, never "wait on you" where jobs are told apart
+        Check(!work.Told || jobs.ToDo == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{jobs.ToDo} to do", StringComparison.Ordinal)),
+              $"{tag}: the line under the verdict says the {jobs.ToDo} things to do");
         var failRows = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<RowItem>().Count(r => r.Mark?.Status == RowStatus.Fail);
         Check(failRows > 0 == failing, $"{tag}: a fail shown at first exactly when something fails ({failing}, {failRows})");
         Check(!FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"{tag}: the code menu folded under Details");

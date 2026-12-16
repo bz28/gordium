@@ -16,12 +16,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "a4a971fa41ebd87b4e61f50229eb67bcc74716efcc5b91136ed069950a0f78da",
     "sections": "68681e8953d5a1414c52dc9189ec1d8822eb840f7351a3773375be9ea2f1987a",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "a9802ee337b73c56b22c31016589bf7106884047a8ffd1edc11f1ba4457b41ea",
     "summary": "0a98678cebe1d76bcefeaecee3c04b12e5246ae2083f589984ff57c830662ef3",
     "view": "ed3408997bf10b604f2e3b6cbe9ef39866020d620b2fc362a6fb4625c5703dec",
     "which_code": "0b5d7e43d0f0acdbf33c1e3045bf5c5065418deb04119dbfe68495f4ba0cf9e2"
    },
-   "sha256": "713cfc8c289e9ab5e1cae2634b5bf5c3877d6736f73a6046c81b0ad53e9ade9c"
+   "sha256": "f9f60a414f960119715cb3a9ffde7bf0f8ec677b4baf347380f9485aec5004f9"
   },
   "106_ithaca_rd/model/facts": {
    "parts": {
@@ -116,12 +117,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "7c2cddd65650d02c4f58e77a93a64cdb792130862f1d94933afdd25b1646a0ec",
     "sections": "76fff2bc3aa17469df1462fb0faea3095671eaf3571da521c1db1b7621996cff",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "836756a8496acf4365c950e558ca6a73e63ae64489a2923f2887b6053f09b4f1",
     "summary": "250ea6598c8d494cba644531b27bc6c644dc2db17315f12d53478816066d6d7b",
     "view": "ef1e02fd7d27c384cd2d184149dc548bd3090087c6ab69ab145a4e8472bcf6a2",
     "which_code": "0b5d7e43d0f0acdbf33c1e3045bf5c5065418deb04119dbfe68495f4ba0cf9e2"
    },
-   "sha256": "ad1cc1497b766cfc28e2817f83b72e168a085f295e8adc2dbb57efe0829c42e3"
+   "sha256": "e12c8939fc8d58045ae7b4057632a89bacb3a093b790e00ad4101ae78d210fac"
   },
   "106_ithaca_rd/spreadsheet_design_model/facts": {
    "parts": {
@@ -216,12 +218,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "e8aaeee611d2ee0c83e9535572d19d6fe04c32b3759dcc4da3928e9eeebeec67",
     "sections": "b0429d80b42eacc1380ade806753eeee65dd02d6e31c5f7eb3f9079629e8ba22",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "b0dea35e46f2b7a3e49a9918ff546b510d10dffcb97062393189afed07b4eb44",
     "summary": "bce218164434fc1da2cacce95c3a46f5786e8d4c88d5592f2fc949e87a67781f",
     "view": "fee497962ae64f791f0df8b45a305d17c4e4cd9977c0eb8739e23fabe9856dec",
     "which_code": "8109bd91cc5992ed96efd3a31fcb2e54d224d3c03704ad5b2e0d95e0657cfa47"
    },
-   "sha256": "7f8bc45abc201d98fd7aea624d8a14aeb8de9000f1c2693f370463f40d7422be"
+   "sha256": "a21b67a895fcd59bc21974dcc5c2f8542427be78643a39ef8e904a8048b22b93"
   },
   "deep_run/r1_111_eastwood_ave/check_then": {
    "parts": {
@@ -238,12 +241,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "54d32b34b42640f0c23a022d64257dd35153c868ab1950a5c528b381f9d8c2c7",
     "sections": "2df5a70ab6c3f6fee8109c81940b77e703220671661f64ca3b9e6663e939b326",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "44982c181a7c07c294ac851663600cc9f66d7c9cffe94435602f31084c40f2d0",
     "summary": "d6374accb1516125b6648b2d042884751c28fc928d55e7265bf758845014b96b",
     "view": "8402511dcf79e935f99543dfe340a7096d359b0ba9d17c12dd35e8502879156e",
     "which_code": "8109bd91cc5992ed96efd3a31fcb2e54d224d3c03704ad5b2e0d95e0657cfa47"
    },
-   "sha256": "122e268465937b5b7593c600dc8d84c8b9b5d552fca3cb331d0fbb054eab3675"
+   "sha256": "0638a6caeb6e25833bcdfb23919aa6500837e10aff90ad1eaf37f79e518aed13"
   },
   "deep_run/r1_111_eastwood_ave/start": {
    "parts": {
@@ -340,12 +344,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "b4b629935b568cd132cb4bd9a87cd133e029ccc4f9f0ac8e9bb9a4694c259ba8",
     "sections": "8eff68dc47746391f669d6868ae3c3e41d7507088b25118531a199617bc85311",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "5ea6a7a31ed8231f2f998533214d4d4d573b7ca0472d81866eaa52a2d35a7910",
     "summary": "d3c7977d17e88e0b5530364bc0fc37358fa25301d43878a643a53baa921ea116",
     "view": "9c6366847d93553fea61e1b6c128ac65f317f54ab5e5afe6cd34e25655c99550",
     "which_code": "1c3544ea456d9f2fc97325f77dc425ac3056e842d79b43ecfae87d36989c849a"
    },
-   "sha256": "b7cc325e6de4ef753874ba4d9ea0016fdc3ce325c108e067ecf83bc9c160bba0"
+   "sha256": "808d0a189591e1e9e35cbb66370a61442a9131dd1f4fac121e15b9ed1d0d50de"
   },
   "deep_run/r3_423_n_cayuga_st/start": {
    "parts": {
@@ -380,14 +385,17 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "784f7e4646636300bdb061315f909407b8a56e1cd1e63b8105d066c3df7bf98b",
     "sections": "ca165479f864b2fd6119736f1523a580011fe7794a130418ee2de54f0a4f2e02",
+    "setup_fact_rules": "4978e323ef34984bc44e7b8fa562dd71cca15b94f546b5443fd3e5b8188a32a4",
+    "setup_fact_rules_with": "d211c1294db2c09e263cf8736dfddf419f9e8beb10e66af60468fbf75ef10f07",
     "setup_fact_sets": "07c1a3f92700271517f475891183af3a95e9668a509e1d7b253903a10396a447",
+    "setup_fact_whole": "7e81f03360dbaf0c13eeb1b655d0f41661ca5bf44c5633448870ac3ab76efcfe",
     "setup_facts": "e0f8f62253f4bb742e98a55cac0b7540a674cd745dc4628eece811b3097083af",
     "statuses": "3e39e6ef30ded1e8c4f21ce63b2733b197c3a74d3726b770c6ae2a566b5d48de",
     "summary": "3ed7afc160c549f79e3edd13ccb0391999a6517620baec49f00bbdae9957f6ab",
-    "view": "e9df2e4e52e7f5930c557ddca41f7800c95143534304dce7bb368f8c7909e78b",
+    "view": "912c7efa7d2f3c87720c3d0e349260398258fac971b812f78b6ddfffdb3540a0",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "cb706cde67d9d284f53553daaa5a2abf5c575f194014f4a7e05b2f184fe58a11"
+   "sha256": "b4d2c4f3db814f822ab1c78e8268201a3484e455db694ed751576f48c53039e6"
   },
   "permit_models/365_connecticut/as_received": {
    "parts": {
@@ -404,17 +412,21 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "1525624c66c1297723790439cbfe665666199f9808aa3c69d7cc48f2da6db581",
     "sections": "82e5e8250d55113fe767ac59eee610d4dd20c5a2c4a89d5ca1b52f136dad88f2",
+    "setup_fact_rules": "40f2a9dade5b1b06a00dda44d45ae2efedc124fe1a61b973ca96abfacb06cced",
+    "setup_fact_rules_with": "a8b2e6c3ef4055de6f1196fbc2be7ea7a03d8f9868a4c3de28c074a742a08035",
     "setup_fact_sets": "0c73f0a1bc65a4fb336e71020a3b7c9721f82b5642ab42dabc69e1f41ac6af38",
+    "setup_fact_whole": "3844a73116a4576f5a996f5b8bfe3f768a509aa63c5a9c34e3e76d0c24bc6faa",
     "setup_facts": "e7dd882c4afc3b24003b28ce229996b51b9a0844b3722eb445196841baf0e7c0",
     "statuses": "bf4aecb2178ee594df6381a3da1b498a1172b33adfdef65384cbc9aae3c53816",
     "summary": "f703128006d78b5b0d396e04388fbf271e8155d0dbbb208de7dd4a0be5f880c4",
-    "view": "d5ddf617546e122f04c5c5a07947968080d53f374c3a1ea94004d766212e4db1",
+    "view": "0db077cf789dd0aef5f6a1a5c9b97a3eaa1efbb844d614beb4c40c215ed638e3",
     "which_code": "251fa4c8ee39ee8954f86cf3e7ebfeb5b4f41bfc5d7c3a986bf17ca7bbceda2a"
    },
-   "sha256": "29a667dc412a0dedd8983956bfa31a791309b610f2f11a3e858d8aa0fba83e67"
+   "sha256": "80f3b738953449d2febfc99f9cf1ff7a36315152ed73d9bd21ad45a9f559614f"
   },
   "permit_models/365_connecticut/round_3": {
    "parts": {
+    "basement_shown": "0b4b4115f1c9492bae4dcbe0b86aa222a029c650e4437f2f9de629eb729d8753",
     "dims": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "egress": "a8ebcc67dd00a592e2124d5590c92f7e5b34653f874f68015dcbb0f75a72dfad",
     "envelope": "42db8a8b6514771855ae866a74a41f832073179fdbef056463affde07cae569a",
@@ -428,14 +440,17 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "784f7e4646636300bdb061315f909407b8a56e1cd1e63b8105d066c3df7bf98b",
     "sections": "c4b3572666e1794756b97c1d780ef5f4e489b3cabd7a8c1c7b841b4f2e44b68c",
+    "setup_fact_rules": "e3c11ee829c0cbc664416598a81c38dd209ba84f001c334d396620f8139105c8",
+    "setup_fact_rules_with": "d737830f13add57b598fb7067aa4cb1f471e55f5ccef5e06645f718c2a94842f",
     "setup_fact_sets": "0c4a71ff0e6a909820136934045564fd02a861f9dafbad4f87c31d11133019e7",
+    "setup_fact_whole": "7e81f03360dbaf0c13eeb1b655d0f41661ca5bf44c5633448870ac3ab76efcfe",
     "setup_facts": "b64cacbd8b135895fb36b92ca526ec77e23570ad1a1e079aa3f997175ea12ab4",
     "statuses": "eef487e31d80f4f9e18634fbf13eaf2500bb20dc9612f27290afcac21c0e5e21",
     "summary": "90e56199ff549be65158bf3b60a98cadc07976cbd5337194164893f42e6c6752",
     "view": "5eb6cf2a2a8340692baecd14791e92833989c898abcd5217c70ff40cf86310bf",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "477b663bedcc59ae829113816233d2cb2ca030e72735b090fabd6e3e5908c743"
+   "sha256": "391ec0006cf328cd570dbf3a17ac3c8ef7eb716ad488129d697de7259bfaa75b"
   },
   "scenarios/01_every_limit_at_the_line/check_as_drawn": {
    "parts": {
@@ -452,12 +467,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "1ac1e004f4611fce244fc947a41c81f586e1ea21e773100bc05fc1db04d0a0bd",
     "sections": "9fe2fb1347d9754402a90e5a1a7bed7872f42271dbd758b682a8d628e0943d2b",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "f439b312541b4e3c2cc05af08e33d5fa1b9502710b81ca3fef17560b052504dd",
     "summary": "3a40413315971709b7fee07126acb68a7dff78bfa71d5ee66b9d07973d71712a",
     "view": "8a0344ff5d6371831277609f5da3b179ed38b5c8480a3c71a21389d059e03182",
     "which_code": "cc85306d4f1baef427dea3eb33e7e0b74c7e0479561aaad8aaaa998f9077b5d9"
    },
-   "sha256": "3f9d2954dd32e2986e8f3e6a5a2ba965f285ce08d02ea69eb2dc711be10bb82a"
+   "sha256": "6f221d87a09d9e2a58e099d9371344e1a58dd1b83b59088e7f55d7c4fcc49ff3"
   },
   "scenarios/01_every_limit_at_the_line/start": {
    "parts": {
@@ -492,12 +508,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "40c59f17ad7ff1b336a50181811343ac1c2baf3cffdb3d05e20b613d4cd119b3",
     "sections": "23c88358b9978cd557a1b5f11014602e4fd5089c38eba8fa3386a5d15102703d",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "d35cfdf770fcf3a04e52faac43efddd96701705ae5442635196ce1191f75479c",
     "summary": "3e10728fa196023faeee8140cd405e0cafb5116ccae8915d97978b39f4282d3d",
     "view": "c46caafbd948c871bba7a7d2ab0b5435f1f2bf824abda3a143495f7f0bd3ee26",
     "which_code": "818fb4b761fd1b36b98df2370ff9a71c396d7428e732b854fc03bfbae2dd8482"
    },
-   "sha256": "51ac4d558a98cf724128de37bf87cf40bf52dbe1984797b1a42187c785b58a20"
+   "sha256": "1abaa7e9011711baa8b251970bdf6e688b65ac08f52ad7ad59d1e790b6e13d62"
   },
   "scenarios/02_rear_yard_six_inches_short/start": {
    "parts": {
@@ -532,12 +549,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "9337137b5f082f5cc244bbadf9f4096ce337430d2f5dcd815cf8041c37c4ecf8",
     "sections": "9fe2fb1347d9754402a90e5a1a7bed7872f42271dbd758b682a8d628e0943d2b",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "f439b312541b4e3c2cc05af08e33d5fa1b9502710b81ca3fef17560b052504dd",
     "summary": "3a40413315971709b7fee07126acb68a7dff78bfa71d5ee66b9d07973d71712a",
     "view": "22d0e1756bcb5e4862411e25f31b110c8aa072e28ef3f5501e09f356908af0ce",
     "which_code": "cc85306d4f1baef427dea3eb33e7e0b74c7e0479561aaad8aaaa998f9077b5d9"
    },
-   "sha256": "2e1530b7dba457848202c924694da9061424f5781a4841641e88900a07640988"
+   "sha256": "1b6120c639696f766a206e8adc1cfb9b6de3e76d5bcd102563c5e49b4594fcc4"
   },
   "scenarios/03_height_bonus_every_yard_increased/start": {
    "parts": {
@@ -572,12 +590,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "41996550b17733cbf3db4cc1854a91caad7443f24f4ccb0851e9d2cc80d6f696",
     "sections": "23c88358b9978cd557a1b5f11014602e4fd5089c38eba8fa3386a5d15102703d",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "efd10fa7aeb3643bb1c4e47840d4e0de0cba2e424ad5617d3660dde91680e236",
     "summary": "b9d882508442ae196300549251630c4a81dedd42b3d9c68bcc44450d1bca5dd7",
     "view": "a0cd7f796abe1a1a46de7a5acdf3c20eb8857d2caedb0c4ca231f5ea174e31ff",
     "which_code": "cc85306d4f1baef427dea3eb33e7e0b74c7e0479561aaad8aaaa998f9077b5d9"
    },
-   "sha256": "fefb8c299b1448e110b001d9904703f1bd67a52139c9b89f76807b38eedfadd4"
+   "sha256": "e6b1a789a1cdbd47865b91fb7dab5cb44cdf555aeeea591a70c521250eebdbd9"
   },
   "scenarios/04_height_bonus_some_yards_increased/start": {
    "parts": {
@@ -612,12 +631,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "42dc22d81743ff590e8240f64210ad3d02ef0fed5b8db742f5190a9515722817",
     "sections": "23c88358b9978cd557a1b5f11014602e4fd5089c38eba8fa3386a5d15102703d",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "f51d0e41ddda07786e68b643a0decc2d4eb6c20bb3905bfb452c3b61a75c9b2d",
     "summary": "3b52672a6cd3c34c138cdd9abea44d1ced246fadfb8cc65423db33a471c23f2f",
     "view": "40e00988f67f973c6beffb639fbdb61f0c465d3aebd12c842e3b7439e2a7f846",
     "which_code": "818fb4b761fd1b36b98df2370ff9a71c396d7428e732b854fc03bfbae2dd8482"
    },
-   "sha256": "2a06e041850bb5395828795d362b44e22dea88c0b420855f75cf626212bed6c1"
+   "sha256": "a09798de42d210e1b7ee4670e7f232013ac4f5838fc868eb74d959cc97dcbfc7"
   },
   "scenarios/05_coverage_one_square_foot_over/start": {
    "parts": {
@@ -652,12 +672,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "970f4374109da0a46f62de3adf80c0d75261829261c4eea0744f6752e4508150",
     "sections": "2b40b2ac18fb51bc9d59a9a136ede62a65ad4395a223d09297e6b75fb0596c25",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "e69e19fae895030963844070a2cf9aee49939b02bb608958031c1b9ecab07461",
     "summary": "d5bfd5be27e742089307ea3b23cb456499898823d21ad4e2ba563ef1aa42d6c5",
     "view": "84f19ade5d49f71132803637fd638d14d9f7089a7e88640be4997f5e53cef0f1",
     "which_code": "818fb4b761fd1b36b98df2370ff9a71c396d7428e732b854fc03bfbae2dd8482"
    },
-   "sha256": "c4175fc744051db0548e457096e56b37f959a0ec2b462a98b94959c689a36861"
+   "sha256": "ae09c669ccad35c46076b0d1ac95c4bfca338360fc8c714efd1e0f42c116fd3f"
   },
   "scenarios/06_detached_garage_not_on_the_building_layer/start": {
    "parts": {
@@ -692,12 +713,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "523ed1b532678852247f1626ef24cca5bb349a096b0a7c9c079905b8d6b655fc",
     "sections": "9fe2fb1347d9754402a90e5a1a7bed7872f42271dbd758b682a8d628e0943d2b",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "f439b312541b4e3c2cc05af08e33d5fa1b9502710b81ca3fef17560b052504dd",
     "summary": "3a40413315971709b7fee07126acb68a7dff78bfa71d5ee66b9d07973d71712a",
     "view": "d04f85c1b230e9daee7dfaa603dd6e1ef9b69b414d1746a43813aeb166b6f5d9",
     "which_code": "cc85306d4f1baef427dea3eb33e7e0b74c7e0479561aaad8aaaa998f9077b5d9"
    },
-   "sha256": "38da722954554f61c654bd41363091fae513b198aaa592722645f7080501dbcd"
+   "sha256": "7ab6d0e34e001bc2e7607a32d17a9de74ef05c4b09a96d642e5e9124c75e059c"
   },
   "scenarios/07_spot_grades_on_a_slope_then_the_house_moves/check_then": {
    "parts": {
@@ -754,12 +776,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "840ded2545e39fa1846793aef045e63de865251cb215f10e86cdb9513fe35796",
     "sections": "df158760f56a51962f7193ca61ad53156612b80aac85ca8c1c728ab5e1997f3c",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "a541633812401a8b2294b2ff752aae37e3d0de78bd2d69148bf014944a060977",
     "summary": "366b95e839f0581cfebad959d28355bd6f1a9b1306a428279a8c12a83fb861b1",
     "view": "391f33ff154bab0a4854f2e8c01a45410b50e285793828e0c07b7ad1a35aed24",
     "which_code": "818fb4b761fd1b36b98df2370ff9a71c396d7428e732b854fc03bfbae2dd8482"
    },
-   "sha256": "ffbd392f25657488280e996b4542a9801cc8f3978d5417297d0a2fea66e121a9"
+   "sha256": "04268bc79b163ea193d7daccc154525af46458f163672225a6d47039c40e4c78"
   },
   "scenarios/08_tax_map_lot_front_yard_within_two_feet/start": {
    "parts": {
@@ -794,12 +817,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "e5e52c10dce20bb2c0be3b2c1ebf3b28b3bee47e73103fd701498aa010fdd6be",
     "sections": "df158760f56a51962f7193ca61ad53156612b80aac85ca8c1c728ab5e1997f3c",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "d3a85247ac3947116c5501174c3f0a6e52737225e2ce5bda3db80ff5b838892d",
     "summary": "3b44a33b9751abb38883ad1c32dbf073c1cc31292c8b61aceb4f76909482c406",
     "view": "827474c00db704b98abcba4c2d9ac3f9099a10697874821a4597f3838a7262d3",
     "which_code": "818fb4b761fd1b36b98df2370ff9a71c396d7428e732b854fc03bfbae2dd8482"
    },
-   "sha256": "71c306fc270c97df5ed98b64680bdf0821ab05747df529d7e3d37380855e40a4"
+   "sha256": "31707bb268b0a563f7a8ece8602b5ca7a1078c9d68f0598664af4070b91e0695"
   },
   "scenarios/09_five_sided_lot/start": {
    "parts": {
@@ -874,12 +898,13 @@
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
     "rows": "c04324ea5d92953f7a7319135b9a16e1951b8f2d1239d22dbe6748e676354c1a",
     "sections": "23c88358b9978cd557a1b5f11014602e4fd5089c38eba8fa3386a5d15102703d",
+    "setup_facts_unread": "a49d5fecac682118ac19d150b8228adac6041260e17903bf252b2a89790f82ee",
     "statuses": "c677a367331bc3c43fb68e3b57737e9209f4f198194206159dff469d653e1e05",
     "summary": "c4de6bfbde0614bf8a6366b60fada20b3dde334d4b3a53073cd6227f9c22f705",
     "view": "6c1f0fa3fbc62c706ac0448ffb2d53286a45e0a07f129b1c4c3b8ba2524ff15b",
     "which_code": "818fb4b761fd1b36b98df2370ff9a71c396d7428e732b854fc03bfbae2dd8482"
    },
-   "sha256": "82898ad38d91230a458aafa43e5f5427b1558324ff01cb317e9c19af8f06cd02"
+   "sha256": "6a81d08a9877a5c0ad8eb34867c16330ffbc264fb82a98beb4718ffbd2c146ae"
   },
   "scenarios/11_r1a_house_legal_in_r1b_too_big_for_r1a/start": {
    "parts": {
@@ -1181,11 +1206,11 @@
   },
   "stress/design_000": {
    "parts": {
-    "check": "45cfc1d5e2c072f8fd02f75bdc782ec865a006f260caf89e15039fa4e9a959ee",
+    "check": "7d3d7f04fc8ba74e3f95b2fd7591a0f197abe9ab502b011d69f43ff757e1705e",
     "edits": "f938f7da7ee52e2a76911551ecbd938f189f1aa7215a925ed0f381f3d45a0e19",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "d915ba79cca90dfad28541540396b1ee62b6c9c363e39c0d1780766b1fd2a061"
+   "sha256": "e53c603386a19ffe9ed84c2b23e223a1d42871139bc759c7ae65fc7a9885c1c7"
   },
   "stress/design_001": {
    "parts": {
@@ -1213,11 +1238,11 @@
   },
   "stress/design_004": {
    "parts": {
-    "check": "ed6b876afccdf9cfc3a6cc3d9f1f534b26e361a320777c5a11c757dde7d55e72",
+    "check": "029bc985683a14da2dc8c23e5b88a4dde662cb6ce7ccb4281126dacf324a4626",
     "edits": "6de110874bd0fda0dc4f95d65e055c9f421f09f8426bdd67dda2e4db3df48dec",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "8f6daa4436d460f49060a1f94dc03c1113f8bd8eb6e773e2137b963b76767975"
+   "sha256": "3be44f1c27ae2ba541286940f90a643deb25a93320e8b5e828c110eb5e7df642"
   },
   "stress/design_005": {
    "parts": {
@@ -1245,11 +1270,11 @@
   },
   "stress/design_008": {
    "parts": {
-    "check": "0bfc1b733a6dd2cc66f680cfc54a6e7eff8a07ddeafb6b1790a53dc3da6a6684",
+    "check": "a2e22c54570f22958d0e8eec9b57e549b7a4317d55510f0006c5783b53006546",
     "edits": "68b36cfc5e8a61b9944d7d9a61eabc9d73590dcd0f99a612b509ef1925d9bd39",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "362781165e514e869c36d545ddd2539377e69bc79e8e3b16b0604ce80a861f12"
+   "sha256": "74a6a021c7622b7dfb6e26acdbd9214374cbb3d113fc058dccd29fc8db05a7e8"
   },
   "stress/design_009": {
    "parts": {
@@ -1261,11 +1286,11 @@
   },
   "stress/design_010": {
    "parts": {
-    "check": "911564ca135ae14a258326ac574e74ecd9077767a7337d5fb5b37969fba2b9e5",
+    "check": "390b9d154ce94fcbb8456b2702a3493c942f707324b10101440d08fbaeabe17b",
     "edits": "e421fd2be80e2ff2238b50114856f8fcc374a0783ec81d00d1f4e004d21e6951",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "98cff41b8334317c23e7ea85fe78d70fd07483a2c0a05ae8df8b736b80128246"
+   "sha256": "3020e6fc76e16db4f9a570c92986378a0e4c5405f235a2fe6f7a97d13efb6887"
   },
   "stress/design_011": {
    "parts": {
@@ -1325,19 +1350,19 @@
   },
   "stress/design_018": {
    "parts": {
-    "check": "1a1d6bc982c89163486b8ccadb7ea395cf572923c32470dd1e369949c6186b38",
+    "check": "aa63d8375094151fb5175b5b2d0afe9d469c27905c265e59da852c40a31d2375",
     "edits": "1f6bd366d45eefc1f6415be5625e959e3af1713b57c2a65590553dfbf3ba4e86",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "3986a560130a02c13f6971f5d713658d68f1a0347a90f4a686ec9d7784880b6a"
+   "sha256": "a84f6c006823cbf6b86882ccd3998aa2a2bf9183bb3519678edeedf833af7ed3"
   },
   "stress/design_019": {
    "parts": {
-    "check": "bf607291b053c64c548bb58c96de72b5bc8ec405629c5ae369b5b13369b7a062",
+    "check": "5e291af30e293dfbc08f99c6170295ac3734f7516f7b3a964ad7f29ea4bf7b34",
     "edits": "f0d7bd712f0ad59ac93518b18ab40351dbf5352efc703571476290ab900604ff",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "d0e8644f3d4be1369daf38a0a266d3195843b3f6e6de515fcfcd69de1d068cec"
+   "sha256": "46c13fd6f5e3a2c1b6fe89bf98459b98bd9180d6486c9a904d9dada9cdf27f68"
   },
   "stress/design_020": {
    "parts": {
@@ -1373,11 +1398,11 @@
   },
   "stress/design_024": {
    "parts": {
-    "check": "1b369df45e4fa8cedb83edec763cfe50fe1d87d398ebfd73b90d3c7b8f0417d7",
+    "check": "a8e733ca06730dc1246bd1bde9fb2c10181bb7b1620573d888deaee78f3612cf",
     "edits": "714bfe661fe13a87361e028fce7ec1c9dfe4112a0d08c782ac8102015ba25645",
     "lot": "0a9f3207262f6155ae4e6520e07cbd861e19e5ea1663f8c7660d933395da595c"
    },
-   "sha256": "f1411a7aee13e99d064b5dbddbbb6c86391c3901c44ba1ce215874cc19971831"
+   "sha256": "6261fa44279e6a9dcfd1a132373cff499c882e319326e6f7c7cef640013c707d"
   },
   "stress/design_025": {
    "parts": {
@@ -1397,19 +1422,19 @@
   },
   "stress/design_027": {
    "parts": {
-    "check": "c423d15b78f134984260a57256ff864f292291a05da6ed83be5c19100fc172d4",
+    "check": "3d6f93e713c25f21f93f20152e37741cc407b4bcc58a370be1c5f0ff1239e497",
     "edits": "d4058c3a28cfe533b88c93de25c72b8d818d0cbf22ea24ba3923e200783983e6",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "c3bf7db944130d3ce8c9e3fc54c3590f77215d2b1a67cf24b36d5c549548579e"
+   "sha256": "8ae778b23d562bc48f59ef92b3fc8d62a8eab3920fb471178853fb61053e29bf"
   },
   "stress/design_028": {
    "parts": {
-    "check": "e7a82519885649aa4cac9b0e1ce275b68b18ef27e8ed54e85d1211d5dbf907c4",
+    "check": "4f4c8396c41c93b96f79b0065729612ff596bdb112e84e45ee67a95c80e233e4",
     "edits": "fa1a3a12e6ee4cc9683e89f73ea72d7933e2b71864b8749f975b250d32d9eba3",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "77fd1ce84575930fd401e950faa855508a1e63325c502d7e71b339cf8750a974"
+   "sha256": "d28270f5a0b42fd4fdaa63760ec2ae35d597c934fff5016c4c9d62e943f34835"
   },
   "stress/design_029": {
    "parts": {
@@ -1429,43 +1454,43 @@
   },
   "stress/design_031": {
    "parts": {
-    "check": "b6b6c98198e45a256f68146ffb0898747976404aec81ccb2d0c2f502fef9c128",
+    "check": "35c94b14d26be4355f6dca6eb2e4925bba3157ba11c9d2091279d85a1eaabb1f",
     "edits": "e91b990b81dd1e0ce0a72b1250e129fc9e52797a439818e741142bad2efea319",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "fd785134ff17ff74beb851f7d9fb8f865854360f77d771c2b5c59a78b4dd288d"
+   "sha256": "4afdab3b9b9f0071ffb2c38b81895e3b52a87550fece840d1e110f18e1e87cbf"
   },
   "stress/design_032": {
    "parts": {
-    "check": "ec2ff949b69f77036766bc6bca2c5b9f7a2aef2111b742b6b351e0a0c5a0576e",
+    "check": "466a88bbcc5f3adc5bd8a91a11d945746872ac7247944c1bce3ccb991ce1b9a4",
     "edits": "51aaa8d5733bfbb86a55954a2c742aa8f7afbbdb214c427a5e16ebdf37ccb98d",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "35118b2126d3438408d33315154b8829c05338de55220ac06c144d161be01ccd"
+   "sha256": "0362c34d8b01c271efc315d868f11edf3a248c573e8c707e5cd5376302cfb190"
   },
   "stress/design_033": {
    "parts": {
-    "check": "eb1252483de455b83ed367bdad8c24aa4dcb0ab878223e04dabbc590163e8f98",
+    "check": "97cfe0e2ffcd41bc44a724aebd7b427a58a37569b12a22d0530ba6584d3eb089",
     "edits": "25df55e7a759ca232c7f2b4b6cc7206cb42168f58c4bc729885496f0302d9273",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "198eb998f14f460412f02ebfc42ceb8d28ed81f7ddb3b4830223cb88627e12cc"
+   "sha256": "75a4f9c871116fba50f2266d9177e1fe71b8b5d93b5e5857c91a030079886572"
   },
   "stress/design_034": {
    "parts": {
-    "check": "10b364858e41c0d6f0ab45048a0d5bbb54e841b2f5247707a70f81c51ea9eb77",
+    "check": "fce117bd138fef004ddc22261c436b2ee7c96f7030006ac8d225d1d943decedb",
     "edits": "23af20d2ac85dd27fe78cc3eda5990267c5f0af1c75123556ef4541f8ee2595c",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "f8f1f70d3355bf8bd2ba7601aec4f43e9e1afbb058bbc90b7b7349839b61dcd5"
+   "sha256": "4688077e214b4b766940d12421ed6df316f5ff7b40f5db27b41e6d848328758b"
   },
   "stress/design_035": {
    "parts": {
-    "check": "255402c000d10928c8bd8f1fc2195841ae9330ea3dd886f233ded4c05dbd43ca",
+    "check": "2d25e812975b14734ea396ac1d6dcba909e51cfb517683767ad1d622c2f5c23c",
     "edits": "fffd34a18c78c8bdd9a3a521e5fd7b0580c512a94d354f5d2a1b1aa2ef59217d",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "5236bcbe9ac66bbd53086f144d41f473919bd730c44d584c8c728fef125afced"
+   "sha256": "9e98af65ec75d808a75a85e5317cd7592c075756d75aa1afcec00f590a16ccee"
   },
   "stress/design_036": {
    "parts": {
@@ -1517,11 +1542,11 @@
   },
   "stress/design_042": {
    "parts": {
-    "check": "55fcc64b644d8bff30d2a4be4deddda5a3f5b5a352a254ea035fe64180ce3379",
+    "check": "4e14a2345dcbc31b6d248741958c61174a77275c3c8e4c2ae847100af593bcd9",
     "edits": "7724d47754ab0cc735dc27c1034337165f95fcc576f538d0c87dfc2598389417",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "d56bf445e5bb83050d14fa50b1044b8bde265a7acaf528369a058410e1761eb0"
+   "sha256": "a40ce95044293db71ea974a8a29d15de8ca53b45473516be4132de23a242e7f5"
   },
   "stress/design_043": {
    "parts": {
@@ -1581,11 +1606,11 @@
   },
   "stress/design_050": {
    "parts": {
-    "check": "9cdc3fcab8df2a399621471ebf2d0156fb9c67197db416b29378e0a0604f72ef",
+    "check": "a2fd8b6aed6e94ad2a5ea3b72147a378f627171b96ffeb1fe526900f1b36f794",
     "edits": "7e5d89bcd2e057d581ce0f5e434d30ab528cca71d17d8f1c3114d560a3674622",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "c118d999acf14e5af7f9f0745772ac919b9ff2229c959131402edebf40c63668"
+   "sha256": "05ad6b37eae9b11551406736fc22b0b212b5ec522dbc3145e5a7419c7331da56"
   },
   "stress/design_051": {
    "parts": {
@@ -1645,11 +1670,11 @@
   },
   "stress/design_058": {
    "parts": {
-    "check": "65b04da2f71474c6a664bfb6ce4c9a12915bd36fdc594687f9221effa0aa37d7",
+    "check": "ee31f34d5d27e0c42bb75f7365765ae84577931fcad895dca6940c81f1f5542d",
     "edits": "18f8e65020aab04fca8b7256f002076a0ea15685f0b6369d0ac76b36c32cb1ad",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "c4ce8ee495071f63ff055a0e9dd9ad15debe92aafe951b9e2bfd3e45f9e1ff3f"
+   "sha256": "ca4035adc238ca9a267ace77b3d143d4e9442dd80cf61cae3a85377cfe92b093"
   },
   "stress/design_059": {
    "parts": {
@@ -1661,19 +1686,19 @@
   },
   "stress/design_060": {
    "parts": {
-    "check": "6fcccc1366cd869fb96a95cee9c3a7de81380a4c8af8940cac8987caa52e0175",
+    "check": "276e4ee4dc51aea9d8d31a7586542518e80e242c680b89631b6b3b9ed393bb7f",
     "edits": "34f8359c1d8ade7d71cf0e916bf13c591dd9f027a191d87b5049b9e38fe69f16",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "b358e29d15334251e5a8ce519a0b2d870beb9da475c0bdc0f1acbdd252caa735"
+   "sha256": "6a22939031916ca0f22d087d31848ab162652d218cda1a073c2fe0d29f67af88"
   },
   "stress/design_061": {
    "parts": {
-    "check": "b84cffd770a844579a293a761b79df3098354ca3f5d6b6262562de28bf2981db",
+    "check": "df754af681e9115064a408306f30bf9bcde70751a63e45b1f39eb0368a17c9a4",
     "edits": "7f62bdfaef170a347b0a297c42c056bedcec81b6c4ab57c8f39a1f3a6892c203",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "e2e6a3eb1f29f03942b10d04b433b47932ff0440caf2368092c7b772610553ac"
+   "sha256": "80be50889eafb85a01edd2cb70053b81c2cb5fa2fecaba4cb57bc08ab6bf60b1"
   },
   "stress/design_062": {
    "parts": {
@@ -1717,11 +1742,11 @@
   },
   "stress/design_067": {
    "parts": {
-    "check": "f6a54af8228c41860287d479dc140a7c966495dfd80998a80a3ea1767896cb69",
+    "check": "700d2c5421a5e13efb23f5bff0adb9850e0063b76348f461d08e914786814fcd",
     "edits": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "lot": "0a9f3207262f6155ae4e6520e07cbd861e19e5ea1663f8c7660d933395da595c"
    },
-   "sha256": "d4cc342b0c990d6bae90b5e5c6b08dd76422d9fd1a478eaaabbcef4eb4575ddb"
+   "sha256": "0863c697fa591661a03dc51bcbed5fa0d17f319e3ccd4c7f8abd0a32b8e4f8d7"
   },
   "stress/design_068": {
    "parts": {
@@ -1765,11 +1790,11 @@
   },
   "stress/design_073": {
    "parts": {
-    "check": "199fc0880d88ad6c383bbc8f9fb5064a034e6589d1c1bcee00b3499d88547d59",
+    "check": "3485d7b3031b40b7797a911dde0f6df60c4fbffa0763b4121ebe302e2364a10f",
     "edits": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "b2e533031cdf6ee42a46d7b5939f2650655cf08ddc25f4da418a0a495e3a41c7"
+   "sha256": "7c715bb944fee4823439f899fa1d5fd916de8f1ca039995af5894e5d740a3036"
   },
   "stress/design_074": {
    "parts": {
@@ -1813,43 +1838,43 @@
   },
   "stress/design_079": {
    "parts": {
-    "check": "8b9bd14f7834a6f8c5b79a72ff3363fdf5837ed158781d33379179975b2d9b52",
+    "check": "db1c6f342783bc6868626f8008bd8a879b363763a421a90299a5a5b8e47e140d",
     "edits": "30bfa4a057582bc672edd3dbece70f0f4431a10a12996ae6451648dddbeea04f",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "50199a7afb9dd4b3f8b6bdddb04acaf54f5739274c91d0a705f4884fe8824f63"
+   "sha256": "f0d8e482a675e3c27bff094671d4b64a4d3795ddd56803aa01a09e16067bc904"
   },
   "stress/design_080": {
    "parts": {
-    "check": "09c1673ffda1998a5ba9389fcf4e72aaf73f7fec3d291ea09bde0efab3f05d51",
+    "check": "517eb712e705dd57f2dacfbd0305c30bd342b1f62ec48860c839157336ad85d1",
     "edits": "bf3b9d4c2036bfebb36c705e3973a96cb3005bd30c666c4d7a784ba6cac12991",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "cca651e60c518574369600bb9e37c00974ff2168d457b96c44bf47002f5ec006"
+   "sha256": "a18a3e28b4a3a2018849962d1a82c067bc2acbcfb80b82fe6397e34909d39ad7"
   },
   "stress/design_081": {
    "parts": {
-    "check": "8e81e7a0e0f4005b1ec8c78ba8c5ea8abaf27d456f674191fbc942f46dadb157",
+    "check": "7dd1fbcdaebd0653edb376655ce864f20390ec6aec5ae9739cd384cea8e49426",
     "edits": "f47c82156b179283fdb4f2241b7a86b9715e19d6e5f981884788b128a85df96a",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "c8602db123d6adc6c22144cd665428342f5afb429cf05dd37e7efb3697ba8d01"
+   "sha256": "2cafc4ddd0d2f9ea5ce19ad66b1cc4b456c07f349c2befa1fcf3b2e1324535a2"
   },
   "stress/design_082": {
    "parts": {
-    "check": "ab74cee1cc70a2442ec1244f06a334e6d567b4298e4b9104cd22326cf9268497",
+    "check": "3613a365c0960a82564d2912b4afaa13244d907a2a37417cd257b5826fec270d",
     "edits": "25e0d6aa0fe0e680e6c63996669f2770e755d988173e4a6786f705489be34441",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "f1d027699fbf2f3cee5c117aa4fd17bd893dcb46d416daaaa05a1f552caa9cdc"
+   "sha256": "9ea3b22ed21213162245bdbbd0fe9f7c28a6053c863d1c6f8b0cf59c6cfe09d6"
   },
   "stress/design_083": {
    "parts": {
-    "check": "f3c41c7595497675f5dfbcc32f14c5f3993fa2336a7bb22d63f171b488e7885b",
+    "check": "097bcc148ada2dbf9161ee4c7e79fcc391a67006cc65af072f496e5fc66194d2",
     "edits": "3a4aa1548c939a6eb1561b5c6831df37aff28f5d90d2b41f790a903c80df3367",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "15dfe8ea5ce320fce3136ba4c6092e47bdaecf8b6096ca6938ba1c5ca7cf68d6"
+   "sha256": "f8a5efaf38fe17a2832021492626077a12f659e7ac61b519a565778097001cff"
   },
   "stress/design_084": {
    "parts": {
@@ -1861,11 +1886,11 @@
   },
   "stress/design_085": {
    "parts": {
-    "check": "e074f837ecbfaff75e3a0a760db114ed50d3c415a1271cc6a426941848477d09",
+    "check": "a1d57cf232c8dc9a677792ab8037383110bca85add6187cd05e3de8da8acaa67",
     "edits": "c2c7e40eb221c5f2f807e4936b215c1f9078dff97b007111fa1e9e0803bba16a",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "3ef3b3ee413797bb6da31a2629702053f8c31bb3d9fe1e2ee51131f3d4c2ac4f"
+   "sha256": "a5f3732d9a218689898a207b299b955f44d068bf39095b729ff1ce502a1700f1"
   },
   "stress/design_086": {
    "parts": {
@@ -1885,11 +1910,11 @@
   },
   "stress/design_088": {
    "parts": {
-    "check": "9daf4d3f4983cbca4f42ff0c8094b166bb9e2cede711fe2a62d46c696fcaeb09",
+    "check": "ad5da9b075132ff637f9ae98435f35c1634d60433d9f8ef18cd2574818fbf308",
     "edits": "59e255a1fb5fa6aa21ad2c1f9902efa526bc993e5c6eb662975fc827fc35f3f6",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "80408cb926b9b8cd201fe831420da08767d261dd50150c13bb56f9e7571f4203"
+   "sha256": "f31fa045747c1a1c8c0baf9f5fd97d7e0c687a979559a9503333ecc78c8e14e1"
   },
   "stress/design_089": {
    "parts": {
@@ -1909,11 +1934,11 @@
   },
   "stress/design_091": {
    "parts": {
-    "check": "0d81de3394d5f11e719076919631ee5a2f727ee8dd89efaed43387277969763d",
+    "check": "607de19aa6825d7382248297fbf78ddebf1836d147f4634802db4296e0c85bf2",
     "edits": "8e5bc4290a2ee6723c2620ecbbd275b6f235ca0b0430d31b12ecf3de1cfa1e44",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "6ee4c8e95727474b5a0f71a093bc9c2efe5cdaafaf3986fea261b7743475b7b0"
+   "sha256": "e403c44d10df56441a304eb7c39166e4f38bdd970bdf02a4578cbb7c49e7ce13"
   },
   "stress/design_092": {
    "parts": {
@@ -1941,11 +1966,11 @@
   },
   "stress/design_095": {
    "parts": {
-    "check": "1ff53cd9483334da421ba26dee85d6b2ce6098a558339add2f24de4773dce80a",
+    "check": "8ea44425b0b5a250b75fdc4cf5ad9b7f2f44f498e6ce2112558b61a89df6128e",
     "edits": "9429f18fbfd00cd57a5e06e4c9d5b9cf438eb8d173d880dd93ce66312cdb37cd",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "791516f3e43ad75fe128e2735284e4999fa8fd345a90db3caf297aef06c84755"
+   "sha256": "192b9e0f304dbe8323eb7f7258e64f809750a748e067442192baf2bd97d3e37e"
   },
   "stress/design_096": {
    "parts": {
@@ -1957,11 +1982,11 @@
   },
   "stress/design_097": {
    "parts": {
-    "check": "b7278de01e9f6c933d94637266c00353282f96df1021c935a5df70472673994f",
+    "check": "5ff17ee8085e2a238636d6a4412633f93ba968a6202a8f0ed49c865b3476c40a",
     "edits": "ed318fa8dc9a05d41011e62e18cb3037b9b72a74810334573eab6c10dc3b2d34",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "0ac0cfba5e23b45630f39ba5f9d3164207b27c48be459cdb9d5a53bb8c32f934"
+   "sha256": "853127f8c4f537a8b2ee38310252fc546fdf0b6c11eb36e88e4a095cc7eedb04"
   },
   "stress/design_098": {
    "parts": {
@@ -1989,11 +2014,11 @@
   },
   "stress/design_101": {
    "parts": {
-    "check": "388738a4c2441380e7cf4a0b9fdc1af5bc263fd1a47f13acd0b3eca9ab005557",
+    "check": "bcc48d435e022be4b4e40777f8f4982a23af7d079b1151b9807575501657d228",
     "edits": "b7867a67bfbb0f461a16cc50f1f19c995da85009f3a45171951ec9b6ddac0778",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "49766001bd5d546d2d6b0e05f0b4ffb5c2ebf9d0d289ae5a0279dba2a1dadc36"
+   "sha256": "755ae9e76b29c352754f79924c2fb071f382634cd582b0b7e5ded27e0b6bf591"
   },
   "stress/design_102": {
    "parts": {
@@ -2005,11 +2030,11 @@
   },
   "stress/design_103": {
    "parts": {
-    "check": "ac97875bbe60c27cb9ebbbefc60c2f5294b8e5c688e24a3a682b78901a26e01a",
+    "check": "7a64af6d24e5a1b8a5b6aa1840fae90d2c9ea981a326d5df0dcf34b3c76cb9fa",
     "edits": "9ab8ac8d4ac9663efd12e38e2bca20822f88b1d9c84b1a54df57bd207f0c7bf8",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "e9815f2031195310759b21c4680a131bc42de04237808ac63dbd4c630c624dec"
+   "sha256": "dce118e1257dcffde75793a0b898656084a874d9f18c51116d8176aea80ad351"
   },
   "stress/design_104": {
    "parts": {
@@ -2029,11 +2054,11 @@
   },
   "stress/design_106": {
    "parts": {
-    "check": "dc2be4ad3e2f5645800b2392e2ef9390504e37a2f68c9b2bad3571ac448896be",
+    "check": "515a8dba295c74edc026d795ecc04a98b97573017820f1662ca0ea1ac7803d78",
     "edits": "ece9071f892e535fc34673876ee953e0b39a7deac3234f0c03d858f22ea60c7a",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "d0bf949272dbc8d0dc7cb8b05afabc099f356457ad9acb2d8581f5534e39d734"
+   "sha256": "fafb18aec5ca7f4a850224db6ebab503d4b3951e16d546c4a161bdc1e05ecddf"
   },
   "stress/design_107": {
    "parts": {
@@ -2061,11 +2086,11 @@
   },
   "stress/design_110": {
    "parts": {
-    "check": "30da5d2decf74eb96d58313437995cbc7d8c24531fe64caa3bfe03da458bb1e7",
+    "check": "9284d00ef7595ed3d323bc8b7b94299d023b0de9c8b54e43d396d9dec7e24e1e",
     "edits": "8e0e1b7e233b53b57f8b0cd6b7fe4d0c4b91f10173c81d7075bda21322528bf7",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "e1e6cb7ea0e4ed95c16a3438bf7c808905f619da2097493b2cbcecd40f77261b"
+   "sha256": "30c7e215fe740166b1ecc093f67cdc38331678030e60e38f99908d7b45320edd"
   },
   "stress/design_111": {
    "parts": {
@@ -2093,19 +2118,19 @@
   },
   "stress/design_114": {
    "parts": {
-    "check": "94a2d628010bb567b260225111a6a99a93d3a71b0696c337bff52810baebe28c",
+    "check": "bf8b65a3757cde1ff4e48a5148a290d6a57e029899af4599cada531632348611",
     "edits": "7acd0d8566f8c6bdb737a976b2db8bc151c92d860bb617e01bae20a2ad865539",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "bd32ecd6418ee2cfd40376f0c81e4bb83d9680e36f3f1bef603e24b10f39f84f"
+   "sha256": "f4c22b47bb5c842921c2abeb2bd489a385429c124fa60a1764ba232019331908"
   },
   "stress/design_115": {
    "parts": {
-    "check": "3fc2378ea0fca005368993092aa62ff819e84859c16aefed770cb00424f25563",
+    "check": "91a0878ec3253f6c451f9af639e0786fd542457b2a1383c9aecf1d410ef108f2",
     "edits": "7443adc076c28655e40465179dcea0ba4ba1722148a3c35f2343be7e693e34d5",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "712b6e17358431e7e95dd504234e4ab72e8345069a6df7f025c950a3976cefea"
+   "sha256": "f21e177e36a605bc75eda71d2cac5bf5eee77dd1aced6e336e5e3594eba9c45c"
   },
   "stress/design_116": {
    "parts": {
@@ -2117,11 +2142,11 @@
   },
   "stress/design_117": {
    "parts": {
-    "check": "2bf4c9b0a9425c325f852551757c6372661e9e66fbf259e01d42e93c3558ea63",
+    "check": "cc259c088ebd6d140e34f6b7b6789db3fb14384ad8d5e8323c131ba01fe46841",
     "edits": "22f127e6181cf8625dfccd4b7b88d148dd84df34634285b77c8ac40854b4e938",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "5421adf692c6c1c044984df28e2d6146ec0d7d399e4999dc34c55626f017e6e9"
+   "sha256": "2dd6f043542b4c3043e9bb95cb9425a5c688f34312c4ac8801b551e073450fe2"
   },
   "stress/design_118": {
    "parts": {
@@ -2141,11 +2166,11 @@
   },
   "stress/design_120": {
    "parts": {
-    "check": "88a4922564a2fcd1f9918fef7c28b77878bb5af0278b36d63d49cb05b079deeb",
+    "check": "d5b4c135e5a28afe449ee036cc3b0e7d91b63bb7ba03195a3a330591e8ee9842",
     "edits": "0b0b64f9e24058eea14ce9aadd7d3f6c4ce01ad84947f1a5f18eeccffa0a01fc",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "651a43debe4f164126a5e5016025cb47c9592aa7eb191132871234f41ece91c6"
+   "sha256": "f8a31a96564c51b1acc5fda2e54b73c3e11ccbc241aa14f186105ad9e6c01eef"
   },
   "stress/design_121": {
    "parts": {
@@ -2157,19 +2182,19 @@
   },
   "stress/design_122": {
    "parts": {
-    "check": "3d5e6f8ccc89f5efe4c2e5d43c2729efd9feede68d4b853b26ce71b31007b6bf",
+    "check": "f05e553f03e5d852fc91641c8775c3802f01c61865dcf477dec43476fbd43192",
     "edits": "fa6835e234cfc39a0617bd9820d29143a4e5b2a94ff4e5b592ec8243a15d0108",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "0d5d2805d41d436a18af76c804de5344b01a50cfa108a6037df2e75c95e706d1"
+   "sha256": "e55e38b1c5b2814d9da4ccb4b2ca1f9ea4403dc46365d5bfd603cec73d58c5b0"
   },
   "stress/design_123": {
    "parts": {
-    "check": "783b96bd1794aae9afe1b35e04f629a29670a204242bd0e24379189fdc0fb5dd",
+    "check": "318a41ac1a3181ad754906e4ac40d5a4594fe02f6a8a544fd4082682ea54fd67",
     "edits": "0f3a5c5b4b2c9914640579f3562f4f0fb24feb4a06de4256df79570acfd228b4",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "b6a0ae799f364dd2baad4b8becab94d2e90f43d0382634c72b2e5b6fda769dd1"
+   "sha256": "da07ac8a2167f8efe40ff12be5f7fdf9c9dd2bedecdb360be12a30a39c5750e2"
   },
   "stress/design_124": {
    "parts": {
@@ -2189,11 +2214,11 @@
   },
   "stress/design_126": {
    "parts": {
-    "check": "ebdee3f2e2d6b29450e1f4a89e2e1d36d64a7b6312a1590a1285be7585a0a507",
+    "check": "4d0ca50dc7f6ff577504f18409cd3c14e7bd6ac36c9c8a9ef25aaaa86813262e",
     "edits": "fd78274cb25cb59e7b022987fb06bce4d6ac89ce05e3f2191cffa96a948cea86",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "071c73be33071a2b6594a3b0bfee3a6c0b4bb3766f239b735eba20ec9bae4b89"
+   "sha256": "bff76cd8d08b909ce1d4a1b2d34d0bbde8485c49c425009a80b2af34069121f2"
   },
   "stress/design_127": {
    "parts": {
@@ -2245,11 +2270,11 @@
   },
   "stress/design_133": {
    "parts": {
-    "check": "09f52a5e8b7b9fc7622408b910ff9b372753ea317d44961b7cedac69f89f9ab5",
+    "check": "3eeb3214392ccd64ed96091a197e9f536fa81d8df066e835782e01206f022a1f",
     "edits": "e8342ec0569534945f383cc12a4d7bb0d693e9e9ea43a4a9c6ce751f897a1b13",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "6862915d8b619a74c6c8f0b02e95a8f46e865d494278ae205b1cc06810bac4cc"
+   "sha256": "2cdfe663562651e993f43b39460189d67917596c535ba7a48f2b46b803c81877"
   },
   "stress/design_134": {
    "parts": {
@@ -2269,11 +2294,11 @@
   },
   "stress/design_136": {
    "parts": {
-    "check": "1605024d334aaa4510fbe4ccee70f65f7ab96802139106e0dc2134bc4114cefd",
+    "check": "46802edf8506410f8f844e24d8e04d86bbb1be3f4b09059dac9093f3aaaada8e",
     "edits": "7083f1eec41916b219c4535aeb1ee7cc94932438b044e46dd2c552976888fb70",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "5010a1b4bb2aca194d3f9d31b601b61dfcacf8346ceced6e3fbb200d11bbcc02"
+   "sha256": "0dd6fbd5c9d27b2cb4d8184996276f2df8b1cba3e0fd2906457efd7f8cd50221"
   },
   "stress/design_137": {
    "parts": {
@@ -2285,11 +2310,11 @@
   },
   "stress/design_138": {
    "parts": {
-    "check": "814f173cdcd03a44f002bfad221703ba927b8928c2bab0e7c094027b5cab16b9",
+    "check": "1beedb1237b279faec06cd990fcfa72140fbf4f7384ab6559218e692b9bbda3c",
     "edits": "b20638805880ed365018708ec37502fd12121faa360e8fd418b630100f9d0845",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "e0a1e2fb8a858a03a998c64475a9b0ffdd51a2ca269662c2421ef3d48d1555b5"
+   "sha256": "2ade604b1b3ffbcea13c11cd683d3b0c4f49a783b64466b514267506c3fd1f46"
   },
   "stress/design_139": {
    "parts": {
@@ -2301,11 +2326,11 @@
   },
   "stress/design_140": {
    "parts": {
-    "check": "917d537480d6ef6ce7ef3ef173186da27b802be40de1d7117ae37fdc5a82a340",
+    "check": "7f6b987d620c1b8d6fc8b332a3b58edf0720ce6fc96b5fcde7b3338f4c3c6d55",
     "edits": "e3e043823884590daf740c1ff098ad160b1d7e6a6c81da4643cc88d6283a03ee",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "72a5186ba5b1f76b3dde86fd9b863a87902a0ceb8632a41ba2abfa11bafce23f"
+   "sha256": "d47007a194ab695933a32bb8023d4088f7c0cf2a3ca2601bbe47b09f5d7dd239"
   },
   "stress/design_141": {
    "parts": {
@@ -2317,11 +2342,11 @@
   },
   "stress/design_142": {
    "parts": {
-    "check": "42ba6f4ca2c36e4ccbcf4a6b7c3255e3b39732a1b5e4399fd30e7f6b0662e6cf",
+    "check": "276cc2eb6e13021f5c878d1d8a788381364050d346835f39bec2b25ff6d5d126",
     "edits": "2a7466ad71d8908a917f06d2bd5cdf8752ff398b4f8f98b6e6f25d905375e79a",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "6a36572cd820e676a8e4748443c3af84596e63a143e7135da03f20c74a87df97"
+   "sha256": "da8542d32deecbe18a4efeb69208c77596a05762cb2d31561e581bdb1545d90d"
   },
   "stress/design_143": {
    "parts": {
@@ -2341,11 +2366,11 @@
   },
   "stress/design_145": {
    "parts": {
-    "check": "2a7e3906765d9d549978de5538f51a92953968dead5a0aea3a205e730d3f9a9e",
+    "check": "18fb6c051cc1e71695ff3905f957372b05bf4ddf2f3f331d6c8094fa28577807",
     "edits": "c12494d7352fb126264eee4aa82c9981effc06d033cb6379331cf11120031bc5",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "82feba054c3c0746fea795039328eb7913f15f6ee67ac7e8760c41923fe71e05"
+   "sha256": "bb741204cbe6a1dc1e095d809f46e0e6e886e333509b77a2a4d1def23e112679"
   },
   "stress/design_146": {
    "parts": {
@@ -2397,19 +2422,19 @@
   },
   "stress/design_152": {
    "parts": {
-    "check": "f693ddb3b1bc8825c4f5fdadf40edf95cdb9664453983c13bc658e2d0bb0d92d",
+    "check": "51c11c5b147f1a812137f2d851a4605a56c69aeeeecbb6593b5713264d92b15d",
     "edits": "44da6607c3ab31506a7b8a5c299fda1aae690ceff9f73a0320f0f1a0b3f87dab",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "aea8aac1d7b8af8ddd5420ed4b699d59e4465d1ac494e25341fb66c00c4ab980"
+   "sha256": "67ab3b8f773193dee5ab393247cbce61fe8f6c2f8bc6e10914a9b3976fd14acf"
   },
   "stress/design_153": {
    "parts": {
-    "check": "f966b2821f07166b7fa1a8b9301de44cebd7e36a71e87cc0d191dd55937a470f",
+    "check": "6e159f49f836bcbb2d99e958862cf4f61a05d525df1ab350d2c99862a01ecd57",
     "edits": "5a09f68e8e07b2e5fe8745241554ff9479e20112cf63be99c76aeb4aecc1f4e0",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "b8e5ec4e641a0c9ba210b17621f01332f537071f0ef4750332f44d8af10e2aee"
+   "sha256": "0b3ccb5d695b66e50a06e4e409915f1026bb83caa8f69e69e9651da15e54f419"
   },
   "stress/design_154": {
    "parts": {
@@ -2421,11 +2446,11 @@
   },
   "stress/design_155": {
    "parts": {
-    "check": "7ad1bbb94a38feab662133edd1b63d3f56fe705b624f65e5b13de8c4bfa5ece2",
+    "check": "17a29ae1fac69bc1b86eccb43c397b932bf4b726e7bea46ac6f0746af07edebf",
     "edits": "888bb0c8804c8defb15fee2dcb5e614226645610e0fcc6c927152e7936e784c6",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "62262213dbc51cf362bd617c55ac86e7d02a2b9d984dce7c68be9da0f93300af"
+   "sha256": "67420e7c13cb86afe9736015464ad855cf5f389029bffebcf15c75f48511cd97"
   },
   "stress/design_156": {
    "parts": {
@@ -2461,27 +2486,27 @@
   },
   "stress/design_160": {
    "parts": {
-    "check": "ab7bfd9facdac81cc00a77508f24e6ade6986437a5748ab4776e3a8ef216d48a",
+    "check": "c7636f98656ef03d5489982d678f90861623053df2b80b974c236020e075dbdc",
     "edits": "4b82850e03913fd8c028f746472eb7f775c0defefd0b6b78cb7563db138705ec",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "b22feee96dd25144695015ac5ae062da10175b46091e3b6a91fd2d8ab87b3a2f"
+   "sha256": "ecfd73b12c910de75e49a8d35aa786414e941a95e5083c4aa9df6df2de67d495"
   },
   "stress/design_161": {
    "parts": {
-    "check": "59468555f187d47ac8ebc491ccfc5705df9fa260e0c541d6202e8df3cb562cae",
+    "check": "8dca4b7b812a83496355747c8988ed764b61c33724f9566934980eed9359454f",
     "edits": "68f93fbecd14b68be6c3022e02a123687274895b3590cf3275e7b9c1d5d39007",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "ec6d5687fbb33bbbe2eac61fbc860d3573e199a6a9ee652070b8e14d279b6859"
+   "sha256": "4a35a2dcf2f5c2d73e6c84775e2fd31bb09c5d9274920b5cd4aa7b395abf7faa"
   },
   "stress/design_162": {
    "parts": {
-    "check": "cdd1954c8c8bcfb92d541470b14c45bdfc6667778cca393dbe63fde902b9020f",
+    "check": "590ca01449f9a87b260a83b89e124641c6248702595f35a3994013f6c227cb63",
     "edits": "984bb2da1b2d6d092fa59f55c9a0d66c41c0b5a4ccc91444fb3103f469c52f80",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "582eed284a019cc7b054831906bf278489ac911c2307c704f953bfc2e3fe6477"
+   "sha256": "5c5b150b506b158d59b0fda6de07b3635abd50d570c46bca96b6255228f004a2"
   },
   "stress/design_163": {
    "parts": {
@@ -2557,11 +2582,11 @@
   },
   "stress/design_172": {
    "parts": {
-    "check": "3603ac98d49874538437082b03485a26f07c010a550e73a6f578b32155896542",
+    "check": "dc01142a23fc5f8ce3e95a780b8b7e582866eca209b23d936461baf4f996ac44",
     "edits": "81776803c4faa7b632bc468e269df5ca046b943541ea8362f1ac37ee434b9202",
     "lot": "84ab7c2dc5ed259ca225d95c28ae76b7014396a564a633325184bf2b32e56633"
    },
-   "sha256": "1a2ecc06055be3d36e88b42f7ced5ad10f00c492a2bf898b7a19158011cb722e"
+   "sha256": "ae4f8b06afcf26d446c8eb5f69cc3c3f5595ca9b027903bac9919639deb174ac"
   },
   "stress/design_173": {
    "parts": {
@@ -2597,19 +2622,19 @@
   },
   "stress/design_177": {
    "parts": {
-    "check": "110c8545d36c861251041eeb9f4850c3366d3e9c1cbee2f13d127e87e810c492",
+    "check": "e6a1b6be9a927418d7b68df16fff501d688ff72b6d5a5d05613dc6c47caed256",
     "edits": "bbee197496e617c0fdff9f5004151261b1a0c52e2ba87b72f7a51f2bef661b5f",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "30982b86653ffbcbc6ed301f34936f08f709b98efd8eaf51c6660ccddb32f30e"
+   "sha256": "059da8cc8dfad5e3ed90657169508d130dbd9874fc62ca3c935c3e0c3d7e1308"
   },
   "stress/design_178": {
    "parts": {
-    "check": "ca1b10bf2805c1a6cfbb7ba5ff95809f6169fcac3db66b0ae1c6c9f8763956f9",
+    "check": "3d6b45883c5e7ebbfa5328f28f66fceac15f0eaf5c3148482d83033eb076d04f",
     "edits": "18d47bb9ea76c2eeca336ec4a6fb04ec10ba672f51b85f8923fb27af2d97c9d5",
     "lot": "21c611fee24e23cfd05270e2e658c67d24e2cc2ea8b9ded303a2c787e846c9bb"
    },
-   "sha256": "cdca8e2a9acdc1700446e9db25a49454b086f32be71640597b4fea463250c8c9"
+   "sha256": "0f995b619530211088b4c252c9a32331e47101f540a0c4714a5bb0d049de6a37"
   },
   "stress/design_179": {
    "parts": {
@@ -2621,11 +2646,11 @@
   },
   "stress/design_180": {
    "parts": {
-    "check": "fdd168e4b5ca484781701ced77b1fbfb995e8de7e51ac5304470895149d92400",
+    "check": "ae87e4058158e84961dd0bf3a27c6e601b92f5a8a0ef4ee5419b5422450ac535",
     "edits": "5374a2290cd9ebfcaaba8419863fb63b48a35620605ca061c8bbf2aace8b9730",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "183eec86ae523eabc25ca91617419c38a3b4a5f98363cb59fd17a29f642f522e"
+   "sha256": "4fd4bfd31a61b71923991a1cdf4fc2a3810552bd1b9f552d5d0facc79f6873e5"
   },
   "stress/design_181": {
    "parts": {
@@ -2637,19 +2662,19 @@
   },
   "stress/design_182": {
    "parts": {
-    "check": "ee3b0ac4dc6990eaa70a660f86e9105b750ab8d033e9ea1735e193e3f17e3372",
+    "check": "5e0d905961c6acdd009771d86c77391c7bc47d1463a7992d01dcbc3169bfa3c8",
     "edits": "f9098b8886428c17c4b5fe4bf5efb5a810e4241f3fada268cad1e9d3e69d666d",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "f52e4f043fe1bd3414fb5fe549cd31e28186ad759e0766be279dff48fa61975c"
+   "sha256": "3c14ea00fc7325255674b71bed757719b4ecde6376d562462f9b4437e5443b78"
   },
   "stress/design_183": {
    "parts": {
-    "check": "cff50c3e227b62c4e204440ebcaa559a198a168f7b11f83416686ae7fa469611",
+    "check": "4ba09f399e7cb6bb057ae2523479258cbcff311c61cac25d2b5d16afc34e741f",
     "edits": "950c5fde67b2f2f4e64c8cf2bd7aba7e0de91de4c4d1ce72cd273f2d0b3d3a89",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "de82c13ed737c5502d28c8ab45d9cf8ed324cbd8bf08c4c7b208d217a69b4106"
+   "sha256": "790b67d00cdf3cab4c56385ee89554ca46d72c3505e6b7f057582b4996b4427b"
   },
   "stress/design_184": {
    "parts": {
@@ -2669,11 +2694,11 @@
   },
   "stress/design_186": {
    "parts": {
-    "check": "e527f4e1d33dea598add8fa458901ab7a60356e771fea50c8b355dabd766a600",
+    "check": "e03294d90552921446e4c69d1cfd7ab26433489ad5e27e10cd0d1376a99f6ee1",
     "edits": "7acd0d8566f8c6bdb737a976b2db8bc151c92d860bb617e01bae20a2ad865539",
     "lot": "af32b93870085b2bd194e0821679b97b0711da0ddef6415372653ea8a026e267"
    },
-   "sha256": "ad1f5a49fd0f40deb844f40fad4862f4ea07c7983f8ca6773ed610ebf3afdf10"
+   "sha256": "93e681bd340b94e2a59652f1362163996b20c58843c58021050392e25b5d56f9"
   },
   "stress/design_187": {
    "parts": {
@@ -2709,19 +2734,19 @@
   },
   "stress/design_191": {
    "parts": {
-    "check": "359931af47b9d2bad5c0921ce89d412df0de733f9a2dadb88a792a2908b9e05c",
+    "check": "d59521588cbbeadd8df773b35d4eacff2533ee3698562409eba85bdd947e4c0e",
     "edits": "02d5355470cd4e85ad9129f1c425cb7eb86da4a83b69f93d33d96ed05131bcfd",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "faf40e2f9dfda95042098ebffb2c8e23f44fd135a7dd93e23fdb7cf3537a40ce"
+   "sha256": "2ba1e9cf86f200e45fe5b430587682b2f7bc46eb6bce22d6f48b20174e1f376f"
   },
   "stress/design_192": {
    "parts": {
-    "check": "194c0b84f93526e696a098122a523111a5fe76376da76f0a1e12d36739f40761",
+    "check": "f2466d5b72d5076f82a9eaee847b5985acfb6cfe3910d163aab0f7b1469272d8",
     "edits": "103a70bf1995f68e38fbd9214961975f1c1d6581343455096f69afd134220ac0",
     "lot": "f4808ed71b584e5c11de2c6dfbb200b6070bb04c40b6de9704e4cef91e28f2bb"
    },
-   "sha256": "aa54247748754dbd8d4007c5ca99c85afaba7bfa9d4ed5a5e7e5a949c667937b"
+   "sha256": "3b2139f25a08bad061e545d995705e657bcd803f7f51b0443561e8532e98c41c"
   },
   "stress/design_193": {
    "parts": {
@@ -2765,11 +2790,11 @@
   },
   "stress/design_198": {
    "parts": {
-    "check": "aba254f7c07ea1c2fae7ac24acd88c0e1e68877c9b34705dae6c251c95027031",
+    "check": "3730808af4a15c66604c7a9bdd23bb5695887d10c6c93219f01ad0a8b1db8e82",
     "edits": "61f47d2f50214c24d0524c959ebeab8f8795194dd8ef649366d123705862216e",
     "lot": "1276ca0f8fbead5773fc3ac1e8340e10088211431477cde840ec36f78708c20e"
    },
-   "sha256": "61b08ddade4c848cf1fd70ea1c2dbd2c54fd95a882e84ddf3a18be31100fb827"
+   "sha256": "7918945f892a7a93245524099f9828aeaa371a1dca72538927d91f47546c0544"
   },
   "stress/design_199": {
    "parts": {

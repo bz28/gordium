@@ -77,7 +77,7 @@ BUILDING = {
     "aircraft_related_occupancy": (None, True, False, "no"),
     "service_corridors": (None, True, False, "no"),
     "manual_fire_alarm_system": (None, True, False, "no"),            # the building facts' marks, PR B
-    "smokeproof_enclosures": (None, True, False, "no"),               # and PR C
+    "smokeproof_enclosures": (None, True, False, "some", "no"),       # and PR C (Some: "some", GOD-11 2026-12-15)
     "standpipe_system": (None, "none", "class_iii", "Class III"),
     "nfpa_13r_heights_within": (None, True, False, "no"),             # 903.3.1.2 items 2 and 3 (2026-11-28)
     "discharge_level_separated_below": (None, True, False, "no"),     # 1028.2 exceptions 1 and 2 (the routes')
@@ -138,8 +138,8 @@ def law(f):
                                     "assembly_spaces", "mezzanines", "loads_not_by_area", "high_rise_building",
                                     "underground_building", "stages_or_platforms", "aircraft_related_occupancy",
                                     "service_corridors", "manual_fire_alarm_system", "nfpa_13r_heights_within",
-                                    "smokeproof_enclosures", "discharge_level_separated_below",
-                                    "discharge_vestibule_fire_partition")]
+                                    "discharge_level_separated_below", "discharge_vestibule_fire_partition")]
+    kinds += [yes_no(f["smokeproof_enclosures"]) or f["smokeproof_enclosures"] == code_scope.SOME_SMOKEPROOF]
     kinds += [f[k] is None or count(f[k]) for k in ("dwelling_units", "attached_units_in_building", "adus_on_parcel",
                                                     "rooms_let_for_profit", "stories")]
     # 0 is a count (GOD-7, Ben 2026-12-07: no story above grade plane; R101.2's "not more than three" includes it)
