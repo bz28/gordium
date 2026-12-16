@@ -846,8 +846,8 @@ public static class InteriorReader
                 // a low built-in drawn as a Floor (a shower seat, a plant shelf) with no top a person may stand on stands
                 // in it as shelving does (GOD-14 B); a platform, a stage, a landing, a loft or a slab over the room is
                 // floor people stand on, and still leaves the floor out
-                var builtIns = sleeping is true ? new HashSet<string>(StringComparer.Ordinal) : standing.Where(e => e.BuiltInCategory == "OST_Floors").Select(e => e.UniqueId).Distinct()
-                    .Where(x => BuiltInProblem(model, rec, x, plan) is null).ToHashSet(StringComparer.Ordinal);
+                var builtIns = sleeping is true ? new HashSet<string>(StringComparer.Ordinal)
+                    : BuiltIns(model, rec, standing.Where(e => e.BuiltInCategory == "OST_Floors").Select(e => e.UniqueId).Distinct(), plan);
                 bool Allowed(NearbyElement e) => e.BuiltInCategory == "OST_Walls" || stairElements.Contains(e.UniqueId)
                                                   || CategoryRoles.Of(e.BuiltInCategory).Floor == FloorRole.Stands
                                                   || builtIns.Contains(e.UniqueId);
@@ -1007,6 +1007,42 @@ public static class InteriorReader
         return double.IsNegativeInfinity(high) ? null : (high, covered, roomArea);
     }
 
+    /// <summary>How near (ft) two Floor elements' tops may come and still be one surface a person may stand on together:
+    /// 12 in, a stride's width (one foot on each: a platform drawn as strips, tiers drawn one Floor each, are steps or
+    /// a stage together). Measured between their tops' plan boxes, at any heights (tiers are steps).</summary>
+    public const double BuiltInsApart = 1.0;
+
+    /// <summary>The Floor elements standing in a room walked round as low built-ins (<see cref="BuiltInProblem"/>), judged
+    /// together (#505 review round 1: a platform drawn as two strips, or riser tiers one Floor each, passed one by one,
+    /// the surface they make together taken out of the floor walked): those passing alone joined wherever their tops'
+    /// plan boxes come within <see cref="BuiltInsApart"/> of each other, through any chain, and every one of a group
+    /// whose tops together span 24 in or more both ways (by their plan box: the cautious side) is floor a person may
+    /// stand on, never a built-in.</summary>
+    internal static HashSet<string> BuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> ids, List<P2> plan)
+    {
+        var alone = new List<(string Id, double X0, double X1, double Y0, double Y1)>();
+        foreach (var id in ids)
+            if (BuiltInProblem(model, rec, id, plan, out var tops) is null)
+                alone.Add((id, tops.Min(p => p.X), tops.Max(p => p.X), tops.Min(p => p.Y), tops.Max(p => p.Y)));
+        var group = Enumerable.Range(0, alone.Count).ToArray();
+        int Root(int i) => group[i] == i ? i : group[i] = Root(group[i]);
+        static double Gap(double a0, double a1, double b0, double b1) => Math.Max(0, Math.Max(a0 - b1, b0 - a1));
+        for (var i = 0; i < alone.Count; i++)
+            for (var j = i + 1; j < alone.Count; j++)
+                if (Math.Sqrt(Math.Pow(Gap(alone[i].X0, alone[i].X1, alone[j].X0, alone[j].X1), 2)
+                              + Math.Pow(Gap(alone[i].Y0, alone[i].Y1, alone[j].Y0, alone[j].Y1), 2)) <= BuiltInsApart + 1e-9)
+                    group[Root(i)] = Root(j);
+        var kept = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var g in Enumerable.Range(0, alone.Count).GroupBy(Root))
+        {
+            var all = g.Select(i => alone[i]).ToList();
+            if (all.Max(x => x.X1) - all.Min(x => x.X0) >= RouteReader.Stand - 1e-9 && all.Max(x => x.Y1) - all.Min(x => x.Y0) >= RouteReader.Stand - 1e-9)
+                continue;                                    // together a surface a person may stand on: none is a built-in
+            kept.UnionWith(all.Select(x => x.Id));
+        }
+        return kept;
+    }
+
     /// <summary>Why a Floor element Revit's solid test found standing in a room isn't a low built-in walked round (a shower
     /// seat, a plant shelf drawn as a Floor: GOD-14 B), null when it is: something of it within 80 in of the floor
     /// (its geometry and its cut to the band read), every top of it over the room flat and, all of them together by
@@ -1015,8 +1051,9 @@ public static class InteriorReader
     /// drawn over it), and none of the open-ended standing tests failing (<see cref="RouteReader.StandingProblem"/>: a
     /// top a person may stand on, a deck over floor it doesn't stand on). One standing off the floor is walked round as
     /// any hung thing is (the route reader measures what of it is over bare floor both ways).</summary>
-    internal static string? BuiltInProblem(RevitModel model, RoomRecord rec, string id, List<P2> plan)
+    internal static string? BuiltInProblem(RevitModel model, RoomRecord rec, string id, List<P2> plan, out List<P2> tops)
     {
+        tops = [];
         var e = rec.Over?.FirstOrDefault(x => x.UniqueId == id);
         if (e is null || e.GeometryFailed || e.Faces is not { Count: > 0 } faces || e.BandFailed || e.OpenShells > 0)
             return "its geometry isn't read";
@@ -1028,7 +1065,6 @@ public static class InteriorReader
         var floor = model.InternalToShared.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
         var origin = plan[0];
         var room = PlanGeometry.Local(plan, origin);
-        var tops = new List<P2>();
         foreach (var f in faces)
         {
             var pts = Shared(model, f.Points);
