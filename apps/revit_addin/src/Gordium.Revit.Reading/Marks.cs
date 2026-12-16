@@ -687,7 +687,7 @@ public static class Marks
         "BCNYS 202 AREA, BUILDING: \"Areas of the building not provided with surrounding walls shall be included in the building area if such areas are included within the horizontal projection of the roof or floor above.\" " +
         "Gordium measures each story's area within its exterior walls, so it can't add them. Yes: a story within Table 506.2's area per story needs review, a person adding them. No: the measured area is the story's. Blank: as for Yes, never a pass.");
 
-    /// <summary>Whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (503.1.1, 406.5.4, 402, 412.2.1.1, 426.1.1, 507, Section 510)
+    /// <summary>Whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (503.1.1, 406.5.4, 402, 412.2.1.1, 426.1.1, Table 506.2's note i and Appendix C, 507, Section 510)
     /// (<c>building.special_height_area_provisions</c>; Chapters 5 and 6's B3).</summary>
     public static readonly MarkDefinition SpecialHeightAreaProvisions = new(
         "Gordium: Special height and area provisions", new("b33628b8-2dc0-4011-a17a-65e5ce7ac634"), MarkValueKind.YesNo,

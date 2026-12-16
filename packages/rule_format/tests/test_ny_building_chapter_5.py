@@ -446,7 +446,7 @@ TABLE_506_2 = {
     "U": {"NS": "UL 35500 19000 8500 14000 8500 54000 36000 22500 18000 9000 5500", "S1": "UL 142000 76000 34000 56000 34000 216000 144000 90000 72000 36000 22000", "SM": "UL 106500 57000 25500 42000 25500 162000 108000 67500 54000 27000 16500"},
 }
 COLUMN_506 = {"S1": ({"sprinklered_903_3_1_1": True}, 1), "SM": ({"sprinklered_903_3_1_1": True}, 2),
-              "S13R": ({"sprinklered_903_3_1_2": True}, 1), "S13D": ({"sprinklered_903_3_1_3": True}, 1), "NS": ({}, 3)}   # NS: 3 stories, past note i's and Appendix C's
+              "S13R": ({"sprinklered_903_3_1_2": True}, 1), "S13D": ({"sprinklered_903_3_1_3": True}, 1), "NS": ({}, 3)}   # NS: any story count (the NS rule reads none)
 
 
 def _area_rule(rules, group, column):
@@ -576,6 +576,7 @@ def test_group_u_over_the_table_may_be_note_is_or_appendix_cs_a_special_provisio
             [row] = parts.rows(rule, {"story": [{"id": "p1", "measures": {"story_building_area": 25000}}]}, given,
                                ctx.allowed())
             assert row["outcome"] == want, (stories, provisions)
+
 
 def test_a_13r_or_13d_system_outside_group_r_is_a_check_only_within_the_sprinklered_area(rules, ctx):
     """As #494's stories: the NS rule's review for a stated NFPA 13R or 13D system holds only within the row's

@@ -352,7 +352,7 @@ building:
   special_height_area_provisions: false # the building uses an exception BCNYS Chapters 4 and 5 give beyond Tables 504.3,
                                        # 504.4 and 506.2 (503.1.1, 406.5.4.1 and 406.5.5's open garages, 402's malls,
                                        # 412.2.1.1's control towers, 426.1.1's grain elevators,
-                                       # Appendix C's agricultural buildings (Table 506.2 note i),
+                                       # Table 506.2 note i's greenhouse and Appendix C's farm buildings,
                                        # 507's unlimited areas, Section 510): true or left out, a building over the tables
                                        # needs review; false lets it fail (Chapters 5 and 6, B3)
   standpipe_system: class_iii          # the standpipe system by its NFPA 14 class (none: no standpipe anywhere;
