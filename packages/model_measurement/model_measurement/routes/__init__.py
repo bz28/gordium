@@ -692,8 +692,8 @@ SOLID = "routes_solid"                    # the story's `more`: how its routes w
 SOLID_LABEL = ("the rooms read, measured with the rooms and spaces left out taken as solid (never walked through, their "
                "doors kept closed, so every door's 12-in clearance stands): {how}")
 SOLID_EXACT = ("each one is stated end-only, so no route of anyone's crosses it: a room's own figures are exact (a "
-               "pass and a fail alike), but those of a room with a door onto one, and the story's own (its farthest "
-               "point may lie in one), aren't known")
+               "pass and a fail alike), but those of a closet, storeroom or toilet with a door onto one (its way out "
+               "may be through it), and the story's own (its farthest point may lie in one), aren't known")
 SOLID_CEILING = ("a route may cross one, so a room's common path is only the most it can be (a pass on an at-most limit "
                  "holds; a fail needs review), its exits counted only where every door of it reaches one; the story's "
                  "own figures aren't known")
@@ -724,10 +724,11 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
     """What the solid story (floor.solid) can't give, withheld, each reason naming the parts left out:
 
     - the story's own route figures (travel, common path, exit count, room-door travel, remoteness, travel in a
-      sleeping room): its farthest point, or an exit, may lie in a part left out. What was measured stays in `more`,
-      labelled no verdict;
-    - where every part left out is stated end-only (`exact`): a room with a door onto one (its way out may be through
-      it, decision 1a), every route figure; the other rooms' figures stand, exact;
+      sleeping room): its farthest point, or an exit, may lie in a part left out (never worked out: _story_routes'
+      own_only);
+    - where every part left out is stated end-only (`exact`): a closet, storeroom or toilet with a door onto one (its
+      way out may be through it, decision 1a), every route figure; the other rooms' figures stand, exact (the rooms a
+      room with a door onto one passes through: not known, as intervening.passed says, its reason naming the part);
     - else (a route may cross one): every route figure but the common path, which becomes a ceiling (`bounds`: the
       most it can be, rule_format.parts.under_bounds: a pass only where every value up to it passes), and the exit
       count where every door and opening of the room reaches an exit among the rooms read (more floor only adds

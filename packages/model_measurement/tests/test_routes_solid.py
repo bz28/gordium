@@ -233,3 +233,23 @@ def test_a_reading_to_confirm_on_the_story_still_holds_every_figure_measured_rou
     _, spaces, _ = _parts(layout({"use": "corridor", "lockable": False}))
     assert "bounds" not in spaces["a"] and "space_common_path" not in spaces["a"]["measures"]
     assert _outcome(_rule("space_common_path <= 1000"), spaces["a"]) == "needs_review"
+
+
+def test_a_closet_whose_way_out_is_through_the_unread_room_needs_review_never_a_count_of_none():
+    # closet s opens only into u (stated end-only, so no one else's route crosses it, but s's own runs through it as
+    # the room it serves: decision 1a). Read, s has a way out; u not read, s's exits aren't known, never 0 (a fail)
+    def layout(unread):
+        return _corridor(u_marks={"use": "other", "lockable": False, "pass_through": False}, unread=unread,
+                         extra_rooms=[room("s", rect(10.5, -6, 20.5, -0.5), use="closet")],
+                         extra_doors=[door("su", (15, -0.25), (1, 0), ("s", "u"))])
+    _, spaces0, _ = _parts(layout(False))
+    assert spaces0["s"]["measures"]["space_exit_count"] == 1
+    held = solid(read(layout(True)).stories["L1"])
+    assert held.exact and "s" in held.beside
+    _, spaces, _ = _parts(layout(True))
+    s = spaces["s"]
+    assert "space_exit_count" not in s["measures"] and "space_common_path" not in s["measures"]
+    assert "has a door onto u" in s["not_measured"]["space_exit_count"]
+    assert _outcome(_rule("space_exit_count >= 1"), s) == "needs_review"
+    # the other rooms keep their exact figures
+    assert spaces["a"]["measures"]["space_common_path"] == spaces0["a"]["measures"]["space_common_path"]
