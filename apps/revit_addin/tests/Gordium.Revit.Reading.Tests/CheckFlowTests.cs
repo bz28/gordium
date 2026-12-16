@@ -508,8 +508,9 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Equal("Check again", CheckWords.Idle(everShownResults: true));
         var view = Addin("ResultsView.cs");
         Assert.Contains("_again = new C.Button { Content = CheckWords.Check,", view, StringComparison.Ordinal);
-        Assert.Contains("_again.Content = CheckWords.Idle(_everShown);          // \"Check\" until a check's results were shown", view, StringComparison.Ordinal);
-        Assert.Contains("if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel; a click waiting, \"Checking…\"\n            _again.Content = _checkAgainState.Button(_everShown);", view, StringComparison.Ordinal);
+        Assert.Contains("HeaderButton();                                         // \"Check\" until a check's results were shown; \"Update\" once out of date", view, StringComparison.Ordinal);
+        Assert.Contains("if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel; a click waiting, \"Checking…\"\n            HeaderButton();", view, StringComparison.Ordinal);
+        Assert.Contains("_again.Content = _checkAgainState.Button(_everShown, stale);", Between(view, "    private void HeaderButton()", "\n    }\n"), StringComparison.Ordinal);
         Assert.DoesNotContain("_again.Content = CheckWords.CheckAgain;", view, StringComparison.Ordinal);
     }
 
@@ -533,7 +534,42 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // the view: the click sets the words at once, and every redraw while the click waits keeps them
         var view = Addin("ResultsView.cs");
         var busy = Between(view, "    internal void Busy(bool busy)", "\n    }\n");
-        Assert.Contains("_again.Content = _checkAgainState.Button(_everShown);", busy, StringComparison.Ordinal);
+        Assert.Contains("HeaderButton();", busy, StringComparison.Ordinal);
+    }
+
+    /// <summary>GOD-12 item 5: once the results are out of date the button says "Update", and a screen reader hears why;
+    /// a click waiting or a check running still says "Checking…" or Cancel; a strip pinned under the header says it.</summary>
+    [Fact]
+    public void Out_of_date_results_make_the_button_update_with_its_reason_and_a_pinned_strip()
+    {
+        var state = new CheckAgainState();
+        Assert.Equal("Update", state.Button(everShownResults: true, stale: true));
+        Assert.Equal("Check again", state.Button(everShownResults: true, stale: false));
+        state.Start();
+        Assert.Equal("Checking…", state.Button(everShownResults: true, stale: true));
+        state.Running(CheckWords.Reading);
+        Assert.Equal("Cancel", state.Button(everShownResults: true, stale: true));
+        var at = new DateTime(2026, 12, 16, 14, 32, 0);
+        Assert.Equal("Update results: the model changed after the 14:32 check", CheckWords.UpdateName(StaleReason.ModelChanged, at));
+        Assert.Equal("Update results: these are from the 14:32 check, before the check you cancelled", CheckWords.UpdateName(StaleReason.Cancelled, at));
+        Assert.Equal("Model changed after 14:32", PaneWords.StaleStrip(StaleReason.ModelChanged, at));
+        Assert.Equal("Results from 14:32, before the check you cancelled", PaneWords.StaleStrip(StaleReason.Cancelled, at));
+        // the view: the button's words and name from one place, Cancel never named "Update results…", the strip pinned in
+        // the header (never in the list, which scrolls) and shown exactly while the results are out of date
+        var view = Addin("ResultsView.cs");
+        var button = Between(view, "    private void HeaderButton()", "\n    }\n");
+        Assert.Contains("var stale = _content is { Model.Stale: not null };", button, StringComparison.Ordinal);
+        Assert.Contains("W.Automation.AutomationProperties.SetName(_again, CheckWords.UpdateName(m.StaleKind ?? StaleReason.ModelChanged, c.When));", button, StringComparison.Ordinal);
+        Assert.Contains("_again.ClearValue(W.Automation.AutomationProperties.NameProperty);", button, StringComparison.Ordinal);
+        Assert.Equal(2, view.Split("_again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel").Length - 1);
+        Assert.Contains("head.Children.Add(_staleStrip);", view, StringComparison.Ordinal);
+        var strip = Between(view, "    private void StaleStrip()", "\n    }\n");
+        Assert.Contains("if (_content is { Model: { Stale: not null } m } c)", strip, StringComparison.Ordinal);
+        Assert.Contains("_staleWords.Text = PaneWords.StaleStrip(why, c.When);", strip, StringComparison.Ordinal);
+        var show = Between(view, "    internal void Show(PanelContent content)", "\n    }\n");
+        Assert.Contains("StaleStrip();", show, StringComparison.Ordinal);
+        foreach (var other in new[] { "    internal void Failed(CheckFailure? failure)", "    internal void ShowSetup(" })
+            Assert.Contains("StaleStrip();", Between(view, other, "\n    }\n"), StringComparison.Ordinal);
     }
 
     /// <summary>When a check ends, the line under the header says when and what changed ("Checked 14:32 · nothing

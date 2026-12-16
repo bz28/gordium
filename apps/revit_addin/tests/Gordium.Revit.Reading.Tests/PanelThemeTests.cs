@@ -57,6 +57,29 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
         Assert.Contains(PanelTokens.TextOn, p => p.Text == PanelTokens.TextMuted && p.On.Contains(PanelTokens.BgSelected));
     }
 
+    /// <summary>GOD-12 item 5: an out-of-date edge (a fail, needs-you or by-hand edge dimmed) keeps at least 2:1 on the
+    /// pane and a card, and stays apart from its current colour; its row's "◷ … last check:" words carry the meaning.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Every_out_of_date_edge_keeps_2_to_1_and_is_dimmer_than_its_current_edge(PanelTheme theme)
+    {
+        var c = PanelTokens.Colours(theme);
+        Assert.Equal(3, PanelTokens.StaleMarks.Count);
+        var failed = new List<string>();
+        foreach (var (mark, on) in PanelTokens.StaleMarks)
+            foreach (var bg in on)
+            {
+                var ratio = PanelTokens.Contrast(c[mark], c[bg]);
+                output.WriteLine($"{theme} {mark} {c[mark]} on {bg} {c[bg]}: {ratio:0.00}:1");
+                if (ratio < PanelTokens.StaleMarkContrast)
+                    failed.Add($"{mark} on {bg} {ratio:0.00}");
+            }
+        Assert.Empty(failed);
+        foreach (var (stale, current) in new[] { (PanelTokens.TreeFailStale, PanelTokens.TreeFail), (PanelTokens.TreeNeedsStale, PanelTokens.TreeNeeds),
+                                                 (PanelTokens.TreeByHandStale, PanelTokens.TreeByHand) })
+            Assert.True(PanelTokens.Contrast(c[stale], c[PanelTokens.BgPane]) < PanelTokens.Contrast(c[current], c[PanelTokens.BgPane]), $"{stale} is dimmer than {current}");
+    }
+
     [Theory]
     [MemberData(nameof(Themes))]
     public void Every_status_mark_is_at_least_3_to_1_on_every_background_it_sits_on(PanelTheme theme)
