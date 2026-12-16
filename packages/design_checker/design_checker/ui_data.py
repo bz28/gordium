@@ -197,6 +197,9 @@ OPEN_STOPS = ("readings_differ", "all_street", "rear_on_street", "no_side_line",
 # the ask of a law's "not checked yet" line (egress.NOT_YET_WHY), whose own words, up to their list, run past a headline
 NOT_YET_HEAD = "Gordium doesn't check these sections of the "
 NOT_YET_HEADLINE = "Check by hand the sections Gordium doesn't check yet"
+# ... and where those sections can't be told (egress.NO_COVERAGE): a fixed headline, never cut from its words (an
+# exception's "KeyError: 'pieces'" in them; review round 2 of #492's eval fixes)
+NO_COVERAGE_HEADLINE = "Check the whole law by hand: Gordium can't tell which sections it doesn't check yet"
 # the questions a by-hand check asks, for the measures Gordium doesn't measure yet, or couldn't on this model
 # (strings.md, Checker reasons)
 BY_HAND_QUESTIONS = {
@@ -286,7 +289,7 @@ def _fact_ask(fact: str, why: str, elements=()) -> dict:
             "elements": list(elements), "field": f"facts.{fact}"}
 
 
-def _from_cause(c: dict, rule_kind: str | None, not_yet: bool = False) -> dict:
+def _from_cause(c: dict, rule_kind: str | None, not_yet: str | None = None) -> dict:
     """One of panel_data's (or present.law_causes') causes as an ask: the same words as its why, a headline, the
     field that answers it (C1: a building measure by the fact it is worked out from)."""
     from model_measurement.routes.stops import STOPS
@@ -376,9 +379,9 @@ def _from_cause(c: dict, rule_kind: str | None, not_yet: bool = False) -> dict:
         # sections that can't be listed, egress.NO_COVERAGE, too): its sections, said short (B1: 147 chars), and a
         # person's check by hand (the pane's Check by hand), never "Needs you · Measure": nothing in it is measured
         # (live eval of #492, L5; review round 1 of its fixes)
+        # (`not_yet`: the line's headline, chosen by the item: its sections listed, or not told)
         if not_yet or words.startswith(NOT_YET_HEAD):
-            return {**base, "kind": DECIDE,
-                    "headline": NOT_YET_HEADLINE if words.startswith(NOT_YET_HEAD) else _clause_head(words) or "Check this by hand"}
+            return {**base, "kind": DECIDE, "headline": not_yet or NOT_YET_HEADLINE}
         return {**base, "kind": MEASURE, "headline": _clause_head(words) or "Check this by hand"}
     # a person decides
     if key == "flag":
@@ -614,11 +617,18 @@ def asks_of(item: dict, ctx: dict) -> list[dict] | None:
     return _zoning_asks(item, ctx)
 
 
-def _not_yet_line(item: dict) -> bool:
-    """Whether a law's item is its "not checked yet" line (egress._not_yet_items: its id's tail, or the sections it
-    opens), in either wording: the sections listed, or that they can't be told."""
+def _not_yet_line(item: dict) -> str | None:
+    """A law's "not checked yet" line's headline (egress._not_yet_items: known by its id's tail, a twin's "#<law key>"
+    taken off as present.law_causes does, or by the sections it opens), or None for any other item: NOT_YET_HEADLINE
+    where its sections are listed, NO_COVERAGE_HEADLINE where they can't be told (open sections None)."""
     from design_checker import egress
-    return str(item.get("id") or "").endswith("." + egress.NOT_YET_ID) or         (item.get("open") or {}).get("gordium") == egress.SECTIONS
+    iid, opened = str(item.get("id") or ""), item.get("open") if isinstance(item.get("open"), dict) else {}
+    twin = "#" + str(item.get("law_key") or "")
+    if item.get("law_key") and iid.endswith(twin):
+        iid = iid[:-len(twin)]
+    if not (iid.endswith("." + egress.NOT_YET_ID) or opened.get("gordium") == egress.SECTIONS):
+        return None
+    return NO_COVERAGE_HEADLINE if opened.get("gordium") == egress.SECTIONS and opened.get("sections") is None         else NOT_YET_HEADLINE
 
 
 def judgment_term(item: dict) -> str | None:
