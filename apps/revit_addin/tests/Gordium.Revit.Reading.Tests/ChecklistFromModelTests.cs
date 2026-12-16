@@ -311,6 +311,8 @@ public sealed class ChecklistFromModelTests
         Assert.Contains("link is null ? (Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id)) : (linkDemolished, linkOption);", reader, StringComparison.Ordinal);
         Assert.Contains("foreach (var (demolished, option) in unreadIn)", reader, StringComparison.Ordinal);
         Assert.Contains("demolished, option) { Counted = (one, many) });", reader, StringComparison.Ordinal);
+        Assert.Contains("unread.Add(InDesign(floor));", reader, StringComparison.Ordinal);
+        Assert.Contains("Unread(unread, \"floor's outline\", \"floors' outlines\");", reader, StringComparison.Ordinal);
     }
 
     /// <summary>Review round 3 (R3-1): each element that couldn't be read is its own gap with its own phase and option;
@@ -337,8 +339,6 @@ public sealed class ChecklistFromModelTests
                                               { Counted = ("opening's outline", "openings' outlines") }, 3)],
         };
         Assert.Contains("3 openings' outlines couldn't be read in linked model \"Core.rvt\"", Items(linked).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Words, StringComparison.Ordinal);
-        Assert.Contains("unread.Add(InDesign(floor));", reader, StringComparison.Ordinal);
-        Assert.Contains("Unread(unread, \"floor's outline\", \"floors' outlines\");", reader, StringComparison.Ordinal);
     }
 
     /// <summary>Live run on Snowdon Towers (2026-12-16): "Elevator Door-Center" families were counted and named as
