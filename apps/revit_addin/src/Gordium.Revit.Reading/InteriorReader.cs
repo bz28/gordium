@@ -78,41 +78,22 @@ public static class InteriorReader
     /// <summary>How far above or below a room's floor a slab top is looked for (ft).</summary>
     public const double SlabBand = 1.0;
 
-    /// <summary>Not ceilings, and not what stands in a room's way (design note, section 4: furniture, casework,
-    /// furniture systems, plumbing fixtures, specialty equipment and lighting fixtures), with the room and its
-    /// separation lines.</summary>
-    public static readonly IReadOnlySet<string> NotBuilding = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "OST_Furniture", "OST_Casework", "OST_FurnitureSystems", "OST_PlumbingFixtures", "OST_SpecialityEquipment",
-        "OST_LightingFixtures", "OST_Rooms", "OST_RoomSeparationLines",
-    };
+    /// <summary>Not ceilings, and not what stands in a room's way as Revit's solid test finds it (casework, furniture,
+    /// furniture systems, plumbing fixtures, specialty equipment and lighting fixtures: the route reader reads them from
+    /// their cut through the band), with the room and its separation lines: <see cref="CategoryRoles"/>' rows never a
+    /// ceiling (<see cref="OverRole.NotCeiling"/>).</summary>
+    public static readonly IReadOnlySet<string> NotBuilding = CategoryRoles.Over(OverRole.NotCeiling);
 
     /// <summary>Building or services: what is over a room is read as its ceiling (its downward faces, the lowest
-    /// counting). Anything over a room in a category in neither list leaves its ceilings out.</summary>
-    public static readonly IReadOnlySet<string> Building = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "OST_Ceilings", "OST_Floors", "OST_Roofs", "OST_RoofSoffit", "OST_Fascia", "OST_Gutter", "OST_EdgeSlab",
-        "OST_Walls", "OST_Cornices", "OST_Reveals", "OST_Columns", "OST_StructuralColumns", "OST_StructuralFraming",
-        "OST_StructuralFoundation", "OST_GenericModel", "OST_Stairs", "OST_StairsRailing", "OST_Windows", "OST_Doors",
-        "OST_CurtainWallPanels", "OST_CurtainWallMullions", "OST_DuctCurves", "OST_DuctFitting", "OST_DuctAccessory",
-        "OST_FlexDuctCurves", "OST_DuctTerminal", "OST_PipeCurves", "OST_PipeFitting", "OST_PipeAccessory",
-        "OST_FlexPipeCurves", "OST_CableTray", "OST_CableTrayFitting", "OST_Conduit", "OST_ConduitFitting",
-        "OST_MechanicalEquipment", "OST_ElectricalEquipment",
-        // a stair's own parts (step 4: another run or a landing over a flight is its overhead) and a railing's
-        "OST_StairsRuns", "OST_StairsLandings", "OST_StairsSupports", "OST_StairsStringerCarriage", "OST_RailingTopRail",
-        "OST_RailingHandRail", "OST_RailingSupport", "OST_RailingTermination", "OST_StairsRailingBaluster",
-        "OST_StairsRailingRail",
-    };
+    /// counting): <see cref="CategoryRoles"/>' rows read as a ceiling (<see cref="OverRole.Ceiling"/>). Anything over a
+    /// room in a category in neither list leaves its ceilings out.</summary>
+    public static readonly IReadOnlySet<string> Building = CategoryRoles.Over(OverRole.Ceiling);
 
-    /// <summary>What people walk or stand on: standing inside a room above its floor (a raised floor, a landing, a step,
-    /// a ramp, a stair that isn't a Revit stair's, ground), it is floor of its own, never walked round as an obstruction
-    /// (its floor's most remote point would go unmeasured), so the room's floor isn't read.</summary>
-    public static readonly IReadOnlySet<string> WalkedOn = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "OST_Floors", "OST_StructuralFoundation", "OST_Roofs", "OST_BuildingPad", "OST_Ramps", "OST_Topography",
-        "OST_Toposolid", "OST_Site", "OST_Stairs", "OST_StairsRuns", "OST_StairsLandings", "OST_StairsSupports",
-        "OST_Parking",
-    };
+    /// <summary>What people walk or stand on (<see cref="FloorRole.WalkedOn"/>): standing inside a room above its floor
+    /// (a raised floor, a landing, a step, a ramp, a stair that isn't a Revit stair's, ground, paving), it is floor of its
+    /// own, never walked round as an obstruction (its floor's most remote point would go unmeasured), so the room's floor
+    /// isn't read.</summary>
+    public static readonly IReadOnlySet<string> WalkedOn = CategoryRoles.With(FloorRole.WalkedOn);
 
     /// <summary>How far an old Topography surface (a mesh, which Revit can't cut) rises above a room's floor anywhere
     /// over its outline (shared plan points), ft (<see cref="GroundSpan"/>'s highest); 0 or less where it lies at or under
@@ -680,8 +661,8 @@ public static class InteriorReader
 
         public List<List<P2>>? Voids { get; init; }
 
-        /// <summary>What else stands on its floor, by id (<see cref="RouteReader.StandingKinds"/>: shelving, a column):
-        /// sent as obstructions where each reaches the floor and has no low top a person may stand on.</summary>
+        /// <summary>What else Revit's solid test found standing on its floor, by id (<see cref="FloorRole.Stands"/>:
+        /// shelving, a column, a range): sent as obstructions where each passes the route reader's standing tests.</summary>
         public HashSet<string>? StandingThings { get; init; }
 
         /// <summary>Why some of its floor isn't walked (`floor_unconfirmed_why`): the slab check's own words (no slab, a
@@ -848,12 +829,13 @@ public static class InteriorReader
                 // enclosure's where a door marked an exit enters it; the measuring code finds which room each flight
                 // stands in from its nosings). A sleeping room's floor area would count either, so a sleeping room's
                 // floor is left out as before, and anything else standing in any room leaves it out
-                // what stands on its floor (shelving, a column, equipment of a category the obstructions don't list:
-                // RouteReader.StandingKinds) is sent with the floor too, the route code walking round it, each one checked
-                // there to reach the floor and to have no low top a person may stand on (Europa, 2026-12-02: shelving in
-                // three cold rooms left their floors out). Something people may stand on (a slab, a ramp, a stair not a
-                // Revit stair's, ground: WalkedOn) or of a category not listed still leaves the floor out: floor
-                // hidden under it is floor whose most remote point would go unmeasured
+                // what stands on its floor (shelving, a column, a range, any category CategoryRoles says stands on a
+                // floor) is sent with the floor too, the route code walking round it, each one checked there by the same
+                // tests whatever its category (Europa, 2026-12-02: shelving in three cold rooms left their floors out;
+                // GOD-14: a range, Mechanical Equipment, was walked round by the route reader and dropped the floor here).
+                // Something people may stand on (a slab, a ramp, a stair not a Revit stair's, ground: WalkedOn), the
+                // building's own parts, or a category Gordium doesn't read still leaves the floor out: floor hidden under
+                // it is floor whose most remote point would go unmeasured
                 var stairElements = StairElements(model);
                 // a slab 1/4 in or less above its floor is walked as the same floor (RaisedStep: Gordium's reading, said)
                 var low = sleeping is true ? new Dictionary<string, string>(StringComparer.Ordinal)
@@ -862,7 +844,7 @@ public static class InteriorReader
                 lowSlabs = low.Count > 0 ? low : null;
                 standing = standing.Where(e => !low.ContainsKey(e.UniqueId)).ToList();
                 bool Allowed(NearbyElement e) => e.BuiltInCategory == "OST_Walls" || stairElements.Contains(e.UniqueId)
-                                                  || RouteReader.StandingKinds.Contains(e.BuiltInCategory);
+                                                  || CategoryRoles.Of(e.BuiltInCategory).Floor == FloorRole.Stands;
                 if (sleeping is true || !standing.All(Allowed))
                 {
                     var walkedOn = standing.Where(e => !Allowed(e) && WalkedOn.Contains(e.BuiltInCategory))
