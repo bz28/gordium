@@ -305,6 +305,14 @@ internal sealed class HandSectionItem(IListHost host, HandSectionEntry entry) : 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>A section's "Checked by you (N)", folded (GOD-12 item 2b).</summary>
+internal sealed class CheckedByYouItem(IListHost host, CheckedByYouEntry entry) : ListItem(host)
+{
+    internal CheckedByYouEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
 /// <summary>"› Details: counts and facts".</summary>
 internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem(host)
 {
@@ -375,6 +383,7 @@ internal sealed class EntryStyles : C.StyleSelector
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
             NotCheckedYetItem or HandSectionItem => "list.opener",                 // "For you to check against the code's words" (plan A5)
+            CheckedByYouItem => "list.opener",                                     // a section's "Checked by you (N)" (GOD-12 item 2b)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -434,6 +443,7 @@ public sealed class EntryView : C.Border
             DetailsItem d => DetailsView(d),
             NotCheckedYetItem n => Folded(n.Host, n.Entry.Key, n.Entry.Open, NotCheckedYet.Words(n.Entry), NotCheckedYet.Sub, NotCheckedYetTag),
             HandSectionItem h => HandSectionView(h),
+            CheckedByYouItem y => CheckedByYouView(y),
             DetailsTopItem t => DetailsTopView(t),
             CodeBookItem b => ChapterEntries.Book(b),
             ChapterItem c => ChapterEntries.Chapter(c),
@@ -1281,6 +1291,33 @@ public sealed class EntryView : C.Border
         };
         frame.SetResourceReference(BorderBrushProperty, PanelTokens.Line);
         return frame;
+    }
+
+    /// <summary>The tag of a section's "Checked by you (N)" line (render 40i finds it).</summary>
+    internal const string CheckedByYouTag = "pane.checked_by_you";
+
+    /// <summary>A section's "Checked by you (N)" (GOD-12 item 2b): a fold at the section's end, in the by-hand blue, with a
+    /// tick and "done by you": never green, never a pass (the tick is the architect's own check).</summary>
+    private static W.UIElement CheckedByYouView(CheckedByYouItem item)
+    {
+        var e = item.Entry;
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.NotApplicable, 12, new W.Thickness(8 + 14 * e.Depth, 6, 8, 6));
+        line.Children[1].Visibility = W.Visibility.Collapsed;              // its own tick mark below, in the by-hand blue
+        line.Tag = CheckedByYouTag;
+        line.ToolTip = CheckedByYou.Tip;
+        var ink = e.Stale ? PanelTokens.TextMuted : PanelTokens.TreeByHandInk;
+        var words = new C.StackPanel { Orientation = C.Orientation.Horizontal };
+        var mark = Typed(new C.TextBlock { Text = CheckedByYou.Mark, FontWeight = W.FontWeights.SemiBold, Margin = new W.Thickness(0, 0, 6, 0) }, Body);
+        Ink(mark, ink);
+        words.Children.Add(mark);
+        var name = Typed(new C.TextBlock { Text = CheckedByYou.Words(e), FontWeight = W.FontWeights.SemiBold }, Body);
+        Ink(name, ink);
+        words.Children.Add(name);
+        var done = Typed(new C.TextBlock { Text = CheckedByYou.Done, Margin = new W.Thickness(8, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center }, Caption);
+        Ink(done, ink);
+        words.Children.Add(done);
+        line.Children.Add(words);
+        return Edged(line, RowStatus.ByHand, e.Stale);
     }
 
     /// <summary>A section's line in "For you to check against the code's words": its title and rules' count, then its "Done, I

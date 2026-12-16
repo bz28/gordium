@@ -1982,6 +1982,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void FocusSectionTick(string key)
     {
         var at = _items.FindIndex(i => i is HandSectionItem h && h.Entry.Section.Key == key);
+        if (at < 0)                                              // ticked into "Checked by you", folded (GOD-12 item 2b)
+        {
+            FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));
+            return;
+        }
         FocusEntry(at);
         if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
             Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
@@ -1991,6 +1996,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void FocusTick(string id)
     {
         var at = _items.FindIndex(i => i is RowItem r && r.Row.Row.Id == id);
+        if (at < 0)                                              // ticked into "Checked by you", folded (GOD-12 item 2b)
+        {
+            FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(id)));
+            return;
+        }
         FocusEntry(at);
         if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
             Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
@@ -2214,6 +2224,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     break;
                 case HandSectionEntry he:
                     items.Add(new HandSectionItem(this, he));
+                    break;
+                case CheckedByYouEntry ye:
+                    items.Add(new CheckedByYouItem(this, ye));
                     break;
                 case DetailsTopEntry:
                     items.Add(new DetailsTopItem(this, DetailsTop));
