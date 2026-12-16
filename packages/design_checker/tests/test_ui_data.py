@@ -1268,3 +1268,8 @@ def test_a_not_checked_yet_line_asks_in_a_short_headline():
     147 characters; it is said short, and the words it is known by are the line's own (egress.NOT_YET_WHY)."""
     from design_checker import egress
     assert egress.NOT_YET_WHY.startswith(ui_data.NOT_YET_HEAD) and len(ui_data.NOT_YET_HEADLINE) <= 100
+    # review round 4: the ask itself, made from the line's own words (every law's line: the house code's too)
+    for title in ("NY State Building Code 2025", "NY State Residential Code 2025"):
+        words = egress.NOT_YET_WHY.format(title=title, short="egress", all="503.1, 504.3")
+        ask = ui_data._from_cause({"kind": "measure_by_hand", "key": f"by_hand:{words}", "words": words}, None)
+        assert ask["kind"] == ui_data.MEASURE and ask["headline"] == ui_data.NOT_YET_HEADLINE, ask

@@ -8,7 +8,7 @@ fields that are data the host reads, never shows (DATA, each with its reason). O
 every interior house, as drawn and with its stairs left out (the goldens have no interior). Each wording is fixed
 where it is made (each_part.not_sent_words, code_scope's use in words,
 rule_format.parts.reading_words, present.tag_pattern, egress.NOT_PER_PART and NOT_YET_WHY); any let through on
-purpose would be listed in NOT_YET with its reason (none are)."""
+purpose is listed in NOT_YET or NOT_YET_PARTS with its reason (one: Table 506.2's own title, the book's words)."""
 
 import json
 import re
@@ -87,8 +87,8 @@ DATA = {
     "waiting_facts": "on an item: the blank Setup facts a flag waits on, as their keys (present.law_causes says them in "
                      "words, read in the cause)",
 }
-# words let through on purpose, each with its reason: none (egress.py's two, deferred while the NY building code
-# branch changed it, were made plain once it merged, 2026-11-23)
+# words let through on purpose, each with its reason (egress.py's two, deferred while the NY building code branch
+# changed it, were made plain once it merged, 2026-11-23); a part is taken out of its text and the rest still read
 NOT_YET: dict = {
     # the book's own heading of Table 506.2 (BCNYS p.141), its A's subscript t printed on the line under it: the law's
     # words, never an engineer's (Chapters 5 and 6, B1)
@@ -116,13 +116,21 @@ def _strings(x, path=()):
         yield ".".join(path), x
 
 
+def _parts_out(text: str) -> str:
+    """The text with each part let through on purpose (NOT_YET_PARTS) taken out, so the rest of it is still read
+    (review round 4 of B1: a whole row was skipped where it held Table 506.2's title)."""
+    for p in NOT_YET_PARTS:
+        text = text.replace(p, "…")
+    return text
+
+
 def problems(answer: dict) -> list[str]:
     out = []
     for top in ("view", "sections", "which_code"):
         for where, text in _strings(answer.get(top), (top,)):
-            if text in NOT_YET or any(p in text for p in NOT_YET_PARTS):
+            if text in NOT_YET:
                 continue
-            ours = QUOTED.sub("“…”", text)
+            ours = QUOTED.sub("“…”", _parts_out(text))
             for name, pat in (("back-quote", BACK_QUOTE), ("identifier", IDENTIFIER), ("name = value", NAME_IS_VALUE),
                               ("section tag", SECTION_TAG), ("code value", PYTHON_WORD)):
                 if m := pat.search(ours):
@@ -138,6 +146,13 @@ def _answers(value):
         for v in value.values():
             if isinstance(v, dict):
                 yield from _answers(v)
+
+
+def test_a_part_let_through_hides_nothing_else_in_its_text():
+    """Review round 4 of B1: the rest of a row holding Table 506.2's title is still read."""
+    title = NOT_YET_PARTS[0]
+    assert not problems({"view": {"items": [{"reason": f"Check by hand: {title} IN SQUARE FEET (506.2)."}]}})
+    assert problems({"view": {"items": [{"reason": f"Check by hand: {title}, if door_ends_dead_end"}]}})
 
 
 def test_the_pin_finds_each_kind_of_engineers_word():
@@ -321,9 +336,9 @@ def every_word(answer: dict) -> list[str]:
     out = []
     for top in ("view", "sections", "which_code"):
         for where, text in _strings(answer.get(top), (top,)):
-            if text in NOT_YET or any(p in text for p in NOT_YET_PARTS):
+            if text in NOT_YET:
                 continue                         # the law's own words, let through on purpose (above)
-            ours = QUOTED.sub("“…”", text)
+            ours = QUOTED.sub("“…”", _parts_out(text))
             for name, pat in (("back-quote", BACK_QUOTE), ("identifier", IDENTIFIER), ("name = value", NAME_IS_VALUE),
                               ("section tag", SECTION_TAG), ("code value", PYTHON_WORD)):
                 out += [f"{where}: {name} {m.group(0)!r}" for m in pat.finditer(ours)]

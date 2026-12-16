@@ -103,7 +103,7 @@ def test_no_text_calls_chapter_5_or_6_not_brought_in():
     assert not bad, bad
     readme = (NY / "README.md").read_text(encoding="utf-8")
     for named_elsewhere in ("NFPA 30", "907.5.2.1", "704.9", "722.7", "1705.15", "NFPA 80", "NFPA 70"):   # round 3
-        assert named_elsewhere in readme, named_elsewhere
+        assert re.search(re.escape(named_elsewhere) + r"(?![\d.])", readme), named_elsewhere     # round 4: whole numbers
     assert stale("Chapter 5 and 706.8 aren't brought in.") and stale("aren't brought in, nor Table 601;")
     assert not stale("1511 isn't brought in (Table 601 came in with Chapter 6, not checked yet).")
     assert not stale("The Mechanical Code isn't brought in (its Section 603).")
