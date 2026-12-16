@@ -454,16 +454,24 @@ public static class PaneWords
         // counted by rule, the places in brackets where they differ (Ben's decision 5 of 2026-12-06)
         // a rule left the check only when none of its places is in the newer check; a place gone from a rule still
         // checked elsewhere is a change of that rule (one door of 24 deleted: "1 rule changed", never "1 rule left")
+        var since = change.Since is { } at ? $"Since {at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · " : "";
+        return since + ChangeTally(change);
+    }
+
+    /// <summary>"3 rules changed (9 places) · 1 rule left the check": <see cref="ChangeHeading"/>'s count, without its
+    /// time, said the same by the line under the header once a check ends (GOD-12 item 1, review round 1: the line
+    /// counted places and rows that left the check as "196 results changed" over a card saying "35 changed · 161 left
+    /// the check"). Empty when no result changed.</summary>
+    public static string ChangeTally(CheckChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
         var goneRows = change.Rows.Where(r => r.After is null && !r.RuleStays).ToList();
         var changedRows = change.Rows.Where(r => r.After is not null || r.RuleStays).ToList();
         int gone = goneRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count(),
             n = changedRows.Select(r => r.Rule).Distinct(StringComparer.Ordinal).Count();
-        var since = change.Since is { } at ? $"Since {at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · " : "";
         var changed = $"{RuleCounts.RulesWords(n)} changed{RuleCounts.PlacesWords(n, changedRows.Count)}";
         var left = $"{RuleCounts.RulesWords(gone)} left the check{RuleCounts.PlacesWords(gone, goneRows.Count)}";
-        return gone == 0 ? since + changed
-            : n == 0 ? since + left
-            : $"{since}{changed} · {left}";
+        return gone == 0 && n == 0 ? "" : gone == 0 ? changed : n == 0 ? left : $"{changed} · {left}";
     }
 
     /// <summary>The changed results listed: the first <see cref="ChangesListed"/>, or every one once "Show all" is

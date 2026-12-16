@@ -11,7 +11,7 @@ namespace Gordium.Revit.Reading;
 public sealed class CheckAgainState
 {
     /// <summary>What the panel says while a click waits for Revit to take it.</summary>
-    public const string Checking = "Checking...";
+    public const string Checking = CheckWords.Waiting;   // one spelling with the button's (review round 1 of GOD-12 PR 1)
 
     /// <summary>Whether a check was asked for and hasn't finished.</summary>
     public bool Busy { get; private set; }
