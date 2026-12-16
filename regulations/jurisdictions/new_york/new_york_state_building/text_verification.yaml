@@ -2,10 +2,11 @@
 # from the page images (rule_format/state_law.py says what is checked), as for the house code (sibling folder
 # new_york_state/) and Maine's NFPA 101.
 # Status of every piece: verified against the Public.Resource.Org copy only; check against a copy bought from ICC.
-# What the second reading proves: each piece's numbers agree as one flat list, in line order. It checks digits only
-# (document_extraction/numbers.py: a table's UL and NP are never counted), not which row or column a number sits in,
-# and a rule's number is checked only to be among its piece's numbers (rule_format/code_numbers.py). A table cell a
-# rule uses is typed from the page image by row and column (as chapter_07.yaml's Table 705.5 rules were).
+# What the second reading proves: each piece's numbers agree as one flat list, in line order. It counts numbers only
+# (document_extraction/numbers.py: digits, fractions and number words), never letters, so a table's UL and NP are never
+# counted; it doesn't check which row or column a number sits in, and a rule's number is checked only to be among its
+# piece's numbers (rule_format/code_numbers.py). A table cell a rule uses is typed from the page image by row and
+# column (as chapter_07.yaml's Table 705.5 rules were).
 document: gov.ny.building.2025.pdf
 copy_checked: 'The Public.Resource.Org copy on the Internet Archive (sha256 in 1_source_documents/sources.yaml):
   ICC''s own PDF edition, real text in its fonts (no OCR). Verified against this copy only; check against a copy
