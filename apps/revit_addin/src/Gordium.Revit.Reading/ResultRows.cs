@@ -161,8 +161,8 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// the topics that are off.</summary>
     public IReadOnlyDictionary<string, IReadOnlySet<string>>? SetupFactSets { get; init; }
 
-    /// <summary>Each of those facts' count of the rules it can settle (<see cref="SetupSettles.ReadRules"/>), or null.</summary>
-    public IReadOnlyDictionary<string, int>? SetupFactRules { get; init; }
+    /// <summary>How each of those facts settles rules (<see cref="SetupSettles.ReadRules"/>), or null.</summary>
+    public SettleCounts? SetupFactRules { get; init; }
 
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];

@@ -1173,6 +1173,14 @@ internal sealed class SetupView : C.StackPanel
         var card = new C.StackPanel { Tag = ChecklistTag };
         card.Children.Add(Words(BuildingChecklist.Heading, Caption, semibold: true));
         card.Children.Add(Muted(BuildingChecklist.Intro, top: 2, wrap: true));
+        // no counts held (none checked yet, Revit restarted, or the use or a core fact changed since): said, never a
+        // card order that looks ranked (U7)
+        if (BuildingChecklist.CountsLaterWords(_screen, items) is { } later)
+        {
+            var note = Muted(later, top: 2, wrap: true);
+            note.Tag = ChecklistCountsLaterTag;
+            card.Children.Add(note);
+        }
         foreach (var i in items.Take(BuildingChecklist.Shown))
             card.Children.Add(ChecklistRow(i));
         if (items.Count > BuildingChecklist.Shown)
@@ -1225,12 +1233,14 @@ internal sealed class SetupView : C.StackPanel
         ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
         row.Children.Add(control);
-        // how many rules it can settle, beside its answers (plan A3: the biggest first)
+        // what its answer can settle, beside its answers (plan A3: the biggest first; C6: alone, and with which others)
         if (BuildingChecklist.RulesWords(i) is { } count)
         {
             var settles = Muted(count);
             settles.Margin = new W.Thickness(8, 0, 0, 0);
             settles.VerticalAlignment = W.VerticalAlignment.Center;
+            settles.MaxWidth = 190;                       // "9 rules; 13 more with Shafts or floor openings" wraps
+            settles.TextAlignment = W.TextAlignment.Right;
             settles.Tag = ChecklistRulesTag;
             C.DockPanel.SetDock(settles, C.Dock.Right);
             row.Children.Add(settles);
@@ -1249,6 +1259,7 @@ internal sealed class SetupView : C.StackPanel
     internal const string NoneOfTheOthersTag = "setup.checklist.none";
     internal const string ChecklistMoreKey = "checklist_more";
     internal const string ChecklistRulesTag = "setup.checklist.rules";
+    internal const string ChecklistCountsLaterTag = "setup.checklist.counts_later";
 
     // ---- More facts (optional) -----------------------------------------------------------------------------------
 
