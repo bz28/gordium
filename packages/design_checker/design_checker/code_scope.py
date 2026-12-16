@@ -137,7 +137,8 @@ FACTS = {
     "accessory_occupancies": "yes_no",        # 508.2
     # Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md, B2): the building's type of construction
     # as 602 classifies it (CONSTRUCTION_TYPES), the architect's statement, never worked out from the model; optional:
-    # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING)
+    # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING);
+    # a building of more than one type is left blank for now (no "more than one type" answer yet: B3's to-dos)
     "construction_type": "construction_type",
     # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
     # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):

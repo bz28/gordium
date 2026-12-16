@@ -342,7 +342,8 @@ building:
   construction_type: VB                # the type of construction as BCNYS 602 classifies it: IA, IB, IIA, IIB, IIIA,
                                        # IIIB, IV-A, IV-B, IV-C, IV-HT, VA or VB, as the drawings state it; never worked
                                        # out from the model; optional: left out, only the rules that read it need review
-                                       # (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md)
+                                       # (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md);
+                                       # a building of more than one type is left out for now (no answer for it yet)
   standpipe_system: class_iii          # the standpipe system by its NFPA 14 class (none: no standpipe anywhere;
                                        # class_i, class_ii, class_iii: that class throughout; part of the building or
                                        # two classes: left out): BCNYS 905.3.1's rule (Class III; Class I where

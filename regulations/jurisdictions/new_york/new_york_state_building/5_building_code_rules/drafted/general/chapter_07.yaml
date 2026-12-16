@@ -430,7 +430,7 @@ rules:
       the floor within the wall''s plane, rim joists, rim boards and blocking among them, meet the requirements for interior
       building elements of Type III construction: a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn''t checked yet. Shown for every
-    building: the type of construction isn''t a stated fact.'
+    building: the type of construction is stated (building.construction_type) but no rule reads it yet.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_705_8_unexposed_surface_temperature

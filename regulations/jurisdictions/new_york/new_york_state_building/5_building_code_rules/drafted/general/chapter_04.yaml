@@ -4244,8 +4244,9 @@ rules:
     expect: not_applicable
     note: 'The architect states the building neither is nor holds an aircraft-related occupancy (no airport traffic control
       tower, aircraft hangar, aircraft paint hangar, aircraft manufacturing facility, heliport or helistop): not applicable.'
-  notes: The manufacturing area, its height and the building's construction type aren't in the model. Hand-drafted in a Claude
-    Code session (2026-11-27, Chapter 4 part f).
+  notes: The manufacturing area and its height aren't in the model; the building's construction type is stated
+    (building.construction_type) but no rule reads it yet. Hand-drafted in a Claude Code session (2026-11-27, Chapter 4
+    part f).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_412_6_1_ancillary_areas
