@@ -52,7 +52,7 @@ def test_ground_stated_above_the_flat_ground_is_a_contradiction():
     assert got["measures"] == {} and set(got["not_measured"]) == {bh.MOST, bh.LEAST}
 
 
-AROUND = [[20, -1, -1.0], [41, 15, -3.0], [20, 31, -2.0], [-1, 15, -1.5]]     # one beside each wall of HOUSE
+AROUND = [[-7, -7, -1.0], [47, -7, -3.0], [47, 37, -2.0], [-7, 37, -1.5]]     # 7 ft out at HOUSE's corners
 
 
 def test_spot_grades_around_the_building_bound_the_grade_plane_by_their_lowest_and_highest():
@@ -64,12 +64,15 @@ def test_spot_grades_around_the_building_bound_the_grade_plane_by_their_lowest_a
 
 
 @pytest.mark.parametrize("spots", [AROUND[:3], [[0, -2, -1.0], [40, -2, -3.0]], [[500, 500, 10.0]],
-                                   [[20, 15, -1.0], [21, 15, -1.0], [22, 15, -1.0]]])
-def test_spot_grades_not_beside_every_wall_give_no_most(spots):
-    """Review round 1: spots along some walls (a hillside's uphill front), far away, or only under the building say
-    nothing of the ground beside the others, which may be lower: no low end, so no most; the least stays."""
+                                   [[20, 15, -1.0], [21, 15, -1.0], [22, 15, -1.0]],
+                                   [[20, -1, -1.0], [41, 15, -3.0], [20, 31, -2.0], [-1, 15, -1.5]],
+                                   [[-7, -7, -1.0], [47, -7, -1.0], [-7, 37, -1.0]]])
+def test_spot_grades_not_around_the_building_6_ft_out_give_no_most(spots):
+    """Review rounds 1 and 3: spots along some walls (a hillside's uphill front), far away, under the building, a foot
+    off each wall's middle (its corners 6 ft out not between spots), or around three corners say nothing of the
+    ground the grade plane is set from there, which may be lower: no low end, so no most; the least stays."""
     got = bh.bounds(HOUSE, _interior(0, 10), {"spots": spots})
-    assert bh.MOST not in got["measures"] and "side" in got["not_measured"][bh.MOST]
+    assert bh.MOST not in got["measures"] and "6 ft out" in got["not_measured"][bh.MOST]
     assert bh.LEAST in got["measures"]
 
 
@@ -202,29 +205,26 @@ def test_spots_around_a_shed_far_off_never_stand_for_the_house():
     shed = _site(*HOUSE["buildings"], _box("Walls", 140, -2, 0, 150, 42, 10))
     spots = AROUND + [[139, 20, -1.0], [151, 20, -1.0], [145, -3, -1.0], [145, 43, -1.0]]
     got = bh.bounds(shed, _interior(0, 10), {"spots": spots})
-    assert bh.MOST not in got["measures"] and "side" in got["not_measured"][bh.MOST]
+    assert bh.MOST not in got["measures"] and "6 ft out" in got["not_measured"][bh.MOST]
 
 
-def test_a_spot_under_the_eaves_beside_the_wall_counts():
-    """Review round 2: the footprint is the walls' and floors' plan, never the roof's, so a spot a foot outside a wall
-    under a 2.5 ft eave stands beside that wall."""
+def test_eaves_widen_the_ground_the_spots_must_hold():
+    """Review rounds 2 and 3: the building's outline from above takes in its eaves, so spots must stand 6 ft past
+    them: 7 ft past the walls isn't enough under a 2.5 ft eave, 9 ft is."""
     eaves = _site(_box("Walls", 0, 0, 0, 40, 30, 20), _box("Roofs", -2.5, -2.5, 20, 42.5, 32.5, 31.5))
-    got = bh.bounds(eaves, _interior(0, 10), {"spots": AROUND})
-    assert got["measures"][bh.MOST] == 34.5
+    assert bh.MOST not in bh.bounds(eaves, _interior(0, 10), {"spots": AROUND})["measures"]
+    wide = [[-9, -9, -1.0], [49, -9, -3.0], [49, 39, -2.0], [-9, 39, -1.5]]
+    assert bh.bounds(eaves, _interior(0, 10), {"spots": wide})["measures"][bh.MOST] == 34.5
 
 
-def test_a_courtyards_walls_ask_a_spot_too():
-    """Review round 2: a courtyard open to the sky is a hole in the walls' and floors' plan; its walls need a spot
-    beside them as every other wall does, else the ground there (a sunken court) isn't known."""
+def test_a_courtyard_a_notch_or_a_balcony_is_held_by_the_spots_around_it():
+    """Review round 3: a courtyard, an L's notch or the ground under a balcony lies within the building's outline,
+    so within spots that stand 6 ft out around it: under Gordium's reading their ground lies between those spots'
+    values. Drawn as walls alone or under one slab with a hole, the answer is the same."""
     ring = [_box("Walls", 0, 0, 0, 40, 1, 20), _box("Walls", 0, 29, 0, 40, 30, 20), _box("Walls", 0, 0, 0, 1, 30, 20),
             _box("Walls", 39, 0, 0, 40, 30, 20), _box("Walls", 15, 10, 0, 25, 11, 20), _box("Walls", 15, 19, 0, 25, 20, 20),
-            _box("Walls", 15, 10, 0, 16, 20, 20), _box("Walls", 24, 10, 0, 25, 20, 20),
-            _box("Floors", 1, 1, 0, 39, 10, 0.5), _box("Floors", 1, 20, 0, 39, 29, 0.5),
-            _box("Floors", 1, 10, 0, 15, 20, 0.5), _box("Floors", 25, 10, 0, 39, 20, 0.5),
-            _box("Roofs", 0, 0, 20, 40, 30, 25)]
-    court = _site(*ring)
-    got = bh.bounds(court, _interior(0, 10), {"spots": AROUND})
-    assert bh.MOST not in got["measures"]                                        # nothing in the court
-    inside = [[20, 12, -1.0], [17, 15, -1.0], [20, 18, -1.0], [23, 15, -1.0]]
-    got = bh.bounds(court, _interior(0, 10), {"spots": AROUND + inside})
-    assert got["measures"][bh.MOST] == 28.0
+            _box("Walls", 15, 10, 0, 16, 20, 20), _box("Walls", 24, 10, 0, 25, 20, 20), _box("Roofs", 0, 0, 20, 40, 30, 25)]
+    got = bh.bounds(_site(*ring), _interior(0, 10), {"spots": AROUND})
+    assert got["measures"] == {bh.MOST: 28.0, bh.LEAST: 21.0}
+    slab = _site(*ring, _box("Floors", 0, 0, 0, 40, 30, 0.5))
+    assert bh.bounds(slab, _interior(0, 10), {"spots": AROUND})["measures"] == got["measures"]

@@ -26,13 +26,14 @@ buildings:
     building: {occupancy_groups: [R-3], construction_type: VB, sprinkler_system: nfpa_13d, existing_building_work: false,
                special_height_area_provisions: false}
     drop: [change_of_occupancy, existing_building_method]
-    grade: {source: finished_spots, points: [[-20.08, -4.22, -2.5], [-13.33, 20.51, -2.0], [-3.67, 20.45, -2.25],
-                                             [1.97, -4.22, -3.0], [-9.05, -28.88, -2.5]]}
+    grade: {source: finished_spots, points: [[5.9, -36.4, -2.5], [-13.3, -36.4, -2.0], [-24.6, -33.8, -2.25],
+                                             [-26.7, -26.6, -3.0], [-26.7, 21.9, -2.5], [-24.3, 30.2, -2.75],
+                                             [6.2, 30.2, -2.0], [8.6, 21.9, -2.25], [8.6, -30.9, -2.5]]}
     hand: pass
     rule: general.bc_table_504_3_r_s13d
     why: >-
-      As above, on five finished spot grades around the house, one a foot outside each side of its walls' footprint
-      (-2 to -3 ft), instead of flat ground. Under Gordium's reading that the ground between spot grades lies between their
+      As above, on nine finished spot grades around the house, 7 ft out from its outline (eaves and all) so the
+      ground 6 ft from it lies between spots (-2 to -3 ft), instead of flat ground. Under Gordium's reading that the ground between spot grades lies between their
       values, the grade plane is at least -3 ft, so the height is at most 30.37 + 3 = 33.37 ft, under 40: passes.
   385_rhode_island_spot_grades_along_one_side:
     request: test_data/permit_models/385_rhode_island/revit_request_after_setup.json

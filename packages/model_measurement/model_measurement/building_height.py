@@ -27,10 +27,10 @@ What the model shows, and so the two bounds:
   ground slopes away the definition's second sentence sets the grade plane by its lowest points near the building;
   Gordium's reading, the one the story places rest on (story_place.SPOTS_READING), is that the ground between spot
   grades lies between their values, so the grade plane is never below the lowest finished spot (SPOTS_LOW, said with
-  the measure for the architect to confirm), but only where the spots surround the building: every side of its
-  footprint (its walls' and floors' plan, a courtyard's walls too) has a spot within SPOT_REACH outside it, and its
-  parts stand together, as the story places ask (review rounds 1 and 2: spots along one wall, or around a shed far
-  off, say nothing of the ground beside the others). Flat ground only assumed by the host isn't the architect's word
+  the measure for the architect to confirm), but only where the spots surround the building 6 ft out: the outline
+  of every part sent, widened by 6 ft, lies within the spots' own outline, so every point of ground the grade plane
+  is set from lies between spots (review rounds 1 to 3: spots along one wall, around a shed far off, or beside each
+  side but far from a corner or a courtyard, said nothing of the ground there). Flat ground only assumed by the host isn't the architect's word
   (ground_of's own refusal).
 - `building_height_least_ft`, the least it can be: the lowest point of any roof the model draws as a roof (Revit's
   Roofs) less the highest the grade plane can be (the flat ground, or the highest finished spot: story_place's
@@ -60,9 +60,7 @@ from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes.story_place import _stated_ground
 
 FT = 12.0                                  # inches in a foot (the interior reader reads lengths in inches)
-SPOT_REACH = 2.0                           # ft: a spot this close to a side of the footprint is the ground there
-                                           # (story_place.SPOT_REACH, 24 in)
-SIDE_LEAST = 1.0                           # ft: a side of the footprint shorter than this is a corner's, not a wall's
+SLOPE_REACH = 6.0                          # ft: 202 GRADE PLANE's "a point 6 feet (1829 mm) from the building"
 SPOTS_LOW = ("Gordium's reading: the ground between spot grades lies between their values (the usual surveying "
              "reading), so the grade plane is never below the lowest finished spot grade ({low}), even where the "
              "ground slopes away (202 GRADE PLANE's lowest points near the building)")
@@ -87,8 +85,9 @@ WHY = {
     "no_parts": "no building part was sent",
     "no_roof": "no roof is drawn (Revit's Roofs), so the roof's height isn't shown",
     "no_ground": "no finished ground is stated, flat or as spot grades ({why}): the grade plane's lowest end isn't known",
-    "spots_bare": "{count} side(s) of the building have no finished spot grade beside them: the ground there, and the "
-                  "grade plane's lowest end, aren't known",
+    "spots_bare": "the finished spot grades don't surround the building 6 ft out (202 GRADE PLANE's lowest points "
+                  "within 6 ft where the ground slopes away): the ground there, and the grade plane's lowest end, "
+                  "aren't known",
     "no_roof_low": "no roof is drawn as one (Revit's Roofs), so the lowest the highest roof can be isn't shown",
     "ground_openings": "the finished ground stated at an opening can't be read",
     "ground_disagrees": "finished ground stated at an opening ({high}) is above the flat ground stated ({flat})",
@@ -207,45 +206,29 @@ def _grade(ground, description, reader, site=None) -> tuple:
         return None, None, why, why
     bare = _sides_bare(site, spots)
     if bare:
-        return None, high, WHY["spots_bare"].format(count=bare), None
+        return None, high, WHY["spots_bare"], None
     return min([float(p[2]) for p in spots] + stated), high, None, None
 
 
-# the parts whose plan is the building's own outline on a Revit site (its walls and floors, a curtain wall's panels and
-# mullions, its columns): never a roof's eaves, a railing or a stair, which stand past or within the walls
-FOOTPRINT_LAYERS = ("Walls", "Floors", "Curtain Panels", "Curtain Wall Mullions", "Structural Columns")
-
-
 def _sides_bare(site, spots) -> int | None:
-    """How many sides of the building's footprint have no spot grade within SPOT_REACH outside them (review round 2):
-    the footprint is the plan of its walls and floors together (every part of a Rhino site, its massing), each part's
-    own outline from above, so a courtyard open to the sky is a hole whose walls ask a spot too, and a roof's eaves
-    never hide a spot under them. Parts standing apart (a shed, a garden wall) are refused as the story places refuse
-    them: the ground between them isn't the building's. 1 where there's no footprint to read."""
-    from shapely.geometry import LineString, MultiPoint, Point
-    from shapely.ops import unary_union
-    host = (site or {}).get("host") if isinstance(site, dict) else None
-    revit = isinstance(host, dict) and str(host.get("name") or "").lower() == "revit"
-    shapes = []
-    for b in (site or {}).get("buildings") or []:
-        if not isinstance(b, dict) or (revit and b.get("layer") not in FOOTPRINT_LAYERS):
-            continue
-        pts = [(float(p[0]), float(p[1])) for f in b.get("faces") or [] if isinstance(f, dict)
-               for p in f.get("points") or [] if isinstance(p, (list, tuple)) and len(p) == 3
-               and _number(p[0]) and _number(p[1])]
-        hull = MultiPoint(pts).convex_hull if len(pts) >= 3 else None
-        if hull is not None and hull.geom_type == "Polygon":
-            shapes.append(hull.buffer(1 / 96))            # 1/8 in: parts drawn touching are one
-    if not shapes:
+    """Whether the spot grades hold the ground the grade plane is set from (review round 3): every point of ground
+    beside the building, and within 6 ft of it where the ground slopes away (202 GRADE PLANE's second sentence), lies
+    inside the spots' own outline (their convex hull), so under Gordium's reading (the ground between spot grades lies
+    between their values) none is below the lowest spot. Tested on the outline of every part sent (its convex hull,
+    a courtyard, a notch, a balcony and an eave all within it) widened by SLOPE_REACH. 0 where it holds; else 1 (none
+    read) or the number of the widened outline's corners outside the spots' outline."""
+    from shapely.geometry import MultiPoint, Point
+    pts = [(float(p[0]), float(p[1])) for b in (site or {}).get("buildings") or [] if isinstance(b, dict)
+           for f in b.get("faces") or [] if isinstance(f, dict) for p in f.get("points") or []
+           if isinstance(p, (list, tuple)) and len(p) == 3 and _number(p[0]) and _number(p[1])]
+    at = [(float(p[0]), float(p[1])) for p in spots if _number(p[0]) and _number(p[1])]
+    if len(pts) < 3 or len(at) < 3:
         return 1
-    footprint = unary_union(shapes).simplify(1 / 48)
-    if footprint.geom_type != "Polygon":
-        return 1                                           # parts apart: not one building's ground
-    rings = [footprint.exterior, *footprint.interiors]
-    sides = [LineString([a, b]) for r in rings for a, b in zip(r.coords, r.coords[1:]) if math.dist(a, b) >= SIDE_LEAST]
-    inside = footprint.buffer(-1 / 192)
-    at = [Point(float(p[0]), float(p[1])) for p in spots if _number(p[0]) and _number(p[1])]
-    return sum(1 for side in sides if not any(side.distance(q) <= SPOT_REACH and not inside.contains(q) for q in at))
+    reach = MultiPoint(pts).convex_hull.buffer(SLOPE_REACH, quad_segs=2)
+    held = MultiPoint(at).convex_hull.buffer(1 / 192)
+    if held.geom_type != "Polygon":
+        return 1
+    return sum(1 for c in reach.exterior.coords[:-1] if not held.contains(Point(c)))
 
 
 def _roof_low(site) -> tuple:
