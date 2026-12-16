@@ -770,8 +770,7 @@ public static class InteriorReader
         }
 
         // the floor area's outline (`area_outline`: the area the room's occupant load is worked out from, BCNYS 1004.5),
-        // sent even where `floor` isn't (something stands inside it, a link reaches over it, a sleeping room with a
-        // column): the measuring reads it for the floor area alone, never for routes or a minimum area
+        // sent even where `floor` isn't (something stands inside it, a link reaches over it): the measuring reads it for the floor area alone, never for routes or a minimum area
         if (AreaOutline(rec, t, out var areaWhy) is { } areaOutline)
             room["area_outline"] = new JsonArray(areaOutline.Select(p => (JsonNode)new JsonArray(p.X, p.Y)).ToArray());
         else                            // the Building Code's (occupant load), never a house's value left out
@@ -1091,23 +1090,8 @@ public static class InteriorReader
         var floor = model.InternalToShared.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
         var origin = plan[0];
         var room = PlanGeometry.Local(plan, origin);
-        foreach (var f in faces)
-        {
-            var pts = Shared(model, f.Points);
-            if (pts.Count == 0)
-                continue;
-            if (!f.Planar)
-            {
-                if (PlanBoxesOverlap(pts, plan))
-                    return "a curved face of it is over the room";
-                continue;
-            }
-            if (Turned(model, f.Normal).Z <= 1e-9)
-                continue;                                    // a side or an underside
-            if (PlanGeometry.Over(room, PlanLoops(model, f, origin)) is not { } on)
-                return "a top of it isn't a simple outline";
-            tops.AddRange(on.Where(p => PlanGeometry.Area(p) > 1e-9).SelectMany(p => p));
-        }
+        if (TopsOver(model, faces, plan, curvedByTriangles: false, out tops) is { } why)
+            return why;
         if (tops.Count == 0)
             return "no top of it is over the room";
         if (tops.Max(p => p.X) - tops.Min(p => p.X) >= RouteReader.Stand - 1e-9 && tops.Max(p => p.Y) - tops.Min(p => p.Y) >= RouteReader.Stand - 1e-9)
@@ -1128,9 +1112,26 @@ public static class InteriorReader
         var over = rec.Over?.FirstOrDefault(x => x.UniqueId == e.UniqueId);
         if (over is null || over.GeometryFailed || over.Faces is not { Count: > 0 } faces)
             return "its geometry isn't read, so whether a person may sleep on it isn't known";
+        if (TopsOver(model, faces, plan, curvedByTriangles: true, out var tops) is { } why)
+            return why + ", so whether a person may sleep on it isn't known";
+        if (tops.Count > 0 && tops.Max(p => p.X) - tops.Min(p => p.X) >= RouteReader.Stand - 1e-9
+                           && tops.Max(p => p.Y) - tops.Min(p => p.Y) >= RouteReader.Stand - 1e-9)
+            return "its tops span 24 in or more both ways, a top a person may lie on";
+        return null;
+    }
+
+    /// <summary>The plan points of an element's tops over a room (local plan from the room's first point), for the built-in
+    /// and the sleeping-room tests' 24 in spans; null when read, else why not. Each flat face facing up counts by its part
+    /// over the room, its arcs read by the points the add-in sends along them (round a bulging arc, never inside it: #508
+    /// review round 1, a 30 in loft bed with a curved front read 20 in by its chords); a flat top over the room with a
+    /// curve not read exactly (an ellipse, a spline, an arc sent with no points along it) refuses. A curved face over the
+    /// room refuses, or, with <paramref name="curvedByTriangles"/>, counts by its triangles that don't stand upright (a
+    /// round column's side adds nothing), refusing where it has no triangles.</summary>
+    internal static string? TopsOver(RevitModel model, IReadOnlyList<SurfaceRecord> faces, List<P2> plan, bool curvedByTriangles, out List<P2> tops)
+    {
+        tops = [];
         var origin = plan[0];
         var room = PlanGeometry.Local(plan, origin);
-        var tops = new List<P2>();
         foreach (var f in faces)
         {
             var pts = Shared(model, f.Points);
@@ -1138,25 +1139,31 @@ public static class InteriorReader
                 continue;
             if (!f.Planar)
             {
-                if (f.Triangles is { Count: > 0 } tris)
+                if (curvedByTriangles && f.Triangles is { Count: > 0 } tris)
                 {
                     var lying = Shared(model, tris.Where(t => !RouteReader.Upright(t)).SelectMany(t => t));
                     if (PlanBoxesOverlap(lying, plan))
                         tops.AddRange(lying.Select(q => new P2(q.X - origin.X, q.Y - origin.Y)));
                 }
                 else if (PlanBoxesOverlap(pts, plan))
-                    return "a curved face of it over the room isn't read, so whether a person may sleep on it isn't known";
+                    return "a curved face of it is over the room";
                 continue;
             }
             if (Turned(model, f.Normal).Z <= 1e-9)
                 continue;                                    // a side or an underside
-            if (PlanGeometry.Over(room, PlanLoops(model, f, origin)) is not { } on)
-                return "a top of it isn't a simple outline, so whether a person may sleep on it isn't known";
-            tops.AddRange(on.Where(p => PlanGeometry.Area(p) > 1e-9).SelectMany(p => p));
+            if (f.Loops.Any(l => l.Any(c => !c.IsLine && c.Along is not { Count: > 0 })))
+            {
+                if (PlanBoxesOverlap(pts, plan))
+                    return "a top of it isn't read exactly (a curved edge with no points along it)";
+                continue;
+            }
+            var loops = f.Loops.Select(l => l.SelectMany(c => c.IsLine ? [c.Start] : c.Along!.Prepend(c.Start))
+                                              .Select(model.InternalToShared.Apply).Select(q => new P2(q.X - origin.X, q.Y - origin.Y)).ToList())
+                               .OrderByDescending(l => PlanGeometry.Area(l)).ToList();
+            if (PlanGeometry.Over(room, loops) is not { } on)
+                return "a top of it isn't a simple outline";
+            tops.AddRange(on.Where(q => PlanGeometry.Area(q) > 1e-9).SelectMany(q => q));
         }
-        if (tops.Count > 0 && tops.Max(p => p.X) - tops.Min(p => p.X) >= RouteReader.Stand - 1e-9
-                           && tops.Max(p => p.Y) - tops.Min(p => p.Y) >= RouteReader.Stand - 1e-9)
-            return "its tops span 24 in or more both ways, a top a person may lie on";
         return null;
     }
 
