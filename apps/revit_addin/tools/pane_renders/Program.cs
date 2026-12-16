@@ -1615,6 +1615,33 @@ internal static class Program
                     });
                     // h: a project with nothing missing that just runs: Check project straight to checking
                     Step(make(theme, []), "09_just_runs_house", 430, dark, p => p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-6)));
+                    // GOD-12 item 1: Check again clicked says "Checking…" at once (greyed until Revit takes it); the check ended
+                    // says so under the header, "Checked 14:41 · nothing changed" or "… · N results changed", till the next action
+                    Step(make(theme, []), "09b_clicked_house", 430, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        p.Click();
+                        var again = FindAll<Button>(p.View).Where(b => b.IsVisible && b.Content is string).ToList();
+                        Check(again.Any(b => (string)b.Content == CheckWords.Waiting && !b.IsEnabled), "09b: the clicked button says Checking… and is greyed");
+                        Check(!again.Any(b => (string)b.Content == CheckWords.CheckAgain), "09b: no Check again while the click waits");
+                    });
+                    foreach (var (name, after, afterLabelsOf) in new[] { ("09c_checked_nothing_changed_house", rows, labels),
+                                                                        ("09d_checked_results_changed_house", ResultRows.Build(houseAfter, "New Construction", [], null), afterLabels) })
+                        Step(make(theme, []), name, 430, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels, key: "doc-h");          // by the document's key, as a check is compared
+                            p.Click();
+                            p.Progress(CheckStage.Reading, when.AddMinutes(9), "doc-h");
+                            p.Progress(CheckStage.Checking, when.AddMinutes(9));
+                            p.Show(title, when.AddMinutes(9), after, afterLabelsOf, key: "doc-h");
+                            var line = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).FirstOrDefault(t => t.StartsWith("Checked 14:41", StringComparison.Ordinal));
+                            Check(line is not null, $"{name}: the line under the header says the check ended ({line})");
+                            Check(name.Contains("nothing", StringComparison.Ordinal) ? line == "Checked 14:41 · nothing changed"
+                                  : line is not null && System.Text.RegularExpressions.Regex.IsMatch(line, @"^Checked 14:41 · \d+ results? changed$"),
+                                  $"{name}: it says what changed ({line})");
+                            Check(FindAll<Button>(p.View).Any(b => b.IsVisible && (string?)(b.Content as string) == CheckWords.CheckAgain && b.IsEnabled),
+                                  $"{name}: the button is Check again, usable");
+                        });
                     // the error state, and stale
                     Step(make(theme, []), "10_error_house", 430, dark, p => p.Failed(CheckFailures.Of(new WorkerExitedException("exited", 1, ""),
                         CheckWords.CheckerStopped("the worker exited with code 1") + @" (logged to C:\Users\you\AppData\Local\Gordium\trial\results.jsonl)")));
