@@ -17,7 +17,7 @@
 # single-exit tables' notes c and d; skeptic 2 found that a repair keeps the existing level of protection, 401.2 and
 # 404.1, and an alteration the existing safety, 701.2 and 704.1, under every method, so for work on an existing
 # building no Building Code pass stands at all: existing_work.py). Drafts: approval is deferred.
-# Walk of the 96 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, none stricter) against the
+# Walk of the 122 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, Table 504.4's 26 since (Chapters 5 and 6's B3), none stricter) against the
 # 2025 EBCNYS (all compliance methods, all work types): 42 stricter.
 # stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
 # Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
@@ -897,6 +897,266 @@ rules:
     last row), where 905.3.1''s exceptions let a sprinklered building have any Class I system: a manual dry Class
     I system passes the Building Code''s rule and fails the Existing Building Code. (803.3''s standpipes, required
     above 50 ft, are looser.)'
+- id: general.bc_table_504_4_a1
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_a2
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_a3
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_a4
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_a5
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_b
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_e
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_f1
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_f2
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_h1
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_h2
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_h3
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_h4
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_h5
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_i1
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_i2
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_i3
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_i4
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_m
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_r1
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_r2
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_r3
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_r4
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_s1
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_s2
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
+- id: general.bc_table_504_4_u
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.4's stories), and a change to an equal or lower hazard
+    deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
+    evaluating an existing building, looser, never stricter.
 ebcnys_only:
 - section: 804.7.1
   quote: Corridor doors in the work area shall not be constructed of hollow core wood and shall not contain louvers.
