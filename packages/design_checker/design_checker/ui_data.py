@@ -373,8 +373,10 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
             m = measure if isinstance(measure, str) else key.rsplit(":", 1)[-1]
             return {**base, "kind": MEASURE, "headline": BY_HAND_QUESTIONS.get(m) or
                     f"Measure the {_measure_name(m, rule_kind)} by hand: Gordium doesn't measure it yet"}
-        if words.startswith(NOT_YET_HEAD):      # a law's "not checked yet" line: its sections, said short (B1: 147 chars)
-            return {**base, "kind": MEASURE, "headline": NOT_YET_HEADLINE}
+        # a law's "not checked yet" line: its sections, said short (B1: 147 chars), and a person's check by hand (the
+        # pane's Check by hand), never "Needs you · Measure": nothing in it is measured (live eval of #492, L5)
+        if words.startswith(NOT_YET_HEAD):
+            return {**base, "kind": DECIDE, "headline": NOT_YET_HEADLINE}
         return {**base, "kind": MEASURE, "headline": _clause_head(words) or "Check this by hand"}
     # a person decides
     if key == "flag":
