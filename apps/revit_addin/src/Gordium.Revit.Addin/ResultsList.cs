@@ -645,7 +645,7 @@ public sealed class EntryView : C.Border
             if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))
                 box.Children.Add(Ink(Typed(new C.TextBlock { Text = f.Problem, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0) }, Caption), PanelTokens.StatusReview));
             // the field already holds a value and the checker still asks: its reason, under the question (GOD-12 item 4)
-            if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f)) is { } still)
+            if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f), stale: e.Status == PanelStatus.Stale) is { } still)
                 box.Children.Add(Ink(Typed(new C.TextBlock { Text = still, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0), Tag = StillAskedTag }, Caption), PanelTokens.TextMuted));
         }
         else
@@ -1539,7 +1539,7 @@ public sealed class EntryView : C.Border
 
         // the bar: the status colour, or the stale grey once stale (never a verdict's colour on a stale row)
         var bar = new S.Rectangle { Width = 4 };
-        bar.SetResourceReference(S.Shape.FillProperty, p.Status == PanelStatus.Stale ? PanelTokens.StatusStale : StatusLook.Colour(p.Status));
+        bar.SetResourceReference(S.Shape.FillProperty, StatusLook.Bar(p.Status));
         // in the one tree, its status's colour: green only for a pass (the checker's "complies", measured), never stale;
         // once stale (GOD-12 item 5) a fail, needs-you or by-hand edge dimmed and a pass grey, the row's words saying so
         if (mark is not null)

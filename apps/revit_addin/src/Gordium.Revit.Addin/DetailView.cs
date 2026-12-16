@@ -74,6 +74,14 @@ internal static class DetailView
         {
             var inside = new C.StackPanel();
             inside.Children.Add(Body(p.Headline));
+            // the checker's hint, a plain line apart: never a bullet, so the bullets are the N things the headline counts
+            if (p.Hint is { } hint)
+            {
+                var line = Body(hint);
+                line.Margin = new W.Thickness(0, 4, 0, 0);
+                line.Tag = HintTag;
+                inside.Children.Add(line);
+            }
             // the asks, each on its line, inside the box (GOD-12 item 3: with the box of steps gone, none is lost)
             foreach (var ask in p.Asks)
             {
@@ -193,6 +201,9 @@ internal static class DetailView
 
     /// <summary>An ask's line in the headline box (the renders find it by it).</summary>
     internal const string AskTag = "detail.ask";
+
+    /// <summary>The hint line in the headline box (apart from the asks).</summary>
+    internal const string HintTag = "detail.hint";
 
     /// <summary>The headline box's "Done, I checked it" tick (the renders find it by it).</summary>
     internal const string DoneTag = "detail.done";
@@ -498,8 +509,8 @@ internal static class DetailView
     };
 
     /// <summary>The measured-vs-limit bar (MeasureBar): a track the longer of the two lengths spans, filled to the length
-    /// found, a mark at the limit, in the row's status colour (amber for a row in review; the clock's hatching once
-    /// stale: never green unless the worker said it complies); the worker's words for both under it. The numbers only
+    /// found, a mark at the limit, in the row's status colour (amber for a row in review; the stale bar grey once
+    /// out of date: never green unless the worker said it complies); the worker's words for both under it. The numbers only
     /// place the marks: no figure is shown that isn't the worker's.</summary>
     private static W.UIElement Bar(MeasureBar bar, PanelStatus status)
     {
@@ -513,7 +524,7 @@ internal static class DetailView
         fill.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(bar.MeasuredAt, W.GridUnitType.Star) });
         fill.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(Math.Max(0, 1 - bar.MeasuredAt), W.GridUnitType.Star) });
         var found = new System.Windows.Shapes.Rectangle();
-        found.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, status == PanelStatus.Stale ? PanelTokens.StatusStale : StatusLook.Colour(status));
+        found.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, StatusLook.Bar(status));
         fill.Children.Add(found);
         track.Children.Add(fill);
         var limit = new C.Grid();

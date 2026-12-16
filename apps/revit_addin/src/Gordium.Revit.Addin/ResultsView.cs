@@ -1158,7 +1158,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(segments[i].Count, W.GridUnitType.Star) });
             var seg = new System.Windows.Shapes.Rectangle { Margin = new W.Thickness(i == 0 ? 0 : 1, 0, 0, 0), ToolTip = segments[i].Words };
             seg.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,
-                                     segments[i].Status == PanelStatus.Stale ? PanelTokens.StatusStale : StatusLook.Colour(segments[i].Status));
+                                     StatusLook.Bar(segments[i].Status));
             C.Grid.SetColumn(seg, i);
             grid.Children.Add(seg);
         }
@@ -1310,7 +1310,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
 
-    /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
     /// <summary>The header button's words (CheckAgainState.Button): "Update" while the results shown are out of date,
     /// its screen-reader name then saying why ("Update results: the model changed after the 14:32 check": GOD-12 item 5);
     /// else its words are its name.</summary>
@@ -1343,6 +1342,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The pinned strip's tag (the renders find it by it).</summary>
     internal const string StaleStripTag = "pane.stale_strip";
 
+    /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
     internal void Say(string words) => Say(words, announce: true);
 
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
@@ -2052,6 +2052,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -2089,6 +2090,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -3194,7 +3196,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>Every tick and progress line on screen shown as the ticks are now (a tick in a card's rows, in the list
-    /// and in the detail is one tick), without making the list again (its scroll and selection stay).</summary>
+    /// and in the detail is one tick; the result page's Done tick as the hand checks say it), without making the list again (its scroll and selection stay).</summary>
     private void RefreshTicks()
     {
         foreach (var root in new W.DependencyObject?[] { _list, _detail })
@@ -3204,6 +3206,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     {
                         case C.CheckBox { Tag: CauseCardsView.TickTag t } box:
                             box.IsChecked = t.Card ? _looked.Card(t.Key) : _looked.Row(t.Key);
+                            break;
+                        // the result page's "Done, I checked it" (GOD-12 item 2a), as the ticks say now: a save refused
+                        // puts it back as Project Information keeps it (review round 1: it stayed ticked)
+                        case C.CheckBox { Tag: DetailView.DoneTag } done:
+                            done.IsChecked = _detailId is { } id && DoneOf(id) == true;
                             break;
                         case C.TextBlock { Tag: CauseCardsView.ProgressTag } line:
                             line.Text = Fixes.Progress(_looked, Groups, _placed);        // the same words as when drawn

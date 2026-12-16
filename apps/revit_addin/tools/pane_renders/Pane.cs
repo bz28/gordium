@@ -8,13 +8,18 @@ internal sealed class Pane
 {
     private readonly ResultsView _view;
 
-    public Pane(PanelTheme theme, List<string> asked)
+    /// <param name="theme">The pane's theme.</param>
+    /// <param name="asked">What the pane asked of Revit, noted.</param>
+    /// <param name="saveTicks">What saving a Done tick does (default: nothing, the save never answers); a render answers
+    /// it to show a save refused.</param>
+    public Pane(PanelTheme theme, List<string> asked, Action<string, bool, Action<bool?>>? saveTicks = null)
     {
         _view = new ResultsView(r => asked.Add("zoom " + r.Id), r => asked.Add("select " + r.Id), () => asked.Add("check again"),
                                 () => asked.Add("project information"), c => asked.Add($"card {c.Action} {c.Elements.Count}"),
                                 () => asked.Add("set up"), theme)
         {
             SaveSets = w => asked.Add("sets " + w),
+            SaveTicks = saveTicks ?? ((_, _, _) => { }),
         };
     }
 

@@ -320,10 +320,11 @@ public static class CheckWords
     }
 
     /// <summary>The line under the header once a check's results are shown, until the next action (GOD-12 item 1:
-    /// before, the line was cleared and nothing said the check had ended): "Checked 14:32 · nothing changed",
-    /// "Checked 14:32 · 3 results changed" (each result whose verdict changed, is new or left the check, as
-    /// <see cref="CheckChanges"/> counts them), "Checked 14:32" on a project's first check here, and never "nothing
-    /// changed" for an answer not compared (the model changed while it ran: its rows may not be the model's).</summary>
+    /// before, the line was cleared and nothing said the check had ended): "Checked 14:32 · no result changed",
+    /// "Checked 14:32 · 3 rules changed · 1 rule left the check" (by rule, as What changed's heading counts them:
+    /// <see cref="PaneWords.ChangeTally"/>), "Checked 14:32" on a project's first check here, and never "no result
+    /// changed" for an answer not compared (the model changed while it ran: its rows may not be the model's). Never
+    /// "nothing changed": the facts the architect changed are not results (review round 1, beside "You changed: …").</summary>
     public static string Checked(DateTime when, CheckChange? change)
     {
         var at = $"Checked {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}";
@@ -331,10 +332,9 @@ public static class CheckWords
             return at;
         if (!change.Compared)
             return $"{at} · the model changed while it ran";
-        var n = change.Rows.Count;
-        if (n > 0)
-            return $"{at} · {n} result{(n == 1 ? "" : "s")} changed";
-        return change.Said == 0 ? $"{at} · nothing changed" : $"{at} · no verdict changed";
+        if (PaneWords.ChangeTally(change) is { Length: > 0 } tally)
+            return $"{at} · {tally}";
+        return change.Said == 0 ? $"{at} · no result changed" : $"{at} · no verdict changed";
     }
 
     /// <summary>The line under the header after a check: <see cref="Checked"/>'s words first, then any line the
