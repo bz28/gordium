@@ -160,6 +160,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// the occupancy group and the sprinkler system are then required steps.</summary>
     public bool BuildingCode { get; init; }
 
+    /// <summary>A floor of rooms the last check said may stand below the ground (<see cref="Gordium.Revit.Reading.BasementShown"/>),
+    /// or null: the checklist's Basements line then says it, and "None of the others" never states it none.</summary>
+    public BasementShown? BasementShown { get; init; }
+
     /// <summary>The street edge kept on Project Information in words ("the south edge, 100'-0\""), when the Revit
     /// layer could say it; null otherwise.</summary>
     public string? StreetWords { get; init; }
@@ -251,8 +255,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     bool? streetOnLot = null, IReadOnlySet<string>? settles = null,
                                     AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null,
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
-                                    CheckSetChoice? sets = null, bool setsAsked = false,
-                                    SettleCounts? settleRules = null)
+                                    CheckSetChoice? sets = null, bool setsAsked = false, IReadOnlySet<string>? unread = null,
+                                    BasementShown? basement = null, SettleCounts? settleRules = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -266,7 +270,12 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             settles = offTopic = null;                    // the use chosen may change which code governs, too
             settleRules = null;
         }
-        var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles, offTopic).Select(f =>
+        // the checklist lines the Residential Code reads none of come back the moment the form may say another code:
+        // the Building Code by its own reading of the facts, or any fact the code choice reads chosen and not saved
+        // (Follows Building Code, the use, the units...): never hidden on a check's stale answer (Revit eval 2026-12-15)
+        if (governs || draft is not null && SetupFacts.AlwaysAsked.Concat(GoverningCode.StaleFacts).Any(draft.Chose))
+            unread = null;
+        var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles, offTopic, unread).Select(f =>
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();
         var routes = !SetupWords.IsDwelling(use) && use is not null || SetupChecklist.AnyRouteMark(model);
@@ -288,7 +297,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var governing = GoverningCode.Of(options, checkedUnder, decidingChangedSince, use, follows, edition);
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
-            BuildingCode = governs, StreetWords = streetWords, Rooms = SleepingRooms.Rows(model, draft),
+            BuildingCode = governs, StreetWords = streetWords, BasementShown = basement, Rooms = SleepingRooms.Rows(model, draft),
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
@@ -610,15 +619,23 @@ public static class SetupFacts
 
     /// <summary>Whether the form shows <paramref name="m"/>: every fact but a building fact the last check said can
     /// settle no row (<paramref name="settles"/>: its <c>setup_facts</c>, design_checker/setup_facts.py), unless it is
-    /// required, always asked, set, holds a value, or the architect chose one not saved. Null: every fact shown.</summary>
-    public static bool Shown(MarkDefinition m, IReadOnlySet<string>? settles, bool required, MarkValue? held, string? chosen)
+    /// required, always asked, set, holds a value, or the architect chose one not saved. Null: every fact shown.
+    /// <paramref name="unread"/>: the facts the last check said nothing it would run reads (its <c>setup_facts_unread</c>,
+    /// <see cref="SetupSettles.ReadUnread"/>: the Residential Code alone), of which only the building checklist's lines
+    /// are left out (<see cref="BuildingChecklist.Covers"/>: never a fact Code that governs or More facts asks), on the
+    /// same terms; null: none left out for it.</summary>
+    public static bool Shown(MarkDefinition m, IReadOnlySet<string>? settles, bool required, MarkValue? held, string? chosen,
+                             IReadOnlySet<string>? unread = null)
     {
         const string building = "building.";
-        if (settles is null || required || AlwaysAsked.Contains(m) || !m.Feeds.StartsWith(building, StringComparison.Ordinal))
+        if (required || AlwaysAsked.Contains(m) || !m.Feeds.StartsWith(building, StringComparison.Ordinal))
             return true;
         if (held is { HasValue: true } || chosen is not null)
             return true;                                  // a stated fact is never hidden
-        return settles.Contains(m.Feeds[building.Length..]);
+        var name = m.Feeds[building.Length..];
+        if (unread is not null && unread.Contains(name) && BuildingChecklist.Covers(m))
+            return false;                                 // a checklist line nothing the check would run reads
+        return settles is null || settles.Contains(name);
     }
 
     /// <summary>Whether a field is folded under the topics that are off: a building fact named in
@@ -636,10 +653,10 @@ public static class SetupFacts
     /// <summary>Every project fact as a field; <paramref name="buildingCode"/>: the Building Code governs, so the
     /// occupancy group and the sprinkler system are required too (<see cref="SetupSteps.BuildingCodeFacts"/>);
     /// <paramref name="settles"/>: the building facts the last check said can still settle a row (<see cref="Shown"/>),
-    /// or null for every one.</summary>
+    /// or null for every one; <paramref name="unreadFacts"/>: the facts nothing the last check would run reads (<see cref="Shown"/>).</summary>
     public static IReadOnlyList<SetupField> Fields(RevitModel model, PlaceOptions? options, SetupDraft? draft, string noun,
                                                    bool buildingCode = false, IReadOnlySet<string>? settles = null,
-                                                   IReadOnlySet<string>? offTopic = null)
+                                                   IReadOnlySet<string>? offTopic = null, IReadOnlySet<string>? unreadFacts = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var zone = draft?.Chosen(Marks.Zone) ?? Marks.Text(Get(model, Marks.Zone));
@@ -661,7 +678,7 @@ public static class SetupFacts
                 continue;
             var v = Get(model, m);
             var required = Required.Contains(m);
-            if (!Shown(m, settles, required, v, draft?.Chosen(m)))
+            if (!Shown(m, settles, required, v, draft?.Chosen(m), unreadFacts))
                 continue;                                 // settles no row of the last check: not asked
             var group = required ? NeededGroup : Group(m, noun);
             var label = SetupWords.Label(m, noun);

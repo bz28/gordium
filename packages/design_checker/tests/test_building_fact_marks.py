@@ -28,7 +28,7 @@ PR_B = {"manual_fire_alarm_system": "Gordium: Manual fire alarm system", "standp
 
 @pytest.mark.parametrize("key", sorted(PR_B))
 def test_pr_bs_marks_feed_their_facts_and_quote_only_the_law(key):
-    assert code_scope.FACTS[key] in ("yes_no", "standpipe") and code_scope.MARK[key] == PR_B[key]
+    assert code_scope.FACTS[key] in ("yes_no", "standpipe", "smokeproof") and code_scope.MARK[key] == PR_B[key]
     # each measure worked out from the fact is answered by the fact's field (the standpipe class feeds four)
     measures = [m for m, (fact, _) in code_scope.DERIVED.items() if fact == key]
     assert measures and all(code_scope.field_of(m) == f"building.{key}" for m in measures), key

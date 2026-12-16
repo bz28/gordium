@@ -278,7 +278,11 @@ def test_a_house_is_checked_exactly_as_it_was_before_the_building_code_was_inher
         old = egress.check(before, interior, values, ALLOWED)
         new = egress.check(found, interior, values, ALLOWED)
         assert new["code_scope"]["code"] == code_scope.RESIDENTIAL
-        assert {k: v for k, v in new.items() if k != "code_scope"} == old
+        # the code choice and the facts it lets the form leave out (setup_facts_unread: words only, never a verdict)
+        # are what the scope adds; every row, result, item and section is as before
+        assert new["setup_facts_unread"] and old["setup_facts_unread"] is None
+        assert {k: v for k, v in new.items() if k not in ("code_scope", "setup_facts_unread")} == \
+            {k: v for k, v in old.items() if k != "setup_facts_unread"}
 
 
 def test_an_apartment_building_is_checked_against_the_building_code_alone():
@@ -876,3 +880,70 @@ def test_zero_stories_above_grade_plane_is_a_count_read_never_a_value_gordium_ca
     assert "stories_above_grade_plane" not in " ".join(zero.get("problems") or [])
     negative = code_scope.decide({"use": "one_family_detached"}, {"stories_above_grade_plane": -1})
     assert negative["code"] is None and negative["ask_facts"] == ["stories_above_grade_plane"]
+
+
+# ---- the facts a house's check reads none of (Revit eval 2026-12-15) ---------------------------------------------------
+
+def test_a_house_under_the_residential_code_says_which_building_facts_nothing_reads():
+    """Revit eval 2026-12-15: on a house the Residential Code covers, the Setup form's building checklist listed every
+    Building Code feature fact, though no Residential Code rule reads one. The answer's `setup_facts_unread` names them
+    (each checklist fact among them), never a fact the code choice reads (care, townhouse units, a separate means of
+    egress, follows the Building Code: one answer moves the book) nor a core fact; and where the Building Code governs
+    it is None (every line shown, the Building Code's setup_facts say which settle), as an older worker's absence is."""
+    import yaml
+    sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
+    import building_checklist_eval as checklist
+    house = yaml.safe_load(RANCH.read_text(encoding="utf-8"))
+    house.setdefault("building", {}).update({"care_facility": False, "stories_above_grade_plane": 1})
+    vals = {**DRAWN, "use": "one_family_detached", "stories": 1}
+    got = egress.check(egress.laws(ITHACA), copy.deepcopy(house), vals, ALLOWED)
+    assert got["code_scope"]["code"] == code_scope.RESIDENTIAL and got["setup_facts"] is None
+    unread = set(got["setup_facts_unread"])
+    assert set(checklist.BUILDING) <= unread
+    assert not unread & {"care_facility", "townhouse_units", "separate_means_of_egress", "follows_building_code",
+                         "occupancy_groups", "sprinkler_system", "existing_building_work"}
+    # the Building Code chosen by the architect (R101.2's exception): nothing said, every line shown
+    house["building"]["follows_building_code"] = True
+    got = egress.check(egress.laws(ITHACA), copy.deepcopy(house), vals, ALLOWED)
+    assert got["code_scope"]["code"] == code_scope.BUILDING and got["setup_facts_unread"] is None
+
+
+def test_the_unread_facts_are_said_only_where_the_residential_code_alone_would_run():
+    """Never where a law that may read the facts would run: a law no code choice scopes (Maine's IBC), the Building
+    Code, a law run for existing work; nor where the code isn't decided as the Residential Code."""
+    residential = {"key": "r", "scope": code_scope.RESIDENTIAL, "rules": []}
+    decided = {"code": code_scope.RESIDENTIAL}
+    house = {**DRAWN, "use": "one_family_detached", "stories": 2}
+    assert egress._facts_unread([residential], decided, house, None, ALLOWED, None, None)
+    for other in ({"key": "b", "scope": code_scope.BUILDING, "rules": []}, {"key": "m", "rules": []},
+                  {"key": "e", "runs_for": "existing_building_work", "rules": []}):
+        assert egress._facts_unread([residential, other], decided, house, None, ALLOWED, None, None) is None
+    assert egress._facts_unread([residential], None, house, None, ALLOWED, None, None) is None
+    assert egress._facts_unread([residential], {"code": None}, house, None, ALLOWED, None, None) is None
+    # a fact a Residential Code rule reads is never said unread
+    reads = {**residential, "rules": [{"id": "x", "applies_when": "elevators"}]}
+    assert "elevators" not in egress._facts_unread([reads], decided, house, None, ALLOWED, None, None)
+
+
+def test_the_unread_facts_reach_the_answer_the_host_reads():
+    """check_site passes `setup_facts_unread` on, beside setup_facts, where the Residential Code alone runs."""
+    result = check_site(SITE, dict(FACTS), interior=ranch())
+    assert result["which_code"]["code"] == code_scope.RESIDENTIAL
+    assert "elevators" in result["setup_facts_unread"] and "care_facility" not in result["setup_facts_unread"]
+
+
+def test_a_floor_below_the_way_in_is_said_and_no_basements_is_refused_with_why():
+    """Revit eval 2026-12-15 (U2): the check says a floor of rooms that may stand below the ground (`basement_shown`,
+    for the Revit checklist's Basements line) and each "has none" claim it didn't take, with why (`has_none_not_used`,
+    for the pane beside the tick); the basement rows then need review, never "doesn't apply"."""
+    import yaml
+    house = yaml.safe_load(RANCH.read_text(encoding="utf-8"))
+    house.setdefault("building", {}).update({"care_facility": False, "stories_above_grade_plane": 1})
+    house["has_none"] = [{"kind": "basement", "source": "ticked by the architect"}]
+    vals = {**DRAWN, "use": "one_family_detached", "stories": 1}
+    flat = egress.check(egress.laws(ITHACA), copy.deepcopy(house), vals, ALLOWED)
+    assert "basement_shown" not in flat and "has_none_not_used" not in flat
+    next(r for r in house["rooms"] if r["id"] == "living")["floor_elevation"] = -96      # 8 ft down (inches)
+    got = egress.check(egress.laws(ITHACA), copy.deepcopy(house), vals, ALLOWED)
+    assert got["basement_shown"]["elevation"] == -8 and got["basement_shown"]["rooms"] == 1
+    assert got["has_none_not_used"]["basement"].startswith("the model says the house has no basements, yet")

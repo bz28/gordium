@@ -1194,13 +1194,18 @@ internal sealed class SetupView : C.StackPanel
                 Header = Words($"{more} more", Body), IsExpanded = _open.Contains(ChecklistMoreKey), Content = rest,
                 Margin = new W.Thickness(0, 6, 0, 0),
             };
-            fold.Expanded += (_, _) => _open.Add(ChecklistMoreKey);
-            fold.Collapsed += (_, _) => _open.Remove(ChecklistMoreKey);
+            // drawn again on open or close: what "None of the others" covers, and its count, are the lines on screen
+            fold.Expanded += (_, _) => { if (_open.Add(ChecklistMoreKey)) _do.Redraw(); };
+            fold.Collapsed += (_, _) => { if (_open.Remove(ChecklistMoreKey)) _do.Redraw(); };
             card.Children.Add(fold);
         }
         // ticked while the statement still answers a line (its choices pending: unticking takes them back); with no
-        // blank line and none of its choices pending there is nothing for it to state
-        var blank = BuildingChecklist.Blank(items, _draft).Count;
+        // blank line on screen and none of its choices pending there is nothing for it to state. It covers only the
+        // lines on screen: those folded under a closed "N more" are never stated unseen (Revit eval 2026-12-15)
+        var foldOpen = _open.Contains(ChecklistMoreKey);
+        // (a line the model shows one of, Basements on a floor below the way in, is never covered: U2)
+        var blank = BuildingChecklist.Coverable(BuildingChecklist.OnScreen(items, foldOpen), _draft).Count;
+        var folded = BuildingChecklist.Coverable(items, _draft).Count - blank;
         var stated = _draft.NoneOfTheOthersCount;
         if (blank > 0 || stated > 0)
         {
@@ -1220,8 +1225,10 @@ internal sealed class SetupView : C.StackPanel
             if (stated > 0 && blank > 0)
                 card.Children.Add(Muted($"{blank} more blank since (shown or changed after the tick): untick and tick again to cover them too.", top: 2));
         }
-        else
+        else if (folded == 0 && BuildingChecklist.Blank(items, _draft).Count == 0)
             card.Children.Add(Muted(BuildingChecklist.AllAnswered, top: 8));
+        if (folded > 0)
+            card.Children.Add(Muted(BuildingChecklist.FoldedBlankWords(folded, items.Count - BuildingChecklist.Shown), top: 4, wrap: true));
         Children.Add(Card(card, top: 18));
     }
 
@@ -1248,8 +1255,19 @@ internal sealed class SetupView : C.StackPanel
         var words = Words(i.Title, Body, wrap: true);
         words.VerticalAlignment = W.VerticalAlignment.Center;
         words.ToolTip = Tip(i.Field.Law);
-        row.Children.Add(words);
+        if (i.Shows is { } shows)
+        {
+            // what the model shows of it (U2: a floor of rooms below the way in), said under the title
+            var both = new C.StackPanel { VerticalAlignment = W.VerticalAlignment.Center };
+            both.Children.Add(words);
+            both.Children.Add(Muted(shows, top: 2, wrap: true));
+            row.Children.Add(both);
+        }
+        else
+            row.Children.Add(words);
         W.Automation.AutomationProperties.SetName(row, i.Title + (i.Blank(_draft) ? ", blank" : ""));
+        if (i.Shows is not null)
+            W.Automation.AutomationProperties.SetHelpText(row, i.Shows);
         return row;
     }
 

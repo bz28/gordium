@@ -71,6 +71,8 @@ internal static class SetupRun
                                                              _doc is not null && CheckedUnder(_doc, out var changed) is not null && changed,
                                                              _doc is null ? null : CheckSetsMark.Read(_doc),
                                                              _doc is not null && CheckSetsMark.AsksFirst(_doc),
+                                                             _doc is null ? null : Unread(_doc),
+                                                             _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
                                                              _doc is null ? null : SettledRules(_doc));
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
@@ -111,18 +113,26 @@ internal static class SetupRun
     /// <summary>The building facts each project's last check said can still settle a row (its answer's setup_facts),
     /// by project: the form asks only those, its always-asked facts and what is set. None kept: every fact.</summary>
     private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis, IReadOnlyDictionary<string, IReadOnlySet<string>>? Sets,
-                                                CheckSetCatalog? Catalog, SettleCounts? Rules)> Settles = new(StringComparer.Ordinal);
+                                                CheckSetCatalog? Catalog, SettleCounts? Rules, IReadOnlySet<string>? Unread, string UnreadBasis)> Settles = new(StringComparer.Ordinal);
 
     /// <summary>Keeps a check's setup_facts for its project with the facts they rest on (null: every fact asked again),
-    /// and each fact's topics with the check's catalog of them (null: none folded under the topics that are off).
-    /// <paramref name="marks"/>: the project's marks as read once for the answer shown (CheckProject.Show).</summary>
+    /// each fact's topics with the check's catalog of them (null: none folded under the topics that are off), and the
+    /// facts it said nothing it would run reads (setup_facts_unread, with the facts the code choice reads: null, every
+    /// checklist line shown). <paramref name="marks"/>: the project's marks as read once for the answer shown (CheckProject.Show).</summary>
     internal static void Checked(Document doc, Lazy<RevitModel> marks, IReadOnlySet<string>? settles,
                                  IReadOnlyDictionary<string, IReadOnlySet<string>>? sets = null, CheckSetCatalog? catalog = null,
+                                 IReadOnlySet<string>? unread = null, BasementShown? basement = null, bool answered = false,
                                  SettleCounts? rules = null)
     {
+        // a floor of rooms that may stand below the ground, kept until the next check whatever is typed since (it rests
+        // on the drawing, not on Project Information; kept too long, it only keeps "None of the others" off Basements)
+        if (basement is not null)
+            Basements[Key(doc)] = basement;
+        else if (answered)                                // an answer saying none: none kept (no answer: kept as was)
+            Basements.Remove(Key(doc));
         try
         {
-            Settles[Key(doc)] = (settles, SetupSettles.Basis(marks.Value), sets, catalog, rules);
+            Settles[Key(doc)] = (settles, SetupSettles.Basis(marks.Value), sets, catalog, rules, unread, SetupSettles.UnreadBasis(marks.Value));
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
@@ -146,6 +156,15 @@ internal static class SetupRun
     private static IReadOnlySet<string>? OffTopic(Document doc) =>
         Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model)
             ? SetupSettles.OffTopic(s.Sets, s.Catalog, CheckSetsMark.Read(doc)) : null;
+
+    /// <summary>The floor of rooms each project's last check said may stand below the ground (U2), by project.</summary>
+    private static readonly Dictionary<string, BasementShown> Basements = new(StringComparer.Ordinal);
+
+    /// <summary>The kept facts nothing the last check would run reads, only while the core facts and every fact the code
+    /// choice reads are as they were when it was made (Follows Building Code, the use, the units changed in Revit since:
+    /// none, so every checklist line comes back until the next check).</summary>
+    private static IReadOnlySet<string>? Unread(Document doc) =>
+        Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.UnreadBasis == SetupSettles.UnreadBasis(_model) ? s.Unread : null;
 
     /// <summary>The project's facts as the Setup form's fields (Revit's thread, when a check's answer is shown): what
     /// "Answer N questions about the project" asks with in the results (UI polish changes 22, 23), read now from the
@@ -402,11 +421,13 @@ internal static class SetupRun
             Redraw();
         },
         LookUp = LookUpAddress,
-        // the building checklist's statement covers exactly the lines blank on the form now (never one shown later)
+        // the building checklist's statement covers exactly the lines blank on the form now (never one shown later, nor
+        // one folded under its closed "N more": Revit eval 2026-12-15)
         NoneOfTheOthers = ticked =>
         {
             if (ticked && _model is not null)
-                Draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(Screen()), Draft));
+                Draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+                    BuildingChecklist.OnScreen(BuildingChecklist.Items(Screen()), Open.Contains(SetupView.ChecklistMoreKey)), Draft));
             else if (!ticked)
                 Draft.TakeBackNoneOfTheOthers();
             Redraw();

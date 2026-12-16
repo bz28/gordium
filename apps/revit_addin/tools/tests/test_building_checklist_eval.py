@@ -18,7 +18,7 @@ from design_checker import code_scope  # noqa: E402
 def test_each_fact_is_a_building_fact_the_checker_reads():
     assert len(tool.BUILDING) == len(set(tool.BUILDING))
     for key in tool.BUILDING:
-        assert code_scope.FACTS.get(key) == "yes_no", key
+        assert code_scope.FACTS.get(key) in ("yes_no", "smokeproof"), key     # smokeproof: All, None or "some"
 
 
 def test_the_statement_covers_only_what_the_request_leaves_blank():
