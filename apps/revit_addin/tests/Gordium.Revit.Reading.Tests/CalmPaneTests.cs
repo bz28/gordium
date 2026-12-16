@@ -351,17 +351,15 @@ public sealed class CalmPaneTests
         var asks = CalmPane.Asks(m.Views!, null, null);
         Assert.Equal(4, asks.Count);
         Assert.Equal([3, 2, 1, 1], asks.Select(a => a.Rules));
+        // GOD-12 item 7: "Needs you" is the tree, by book and chapter like every filter, never a flat list of asks; opened,
+        // every result waiting on a question is in it, from every topic
         var open = new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) };
         var entries = Layout(m, open);
-        Assert.Contains(entries, e => e is ListSubheading { Key: CalmPane.NeedsQuestionsKey });
-        // every ask once (a mark of any topic too: no topic is ever off), the most rules first, each with its own key
-        var cards = entries.OfType<FixCardEntry>().ToList();
-        Assert.Equal(["building.big", "building.mid", "building.one", "building.two"], cards.Select(c => c.Card.Field));
-        Assert.All(cards, c => Assert.StartsWith("you|", c.Key, StringComparison.Ordinal));
-        Assert.Equal(4, cards.Select(c => c.Key).Distinct().Count());
-        // opened, an ask lists the results that ask it
-        var opened = Layout(m, new HashSet<string>(open) { cards[0].Key });
-        Assert.Equal(["b1", "b2", "b3"], opened.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(entries, e => e is ListSubheading h && h.Key.StartsWith("needs:", StringComparison.Ordinal));
+        Assert.DoesNotContain(entries, e => e is FixCardEntry or QuestionEntry or AnswerFootEntry);
+        Assert.Contains(entries, e => e is CodeNodeEntry);
+        var opened = Layout(m, new HashSet<string>(AllOpen(m)) { PaneTree.FilterKey(PaneFilter.NeedsYou) });
+        Assert.Equal(["a", "b1", "b2", "b3", "c", "m1", "m2"], opened.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
     }
 
     /// <summary>The client-model eval of 2026-12-08: "More questions (213)" held 34 questions, the rest marks to set,
@@ -394,20 +392,11 @@ public sealed class CalmPaneTests
             Asking("x3", "fix_model", "fix:room", rule: "X3"),
             Asking("u1", "measure", "measure:sill"), Asking("u2", "survey", "survey:lot"));
         var m = Model(r, CheckSetChoice.All);
+        // GOD-12 item 7: no flat list of the 9 asks (5 questions, then marks, fixes and measures by code book): the tree
         var entries = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) });
-        // the questions (5: never the 9 asks), each once, then the marks, fixes and measures under their code book
-        List<FixKind> Under(string key) => [.. entries.SkipWhile(e => e is not ListSubheading h || h.Key != key).Skip(1)
-                                                      .TakeWhile(e => e is not ListSubheading { Key: CalmPane.NeedsFixKey } and not DetailsEntry)
-                                                      .OfType<FixCardEntry>().Select(c => c.Card.Kind)];
-        Assert.Equal(5, Under(CalmPane.NeedsQuestionsKey).Count);
-        Assert.All(Under(CalmPane.NeedsQuestionsKey), k => Assert.True(CalmPane.IsQuestion(k)));
-        Assert.Equal(new[] { FixKind.Mark, FixKind.FixModel, FixKind.Measure, FixKind.Survey }.Order(), Under(CalmPane.NeedsFixKey).Order());
-        Assert.Contains(entries, e => e is ListSubheading h && h.Key.StartsWith("needs:book:", StringComparison.Ordinal));
-        var cards = entries.OfType<FixCardEntry>().Select(c => c.Card).ToList();
+        Assert.DoesNotContain(entries, e => e is FixCardEntry or ListSubheading);
+        var cards = CalmPane.Asks(m.Views!, null, null).Select(a => a.Card).ToList();
         Assert.Equal(9, cards.Count);                                             // 9 asks (q1's 3 rows one, the fix's 3 one)
-        Assert.Equal(cards.Count, cards.Select(c => c.Key).Distinct().Count());
-        // "by hand" is the rules to check by hand alone: the things to measure wait on you (review round 1)
-        Assert.DoesNotContain("by hand", CalmPane.NeedsFixWords, StringComparison.OrdinalIgnoreCase);
         // the number beside a question: the rules asking it, each once ("Asked by 2 rules", never its 3 places), and the stack is
         // ranked by that number
         var asks = CalmPane.Asks(m.Views!, null, null).Where(a => CalmPane.IsQuestion(a.Card.Kind)).ToList();
@@ -415,9 +404,16 @@ public sealed class CalmPaneTests
         Assert.Equal("Asked by 2 rules", ProjectQuestions.AskedByWords(asks[0].Card.Rows));
         Assert.All(asks, a => Assert.Equal(RuleCounts.Rules(a.Card.Rows), a.Rules));
         Assert.Equal(asks.Select(a => a.Rules).OrderDescending(), asks.Select(a => a.Rules));
-        // a result's question opens in the "Needs you" list, the keyboard on it; a fix asks no question
-        Assert.Equal([PaneTree.FilterKey(PaneFilter.NeedsYou)], CalmPane.AnswerWay(m.Views!, "q5", null, null)!.Value.Keys);
-        Assert.Equal(CalmPane.AskKey(asks.Single(a => a.Card.Rows.Any(x => x.Id == "q5")).Card), CalmPane.AnswerWay(m.Views!, "q5", null, null)!.Value.Focus);
+        // GOD-12 item 7: a result's "Answer N questions" opens the Questions filter's tree down to the result, the keyboard
+        // on it; a fix asks no question
+        var way = CalmPane.AnswerWay(m.Views!, "q5", null, null)!.Value;
+        Assert.Equal([PaneTree.FilterKey(PaneFilter.Questions), .. CalmPane.PathTo(m.Views!, "q5")], way.Keys);
+        Assert.Equal("q5", way.Focus);
+        var there = Layout(m, way.Keys.ToHashSet());
+        Assert.Equal(PaneFilter.Questions, PaneTree.FilterOf(way.Keys.ToHashSet()));
+        var at = CalmPane.AnswerFocus(there, "q5");
+        Assert.True(at >= 0 && there[at] is ListRowEntry { Row.Row.Id: "q5" });
+        Assert.DoesNotContain(there.OfType<ListRowEntry>(), e => e.Row.Row.Id.StartsWith('x'));   // the fixes pruned away
         Assert.Null(CalmPane.AnswerWay(m.Views!, "x1", null, null));
     }
 

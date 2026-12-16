@@ -249,13 +249,15 @@ public sealed class PaneTreeTests
         Assert.True(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Bc).Open);
         Assert.False(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Ebc).Open);
         Assert.Equal(["d1", "f1"], first.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.Fail).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
-        // the "Needs you" list: every fail first, then the question once (asked by 3 rules, in 2 books)
+        // "Needs you" (GOD-12 item 7): the tree by book and chapter, as every filter, never a flat list; opened, every fail
+        // and every result the question asks (3 rules, in 2 books) in it
         var needs = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) });
-        Assert.Equal(CalmPane.NeedsFailsKey, Assert.IsType<ListSubheading>(needs[1]).Key);
-        Assert.Equal(["d1", "f1"], needs.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(needs, e => e is ListSubheading or FixCardEntry);
+        Assert.IsType<CodeNodeEntry>(needs[1]);
         var asks = CalmPane.Asks(m.Views!, null, null);
         Assert.Equal(3, asks.Single(a => a.Card.Field == "building.q").Rules);
-        Assert.Single(needs.OfType<FixCardEntry>(), c => c.Card.Field == "building.q");
+        var needsOpen = Layout(m, AllOpen(m, PaneFilter.NeedsYou)).OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet();
+        Assert.Superset(asks.Single(a => a.Card.Field == "building.q").Card.Rows.Select(r => r.Id).Append("d1").Append("f1").ToHashSet(), needsOpen);
         // a button pressed again lets go; one filter at a time
         Assert.Equal(PaneFilter.All, PaneTree.Pressed(PaneFilter.Fail, PaneFilter.Fail));
         Assert.Equal(PaneFilter.Pass, PaneTree.Pressed(PaneFilter.Fail, PaneFilter.Pass));
