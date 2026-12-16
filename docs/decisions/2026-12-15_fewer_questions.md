@@ -19,19 +19,50 @@ waiting on 37 building yes/no facts, each asked one by one in the results.
    the last check said settles nothing is not shown (`setup_facts`), as before; nor is one folded under topics turned
    off, nor one holding a value the check can't read (a step to correct instead), nor a fact that decides which code
    governs (Bed and breakfast: asked under Code that governs, never stated by the tick unseen; review round 1).
+   **On a house the Residential Code alone covers** (Revit eval 2026-12-15), the card shows none of its blank
+   Building Code lines: no Residential Code rule reads one, so asking them was noise. The checker says so outright
+   (`setup_facts_unread`, design_checker/egress.py `_facts_unread`: only where the code choice is the Residential Code
+   and only Residential Code law would run; each fact tried both ways against the code choice, so one that could move
+   the building to the Building Code is never named), rather than the form guessing from `setup_facts` being absent
+   (which also means an older worker: then every line shows, as before). Only the checklist's lines are left out:
+   the facts Code that governs asks (care facility, townhouse units, a separate means of egress, follows the Building
+   Code) and More facts stay; the ramps and basements ticks stay (the Residential Code reads them); a line stated in
+   the model or the form stays. The lines come back the moment the form may say another code: Follows the Building
+   Code or the use chosen, any fact the code choice reads chosen and not saved, or changed in Revit since the check
+   (`SetupSettles.UnreadBasis`: the always-asked facts and `GoverningCode.StaleFacts`). Before the first check nothing
+   changes.
 2. **"None of the others" is the architect's statement, never Gordium's.** Ticked, it chooses the "none" answer
-   (No; Yes on a "has none" tick; None for the smokeproof enclosures) for exactly the lines blank when it is ticked, and
-   nothing else: a line answered, in the model or the form, keeps its answer. Unticked, it takes back exactly the
+   (No; Yes on a "has none" tick; None for the smokeproof enclosures) for exactly the lines blank **on screen** when it
+   is ticked, and nothing else: a line answered, in the model or the form, keeps its answer. A line folded under a
+   closed "N more" is never answered unseen (Revit eval 2026-12-15): it stays blank, the card says how many are left
+   there ("3 lines under “16 more” are blank and not covered: open it…"), and with the fold open the box covers them
+   too. (Chosen over opening the fold on the tick: the statement is then always made over lines already in view, as
+   the sleeping rooms' "the others" covers only the rooms the tab shows.) Unticked, it takes back exactly the
    choices it made and still holds (a line answered by hand since keeps that answer). Nothing is written until Save.
    The words beside it say whose statement it is and what follows: the rules that apply only where a building has one
    are set aside as not applicable, resting on the statement (never a pass). A "has none" claim's source says the
    architect ticked it.
+   **A basement the model shows is never stated none** (Revit eval 2026-12-15, U2: on Europa, one click on "None of
+   the others" stated "no basements" beside a Basement Floor level 7'-4 1/2" down with a room on it; with nothing else
+   in the way, the checker took the claim and the basement rules read "doesn't apply"). Now, refuse-only: the checker
+   (`has_none.below_entrance`) and the add-in (`HasNone.BelowEntrance`, a blocker on the tick) refuse "no basements"
+   beside a floor of rooms more than 4 ft below the highest door to the outside (or, with no door out read, below other
+   rooms' floors by that much): about half a story, more than a step down within a floor (Europa's mercantile is
+   10 3/4" down) and less than any story under another. After a check that found one (`basement_shown`), the Basements
+   line says "The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms. Answer it by hand." and "None of the others"
+   leaves it blank. A tick stated Yes but not used (held back by the add-in or refused by the checker,
+   `has_none_not_used`) is said so in What changed: "…: Yes, stated, but not used: <why>", never as used.
 3. **A blank stays blank.** A line left blank is not stated, never No: nothing is sent for it and every rule reading it
    needs review (principle 4). The card never blocks a check: it is no numbered step.
 4. **More facts no longer holds these lines** (they are on the card, never twice).
 
 **How we know:** `BuildingChecklistTests` (the statement answers only blank lines and takes back only its own; it
-reaches the request as the architect's; a blank checklist sends nothing; the eval tool states what the card states),
+reaches the request as the architect's; a blank checklist sends nothing; the eval tool states what the card states;
+after a Residential Code check no unread building line shows and every one comes back on a deciding change; the
+statement never answers a folded line; a basement the model shows is said and never stated none; a tick not used is
+said so), `HasNoneTests.No_basements_is_held_back_beside_a_floor_of_rooms_below_the_door_out`,
+test_has_none_below_entrance.py (Europa-shaped synthetic data: the claim refused; a step down, upper stories and one
+floor still taken), test_code_scope.py's unread-facts and basement tests (the checker's side),
 the renders 03d and 03e (each line drawn once, blank lines with no answer, the statement said to be the architect's),
 and `apps/revit_addin/tools/evals/building_checklist_eval.py` on the twelve-unit building: rules needing review 498 →
 302, fails unchanged (2), and with the checklist blank no rule reading one of its facts passes.
