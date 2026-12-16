@@ -135,6 +135,10 @@ FACTS = {
     "special_door_hardware": "yes_no",        # one checklist: SPECIAL_DOOR_HARDWARE
     "alternative_systems": "yes_no",          # one checklist: ALTERNATIVE_SYSTEMS
     "accessory_occupancies": "yes_no",        # 508.2
+    # Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md, B2): the building's type of construction
+    # as 602 classifies it (CONSTRUCTION_TYPES), the architect's statement, never worked out from the model; optional:
+    # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING)
+    "construction_type": "construction_type",
     # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
     # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):
     # design_checker/existing_work.py says what the Building Code's answers mean then
@@ -166,6 +170,9 @@ GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
 STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
+# BCNYS 602.2 to 602.5 and Table 601's columns: Types IA and IB, IIA and IIB, IIIA and IIIB, IV-A, IV-B, IV-C and
+# IV-HT (602.4.1 to 602.4.4), VA and VB, written as the book writes them (202 CONSTRUCTION TYPES sends to 602)
+CONSTRUCTION_TYPES = ("IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB")
 METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
 # facts that say what the work is (a new building or work on an existing one, design_checker/existing_work.py), never
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
@@ -178,7 +185,9 @@ NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alter
                     "fire_rated_glazing", "special_fire_protectives", "smoke_barriers", "smoke_partitions", "elevators",
                     "areas_of_refuge", "shafts_or_floor_openings", "exit_passageways", "horizontal_exits",
                     "egress_balconies", "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses",
-                    "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies")
+                    "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies",
+                    # the type of construction limits the building, never says which book covers it (B2)
+                    "construction_type")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -294,6 +303,8 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "special_door_hardware": "Gordium: Special door hardware",
         "alternative_systems": "Gordium: Alternative systems or exit signs",
         "accessory_occupancies": "Gordium: Accessory occupancies",
+        # Chapters 5 and 6's (B2): the type of construction (602)
+        "construction_type": "Gordium: Construction type",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
         "discharge_level_separated_below": "Gordium: Discharge level separated from below",
@@ -515,6 +526,7 @@ def _given(building) -> tuple[dict, list[str]]:
         ok = (kind == "count" and type(v) is int and v >= 0) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
              (kind == "sprinkler" and v in SPRINKLERS) or (kind == "standpipe" and v in STANDPIPES) or \
+             (kind == "construction_type" and v in CONSTRUCTION_TYPES) or \
              (kind == "method" and v in METHODS) or (kind == "level" and v in LEVELS) or \
              (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
         if kind is None:
@@ -1179,6 +1191,8 @@ DERIVED = {
     # the building's one group, or MIXED for two or more: the table-row rules read it (docs/decisions/
     # 2026-11-23_ny_building_egress_all_occupancies.md decisions 1 and 3)
     "occupancy_group": ("occupancy_groups", lambda groups: next(iter(set(groups))) if len(set(groups)) == 1 else MIXED),
+    # the type of construction, as stated (B2): Chapters 5 and 6's rules read it (B3, B4); not stated, left out
+    "construction_type": ("construction_type", lambda kind: kind),
     "sprinklered_903_3_1_1": ("sprinkler_system", lambda system: system == "nfpa_13"),
     "sprinklered_903_3_1_2": ("sprinkler_system", lambda system: system == "nfpa_13r"),
     "sprinklered_903_3_1_3": ("sprinkler_system", lambda system: system == "nfpa_13d"),

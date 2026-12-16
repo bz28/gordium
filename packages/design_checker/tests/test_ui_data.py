@@ -50,6 +50,7 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           "existing_building_method": "work_area", "alteration_level": "level_2",
                                           "change_of_occupancy": False, "shared_exits_or_corridors": True,
                                           "care_facility": False,                            # 308.5's (the audit)
+                                          "construction_type": "VB",                         # Chapters 5 and 6's (B2)
                                           # the where-provided features (2026-12-01)
                                           **{f: False for f in code_scope.WHERE_PROVIDED}})
     assert set(given) == set(code_scope.DERIVED)

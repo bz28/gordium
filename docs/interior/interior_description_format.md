@@ -339,6 +339,10 @@ building:
                                        # held to 415.11.3.4; in Group H-5, Table 1017.2's H-5 row, Table
                                        # 1006.3.4(2)'s one-exit stories, 1020.5's dead ends and Table 1020.3's width
                                        # held to 415.11.3.3 and 415.11.3.4
+  construction_type: VB                # the type of construction as BCNYS 602 classifies it: IA, IB, IIA, IIB, IIIA,
+                                       # IIIB, IV-A, IV-B, IV-C, IV-HT, VA or VB, as the drawings state it; never worked
+                                       # out from the model; optional: left out, only the rules that read it need review
+                                       # (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md)
   standpipe_system: class_iii          # the standpipe system by its NFPA 14 class (none: no standpipe anywhere;
                                        # class_i, class_ii, class_iii: that class throughout; part of the building or
                                        # two classes: left out): BCNYS 905.3.1's rule (Class III; Class I where

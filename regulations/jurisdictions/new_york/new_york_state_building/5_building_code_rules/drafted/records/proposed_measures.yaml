@@ -692,6 +692,28 @@ occupancy_group:
   - general.bc_table_803_13__s_nonsprinklered
   - general.bc_table_803_13__s_sprinklered
   - general.bc_table_803_13__u_no_restrictions
+construction_type:
+  meaning: 'The building''s type of construction as 602 classifies it (2025 BCNYS 602.2 to 602.5 and Table 601''s columns:
+    IA, IB, IIA, IIB, IIIA, IIIB, IV-A, IV-B, IV-C, IV-HT, VA, VB), as the architect states it on the drawings, never
+    worked out from the model; left out where none is stated, and then every rule that reads it needs review (Chapters 5
+    and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md: B3 and B4 add the rules that read it)'
+  unit: text
+  stated: true
+  fact: classification
+  values:
+  - IA
+  - IB
+  - IIA
+  - IIB
+  - IIIA
+  - IIIB
+  - IV-A
+  - IV-B
+  - IV-C
+  - IV-HT
+  - VA
+  - VB
+  needed_by: []
 assembly_fixed_seating:
   meaning: The building has rooms or spaces used for assembly purposes with fixed seating (2025 BCNYS Table 1006.2.1 note
     c, 1030.8; Table 1017.2 note a, 1030.7), as the architect states it, and true whatever is stated where a room states

@@ -135,7 +135,7 @@ def test_the_stated_facts_are_only_the_architects_statements(ctx):
     from design_checker import code_scope
     assert ctx.stated() == {"manual_fire_alarm_system", "smokeproof_enclosures", "emergency_voice_alarm_system",
                             "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "sprinklered_903_3_1_3",
-                            "standpipe_class_i", "standpipe_class_iii", "occupancy_group"}
+                            "standpipe_class_i", "standpipe_class_iii", "occupancy_group", "construction_type"}
     assert code_scope.STATED == ctx.stated()        # the checker's own list of them (each_part._met reads it)
     from_rooms = {"assembly_spaces", "assembly_fixed_seating", *code_scope.ROOM_SHOWS.values()}
     assert not ctx.stated() & from_rooms
@@ -158,7 +158,8 @@ def test_each_stated_fact_is_provided_or_a_classification(ctx, tmp_path):
     met_when must read a provided fact (the coordinator, 2026-11-30)."""
     from rule_format.rulebook import MEASURES_FILE, stated_problems
     assert stated_problems(PROPOSED) == [] and stated_problems(MEASURES_FILE) == []      # measures.yaml's too
-    assert ctx.provided() == ctx.stated() - {"occupancy_group"}
+    # the classifications: what kind of building it is (its group, and its type of construction: B2)
+    assert ctx.provided() == ctx.stated() - {"occupancy_group", "construction_type"}
     bad = tmp_path / "p.yaml"
     bad.write_text("a:\n  unit: yes_no\n  stated: true\nb:\n  unit: yes_no\n  fact: provided\n", encoding="utf-8")
     got = stated_problems(bad)
