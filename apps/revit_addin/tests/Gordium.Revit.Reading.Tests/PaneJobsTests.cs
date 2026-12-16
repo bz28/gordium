@@ -192,11 +192,35 @@ public sealed class PaneJobsTests
                 Assert.StartsWith(word + ": ", PaneTree.RowName(l.Mark, false, l.Name), StringComparison.Ordinal);
             }
             linesSaid.UnionWith(lineSaid);
+            // Europa's shape, which the held answers lack (their folded lines' places ask a question or a fix first): a
+            // rule of many places whose places ask only a call. Its line says "Your call", never "✎ Check by hand"
+            var v = m.Views!;
+            var whole = v.WholeFix ?? v.Fix;
+            var decide = whole.SelectMany(g => g.Cards).First(c => c.Kind == FixKind.Decide);
+            var line = lines.FirstOrDefault(l => l.Places.All(r => r.Verdict == Verdict.NeedsReview && !v.Work.LawsDown.Contains(r.RuleKey)));
+            if (line is null)
+                continue;
+            var ids = line.Places.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+            var callOnly = whole.Select((g, i) => g with
+            {
+                Cards = [.. g.Cards.Select(c => PaneJobs.JobOf(c) is Job.Checklist or Job.Question or Job.Fix
+                                                 ? c with { Rows = [.. c.Rows.Where(r => !ids.Contains(r.Id))] } : c)
+                                   .Where(c => c.Rows.Count > 0),
+                         .. (i == 0 ? new[] { decide with { Key = "reason:folded", Rows = [.. line.Places] } } : Array.Empty<FixCard>())],
+            }).ToList();
+            var cm = m with { Views = v with { WholeFix = callOnly } };
+            Assert.All(line.Places, r => Assert.Equal(Job.YourCall, PaneTree.AskOf(PaneJobs.Of(cm.Views!), r.Id)));
+            var called = Assert.Single(Layout(cm, AllOpen(cm, PaneFilter.All)).OfType<RuleLineEntry>(), e => e.Key == line.Key);
+            Assert.Equal(Job.YourCall, called.Mark!.Ask);
+            Assert.EndsWith("Your call", PaneTree.StatusText(called.Mark, false), StringComparison.Ordinal);
+            Assert.StartsWith("Your call: ", PaneTree.RowName(called.Mark, false, called.Name), StringComparison.Ordinal);
+            linesSaid.Add(Job.YourCall);
             Console.WriteLine($"{name}: rule line words {string.Join(", ", lineSaid)}");
             Console.WriteLine($"{name}: row words {string.Join(", ", said)}");
         }
-        // a folded call rule's line says "Your call", never "Check by hand"
+        // a folded call rule's line says "Your call", never "Check by hand"; a question's or fix's line its job, never "To do"
         Assert.Contains(Job.YourCall, linesSaid);
+        Assert.True(linesSaid.Overlaps([Job.Question, Job.Fix, Job.Checklist]), string.Join(", ", linesSaid));
     }
 
     /// <summary>A fix's cause: the doors whose reason differs only in the elements it lists are one fix; a reason left
