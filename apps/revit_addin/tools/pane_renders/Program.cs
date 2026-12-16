@@ -297,11 +297,27 @@ internal static class Program
                     // settle a row) stays on the card with nothing to answer, named so, and the card never says "Every
                     // line is answered." over it
                     {
-                        var takenModel = model with { Drawn = [new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings")] };
-                        var takenDraft = Filled(blank, "apartment");
-                        takenDraft.Choose(Marks.ElevatorsOrLifts, "No");
+                        // the facts held in the model, as after a Save (a draft that chooses an always-asked fact drops
+                        // the check's answer, round 4 of #491's review), the elevators line answered No there too
+                        var held = Filled(blank, "apartment");
+                        held.Choose(Marks.ElevatorsOrLifts, "No");
+                        var takenMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
+                        // the fields of the form as filled (the Building Code's, so the checklist's lines among them)
+                        var (heldWrites, heldProblems) = held.Writes(SetupScreen.Build(model, sides, options, held).Fields);
+                        Check(heldProblems.Count == 0 && heldWrites.Any(w => w.Mark == Marks.ElevatorsOrLifts) && heldWrites.Any(w => w.Mark == Marks.Use),
+                              $"03h: the facts and the elevators line held in the model ({string.Join("; ", heldProblems)})");
+                        foreach (var w in heldWrites)
+                            takenMarks[w.Mark.Guid] = w.Value;
+                        var takenModel = model with
+                        {
+                            ProjectMarks = takenMarks,
+                            Drawn = [new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings")],
+                        };
+                        var takenDraft = new SetupDraft();
                         var takenScreen = SetupScreen.Build(takenModel, sides, options, takenDraft,
                                                             settles: new HashSet<string>(StringComparer.Ordinal) { "elevators" });
+                        Check(BuildingChecklist.Items(takenScreen).Any(i => i.ModelUsed),
+                              "03h: the scenario has a line the check takes from the model");
                         Step(make(theme, []), "03h_setup_building_checklist_taken_from_model_apartment", 740, dark, p =>
                         {
                             p.Setup(title, takenScreen, takenDraft, [SetupView.ChecklistMoreKey]);
