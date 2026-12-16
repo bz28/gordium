@@ -1034,7 +1034,8 @@ unwalled_covered_areas:
 special_height_area_provisions:
   meaning: 'The building uses an exception the Building Code''s Chapters 4 and 5 give beyond its height, story and area
     tables (their note a; 503.1): 503.1.1''s special industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking
-    garages by tiers, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators, Section
+    garages by tiers, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators, Table 506.2''s note i and Appendix C''s agricultural buildings
+    (Table C102.1), Section
     507''s unlimited area buildings, or one of Section 510''s special
     provisions (510.2 to 510.9: buildings above a horizontal assembly over a Type IA building, parking beneath or above,
     Group R-1 and R-2 increases), as the architect states it: their conditions aren''t in the model. Yes or not stated: a story count, height or area over Chapter 5''s tables needs review; No lets it
@@ -1811,7 +1812,6 @@ stories_above_grade_plane:
   - general.bc_table_506_2_s1_sm
   - general.bc_table_506_2_s2_s1
   - general.bc_table_506_2_s2_sm
-  - general.bc_table_506_2_u_ns
   - general.bc_table_506_2_u_s1
   - general.bc_table_506_2_u_sm
 townhouse_units:

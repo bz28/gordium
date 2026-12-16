@@ -7733,9 +7733,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -8102,9 +8102,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (16500 if construction_type in ["VB"] else 34500 if construction_type in ["VA"] else 45000 if construction_type in
       ["IV-HT"] else 56250 if construction_type in ["IV-C"] else 90000 if construction_type in ["IV-B"] else 135000 if construction_type
@@ -8495,9 +8495,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
       or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       <= (22000 if construction_type in ["VB"] else 46000 if construction_type in ["VA"] else 60000 if construction_type in
@@ -8871,9 +8871,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -9240,9 +9240,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (18000 if construction_type in ["VB"] else 34500 if construction_type in ["VA"] else 45000 if construction_type in
       ["IV-HT"] else 56250 if construction_type in ["IV-C"] else 90000 if construction_type in ["IV-B"] else 135000 if construction_type
@@ -9633,9 +9633,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
       or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       <= (24000 if construction_type in ["VB"] else 46000 if construction_type in ["VA"] else 60000 if construction_type in
@@ -10009,9 +10009,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -10378,9 +10378,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (18000 if construction_type in ["VB"] else 34500 if construction_type in ["VA"] else 45000 if construction_type in
       ["IV-HT"] else 56250 if construction_type in ["IV-C"] else 90000 if construction_type in ["IV-B"] else 135000 if construction_type
@@ -10771,9 +10771,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
       or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       <= (24000 if construction_type in ["VB"] else 46000 if construction_type in ["VA"] else 60000 if construction_type in
@@ -11147,9 +11147,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -11516,9 +11516,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (18000 if construction_type in ["VB"] else 34500 if construction_type in ["VA"] else 45000 if construction_type in
       ["IV-HT"] else 56250 if construction_type in ["IV-C"] else 90000 if construction_type in ["IV-B"] else 135000 if construction_type
@@ -11909,9 +11909,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
       or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       <= (24000 if construction_type in ["VB"] else 46000 if construction_type in ["VA"] else 60000 if construction_type in
@@ -12288,9 +12288,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -12661,9 +12661,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (27000 if construction_type in ["VB"] else 54000 if construction_type in ["VA"] else 108000 if construction_type in
       ["IV-HT"] else 135000 if construction_type in ["IV-C"] else 216000 if construction_type in ["IV-B"] else 324000 if construction_type
@@ -13058,9 +13058,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
       or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       <= (36000 if construction_type in ["VB"] else 72000 if construction_type in ["VA"] else 144000 if construction_type
@@ -13436,9 +13436,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -13806,9 +13806,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (28500 if construction_type in ["VB"] else 55500 if construction_type in ["VA"] else 76500 if construction_type in
       ["IV-HT"] else 95625 if construction_type in ["IV-C"] else 153000 if construction_type in ["IV-B"] else 229500 if construction_type
@@ -14199,9 +14199,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
       or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       <= (38000 if construction_type in ["VB"] else 74000 if construction_type in ["VA"] else 102000 if construction_type
@@ -14578,9 +14578,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -14951,9 +14951,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (25500 if construction_type in ["VB"] else 42000 if construction_type in ["VA"] else 100500 if construction_type in
       ["IV-HT"] else 125625 if construction_type in ["IV-C"] else 201000 if construction_type in ["IV-B"] else 301500 if construction_type
@@ -15348,9 +15348,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
       or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       <= (34000 if construction_type in ["VB"] else 56000 if construction_type in ["VA"] else 134000 if construction_type
@@ -15728,9 +15728,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -16101,9 +16101,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (39000 if construction_type in ["VB"] else 63000 if construction_type in ["VA"] else 151500 if construction_type in
       ["IV-HT"] else 189375 if construction_type in ["IV-C"] else 303000 if construction_type in ["IV-B"] else 454500 if construction_type
@@ -16498,9 +16498,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
       or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       <= (52000 if construction_type in ["VB"] else 84000 if construction_type in ["VA"] else 202000 if construction_type
@@ -16867,9 +16867,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -17230,9 +17230,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -17572,9 +17572,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and
       story_building_area > (3000 if construction_type in ["VB"] else 7500 if construction_type in ["VA"] else 9500 if construction_type
       in ["IIIA"] else 11000 if construction_type in ["IIA"] else 16500 if construction_type in ["IB"] else 21000 if construction_type
@@ -17936,9 +17936,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -18299,9 +18299,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (5000 if construction_type in ["VB"] else 10000 if construction_type in ["VA"] else 13000 if construction_type in
       ["IIIB"] else 17500 if construction_type in ["IIIA"] else 14000 if construction_type in ["IIB"] else 26500 if construction_type
@@ -18689,9 +18689,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -19060,9 +19060,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (19500 if construction_type in ["VB"] else 54000 if construction_type in ["VA"] else 108000 if construction_type in
       ["IV-HT"] else 121500 if construction_type in ["IV-C"] else 162000 if construction_type in ["IV-B"] else 216000 if construction_type
@@ -19456,9 +19456,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -19829,9 +19829,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (27000 if construction_type in ["VB"] else 54000 if construction_type in ["VA"] else 108000 if construction_type in
       ["IV-HT"] else 121500 if construction_type in ["IV-C"] else 162000 if construction_type in ["IV-B"] else 216000 if construction_type
@@ -20225,9 +20225,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -20595,9 +20595,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (13500 if construction_type in ["VB"] else 31500 if construction_type in ["VA"] else 108000 if construction_type in
       ["IV-B"] else 162000 if construction_type in ["IV-A"] else 49500 if construction_type in ["IIIA"] else 57000 if construction_type
@@ -20980,9 +20980,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -21360,9 +21360,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IV-A", "IV-B", "IV-C", "IV-HT", "VA"] and story_building_area > (28500
       if construction_type in ["VA"] else 72000 if construction_type in ["IV-B"] else 108000 if construction_type in ["IV-A"]
       else 33000 if construction_type in ["IIB"] else 45000 if construction_type in ["IIA"] else 36000) + 0.75 * (9500 if
@@ -21765,9 +21765,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -22130,9 +22130,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (15000 if construction_type in ["VB"] else 72000 if construction_type in ["IV-B"] else 108000 if construction_type
       in ["IV-A"] else 31500 if construction_type in ["IIIA"] else 30000 if construction_type in ["IIB"] else 45000 if construction_type
@@ -22523,9 +22523,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -22893,9 +22893,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (27000 if construction_type in ["VB"] else 55500 if construction_type in ["VA"] else 153000 if construction_type in
       ["IV-B"] else 229500 if construction_type in ["IV-A"] else 70500 if construction_type in ["IIIA"] else 79500 if construction_type
@@ -23286,9 +23286,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -23666,9 +23666,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (27000 if construction_type in ["VB"] else 42000 if construction_type in ["VA"] else 61500 if construction_type in
       ["IV-HT"] else 76875 if construction_type in ["IV-C"] else 123000 if construction_type in ["IV-B"] else 184500 if construction_type
@@ -24069,9 +24069,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA", "IB"]
       or (construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       <= (36000 if construction_type in ["VB"] else 56000 if construction_type in ["VA"] else 82000 if construction_type in
@@ -24451,9 +24451,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -24813,9 +24813,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (21000 if construction_type in ["VB"] else 36000 if construction_type in ["VA"] else 61500 if construction_type in
       ["IV-HT"] else 76875 if construction_type in ["IV-C"] else 123000 if construction_type in ["IV-B"] else 184500 if construction_type
@@ -25197,9 +25197,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -25558,9 +25558,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -25920,9 +25920,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (21000 if construction_type in ["VB"] else 36000 if construction_type in ["VA"] else 61500 if construction_type in
       ["IV-HT"] else 76875 if construction_type in ["IV-C"] else 123000 if construction_type in ["IV-B"] else 184500 if construction_type
@@ -26304,9 +26304,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -26665,9 +26665,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -27027,9 +27027,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (21000 if construction_type in ["VB"] else 36000 if construction_type in ["VA"] else 61500 if construction_type in
       ["IV-HT"] else 76875 if construction_type in ["IV-C"] else 123000 if construction_type in ["IV-B"] else 184500 if construction_type
@@ -27411,9 +27411,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   for_each: story
   when_none: needs_review
   sources:
@@ -27777,9 +27777,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -28147,9 +28147,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (27000 if construction_type in ["VB"] else 42000 if construction_type in ["VA"] else 76500 if construction_type in
       ["IV-HT"] else 95625 if construction_type in ["IV-C"] else 153000 if construction_type in ["IV-B"] else 229500 if construction_type
@@ -28542,9 +28542,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area <= (36000
       if construction_type in ["VB"] else 56000 if construction_type in ["VA"] else 102000 if construction_type in ["IV-HT"]
@@ -28919,9 +28919,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -29289,9 +29289,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (40500 if construction_type in ["VB"] else 63000 if construction_type in ["VA"] else 115500 if construction_type in
       ["IV-HT"] else 144375 if construction_type in ["IV-C"] else 231000 if construction_type in ["IV-B"] else 346500 if construction_type
@@ -29684,9 +29684,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area <= (54000
       if construction_type in ["VB"] else 84000 if construction_type in ["VA"] else 154000 if construction_type in ["IV-HT"]
@@ -30062,9 +30062,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
@@ -30439,9 +30439,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area
       > (16500 if construction_type in ["VB"] else 27000 if construction_type in ["VA"] else 54000 if construction_type in
       ["IV-HT"] else 67500 if construction_type in ["IV-C"] else 108000 if construction_type in ["IV-B"] else 162000 if construction_type
@@ -30842,9 +30842,9 @@ rules:
     reason: 'Over the table''s area with the most frontage increase, in a building stated to use (or not stated not to use)
       an exception Chapters 4 and 5 give beyond the table (note a): 503.1.1''s special industrial occupancies, Chapter 4''s
       (406.5.4''s open parking garages, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain
-      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase) or one of Section 510''s
-      special provisions: their conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions
-      No lets it fail).'
+      elevators), Section 507''s unlimited area buildings (with 506.3.3.1''s larger frontage increase), one of Section 510''s
+      special provisions, or for Group U note i''s greenhouse and Appendix C''s agricultural buildings (Table C102.1): their
+      conditions aren''t in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
   - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
       in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and story_building_area <= (22000
       if construction_type in ["VB"] else 36000 if construction_type in ["VA"] else 72000 if construction_type in ["IV-HT"]
@@ -30857,15 +30857,6 @@ rules:
     reason: 'An NFPA 13R or 13D system stated: the row''s S1 and SM columns are 903.3.1.1 (NFPA 13) systems only, and its
       NS column a building not sprinklered throughout, so which column applies isn''t settled, and the story is within the
       row''s sprinklered area (S1 with the most frontage): a person checks.'
-  - when: stories_above_grade_plane <= 2 and construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
-      "IV-HT", "VA", "VB"] and story_building_area > (5500 if construction_type in ["VB"] else 9000 if construction_type in
-      ["VA"] else 18000 if construction_type in ["IV-HT"] else 22500 if construction_type in ["IV-C"] else 36000 if construction_type
-      in ["IV-B"] else 54000 if construction_type in ["IV-A"] else 14000 if construction_type in ["IIIA"] else 19000 if construction_type
-      in ["IIA"] else 35500 if construction_type in ["IB"] else 8500)
-    reason: 'Note i: a single-story nonsprinklered Group U greenhouse may have up to 9,000 square feet, or the area may comply
-      with Appendix C''s Table C102.1 (agricultural buildings), which Gordium doesn''t check; whether the building is one
-      isn''t stated: a person checks. Gordium''s reading: Appendix C''s buildings are one or two stories, so above two stories
-      the table''s own area applies.'
   for_each: story
   when_none: needs_review
   sources:
@@ -30998,7 +30989,7 @@ rules:
       nfpa_13r_stated: false
       special_height_area_provisions: false
       unwalled_covered_areas: false
-      stories_above_grade_plane: 3
+      stories_above_grade_plane: 1
       construction_type: IB
     parts:
       story:
@@ -31010,17 +31001,15 @@ rules:
     - part: p1
       outcome: fail
     expect: fail
-    note: 'Type IB: 62126 sq ft, over A_t + 0.75 × NS = 62125, the most frontage can add; no special provision stated: fails.
-      (Three stories: note i''s greenhouse and Appendix C''s buildings are lower.)'
+    note: 'Type IB: 62126 sq ft, over A_t + 0.75 × NS = 62125, the most frontage can add; no special provision stated: fails.'
   - given:
       occupancy_group: U
       sprinklered_903_3_1_1: false
       sprinklered_903_3_1_2: false
       sprinklered_903_3_1_3: false
       nfpa_13r_stated: false
-      special_height_area_provisions: false
       unwalled_covered_areas: false
-      stories_above_grade_plane: 1
+      stories_above_grade_plane: 3
       construction_type: IB
     parts:
       story:
@@ -31032,28 +31021,8 @@ rules:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'One story, not sprinklered: it may be note i''s greenhouse (9,000 sq ft, or Appendix C): a person checks.'
-  - given:
-      occupancy_group: U
-      sprinklered_903_3_1_1: false
-      sprinklered_903_3_1_2: false
-      sprinklered_903_3_1_3: false
-      nfpa_13r_stated: false
-      special_height_area_provisions: false
-      unwalled_covered_areas: false
-      stories_above_grade_plane: 2
-      construction_type: IB
-    parts:
-      story:
-      - id: p1
-        name: Level 1
-        measures:
-          story_building_area: 62126
-    rows:
-    - part: p1
-      outcome: needs_review
-    expect: needs_review
-    note: 'Two stories, not sprinklered: it may be an Appendix C agricultural building (Table C102.1): a person checks.'
+    note: 'Three stories, whether it is an Appendix C agricultural building (note i, Table C102.1: up to 12 stories by type)
+      not stated: a person checks.'
   - given:
       occupancy_group: U
       sprinklered_903_3_1_1: false

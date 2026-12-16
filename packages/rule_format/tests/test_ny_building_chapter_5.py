@@ -175,7 +175,7 @@ def test_every_text_asking_the_special_provisions_names_every_exception():
              "format": (REPO / "docs/interior/interior_description_format.md").read_text(encoding="utf-8"),
              "mark": (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")}
     for where, text in texts.items():
-        for section in ("402", "406.5", "412.2.1.1", "426.1.1", "503.1.1", "507", "510"):
+        for section in ("402", "406.5", "412.2.1.1", "426.1.1", "503.1.1", "507", "510", "Appendix C"):
             assert section in text, (where, section)
 
 
@@ -544,16 +544,17 @@ def test_more_than_one_type_is_never_one_types_area(rules, ctx):
                 assert _area(rule, group, column, "mixed", area, ctx, provisions) == "needs_review", (rid, area)
 
 
-def test_group_u_one_or_two_stories_over_the_table_may_be_note_is_or_appendix_cs(rules, ctx):
-    """Review round 1: note i lets a one-story unsprinklered Group U greenhouse have 9,000 sq ft, or the area comply
-    with Appendix C's Table C102.1, which Gordium doesn't check: over A_t at one or two stories is a person's check."""
+def test_group_u_over_the_table_may_be_note_is_or_appendix_cs_a_special_provision(rules, ctx):
+    """Review round 3: note i lets a one-story unsprinklered Group U greenhouse have 9,000 sq ft, or the area comply
+    with Appendix C's Table C102.1 (agricultural buildings up to 12 stories by type), which Gordium doesn't check: it is
+    one of the special provisions, so over the table it fails only where the architect states none applies."""
     rule = _area_rule(rules, "U", "NS")
-    for stories in (1, 2, None):
-        given = {**_given("U", "NS", "VB", stories), "unwalled_covered_areas": False}
-        [row] = parts.rows(rule, {"story": [{"id": "p1", "measures": {"story_building_area": 50000}}]}, given,
-                           ctx.allowed())
-        assert row["outcome"] == "needs_review", stories
-
+    for stories in (1, 2, 3, 4, None):
+        for provisions, want in ((None, "needs_review"), (True, "needs_review"), (False, "fail")):
+            given = {**_given("U", "NS", "IIIA", stories, provisions), "unwalled_covered_areas": False}
+            [row] = parts.rows(rule, {"story": [{"id": "p1", "measures": {"story_building_area": 25000}}]}, given,
+                               ctx.allowed())
+            assert row["outcome"] == want, (stories, provisions)
 
 def test_a_13r_or_13d_system_outside_group_r_is_a_check_only_within_the_sprinklered_area(rules, ctx):
     """As #494's stories: the NS rule's review for a stated NFPA 13R or 13D system holds only within the row's
