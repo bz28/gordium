@@ -571,3 +571,40 @@ def test_a_piece_never_hides_floor_on_no_slab():
     d = description([k], [door("x", (-0.25, 14), (0, 1), ("k", "outside"), exit_id="x")])
     assert "isn't walked" in next(iter(read(d).stories.values())).left_out["k"]
     assert "egress_travel_distance" not in measure(d)["parts"]["story"][0]["measures"]
+
+
+def test_an_appliance_drawn_as_a_box_with_its_x_is_that_box():
+    # GOD-14 (e), Ben's "it thinks a refrigerator is a hole in the ground": a refrigerator drawn in plan alone as a
+    # 36 by 30 in box with an X corner to corner (an appliance's mark), category equipment, was refused as maybe floor
+    # (a line inside a piece 24 in or more across). The box is the refrigerator: read, walked round, and (a piece drawn
+    # in plan alone) measured taken as floor too. Fails if the exception is undone.
+    box = [(26, 0), (29, 0), (29, 2.5), (26, 2.5)]
+    x = [_line(box[0], box[2]), _line(box[1], box[3])]
+    fridge = _kitchen(_ring(box) + x, name='Specialty Equipment "Refrigerator"', kind="equipment")
+    k = _room(fridge)
+    assert k is not None
+    assert len(k.obstructions) == 1 and abs(k.obstructions[0].area - 3 * 2.5 * FT * FT) < 1e-6
+    assert [n for n, _ in k.plan_pieces] == ['Specialty Equipment "Refrigerator"']
+    assert "egress_travel_distance" in measure(fridge)["parts"]["story"][0]["measures"]
+    # the X drawn as four strokes meeting at the middle: the same
+    mid = (27.5, 1.25)
+    split = [_line(c, mid) for c in box]
+    assert _room(_kitchen(_ring(box) + split, kind="equipment")) is not None
+
+
+def test_only_equipments_own_x_is_read_so():
+    # the exception is narrow: a plumbing fixture's or casework's X (a curbless shower's, to its drain) still refuses;
+    # so does equipment with anything else inside (a swing, one diagonal alone, a fill), or a shape that isn't a box
+    box = [(26, 0), (29, 0), (29, 2.5), (26, 2.5)]
+    x = [_line(box[0], box[2]), _line(box[1], box[3])]
+    refused = Stop("symbol_face_may_be_floor", name='Casework "Kitchen"', room="k").reason
+    for kind in ("fixture", "casework", "furniture"):
+        assert _story(_kitchen(_ring(box) + x, kind=kind)).left_out["k"] == refused, kind
+    swing = [_line((26.5, 1.25), (28.5, 1.25), style="Door Swing")]
+    one = [_line(box[0], box[2])]
+    for inside in (x + swing, one, x + [_line((26.5, 0.5), (26.5, 2))]):
+        assert _story(_kitchen(_ring(box) + inside, kind="equipment")).left_out["k"] == refused
+    assert _story(_kitchen(_ring(box) + x, fills=[[rect(26.5, 0.5, 27, 1)]], kind="equipment")).left_out["k"] == refused
+    # an L of equipment crossed corner to corner (six corners): no box, refused
+    ell = [(20, 0), (29, 0), (29, 5), (27, 5), (27, 2), (20, 2)]
+    assert _story(_kitchen(_ring(ell) + [_line(ell[0], ell[2])], kind="equipment")).left_out["k"] == refused

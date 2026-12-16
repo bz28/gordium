@@ -58,7 +58,8 @@ public static class CategoryRoles
     private static CategoryRole Stand(string kind, bool @fixed = true, bool open = false, OverRole over = OverRole.Unread) =>
         new(FloorRole.Stands, over, kind, @fixed, open);
 
-    /// <summary>An open-ended category standing on the floor: a fixed fixture, every standing test made.</summary>
+    /// <summary>An open-ended category standing on the floor: a fixed fixture (equipment where its name says so), every
+    /// standing test made.</summary>
     private static CategoryRole Open(OverRole over = OverRole.Unread) => Stand("fixture", open: true, over: over);
 
     private static readonly CategoryRole WalkedOnCeiling = new(FloorRole.WalkedOn, OverRole.Ceiling);
@@ -93,12 +94,13 @@ public static class CategoryRoles
         ["OST_RailingTermination"] = Open(OverRole.Ceiling),
         ["OST_StairsRailingBaluster"] = Open(OverRole.Ceiling),
         ["OST_StairsRailingRail"] = Open(OverRole.Ceiling),
+        ["OST_RailingSystem"] = Open(),
         ["OST_ElectricalFixtures"] = Open(),
-        ["OST_FoodServiceEquipment"] = Open(),
-        ["OST_MedicalEquipment"] = Open(),
+        ["OST_FoodServiceEquipment"] = Stand("equipment", open: true),
+        ["OST_MedicalEquipment"] = Stand("equipment", open: true),
         ["OST_Signage"] = Open(),
         // Revit 2023 to 2027's newer categories (GOD-14 (b): each dropped the floor or left the room unread)
-        ["OST_PlumbingEquipment"] = Open(),
+        ["OST_PlumbingEquipment"] = Stand("equipment", open: true),
         ["OST_AudioVisualDevices"] = Open(),
         ["OST_FireProtection"] = Open(),
         ["OST_MechanicalControlDevices"] = Open(),

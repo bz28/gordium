@@ -781,6 +781,11 @@ def _symbol(ob, n, reader, room) -> list:
     closed into no face; a fill or a line kept aside reaching outside the outline; a piece of the drawing (each
     connected outline, judged whole) 24 in or more across (its inscribed circle) with any line or fill inside it (a U
     closed across its mouth, a ring counter's well, an X to a shower's drain: it may be floor a person stands on).
+    One exception, by category (GOD-14 (e)): equipment (`kind` "equipment": a refrigerator, a range, a washer) drawn
+    as a four-cornered box whose only drawing inside is its own X, corner to corner (an appliance's mark), is that
+    box: no U, ring or stall is a box crossed by its own diagonals, and an X holds no part of the box apart from the
+    rest, so the box is all material or all floor, and as a piece drawn in plan alone it is measured both ways
+    (remote.py). A plumbing fixture's X (a curbless shower's, to its drain) still refuses.
     Its polygons."""
     who = ob.get("name") if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
     lines, raw_fills = ob.get("plan_lines"), ob.get("fills", [])
@@ -826,11 +831,25 @@ def _symbol(ob, n, reader, room) -> list:
                                                          # inside counts too (round 3's skeptics: a stall's floor)
     for p in pieces:
         envelope = p.exterior.buffer(SAME)
-        inside = drawing.intersection(p.buffer(SAME)).difference(envelope).length > SAME \
-            or any(f.intersects(p) and f.intersection(p).area > SAME * SAME for f in fills)
-        if inside and 2 * shapely.maximum_inscribed_circle(Polygon(p.exterior), SAME).length >= STAND_ON - 1e-9:
+        lines_in = drawing.intersection(p.buffer(SAME)).difference(envelope)
+        filled = any(f.intersects(p) and f.intersection(p).area > SAME * SAME for f in fills)
+        inside = lines_in.length > SAME or filled
+        if inside and 2 * shapely.maximum_inscribed_circle(Polygon(p.exterior), SAME).length >= STAND_ON - 1e-9                 and not (ob.get("kind") == "equipment" and not filled and _crossed_box(p, lines_in)):
             raise Stop("symbol_face_may_be_floor", name=who, room=room)
     return pieces
+
+
+def _crossed_box(piece, lines_in) -> bool:
+    """Whether a piece of a plan drawing is a box with four corners whose only lines inside are its own two diagonals,
+    each drawn along (nearly) its whole length: an appliance's X (`_symbol`'s one exception)."""
+    corners = list(Polygon(piece.exterior).simplify(SAME).exterior.coords)[:-1]
+    if len(corners) != 4 or piece.interiors:
+        return False
+    diagonals = [LineString([corners[0], corners[2]]), LineString([corners[1], corners[3]])]
+    near = unary_union(diagonals).buffer(SAME)
+    if lines_in.difference(near).length > SAME:          # anything off the diagonals: a swing, a basin, a U's inside
+        return False
+    return all(lines_in.intersection(d.buffer(SAME)).length >= d.length - 4 * SAME for d in diagonals)
 
 
 def _unconfirmed(parts, outline, cut, holes=()):
