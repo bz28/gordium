@@ -1031,7 +1031,7 @@ internal static class Program
                             }
                             var still = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
                             Check(still.Count > 0 && still.All(w => w.StartsWith(ProjectQuestions.StillAskedLead, StringComparison.Ordinal) && w.Contains("occupancy groups stated (A-1)", StringComparison.Ordinal)),
-                                  $"16c: under the question, why Gordium still asks, in the checker's words ({still.Count}: {still.FirstOrDefault()})");
+                                  $"16c: under the question, why it is asked again, in the checker's words ({still.Count}: {still.FirstOrDefault()})");
                         });
                     }
                     Step(make(theme, []), "16s_questions_scope_note_apartment", 1100, dark, p =>

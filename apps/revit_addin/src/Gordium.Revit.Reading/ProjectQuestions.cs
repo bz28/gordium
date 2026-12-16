@@ -30,20 +30,22 @@ public static class ProjectQuestions
 
     /// <summary>Why the checker still asks a question whose field already holds a usable value (GOD-12 item 4: the use and
     /// the occupancy group disagreeing asked "Set the building's use" again over a use already set, its reason hidden, so
-    /// it looked like a question that wouldn't go away): "Gordium still asks: " and the checker's own reason
+    /// it looked like a question that wouldn't go away): "Asked again because " and the checker's own reason
     /// (<see cref="FixCard.Why"/>). Null when the field is blank or its own problem says why (<see cref="SetupField.Problem"/>),
-    /// when the architect's choice in the card changes it (the reason is about what the field held), or when the checker
-    /// gave no reason. Never hides the question: asking again is right while the checker still asks.</summary>
-    public static string? StillAsked(ProjectQuestion q, bool changed)
+    /// when the architect's choice in the card changes it (the reason is about what the field held), when the checker
+    /// gave no reason, or when the results are out of date (<paramref name="stale"/>: the reason is the last check's,
+    /// about what the fields held then, and the field shows what they hold now: review round 1). Never hides the
+    /// question: asking again is right while the checker still asks.</summary>
+    public static string? StillAsked(ProjectQuestion q, bool changed, bool stale)
     {
         ArgumentNullException.ThrowIfNull(q);
-        if (changed || q.Field is not { IsSet: true } || string.IsNullOrWhiteSpace(q.Card.Why))
+        if (changed || stale || q.Field is not { IsSet: true } || string.IsNullOrWhiteSpace(q.Card.Why))
             return null;
         return StillAskedLead + q.Card.Why.Trim();
     }
 
     /// <summary>The start of <see cref="StillAsked"/>'s line.</summary>
-    public const string StillAskedLead = "Gordium still asks: ";
+    public const string StillAskedLead = "Asked again because ";
 
     /// <summary>What a question Gordium has no field for says.</summary>
     public const string NoField = "Gordium has no field for this in Revit yet. Decide it by hand from its results.";

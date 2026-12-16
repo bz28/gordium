@@ -91,15 +91,16 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var card = cards.First(c => c.Field!.EndsWith(".use", StringComparison.Ordinal));
         var use = new SetupField(Marks.Use, "Use", FieldKind.Choice, SetupFacts.NeededGroup, true, [], "one_family_detached", "law", null);
         var q = new ProjectQuestion(card, use);
-        Assert.Equal(ProjectQuestions.StillAskedLead + card.Why!.Trim(), ProjectQuestions.StillAsked(q, changed: false));
-        Assert.StartsWith("Gordium still asks: ", ProjectQuestions.StillAsked(q, changed: false), StringComparison.Ordinal);
-        Assert.Null(ProjectQuestions.StillAsked(q, changed: true));                                  // a new choice in the card
-        Assert.Null(ProjectQuestions.StillAsked(q with { Field = use with { Current = null } }, changed: false));   // blank: just asked
-        Assert.Null(ProjectQuestions.StillAsked(q with { Field = use with { Problem = "not a use" } }, changed: false));  // its problem says why
-        Assert.Null(ProjectQuestions.StillAsked(q with { Field = null }, changed: false));
+        Assert.Equal(ProjectQuestions.StillAskedLead + card.Why!.Trim(), ProjectQuestions.StillAsked(q, changed: false, stale: false));
+        Assert.StartsWith("Asked again because ", ProjectQuestions.StillAsked(q, changed: false, stale: false), StringComparison.Ordinal);
+        Assert.Null(ProjectQuestions.StillAsked(q, changed: true, stale: false));                    // a new choice in the card
+        Assert.Null(ProjectQuestions.StillAsked(q, changed: false, stale: true));                    // out of date: the last check's reason
+        Assert.Null(ProjectQuestions.StillAsked(q with { Field = use with { Current = null } }, changed: false, stale: false));   // blank: just asked
+        Assert.Null(ProjectQuestions.StillAsked(q with { Field = use with { Problem = "not a use" } }, changed: false, stale: false));  // its problem says why
+        Assert.Null(ProjectQuestions.StillAsked(q with { Field = null }, changed: false, stale: false));
         // the pane draws it under the question's control, never in place of the question
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"));
-        Assert.Contains("if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f)) is { } still)", view, StringComparison.Ordinal);
+        Assert.Contains("if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f), stale: e.Status == PanelStatus.Stale) is { } still)", view, StringComparison.Ordinal);
     }
 
     /// <summary>The read's timings (the log's <c>read_steps</c>) never reach the worker: the same project prepared with
