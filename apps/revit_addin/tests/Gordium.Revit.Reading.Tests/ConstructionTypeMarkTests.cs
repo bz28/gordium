@@ -134,6 +134,34 @@ public sealed class ConstructionTypeMarkTests
         }
     }
 
+    /// <summary>Review round 2 of #493's eval fixes: a mark holding "(leave blank)" shows no choice selected beside its
+    /// problem (never the not-stated choice, which chosen again would change nothing); chosen, it is selected and a
+    /// change. Both lists, the Setup form's and the pane's, take the selection from SetupField.SelectedIndex.</summary>
+    [Fact]
+    public void A_mark_holding_the_not_stated_value_shows_nothing_selected_until_chosen()
+    {
+        var m = Marks.ConstructionType;
+        var model = Model(new() { [m.Guid] = new(true, Text: SetupFacts.LeaveBlank) });
+        var field = SetupScreen.Build(model, [], null, null).Fields.Single(f => f.Mark == m);
+        Assert.NotNull(field.Problem);
+        Assert.Equal(-1, field.SelectedIndex(null));
+        var draft = new SetupDraft();
+        draft.Choose(m, SetupFacts.LeaveBlank);
+        Assert.Equal(field.Choices.Count - 1, field.SelectedIndex(draft.Chosen(m)));
+        Assert.True(draft.Changes(field));
+        // a type the check reads still shows selected, in any case
+        var held = SetupScreen.Build(Model(new() { [m.Guid] = new(true, Text: "vb") }), [], null, null).Fields.Single(f => f.Mark == m);
+        Assert.Equal(Book.ToList().IndexOf("VB"), held.SelectedIndex(null));
+        // both views select through it, never by the raw text
+        var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        foreach (var view in new[] { "SetupView.cs", "ResultsList.cs" })
+        {
+            var code = File.ReadAllText(Path.Combine(addin, view));
+            Assert.Contains("f.SelectedIndex(", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("FindIndex(c => c.Value == shown)", code, StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>Review round 1 of #493's eval fixes: the not-stated shortcut is only for a list that offers it: a blank
     /// number box given the same text is a change, and Save refuses it.</summary>
     [Fact]

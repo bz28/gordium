@@ -637,7 +637,7 @@ public sealed class EntryView : C.Border
                 W.Automation.AutomationProperties.SetName(combo, name);
                 foreach (var c in f.Choices)
                     combo.Items.Add(new C.ComboBoxItem { Content = c.Label, Tag = c.Value });
-                var at = f.Choices.ToList().FindIndex(c => c.Value == shown);
+                var at = f.SelectedIndex(host.Answers.Chosen(f.Mark));
                 combo.SelectedIndex = at;
                 var hint = Muted("Choose…");
                 hint.IsHitTestVisible = false;
