@@ -202,14 +202,16 @@ the four-unit and twelve-unit answers), and render 03f.
    the architect's No); where something couldn't be read (a link not loaded or unreadable, a floor's outline, an
    opening's outline or box: such an opening can't be told from a stair's enclosure, so it is never a sure shaft)
    the line says so, suggests nothing, and "None of the others" never covers it (an element of this model whose outline
-   can't be read counts only where it is itself in the design checked, by its own phase and design option). The
+   can't be read counts only where it is itself in the design checked, by its own phase and design option, and those
+   that do are counted together: "2 openings' outlines couldn't be read"). The
    Elevators line's words say Vertical Circulation is read but for its stairs, ramps and dumbwaiters. A linked model's features and gaps
    carry the phase and design option of the link instance they are read through in this model (a link inside a link:
    its top instance's), so a link placed only in a secondary option, or demolished, is filtered as the host's own
    elements are: it suggests nothing, isn't sent, and leaves no line unsure. *Live run on Snowdon Towers (2026-12-16):*
    an elevator's door, frame, sill, button, panel, cab interior or the like ("Elevator Door-Center", "Hoistway Door",
-   by its family name, in Vertical Circulation too, the part word right after "elevator", "lift" or "hoistway": a
-   "Stair Lift - Straight Rail" or a "Platform Lift - Glass Panel" is a whole lift) is a part of one, never counted or named as an elevator; it still
+   "Door - Elevator", "Hall Lantern - Elevator": by the words of its family name, in Vertical Circulation too, a part
+   word and no word naming a kind of lift or elevator, so a "Stair Lift - Rail", a "Platform Lift - Door" or an
+   "Elevator-Hydraulic" is a whole one) is a part of one, never counted or named as an elevator; it still
    shows the building has one, so where only parts are drawn the line still suggests Yes ("2 elevator doors or parts
    drawn: …") and they are sent. An Elevators or Shafts No the model's drawing overrules (sent as `features_drawn`, so
    the checker doesn't use it) is said in What changed: "No, stated, but not used: the model shows 16 elevators or
