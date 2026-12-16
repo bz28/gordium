@@ -26,7 +26,7 @@ internal interface IDetailHost
     void Answer();
 
     /// <summary>The open result's saved "Done, I checked it" ticked or not (HandChecks, as its row's tick in the tree:
-    /// kept in the project, never a pass). GOD-12 item 2a: the in-memory "Mark as looked at" is gone.</summary>
+    /// kept in the project, never a pass). GOD-12 item 2a: the in-memory looked-at tick is gone.</summary>
     void TickDetailDone(bool done);
 }
 
@@ -52,7 +52,7 @@ internal static class DetailView
     /// The page as the UI polish lays it out (changes 28 to 32, Ben approved 2026-11-23): Back and the result's place;
     /// the verdict, the name and one cite; a callout with a one-line headline, its one button and "Why?" (the checker's
     /// own words, folded), and in it the asks when there are several and the saved "Done, I checked it" tick where the
-    /// result offers it (GOD-12 items 3 and 2a: no "What to do" box, no "Mark as looked at"); "Measured against the
+    /// result offers it (GOD-12 items 3 and 2a: no box of steps, no looked-at tick); "Measured against the
     /// limit" only when something was measured; "What the code says" with the first quote, "Open the code at p.N" and
     /// the rest folded; the elements. Every word is <see cref="DetailPages"/>' (tested there).
     /// </summary>
@@ -74,7 +74,7 @@ internal static class DetailView
         {
             var inside = new C.StackPanel();
             inside.Children.Add(Body(p.Headline));
-            // the asks, each on its line, inside the box (GOD-12 item 3: with the What to do box gone, none is lost)
+            // the asks, each on its line, inside the box (GOD-12 item 3: with the box of steps gone, none is lost)
             foreach (var ask in p.Asks)
             {
                 var line = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = AskTag };
