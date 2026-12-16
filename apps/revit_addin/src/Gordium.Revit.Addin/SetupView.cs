@@ -1240,8 +1240,8 @@ internal sealed class SetupView : C.StackPanel
             if (stated > 0 && blank > 0)
                 card.Children.Add(Muted($"{blank} more blank since (shown or changed after the tick): untick and tick again to cover them too.", top: 2));
         }
-        else if (folded == 0 && BuildingChecklist.Blank(items, _draft).Count == 0)
-            card.Children.Add(Muted(BuildingChecklist.AllAnswered, top: 8));
+        else if (folded == 0 && BuildingChecklist.AllAnsweredWords(items, _draft) is { } answered)
+            card.Children.Add(Muted(answered, top: 8));
         if (BuildingChecklist.DrawnLeftWords(items, _draft) is { } left)
         {
             var said = Muted(left, top: 4, wrap: true);
@@ -1297,7 +1297,7 @@ internal sealed class SetupView : C.StackPanel
         }
         else
             row.Children.Add(words);
-        W.Automation.AutomationProperties.SetName(row, i.Title + (i.Blank(_draft) ? ", blank" : ""));
+        W.Automation.AutomationProperties.SetName(row, BuildingChecklist.RowName(i, _draft));
         if (i.Shows is not null)
             W.Automation.AutomationProperties.SetHelpText(row, i.Shows);
         return row;

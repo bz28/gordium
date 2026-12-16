@@ -80,6 +80,31 @@ public static class BuildingChecklist
     /// <summary>The words once every line is answered and none waits for the box.</summary>
     public const string AllAnswered = "Every line is answered.";
 
+    /// <summary>The words once nothing is left blank but lines Gordium takes from the model (<see cref="ChecklistItem.UsesModel"/>).</summary>
+    public const string AllAnsweredOrFromModel = "Every line is answered or taken from the model.";
+
+    /// <summary>The words under the card once no line waits on the architect, or null while one does: <see
+    /// cref="AllAnswered"/> when no line is blank, <see cref="AllAnsweredOrFromModel"/> when the only blank lines are
+    /// those taken from the model (review of #491: "Every line is answered." showed over a blank Shafts line).</summary>
+    public static string? AllAnsweredWords(IReadOnlyList<ChecklistItem> items, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        if (Blank(items, draft).Count > 0)
+            return null;
+        return items.Any(i => i.Blank(draft)) ? AllAnsweredOrFromModel : AllAnswered;
+    }
+
+    /// <summary>A line's name as a screen reader says it: its title, with ", blank" while nothing is chosen or held, or
+    /// ", taken from the model" on a blank line Gordium takes from the model (review of #491).</summary>
+    public static string RowName(ChecklistItem item, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Title + (item.UsesModel(draft) ? TakenFromModel : item.Blank(draft) ? ", blank" : "");
+    }
+
+    /// <summary><see cref="RowName"/>'s ending on a line taken from the model.</summary>
+    public const string TakenFromModel = ", taken from the model";
+
     /// <summary>How many lines are shown before the rest are folded.</summary>
     public const int Shown = 10;
 

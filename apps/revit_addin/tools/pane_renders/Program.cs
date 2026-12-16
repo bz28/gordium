@@ -1649,7 +1649,7 @@ internal static class Program
         var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => Equals(d.Tag, SetupView.ChecklistRowTag)).ToList();
         var names = rows.Select(r => System.Windows.Automation.AutomationProperties.GetName(r)).ToList();
         Check(card is { IsVisible: true } && rows.Count == items.Count
-              && items.All(i => names.Count(n => n == i.Title || n == i.Title + ", blank") == 1),
+              && items.All(i => names.Count(n => n == i.Title || n == i.Title + ", blank" || n == i.Title + BuildingChecklist.TakenFromModel) == 1),
               $"{what}: the checklist card draws each of its {items.Count} lines once ({rows.Count} drawn)");
         var blankRows = rows.Where(r => System.Windows.Automation.AutomationProperties.GetName(r).EndsWith(", blank", StringComparison.Ordinal)).ToList();
         Check(blankRows.Count == BuildingChecklist.Blank(items, draft).Count

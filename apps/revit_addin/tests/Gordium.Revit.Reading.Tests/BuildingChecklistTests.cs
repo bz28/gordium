@@ -557,6 +557,15 @@ public sealed class BuildingChecklistTests
         Assert.DoesNotContain(shaft, BuildingChecklist.Coverable(items, null));
         Assert.Null(BuildingChecklist.DrawnLeftWords(items, null));
         Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.Equal(shaft.Title + BuildingChecklist.TakenFromModel, BuildingChecklist.RowName(shaft, null));   // never ", blank"
+        // every other line answered, Shafts blank and taken from the model: said so, never "Every line is answered."
+        var others = new SetupDraft();
+        others.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(items, null));
+        Assert.Equal(BuildingChecklist.AllAnsweredOrFromModel, BuildingChecklist.AllAnsweredWords(items, others));
+        Assert.Null(BuildingChecklist.AllAnsweredWords(items, null));          // blank lines still wait on the architect
+        others.Choose(Marks.ShaftsOrFloorOpenings, "Yes");
+        Assert.Equal(BuildingChecklist.AllAnswered, BuildingChecklist.AllAnsweredWords(items, others));
+        Assert.Equal(shaft.Title, BuildingChecklist.RowName(shaft, others));
         // "Use what the model shows" writes it in, and once chosen it is the architect's answer (no "Gordium uses this")
         Assert.Contains((Marks.ShaftsOrFloorOpenings, "Yes"), ChecklistFromModel.Suggested(items, null));
         var draft = new SetupDraft();
