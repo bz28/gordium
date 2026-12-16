@@ -402,6 +402,25 @@ def test_a_room_whose_floor_area_the_host_says_isnt_its_outline_is_never_measure
         assert m == {} and "the model doesn't say why" in stopped["sleeping_room_floor_area"], odd
 
 
+def test_a_sleeping_room_with_holes_is_never_given_its_outlines_area():
+    # #508 review round 1: holes (a column, a chase) given without the host's words still aren't floor area, so the
+    # outline's area is never given; an empty list is no hole. Fails if measure_room reads holes as nothing
+    m, _, _ = room(changed(("rooms", 0, "holes"), []))
+    assert m == {"sleeping_room_floor_area": 100.0}
+    col = [[[60, 60], [72, 60], [72, 72], [60, 72]]]
+    m, stopped, _ = room(changed(("rooms", 0, "holes"), col))
+    assert m == {} and stopped["sleeping_room_floor_area"] == STOPS["floor_area_not_read"].format(
+        why="a column or a chase inside it (a hole in its outline) isn't taken off its floor area yet")
+    for unreadable in ("a column", {"x": 1}, 0):
+        m, stopped, _ = room(changed(("rooms", 0, "holes"), unreadable))
+        assert m == {} and "the holes in its outline can't be read" in stopped["sleeping_room_floor_area"], unreadable
+    # the host's own words, when given, are the ones said
+    d = changed(("rooms", 0, "holes"), col)
+    d["rooms"][0]["floor_area_not_read"] = "2 columns or chases inside it aren't taken off its floor area yet"
+    _, stopped, _ = room(d)
+    assert stopped["sleeping_room_floor_area"].endswith(": 2 columns or chases inside it aren't taken off its floor area yet")
+
+
 def ceilings(*pieces):
     d = changed(("rooms", 0, "ceiling_height"), _DELETE)
     d["rooms"][0]["ceilings"] = list(pieces)

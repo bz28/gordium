@@ -23,7 +23,7 @@ The input is the [interior description](interior_description_format.md); the che
 
 | Measure | How | Serves |
 |---|---|---|
-| `sleeping_room_floor_area` (sf) | The area of the finished floor outline, **only when no part of the ceiling is under 7 ft** above the finished floor and the host doesn't say the outline holds what isn't floor area (`floor_area_not_read`: a column or chase inside it, or something standing on its floor, GOD-14 C). Otherwise no value | R312.1 "a floor area of not less than 70 square feet" (p.73) |
+| `sleeping_room_floor_area` (sf) | The area of the finished floor outline, **only when no part of the ceiling is under 7 ft** above the finished floor and the host doesn't say the outline holds what isn't floor area (`floor_area_not_read`: a column or chase inside it, or something standing on its floor, GOD-14 C) and gives no `holes` (a column or chase inside it, or holes that can't be read; `[]` is none). Otherwise no value | R312.1 "a floor area of not less than 70 square feet" (p.73) |
 | `floor_area_drawn` (sf, in `more`) | The floor outline's whole area, whatever the ceiling | (context) |
 | `least_ceiling_height` (in, in `more`) | The least height from the finished floor to the finished ceiling over the whole room (a flat `ceiling_height`, or the ceiling pieces, which must cover the room) | R312.3, R313.1 |
 
