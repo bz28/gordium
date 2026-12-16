@@ -169,6 +169,12 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// like it wouldn't either (<see cref="BuildingChecklist.CountsLaterWords"/>).</summary>
     public bool ResidentialHeld { get; init; }
 
+    /// <summary>The building facts the last check took from the model (its <c>setup_facts</c> leaves them out: no answer
+    /// settles a row, as a blank line the model draws one on is read Yes, design_checker/code_scope.py), shown on the
+    /// checklist only for that: the line says what the model shows and that Gordium uses it, with nothing to answer
+    /// (<see cref="ChecklistItem.UsesModel"/>; review of #491: Snowdon's Shafts dropped off the card after a check).</summary>
+    public IReadOnlySet<string> ModelSettled { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
     /// <summary>The street edge kept on Project Information in words ("the south edge, 100'-0\""), when the Revit
     /// layer could say it; null otherwise.</summary>
     public string? StreetWords { get; init; }
@@ -283,7 +289,14 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         // (Follows Building Code, the use, the units...): never hidden on a check's stale answer (Revit eval 2026-12-15)
         if (governs || draft is not null && SetupFacts.AlwaysAsked.Concat(GoverningCode.StaleFacts).Any(draft.Chose))
             unread = null;
-        var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles, offTopic, unread).Select(f =>
+        // what the model draws of the checklist's lines (plan A2): a line it draws one on stays on the card even where the
+        // check said no answer settles a row (the checker took the model's Yes), so the card still says what Gordium used
+        var drawn = ChecklistFromModel.Of(model);
+        var drawnFacts = drawn.Values.Where(h => h.Drawn && h.Mark.Feeds.StartsWith("building.", StringComparison.Ordinal))
+                              .Select(h => h.Mark.Feeds["building.".Length..]).ToHashSet(StringComparer.Ordinal);
+        var modelSettled = settles is null ? [] : drawnFacts.Where(f => !settles.Contains(f) && !(unread?.Contains(f) ?? false))
+                                                             .ToHashSet(StringComparer.Ordinal);
+        var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles, offTopic, unread, modelSettled).Select(f =>
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();
         var routes = !SetupWords.IsDwelling(use) && use is not null || SetupChecklist.AnyRouteMark(model);
@@ -306,7 +319,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement, Rooms = SleepingRooms.Rows(model, draft),
-            ResidentialHeld = unread is not null,
+            ResidentialHeld = unread is not null, ModelSettled = modelSettled,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
@@ -319,7 +332,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         return screen with
         {
             Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
-            Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = ChecklistFromModel.Of(model),
+            Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = drawn,
             // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
             // only for the full check: a zoning-only check (a fact still blank) shows Zoning alone, so no card promises topics
             // it won't open on (review round 2)
@@ -632,9 +645,10 @@ public static class SetupFacts
     /// <paramref name="unread"/>: the facts the last check said nothing it would run reads (its <c>setup_facts_unread</c>,
     /// <see cref="SetupSettles.ReadUnread"/>: the Residential Code alone), of which only the building checklist's lines
     /// are left out (<see cref="BuildingChecklist.Covers"/>: never a fact Code that governs or More facts asks), on the
-    /// same terms; null: none left out for it.</summary>
+    /// same terms; null: none left out for it. <paramref name="modelSettled"/>: the checklist's facts the check took from
+    /// the model (<see cref="SetupScreen.ModelSettled"/>), still shown so the card says so.</summary>
     public static bool Shown(MarkDefinition m, IReadOnlySet<string>? settles, bool required, MarkValue? held, string? chosen,
-                             IReadOnlySet<string>? unread = null)
+                             IReadOnlySet<string>? unread = null, IReadOnlySet<string>? modelSettled = null)
     {
         const string building = "building.";
         if (required || AlwaysAsked.Contains(m) || !m.Feeds.StartsWith(building, StringComparison.Ordinal))
@@ -644,6 +658,8 @@ public static class SetupFacts
         var name = m.Feeds[building.Length..];
         if (unread is not null && unread.Contains(name) && BuildingChecklist.Covers(m))
             return false;                                 // a checklist line nothing the check would run reads
+        if (modelSettled is not null && modelSettled.Contains(name) && BuildingChecklist.Covers(m))
+            return true;                                  // the model's reading taken: said on the card, nothing asked
         return settles is null || settles.Contains(name);
     }
 
@@ -665,7 +681,8 @@ public static class SetupFacts
     /// or null for every one; <paramref name="unreadFacts"/>: the facts nothing the last check would run reads (<see cref="Shown"/>).</summary>
     public static IReadOnlyList<SetupField> Fields(RevitModel model, PlaceOptions? options, SetupDraft? draft, string noun,
                                                    bool buildingCode = false, IReadOnlySet<string>? settles = null,
-                                                   IReadOnlySet<string>? offTopic = null, IReadOnlySet<string>? unreadFacts = null)
+                                                   IReadOnlySet<string>? offTopic = null, IReadOnlySet<string>? unreadFacts = null,
+                                                   IReadOnlySet<string>? modelSettled = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var zone = draft?.Chosen(Marks.Zone) ?? Marks.Text(Get(model, Marks.Zone));
@@ -687,7 +704,7 @@ public static class SetupFacts
                 continue;
             var v = Get(model, m);
             var required = Required.Contains(m);
-            if (!Shown(m, settles, required, v, draft?.Chosen(m), unreadFacts))
+            if (!Shown(m, settles, required, v, draft?.Chosen(m), unreadFacts, modelSettled))
                 continue;                                 // settles no row of the last check: not asked
             var group = required ? NeededGroup : Group(m, noun);
             var label = SetupWords.Label(m, noun);

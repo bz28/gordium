@@ -35,6 +35,15 @@ public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList
     /// words, never as a number (the eval saw Assembly spaces said 907 rules where answering every line moved 200).</summary>
     public bool Whole { get; init; }
 
+    /// <summary>The last check took the model's reading of it (<see cref="SetupScreen.ModelSettled"/>: a blank line the
+    /// model draws one on is read Yes, so no answer settles a row): shown with what the model shows and that Gordium
+    /// uses it, no count, never an open line (review of #491: Snowdon's Shafts dropped off the card after a check).</summary>
+    public bool ModelUsed { get; init; }
+
+    /// <summary>Gordium uses the model's reading of it now: <see cref="ModelUsed"/> and still blank (an answer chosen or
+    /// held is the architect's own, and that is what is read).</summary>
+    public bool UsesModel(SetupDraft? draft) => ModelUsed && Blank(draft);
+
     public MarkDefinition Mark => Field.Mark;
 
     /// <summary>The value the line shows: chosen in the form, else held in the model (null: blank).</summary>
@@ -172,6 +181,9 @@ public static class BuildingChecklist
             {
                 // what the model shows of it (plan A2)
                 item = item with { Hint = hints.TryGetValue(m.Guid, out var h) ? h : null };
+                // taken from the model by the last check: no count, nothing to answer (review of #491)
+                if (Key(m) is { } used && screen.ModelSettled.Contains(used))
+                    return item with { ModelUsed = item.Hint is { Drawn: true } };
                 if (screen.SettleRules is not { } counts || Key(m) is not { } fact)
                     return item;
                 if (counts.Whole.Contains(fact))
@@ -198,7 +210,8 @@ public static class BuildingChecklist
         // never hidden as moot), the most first; then those that can move the whole check (no number to rank them by);
         // then the others in the card's own order (a stable sort: two of one count keep it): the "has none" ticks and
         // the lines already answered (the checker counts the facts left to answer: review round 1). A line it said
-        // settles nothing isn't here at all (setup_facts: moot, not asked); an order only, never an answer
+        // settles nothing isn't here at all (setup_facts: moot, not asked), but one it took from the model (ModelSettled:
+        // drawn, so read Yes), said with nothing to answer; an order only, never an answer
         static int Group(ChecklistItem i) => i.Rules is > 0 ? 0 : i.Rules is not null ? 1 : i.Whole ? 2 : 3;
         return [.. items.Select((item, i) => (item, i)).OrderBy(x => Group(x.item))
                          .ThenByDescending(x => x.item.Rules ?? 0).ThenByDescending(x => x.item.MoreRules)
@@ -226,9 +239,11 @@ public static class BuildingChecklist
             ? $"1 line under “{more} more” is blank and not covered: open “{more} more” to answer it or to include it."
             : $"{blank} lines under “{more} more” are blank and not covered: open “{more} more” to answer them or to include them.";
 
-    /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state.</summary>
+    /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state. Never one
+    /// Gordium takes the model's reading of (<see cref="ChecklistItem.UsesModel"/>): nothing waits on it (review of
+    /// #491); "Use what the model shows" still writes it in (<see cref="ChecklistFromModel.Suggested"/>).</summary>
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
-        (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft)).ToList();
+        (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft) && !i.UsesModel(draft)).ToList();
 
     /// <summary>The lines "None of the others" can cover: blank, and none the model draws one on or its read can't be sure
     /// of (A2's review round 1: the card's count, words and notes say these, never the lines left to the architect;

@@ -268,6 +268,24 @@ public static class ChecklistFromModel
         (items ?? throw new ArgumentNullException(nameof(items)))
             .Where(i => i.Hint is { Drawn: true } && i.Blank(draft)).Select(i => (i.Mark, i.Hint!.Value!)).ToList();
 
+    /// <summary>The words under a line (plan A2): "From the model: Yes · 21 shafts or floor openings drawn: …" where one is
+    /// drawn, with "(Gordium uses this; nothing to answer)" while the check takes it from the model (<see
+    /// cref="ChecklistItem.UsesModel"/>: review of #491); else "none found: …" (words only, never an answer); null where
+    /// Gordium doesn't read it from the model.</summary>
+    public static string? HintWords(ChecklistItem item, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Hint is not { } h)
+            return null;
+        if (!h.Drawn)
+            return h.Words;
+        var said = $"From the model: {item.Choices.FirstOrDefault(c => c.Value == h.Value)?.Label ?? h.Value} · {h.Words}";
+        return item.UsesModel(draft) ? $"{said} {UsedWords}" : said;
+    }
+
+    /// <summary>What <see cref="HintWords"/> adds on a line the check takes from the model.</summary>
+    public const string UsedWords = "(Gordium uses this; nothing to answer)";
+
     /// <summary>The button's words.</summary>
     public static string UseWords(int n) => n == 1 ? "Use what the model shows (1 line)" : $"Use what the model shows ({n} lines)";
 }

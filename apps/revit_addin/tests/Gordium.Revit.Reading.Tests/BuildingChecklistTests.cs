@@ -526,4 +526,51 @@ public sealed class BuildingChecklistTests
         Assert.Equal(BuildingChecklist.Facts.Select(f => Key(f.Mark)).OfType<string>(), building);
         Assert.Equal(HasNone.Claims.Where(k => BuildingChecklist.Covers(k.Mark)).Select(k => k.Kind), hasNone);
     }
+
+    /// <summary>Review of #491 (Snowdon): a line the model draws one on, left blank, is read Yes by the checker
+    /// (code_scope.py), so its setup_facts leave it out (no answer settles a row). The card still shows it, with the
+    /// model's words and that Gordium uses them, no count, never open (not blank to "None of the others", the drawn-left
+    /// note or the folded note), and "Use what the model shows" still writes it in. A line nothing the check would run
+    /// reads (a house's setup_facts_unread) stays hidden though drawn. Fails if the line is dropped again (SetupFacts.Shown
+    /// without modelSettled), if it is counted open (BuildingChecklist.Blank), or if its words lose the model's reading.</summary>
+    [Fact]
+    public void A_line_the_check_takes_from_the_model_stays_on_the_card_with_nothing_to_answer()
+    {
+        var model = Model() with
+        {
+            Phases = ["p1", "p2"], PhaseChecked = "p2",
+            Drawn = [new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings"),
+                     new DrawnFeature(ChecklistFromModel.Shaft, "s2", "Chute", "Shaft Openings")],
+        };
+        var settles = new HashSet<string>(StringComparer.Ordinal) { "elevators" };      // shafts: settles nothing
+        var screen = SetupScreen.Build(model, [], null, new SetupDraft(), settles: settles,
+                                       settleRules: Counts(new(StringComparer.Ordinal) { ["elevators"] = 9 }));
+        var items = BuildingChecklist.Items(screen);
+        var shaft = items.Single(i => i.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.True(shaft.UsesModel(null));
+        Assert.Null(shaft.Rules);
+        Assert.Null(BuildingChecklist.RulesWords(shaft));
+        Assert.Equal("From the model: Yes · 2 shafts or floor openings drawn: Shaft Opening (Shaft Openings), Chute (Shaft Openings) "
+                     + ChecklistFromModel.UsedWords, ChecklistFromModel.HintWords(shaft, null));
+        // never an open line: not blank, not covered, not "left for you", not folded blank
+        Assert.DoesNotContain(shaft, BuildingChecklist.Blank(items, null));
+        Assert.DoesNotContain(shaft, BuildingChecklist.Coverable(items, null));
+        Assert.Null(BuildingChecklist.DrawnLeftWords(items, null));
+        Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.ShaftsOrFloorOpenings);
+        // "Use what the model shows" writes it in, and once chosen it is the architect's answer (no "Gordium uses this")
+        Assert.Contains((Marks.ShaftsOrFloorOpenings, "Yes"), ChecklistFromModel.Suggested(items, null));
+        var draft = new SetupDraft();
+        draft.Choose(Marks.ShaftsOrFloorOpenings, "Yes");
+        Assert.False(shaft.UsesModel(draft));
+        Assert.DoesNotContain(ChecklistFromModel.UsedWords, ChecklistFromModel.HintWords(shaft, draft)!, StringComparison.Ordinal);
+        // a line the check never said it reads keeps the old rule: settles nothing and not drawn, so not on the card
+        Assert.DoesNotContain(items, i => i.Mark == Marks.SmokeBarriers);
+        // a house (Residential Code: setup_facts_unread) sees no line its rules never read, drawn or not
+        var house = SetupScreen.Build(model, [], null, new SetupDraft(), settles: settles, unread: AllUnread());
+        Assert.DoesNotContain(BuildingChecklist.Items(house), i => i.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.Empty(house.ModelSettled);
+        // before any check every line shows and none is taken from the model
+        Assert.False(BuildingChecklist.Items(SetupScreen.Build(model, [], null, new SetupDraft()))
+                         .Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).ModelUsed);
+    }
 }

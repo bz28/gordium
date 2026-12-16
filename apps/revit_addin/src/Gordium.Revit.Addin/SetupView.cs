@@ -1305,11 +1305,10 @@ internal sealed class SetupView : C.StackPanel
 
     /// <summary>What the model shows of a line (plan A2), under it: "Suggested Yes · 2 shafts or floor openings drawn: …", or
     /// "none found: …" with where it looked (words only, never an answer).</summary>
-    private static W.UIElement? HintRow(ChecklistItem i)
+    private W.UIElement? HintRow(ChecklistItem i)
     {
-        if (i.Hint is not { } h)
+        if (ChecklistFromModel.HintWords(i, _draft) is not { } said)
             return null;
-        var said = h.Drawn ? $"From the model: {i.Choices.FirstOrDefault(c => c.Value == h.Value)?.Label ?? h.Value} · {h.Words}" : h.Words;
         var t = Muted(said, top: 0, wrap: true);
         t.Tag = ChecklistHintTag;
         t.Margin = new W.Thickness(0, 0, 0, 2);
