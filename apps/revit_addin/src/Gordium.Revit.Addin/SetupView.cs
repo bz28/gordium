@@ -1287,7 +1287,7 @@ internal sealed class SetupView : C.StackPanel
     }
 
     /// <summary>What the model shows of a line (plan A2), under it: "Suggested Yes · 2 elevators or lifts drawn: …", or
-    /// "none in the model" (words only, never an answer).</summary>
+    /// "none found: …" with where it looked (words only, never an answer).</summary>
     private static W.UIElement? HintRow(ChecklistItem i)
     {
         if (i.Hint is not { } h)

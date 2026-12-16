@@ -4,7 +4,7 @@ namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>The building checklist pre-ticked from the model (plan A2, Ben approved 2026-12-15): an elevator or lift, a ramp
 /// or a shaft opening drawn in the design checked is a suggestion with what was found, taken only by the architect's
-/// click; none drawn is said ("none in the model"), never suggested as none; a line the model draws one on is never
+/// click; none drawn is said ("none found: …", with where it looked), never suggested as none; a line the model draws one on is never
 /// answered "none" by "None of the others". Each test fails when its part is taken out.</summary>
 public sealed class ChecklistFromModelTests
 {
@@ -32,7 +32,8 @@ public sealed class ChecklistFromModelTests
         Assert.Equal("Yes", items.Single(i => i.Mark == Marks.NoRamps).Choices.Single(c => c.Value == ramp.Value).Label);
         var shaft = items.Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!;
         Assert.Null(shaft.Value);                                               // none drawn: said, never "none"
-        Assert.Equal(ChecklistFromModel.NoneWords, shaft.Words);
+        Assert.StartsWith(ChecklistFromModel.NoneWords + ": no Shaft Opening, floor opening", shaft.Words);   // where it looked (S1)
+        Assert.False(shaft.Unsure);
         Assert.Null(items.Single(i => i.Mark == Marks.FireRatedGlazing).Hint);  // not read from the model at all
         // nothing is chosen by itself
         Assert.All(items, i => Assert.True(i.Blank(null)));
@@ -118,7 +119,144 @@ public sealed class ChecklistFromModelTests
     [InlineData("Liftgate", false)]
     [InlineData("Uplift anchor", false)]
     [InlineData("Lifted slab", false)]
+    // eval 2026-12-15, C2: the names the eval found missed (a missed name makes the line "none found", which "None of the
+    // others" may cover, setting the elevator rules aside); the car/vehicle exclusion sets aside a garage car LIFT only
+    [InlineData("Car Elevator", true)]
+    [InlineData("Vehicle Elevator", true)]
+    [InlineData("Car_Elevator", true)]
+    [InlineData("Moving Walkway", true)]
+    [InlineData("MovingWalk", true)]
+    [InlineData("Travelator", true)]
+    [InlineData("Stairlift", true)]
+    [InlineData("Platformlift", true)]
+    [InlineData("Homelift", true)]
+    [InlineData("Wheelchairlift", true)]
+    [InlineData("LULA", true)]
+    [InlineData("VPL", true)]
+    [InlineData("Inclinator", true)]
+    [InlineData("Truck lift", false)]
+    [InlineData("Auto-Lift", false)]
+    [InlineData("Dumbwaiter", false)]                 // not an elevator: its hoistway is a shaft (IsDumbwaiter)
     [InlineData(null, false)]
     public void An_elevator_is_read_from_its_family_or_type_name_by_whole_words(string? name, bool elevator) =>
         Assert.Equal(elevator, ChecklistFromModel.IsElevator(name));
+
+    /// <summary>C2: a dumbwaiter isn't an elevator under the checklist's line (ASME A17.1 defines it apart: a car for
+    /// materials only; the line's rules are people's), but its hoistway is a shaft (BCNYS 3002.1): read on the Shafts
+    /// line, by the Revit reader before the elevator test.</summary>
+    [Fact]
+    public void A_dumbwaiter_is_read_as_a_shaft()
+    {
+        Assert.True(ChecklistFromModel.IsDumbwaiter("Dumbwaiter"));
+        Assert.True(ChecklistFromModel.IsDumbwaiter("Dumb_Waiter - 100 lb"));
+        Assert.False(ChecklistFromModel.IsDumbwaiter("Waiter station"));
+        var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
+        var dumb = reader.IndexOf("if (ChecklistFromModel.IsDumbwaiter(family) || ChecklistFromModel.IsDumbwaiter(type))", StringComparison.Ordinal);
+        Assert.True(dumb >= 0 && dumb < reader.IndexOf("else if (ChecklistFromModel.IsElevatorInstance(c.ToString(), family, type))", StringComparison.Ordinal));
+        Assert.Contains("drawn.Add(Feature(ChecklistFromModel.Shaft, fi, named));", reader, StringComparison.Ordinal);
+    }
+
+    /// <summary>S1: what the read couldn't see (a linked model not loaded, a floor's outline not read) leaves a line
+    /// with none found not sure: said with why, nothing suggested, and never covered by "None of the others"; a gap of
+    /// one kind leaves the others as they were. One drawn still suggests (what is drawn is drawn).</summary>
+    [Fact]
+    public void A_line_the_read_cant_be_sure_of_is_never_covered_as_none()
+    {
+        var m = Model() with
+        {
+            DrawnGaps = [new(null, "linked model \"Core.rvt\" isn't loaded, so what it draws isn't read"),
+                         new(ChecklistFromModel.Shaft, "1 floor's outline couldn't be read")],
+        };
+        var draft = new SetupDraft();
+        var items = Items(m, draft);
+        var lift = items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!;
+        Assert.True(lift.Unsure);
+        Assert.Null(lift.Value);
+        Assert.Contains("Core.rvt", lift.Words, StringComparison.Ordinal);
+        Assert.DoesNotContain("floor's outline", lift.Words, StringComparison.Ordinal);       // the shafts' gap alone
+        Assert.Contains("floor's outline", items.Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Words, StringComparison.Ordinal);
+        var stated = BuildingChecklist.NoneOfTheOthersChoices(items, draft);
+        Assert.DoesNotContain(stated, x => x.Mark == Marks.ElevatorsOrLifts || x.Mark == Marks.ShaftsOrFloorOpenings || x.Mark == Marks.NoRamps);
+        Assert.Contains((Marks.FireRatedGlazing, "No"), stated);                 // a line not read from the model: as before
+        Assert.Empty(ChecklistFromModel.Suggested(items, draft));
+        Assert.Contains("can't be sure of", BuildingChecklist.DrawnLeftWords(items, draft), StringComparison.Ordinal);
+        // fully read, none found: coverable as before
+        Assert.Contains((Marks.ElevatorsOrLifts, "No"), BuildingChecklist.NoneOfTheOthersChoices(Items(Model(), draft), draft));
+        // one drawn in a link: suggested, said where
+        var linked = Model(new DrawnFeature(ChecklistFromModel.Elevator, "e1", "Elevator", "Specialty Equipment, in linked model \"Core.rvt\"") { Linked = "Core.rvt" });
+        Assert.Equal("Yes", Items(linked).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!.Value);
+        // the Revit reader reads links, floor openings and floors' holes, and records the gaps (Revit isn't on CI)
+        var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
+        Assert.Contains("ReadDrawnIn(linked, name, drawn, gaps, depth + 1);", reader, StringComparison.Ordinal);
+        Assert.Contains("isn't loaded, so what it draws isn't read", reader, StringComparison.Ordinal);
+        Assert.Contains("BuiltInCategory.OST_ShaftOpening, BuiltInCategory.OST_FloorOpening", reader, StringComparison.Ordinal);
+        Assert.Contains("ChecklistFromModel.Holes(loops)", reader, StringComparison.Ordinal);
+        Assert.Contains("DrawnGaps = drawn?.Gaps ?? [],", reader, StringComparison.Ordinal);
+    }
+
+    /// <summary>S1: a floor's holes are the loops of its sketch lying inside another (an island in a hole isn't one).</summary>
+    [Fact]
+    public void A_floors_holes_are_its_inner_loops()
+    {
+        IReadOnlyList<(double X, double Y)> Square(double x, double y, double size) =>
+            [(x, y), (x + size, y), (x + size, y + size), (x, y + size)];
+        var outer = Square(0, 0, 100);
+        var hole = Square(10, 10, 20);
+        var island = Square(15, 15, 5);
+        var apart = Square(200, 0, 50);                                          // a second slab beside: not a hole
+        var holes = ChecklistFromModel.Holes([outer, hole, island, apart]);
+        Assert.Single(holes);
+        Assert.Same(hole, holes[0]);
+        Assert.Empty(ChecklistFromModel.Holes([outer]));
+        Assert.True(ChecklistFromModel.Inside(hole, (12, 12)));
+        Assert.False(ChecklistFromModel.Inside(hole, (40, 40)));
+    }
+
+    /// <summary>S2: a shaft or floor opening a stair stands in may be an interior exit stair's enclosure (not one of the
+    /// Shafts line's) or an open stair's opening (one): said apart, never suggested alone, never covered as none, and
+    /// never sent to the checker as a shaft drawn; beside another opening it is said too.</summary>
+    [Fact]
+    public void An_opening_a_stair_stands_in_is_said_apart()
+    {
+        var stairOnly = Model(new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings") { AroundStair = true });
+        var draft = new SetupDraft();
+        var hint = Items(stairOnly, draft).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!;
+        Assert.Null(hint.Value);
+        Assert.True(hint.Unsure);
+        Assert.Contains("a stair stands in", hint.Words, StringComparison.Ordinal);
+        Assert.Contains("exit stair", hint.Words, StringComparison.Ordinal);
+        Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(Items(stairOnly, draft), draft), x => x.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.Equal(0, ChecklistFromModel.FeaturesDrawn(stairOnly)!["shaft"]!.AsArray().Count);
+        var both = Model(new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings") { AroundStair = true },
+                         new DrawnFeature(ChecklistFromModel.Shaft, "s2", "Chute", "Shaft Openings"));
+        var bothHint = Items(both).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!;
+        Assert.Equal("Yes", bothHint.Value);
+        Assert.StartsWith("1 shaft or floor opening drawn: Chute (Shaft Openings); and 1 opening a stair stands in", bothHint.Words);
+        // the Revit reader marks one by a stair's box standing in its outline
+        var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
+        Assert.Contains("StairIn(stairs, outline, box.Min.Z, box.Max.Z)", reader, StringComparison.Ordinal);
+    }
+
+    /// <summary>C1: the description sends what the model draws (features_drawn: docs/interior/interior_description_format.md),
+    /// so the checker's guard holds: a No stated over a drawn elevator isn't taken. Only the design checked; a shaft a
+    /// stair stands in left out; nothing read, nothing sent (never "none").</summary>
+    [Fact]
+    public void The_description_sends_what_the_model_draws()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant").Model();
+        Assert.Null(InteriorReader.Read(house).Interior["features_drawn"]);
+        var drawn = house with
+        {
+            Phases = ["p1", "p2"], PhaseChecked = "p2",
+            Drawn = [new DrawnFeature(ChecklistFromModel.Elevator, "e1", "Elevator - Hydraulic : 3500 lb", "Specialty Equipment"),
+                     new DrawnFeature(ChecklistFromModel.Elevator, "e2", "Old Lift", "Generic Models", PhaseDemolished: "p2"),
+                     new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings") { AroundStair = true },
+                     new DrawnFeature(ChecklistFromModel.Shaft, "s2", "Chute", "Shaft Openings"),
+                     new DrawnFeature(ChecklistFromModel.Ramp, "r1", "Ramp 1", "Ramps")],
+        };
+        var sent = InteriorReader.Read(drawn).Interior["features_drawn"]!.AsObject();
+        Assert.Equal(["Elevator - Hydraulic : 3500 lb (Specialty Equipment)"], sent["elevator"]!.AsArray().Select(x => x!.GetValue<string>()));
+        Assert.Equal(["Chute (Shaft Openings)"], sent["shaft"]!.AsArray().Select(x => x!.GetValue<string>()));
+        Assert.Equal(["elevator", "shaft"], sent.Select(kv => kv.Key).Order(StringComparer.Ordinal));
+    }
 }

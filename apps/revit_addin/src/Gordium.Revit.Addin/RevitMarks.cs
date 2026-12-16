@@ -41,7 +41,10 @@ internal static class RevitMarks
     /// show_marks).</summary>
     internal static (int Count, double Seconds) Reads { get; private set; }
 
-    private static RevitModel Model(Document doc, (string? Id, string? Why, string? BuiltLast) phase) => new()
+    private static RevitModel Model(Document doc, (string? Id, string? Why, string? BuiltLast) phase)
+    {
+        var drawn = ReadDrawn(doc);
+        return new()
     {
         Document = doc.Title,
         Phases = doc.Phases.Cast<Phase>().Select(p => Id(p.Id)!).ToList(),
@@ -75,39 +78,33 @@ internal static class RevitMarks
         // when the ground level is known)
         StoryLevels = ReadStoryLevels(doc, phase.Id),
         // what the model draws of the building checklist's features (plan A2): the Setup card's suggestions
-        Drawn = ReadDrawn(doc),
+        Drawn = drawn?.Features,
+        // what that read couldn't see (a link not loaded, a floor's outline not read): such a line is never "none"
+        DrawnGaps = drawn?.Gaps ?? [],
     };
+    }
 
-    /// <summary>The elements the building checklist reads (plan A2): every Ramp, every Shaft Opening, and every family
-    /// instance in Vertical Circulation (Revit's own category for elevators and escalators since 2022: any but one named
-    /// only a stair or ramp, a ramp read as a ramp), and in Specialty Equipment, Generic Models or Mechanical Equipment
-    /// one whose family or type name says elevator,
-    /// lift, escalator or moving walk (<see cref="ChecklistFromModel.IsElevator"/>), each with its phase and design option;
-    /// null when they can't be listed (then nothing is suggested or said).</summary>
-    private static List<DrawnFeature>? ReadDrawn(Document doc)
+    /// <summary>The elements the building checklist reads (plan A2), in this model and in each linked model loaded
+    /// (eval 2026-12-15, S1: a link's elevators, shafts and ramps were missed, yet the line said none): every Ramp; every
+    /// Shaft Opening and floor opening (Revit's Opening by face or vertical on a floor), and every hole in a floor's own
+    /// sketch (an opening cut by the floor's boundary: S1), each marked where a stair stands in it (S2: an interior exit
+    /// stair's enclosure isn't one of the Shafts line's); every family instance in Vertical Circulation (Revit's own
+    /// category for elevators and escalators since 2022: any but one named only a stair or ramp, a ramp read as a ramp),
+    /// and in Specialty Equipment, Generic Models or Mechanical Equipment one whose family or type name says elevator,
+    /// lift, escalator or moving walk (<see cref="ChecklistFromModel.IsElevator"/>); a dumbwaiter read as a shaft (its
+    /// hoistway: <see cref="ChecklistFromModel.DumbwaiterWords"/>). Each with its phase and design option (a linked
+    /// model's: its own phases can't be told against this one's, so only one never demolished there, and in no
+    /// secondary design option, is read). The gaps: what couldn't be read (a link not loaded or unreadable, a floor's
+    /// outline), so its lines are never said "none". Null when they can't be listed at all (then nothing is suggested
+    /// or said).</summary>
+    private static (List<DrawnFeature> Features, List<DrawnGap> Gaps)? ReadDrawn(Document doc)
     {
         try
         {
-            IEnumerable<Element> Of(BuiltInCategory c) =>
-                new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().Where(e => !e.ViewSpecific);
-            DrawnFeature Feature(string kind, Element e, string name) =>
-                new(kind, e.UniqueId, name, e.Category?.Name ?? "", Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id));
             var drawn = new List<DrawnFeature>();
-            drawn.AddRange(Of(BuiltInCategory.OST_Ramps).Select(e => Feature(ChecklistFromModel.Ramp, e, e.Name)));
-            drawn.AddRange(Of(BuiltInCategory.OST_ShaftOpening).Select(e => Feature(ChecklistFromModel.Shaft, e, e.Name)));
-            foreach (var c in new[] { BuiltInCategory.OST_VerticalCirculation, BuiltInCategory.OST_SpecialityEquipment,
-                                      BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_MechanicalEquipment })
-                foreach (var fi in Of(c).OfType<FamilyInstance>())
-                {
-                    var family = fi.Symbol?.Family?.Name;
-                    var type = fi.Symbol?.Name;
-                    var named = family is null ? type ?? fi.Name : type is null ? family : $"{family} : {type}";
-                    if (ChecklistFromModel.IsElevatorInstance(c.ToString(), family, type))
-                        drawn.Add(Feature(ChecklistFromModel.Elevator, fi, named));
-                    else if (ChecklistFromModel.IsRampInstance(c.ToString(), family, type))
-                        drawn.Add(Feature(ChecklistFromModel.Ramp, fi, named));   // a ramp family in Vertical Circulation
-                }
-            return drawn;
+            var gaps = new List<DrawnGap>();
+            ReadDrawnIn(doc, null, drawn, gaps, 0);
+            return (drawn, gaps);
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
                                        or Autodesk.Revit.Exceptions.ArgumentException)
@@ -115,6 +112,123 @@ internal static class RevitMarks
             return null;
         }
     }
+
+    /// <summary>How deep links inside links are read (this model's links and theirs): deeper ones are a gap.</summary>
+    private const int DrawnLinkDepth = 2;
+
+    private static void ReadDrawnIn(Document doc, string? link, List<DrawnFeature> drawn, List<DrawnGap> gaps, int depth)
+    {
+        IEnumerable<Element> Of(BuiltInCategory c) =>
+            new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().Where(e => !e.ViewSpecific)
+                .Where(e => link is null || (e.DemolishedPhaseId == ElementId.InvalidElementId && e.DesignOption is not { IsPrimary: false }));
+        DrawnFeature Feature(string kind, Element e, string name, bool aroundStair = false) =>
+            new(kind, e.UniqueId, name, (e.Category?.Name ?? "") + (link is null ? "" : $", in linked model \"{link}\""),
+                link is null ? Id(e.DemolishedPhaseId) : null, link is null ? Id(e.DesignOption?.Id) : null)
+            { AroundStair = aroundStair, Linked = link };
+        var stairs = Of(BuiltInCategory.OST_Stairs).Select(e => e.get_BoundingBox(null)).OfType<BoundingBoxXYZ>().ToList();
+        drawn.AddRange(Of(BuiltInCategory.OST_Ramps).Select(e => Feature(ChecklistFromModel.Ramp, e, e.Name)));
+        // shafts: Shaft Openings and floor openings, each with whether a stair stands in it (S2)
+        foreach (var c in new[] { BuiltInCategory.OST_ShaftOpening, BuiltInCategory.OST_FloorOpening })
+            foreach (var e in Of(c))
+            {
+                var outline = e is Opening o ? OpeningOutline(o) : null;
+                var box = e.get_BoundingBox(null);
+                drawn.Add(Feature(ChecklistFromModel.Shaft, e, e.Name, outline is not null && box is not null && StairIn(stairs, outline, box.Min.Z, box.Max.Z)));
+            }
+        // holes in a floor's own sketch (S1): an inner loop of its boundary
+        var unread = 0;
+        foreach (var floor in Of(BuiltInCategory.OST_Floors).OfType<Floor>())
+        {
+            List<List<(double X, double Y)>>? loops = null;
+            try
+            {
+                if (doc.GetElement(floor.SketchId) is Sketch sketch)
+                    loops = [.. sketch.Profile.Cast<CurveArray>().Select(loop => loop.Cast<Curve>().SelectMany(Points).ToList())];
+            }
+            catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                           or Autodesk.Revit.Exceptions.ArgumentException)
+            {
+                loops = null;
+            }
+            if (loops is null)
+            {
+                unread++;
+                continue;
+            }
+            var box = floor.get_BoundingBox(null);
+            foreach (var hole in ChecklistFromModel.Holes(loops))
+                drawn.Add(Feature(ChecklistFromModel.Shaft, floor, $"hole in floor {floor.Name}",
+                                  box is not null && StairIn(stairs, hole, box.Min.Z - 1, box.Max.Z + 1)));
+        }
+        if (unread > 0)
+            gaps.Add(new(ChecklistFromModel.Shaft, $"{(unread == 1 ? "1 floor's outline" : $"{unread} floors' outlines")} couldn't be read{(link is null ? "" : $" in linked model \"{link}\"")}"));
+        foreach (var c in new[] { BuiltInCategory.OST_VerticalCirculation, BuiltInCategory.OST_SpecialityEquipment,
+                                  BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_MechanicalEquipment })
+            foreach (var fi in Of(c).OfType<FamilyInstance>())
+            {
+                var family = fi.Symbol?.Family?.Name;
+                var type = fi.Symbol?.Name;
+                var named = family is null ? type ?? fi.Name : type is null ? family : $"{family} : {type}";
+                if (ChecklistFromModel.IsDumbwaiter(family) || ChecklistFromModel.IsDumbwaiter(type))
+                    drawn.Add(Feature(ChecklistFromModel.Shaft, fi, named));       // its hoistway is a shaft (C2)
+                else if (ChecklistFromModel.IsElevatorInstance(c.ToString(), family, type))
+                    drawn.Add(Feature(ChecklistFromModel.Elevator, fi, named));
+                else if (ChecklistFromModel.IsRampInstance(c.ToString(), family, type))
+                    drawn.Add(Feature(ChecklistFromModel.Ramp, fi, named));   // a ramp family in Vertical Circulation
+            }
+        // the linked models (S1): each loaded one read the same way; one not loaded or unreadable is a gap
+        var links = new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>().ToList();
+        if (depth >= DrawnLinkDepth)
+        {
+            if (links.Count > 0)
+                gaps.Add(new(null, $"linked model \"{link}\" holds linked models of its own, which aren't read"));
+            return;
+        }
+        foreach (var li in links)
+        {
+            var name = li.Name;
+            var where = link is null ? $"linked model \"{name}\"" : $"linked model \"{name}\" (in \"{link}\")";
+            try
+            {
+                var linked = (doc.GetElement(li.GetTypeId()) as RevitLinkType)?.GetLinkedFileStatus() == LinkedFileStatus.Loaded
+                    ? li.GetLinkDocument() : null;
+                if (linked is null)
+                    gaps.Add(new(null, $"{where} isn't loaded, so what it draws isn't read"));
+                else
+                    ReadDrawnIn(linked, name, drawn, gaps, depth + 1);
+            }
+            catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                           or Autodesk.Revit.Exceptions.ArgumentException)
+            {
+                gaps.Add(new(null, $"{where} couldn't be read"));
+            }
+        }
+    }
+
+    /// <summary>A curve's points in plan (its tessellation, the last point left to the next curve).</summary>
+    private static IEnumerable<(double X, double Y)> Points(Curve c)
+    {
+        var points = c.Tessellate();
+        return points.Take(Math.Max(1, points.Count - 1)).Select(p => (p.X, p.Y));
+    }
+
+    /// <summary>An opening's outline in plan: its rectangle or its sketched boundary; null when Revit gives neither.</summary>
+    private static List<(double X, double Y)>? OpeningOutline(Opening o)
+    {
+        if (o.IsRectBoundary)
+        {
+            var r = o.BoundaryRect;
+            return r is { Count: >= 2 } ? [(r[0].X, r[0].Y), (r[1].X, r[0].Y), (r[1].X, r[1].Y), (r[0].X, r[1].Y)] : null;
+        }
+        var points = o.BoundaryCurves?.Cast<Curve>().SelectMany(Points).ToList();
+        return points is { Count: >= 3 } ? points : null;
+    }
+
+    /// <summary>Whether a stair (its box) stands in an outline: its box's plan centre inside it, its heights meeting
+    /// <paramref name="low"/> to <paramref name="high"/> (S2).</summary>
+    private static bool StairIn(List<BoundingBoxXYZ> stairs, IReadOnlyList<(double X, double Y)> outline, double low, double high) =>
+        stairs.Any(b => b.Min.Z <= high && b.Max.Z >= low
+                        && ChecklistFromModel.Inside(outline, ((b.Min.X + b.Max.X) / 2, (b.Min.Y + b.Max.Y) / 2)));
 
     /// <summary>Each level with its elevation (project datum, feet), whether a placed room of the phase checked is on it (an
     /// earlier phase's Room is the space as it was, never the proposed building's), and its Not a story mark (Yes); a

@@ -8,12 +8,20 @@ namespace Gordium.Revit.Reading;
 /// <param name="Value">The suggested value ("Yes"; "No" on a "has none" tick: the building has one), or null where the
 /// model shows none: then nothing is suggested, since a feature not drawn is never "none" (a model may hold only part of
 /// the building, a lift drawn as a generic box, a shaft cut by a floor's own boundary).</param>
-/// <param name="Words">Why: "2 drawn: Elevator - Hydraulic (Specialty Equipment), …", or "none in the model".</param>
+/// <param name="Words">Why: "2 elevators or lifts drawn: Elevator - Hydraulic (Specialty Equipment), …", "none found: …" with where it looked, or what couldn't be read.</param>
 public sealed record ChecklistHint(MarkDefinition Mark, string? Value, string Words)
 {
     /// <summary>The model shows one: "None of the others" never answers this line none (plan A2: never "none" where one
     /// is drawn).</summary>
     public bool Drawn => Value is not null;
+
+    /// <summary>None found, but the read can't be sure (eval 2026-12-15, S1 and S2: a linked model not loaded, a floor's
+    /// outline not read, or only openings a stair stands in): nothing suggested, and "None of the others" never covers
+    /// it either; the architect answers it.</summary>
+    public bool Unsure { get; init; }
+
+    /// <summary>Left for the architect: drawn, or not sure (never covered by "None of the others").</summary>
+    public bool LeftToYou => Drawn || Unsure;
 }
 
 /// <summary>
@@ -34,9 +42,34 @@ public static class ChecklistFromModel
     /// <summary>The words a family or type name says it is an elevator, escalator, moving walk or lift with (BCNYS 202 and
     /// the checklist line's words), whole words only (a "liftgate" or "Uplift" isn't one); "_" and "-" separate words, as
     /// Revit's library names join them ("M_Elevator-Electric", "Lift_Platform": A2's review round 2); a sewage "Lift
-    /// Station" or a garage "Car Lift" isn't one (round 4).</summary>
-    public static readonly Regex ElevatorWords = new(@"(?<![A-Za-z0-9])(?<!(car|vehicle|auto|truck)[\s_-]+)(elevators?|lifts?(?![\s_-]*stations?)|escalators?|moving[\s_-]+walks?|wheelchair[\s_-]+lifts?)(?![A-Za-z0-9])",
-                                                      RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    /// Station" or a garage "Car Lift" isn't one (round 4: only a car, vehicle, auto or truck LIFT is set aside, never an
+    /// elevator: a "Car Elevator" or "Vehicle_Elevator" carries cars in a hoistway, ASME A17.1's freight elevator kind).
+    /// Eval 2026-12-15 (C2): the names of the kind the eval found missed are read too: a moving walkway ("MovingWalk",
+    /// "Travelator"), a lift joined to its kind ("Stairlift", "Platformlift", "Homelift", "Wheelchairlift"), a
+    /// limited-use/limited-application elevator ("LULA"), a vertical platform lift ("VPL") and an inclined lift
+    /// ("Inclinator"): a name missed makes the line "none in the model", which "None of the others" may then cover. A
+    /// dumbwaiter isn't one (<see cref="DumbwaiterWords"/>: its hoistway is a shaft).</summary>
+    public static readonly Regex ElevatorWords = new(
+        @"(?<![A-Za-z0-9])("
+        + @"elevators?|escalators?|inclinators?|lulas?|vpls?|trav[ae]lators?"
+        + @"|moving[\s_-]*walk(ways?|s)?"
+        + @"|(stair|platform|home|wheelchair|porch|chair)[\s_-]*lifts?"
+        + @"|(?<!(car|vehicle|auto|truck)[\s_-]+)lifts?(?![\s_-]*stations?)"
+        + @")(?![A-Za-z0-9])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>A dumbwaiter (eval 2026-12-15, C2, resolved from the code): not an elevator under the checklist's line.
+    /// ASME A17.1 (adopted by BCNYS 3001.2) defines a dumbwaiter apart from an elevator, a car "used exclusively for
+    /// carrying materials" too small to carry people, and the rules the Elevators line sets aside are people's (1003.7's
+    /// elevators in the means of egress, 1009's accessible means of egress, 1023.10's lobbies, 3006's elevator lobbies);
+    /// but its hoistway is a shaft (BCNYS 3002.1: "elevator, dumbwaiter and other hoistway enclosures shall be
+    /// constructed in accordance with Section 713"; the Shafts line's own words name a dumbwaiter hoistway), so one
+    /// drawn is read on the Shafts line.</summary>
+    public static readonly Regex DumbwaiterWords = new(@"(?<![A-Za-z0-9])dumb[\s_-]*waiters?(?![A-Za-z0-9])",
+                                                        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>Whether a family or type named <paramref name="name"/> is a dumbwaiter (read on the Shafts line).</summary>
+    public static bool IsDumbwaiter(string? name) => name is not null && DumbwaiterWords.IsMatch(name);
 
     /// <summary>Whether a family or type named <paramref name="name"/> is read as an elevator or lift.</summary>
     public static bool IsElevator(string? name) => name is not null && ElevatorWords.IsMatch(name);
@@ -65,40 +98,115 @@ public static class ChecklistFromModel
     public static bool IsRampInstance(string category, string? family, string? type) =>
         category == VerticalCirculation && !IsElevatorInstance(category, family, type) && (Named(RampWords, family) || Named(RampWords, type));
 
-    /// <summary>Each kind's line: the mark and the value that says the building has one.</summary>
-    private static readonly (string Kind, MarkDefinition Mark, string Has, string One, string Many)[] Lines =
+    /// <summary>Each kind's line: the mark, the value that says the building has one, its words, and what was looked in
+    /// (said where none was found: S1, never a bare "none in the model").</summary>
+    private static readonly (string Kind, MarkDefinition Mark, string Has, string One, string Many, string LookedIn)[] Lines =
     [
-        (Elevator, Marks.ElevatorsOrLifts, "Yes", "elevator or lift", "elevators or lifts"),
-        (Ramp, Marks.NoRamps, "No", "Ramp element", "Ramp elements"),
-        (Shaft, Marks.ShaftsOrFloorOpenings, "Yes", "Shaft Opening", "Shaft Openings"),
+        (Elevator, Marks.ElevatorsOrLifts, "Yes", "elevator or lift", "elevators or lifts",
+         "no Vertical Circulation, and no family named an elevator, lift, escalator or moving walk, in this model or its loaded links"),
+        (Ramp, Marks.NoRamps, "No", "Ramp element", "Ramp elements", "no Ramp in this model or its loaded links"),
+        (Shaft, Marks.ShaftsOrFloorOpenings, "Yes", "shaft or floor opening", "shafts or floor openings",
+         "no Shaft Opening, floor opening, hole in a floor's outline or dumbwaiter in this model or its loaded links"),
     ];
 
-    /// <summary>What the model shows of each line it can read, by mark: drawn (a suggestion and what was found) or none
-    /// in the model (words only). Only what is in the design checked (its phase, its design option). None when the
-    /// model's features weren't read.</summary>
+    /// <summary>What the model shows of each line it can read, by mark: drawn (a suggestion and what was found), not sure
+    /// (what couldn't be read, or only openings a stair stands in: S1, S2), or none found, with where it looked (words
+    /// only). Only what is in the design checked (its phase, its design option). None when the model's features weren't
+    /// read.</summary>
     public static IReadOnlyDictionary<Guid, ChecklistHint> Of(RevitModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         var hints = new Dictionary<Guid, ChecklistHint>();
         if (model.Drawn is not { } drawn)
             return hints;
-        foreach (var (kind, mark, has, one, many) in Lines)
+        foreach (var (kind, mark, has, one, many, lookedIn) in Lines)
         {
-            var found = drawn.Where(d => d.Kind == kind && SiteReader.InDesignChecked(model, d.PhaseDemolished, d.DesignOption)).ToList();
-            if (found.Count == 0)
+            var found = InDesign(model, drawn, kind).ToList();
+            var stair = found.Where(d => d.AroundStair).ToList();
+            var sure = found.Where(d => !d.AroundStair).ToList();
+            var gaps = model.DrawnGaps.Where(g => g.Kind is null || g.Kind == kind).Select(g => g.Words).Distinct(StringComparer.Ordinal).ToList();
+            if (sure.Count > 0)
             {
-                hints[mark.Guid] = new(mark, null, NoneWords);
-                continue;
+                var words = $"{sure.Count} {(sure.Count == 1 ? one : many)} drawn: {Named(sure)}";
+                if (stair.Count > 0)
+                    words += $"; and {StairWords(stair.Count)}";
+                hints[mark.Guid] = new(mark, has, words);
             }
-            var named = found.Select(d => $"{d.Name} ({d.Category})").Distinct(StringComparer.Ordinal).ToList();
-            var shown = named.Count > 2 ? string.Join(", ", named.Take(2)) + $" and {named.Count - 2} more" : string.Join(", ", named);
-            hints[mark.Guid] = new(mark, has, $"{found.Count} {(found.Count == 1 ? one : many)} drawn: {shown}");
+            else if (stair.Count > 0)
+                hints[mark.Guid] = new(mark, null, $"{Cap(StairWords(stair.Count))} ({Named(stair)}): an interior exit stair's own enclosure isn't one, an open stair's opening is; answer it") { Unsure = true };
+            else if (gaps.Count > 0)
+                hints[mark.Guid] = new(mark, null, $"none found in what Gordium could read, but {string.Join("; ", gaps)}: answer it") { Unsure = true };
+            else
+                hints[mark.Guid] = new(mark, null, $"none found: {lookedIn}");
         }
         return hints;
     }
 
-    /// <summary>Said where the model shows none: words only.</summary>
-    public const string NoneWords = "none in the model";
+    private static string StairWords(int n) => n == 1 ? "1 opening a stair stands in" : $"{n} openings a stair stands in";
+
+    private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    private static string Named(IReadOnlyList<DrawnFeature> found)
+    {
+        var named = found.Select(d => $"{d.Name} ({d.Category})").Distinct(StringComparer.Ordinal).ToList();
+        return named.Count > 2 ? string.Join(", ", named.Take(2)) + $" and {named.Count - 2} more" : string.Join(", ", named);
+    }
+
+    private static IEnumerable<DrawnFeature> InDesign(RevitModel model, IReadOnlyList<DrawnFeature> drawn, string kind) =>
+        drawn.Where(d => d.Kind == kind && SiteReader.InDesignChecked(model, d.PhaseDemolished, d.DesignOption));
+
+    /// <summary>Said where none was found, as the line's words begin ("none found: …").</summary>
+    public const string NoneWords = "none found";
+
+    /// <summary>The description's <c>features_drawn</c> (docs/interior/interior_description_format.md; eval 2026-12-15,
+    /// C1: never sent before, so the checker's guard against a No over a drawn elevator never ran): the elevators and
+    /// the shafts the model draws in the design checked, by name, a shaft a stair stands in left out (an interior exit
+    /// stair's enclosure isn't one: the checker reads every name listed as one drawn); null when the model's features
+    /// weren't read (nothing sent: never "none"). What couldn't be read isn't sent: it never overrules the architect's
+    /// own answer (the card leaves such a line to them instead).</summary>
+    public static System.Text.Json.Nodes.JsonObject? FeaturesDrawn(RevitModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (model.Drawn is not { } drawn)
+            return null;
+        System.Text.Json.Nodes.JsonArray Names(string kind) =>
+            [.. InDesign(model, drawn, kind).Where(d => !d.AroundStair).Select(d => $"{d.Name} ({d.Category})")
+                .Distinct(StringComparer.Ordinal).Select(n => (System.Text.Json.Nodes.JsonNode?)n)];
+        return new() { ["elevator"] = Names(Elevator), ["shaft"] = Names(Shaft) };
+    }
+
+    /// <summary>The holes among a floor's sketched loops (S1): each loop lying inside an odd number of the others (a
+    /// floor's outline holds its holes; an island in a hole is floor again). Plan points, in order.</summary>
+    public static IReadOnlyList<IReadOnlyList<(double X, double Y)>> Holes(IReadOnlyList<IReadOnlyList<(double X, double Y)>> loops)
+    {
+        ArgumentNullException.ThrowIfNull(loops);
+        var holes = new List<IReadOnlyList<(double X, double Y)>>();
+        for (var i = 0; i < loops.Count; i++)
+        {
+            if (loops[i].Count < 3)
+                continue;
+            var p = loops[i][0];
+            var around = Enumerable.Range(0, loops.Count).Count(j => j != i && loops[j].Count >= 3 && Inside(loops[j], p));
+            if (around % 2 == 1)
+                holes.Add(loops[i]);
+        }
+        return holes;
+    }
+
+    /// <summary>Whether a plan point lies inside an outline (ray casting; on the edge either way).</summary>
+    public static bool Inside(IReadOnlyList<(double X, double Y)> outline, (double X, double Y) p)
+    {
+        ArgumentNullException.ThrowIfNull(outline);
+        var inside = false;
+        for (int i = 0, j = outline.Count - 1; i < outline.Count; j = i++)
+        {
+            var (xi, yi) = outline[i];
+            var (xj, yj) = outline[j];
+            if ((yi > p.Y) != (yj > p.Y) && p.X < (xj - xi) * (p.Y - yi) / (yj - yi) + xi)
+                inside = !inside;
+        }
+        return inside;
+    }
 
     /// <summary>The suggestions the card's "Use what the model shows" takes: each drawn line still blank, its value.</summary>
     public static IReadOnlyList<(MarkDefinition Mark, string Value)> Suggested(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>

@@ -14,7 +14,7 @@ public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList
     /// left blank), or null when not known or when its answer can move the whole check (<see cref="Whole"/>).</summary>
     public int? Rules { get; init; }
 
-    /// <summary>What the model shows of it (plan A2): a suggestion with what was found, or "none in the model"; null
+    /// <summary>What the model shows of it (plan A2): a suggestion with what was found, or "none found: …" with where it looked; null
     /// where Gordium doesn't read it from the model.</summary>
     public ChecklistHint? Hint { get; init; }
 
@@ -202,17 +202,21 @@ public static class BuildingChecklist
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
         (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft)).ToList();
 
-    /// <summary>The lines "None of the others" can cover: blank, and none the model draws one on (A2's review round 1:
-    /// the card's count, words and notes say these, never the drawn lines left to the architect).</summary>
+    /// <summary>The lines "None of the others" can cover: blank, and none the model draws one on or its read can't be sure
+    /// of (A2's review round 1: the card's count, words and notes say these, never the lines left to the architect;
+    /// eval 2026-12-15, S1: never a false "none" where a link or a floor's outline wasn't read).</summary>
     public static IReadOnlyList<ChecklistItem> Coverable(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
-        Blank(items, draft).Where(i => i.Hint is not { Drawn: true }).ToList();
+        Blank(items, draft).Where(i => i.Hint is not { LeftToYou: true }).ToList();
 
-    /// <summary>The words beside the box for the blank lines the model draws one on, left to the architect, or null.</summary>
+    /// <summary>The words beside the box for the blank lines left to the architect, or null: those the model draws one
+    /// on, and those its read can't be sure of (eval 2026-12-15, S1 and S2: a link not loaded, an opening a stair stands
+    /// in).</summary>
     public static string? DrawnLeftWords(IReadOnlyList<ChecklistItem> items, SetupDraft? draft)
     {
-        var n = Blank(items, draft).Count(i => i.Hint is { Drawn: true });
-        return n == 0 ? null : n == 1 ? "The 1 line the model shows one on is left for you to answer."
-            : $"The {n} lines the model shows one on are left for you to answer.";
+        var left = Blank(items, draft).Where(i => i.Hint is { LeftToYou: true }).ToList();
+        var what = left.All(i => i.Hint!.Drawn) ? "the model shows one on" : "the model shows one on, or can't be sure of,";
+        return left.Count == 0 ? null : left.Count == 1 ? $"The 1 line {what} is left for you to answer."
+            : $"The {left.Count} lines {what} are left for you to answer.";
     }
 
     /// <summary>What ticking "None of the others" chooses: each blank line's "none" value, and nothing else (a line

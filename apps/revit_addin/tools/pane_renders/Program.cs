@@ -278,8 +278,8 @@ internal static class Program
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
                             var hints = card is null ? [] : FindAll<TextBlock>(card).Where(t => Equals(t.Tag, SetupView.ChecklistHintTag)).Select(TextOf).ToList();
                             Check(hints.Any(h => h.StartsWith("From the model: Yes · 1 elevator or lift drawn", StringComparison.Ordinal))
-                                  && hints.Any(h => h == ChecklistFromModel.NoneWords),
-                                  $"03g: the elevator suggested with what was found, a shaft none in the model said ({string.Join(" | ", hints)})");
+                                  && hints.Any(h => h.StartsWith(ChecklistFromModel.NoneWords + ": no Shaft Opening", StringComparison.Ordinal)),
+                                  $"03g: the elevator suggested with what was found, a shaft none found said with where it looked ({string.Join(" | ", hints)})");
                             var items = BuildingChecklist.Items(drawnScreen);
                             Check(items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Blank(drawnDraft) && items.Single(i => i.Mark == Marks.NoRamps).Blank(drawnDraft),
                                   "03g: None of the others left the drawn lines blank (never none where one is drawn)");
