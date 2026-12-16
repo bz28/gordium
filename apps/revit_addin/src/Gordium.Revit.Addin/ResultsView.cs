@@ -3143,6 +3143,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Chips(_content?.Model?.Stale is not null);
             Relayout();
         }
+        // ticked done, it is in its section's "Checked by you", folded (GOD-12 item 2b): that opened too
+        if (Calm && !_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id)
+            && _entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => y.Holds.Contains(id)) is { } byYou)
+        {
+            _openView.Add(byYou.Key);
+            Relayout();
+        }
         OpenDetail(id);
     }
 
