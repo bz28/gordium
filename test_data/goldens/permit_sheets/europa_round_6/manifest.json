@@ -10,7 +10,7 @@
   "LS-104.svg": "c8bd8725588e5097462e7b7269fbd3c7228de03deca89cece85afcdada11cb34",
   "LS-105.svg": "a784c26b3d1373f4fb802992b46bf3012c4db8da3295289a04b59b8c9ca6f847",
   "LS-106.svg": "8a8228961fbe6e5ff8845644f325d82eab316774899ea30c82e21d71fed2e163",
-  "code_analysis.csv": "41e8ed87d3c1b6f42ac15e732bf9e3246088e41146876bbe1937064e308afd0c",
+  "code_analysis.csv": "543ebba6833164298bbe59ce61b9f2d0f72513a56489ce74f2c365650853d44a",
   "escape_window_schedule.csv": "5e40a98d7ac54edcc2bbe15e1482237e2d2daf4e164ac230ff8d195ca1599de6",
   "permit_sheets.pdf": "fd3c7fd04fc26d1f52b4a54194a7f670ca7579f9aabd41de171bcb7f7a160431"
  },
@@ -21,6 +21,6 @@
  "rules_fingerprints": {
   "new_york/ithaca_city": "a220c78ded6ecf0dca728fa464ecbba1e526df808715783742b0716498ad4832"
  },
- "workbook_contents_sha256": "100f69388affdf82aaa8e6523c28e68561f3150ee08a88794ff2b5f3c23536d3",
+ "workbook_contents_sha256": "0db0d1f65fc0ddccfb1bf2dd9a1bf69237b4378860aef4ee8c9c5eceffa58c56",
  "worker_fingerprint": "7557c85ea0ec367de6dde5c19d69e3b7666916479ce6454f7e6f0a37e96481a7"
 }
