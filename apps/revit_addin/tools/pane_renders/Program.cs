@@ -1634,8 +1634,11 @@ internal static class Program
                             p.Progress(CheckStage.Reading, when.AddMinutes(9), "doc-h");
                             p.Progress(CheckStage.Checking, when.AddMinutes(9));
                             p.Show(title, when.AddMinutes(9), after, afterLabelsOf, key: "doc-h");
-                            var line = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).FirstOrDefault(t => t.StartsWith("Checked 14:41", StringComparison.Ordinal));
-                            Check(line is not null, $"{name}: the line under the header says the check ended ({line})");
+                            // the status line (the header's second line also starts "Checked 14:41 · Read …": not that one)
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf)
+                                .Where(t => t.StartsWith("Checked 14:41 · ", StringComparison.Ordinal) && !t.StartsWith("Checked 14:41 · Read ", StringComparison.Ordinal)).ToList();
+                            var line = said.FirstOrDefault();
+                            Check(said.Count == 1, $"{name}: the line under the header says the check ended ({string.Join(" | ", said)})");
                             Check(name.Contains("nothing", StringComparison.Ordinal) ? line == "Checked 14:41 · nothing changed"
                                   : line is not null && System.Text.RegularExpressions.Regex.IsMatch(line, @"^Checked 14:41 · \d+ results? changed$"),
                                   $"{name}: it says what changed ({line})");
