@@ -109,7 +109,7 @@ public sealed class ConstructionTypeMarkTests
         var m = Marks.ConstructionType;
         var model = new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue> { [m.Guid] = new(true, Text: "Type 5B") } };
         var field = SetupScreen.Build(model, [], null, null).Fields.Single(f => f.Mark == m);
-        Assert.Equal("“Type 5B” isn't a construction type the code lists (IA to VB). Choose one, or leave it not stated.", field.Problem);
+        Assert.Equal("“Type 5B” isn't a construction type the code lists (IA to VB). Choose one, More than one type, or leave it not stated.", field.Problem);
         Assert.Contains(m.Name, SetupGate.Needed(model, [field], []));             // held until the architect chooses
         Assert.Null(field.CurrentChoice);                                          // never shown as a type
         Assert.Equal(SetupFacts.LeaveBlankWords, field.Choices[^1].Label);

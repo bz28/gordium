@@ -796,7 +796,7 @@ MEASURE_NAMES = {
     "building_has_atrium": "atrium (whether the building has one)",
     "occupancy_group": "occupancy group (the building's one group, or mixed)",
     "special_height_area_provisions": "special height and area provisions (an exception Chapters 4 and 5 give beyond the tables: 402, 406.5.4, 406.5.5, 412.2.1.1, 426.1.1, 503.1.1, 507, 510)",
-    "construction_type": "construction type (602: IA to VB, as the drawings state it)",
+    "construction_type": "construction type (602: IA to VB, or more than one type, as the drawings state it)",
     "sprinklered_903_3_1_3": "sprinkler system (NFPA 13D)",
     "assembly_fixed_seating": "fixed assembly seating (whether any room has it)",
     "special_egress_spaces": "special egress spaces (whether the building has any with their own egress sections)",

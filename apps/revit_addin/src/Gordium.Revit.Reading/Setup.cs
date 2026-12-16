@@ -726,7 +726,7 @@ public static class SetupFacts
                                   : m == Marks.Zone ? $"Gordium has no rules for “{text}”. Choose a district."
                                   : m == Marks.Use ? $"“{text}” isn't one of the City's uses Gordium knows. Choose one."
                                   : Many(m) ? $"“{text}” isn't a list of the Building Code's groups. Tick the groups."
-                                  : m == Marks.ConstructionType ? $"“{text}” isn't a construction type the code lists (IA to VB). Choose one, or leave it not stated."
+                                  : m == Marks.ConstructionType ? $"“{text}” isn't a construction type the code lists (IA to VB). Choose one, More than one type, or leave it not stated."
                                   : $"“{text}” isn't one of Gordium's words. Choose one.";
                     fields.Add(new(m, label, kind, group, required, choices ?? [], text, Plain.TryGetValue(m.Guid, out var plain) ? plain : law, problem)
                     {
