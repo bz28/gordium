@@ -196,6 +196,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private string? _factsChanged;                            // "You changed: …" since the check before (change 40)
     private bool _changesAll;                                 // What changed's "Show all" opened
     private (string Project, DateTime When)? _shownCheck;     // the check shown (a stale redraw is the same check)
+    // GOD-12 item 1: a check just ended (its results shown next say so), and the line that says it ("Checked 14:32 ·
+    // nothing changed"), kept under the header until the next action
+    private bool _ended;
+    private string? _checkedLine;
     // per project: the last check that arrived current (what the next is compared with), and the last check's ticks
     private readonly Dictionary<string, (DateTime When, ResultModel Model, IReadOnlyList<SetupField>? Fields)> _compared = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (ResultModel Model, LookedAt Looked, IReadOnlyDictionary<string, string> Labels)> _ticked = new(StringComparer.Ordinal);
@@ -240,6 +244,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _status.TextWrapping = W.TextWrapping.Wrap;
         _status.TextTrimming = W.TextTrimming.CharacterEllipsis;
         _status.MaxHeight = 3 * 1.4 * PanelTokens.TypeOf(Caption).Size;
+        // a live region (GOD-12 item 1): a screen reader says "Checking…" and "Checked 14:32 · nothing changed" as they come
+        W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);
         head.Children.Add(_status);
 
         // what to fill in first (nothing checked): one scrolling column
@@ -550,6 +556,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             content = content with { ChooseFirst = false, Sets = picked };
         // GOD-7 (Ben, 2026-12-07): "Which phase are you in?" is never asked, whatever the caller says: the results at once
         content = content with { ChooseFirst = false };
+        var ended = _ended;                                      // a check just ended: these are its results (GOD-12 item 1)
+        _ended = false;
+        var fresh = _shownCheck != (content.Key ?? content.Project, content.When);
         NewCheck(content);
         content = WithSets(content);
         if (_openFiltered && content.Model?.Views is { Sets: not null } filtered)
@@ -573,11 +582,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;             // a check still waiting keeps it greyed
         _everShown |= content.Model is not null;
-        if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel
-            _again.Content = CheckWords.Idle(_everShown);
+        if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel; a click waiting, "Checking…"
+            _again.Content = _checkAgainState.Button(_everShown);
         _title.Text = PaneWords.HeaderTitle(content.Project);
         _sub.Text = SubWords(content);
-        Say(_checkAgainState.Status(ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null)));
+        // the check that just ended says so, and what changed, until the next action (GOD-12 item 1: before, the line was
+        // cleared and a fast check looked like nothing happened); a stale redraw of it drops the words (the model changed)
+        if (fresh)
+            _checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(content.When, _change) : null;
+        else if (content.Model?.Stale is not null)
+            _checkedLine = null;
+        Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,
+            ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null))));
         _summary = null;
         _missing.Children.Clear();
         // "What should Gordium check first?" before any result: never since GOD-7 (Show sets ChooseFirst false, no
@@ -1197,6 +1213,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void Failed(CheckFailure? failure)
     {
         _preview.Forget();                                      // a pick made while it ran applies to no later check
+        _ended = false;                                         // no results of this check: nothing says "Checked"
         _failed = true;
         _title.Text = PaneWords.HeaderTitle(null);              // nothing of a project shown: never the last one's name
         _content = null;
@@ -1267,11 +1284,22 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
 
     /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
-    internal void Say(string words)
+    internal void Say(string words) => Say(words, announce: true);
+
+    /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
+    /// (Checking…, Checked 14:32 · nothing changed, a problem) without the focus moving; the checker's seconds ticking
+    /// aren't announced (<paramref name="announce"/> false). Any other words end "Checked 14:32 · …" (the next action).</summary>
+    private void Say(string words, bool announce)
     {
+        if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))
+            _checkedLine = null;
         _status.Text = words;
         _status.ToolTip = words.Length == 0 ? null : words;
         _status.Visibility = words.Length == 0 ? W.Visibility.Collapsed : W.Visibility.Visible;
+        if (announce && words.Length > 0
+            && (W.Automation.Peers.UIElementAutomationPeer.FromElement(_status)
+                ?? W.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(_status)) is { } peer)
+            peer.RaiseAutomationEvent(W.Automation.Peers.AutomationEvents.LiveRegionChanged);
     }
 
     private const string Checking = CheckAgainState.Checking;
@@ -1292,7 +1320,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         }
         _checkAgainState.Start();
+        _checkedLine = null;
         Say(Checking);
+        _again.Content = _checkAgainState.Button(_everShown);       // "Checking…" at once (GOD-12 item 1), greyed till Revit takes it
         _again.IsEnabled = _checkAgainState.Enabled;
     }
 
@@ -1351,7 +1381,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var showing = _status.Text == _checkAgainState.Line;
             _checkAgainState.Running(CheckWords.Checking(DateTime.Now - since));
             if (showing)
-                Say(_checkAgainState.Line);
+                Say(_checkAgainState.Line, announce: false);        // the seconds ticking: not read out each second
             DrawSteps();
         };
         _ticks.Start();
@@ -1383,6 +1413,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         _ticks?.Stop();
         _ticks = null;
+        _ended = _checkAgainState.Busy;                         // a check ended: the results shown next say "Checked 14:32 · …"
         Say(_checkAgainState.Stop(_status.Text));        // what the check's redraw had to say, or a failure's words
         _again.Content = CheckWords.Idle(_everShown);          // "Check" until a check's results were shown
         _again.IsEnabled = _checkAgainState.Enabled;
@@ -1416,6 +1447,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         // what is actually restored (CheckFlow.Restored), and its words: never "the results below" with none below
         var restored = CheckFlow.Restored(had, Had);
+        _ended = false;                                         // cancelled: the earlier results never say "Checked"
         _preview.Forget();                                      // cancelled: the pick made while it ran applies to no later check
         switch (restored)
         {

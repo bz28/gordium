@@ -23,6 +23,12 @@ public sealed class CheckAgainState
     /// (Cancel); greyed only while a click waits for Revit.</summary>
     public bool Enabled => !Busy || IsRunning;
 
+    /// <summary>The header button's words: Cancel while a check runs, "Checking…" from the click until Revit takes it
+    /// (GOD-12 item 1: it said "Check again" while it waited), else "Check" until a check's results were shown, then
+    /// "Check again" (<see cref="CheckWords.Idle"/>).</summary>
+    public string Button(bool everShownResults) =>
+        IsRunning ? CheckWords.Cancel : Busy ? CheckWords.Waiting : CheckWords.Idle(everShownResults);
+
     /// <summary>The progress line shown while busy.</summary>
     public string Line { get; private set; } = Checking;
 

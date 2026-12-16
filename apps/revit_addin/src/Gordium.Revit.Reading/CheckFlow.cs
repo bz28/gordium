@@ -300,6 +300,36 @@ public static class CheckWords
     /// <summary>The header button when no check runs: "Check" until a check's results were shown, then "Check again".</summary>
     public static string Idle(bool everShownResults) => everShownResults ? CheckAgain : Check;
 
+    /// <summary>The header button from the click until Revit takes it (GOD-12 item 1: it kept saying "Check again"
+    /// while it waited, so a click looked like nothing happened).</summary>
+    public const string Waiting = "Checking…";
+
+    /// <summary>The line under the header once a check's results are shown, until the next action (GOD-12 item 1:
+    /// before, the line was cleared and nothing said the check had ended): "Checked 14:32 · nothing changed",
+    /// "Checked 14:32 · 3 results changed" (each result whose verdict changed, is new or left the check, as
+    /// <see cref="CheckChanges"/> counts them), "Checked 14:32" on a project's first check here, and never "nothing
+    /// changed" for an answer not compared (the model changed while it ran: its rows may not be the model's).</summary>
+    public static string Checked(DateTime when, CheckChange? change)
+    {
+        var at = $"Checked {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}";
+        if (change is null)
+            return at;
+        if (!change.Compared)
+            return $"{at} · the model changed while it ran";
+        var n = change.Rows.Count;
+        if (n > 0)
+            return $"{at} · {n} result{(n == 1 ? "" : "s")} changed";
+        return change.Said == 0 ? $"{at} · nothing changed" : $"{at} · no verdict changed";
+    }
+
+    /// <summary>The line under the header after a check: <see cref="Checked"/>'s words first, then any line the
+    /// check's redraw had to say ("Added 3 Gordium marks to this project.").</summary>
+    public static string WithChecked(string? checkedWords, string said)
+    {
+        ArgumentNullException.ThrowIfNull(said);
+        return checkedWords is null ? said : said.Length == 0 ? checkedWords : $"{checkedWords}. {said}";
+    }
+
     /// <summary>The button's word for a stage.</summary>
     public static string Button(CheckStage stage) =>
         stage is CheckStage.Reading or CheckStage.Checking ? Cancel : CheckAgain;
