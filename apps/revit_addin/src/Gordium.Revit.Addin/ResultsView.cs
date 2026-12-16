@@ -45,6 +45,10 @@ internal sealed record PanelContent(string Project, DateTime When, ResultModel? 
     /// <summary>The "Done, I checked it" ticks Project Information keeps (Gordium: Hand checks done: HandChecksMark), read
     /// with the check; a tick changed in the pane is the content's own from then on.</summary>
     public HandChecks Ticks { get; init; } = HandChecks.None;
+
+    /// <summary>Why each "has none" tick stated Yes wasn't used by this check, by its mark (HasNone.NotUsed: not sent by
+    /// the add-in, or refused by the checker): What changed says it beside the tick, never as used (U2).</summary>
+    public IReadOnlyDictionary<Guid, string> NotUsed { get; init; } = new Dictionary<Guid, string>();
 }
 
 /// <summary>
@@ -762,7 +766,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         (DateTime When, ResultModel Model, IReadOnlyList<SetupField>? Fields)? before =
             key is not null && _compared.TryGetValue(key, out var was) ? was : null;
         _change = before is { } b ? CheckChanges.Between(b.Model, b.When, model) : null;
-        _factsChanged = _change is { Compared: true } ? PaneWords.FactsChanged(before?.Fields, content.Questions) : null;
+        _factsChanged = _change is { Compared: true } ? PaneWords.FactsChanged(before?.Fields, content.Questions, content.NotUsed) : null;
         _changesAll = false;
         if (key is not null && model.Stale is null)
             _compared[key] = (content.When, model, content.Questions);

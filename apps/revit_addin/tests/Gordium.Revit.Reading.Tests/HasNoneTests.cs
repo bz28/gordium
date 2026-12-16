@@ -205,6 +205,33 @@ public sealed class HasNoneTests
         Assert.Contains("holds 1 ramp(s)", Assert.Single(Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers));
     }
 
+    /// <summary>Revit eval 2026-12-15 (U2): a room on a floor more than 4 ft below the door out (Europa's Basement Floor,
+    /// 7'-4 1/2" down, no ground given) may stand below the ground: "no basements" isn't sent beside it, and the tick's
+    /// why says so. The ranch as drawn (one floor) still sends it; a room only a step down does too.</summary>
+    [Fact]
+    public void No_basements_is_held_back_beside_a_floor_of_rooms_below_the_door_out()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        house.ProjectMarks[Claim("basement").Mark.Guid] = Yes;
+        Assert.Null(HasNone.BelowEntrance(house.Model()));
+        Assert.True(Tick(InteriorReader.Read(house.Model()), Claim("basement")).Sent);
+        var i = house.RoomIndex("living");
+        var floor = house.Rooms[i].LevelElevation!.Value;
+        house.Rooms[i] = house.Rooms[i] with { LevelElevation = floor - 0.9, Level = "Mercantile" };      // a step down
+        Assert.Null(HasNone.BelowEntrance(house.Model()));
+        house.Rooms[i] = house.Rooms[i] with { LevelElevation = floor - 7.375, Level = "Basement Floor" };
+        var low = HasNone.BelowEntrance(house.Model());
+        Assert.NotNull(low);
+        Assert.Contains("level \"Basement Floor\" is 7'-4 1/2\" below a door to the outside", low, StringComparison.Ordinal);
+        var tick = Tick(InteriorReader.Read(house.Model()), Claim("basement"));
+        Assert.False(tick.Sent);
+        Assert.Contains(low, tick.Blockers);
+        Assert.Contains(low!, HasNone.NotUsed([tick], null)[Marks.NoBasements.Guid], StringComparison.Ordinal);
+        // the other space claims aren't held back by it
+        house.ProjectMarks[Claim("habitable_attic").Mark.Guid] = Yes;
+        Assert.DoesNotContain(low, Tick(InteriorReader.Read(house.Model()), Claim("habitable_attic")).Blockers);
+    }
+
     [Fact]
     public void A_space_claim_needs_every_room_read()
     {

@@ -512,8 +512,11 @@ public static class PaneWords
                : a.CurrentChoice is { } c && b.CurrentChoice is { } d && c.Value == d.Value);
 
     /// <summary>What the architect changed between the two checks (change 40: "You changed: …"), from both checks'
-    /// project facts as the Setup form reads them (null: not known for one of them); null when nothing changed.</summary>
-    public static string? FactsChanged(IReadOnlyList<SetupField>? before, IReadOnlyList<SetupField>? after)
+    /// project facts as the Setup form reads them (null: not known for one of them); null when nothing changed.
+    /// <paramref name="notUsed"/>: a "has none" tick stated Yes that this check didn't use, by its mark, with why
+    /// (HasNone.NotUsed): said as "stated, but not used: why", never as used (Revit eval 2026-12-15, U2).</summary>
+    public static string? FactsChanged(IReadOnlyList<SetupField>? before, IReadOnlyList<SetupField>? after,
+                                       IReadOnlyDictionary<Guid, string>? notUsed = null)
     {
         if (before is null || after is null)
             return null;
@@ -534,7 +537,9 @@ public static class PaneWords
             said.Add(f.Problem is not null && o.Kind == f.Kind ? $"{label}: a value Gordium can't read"
                      : f.Current is null ? $"{label} cleared"
                      : f.Kind == FieldKind.StreetPick ? $"{label} picked again"            // never the edge's coordinates
-                     : $"{label}: {f.CurrentLabel}");
+                     : $"{label}: {f.CurrentLabel}"
+                       + (notUsed is not null && notUsed.TryGetValue(f.Mark.Guid, out var why) && f.CurrentChoice?.Value == "Yes"
+                          ? $", stated, but not used: {why}" : ""));
         }
         return said.Count == 0 ? null : "You changed: " + string.Join("; ", said) + ".";
     }

@@ -139,6 +139,10 @@ public static class HasNone
                     $"Room \"{e.Name ?? e.UniqueId}\" isn't placed (in a schedule only): it may be the space claimed none of"));
                 // an enclosed area with no Room may be the basement, attic or loft (the checker refuses the claim too)
                 blockers.AddRange(InteriorReader.AreaBlockers(model));
+                // a floor of rooms below the way in may stand below the ground (Revit eval 2026-12-15, U2: Europa's
+                // Basement Floor; the checker's has_none.below_entrance refuses it too)
+                if (kind.Kind == "basement" && BelowEntrance(model) is { } low)
+                    blockers.Add(low);
                 blockers.AddRange(Hidden(model, worksetsAndLinks: false));
                 break;
             default:                                        // a patio cover; a deck, porch or cantilever over an opening
@@ -146,6 +150,73 @@ public static class HasNone
                 break;
         }
         return new(kind, tick, conflicts.Distinct().ToList(), blockers.Distinct().ToList(), found);
+    }
+
+    /// <summary>How far below the way in a floor of rooms may stand before it may be below the ground (Gordium's
+    /// reading, the checker's has_none.BELOW_ENTRANCE_FT: about half a story).</summary>
+    public const double BelowEntranceFeet = 4.0;
+
+    /// <summary>A length in feet, signed: −7'-4 1/2".</summary>
+    public static string SignedFeetInches(double feet) => (feet < 0 ? "−" : "") + SetupSteps.FeetInches(Math.Abs(feet));
+
+    /// <summary>The lowest floor of rooms where it may stand below the ground, in words, or null: more than
+    /// <see cref="BelowEntranceFeet"/> below the highest bottom of a door to the outside (a door with a Room on one side
+    /// only, its level's elevation and Sill Height), or, with rooms on floors that far apart and no such door read, the
+    /// lowest of them. The add-in's own copy of the checker's has_none.below_entrance: "no basements" isn't sent beside
+    /// it (refuse-only: it never says there is a basement). Null when the inside wasn't read.</summary>
+    public static string? BelowEntrance(RevitModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (model.Interior is not { } records)
+            return null;
+        var floors = records.Rooms.Where(r => r.LevelElevation is not null)
+                            .Select(r => (Room: r, Z: r.LevelElevation!.Value + (r.BaseOffset ?? 0))).ToList();
+        if (floors.Count == 0)
+            return null;
+        var low = floors.Min(f => f.Z);
+        if (floors.Max(f => f.Z) - low <= BelowEntranceFeet)
+            return null;                                   // every room on one floor (a step within it at most)
+        var first = floors.First(f => f.Z - low <= BelowEntranceFeet / 8).Room;
+        var name = model.Marked.FirstOrDefault(e => e.UniqueId == first.UniqueId) is { } e ? $"\"{MarkingList.Label(e)}\"" : first.UniqueId;
+        var where = first.Level is { } level ? $"level \"{level}\"" : "its level";
+        var doors = MarkReading.Doors(model).Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+        var outs = records.Openings.Where(o => doors.Contains(o.UniqueId) && (o.FromRoom is null) != (o.ToRoom is null) && o.LevelElevation is not null)
+                          .Select(o => o.LevelElevation!.Value + (o.SillHeight ?? 0)).ToList();
+        if (outs.Count == 0)
+            return $"room {name} on {where} is more than 4 ft below other rooms' floors, and no door to the outside shows which floor is at the ground: it may be a basement";
+        var top = outs.Max();
+        return low < top - BelowEntranceFeet
+            ? $"room {name} on {where} is {SetupSteps.FeetInches(top - low)} below a door to the outside: it may be a basement"
+            : null;
+    }
+
+    /// <summary>The worker's <c>has_none_not_used</c>: {kind: why} for each claim the measuring refused; empty when
+    /// none is sent or it can't be read.</summary>
+    public static IReadOnlyDictionary<string, string> ReadNotUsed(System.Text.Json.JsonElement result)
+    {
+        var out_ = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (result.ValueKind != System.Text.Json.JsonValueKind.Object || !result.TryGetProperty("has_none_not_used", out var map)
+            || map.ValueKind != System.Text.Json.JsonValueKind.Object)
+            return out_;
+        foreach (var p in map.EnumerateObject())
+            if (p.Value.ValueKind == System.Text.Json.JsonValueKind.String && p.Value.GetString() is { Length: > 0 } why)
+                out_[p.Name] = why;
+        return out_;
+    }
+
+    /// <summary>Why each ticked "has none" field isn't used, by its mark: the add-in's own reasons (a tick not sent:
+    /// <see cref="NoneTick.WhyNot"/>, from <paramref name="ticks"/>) and the check's (<paramref name="refused"/>, by
+    /// kind). The pane says it beside the tick (PaneWords.FactsChanged: "stated, but not used: ..."), never as used.</summary>
+    public static IReadOnlyDictionary<Guid, string> NotUsed(IEnumerable<NoneTick>? ticks, IReadOnlyDictionary<string, string>? refused)
+    {
+        var out_ = new Dictionary<Guid, string>();
+        foreach (var t in ticks ?? [])
+            if (t.Ticked is true && !t.Sent)
+                out_[t.Kind.Mark.Guid] = string.Join("; ", t.Blockers.Concat(t.Conflicts));
+        foreach (var (kind, why) in refused ?? new Dictionary<string, string>())
+            if (All.FirstOrDefault(k => k.Kind == kind) is { } k)
+                out_.TryAdd(k.Mark.Guid, why);
+        return out_;
     }
 
     /// <summary>Every tick, read (the lists, then the claims).</summary>
