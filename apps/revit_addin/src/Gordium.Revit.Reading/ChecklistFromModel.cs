@@ -91,12 +91,14 @@ public static class ChecklistFromModel
     /// <summary>The words a family name says it is a part of an elevator, not one (live run on Snowdon Towers,
     /// 2026-12-16: "Elevator Door-Center" families counted as 15 more elevators): a door, hoistway door or entrance, a
     /// frame, jamb, sill or threshold, a button, panel, call, hall or car station, a fixture, lantern, indicator or
-    /// signal, a cab interior, a controller, a rail; whole words, or joined to "elevator", "lift" or "hoistway"
-    /// ("ElevatorDoor").</summary>
+    /// signal, a cab interior, a controller, a rail; only where the part word names the whole family, right after
+    /// "elevator", "lift" or "hoistway" ("Elevator Door-Center", "Hoistway Door", "ElevatorDoor", "Elevator Call
+    /// Button"), never a word further on (review round 2: a "Stair Lift - Straight Rail" or a "Platform Lift - Glass
+    /// Panel" is a whole lift).</summary>
     public static readonly Regex ElevatorPartWords = new(
-        @"(?:(?<![A-Za-z0-9])|(?<=elevator|lift|hoistway))("
+        @"(elevator|lift|hoistway)s?[\s_-]*((call|hall|car|landing)[\s_-]*)?("
         + @"doors?|entrances?|frames?|jambs?|sills?|thresholds?|buttons?|panels?|fixtures?|lanterns?|indicators?|signals?"
-        + @"|(call|hall|car)[\s_-]*stations?|cab[\s_-]*interiors?|controllers?|rails?"
+        + @"|stations?|cab[\s_-]*interiors?|controllers?|(guide[\s_-]*)?rails?"
         + @")(?![A-Za-z0-9])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
@@ -127,7 +129,7 @@ public static class ChecklistFromModel
     private static readonly (string Kind, MarkDefinition Mark, string Has, string One, string Many, string LookedIn)[] Lines =
     [
         (Elevator, Marks.ElevatorsOrLifts, "Yes", "elevator or lift", "elevators or lifts",
-         $"no Vertical Circulation, and nothing in {NamedIn} named an elevator, lift, escalator or moving walk, in this model or its loaded links"),
+         $"nothing in Vertical Circulation but a stair, ramp or dumbwaiter, and nothing in {NamedIn} named an elevator, lift, escalator or moving walk, in this model or its loaded links"),
         (Ramp, Marks.NoRamps, "No", "Ramp element", "Ramp elements", "no Ramp in this model or its loaded links"),
         (Shaft, Marks.ShaftsOrFloorOpenings, "Yes", "shaft or floor opening", "shafts or floor openings",
          $"no Shaft Opening, floor opening or hole in a floor's outline, and nothing in Vertical Circulation, {NamedIn} named a dumbwaiter, in this model or its loaded links"),

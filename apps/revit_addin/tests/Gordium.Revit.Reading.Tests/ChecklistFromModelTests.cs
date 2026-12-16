@@ -249,10 +249,15 @@ public sealed class ChecklistFromModelTests
         var items = Items(Model());
         var lift = items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!.Words;
         var shaft = items.Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Words;
-        Assert.Equal(ChecklistFromModel.NoneWords + ": no Vertical Circulation, and nothing in Specialty Equipment, Generic Models or Mechanical Equipment"
+        Assert.Equal(ChecklistFromModel.NoneWords + ": nothing in Vertical Circulation but a stair, ramp or dumbwaiter, and nothing in Specialty Equipment, Generic Models or Mechanical Equipment"
                      + " named an elevator, lift, escalator or moving walk, in this model or its loaded links", lift);
         Assert.Equal(ChecklistFromModel.NoneWords + ": no Shaft Opening, floor opening or hole in a floor's outline, and nothing in Vertical Circulation,"
                      + " Specialty Equipment, Generic Models or Mechanical Equipment named a dumbwaiter, in this model or its loaded links", shaft);
+        // review round 2 (R2-1): Vertical Circulation's stairs and ramps aren't read as elevators (nor a dumbwaiter: a
+        // shaft), so the words never say "no Vertical Circulation" of a model that draws a spiral stair there
+        Assert.False(ChecklistFromModel.IsElevatorInstance(ChecklistFromModel.VerticalCirculation, "Spiral Stair", null));
+        Assert.False(ChecklistFromModel.IsElevatorInstance(ChecklistFromModel.VerticalCirculation, "Ramp", null));
+        Assert.DoesNotContain("no Vertical Circulation", lift, StringComparison.Ordinal);
         // the words' categories are the reader's, and only those
         var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
         Assert.Matches(@"foreach \(var c in new\[\] \{ BuiltInCategory\.OST_VerticalCirculation, BuiltInCategory\.OST_SpecialityEquipment,\s*"
@@ -278,9 +283,36 @@ public sealed class ChecklistFromModelTests
         Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(Items(m, draft), draft), x => x.Mark == Marks.ShaftsOrFloorOpenings);
         // the Revit reader: no outline or box, a gap and no feature (Revit isn't on CI)
         var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs")).Replace("\r\n", "\n");
-        Assert.Matches(@"if \(outline is null \|\| box is null\)\s*\{\s*openingsUnread\+\+;\s*continue;\s*\}\s*drawn\.Add\(Feature\(ChecklistFromModel\.Shaft, e, e\.Name, StairIn\(stairs, outline, box\.Min\.Z, box\.Max\.Z\)\)\);", reader);
-        Assert.Contains("openingsUnread == 1 ? \"1 opening's outline\" : $\"{openingsUnread} openings' outlines\"", reader, StringComparison.Ordinal);
-        Assert.Contains("gaps.Add(Gap(ChecklistFromModel.Shaft,", reader, StringComparison.Ordinal);
+        Assert.Matches(@"if \(outline is null \|\| box is null\)\s*\{\s*openingsUnread\.Add\(InDesign\(e\)\);\s*continue;\s*\}\s*drawn\.Add\(Feature\(ChecklistFromModel\.Shaft, e, e\.Name, StairIn\(stairs, outline, box\.Min\.Z, box\.Max\.Z\)\)\);", reader);
+        Assert.Contains("Unread(openingsUnread, \"opening's outline\", \"openings' outlines\");", reader, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 2 (R2-2): an element of this model whose outline can't be read (an opening, a floor) is
+    /// recorded with its own phase demolished and design option, so one demolished, or in a secondary option, leaves
+    /// the Shafts line as it was; one in the design checked still makes it unsure.</summary>
+    [Fact]
+    public void An_unread_outline_outside_the_design_checked_leaves_the_line_sure()
+    {
+        var gone = Model() with { DrawnGaps = [new(ChecklistFromModel.Shaft, "1 opening's outline couldn't be read", PhaseDemolished: "p2"),
+                                               new(ChecklistFromModel.Shaft, "1 floor's outline couldn't be read", PhaseDemolished: "p1")] };
+        var hint = Items(gone).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!;
+        Assert.False(hint.Unsure);
+        Assert.StartsWith(ChecklistFromModel.NoneWords, hint.Words);
+        var optioned = Model() with
+        {
+            OptionSets = [new("wing", "Wing", [new("w1", "Narrow", true), new("w2", "Wide", false)])],
+            DrawnGaps = [new(ChecklistFromModel.Shaft, "1 opening's outline couldn't be read", DesignOption: "w2")],
+        };
+        Assert.False(Items(optioned).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Unsure);
+        var kept = optioned with { DrawnGaps = [new(ChecklistFromModel.Shaft, "1 opening's outline couldn't be read", DesignOption: "w1")] };
+        Assert.True(Items(kept).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Unsure);
+        // the Revit reader: each unread element's own phase and option in this model, its link instance's in a link
+        var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
+        Assert.Contains("link is null ? (Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id)) : (linkDemolished, linkOption);", reader, StringComparison.Ordinal);
+        Assert.Contains("foreach (var g in unreadIn.GroupBy(x => x))", reader, StringComparison.Ordinal);
+        Assert.Contains("g.Key.Demolished, g.Key.Option));", reader, StringComparison.Ordinal);
+        Assert.Contains("unread.Add(InDesign(floor));", reader, StringComparison.Ordinal);
+        Assert.Contains("Unread(unread, \"floor's outline\", \"floors' outlines\");", reader, StringComparison.Ordinal);
     }
 
     /// <summary>Live run on Snowdon Towers (2026-12-16): "Elevator Door-Center" families were counted and named as
@@ -301,6 +333,11 @@ public sealed class ChecklistFromModelTests
     [InlineData("Wheelchair Lift", null, false)]
     [InlineData("Escalator", null, false)]
     [InlineData("Outdoor Lift", null, false)]
+    // review round 2 (R2-3): a part word further on in a whole lift's name isn't one
+    [InlineData("Stair Lift - Straight Rail", null, false)]
+    [InlineData("Platform Lift - Glass Panel", null, false)]
+    [InlineData("Platform Lift - 2 Doors", null, false)]
+    [InlineData("Elevator Guide Rail", null, true)]
     public void An_elevators_door_or_part_is_not_an_elevator(string? family, string? type, bool part) =>
         Assert.Equal(part, ChecklistFromModel.IsElevatorPart(family, type));
 

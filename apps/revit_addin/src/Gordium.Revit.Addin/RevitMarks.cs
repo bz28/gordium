@@ -135,11 +135,22 @@ internal static class RevitMarks
                 link is null ? Id(e.DemolishedPhaseId) : linkDemolished, link is null ? Id(e.DesignOption?.Id) : linkOption)
             { AroundStair = aroundStair, Linked = link };
         DrawnGap Gap(string? kind, string words) => new(kind, words, linkDemolished, linkOption);
+        // an element's phase and design option for the design checked: its own in this model, its link instance's in a link
+        (string? Demolished, string? Option) InDesign(Element e) =>
+            link is null ? (Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id)) : (linkDemolished, linkOption);
+        // the elements whose outline couldn't be read, one gap per phase and option they are in (review round 2: a
+        // demolished or secondary-option one isn't in the design checked, so it leaves no line unsure)
+        void Unread(List<(string? Demolished, string? Option)> unreadIn, string one, string many)
+        {
+            foreach (var g in unreadIn.GroupBy(x => x))
+                gaps.Add(new(ChecklistFromModel.Shaft, $"{(g.Count() == 1 ? $"1 {one}" : $"{g.Count()} {many}")} couldn't be read"
+                                                       + (link is null ? "" : $" in linked model \"{link}\""), g.Key.Demolished, g.Key.Option));
+        }
         var stairs = Of(BuiltInCategory.OST_Stairs).Select(e => e.get_BoundingBox(null)).OfType<BoundingBoxXYZ>().ToList();
         drawn.AddRange(Of(BuiltInCategory.OST_Ramps).Select(e => Feature(ChecklistFromModel.Ramp, e, e.Name)));
         // shafts: Shaft Openings and floor openings, each with whether a stair stands in it (S2); one whose outline or
         // box can't be read can't be told from a stair's enclosure, so it is a gap, never a sure shaft (A2's eval fixes)
-        var openingsUnread = 0;
+        var openingsUnread = new List<(string? Demolished, string? Option)>();
         foreach (var c in new[] { BuiltInCategory.OST_ShaftOpening, BuiltInCategory.OST_FloorOpening })
             foreach (var e in Of(c))
             {
@@ -147,15 +158,14 @@ internal static class RevitMarks
                 var box = e.get_BoundingBox(null);
                 if (outline is null || box is null)
                 {
-                    openingsUnread++;
+                    openingsUnread.Add(InDesign(e));
                     continue;
                 }
                 drawn.Add(Feature(ChecklistFromModel.Shaft, e, e.Name, StairIn(stairs, outline, box.Min.Z, box.Max.Z)));
             }
-        if (openingsUnread > 0)
-            gaps.Add(Gap(ChecklistFromModel.Shaft, $"{(openingsUnread == 1 ? "1 opening's outline" : $"{openingsUnread} openings' outlines")} couldn't be read{(link is null ? "" : $" in linked model \"{link}\"")}"));
+        Unread(openingsUnread, "opening's outline", "openings' outlines");
         // holes in a floor's own sketch (S1): an inner loop of its boundary
-        var unread = 0;
+        var unread = new List<(string? Demolished, string? Option)>();
         foreach (var floor in Of(BuiltInCategory.OST_Floors).OfType<Floor>())
         {
             List<List<(double X, double Y)>>? loops = null;
@@ -171,7 +181,7 @@ internal static class RevitMarks
             }
             if (loops is null)
             {
-                unread++;
+                unread.Add(InDesign(floor));
                 continue;
             }
             var box = floor.get_BoundingBox(null);
@@ -179,8 +189,7 @@ internal static class RevitMarks
                 drawn.Add(Feature(ChecklistFromModel.Shaft, floor, $"hole in floor {floor.Name}",
                                   box is not null && StairIn(stairs, hole, box.Min.Z - 1, box.Max.Z + 1)));
         }
-        if (unread > 0)
-            gaps.Add(Gap(ChecklistFromModel.Shaft, $"{(unread == 1 ? "1 floor's outline" : $"{unread} floors' outlines")} couldn't be read{(link is null ? "" : $" in linked model \"{link}\"")}"));
+        Unread(unread, "floor's outline", "floors' outlines");
         foreach (var c in new[] { BuiltInCategory.OST_VerticalCirculation, BuiltInCategory.OST_SpecialityEquipment,
                                   BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_MechanicalEquipment })
             foreach (var fi in Of(c).OfType<FamilyInstance>())
