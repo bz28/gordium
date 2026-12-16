@@ -359,12 +359,18 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         if (law.get("scope") == code_scope.BUILDING or law.get("runs_for")) and not waiting and not law["problems"]:
             decide = (lambda facts: code_scope.decide(values, facts, (allowed or {}).get("use"),
                                                       found.get("folder"))["code"]) if scope is not None else None
-            where = setup_facts.settling_where(law, measured, law_values, law_allowed, block, interior, decide)
+            detail = setup_facts.settling_detail(law, measured, law_values, law_allowed, block, interior, decide)
+            where = {f: d["alone"] | set(d["together"]) | ({setup_facts.ANY} if d["any"] else set())
+                     for f, d in detail.items()}
             settle = (settle or set()) | set(where)
             settle_sets = _fact_sets(law, where, settle_sets)
             settle_rules = settle_rules or {}
-            for fact, rules in where.items():
-                settle_rules.setdefault(fact, set()).update(rules)
+            for fact, d in detail.items():
+                mine_ = settle_rules.setdefault(fact, {"alone": set(), "together": {}, "any": False})
+                mine_["alone"] |= d["alone"]
+                mine_["any"] = mine_["any"] or d["any"]
+                for rule, others in d["together"].items():
+                    mine_["together"].setdefault(rule, set()).update(others)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
         for i in mine:                                       # one id per item, across laws too (hosts refuse twins)
             if i["id"] in ids:
@@ -392,13 +398,38 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             # each Setup fact's topics: the check sets of the rows it can settle, or "all" (words only: the pane asks
             # a fact under its topics, docs/decisions/2026-12-04_check_first_topics.md; never part of a verdict)
             "setup_fact_sets": None if settle_sets is None else {f: sorted(s) for f, s in sorted(settle_sets.items())},
-            # each Setup fact's count of the rules whose row an answer to it can settle (setup_facts.settling_where; a
-            # fact that moves the governing code, an occupant load or the routes, "any", counted as every rule of the
-            # laws run): the Revit Setup form asks the building checklist's biggest first (plan A3). Words only: an
-            # order, never part of a verdict
-            "setup_fact_rules": None if settle_rules is None else {
-                f: (sum(len(law["rules"]) for law in run) if setup_facts.ANY in r else len(r))
-                for f, r in sorted(settle_rules.items())}}
+            # how each Setup fact settles rules (setup_facts.settling_detail; eval 2026-12-15, C6): the Revit Setup
+            # form asks the building checklist's biggest first (plan A3) by the rules an answer settles on its own;
+            # words only: an order, never part of a verdict (_fact_rules)
+            **_fact_rules(settle_rules)}
+
+
+def _fact_rules(kept: dict | None) -> dict:
+    """The answer's three parts saying how each Setup fact settles rules (setup_facts.settling_detail across the laws
+    run), each None where no Building Code law said:
+    `setup_fact_rules`: {fact: the rules its answer settles on its own (other blank facts left blank), 0 or more},
+    for each fact but those moving the whole check;
+    `setup_fact_rules_with`: {fact: {"rules": how many more it settles only beside other answers, "with": the other
+    facts those rules read, the most shared first}}, where any;
+    `setup_fact_whole`: the facts whose answer moves the governing code, an occupant load or the routes' own measuring
+    (any rule may move: never a number, as every rule of the laws run would say far more than ever moves: the eval
+    saw Assembly spaces said 907 rules where answering all 25 lines moved 200)."""
+    if kept is None:
+        return {"setup_fact_rules": None, "setup_fact_rules_with": None, "setup_fact_whole": None}
+    alone, with_, whole = {}, {}, []
+    for fact, d in sorted(kept.items()):
+        if d["any"]:
+            whole.append(fact)
+            continue
+        alone[fact] = len(d["alone"])
+        more = {r: o for r, o in d["together"].items() if r not in d["alone"]}
+        if more:
+            shared = {}
+            for others in more.values():
+                for o in others:
+                    shared[o] = shared.get(o, 0) + 1
+            with_[fact] = {"rules": len(more), "with": sorted(shared, key=lambda o: (-shared[o], o))}
+    return {"setup_fact_rules": alone, "setup_fact_rules_with": with_, "setup_fact_whole": whole}
 
 
 ALL_SETS = "all"          # a fact whose answer can move rows of any topic (setup_facts.ANY), or one not placed
