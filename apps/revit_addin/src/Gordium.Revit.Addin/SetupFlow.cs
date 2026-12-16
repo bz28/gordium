@@ -72,7 +72,8 @@ internal static class SetupRun
                                                              _doc is null ? null : CheckSetsMark.Read(_doc),
                                                              _doc is not null && CheckSetsMark.AsksFirst(_doc),
                                                              _doc is null ? null : Unread(_doc),
-                                                             _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null);
+                                                             _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
+                                                             _doc is not null && Held(_doc));
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -143,6 +144,11 @@ internal static class SetupRun
     /// (every fact shown until the next check).</summary>
     private static IReadOnlySet<string>? Settled(Document doc) =>
         Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model) ? s.Facts : null;
+
+    /// <summary>Whether a check of the project is kept, on the same terms as <see cref="Settled"/>, whatever its answer
+    /// said of the facts (none sent: a check waiting for rooms, or one no Building Code law of which ran).</summary>
+    private static bool Held(Document doc) =>
+        Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model);
 
     /// <summary>The kept facts that settle only results of the topics the project has turned off (its check-set choice on
     /// Project Information, read now: a choice made since the check counts), on the same terms as <see cref="Settled"/>;
