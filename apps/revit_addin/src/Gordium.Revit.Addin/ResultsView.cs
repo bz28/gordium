@@ -2717,11 +2717,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Chips(Stale);
             Relayout();
             if (calm.Focus is { } at)
-            {
-                // its question asked on its own row, else the row itself (its section asks it on an earlier row)
-                var asked = _items.FindIndex(i => i is QuestionItem q && q.Entry.Key == CalmPane.OnRowKey(at));
-                FocusEntry(asked >= 0 ? asked : _items.FindIndex(i => i is RowItem r && r.Row.Row.Id == at));
-            }
+                FocusEntry(CalmPane.AnswerFocus(_entries, at));  // its first question on its row, else the row itself
             return;
         }
         // with check sets the calm list is the only view: a result whose question the top asks don't hold opens where

@@ -21,9 +21,9 @@ namespace Gordium.Revit.Reading;
 public enum RowStatus { Fail, NeedsYou, ByHand, Pass, NotChecked }
 
 /// <summary>What the filter buttons show: everything, one status, or one kind of job (plan A4: Checklist, Questions,
-/// Fixes, Your call; fails always kept: safety rule 2). Needs you is no button since A4; a key can still name it, and it
-/// prunes the same tree by chapter (GOD-12 item 7). A result's "Answer N questions" opens the Questions filter's tree at
-/// the result (<see cref="CalmPane.AnswerWay"/>).</summary>
+/// Fixes, Your call; fails always kept: safety rule 2). Needs you is no filter since A4 (a status the rows and counts
+/// keep; GOD-12 item 7 retired its view, which no control opened): a result's "Answer N questions" opens the Questions
+/// filter's tree at the result (<see cref="CalmPane.AnswerWay"/>).</summary>
 public enum PaneFilter { All, Fail, NeedsYou, ByHand, Pass, Checklist, Questions, Fixes, YourCall }
 
 /// <summary>What a "Needs you" row needs: the three kinds of ask the pane has (an answer, a fix in the model, a measure).</summary>
@@ -113,9 +113,9 @@ public static class PaneTree
         PaneFilter.Fail, PaneFilter.Checklist, PaneFilter.Questions, PaneFilter.Fixes, PaneFilter.YourCall, PaneFilter.Pass, PaneFilter.All,
     ];
 
-    /// <summary>Every filter a key can name: the buttons', and Needs you (no button since plan A4; the tree pruned to what
-    /// waits on the architect, GOD-12 item 7).</summary>
-    public static IReadOnlyList<PaneFilter> Keyed { get; } = [.. Filters, PaneFilter.NeedsYou];
+    /// <summary>Every filter a key can name: the buttons' (GOD-12 item 7 retired Needs you's view: no control opened it,
+    /// and the Questions filter is where "Answer N questions" goes).</summary>
+    public static IReadOnlyList<PaneFilter> Keyed { get; } = Filters;
 
     /// <summary>The job a filter shows (null for a status's filter, and All).</summary>
     public static Job? JobOf(PaneFilter f) => f switch
@@ -662,16 +662,23 @@ public static class PaneTree
     }
 
     /// <summary>The questions the rows in review ask, by result id (the questions card's: a follow-up held back is asked
-    /// on its parent), each with the card holding every result that asks it.</summary>
-    public static IReadOnlyDictionary<string, ProjectQuestion> QuestionsByRow(ResultViewsModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
+    /// on its parent): every question a result asks, in the card's order (review round 1 of GOD-12 PR 7: only its first
+    /// was drawn, and with the flat list gone a second question could be reached nowhere), each with the card holding
+    /// every result that asks it.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<ProjectQuestion>> QuestionsByRow(ResultViewsModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var byRow = new Dictionary<string, ProjectQuestion>(StringComparer.Ordinal);
+        var byRow = new Dictionary<string, List<ProjectQuestion>>(StringComparer.Ordinal);
         foreach (var g in (model.WholeFix ?? model.Fix).Where(g => g.Kind == FixKind.Answer))
             foreach (var q in ProjectQuestions.Of(g, fields, draft))
                 foreach (var r in q.Card.Rows)
-                    byRow.TryAdd(r.Id, q);
-        return byRow;
+                {
+                    if (!byRow.TryGetValue(r.Id, out var mine))
+                        byRow[r.Id] = mine = [];
+                    if (!mine.Any(m => m.Card.Key == q.Card.Key))
+                        mine.Add(q);
+                }
+        return byRow.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<ProjectQuestion>)kv.Value, StringComparer.Ordinal);
     }
 
     /// <summary>The tree's entries, pruned by <paramref name="filter"/> (fails always kept: safety rule 2): each book,
@@ -695,7 +702,7 @@ public static class PaneTree
             jobNodes[n] = has;
             return has;
         }
-        var questions = fields is null ? new Dictionary<string, ProjectQuestion>() : QuestionsByRow(model, fields, draft);
+        var questions = fields is null ? new Dictionary<string, IReadOnlyList<ProjectQuestion>>() : QuestionsByRow(model, fields, draft);
         var answers = model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) ?? model.WholeFix?.FirstOrDefault(g => g.Kind == FixKind.Answer);
         var bookOf = CalmPane.BookOf(model);
         bool Shows(ResultRow r, RowStatus s) => job is { } j ? s == RowStatus.Fail || tallied.Asks(r.Id, j)
@@ -722,19 +729,25 @@ public static class PaneTree
                 byYouHolds!.Add(r.Id);
             }
             to.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth, Ask = AskOf(jobs, r.Id) } });
-            if (mark.Status != RowStatus.NeedsYou || !questions.TryGetValue(r.Id, out var q) || asked is null || !asked.Add(q.Card.Key))
+            if (mark.Status != RowStatus.NeedsYou || !questions.TryGetValue(r.Id, out var mine) || asked is null)
                 return;
-            var books = BooksOf(model, bookOf, q.Card.Rows);
-            var status = stale ? PanelStatus.Stale : PanelStatus.Review;
-            to.Add(new QuestionEntry(q, CalmPane.OnRowKey(r.Id), false, status) { Books = books.Count, OnRow = true });
-            // what an answer applies to and Save, always under it (never brought in by the first key typed: a list drawn
-            // again under the typing took the keyboard from the box, review round 1)
-            if (q.Field is not null && answers is not null)
-                to.Add(new AnswerFootEntry(answers, [q], null)
-                {
-                    Note = AppliesWords(RuleCounts.Rules(q.Card.Rows), books),
-                    Elsewhere = ResultViewList.Elsewhere(model, answers, [q], fields, draft),
-                });
+            // every question it asks not yet asked in the section, each once, each on its own key
+            foreach (var q in mine)
+            {
+                if (!asked.Add(q.Card.Key))
+                    continue;
+                var books = BooksOf(model, bookOf, q.Card.Rows);
+                var status = stale ? PanelStatus.Stale : PanelStatus.Review;
+                to.Add(new QuestionEntry(q, CalmPane.OnRowKey(r.Id, q.Card.Key), false, status) { Books = books.Count, OnRow = true });
+                // what an answer applies to and Save, always under it (never brought in by the first key typed: a list
+                // drawn again under the typing took the keyboard from the box, review round 1)
+                if (q.Field is not null && answers is not null)
+                    to.Add(new AnswerFootEntry(answers, [q], null)
+                    {
+                        Note = AppliesWords(RuleCounts.Rules(q.Card.Rows), books),
+                        Elsewhere = ResultViewList.Elsewhere(model, answers, [q], fields, draft),
+                    });
+            }
         }
 
         void Node(CodeNode n, string key, int depth)

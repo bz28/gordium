@@ -351,14 +351,15 @@ public sealed class CalmPaneTests
         var asks = CalmPane.Asks(m.Views!, null, null);
         Assert.Equal(4, asks.Count);
         Assert.Equal([3, 2, 1, 1], asks.Select(a => a.Rules));
-        // GOD-12 item 7: "Needs you" is the tree, by book and chapter like every filter, never a flat list of asks; opened,
-        // every result waiting on a question is in it, from every topic
+        // GOD-12 item 7: no "Needs you" view (its key names nothing now) and no flat list of asks: the tree, by book and
+        // chapter; opened, every result waiting on a question is in it, from every topic
         var open = new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) };
+        Assert.Equal(PaneFilter.All, PaneTree.FilterOf(open));
         var entries = Layout(m, open);
         Assert.DoesNotContain(entries, e => e is ListSubheading h && h.Key.StartsWith("needs:", StringComparison.Ordinal));
         Assert.DoesNotContain(entries, e => e is FixCardEntry or QuestionEntry or AnswerFootEntry);
         Assert.Contains(entries, e => e is CodeNodeEntry);
-        var opened = Layout(m, new HashSet<string>(AllOpen(m)) { PaneTree.FilterKey(PaneFilter.NeedsYou) });
+        var opened = Layout(m, AllOpen(m));
         Assert.Equal(["a", "b1", "b2", "b3", "c", "m1", "m2"], opened.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
     }
 
@@ -393,7 +394,7 @@ public sealed class CalmPaneTests
             Asking("u1", "measure", "measure:sill"), Asking("u2", "survey", "survey:lot"));
         var m = Model(r, CheckSetChoice.All);
         // GOD-12 item 7: no flat list of the 9 asks (5 questions, then marks, fixes and measures by code book): the tree
-        var entries = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) });
+        var entries = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.Questions) });
         Assert.DoesNotContain(entries, e => e is FixCardEntry or ListSubheading);
         var cards = CalmPane.Asks(m.Views!, null, null).Select(a => a.Card).ToList();
         Assert.Equal(9, cards.Count);                                             // 9 asks (q1's 3 rows one, the fix's 3 one)

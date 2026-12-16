@@ -6,8 +6,9 @@ namespace Gordium.Revit.Reading;
 // day GOD-7: no phase and no topics view, the results by code book only), as one tree since 2026-12-14 (Ben approved
 // "Gordium results pane: one tree by code book": PaneTree): the verdict in one line and one count line, then five filter
 // buttons (Fail, Needs you, Check by hand, Pass, All) pruning one tree, code book → chapter → section → rule rows, in
-// the code's own order; then Details (folded): the full counts and the facts. "Needs you" prunes the same tree (GOD-12
-// item 7: its flat list of questions and fixes retired). Every topic is always on (GOD-7: no
+// the code's own order; then Details (folded): the full counts and the facts. Since plan A4 the buttons are the jobs;
+// GOD-12 item 7 retired "Needs you"'s flat list of questions and fixes, and its view (no control opened it): "Answer N
+// questions" opens the Questions filter's tree. Every topic is always on (GOD-7: no
 // phase or preset turns one off), but for "Check zoning only" (some of the five facts left blank): stamped partial, its
 // verdict never Complies, saying how to finish (PartWords). Revit-free and tested (CalmPaneTests, PaneTreeTests); the pane
 // only draws these entries. Its safety rules, each pinned by a test:
@@ -218,8 +219,8 @@ public static class CalmPane
 
     // ---- the list ---------------------------------------------------------------------------------------------
 
-    /// <summary>The calm list: the filter buttons, then the one tree (pruned by the filter chosen; a fail never pruned;
-    /// "Needs you" too, by chapter like every filter: GOD-12 item 7 retired its flat list of questions and fixes); then Details
+    /// <summary>The calm list: the filter buttons, then the one tree (pruned by the filter chosen, by chapter; a fail never
+    /// pruned; GOD-12 item 7 retired "Needs you"'s flat list of questions and fixes, and its view); then Details
     /// (folded: the counts and the facts). A search shows the plain list's matching rows, as every view does. Null when
     /// the answer sends no check sets (an older worker: the pane lists What to fix as before).</summary>
     public static IReadOnlyList<ListEntry>? Layout(ResultViewsModel model, IReadOnlyList<ListRow> placed, IReadOnlySet<string> open,
@@ -244,8 +245,7 @@ public static class CalmPane
         // per rule), filtering the same tree
         var jobs = PaneJobs.Of(model, checks);
         entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
-        // every filter, "Needs you" too, prunes the one tree, by book and chapter (GOD-12 item 7, Ben 2026-12-15: "Group
-        // the Needs you filter by chapter, the way Check by hand and Pass are, instead of one flat list")
+        // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
         PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs);
         // the rules Gordium leaves to the architect's own check, at the foot, folded (plan A5), whatever the filter
         NotCheckedYet.Entries(entries, model, open, checks, stale);
@@ -365,33 +365,42 @@ public static class CalmPane
         return ResultViewList.PathTo(model, ResultsViewKind.ByCode, rowId, fields, draft);
     }
 
-    /// <summary>Where a result's page's "Answer N questions" goes in the calm list (GOD-12 item 7): the Questions
-    /// filter's tree, opened down to the result (its book, chapter and section), the keyboard on the result's
-    /// <see cref="AnswerFocus"/>; null when the result asks no question there.</summary>
+    /// <summary>Where a result's page's "Answer N questions" goes in the calm list (GOD-12 item 7): the filter of its
+    /// questions' job (Questions, else the Checklist where every question it asks is a checklist fact: review round 1),
+    /// opened down to the result (its book, chapter and section), the keyboard on the result's <see cref="AnswerFocus"/>;
+    /// null when the result asks no question there.</summary>
     public static (IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
                                                                         IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(rowId);
-        if (!Asks(model, fields, draft).Any(a => IsQuestion(a.Card.Kind) && a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId))
-            || !PaneJobs.Of(model).Asks(rowId, Job.Question))
+        if (!Asks(model, fields, draft).Any(a => IsQuestion(a.Card.Kind) && a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId)))
+            return null;
+        var jobs = PaneJobs.Of(model);
+        PaneFilter? filter = jobs.Asks(rowId, Job.Question) ? PaneFilter.Questions : jobs.Asks(rowId, Job.Checklist) ? PaneFilter.Checklist : null;
+        if (filter is not { } f)
             return null;
         var path = PathTo(model, rowId, fields, draft);
         if (path.Count == 0)
             return null;
-        return ([PaneTree.FilterKey(PaneFilter.Questions), .. path], rowId);
+        return ([PaneTree.FilterKey(f), .. path], rowId);
     }
 
-    /// <summary>The key of a question asked on result <paramref name="rowId"/>'s own row in the tree (PaneTree.Entries).</summary>
-    public static string OnRowKey(string rowId) => "onrow|" + rowId;
+    /// <summary>The key of question <paramref name="cardKey"/> asked on result <paramref name="rowId"/>'s own row in the
+    /// tree (PaneTree.Entries): each question a result asks its own line (review round 1 of GOD-12 PR 7).</summary>
+    public static string OnRowKey(string rowId, string cardKey) => OnRowPrefix(rowId) + cardKey;
 
-    /// <summary>The line the keyboard goes to for <see cref="AnswerWay"/>'s result: its question, where it is asked on the
-    /// result's own row (<c>"onrow|" + id</c>), else the result's row (its section asks the question on an earlier row).</summary>
+    /// <summary>What every <see cref="OnRowKey"/> of result <paramref name="rowId"/> starts with.</summary>
+    public static string OnRowPrefix(string rowId) => "onrow|" + rowId + "|";
+
+    /// <summary>The line the keyboard goes to for <see cref="AnswerWay"/>'s result: its first question, where it is asked
+    /// on the result's own row (<see cref="OnRowKey"/>), else the result's row (its section asks the question on an
+    /// earlier row).</summary>
     public static int AnswerFocus(IReadOnlyList<ListEntry> entries, string rowId)
     {
         ArgumentNullException.ThrowIfNull(entries);
         for (var i = 0; i < entries.Count; i++)
-            if (entries[i] is QuestionEntry { Key: var k } && k == OnRowKey(rowId))
+            if (entries[i] is QuestionEntry { Key: var k } && k.StartsWith(OnRowPrefix(rowId), StringComparison.Ordinal))
                 return i;
         for (var i = 0; i < entries.Count; i++)
             if (entries[i] is ListRowEntry r && r.Row.Row.Id == rowId)
