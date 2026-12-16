@@ -8,7 +8,10 @@ namespace Gordium.Revit.Reading;
 /// Yes and No too, each its mark's opposite (the tick holds Yes for none); the smokeproof enclosures' All, Some, None.</param>
 /// <param name="NoneValue">The value written on the mark for "the building has none" (No; Yes on a "has none" tick;
 /// None for the smokeproof enclosures).</param>
-public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList<FieldChoice> Choices, string NoneValue)
+/// <param name="Shows">What the model shows of it, said on the line ("The model shows one: Basement Floor (−7'-4 1/2"),
+/// 2 rooms"), or null. A line the model shows one of is never stated none by "None of the others" (Revit eval
+/// 2026-12-15, U2); the architect may still answer it by hand.</param>
+public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList<FieldChoice> Choices, string NoneValue, string? Shows = null)
 {
     /// <summary>How many rules the last check said an answer to it alone can settle (plan A3; the other blank lines
     /// left blank), or null when not known or when its answer can move the whole check (<see cref="Whole"/>).</summary>
@@ -180,7 +183,8 @@ public static class BuildingChecklist
                 };
             }
             if (IsNoneTick(m))
-                items.Add(Counted(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes")));
+                items.Add(Counted(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes",
+                              m == Marks.NoBasements ? screen.BasementShown?.Words : null)));
             else if (m == Marks.SmokeproofEnclosures)
                 items.Add(Counted(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None")));
             else
@@ -198,15 +202,31 @@ public static class BuildingChecklist
                          .ThenBy(x => x.i).Select(x => x.item)];
     }
 
+    /// <summary>The lines on screen: the first <see cref="Shown"/>, and the rest only while their "N more" fold is open
+    /// (<paramref name="foldOpen"/>). "None of the others" states only these (Revit eval 2026-12-15: it also answered
+    /// lines folded under "N more" the architect never opened; a statement is never made over a line unseen, as review
+    /// round 1 refused the tick over a deciding fact the card never showed).</summary>
+    public static IReadOnlyList<ChecklistItem> OnScreen(IReadOnlyList<ChecklistItem> items, bool foldOpen)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return foldOpen ? items : items.Take(Shown).ToList();
+    }
+
+    /// <summary>The words under the box while blank lines are folded away unseen: they stay blank until the fold is
+    /// opened (then the box covers them too) or each is answered.</summary>
+    public static string FoldedBlankWords(int blank, int more) =>
+        $"{(blank == 1 ? "1 line" : $"{blank} lines")} under “{more} more” {(blank == 1 ? "is" : "are")} blank and not covered: open it to answer {(blank == 1 ? "it" : "them")} or to include {(blank == 1 ? "it" : "them")}.";
+
     /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state.</summary>
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
         (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft)).ToList();
 
     /// <summary>The lines "None of the others" can cover: blank, and none the model draws one on or its read can't be sure
     /// of (A2's review round 1: the card's count, words and notes say these, never the lines left to the architect;
-    /// eval 2026-12-15, S1: never a false "none" where a link or a floor's outline wasn't read).</summary>
+    /// eval 2026-12-15, S1: never a false "none" where a link or a floor's outline wasn't read), nor one the last check
+    /// said the model shows one of (<see cref="ChecklistItem.Shows"/>: Basements on a floor below the way in, U2).</summary>
     public static IReadOnlyList<ChecklistItem> Coverable(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
-        Blank(items, draft).Where(i => i.Hint is not { LeftToYou: true }).ToList();
+        Blank(items, draft).Where(i => i.Shows is null && i.Hint is not { LeftToYou: true }).ToList();
 
     /// <summary>The words beside the box for the blank lines left to the architect, or null: those the model draws one
     /// on, and those its read can't be sure of (eval 2026-12-15, S1 and S2: a link not loaded, an opening a stair stands
@@ -224,4 +244,27 @@ public static class BuildingChecklist
     /// where one is drawn; it stays blank for the architect to answer).</summary>
     public static IReadOnlyList<(MarkDefinition Mark, string Value)> NoneOfTheOthersChoices(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
         Coverable(items, draft).Select(i => (i.Mark, i.NoneValue)).ToList();
+}
+
+/// <summary>A floor of rooms the last check said may stand below the ground (the worker's <c>basement_shown</c>,
+/// model_measurement has_none.below_entrance: more than 4 ft below the doors out): its level's name, its height
+/// (feet) and how many rooms stand on it.</summary>
+public sealed record BasementShown(string? Level, double Elevation, int Rooms)
+{
+    /// <summary>"The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms".</summary>
+    public string Words =>
+        $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it by hand.";
+
+    /// <summary>The answer's <c>basement_shown</c>, or null: none sent (an older worker, nothing below the way in), or
+    /// one not read.</summary>
+    public static BasementShown? Read(System.Text.Json.JsonElement result)
+    {
+        if (result.ValueKind != System.Text.Json.JsonValueKind.Object || !result.TryGetProperty("basement_shown", out var b)
+            || b.ValueKind != System.Text.Json.JsonValueKind.Object
+            || !b.TryGetProperty("elevation", out var z) || !z.TryGetDouble(out var elevation)
+            || !b.TryGetProperty("rooms", out var n) || !n.TryGetInt32(out var rooms))
+            return null;
+        var level = b.TryGetProperty("level", out var l) && l.ValueKind == System.Text.Json.JsonValueKind.String ? l.GetString() : null;
+        return new(level, elevation, rooms);
+    }
 }

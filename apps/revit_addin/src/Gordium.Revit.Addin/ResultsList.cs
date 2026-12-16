@@ -59,7 +59,7 @@ internal interface IListHost
     /// Project Information (HandChecks). Never a pass.</summary>
     void TickHandCheck(ResultRow row, bool done);
 
-    /// <summary>A section's "Done, I checked it" in "Gordium doesn't check these yet" (plan A5): every open place of its
+    /// <summary>A section's "Done, I checked it" in "For you to check against the code's words" (plan A5): every open place of its
     /// rules ticked or not, together.</summary>
     void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done);
 }
@@ -289,7 +289,7 @@ internal sealed class FilterBarItem(IListHost host, FilterBarEntry entry) : List
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
-/// <summary>"Gordium doesn't check these yet", folded (plan A5).</summary>
+/// <summary>"For you to check against the code's words", folded (plan A5).</summary>
 internal sealed class NotCheckedYetItem(IListHost host, NotCheckedYetEntry entry) : ListItem(host)
 {
     internal NotCheckedYetEntry Entry { get; } = entry;
@@ -297,7 +297,7 @@ internal sealed class NotCheckedYetItem(IListHost host, NotCheckedYetEntry entry
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
-/// <summary>One section's line in "Gordium doesn't check these yet", with its tick.</summary>
+/// <summary>One section's line in "For you to check against the code's words", with its tick.</summary>
 internal sealed class HandSectionItem(IListHost host, HandSectionEntry entry) : ListItem(host)
 {
     internal HandSectionEntry Entry { get; } = entry;
@@ -374,7 +374,7 @@ internal sealed class EntryStyles : C.StyleSelector
             TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
-            NotCheckedYetItem or HandSectionItem => "list.opener",                 // "Gordium doesn't check these yet" (plan A5)
+            NotCheckedYetItem or HandSectionItem => "list.opener",                 // "For you to check against the code's words" (plan A5)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -1278,7 +1278,7 @@ public sealed class EntryView : C.Border
         return frame;
     }
 
-    /// <summary>A section's line in "Gordium doesn't check these yet": its title and rules' count, then its "Done, I
+    /// <summary>A section's line in "For you to check against the code's words": its title and rules' count, then its "Done, I
     /// checked it", which ticks every open place of its rules together (plan A5). Never a pass: the tick is the
     /// architect's own check.</summary>
     private static W.UIElement HandSectionView(HandSectionItem item)

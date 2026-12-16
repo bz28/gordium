@@ -15,7 +15,7 @@ public enum Job { Checklist, Question, Fix, YourCall }
 /// <param name="Checklist">The building checklist's facts asked (each once, whatever rules ask it).</param>
 /// <param name="Questions">The other questions (each once).</param>
 /// <param name="Fixes">The fixes in the model, each cause once (<see cref="PaneJobs.CauseOf"/>).</param>
-/// <param name="YourCall">The calls the code leaves to the architect (each once).</param>
+/// <param name="YourCall">The calls the code leaves to the architect: one per rule (each place's ask is its own key).</param>
 /// <param name="Pass">The rules that comply everywhere (<see cref="RuleWork.Complies"/>).</param>
 public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes, int YourCall, int Pass)
 {
@@ -94,7 +94,7 @@ public static class PaneJobs
 
     /// <summary>The rules to check by hand (<see cref="RuleWork.ByHand"/>) with a call left to the architect (a decide ask
     /// on a place in review), whatever is ticked: RuleWork counts them to check by hand (a decide ask is no work "from you"
-    /// there); since plan A5 their calls are things to do, never in "Gordium doesn't check these yet"
+    /// there); since plan A5 their calls are things to do, never in "For you to check against the code's words"
     /// (<see cref="NotCheckedYet.Rules"/>), and those ticked done are said in the line ("2 calls you checked").</summary>
     public static IReadOnlySet<string> CallRules(ResultViewsModel model)
     {
@@ -137,7 +137,12 @@ public static class PaneJobs
                     continue;
                 if (!keys.TryGetValue(job, out var set))
                     keys[job] = set = new HashSet<string>(StringComparer.Ordinal);
-                set.Add(job == Job.Fix ? CauseOf(c) : job == Job.Checklist ? c.Field! : c.Key);
+                // a call is one per rule: the checker keys a decide ask per place (reason:{row id}), so Europa's 70
+                // rules with a call were 317 "calls" (the live eval of 2026-12-15, finding U9)
+                if (job == Job.YourCall)
+                    set.UnionWith(waiting.Select(r => r.RuleKey));
+                else
+                    set.Add(job == Job.Fix ? CauseOf(c) : job == Job.Checklist ? c.Field! : c.Key);
                 foreach (var r in waiting)
                 {
                     if (!rows.TryGetValue(r.Id, out var mine))

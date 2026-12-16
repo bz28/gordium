@@ -51,6 +51,7 @@ ANSWERS = {
     "yes_no": (True, False),
     "sprinkler": code_scope.SPRINKLERS,
     "standpipe": code_scope.STANDPIPES,
+    "smokeproof": (True, False),             # all or none (some but not all works into no measure: settles nothing)
     "method": code_scope.METHODS,
     "level": code_scope.LEVELS,
     "count": (1, 2, 3, 4, 5, 6, 8, 12, 40),
@@ -171,7 +172,7 @@ def settling_detail(law: dict, measured: dict | None, values: dict, allowed: dic
         # two worlds for the other blank facts: left blank (what its answer settles alone), and every blank yes/no
         # answered no (a fact that settles a row only beside another's answer: assembly spaces beside fixed seating,
         # 1030's flags: settled together); where it settles is gathered from both
-        others_no = {f: False for f in blank if f != fact and code_scope.FACTS[f] == "yes_no"}
+        others_no = {f: False for f in blank if f != fact and code_scope.FACTS[f] in ("yes_no", "smokeproof")}
         alone = _settles(fact, stated, True, law, measured, values, allowed, interior, decide, base_code,
                          formulas, parts, kinds)
         if ANY in alone:

@@ -535,7 +535,10 @@ public sealed class CheckProjectCommand : IExternalCommand
         // what the Setup form asks from now on (setup_facts); a check gone stale while it ran keeps nothing
         SetupRun.Checked(doc, marks, run.Model is not null && !stale ? run.Model.SetupFacts : null,
                          run.Model is not null && !stale ? run.Model.SetupFactSets : null, run.Model?.Views?.Sets?.Catalog,
-                         run.Model is not null && !stale ? run.Model.SetupFactRules : null);
+                         run.Model is not null && !stale ? run.Model.SetupFactsUnread : null,
+                         // a check gone stale still keeps a floor below the way in (it only ever withholds the statement)
+                         run.Model?.BasementShown, answered: run.Model is not null,
+                         rules: run.Model is not null && !stale ? run.Model.SetupFactRules : null);
         // the code the check said governs, for the Setup form's Code that governs (while its deciding facts stand)
         SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null, marks);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other
@@ -562,6 +565,8 @@ public sealed class CheckProjectCommand : IExternalCommand
         {
             // the "Done, I checked it" ticks the project keeps (HandChecks): each matches only its own result, unchanged
             Ticks = HandChecksMark.Read(doc),
+            // a "has none" tick stated Yes but not used (not sent, or refused by the checker), with why (U2)
+            NotUsed = HasNone.NotUsed(run.Prepared.Inside?.Ticks, model?.HasNoneNotUsed),
         });
     }
 

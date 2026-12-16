@@ -134,6 +134,12 @@ print(json.dumps(present.verdict(view["items"], view.get("state")), ensure_ascii
         Assert.Equal("1 needs review · 13 meet the code", CalmPane.Calmed("1 needs review · 13 comply", mayComply: false));
         Assert.Equal("The design does not comply", CalmPane.Calmed("The design does not comply", mayComply: false));
         Assert.Equal("12 rules comply · 2 don't apply", CalmPane.Calmed("12 rules comply · 2 don't apply", mayComply: true));
+        // the live eval's U8: the split of the rules in review is said as rules, never beside the line's "434 to do" as
+        // a second count of the same things
+        Assert.Equal("970 rules (2247 places) need review: 421 rules need something from you and 549 rules are to check by hand. 332 of the 421 wait on the questions inside each topic.",
+                     CalmPane.Calmed("Nothing fails yet. 970 rules (2247 places) need review: 421 need something from you and 549 are for you to confirm against the code. 332 of the 421 wait on the questions inside each topic.", mayComply: false));
+        Assert.Equal("2 rules need review: 1 rule needs something from you and 1 rule is to check by hand.",
+                     CalmPane.Calmed("Nothing fails yet. 2 rules need review: 1 needs something from you and 1 is for you to confirm against the code.", mayComply: false));
     }
 
     /// <summary>The client-model eval of 2026-12-07: the export's dialog read "Gordium - Gordium" (Revit puts the add-in's

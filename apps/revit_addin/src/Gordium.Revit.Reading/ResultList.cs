@@ -386,7 +386,7 @@ public static class ResultList
                                              or RuleLineEntry
                                              // the calm pane's: the filter buttons (the one tree, 2026-12-14) and Details
                                              or FilterBarEntry or DetailsEntry or DetailsTopEntry
-                                             // and "Gordium doesn't check these yet" (plan A5): its fold and its lines' ticks
+                                             // and "For you to check against the code's words" (plan A5): its fold and its lines' ticks
                                              or NotCheckedYetEntry or HandSectionEntry;
 
     /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over

@@ -1231,7 +1231,7 @@ internal static class Program
                                 var fold = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<NotCheckedYetItem>().SingleOrDefault();
                                 Check(done.Count == 2 && fold is not null && fold.Entry.Done == foldDone
                                       && (foldDone == 0 || NotCheckedYet.Words(fold.Entry).EndsWith($"· {foldDone} done", StringComparison.Ordinal)),
-                                      $"40g {tag}: the \"doesn't check these yet\" fold says the rules done ({(fold is null ? "none" : NotCheckedYet.Words(fold.Entry))})");
+                                      $"40g {tag}: the \"for you to check against the code's words\" fold says the rules done ({(fold is null ? "none" : NotCheckedYet.Words(fold.Entry))})");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
@@ -1325,7 +1325,7 @@ internal static class Program
                             Check(edge is not null && Coloured(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2), PaneTree.Colour(RowStatus.Fail), RowStatus.Fail, out _),
                                   $"40f {tag}: a fail's left edge is red ({(edge is null ? "none" : Seen(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2)))})");
                         });
-                        // "Gordium doesn't check these yet" (plan A5): the fold at the foot opened, one line per section by
+                        // "For you to check against the code's words" (plan A5): the fold at the foot opened, one line per section by
                         // chapter, every rule in exactly one line; a section's tick ticks its rules together, never a pass
                         if (NotCheckedYet.Sections(views) is { Count: > 0 } handSections)
                             Step(make(theme, []), $"40i_not_checked_yet_{tag}", 900, dark, p =>
@@ -1756,10 +1756,10 @@ internal static class Program
         Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == verdict.Title), $"{tag}: the verdict at the top ({verdict.Title})");
         var work = rows.Views!.Work;
         // since plan A5 the rules left to the architect's own check aren't in the line: they are the fold at the foot,
-        // "Gordium doesn't check these yet", which counts them (the calls among them are things to do)
+        // "For you to check against the code's words", which counts them (the calls among them are things to do)
         var handRules = NotCheckedYet.Rules(rows.Views!).Count;
         Check(handRules == 0 || FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<NotCheckedYetItem>().SingleOrDefault() is { Entry.Rules: var n } && n == handRules,
-              $"{tag}: the fold at the foot holds the {handRules} rules Gordium doesn't check yet");
+              $"{tag}: the fold at the foot holds the {handRules} rules for you to check against the code's words");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its
         // book opened down to it, exactly when something fails
         var counts = PaneTree.Buttons(work);
