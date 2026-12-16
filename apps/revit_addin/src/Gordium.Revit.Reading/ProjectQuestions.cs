@@ -28,6 +28,23 @@ public static class ProjectQuestions
     /// Save.").</summary>
     public const string NothingSaved = "Nothing is saved until you click Save. Save is one step you can undo (Ctrl+Z).";
 
+    /// <summary>Why the checker still asks a question whose field already holds a usable value (GOD-12 item 4: the use and
+    /// the occupancy group disagreeing asked "Set the building's use" again over a use already set, its reason hidden, so
+    /// it looked like a question that wouldn't go away): "Gordium still asks: " and the checker's own reason
+    /// (<see cref="FixCard.Why"/>). Null when the field is blank or its own problem says why (<see cref="SetupField.Problem"/>),
+    /// when the architect's choice in the card changes it (the reason is about what the field held), or when the checker
+    /// gave no reason. Never hides the question: asking again is right while the checker still asks.</summary>
+    public static string? StillAsked(ProjectQuestion q, bool changed)
+    {
+        ArgumentNullException.ThrowIfNull(q);
+        if (changed || q.Field is not { IsSet: true } || string.IsNullOrWhiteSpace(q.Card.Why))
+            return null;
+        return StillAskedLead + q.Card.Why.Trim();
+    }
+
+    /// <summary>The start of <see cref="StillAsked"/>'s line.</summary>
+    public const string StillAskedLead = "Gordium still asks: ";
+
     /// <summary>What a question Gordium has no field for says.</summary>
     public const string NoField = "Gordium has no field for this in Revit yet. Decide it by hand from its results.";
 
