@@ -897,19 +897,84 @@ pieces:
   '506.2':
     label: rule
     heading: Building area › Allowable area determination
-    rules: []
+    rules:
+    - general.bc_506_2_note_d_not_sprinklered
   Table 506.2:
     label: rule
     heading: ALLOWABLE AREA FACTOR (A = NS, S1, S13R, S13D or SM, as applicable) IN SQUARE FEET
-    rules: []
+    rules:
+    - general.bc_table_506_2_a1_s1
+    - general.bc_table_506_2_a1_sm
+    - general.bc_table_506_2_a1_ns
+    - general.bc_table_506_2_a2_s1
+    - general.bc_table_506_2_a2_sm
+    - general.bc_table_506_2_a2_ns
+    - general.bc_table_506_2_a3_s1
+    - general.bc_table_506_2_a3_sm
+    - general.bc_table_506_2_a3_ns
+    - general.bc_table_506_2_a4_s1
+    - general.bc_table_506_2_a4_sm
+    - general.bc_table_506_2_a4_ns
+    - general.bc_table_506_2_b_s1
+    - general.bc_table_506_2_b_sm
+    - general.bc_table_506_2_b_ns
+    - general.bc_table_506_2_e_s1
+    - general.bc_table_506_2_e_sm
+    - general.bc_table_506_2_e_ns
+    - general.bc_table_506_2_f1_s1
+    - general.bc_table_506_2_f1_sm
+    - general.bc_table_506_2_f1_ns
+    - general.bc_table_506_2_f2_s1
+    - general.bc_table_506_2_f2_sm
+    - general.bc_table_506_2_f2_ns
+    - general.bc_table_506_2_h1_s1
+    - general.bc_table_506_2_h2_s1
+    - general.bc_table_506_2_h2_sm
+    - general.bc_table_506_2_h3_s1
+    - general.bc_table_506_2_h3_sm
+    - general.bc_table_506_2_h4_s1
+    - general.bc_table_506_2_h4_sm
+    - general.bc_table_506_2_h5_s1
+    - general.bc_table_506_2_h5_sm
+    - general.bc_table_506_2_i1_s1
+    - general.bc_table_506_2_i1_sm
+    - general.bc_table_506_2_i2_s1
+    - general.bc_table_506_2_i2_sm
+    - general.bc_table_506_2_i3_s1
+    - general.bc_table_506_2_i3_sm
+    - general.bc_table_506_2_i4_s1
+    - general.bc_table_506_2_i4_sm
+    - general.bc_table_506_2_m_s1
+    - general.bc_table_506_2_m_sm
+    - general.bc_table_506_2_m_ns
+    - general.bc_table_506_2_r1_s1
+    - general.bc_table_506_2_r1_sm
+    - general.bc_table_506_2_r1_s13r
+    - general.bc_table_506_2_r2_s1
+    - general.bc_table_506_2_r2_sm
+    - general.bc_table_506_2_r2_s13r
+    - general.bc_table_506_2_r4_s1
+    - general.bc_table_506_2_r4_sm
+    - general.bc_table_506_2_r4_s13r
+    - general.bc_table_506_2_s1_s1
+    - general.bc_table_506_2_s1_sm
+    - general.bc_table_506_2_s1_ns
+    - general.bc_table_506_2_s2_s1
+    - general.bc_table_506_2_s2_sm
+    - general.bc_table_506_2_s2_ns
+    - general.bc_table_506_2_u_s1
+    - general.bc_table_506_2_u_sm
+    - general.bc_table_506_2_u_ns
   506.2.1:
     label: rule
     heading: Allowable area determination › Single-occupancy buildings
-    rules: []
+    rules:
+    - general.bc_506_2_1_total_above_three_stories
   506.2.2:
     label: rule
     heading: Allowable area determination › Mixed-occupancy buildings
-    rules: []
+    rules:
+    - general.bc_506_2_2_mixed_area
   506.2.2.1:
     label: rule
     heading: Mixed-occupancy buildings › Group H-2 or H-3 mixed occupancies
@@ -4785,10 +4850,6 @@ not_checked_yet:
 - 505.3.2
 - '506.1'
 - 506.1.3
-- '506.2'
-- Table 506.2
-- 506.2.1
-- 506.2.2
 - 506.2.2.1
 - '506.3'
 - 506.3.1

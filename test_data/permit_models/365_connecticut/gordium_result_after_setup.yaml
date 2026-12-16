@@ -4,7 +4,7 @@ which_code:
 summary:
   state: fail
   text: 'Zoning: 1 does not comply · 15 need review · 2 comply · 1 not checked in this release · Egress: 994 to review · 1
-    part not read yet · 134 sections not checked yet'
+    part not read yet · 130 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
     needs_review: 1
@@ -110,6 +110,12 @@ egress_rows:
     not_applicable: 2
   general.bc_504_4_mixed_stories:
     needs_review: 2
+  general.bc_506_2_1_total_above_three_stories:
+    needs_review: 2
+  general.bc_506_2_2_mixed_area:
+    needs_review: 2
+  general.bc_506_2_note_d_not_sprinklered:
+    not_applicable: 2
   general.bc_508_2_3_accessory_area:
     needs_review: 2
   general.bc_903_2_1_1_group_a1_sprinklers:
@@ -259,6 +265,130 @@ egress_rows:
   general.bc_table_504_4_s2:
     needs_review: 2
   general.bc_table_504_4_u:
+    not_applicable: 2
+  general.bc_table_506_2_a1_ns:
+    not_applicable: 2
+  general.bc_table_506_2_a1_s1:
+    not_applicable: 2
+  general.bc_table_506_2_a1_sm:
+    not_applicable: 2
+  general.bc_table_506_2_a2_ns:
+    needs_review: 2
+  general.bc_table_506_2_a2_s1:
+    not_applicable: 2
+  general.bc_table_506_2_a2_sm:
+    not_applicable: 2
+  general.bc_table_506_2_a3_ns:
+    not_applicable: 2
+  general.bc_table_506_2_a3_s1:
+    not_applicable: 2
+  general.bc_table_506_2_a3_sm:
+    not_applicable: 2
+  general.bc_table_506_2_a4_ns:
+    not_applicable: 2
+  general.bc_table_506_2_a4_s1:
+    not_applicable: 2
+  general.bc_table_506_2_a4_sm:
+    not_applicable: 2
+  general.bc_table_506_2_b_ns:
+    not_applicable: 2
+  general.bc_table_506_2_b_s1:
+    not_applicable: 2
+  general.bc_table_506_2_b_sm:
+    not_applicable: 2
+  general.bc_table_506_2_e_ns:
+    not_applicable: 2
+  general.bc_table_506_2_e_s1:
+    not_applicable: 2
+  general.bc_table_506_2_e_sm:
+    not_applicable: 2
+  general.bc_table_506_2_f1_ns:
+    needs_review: 2
+  general.bc_table_506_2_f1_s1:
+    not_applicable: 2
+  general.bc_table_506_2_f1_sm:
+    not_applicable: 2
+  general.bc_table_506_2_f2_ns:
+    not_applicable: 2
+  general.bc_table_506_2_f2_s1:
+    not_applicable: 2
+  general.bc_table_506_2_f2_sm:
+    not_applicable: 2
+  general.bc_table_506_2_h1_s1:
+    not_applicable: 2
+  general.bc_table_506_2_h2_s1:
+    not_applicable: 2
+  general.bc_table_506_2_h2_sm:
+    not_applicable: 2
+  general.bc_table_506_2_h3_s1:
+    not_applicable: 2
+  general.bc_table_506_2_h3_sm:
+    not_applicable: 2
+  general.bc_table_506_2_h4_s1:
+    not_applicable: 2
+  general.bc_table_506_2_h4_sm:
+    not_applicable: 2
+  general.bc_table_506_2_h5_s1:
+    not_applicable: 2
+  general.bc_table_506_2_h5_sm:
+    not_applicable: 2
+  general.bc_table_506_2_i1_s1:
+    not_applicable: 2
+  general.bc_table_506_2_i1_sm:
+    not_applicable: 2
+  general.bc_table_506_2_i2_s1:
+    not_applicable: 2
+  general.bc_table_506_2_i2_sm:
+    not_applicable: 2
+  general.bc_table_506_2_i3_s1:
+    not_applicable: 2
+  general.bc_table_506_2_i3_sm:
+    not_applicable: 2
+  general.bc_table_506_2_i4_s1:
+    not_applicable: 2
+  general.bc_table_506_2_i4_sm:
+    not_applicable: 2
+  general.bc_table_506_2_m_ns:
+    not_applicable: 2
+  general.bc_table_506_2_m_s1:
+    not_applicable: 2
+  general.bc_table_506_2_m_sm:
+    not_applicable: 2
+  general.bc_table_506_2_r1_s1:
+    not_applicable: 2
+  general.bc_table_506_2_r1_s13r:
+    not_applicable: 2
+  general.bc_table_506_2_r1_sm:
+    not_applicable: 2
+  general.bc_table_506_2_r2_s1:
+    not_applicable: 2
+  general.bc_table_506_2_r2_s13r:
+    not_applicable: 2
+  general.bc_table_506_2_r2_sm:
+    not_applicable: 2
+  general.bc_table_506_2_r4_s1:
+    not_applicable: 2
+  general.bc_table_506_2_r4_s13r:
+    not_applicable: 2
+  general.bc_table_506_2_r4_sm:
+    not_applicable: 2
+  general.bc_table_506_2_s1_ns:
+    not_applicable: 2
+  general.bc_table_506_2_s1_s1:
+    not_applicable: 2
+  general.bc_table_506_2_s1_sm:
+    not_applicable: 2
+  general.bc_table_506_2_s2_ns:
+    needs_review: 2
+  general.bc_table_506_2_s2_s1:
+    not_applicable: 2
+  general.bc_table_506_2_s2_sm:
+    not_applicable: 2
+  general.bc_table_506_2_u_ns:
+    not_applicable: 2
+  general.bc_table_506_2_u_s1:
+    not_applicable: 2
+  general.bc_table_506_2_u_sm:
     not_applicable: 2
   general.bc_table_716_1_2__corridor_doors_rating:
     needs_review: 23
@@ -764,6 +894,9 @@ egress_results:
   general.bc_422_3_3_independent_egress: needs_review
   general.bc_422_3_smoke_compartments: needs_review
   general.bc_504_4_mixed_stories: needs_review
+  general.bc_506_2_1_total_above_three_stories: needs_review
+  general.bc_506_2_2_mixed_area: needs_review
+  general.bc_506_2_note_d_not_sprinklered: not_applicable
   general.bc_508_2_1_classification: needs_review
   general.bc_508_2_2_height: needs_review
   general.bc_508_2_3_accessory_area: needs_review
@@ -1172,6 +1305,68 @@ egress_results:
   general.bc_table_504_4_s1: not_applicable
   general.bc_table_504_4_s2: needs_review
   general.bc_table_504_4_u: not_applicable
+  general.bc_table_506_2_a1_ns: not_applicable
+  general.bc_table_506_2_a1_s1: not_applicable
+  general.bc_table_506_2_a1_sm: not_applicable
+  general.bc_table_506_2_a2_ns: needs_review
+  general.bc_table_506_2_a2_s1: not_applicable
+  general.bc_table_506_2_a2_sm: not_applicable
+  general.bc_table_506_2_a3_ns: not_applicable
+  general.bc_table_506_2_a3_s1: not_applicable
+  general.bc_table_506_2_a3_sm: not_applicable
+  general.bc_table_506_2_a4_ns: not_applicable
+  general.bc_table_506_2_a4_s1: not_applicable
+  general.bc_table_506_2_a4_sm: not_applicable
+  general.bc_table_506_2_b_ns: not_applicable
+  general.bc_table_506_2_b_s1: not_applicable
+  general.bc_table_506_2_b_sm: not_applicable
+  general.bc_table_506_2_e_ns: not_applicable
+  general.bc_table_506_2_e_s1: not_applicable
+  general.bc_table_506_2_e_sm: not_applicable
+  general.bc_table_506_2_f1_ns: needs_review
+  general.bc_table_506_2_f1_s1: not_applicable
+  general.bc_table_506_2_f1_sm: not_applicable
+  general.bc_table_506_2_f2_ns: not_applicable
+  general.bc_table_506_2_f2_s1: not_applicable
+  general.bc_table_506_2_f2_sm: not_applicable
+  general.bc_table_506_2_h1_s1: not_applicable
+  general.bc_table_506_2_h2_s1: not_applicable
+  general.bc_table_506_2_h2_sm: not_applicable
+  general.bc_table_506_2_h3_s1: not_applicable
+  general.bc_table_506_2_h3_sm: not_applicable
+  general.bc_table_506_2_h4_s1: not_applicable
+  general.bc_table_506_2_h4_sm: not_applicable
+  general.bc_table_506_2_h5_s1: not_applicable
+  general.bc_table_506_2_h5_sm: not_applicable
+  general.bc_table_506_2_i1_s1: not_applicable
+  general.bc_table_506_2_i1_sm: not_applicable
+  general.bc_table_506_2_i2_s1: not_applicable
+  general.bc_table_506_2_i2_sm: not_applicable
+  general.bc_table_506_2_i3_s1: not_applicable
+  general.bc_table_506_2_i3_sm: not_applicable
+  general.bc_table_506_2_i4_s1: not_applicable
+  general.bc_table_506_2_i4_sm: not_applicable
+  general.bc_table_506_2_m_ns: not_applicable
+  general.bc_table_506_2_m_s1: not_applicable
+  general.bc_table_506_2_m_sm: not_applicable
+  general.bc_table_506_2_r1_s1: not_applicable
+  general.bc_table_506_2_r1_s13r: not_applicable
+  general.bc_table_506_2_r1_sm: not_applicable
+  general.bc_table_506_2_r2_s1: not_applicable
+  general.bc_table_506_2_r2_s13r: not_applicable
+  general.bc_table_506_2_r2_sm: not_applicable
+  general.bc_table_506_2_r4_s1: not_applicable
+  general.bc_table_506_2_r4_s13r: not_applicable
+  general.bc_table_506_2_r4_sm: not_applicable
+  general.bc_table_506_2_s1_ns: not_applicable
+  general.bc_table_506_2_s1_s1: not_applicable
+  general.bc_table_506_2_s1_sm: not_applicable
+  general.bc_table_506_2_s2_ns: needs_review
+  general.bc_table_506_2_s2_s1: not_applicable
+  general.bc_table_506_2_s2_sm: not_applicable
+  general.bc_table_506_2_u_ns: not_applicable
+  general.bc_table_506_2_u_s1: not_applicable
+  general.bc_table_506_2_u_sm: not_applicable
   general.bc_table_705_2_projection_distances: needs_review
   general.bc_table_705_5_exterior_wall_ratings: needs_review
   general.bc_table_705_9_exterior_wall_openings: needs_review
