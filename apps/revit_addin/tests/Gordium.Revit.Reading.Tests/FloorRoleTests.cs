@@ -272,6 +272,33 @@ public sealed class FloorRoleTests
     }
 
     [Fact]
+    public void A_loft_beds_curved_front_is_read_by_its_arc_never_its_chord()
+    {
+        // #508 review round 1 (P2): a loft bed 6.5 ft wide, 20 in deep to the chord of its curved front, the front bulging
+        // 10 in more (30 in deep), 5 ft up over its own solid body. Its top's arc was read by its ends alone (20 in: under
+        // 24, walked round in a bedroom). Read by the points along it, it is 30 in deep: a top a person may lie on, the
+        // floor left out; an arc sent with no points along it isn't read exactly, the floor left out too. Fails if a
+        // top's arcs are read by their chords again
+        const double y1 = 1 + 20.0 / 12, bulge = 10.0 / 12;
+        foreach (var along in new[] { true, false })
+        {
+            var floor = new FakeFloor();
+            Xyz At(double x, double y) => floor.Fake.Place(x, y, 5);
+            var faces = floor.Prism([(12, 1), (18.5, 1), (18.5, y1), (12, y1)], 0, 5);
+            List<Xyz> arc = [.. Enumerable.Range(1, 7).Select(k => k * Math.PI / 8).Select(a => At(15.25 + 3.25 * Math.Cos(a), y1 + bulge * Math.Sin(a)))];
+            faces[0] = faces[0] with
+            {
+                Loops = [[new LoopCurve(At(12, 1), true), new LoopCurve(At(18.5, 1), true),
+                          new LoopCurve(At(18.5, y1), false, along ? arc : null), new LoopCurve(At(12, y1), true)]],
+                Points = [At(12, 1), At(18.5, 1), At(18.5, y1), .. arc, At(12, y1)],
+            };
+            var read = Bedroom(new NearbyElement("bunk", "OST_GenericModel", "Loft bed", Faces: faces), floor);
+            Assert.Null(Room(read, "A")["floor"]);
+            Assert.Contains(along ? "its tops span 24 in or more both ways" : "a top of it isn't read exactly", FakeFloor.Note(read, "A", "floor"));
+        }
+    }
+
+    [Fact]
     public void A_column_bounding_a_bedroom_is_a_hole_walked_round_its_floor_area_not_read()
     {
         // a column that bounds the room (its second boundary loop, as Revit gives a room-bounding column) in a bedroom:
@@ -700,5 +727,50 @@ public sealed class FloorRoleTests
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
         Assert.Equal(3 * 1.25, Hung(Room(read, "A"), "built").Area, 9);
         Assert.Equal([], Stops(read));
+    }
+
+    /// <summary>Office A with these Floor elements standing in it, each a prism of its plan from 0 up to its height.</summary>
+    private static InteriorReadResult Builts(params (string Id, List<(double X, double Y)> At, double High)[] all)
+    {
+        var floor = new FakeFloor();
+        foreach (var (id, at, high) in all)
+            With(new NearbyElement(id, "OST_Floors", id, Faces: floor.Prism(at, 0, high)), floor);
+        return InteriorReader.Read(floor.Model());
+    }
+
+    [Fact]
+    public void Floors_that_make_a_surface_together_are_judged_together()
+    {
+        // #505 review round 1, a false pass: a platform drawn as two Floor strips side by side (20 in by 6 ft each, 12 in
+        // up: 40 in by 6 ft together), or riser tiers one Floor each (22 in deep, each 16 in higher), passed one by one, so
+        // the surface they make was taken out of the floor walked. Floors whose tops come within 12 in of each other are
+        // judged together: these leave the room's floor out. Fails if each Floor is judged alone again
+        var strips = Builts(("strip-1", [(12, 1), (13.67, 1), (13.67, 7), (12, 7)], 1.0),
+                            ("strip-2", [(13.67, 1), (15.33, 1), (15.33, 7), (13.67, 7)], 1.0));
+        Assert.Null(Room(strips, "A")["floor"]);
+        Assert.Contains("something people may stand on stands inside it", FakeFloor.Note(strips, "A", "floor"));
+        var tiers = Builts(("tier-1", [(10, 1), (16, 1), (16, 1 + 22.0 / 12), (10, 1 + 22.0 / 12)], 16.0 / 12),
+                           ("tier-2", [(10, 1 + 22.0 / 12), (16, 1 + 22.0 / 12), (16, 1 + 44.0 / 12), (10, 1 + 44.0 / 12)], 32.0 / 12),
+                           ("tier-3", [(10, 1 + 44.0 / 12), (16, 1 + 44.0 / 12), (16, 1 + 66.0 / 12), (10, 1 + 66.0 / 12)], 4.0));
+        Assert.Null(Room(tiers, "A")["floor"]);
+        Assert.Contains("something people may stand on stands inside it", FakeFloor.Note(tiers, "A", "floor"));
+    }
+
+    [Fact]
+    public void Shower_seats_apart_or_in_a_row_too_narrow_to_stand_on_are_still_walked_round()
+    {
+        // the control: two shower seats far apart, and two side by side 6 in apart along a wall (15 in deep together):
+        // nothing a person may stand on, so each is walked round and the room's floor kept. Fails if Floors are joined
+        // whatever their distance, or refused whenever there are two
+        foreach (var read in new[]
+                 {
+                     Builts(("seat-1", [(17, 0), (20, 0), (20, 1.25), (17, 1.25)], 1.5), ("seat-2", [(8, 8.25), (11, 8.25), (11, 9.5), (8, 9.5)], 1.5)),
+                     Builts(("seat-1", [(17, 0), (20, 0), (20, 1.25), (17, 1.25)], 1.5), ("seat-2", [(13.5, 0), (16.5, 0), (16.5, 1.25), (13.5, 1.25)], 1.5)),
+                 })
+        {
+            Assert.NotNull(Room(read, "A")["floor"]);
+            Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+            Assert.True(TakenOut(Room(read, "A"), 17, 0, 20, 1.25));
+        }
     }
 }

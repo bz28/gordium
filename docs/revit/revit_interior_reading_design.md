@@ -1023,7 +1023,9 @@ furnishing's (a counter, a table, an appliance). Any other failed test refuses t
 decides, never the family's name. A low built-in drawn as a Floor (a shower seat, a plant shelf: GOD-14 B) stands in
 the room as shelving does where nothing of it is a surface a person may stand on: every top of it over the room flat
 and, together by their plan box, under 24 in across one way at least, at any height, something of it within 80 in of
-the floor, and the open-ended tests above passing (`InteriorReader.BuiltInProblem`); one standing off the floor is
+the floor, and the open-ended tests above passing (`InteriorReader.BuiltInProblem`), judged together with every other
+such Floor whose tops come within 12 in of its own (a stride: a platform drawn as strips, tiers one Floor each, are
+one surface; together 24 in or more both ways, none is a built-in: `InteriorReader.BuiltIns`); one standing off the floor is
 measured both ways as any hung thing. Anything else people stand on (a slab, a platform, a stage, a landing, a loft,
 a Floor over the whole room, a ramp, a stair that isn't a Revit stair's, ground, paving: `FloorRole.WalkedOn`), the
 building's own parts, or a category the table calls Unknown still leaves the floor out, and the reason says which ([decision](../decisions/2026-12-02_rooms_left_out_of_routes.md)).
