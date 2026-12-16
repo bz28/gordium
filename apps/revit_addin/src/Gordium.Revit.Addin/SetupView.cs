@@ -1303,7 +1303,7 @@ internal sealed class SetupView : C.StackPanel
         return row;
     }
 
-    /// <summary>What the model shows of a line (plan A2), under it: "Suggested Yes · 2 elevators or lifts drawn: …", or
+    /// <summary>What the model shows of a line (plan A2), under it: "Suggested Yes · 2 shafts or floor openings drawn: …", or
     /// "none found: …" with where it looked (words only, never an answer).</summary>
     private static W.UIElement? HintRow(ChecklistItem i)
     {

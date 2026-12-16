@@ -377,6 +377,17 @@ public sealed class ChecklistFromModelTests
         var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
         Assert.Contains("drawn.Add(Feature(ChecklistFromModel.Elevator, fi, named));", reader, StringComparison.Ordinal);
         Assert.DoesNotContain("Part =", reader, StringComparison.Ordinal);
+        // No comment or string anywhere in the add-in still says an elevator count (a count by family name can't be
+        // trusted; review round 4 found comments quoting "16 elevators or lifts" as what the code says).
+        foreach (var file in new[] { "Gordium.Revit.Reading", "Gordium.Revit.Addin" }
+                     .SelectMany(d => Directory.GetFiles(Path.Combine(Env.Repo, "apps", "revit_addin", "src", d), "*.cs", SearchOption.AllDirectories)))
+        {
+            // Comment lines joined, so a count split over two lines is still seen; only the Snowdon history note may quote it.
+            var text = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file), @"\s*\r?\n\s*///\s*", " ");
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"\d+ elevators? or lifts?"))
+                Assert.True(text[Math.Max(0, m.Index - 120)..m.Index].Contains("Snowdon", StringComparison.Ordinal),
+                            $"{Path.GetFileName(file)}: ...{text[Math.Max(0, m.Index - 60)..Math.Min(text.Length, m.Index + 40)]}...");
+        }
     }
 
     /// <summary>Live run on Snowdon Towers (2026-12-16): Elevators stated No over 16 drawn elevators left the rules in

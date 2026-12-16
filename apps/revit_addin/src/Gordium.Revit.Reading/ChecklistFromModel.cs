@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading;
 /// <param name="Value">The suggested value ("Yes"; "No" on a "has none" tick: the building has one), or null where the
 /// model shows none: then nothing is suggested, since a feature not drawn is never "none" (a model may hold only part of
 /// the building, a lift drawn as a generic box, a shaft cut by a floor's own boundary).</param>
-/// <param name="Words">Why: "2 elevators or lifts drawn: Elevator - Hydraulic (Specialty Equipment), …", "none found: …" with where it looked, or what couldn't be read.</param>
+/// <param name="Words">Why: "drawn in elevator or lift families: Elevator - Hydraulic (Specialty Equipment), …", "none found: …" with where it looked, or what couldn't be read.</param>
 public sealed record ChecklistHint(MarkDefinition Mark, string? Value, string Words)
 {
     /// <summary>The model shows one: "None of the others" never answers this line none (plan A2: never "none" where one

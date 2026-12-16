@@ -515,8 +515,8 @@ public static class PaneWords
     /// project facts as the Setup form reads them (null: not known for one of them); null when nothing changed.
     /// <paramref name="notUsed"/>: a "has none" tick stated Yes that this check didn't use, by its mark, with why
     /// (HasNone.NotUsed): said as "stated, but not used: why", never as used (Revit eval 2026-12-15, U2); likewise an
-    /// Elevators or Shafts No the model's drawing overrules ("stated, but not used: the model shows 16 elevators or
-    /// lifts": ChecklistFromModel.Shown), each by the value that states its line none (ChecklistFromModel.NoneValue).</summary>
+    /// Elevators or Shafts No the model's drawing overrules ("stated, but not used: the model shows elevator or lift
+    /// families drawn (…)": ChecklistFromModel.Shown), each by the value that states its line none (ChecklistFromModel.NoneValue).</summary>
     public static string? FactsChanged(IReadOnlyList<SetupField>? before, IReadOnlyList<SetupField>? after,
                                        IReadOnlyDictionary<Guid, string>? notUsed = null)
     {
