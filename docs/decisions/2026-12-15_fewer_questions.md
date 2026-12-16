@@ -111,9 +111,10 @@ to do, a job's button filtering), and `tools/flow_metrics` before and after.
 1. **The rules left to the architect's own check** (in review, nothing asked, no call to make: the checker's "confirm"
    alone; `NotCheckedYet.Rules`, `RuleWork.ByHand` less the rules with a call, which are things to do) **leave the
    pane's line and the filter buttons**: Check by hand is no button. Only where nothing else is open does the line point
-   to them ("237 rules for you to check below"), so a Needs review is never left unexplained.
+   to them ("221 rules for you to check below"), so a Needs review is never left unexplained.
 2. **One folded section at the list's foot**, before Details, whatever the filter: "For you to check against the code's words ·
-   36 sections, 237 rules" (the twelve-unit). Named so after the live Revit eval of 2026-12-15 (finding U11): its
+   36 sections, 221 rules" (the twelve-unit; 237 before eval C3 asked the 16 rules waiting on the
+   smokeproof line). Named so after the live Revit eval of 2026-12-15 (finding U11): its
    first name, "Gordium doesn't check these yet", read as the line's "8 not checked yet" (rules with nothing to check
    them by) and By code's "Not checked by Gordium yet: Chapters…", which mean something else; these are rules Gordium
    has and leaves to the architect to compare with the code's words. Opened: by chapter in the code's order, one line per section, each rule in
