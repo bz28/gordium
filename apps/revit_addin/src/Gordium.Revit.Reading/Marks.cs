@@ -674,7 +674,7 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.construction_type",
         "The building's type of construction, as the drawings state it, one of: " + ConstructionTypeWords.Table.Listed + ". " +
         "BCNYS 602.1 classifies every building in one of the five types of 602.2 to 602.5 (Types I and II: noncombustible; III: noncombustible exterior walls; IV-A, IV-B and IV-C: mass timber or noncombustible; IV-HT: heavy timber; V: any material): \"The building elements shall have a fire-resistance rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than that specified in Table 705.5.\" " +
-        "Chapter 5's Table 504.4 (the stories above grade plane allowed) reads it; Chapter 5's allowable height and area and Table 601's rating of each building element will too. Gordium never works it out from the model. " +
+        "Chapter 5's Tables 504.4 (the stories above grade plane allowed) and 506.2 (the area allowed per story) read it; Table 504.3's allowable height and Table 601's rating of each building element will too. Gordium never works it out from the model. " +
         "Blank: optional; only the rules that read the type need review. " +
         "A building of more than one type (parts separated by fire walls, 503.1 and 706.1, or drawings that say, for example, Type IIIB and Type VB): choose " + ConstructionTypeWords.MoreThanOne + "; every rule that reads the type is then a person's check, never one type's limits for the whole building.");
 
@@ -685,7 +685,7 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.special_height_area_provisions",
         "Yes when the building uses an exception the Building Code's Chapters 4 and 5 give beyond Tables 504.3, 504.4 and 506.2 (their note a; 503.1): 503.1.1's exemption for special industrial occupancies, 406.5.4.1's and 406.5.5's open parking garages by tiers, 402's mall buildings, 412.2.1.1's airport traffic control towers, 426.1.1's grain elevators, Section 507's unlimited area buildings (507.4 exception 1's rack storage too), or one of Section 510's special provisions (510.2: buildings above a 3-hour horizontal assembly over a Type IA building; 510.3 to 510.9: parking garages beneath or above, multiple buildings above, and Groups R-1 and R-2 of Types IIIA and IIA). " +
         "Their conditions aren't in the model, so Gordium never decides them. " +
-        "Yes: a building over Chapter 5's limits (Table 504.4's stories) needs review, a person checking the provision. No: over the limits fails. Blank: as for Yes, never a fail.");
+        "Yes: a building over Chapter 5's limits (Table 504.4's stories, Table 506.2's area per story) needs review, a person checking the provision. No: over the limits fails. Blank: as for Yes, never a fail.");
 
     // ---- the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each something the
     // building may not have at all, whose Building Code rules apply only where it has it. Yes: those rules stay a

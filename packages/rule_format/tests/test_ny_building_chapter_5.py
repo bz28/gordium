@@ -208,3 +208,142 @@ def test_more_than_one_type_is_never_one_types_cell(group, rules, ctx):
             for provisions in (False, True, None):
                 assert _outcome(rule, _given(group, column, "mixed", stories, provisions), ctx) == "needs_review", \
                     (column, stories, provisions)
+
+
+# Table 506.2 (pp.141-143), typed from the page images: every full row agrees with the second reading's transcript (65)
+TABLE_506_2 = {
+    "A-1": {"NS": "UL UL 15500 8500 14000 8500 45000 30000 18750 15000 11500 5500", "S1": "UL UL 62000 34000 56000 34000 180000 120000 75000 60000 46000 22000", "SM": "UL UL 46500 25500 42000 25500 135000 90000 56250 45000 34500 16500"},
+    "A-2": {"NS": "UL UL 15500 9500 14000 9500 45000 30000 18750 15000 11500 6000", "S1": "UL UL 62000 38000 56000 38000 180000 120000 75000 60000 46000 24000", "SM": "UL UL 46500 28500 42000 28500 135000 90000 56250 45000 34500 18000"},
+    "A-3": {"NS": "UL UL 15500 9500 14000 9500 45000 30000 18750 15000 11500 6000", "S1": "UL UL 62000 38000 56000 38000 180000 120000 75000 60000 46000 24000", "SM": "UL UL 46500 28500 42000 28500 135000 90000 56250 45000 34500 18000"},
+    "A-4": {"NS": "UL UL 15500 9500 14000 9500 45000 30000 18750 15000 11500 6000", "S1": "UL UL 62000 38000 56000 38000 180000 120000 75000 60000 46000 24000", "SM": "UL UL 46500 28500 42000 28500 135000 90000 56250 45000 34500 18000"},
+    "A-5": {"NS": "UL UL UL UL UL UL UL UL UL UL UL UL", "S1": "UL UL UL UL UL UL UL UL UL UL UL UL", "SM": "UL UL UL UL UL UL UL UL UL UL UL UL"},
+    "B": {"NS": "UL UL 37500 23000 28500 19000 108000 72000 45000 36000 18000 9000", "S1": "UL UL 150000 92000 114000 76000 432000 288000 180000 144000 72000 36000", "SM": "UL UL 112500 69000 85500 57000 324000 216000 135000 108000 54000 27000"},
+    "E": {"NS": "UL UL 26500 14500 23500 14500 76500 51000 31875 25500 18500 9500", "S1": "UL UL 106000 58000 94000 58000 306000 204000 127500 102000 74000 38000", "SM": "UL UL 79500 43500 70500 43500 229500 153000 95625 76500 55500 28500"},
+    "F-1": {"NS": "UL UL 25000 15500 19000 12000 100500 67000 41875 33500 14000 8500", "S1": "UL UL 100000 62000 76000 48000 402000 268000 167500 134000 56000 34000", "SM": "UL UL 75000 46500 57000 36000 301500 201000 125625 100500 42000 25500"},
+    "F-2": {"NS": "UL UL 37500 23000 28500 18000 151500 101000 63125 50500 21000 13000", "S1": "UL UL 150000 92000 114000 72000 606000 404000 252500 202000 84000 52000", "SM": "UL UL 112500 69000 85500 54000 454500 303000 189375 151500 63000 39000"},
+    "H-1": {"NS": "21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 NP", "S1": "21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 NP"},
+    "H-2": {"NS": "21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 3000", "S1": "21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 3000", "SM": "21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 3000"},
+    "H-3": {"NS": "UL 60000 26500 14000 17500 13000 25500 25500 25500 25500 10000 5000", "S1": "UL 60000 26500 14000 17500 13000 25500 25500 25500 25500 10000 5000", "SM": "UL 60000 26500 14000 17500 13000 25500 25500 25500 25500 10000 5000"},
+    "H-4": {"NS": "UL UL 37500 17500 28500 17500 72000 54000 40500 36000 18000 6500", "S1": "UL UL 150000 70000 114000 70000 288000 216000 162000 144000 72000 26000", "SM": "UL UL 112500 52500 85500 52500 216000 162000 121500 108000 54000 19500"},
+    "H-5": {"NS": "UL UL 37500 23000 28500 19000 72000 54000 40500 36000 18000 9000", "S1": "UL UL 150000 92000 114000 76000 288000 216000 162000 144000 72000 36000", "SM": "UL UL 112500 69000 85500 57000 216000 162000 121500 108000 54000 27000"},
+    "I-1": {"NS": "UL 55000 19000 10000 16500 10000 54000 36000 18000 18000 10500 4500", "S1": "UL 220000 76000 40000 66000 40000 216000 144000 72000 72000 42000 18000", "SM": "UL 165000 57000 30000 49500 30000 162000 108000 54000 54000 31500 13500"},
+    "I-2": {"NS": "UL UL 15000 11000 12000 NP 36000 24000 12000 12000 9500 NP", "S1": "UL UL 60000 44000 48000 NP 144000 96000 48000 48000 38000 NP", "SM": "UL UL 45000 33000 36000 NP 108000 72000 36000 36000 28500 NP"},
+    "I-3": {"NS": "UL UL 15000 10000 10500 7500 36000 24000 12000 12000 7500 5000", "S1": "UL UL 60000 40000 42000 30000 144000 96000 48000 48000 30000 20000", "SM": "UL UL 45000 30000 31500 22500 108000 72000 36000 36000 22500 15000"},
+    "I-4": {"NS": "UL 60500 26500 13000 23500 13000 76500 51000 25500 25500 18500 9000", "S1": "UL 121000 106000 52000 94000 52000 306000 204000 102000 102000 74000 36000", "SM": "UL 181500 79500 39000 70500 39000 229500 153000 76500 76500 55500 27000"},
+    "M": {"NS": "UL UL 21500 12500 18500 12500 61500 41000 26625 20500 14000 9000", "S1": "UL UL 86000 50000 74000 50000 246000 164000 102500 82000 56000 36000", "SM": "UL UL 64500 37500 55500 37500 184500 123000 76875 61500 42000 27000"},
+    "R-1": {"NS": "UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000", "S13R": "UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000", "S1": "UL UL 96000 64000 96000 64000 246000 164000 102500 82000 48000 28000", "SM": "UL UL 72000 48000 72000 48000 184500 123000 76875 61500 36000 21000"},
+    "R-2": {"NS": "UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000", "S13R": "UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000", "S1": "UL UL 96000 64000 96000 64000 246000 164000 102500 82000 48000 28000", "SM": "UL UL 72000 48000 72000 48000 184500 123000 76875 61500 36000 21000"},
+    "R-3": {"NS": "UL UL UL UL UL UL UL UL UL UL UL UL", "S13D": "UL UL UL UL UL UL UL UL UL UL UL UL", "S13R": "UL UL UL UL UL UL UL UL UL UL UL UL", "S1": "UL UL UL UL UL UL UL UL UL UL UL UL", "SM": "UL UL UL UL UL UL UL UL UL UL UL UL"},
+    "R-4": {"NS": "UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000", "S13R": "UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000", "S1": "UL UL 96000 64000 96000 64000 246000 164000 102500 82000 48000 28000", "SM": "UL UL 72000 48000 72000 48000 184500 123000 76875 61500 36000 21000", "S13D": "UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000"},
+    "S-1": {"NS": "UL 48000 26000 17500 26000 17500 76500 51000 31875 25500 14000 9000", "S1": "UL 192000 104000 70000 104000 70000 306000 204000 127500 102000 56000 36000", "SM": "UL 144000 78000 52500 78000 52500 229500 153000 95625 76500 42000 27000"},
+    "S-2": {"NS": "UL 79000 39000 26000 39000 26000 115500 77000 48125 38500 21000 13500", "S1": "UL 316000 156000 104000 156000 104000 462000 308000 192500 154000 84000 54000", "SM": "UL 237000 117000 78000 117000 78000 346500 231000 144375 115500 63000 40500"},
+    "U": {"NS": "UL 35500 19000 8500 14000 8500 54000 36000 22500 18000 9000 5500", "S1": "UL 142000 76000 34000 56000 34000 216000 144000 90000 72000 36000 22000", "SM": "UL 106500 57000 25500 42000 25500 162000 108000 67500 54000 27000 16500"},
+}
+COLUMN_506 = {"S1": ({"sprinklered_903_3_1_1": True}, 1), "SM": ({"sprinklered_903_3_1_1": True}, 2),
+              "S13R": ({"sprinklered_903_3_1_2": True}, 1), "S13D": ({"sprinklered_903_3_1_3": True}, 1), "NS": ({}, 2)}
+
+
+def _area_rule(rules, group, column):
+    return rules[f"general.bc_table_506_2_{group.lower().replace('-', '')}_{column.lower()}"]
+
+
+def _area(rule, group, column, kind, area, ctx, provisions=False):
+    flags, stories = COLUMN_506[column]
+    given = {**_given(group, "NS", kind, stories, provisions), **flags}
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "measures": {"story_building_area": area}}]}, given, ctx.allowed())
+    return row["outcome"]
+
+
+@pytest.mark.parametrize("group", sorted(TABLE_506_2))
+def test_every_cell_of_table_506_2_is_its_rows_area_per_story(group, rules, ctx):
+    """Equation 5-1 (506.2.1): A_a = A_t + NS × I_f. The frontage increase isn't measured, so at most A_t passes, over
+    A_t + 0.75 × NS (Table 506.3.3's most) fails with no special provision stated, and between is a person's check."""
+    cols = TABLE_506_2[group]
+    for column, cells in cols.items():
+        if all(c == "UL" for c in cells.split()) or (column == "NS" and group.startswith(NOTE_D)) or \
+                (group == "R-4" and column == "S13D"):          # 13D in R-4 Condition 1 only: the flag's
+            assert f"general.bc_table_506_2_{group.lower().replace('-', '')}_{column.lower()}" not in rules
+            continue
+        rule = _area_rule(rules, group, column)
+        for kind, cell, ns in zip(TYPES, cells.split(), cols["NS"].split()):
+            if cell == "UL":
+                assert _area(rule, group, column, kind, 10 ** 7, ctx) == "pass", (column, kind)
+            elif cell == "NP":
+                assert _area(rule, group, column, kind, 100, ctx) == "fail", (column, kind)
+            else:
+                at, most = int(cell), int(cell) + 0.75 * int(ns)
+                assert _area(rule, group, column, kind, at, ctx) == "pass", (column, kind)
+                assert _area(rule, group, column, kind, at + 1, ctx) == "needs_review", (column, kind)   # frontage
+                assert _area(rule, group, column, kind, most, ctx) == "needs_review", (column, kind)
+                assert _area(rule, group, column, kind, most + 1, ctx) == "fail", (column, kind)
+                for provisions in (True, None):
+                    assert _area(rule, group, column, kind, most + 1, ctx, provisions) == "needs_review"
+
+
+def test_one_story_reads_s1_and_two_or_more_sm_and_unknown_stories_never_pass(rules, ctx):
+    s1, sm = _area_rule(rules, "B", "S1"), _area_rule(rules, "B", "SM")
+    given = {**_given("B", "S", "VB", 1), "stories_above_grade_plane": 1}
+    story = lambda a: {"story": [{"id": "p1", "measures": {"story_building_area": a}}]}
+    assert parts.rows(s1, story(36000), given, ctx.allowed())[0]["outcome"] == "pass"
+    assert parts.rows(sm, story(36000), given, ctx.allowed())[0]["outcome"] == "not_applicable"
+    given["stories_above_grade_plane"] = 2
+    assert parts.rows(sm, story(27000), given, ctx.allowed())[0]["outcome"] == "pass"
+    assert parts.rows(s1, story(27000), given, ctx.allowed())[0]["outcome"] == "not_applicable"
+    given.pop("stories_above_grade_plane")
+    for rule in (s1, sm):
+        assert parts.rows(rule, story(1000), given, ctx.allowed())[0]["outcome"] == "needs_review"
+
+
+def test_an_unsprinklered_group_h_i_or_r_area_is_never_a_pass(rules, ctx):
+    flag = rules["general.bc_506_2_note_d_not_sprinklered"]
+    assert flag["kind"] == "flag"
+    for group in ("H-2", "I-3", "R-2"):
+        assert _outcome(flag, _given(group, "NS", "VB", 1), ctx) == "needs_review", group
+    assert _outcome(flag, _given("R-4", "S13D", "VB", 1), ctx) == "needs_review"        # 903.3.1.3: Condition 1 only
+    assert _outcome(flag, _given("R-3", "S13D", "VB", 1), ctx) == "not_applicable"
+    for group in ("H-2", "I-3", "R-1", "R-2"):          # 903.3.1.3 permits 13D in R-3 and R-4 Condition 1 alone: the
+        assert _outcome(flag, _given(group, "S13D", "VB", 1), ctx) == "needs_review", group      # flag, never silence
+    assert _outcome(flag, _given("B", "NS", "VB", 1), ctx) == "not_applicable"
+
+
+def test_the_test_buildings_areas_answer_as_worked_by_hand():
+    """The hand-worked area key (test_data/answer_keys/table_506_2_test_buildings/hand_check.yaml): the checker's own
+    answer on each test building, with its permit set's type of construction, gives the hand answer on every story
+    row of the rule the key names, and never a pass where the hand answer isn't."""
+    import copy
+    import json
+    from design_checker.__main__ import answer
+    key = load(REPO / "test_data/answer_keys/table_506_2_test_buildings/hand_check.yaml")["buildings"]
+    assert len(key) >= 4
+    for name, b in key.items():
+        request = copy.deepcopy(json.loads((REPO / b["request"]).read_text(encoding="utf-8")))
+        block = request["interior"].setdefault("building", {})
+        if b["type_stated"]:
+            block["construction_type"] = b["type_stated"]
+        block.update(b.get("extra") or {})
+        got = answer(request)["result"]["view"]["items"]
+        rows = [i["status"] for i in got if i.get("rule") == b["rule"]]
+        want = {"pass": "complies", "needs_review": "needs_review", "fail": "does_not_comply"}[b["hand"]]
+        assert rows and set(rows) == {want}, (name, rows)
+
+
+def test_section_506_2_is_checked_not_listed_not_checked_yet():
+    """Section 506.2 and its Table have rules named for them (the note-d flag quotes 506.2), so the check's "not
+    checked yet" line names neither (review round 4 of part 1's lesson)."""
+    report = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/6_coverage_report/"
+                         "gov.ny.building.2025.rules.yaml")
+    left = set(report["not_checked_yet"])
+    assert not left & {"506.2", "Table 506.2", "506.2.1", "506.2.2"}
+
+
+def test_more_than_one_type_is_never_one_types_area(rules, ctx):
+    """A building of more than one type (503.1's portions separated by fire walls) is a person's check on every
+    Table 506.2 rule, whatever its area: never one type's cell for the whole building."""
+    for rid, rule in rules.items():
+        if not rid.startswith("general.bc_table_506_2_"):
+            continue
+        group = next(g for g in TABLE_506_2 if rid.startswith(f"general.bc_table_506_2_{g.lower().replace('-', '')}_"))
+        column = rid.rsplit("_", 1)[1].upper()
+        for area in (100, 10 ** 7):
+            for provisions in (False, True, None):
+                assert _area(rule, group, column, "mixed", area, ctx, provisions) == "needs_review", (rid, area)

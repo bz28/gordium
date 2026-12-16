@@ -64,6 +64,7 @@ sprinklered_903_3_1_1:
   - general.bc_1031_5_2_2_area_well_steps
   - general.bc_1031_5_2_area_well_ladder_over_44
   - general.bc_1031_5_area_well_required
+  - general.bc_506_2_note_d_not_sprinklered
   - general.bc_705_9_5_vertical_separation
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
   - general.bc_903_2_11_1_1_opening_dimensions
@@ -142,6 +143,68 @@ sprinklered_903_3_1_1:
   - general.bc_table_504_4_s1
   - general.bc_table_504_4_s2
   - general.bc_table_504_4_u
+  - general.bc_table_506_2_a1_ns
+  - general.bc_table_506_2_a1_s1
+  - general.bc_table_506_2_a1_sm
+  - general.bc_table_506_2_a2_ns
+  - general.bc_table_506_2_a2_s1
+  - general.bc_table_506_2_a2_sm
+  - general.bc_table_506_2_a3_ns
+  - general.bc_table_506_2_a3_s1
+  - general.bc_table_506_2_a3_sm
+  - general.bc_table_506_2_a4_ns
+  - general.bc_table_506_2_a4_s1
+  - general.bc_table_506_2_a4_sm
+  - general.bc_table_506_2_b_ns
+  - general.bc_table_506_2_b_s1
+  - general.bc_table_506_2_b_sm
+  - general.bc_table_506_2_e_ns
+  - general.bc_table_506_2_e_s1
+  - general.bc_table_506_2_e_sm
+  - general.bc_table_506_2_f1_ns
+  - general.bc_table_506_2_f1_s1
+  - general.bc_table_506_2_f1_sm
+  - general.bc_table_506_2_f2_ns
+  - general.bc_table_506_2_f2_s1
+  - general.bc_table_506_2_f2_sm
+  - general.bc_table_506_2_h1_s1
+  - general.bc_table_506_2_h2_s1
+  - general.bc_table_506_2_h2_sm
+  - general.bc_table_506_2_h3_s1
+  - general.bc_table_506_2_h3_sm
+  - general.bc_table_506_2_h4_s1
+  - general.bc_table_506_2_h4_sm
+  - general.bc_table_506_2_h5_s1
+  - general.bc_table_506_2_h5_sm
+  - general.bc_table_506_2_i1_s1
+  - general.bc_table_506_2_i1_sm
+  - general.bc_table_506_2_i2_s1
+  - general.bc_table_506_2_i2_sm
+  - general.bc_table_506_2_i3_s1
+  - general.bc_table_506_2_i3_sm
+  - general.bc_table_506_2_i4_s1
+  - general.bc_table_506_2_i4_sm
+  - general.bc_table_506_2_m_ns
+  - general.bc_table_506_2_m_s1
+  - general.bc_table_506_2_m_sm
+  - general.bc_table_506_2_r1_s1
+  - general.bc_table_506_2_r1_s13r
+  - general.bc_table_506_2_r1_sm
+  - general.bc_table_506_2_r2_s1
+  - general.bc_table_506_2_r2_s13r
+  - general.bc_table_506_2_r2_sm
+  - general.bc_table_506_2_r4_s1
+  - general.bc_table_506_2_r4_s13r
+  - general.bc_table_506_2_r4_sm
+  - general.bc_table_506_2_s1_ns
+  - general.bc_table_506_2_s1_s1
+  - general.bc_table_506_2_s1_sm
+  - general.bc_table_506_2_s2_ns
+  - general.bc_table_506_2_s2_s1
+  - general.bc_table_506_2_s2_sm
+  - general.bc_table_506_2_u_ns
+  - general.bc_table_506_2_u_s1
+  - general.bc_table_506_2_u_sm
   - general.bc_table_803_13__a1_a2_nonsprinklered
   - general.bc_table_803_13__a1_a2_sprinklered
   - general.bc_table_803_13__a3_a4_a5_nonsprinklered
@@ -206,6 +269,7 @@ sprinklered_903_3_1_2:
   - general.bc_1031_5_2_2_area_well_steps
   - general.bc_1031_5_2_area_well_ladder_over_44
   - general.bc_1031_5_area_well_required
+  - general.bc_506_2_note_d_not_sprinklered
   - general.bc_705_9_5_vertical_separation
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
   - general.bc_903_2_8_group_r_sprinklers
@@ -235,6 +299,9 @@ sprinklered_903_3_1_2:
   - general.bc_table_504_4_r2
   - general.bc_table_504_4_r3
   - general.bc_table_504_4_r4
+  - general.bc_table_506_2_r1_s13r
+  - general.bc_table_506_2_r2_s13r
+  - general.bc_table_506_2_r4_s13r
   - general.bc_table_803_13__a1_a2_nonsprinklered
   - general.bc_table_803_13__a1_a2_sprinklered
   - general.bc_table_803_13__a3_a4_a5_nonsprinklered
@@ -283,6 +350,7 @@ sprinklered_903_3_1_3:
   - general.bc_1031_5_2_2_area_well_steps
   - general.bc_1031_5_2_area_well_ladder_over_44
   - general.bc_1031_5_area_well_required
+  - general.bc_506_2_note_d_not_sprinklered
   - general.bc_903_2_5_1_group_h_sprinklers
   - general.bc_903_2_6_group_i_sprinklers
   - general.bc_903_2_8_group_r_sprinklers
@@ -316,6 +384,59 @@ sprinklered_903_3_1_3:
   - general.bc_table_504_4_s1
   - general.bc_table_504_4_s2
   - general.bc_table_504_4_u
+  - general.bc_table_506_2_a1_ns
+  - general.bc_table_506_2_a1_s1
+  - general.bc_table_506_2_a1_sm
+  - general.bc_table_506_2_a2_ns
+  - general.bc_table_506_2_a2_s1
+  - general.bc_table_506_2_a2_sm
+  - general.bc_table_506_2_a3_ns
+  - general.bc_table_506_2_a3_s1
+  - general.bc_table_506_2_a3_sm
+  - general.bc_table_506_2_a4_ns
+  - general.bc_table_506_2_a4_s1
+  - general.bc_table_506_2_a4_sm
+  - general.bc_table_506_2_b_ns
+  - general.bc_table_506_2_b_s1
+  - general.bc_table_506_2_b_sm
+  - general.bc_table_506_2_e_ns
+  - general.bc_table_506_2_e_s1
+  - general.bc_table_506_2_e_sm
+  - general.bc_table_506_2_f1_ns
+  - general.bc_table_506_2_f1_s1
+  - general.bc_table_506_2_f1_sm
+  - general.bc_table_506_2_f2_ns
+  - general.bc_table_506_2_f2_s1
+  - general.bc_table_506_2_f2_sm
+  - general.bc_table_506_2_h1_s1
+  - general.bc_table_506_2_h2_s1
+  - general.bc_table_506_2_h2_sm
+  - general.bc_table_506_2_h3_s1
+  - general.bc_table_506_2_h3_sm
+  - general.bc_table_506_2_h4_s1
+  - general.bc_table_506_2_h4_sm
+  - general.bc_table_506_2_h5_s1
+  - general.bc_table_506_2_h5_sm
+  - general.bc_table_506_2_i1_s1
+  - general.bc_table_506_2_i1_sm
+  - general.bc_table_506_2_i2_s1
+  - general.bc_table_506_2_i2_sm
+  - general.bc_table_506_2_i3_s1
+  - general.bc_table_506_2_i3_sm
+  - general.bc_table_506_2_i4_s1
+  - general.bc_table_506_2_i4_sm
+  - general.bc_table_506_2_m_ns
+  - general.bc_table_506_2_m_s1
+  - general.bc_table_506_2_m_sm
+  - general.bc_table_506_2_s1_ns
+  - general.bc_table_506_2_s1_s1
+  - general.bc_table_506_2_s1_sm
+  - general.bc_table_506_2_s2_ns
+  - general.bc_table_506_2_s2_s1
+  - general.bc_table_506_2_s2_sm
+  - general.bc_table_506_2_u_ns
+  - general.bc_table_506_2_u_s1
+  - general.bc_table_506_2_u_sm
 other_occupancy_present:
   meaning: 'The building holds an occupancy other than Group I-4 (a mixed building: another tenant, or an accessory or separated
     occupancy, 2025 BCNYS 508), as the architect states it; left unstated, the rows and allowances for other occupancies need
@@ -578,6 +699,8 @@ occupancy_group:
   - general.bc_420_8_group_i1_cooking_facilities
   - general.bc_420_9_domestic_cooking_appliances
   - general.bc_504_4_mixed_stories
+  - general.bc_506_2_2_mixed_area
+  - general.bc_506_2_note_d_not_sprinklered
   - general.bc_705_9_5_vertical_separation
   - general.bc_709_5_1_i2_smoke_barrier_doors
   - general.bc_710_5_3_i2_pass_through_openings
@@ -744,6 +867,68 @@ occupancy_group:
   - general.bc_table_504_4_s1
   - general.bc_table_504_4_s2
   - general.bc_table_504_4_u
+  - general.bc_table_506_2_a1_ns
+  - general.bc_table_506_2_a1_s1
+  - general.bc_table_506_2_a1_sm
+  - general.bc_table_506_2_a2_ns
+  - general.bc_table_506_2_a2_s1
+  - general.bc_table_506_2_a2_sm
+  - general.bc_table_506_2_a3_ns
+  - general.bc_table_506_2_a3_s1
+  - general.bc_table_506_2_a3_sm
+  - general.bc_table_506_2_a4_ns
+  - general.bc_table_506_2_a4_s1
+  - general.bc_table_506_2_a4_sm
+  - general.bc_table_506_2_b_ns
+  - general.bc_table_506_2_b_s1
+  - general.bc_table_506_2_b_sm
+  - general.bc_table_506_2_e_ns
+  - general.bc_table_506_2_e_s1
+  - general.bc_table_506_2_e_sm
+  - general.bc_table_506_2_f1_ns
+  - general.bc_table_506_2_f1_s1
+  - general.bc_table_506_2_f1_sm
+  - general.bc_table_506_2_f2_ns
+  - general.bc_table_506_2_f2_s1
+  - general.bc_table_506_2_f2_sm
+  - general.bc_table_506_2_h1_s1
+  - general.bc_table_506_2_h2_s1
+  - general.bc_table_506_2_h2_sm
+  - general.bc_table_506_2_h3_s1
+  - general.bc_table_506_2_h3_sm
+  - general.bc_table_506_2_h4_s1
+  - general.bc_table_506_2_h4_sm
+  - general.bc_table_506_2_h5_s1
+  - general.bc_table_506_2_h5_sm
+  - general.bc_table_506_2_i1_s1
+  - general.bc_table_506_2_i1_sm
+  - general.bc_table_506_2_i2_s1
+  - general.bc_table_506_2_i2_sm
+  - general.bc_table_506_2_i3_s1
+  - general.bc_table_506_2_i3_sm
+  - general.bc_table_506_2_i4_s1
+  - general.bc_table_506_2_i4_sm
+  - general.bc_table_506_2_m_ns
+  - general.bc_table_506_2_m_s1
+  - general.bc_table_506_2_m_sm
+  - general.bc_table_506_2_r1_s1
+  - general.bc_table_506_2_r1_s13r
+  - general.bc_table_506_2_r1_sm
+  - general.bc_table_506_2_r2_s1
+  - general.bc_table_506_2_r2_s13r
+  - general.bc_table_506_2_r2_sm
+  - general.bc_table_506_2_r4_s1
+  - general.bc_table_506_2_r4_s13r
+  - general.bc_table_506_2_r4_sm
+  - general.bc_table_506_2_s1_ns
+  - general.bc_table_506_2_s1_s1
+  - general.bc_table_506_2_s1_sm
+  - general.bc_table_506_2_s2_ns
+  - general.bc_table_506_2_s2_s1
+  - general.bc_table_506_2_s2_sm
+  - general.bc_table_506_2_u_ns
+  - general.bc_table_506_2_u_s1
+  - general.bc_table_506_2_u_sm
   - general.bc_table_716_1_2__corridor_doors_rating
   - general.bc_table_716_1_2__exit_enclosure_doors_rating
   - general.bc_table_803_13__a1_a2_nonsprinklered
@@ -811,6 +996,68 @@ special_height_area_provisions:
   - general.bc_table_504_4_s1
   - general.bc_table_504_4_s2
   - general.bc_table_504_4_u
+  - general.bc_table_506_2_a1_ns
+  - general.bc_table_506_2_a1_s1
+  - general.bc_table_506_2_a1_sm
+  - general.bc_table_506_2_a2_ns
+  - general.bc_table_506_2_a2_s1
+  - general.bc_table_506_2_a2_sm
+  - general.bc_table_506_2_a3_ns
+  - general.bc_table_506_2_a3_s1
+  - general.bc_table_506_2_a3_sm
+  - general.bc_table_506_2_a4_ns
+  - general.bc_table_506_2_a4_s1
+  - general.bc_table_506_2_a4_sm
+  - general.bc_table_506_2_b_ns
+  - general.bc_table_506_2_b_s1
+  - general.bc_table_506_2_b_sm
+  - general.bc_table_506_2_e_ns
+  - general.bc_table_506_2_e_s1
+  - general.bc_table_506_2_e_sm
+  - general.bc_table_506_2_f1_ns
+  - general.bc_table_506_2_f1_s1
+  - general.bc_table_506_2_f1_sm
+  - general.bc_table_506_2_f2_ns
+  - general.bc_table_506_2_f2_s1
+  - general.bc_table_506_2_f2_sm
+  - general.bc_table_506_2_h1_s1
+  - general.bc_table_506_2_h2_s1
+  - general.bc_table_506_2_h2_sm
+  - general.bc_table_506_2_h3_s1
+  - general.bc_table_506_2_h3_sm
+  - general.bc_table_506_2_h4_s1
+  - general.bc_table_506_2_h4_sm
+  - general.bc_table_506_2_h5_s1
+  - general.bc_table_506_2_h5_sm
+  - general.bc_table_506_2_i1_s1
+  - general.bc_table_506_2_i1_sm
+  - general.bc_table_506_2_i2_s1
+  - general.bc_table_506_2_i2_sm
+  - general.bc_table_506_2_i3_s1
+  - general.bc_table_506_2_i3_sm
+  - general.bc_table_506_2_i4_s1
+  - general.bc_table_506_2_i4_sm
+  - general.bc_table_506_2_m_ns
+  - general.bc_table_506_2_m_s1
+  - general.bc_table_506_2_m_sm
+  - general.bc_table_506_2_r1_s1
+  - general.bc_table_506_2_r1_s13r
+  - general.bc_table_506_2_r1_sm
+  - general.bc_table_506_2_r2_s1
+  - general.bc_table_506_2_r2_s13r
+  - general.bc_table_506_2_r2_sm
+  - general.bc_table_506_2_r4_s1
+  - general.bc_table_506_2_r4_s13r
+  - general.bc_table_506_2_r4_sm
+  - general.bc_table_506_2_s1_ns
+  - general.bc_table_506_2_s1_s1
+  - general.bc_table_506_2_s1_sm
+  - general.bc_table_506_2_s2_ns
+  - general.bc_table_506_2_s2_s1
+  - general.bc_table_506_2_s2_sm
+  - general.bc_table_506_2_u_ns
+  - general.bc_table_506_2_u_s1
+  - general.bc_table_506_2_u_sm
 construction_type:
   meaning: 'The building''s type of construction as 602 classifies it (2025 BCNYS 602.2 to 602.5 and Table 601''s columns:
     IA, IB, IIA, IIB, IIIA, IIIB, IV-A, IV-B, IV-C, IV-HT, VA, VB), as the architect states it on the drawings, never
@@ -862,6 +1109,68 @@ construction_type:
   - general.bc_table_504_4_s1
   - general.bc_table_504_4_s2
   - general.bc_table_504_4_u
+  - general.bc_table_506_2_a1_ns
+  - general.bc_table_506_2_a1_s1
+  - general.bc_table_506_2_a1_sm
+  - general.bc_table_506_2_a2_ns
+  - general.bc_table_506_2_a2_s1
+  - general.bc_table_506_2_a2_sm
+  - general.bc_table_506_2_a3_ns
+  - general.bc_table_506_2_a3_s1
+  - general.bc_table_506_2_a3_sm
+  - general.bc_table_506_2_a4_ns
+  - general.bc_table_506_2_a4_s1
+  - general.bc_table_506_2_a4_sm
+  - general.bc_table_506_2_b_ns
+  - general.bc_table_506_2_b_s1
+  - general.bc_table_506_2_b_sm
+  - general.bc_table_506_2_e_ns
+  - general.bc_table_506_2_e_s1
+  - general.bc_table_506_2_e_sm
+  - general.bc_table_506_2_f1_ns
+  - general.bc_table_506_2_f1_s1
+  - general.bc_table_506_2_f1_sm
+  - general.bc_table_506_2_f2_ns
+  - general.bc_table_506_2_f2_s1
+  - general.bc_table_506_2_f2_sm
+  - general.bc_table_506_2_h1_s1
+  - general.bc_table_506_2_h2_s1
+  - general.bc_table_506_2_h2_sm
+  - general.bc_table_506_2_h3_s1
+  - general.bc_table_506_2_h3_sm
+  - general.bc_table_506_2_h4_s1
+  - general.bc_table_506_2_h4_sm
+  - general.bc_table_506_2_h5_s1
+  - general.bc_table_506_2_h5_sm
+  - general.bc_table_506_2_i1_s1
+  - general.bc_table_506_2_i1_sm
+  - general.bc_table_506_2_i2_s1
+  - general.bc_table_506_2_i2_sm
+  - general.bc_table_506_2_i3_s1
+  - general.bc_table_506_2_i3_sm
+  - general.bc_table_506_2_i4_s1
+  - general.bc_table_506_2_i4_sm
+  - general.bc_table_506_2_m_ns
+  - general.bc_table_506_2_m_s1
+  - general.bc_table_506_2_m_sm
+  - general.bc_table_506_2_r1_s1
+  - general.bc_table_506_2_r1_s13r
+  - general.bc_table_506_2_r1_sm
+  - general.bc_table_506_2_r2_s1
+  - general.bc_table_506_2_r2_s13r
+  - general.bc_table_506_2_r2_sm
+  - general.bc_table_506_2_r4_s1
+  - general.bc_table_506_2_r4_s13r
+  - general.bc_table_506_2_r4_sm
+  - general.bc_table_506_2_s1_ns
+  - general.bc_table_506_2_s1_s1
+  - general.bc_table_506_2_s1_sm
+  - general.bc_table_506_2_s2_ns
+  - general.bc_table_506_2_s2_s1
+  - general.bc_table_506_2_s2_sm
+  - general.bc_table_506_2_u_ns
+  - general.bc_table_506_2_u_s1
+  - general.bc_table_506_2_u_sm
 assembly_fixed_seating:
   meaning: The building has rooms or spaces used for assembly purposes with fixed seating (2025 BCNYS Table 1006.2.1 note
     c, 1030.8; Table 1017.2 note a, 1030.7), as the architect states it, and true whatever is stated where a room states
@@ -1356,6 +1665,7 @@ stories_above_grade_plane:
     them: 903.3.1.2 permits an NFPA 13R system only in a Group R occupancy of four stories or fewer above grade plane'
   unit: count
   needed_by:
+  - general.bc_506_2_1_total_above_three_stories
   - general.bc_905_3_1_class_iii_by_height
   - general.bc_table_504_4_a1
   - general.bc_table_504_4_a2
@@ -1383,6 +1693,54 @@ stories_above_grade_plane:
   - general.bc_table_504_4_s1
   - general.bc_table_504_4_s2
   - general.bc_table_504_4_u
+  - general.bc_table_506_2_a1_s1
+  - general.bc_table_506_2_a1_sm
+  - general.bc_table_506_2_a2_s1
+  - general.bc_table_506_2_a2_sm
+  - general.bc_table_506_2_a3_s1
+  - general.bc_table_506_2_a3_sm
+  - general.bc_table_506_2_a4_s1
+  - general.bc_table_506_2_a4_sm
+  - general.bc_table_506_2_b_s1
+  - general.bc_table_506_2_b_sm
+  - general.bc_table_506_2_e_s1
+  - general.bc_table_506_2_e_sm
+  - general.bc_table_506_2_f1_s1
+  - general.bc_table_506_2_f1_sm
+  - general.bc_table_506_2_f2_s1
+  - general.bc_table_506_2_f2_sm
+  - general.bc_table_506_2_h1_s1
+  - general.bc_table_506_2_h2_s1
+  - general.bc_table_506_2_h2_sm
+  - general.bc_table_506_2_h3_s1
+  - general.bc_table_506_2_h3_sm
+  - general.bc_table_506_2_h4_s1
+  - general.bc_table_506_2_h4_sm
+  - general.bc_table_506_2_h5_s1
+  - general.bc_table_506_2_h5_sm
+  - general.bc_table_506_2_i1_s1
+  - general.bc_table_506_2_i1_sm
+  - general.bc_table_506_2_i2_s1
+  - general.bc_table_506_2_i2_sm
+  - general.bc_table_506_2_i3_s1
+  - general.bc_table_506_2_i3_sm
+  - general.bc_table_506_2_i4_s1
+  - general.bc_table_506_2_i4_sm
+  - general.bc_table_506_2_m_s1
+  - general.bc_table_506_2_m_sm
+  - general.bc_table_506_2_r1_s1
+  - general.bc_table_506_2_r1_sm
+  - general.bc_table_506_2_r2_s1
+  - general.bc_table_506_2_r2_sm
+  - general.bc_table_506_2_r4_s1
+  - general.bc_table_506_2_r4_sm
+  - general.bc_table_506_2_s1_s1
+  - general.bc_table_506_2_s1_sm
+  - general.bc_table_506_2_s2_s1
+  - general.bc_table_506_2_s2_sm
+  - general.bc_table_506_2_u_ns
+  - general.bc_table_506_2_u_s1
+  - general.bc_table_506_2_u_sm
 townhouse_units:
   meaning: 'Every dwelling unit of the building is a townhouse unit (2025 BCNYS 202 TOWNHOUSE UNIT: a single-family dwelling
     unit in a townhouse that extends from the foundation to the roof, that has a yard or public way on not fewer than two sides and a separate means of egress),
@@ -1446,6 +1804,59 @@ nfpa_13r_stated:
   - general.bc_table_504_4_s1
   - general.bc_table_504_4_s2
   - general.bc_table_504_4_u
+  - general.bc_table_506_2_a1_ns
+  - general.bc_table_506_2_a1_s1
+  - general.bc_table_506_2_a1_sm
+  - general.bc_table_506_2_a2_ns
+  - general.bc_table_506_2_a2_s1
+  - general.bc_table_506_2_a2_sm
+  - general.bc_table_506_2_a3_ns
+  - general.bc_table_506_2_a3_s1
+  - general.bc_table_506_2_a3_sm
+  - general.bc_table_506_2_a4_ns
+  - general.bc_table_506_2_a4_s1
+  - general.bc_table_506_2_a4_sm
+  - general.bc_table_506_2_b_ns
+  - general.bc_table_506_2_b_s1
+  - general.bc_table_506_2_b_sm
+  - general.bc_table_506_2_e_ns
+  - general.bc_table_506_2_e_s1
+  - general.bc_table_506_2_e_sm
+  - general.bc_table_506_2_f1_ns
+  - general.bc_table_506_2_f1_s1
+  - general.bc_table_506_2_f1_sm
+  - general.bc_table_506_2_f2_ns
+  - general.bc_table_506_2_f2_s1
+  - general.bc_table_506_2_f2_sm
+  - general.bc_table_506_2_h1_s1
+  - general.bc_table_506_2_h2_s1
+  - general.bc_table_506_2_h2_sm
+  - general.bc_table_506_2_h3_s1
+  - general.bc_table_506_2_h3_sm
+  - general.bc_table_506_2_h4_s1
+  - general.bc_table_506_2_h4_sm
+  - general.bc_table_506_2_h5_s1
+  - general.bc_table_506_2_h5_sm
+  - general.bc_table_506_2_i1_s1
+  - general.bc_table_506_2_i1_sm
+  - general.bc_table_506_2_i2_s1
+  - general.bc_table_506_2_i2_sm
+  - general.bc_table_506_2_i3_s1
+  - general.bc_table_506_2_i3_sm
+  - general.bc_table_506_2_i4_s1
+  - general.bc_table_506_2_i4_sm
+  - general.bc_table_506_2_m_ns
+  - general.bc_table_506_2_m_s1
+  - general.bc_table_506_2_m_sm
+  - general.bc_table_506_2_s1_ns
+  - general.bc_table_506_2_s1_s1
+  - general.bc_table_506_2_s1_sm
+  - general.bc_table_506_2_s2_ns
+  - general.bc_table_506_2_s2_s1
+  - general.bc_table_506_2_s2_sm
+  - general.bc_table_506_2_u_ns
+  - general.bc_table_506_2_u_s1
+  - general.bc_table_506_2_u_sm
 stages_or_platforms:
   meaning: 'The building has a stage, a platform or a technical production area (2025 BCNYS 202), as the architect states
     it: Section 410.5''s flags show, and a space''s common path over 100 feet can''t pass Table 1006.2.1''s 125 ft rows

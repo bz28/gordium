@@ -95,8 +95,8 @@ public sealed class ConstructionTypeMarkTests
         Assert.Equal([m], CauseCards.MarksOf(card));
         foreach (var each in new[] { "602.1", "Blank: optional", "never works it out from the model", "Table 601" })
             Assert.Contains(each, m.Description, StringComparison.Ordinal);
-        // live eval of #493 (L2): the description says what reads it today (Table 504.4, B3), never more
-        Assert.Contains("Table 504.4", m.Description, StringComparison.Ordinal);
+        // live eval of #493 (L2): the description says what reads it today (Tables 504.4 and 506.2, B3), never more
+        Assert.Contains("Tables 504.4 (the stories above grade plane allowed) and 506.2", m.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("It decides the allowable", m.Description, StringComparison.Ordinal);
         Assert.Contains("more than one type", m.Description, StringComparison.Ordinal);
     }
