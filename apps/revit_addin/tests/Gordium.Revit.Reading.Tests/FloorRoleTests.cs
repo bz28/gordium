@@ -1,0 +1,394 @@
+using System.Text.Json.Nodes;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>GOD-14: one rule for what stands on a floor. Every Revit category has exactly one role in one table
+/// (<see cref="CategoryRoles"/>), which the interior reader (what stands inside a room) and the route reader (what stands
+/// in a route's way) both read; whatever stands on a floor is checked by the same tests whatever its category. Each test
+/// names the fix it pins and fails if that fix is undone.</summary>
+public sealed class FloorRoleTests
+{
+    private static JsonObject Room(InteriorReadResult r, string id) => FakeFloor.Part(r, "rooms", id)!;
+
+    /// <summary>Every model category of Revit 2026 and 2027's <c>BuiltInCategory</c> that an element in or over a room
+    /// can have: the names read from both versions' RevitAPI.dll (2026.4, 2027.4, 1,221 names), less annotation, views,
+    /// sheets, tags, subcategories, layers, analytical members, loads, boundary conditions and the editor's own graphics. Revit 2025's model categories are all
+    /// among 2026's. A category Revit adds later isn't here and falls to Unknown (refused).</summary>
+    private static readonly string[] ModelCategories =
+    [
+        "OST_AbutmentFoundations", "OST_AbutmentPiles", "OST_AbutmentWalls", "OST_Alignments", "OST_ApproachSlabs",
+        "OST_AreaRein", "OST_Areas", "OST_AudioVisualDevices", "OST_BridgeAbutments", "OST_BridgeBearings",
+        "OST_BridgeCables", "OST_BridgeDecks", "OST_BridgeFoundations", "OST_BridgeFraming", "OST_BridgeFramingCrossBracing",
+        "OST_BridgeFramingDiaphragms", "OST_BridgeGirders", "OST_BridgePiers", "OST_BridgeTowers", "OST_BuildingPad",
+        "OST_CableTray", "OST_CableTrayFitting", "OST_Casework", "OST_Ceilings", "OST_Columns", "OST_CommunicationDevices",
+        "OST_Conduit", "OST_ConduitFitting", "OST_Cornices", "OST_Coupler", "OST_CurtaSystem", "OST_CurtainWallMullions",
+        "OST_CurtainWallPanels", "OST_DataDevices", "OST_Doors", "OST_DuctAccessory", "OST_DuctCurves", "OST_DuctFitting",
+        "OST_DuctInsulations", "OST_DuctLinings", "OST_DuctTerminal", "OST_EdgeSlab", "OST_ElectricalEquipment",
+        "OST_ElectricalFixtures", "OST_Entourage", "OST_ExpansionJoints", "OST_FabricAreas", "OST_FabricReinforcement",
+        "OST_FabricationContainment", "OST_FabricationDuctwork", "OST_FabricationDuctworkStiffeners", "OST_FabricationHangers",
+        "OST_FabricationPipework", "OST_Fascia", "OST_FireAlarmDevices", "OST_FireProtection", "OST_FlexDuctCurves",
+        "OST_FlexPipeCurves", "OST_Floors", "OST_FoodServiceEquipment", "OST_Furniture", "OST_FurnitureSystems",
+        "OST_GenericModel", "OST_Gutter", "OST_Hardscape", "OST_HostFin", "OST_LightingDevices", "OST_LightingFixtures",
+        "OST_Lines", "OST_MEPAncillaryFraming", "OST_MEPSpaces", "OST_Mass", "OST_MechanicalControlDevices",
+        "OST_MechanicalEquipment", "OST_MechanicalEquipmentSet", "OST_MedicalEquipment", "OST_NurseCallDevices", "OST_Parking",
+        "OST_Parts", "OST_PathRein", "OST_PierCaps", "OST_PierColumns", "OST_PierPiles", "OST_PierWalls", "OST_PipeAccessory",
+        "OST_PipeCurves", "OST_PipeFitting", "OST_PipeInsulations", "OST_Planting", "OST_PlumbingEquipment",
+        "OST_PlumbingFixtures", "OST_RailingHandRail", "OST_RailingSupport", "OST_RailingSystem", "OST_RailingTermination",
+        "OST_RailingTopRail", "OST_Ramps", "OST_Rebar", "OST_Reveals", "OST_Roads", "OST_RoofSoffit", "OST_Roofs",
+        "OST_RoomSeparationLines", "OST_Rooms", "OST_RvtLinks", "OST_SecurityDevices", "OST_ShaftOpening", "OST_Signage",
+        "OST_Site", "OST_SiteProperty", "OST_SitePropertyLineSegment", "OST_SpecialityEquipment", "OST_Sprinklers",
+        "OST_Stairs", "OST_StairsLandings", "OST_StairsRailing", "OST_StairsRailingBaluster", "OST_StairsRailingRail",
+        "OST_StairsRuns", "OST_StairsStringerCarriage", "OST_StairsSupports", "OST_StructConnectionAnchors",
+        "OST_StructConnectionBolts", "OST_StructConnectionHoles", "OST_StructConnectionPlates", "OST_StructConnectionProfiles",
+        "OST_StructConnectionShearStuds", "OST_StructConnectionWelds", "OST_StructConnections", "OST_StructuralColumns",
+        "OST_StructuralFoundation", "OST_StructuralFraming", "OST_StructuralStiffener", "OST_StructuralTendons",
+        "OST_StructuralTruss", "OST_TelephoneDevices", "OST_TemporaryStructure", "OST_Topography", "OST_Toposolid",
+        "OST_ToposolidLink", "OST_Truss", "OST_VerticalCirculation", "OST_VibrationDampers", "OST_VibrationIsolators",
+        "OST_VibrationManagement", "OST_Walls", "OST_Windows",
+        // model categories with no tags of their own
+        "OST_Assemblies", "OST_BridgeArches", "OST_BridgeFramingTrusses", "OST_Coordination_Model", "OST_DecalElement",
+        "OST_Girder", "OST_HorizontalBracing", "OST_Joist", "OST_KickerBracing", "OST_MultistoryStairs", "OST_PlaceHolderDucts",
+        "OST_PlaceHolderPipes", "OST_Purlin", "OST_Railings", "OST_Sewer", "OST_SiteSurface", "OST_StackedWalls",
+        "OST_TopographyLink", "OST_TopographySurface", "OST_VerticalBracing", "OST_ZoningEnvelope",
+    ];
+
+    [Fact]
+    public void Every_model_category_has_exactly_one_role_in_the_one_table()
+    {
+        // every model category is decided in the table (a new one can't fall through to a guess), and the table names no
+        // category Revit doesn't have (a misspelt row would leave the real one Unknown)
+        Assert.Equal([], ModelCategories.Where(c => !CategoryRoles.Table.ContainsKey(c)).ToList());
+        Assert.Equal([], CategoryRoles.Table.Keys.Where(c => !ModelCategories.Contains(c)).ToList());
+        Assert.Equal(ModelCategories.Length, ModelCategories.Distinct().Count());
+        // exactly one role each, and what stands on a floor says how (its kind) and whether it is fixed
+        foreach (var c in ModelCategories)
+        {
+            var role = CategoryRoles.Of(c);
+            Assert.Single(Enum.GetValues<FloorRole>(), r => r == role.Floor);
+            Assert.Equal(role.Floor == FloorRole.Stands, role.Kind is not null);
+            Assert.True(role.Floor == FloorRole.Stands || !role.Open, c);
+        }
+        // a category not in the table (one newer than Revit 2027) is refused, never walked round
+        Assert.Equal(FloorRole.Unknown, CategoryRoles.Of("OST_SomethingRevit2028Adds").Floor);
+        Assert.Equal(OverRole.Unread, CategoryRoles.Of("OST_SomethingRevit2028Adds").Over);
+        // the route reader's kinds are the table's: every category standing on a floor, none other
+        Assert.Equal(CategoryRoles.With(FloorRole.Stands).Order(), RouteReader.ObstructionKinds.Keys.Order());
+        Assert.Equal(("equipment", true), RouteReader.ObstructionKinds["OST_MechanicalEquipment"]);
+        Assert.Equal(("furniture", false), RouteReader.ObstructionKinds["OST_Furniture"]);
+    }
+
+    [Fact]
+    public void The_ceiling_lists_the_other_readers_use_are_the_tables_and_unchanged()
+    {
+        // what is read as a ceiling over a room, and what never is, also decide a stair's and a guard's surroundings:
+        // this PR changes neither list (the table holds them, as they were)
+        string[] building =
+        [
+            "OST_Ceilings", "OST_Floors", "OST_Roofs", "OST_RoofSoffit", "OST_Fascia", "OST_Gutter", "OST_EdgeSlab",
+            "OST_Walls", "OST_Cornices", "OST_Reveals", "OST_Columns", "OST_StructuralColumns", "OST_StructuralFraming",
+            "OST_StructuralFoundation", "OST_GenericModel", "OST_Stairs", "OST_StairsRailing", "OST_Windows", "OST_Doors",
+            "OST_CurtainWallPanels", "OST_CurtainWallMullions", "OST_DuctCurves", "OST_DuctFitting", "OST_DuctAccessory",
+            "OST_FlexDuctCurves", "OST_DuctTerminal", "OST_PipeCurves", "OST_PipeFitting", "OST_PipeAccessory",
+            "OST_FlexPipeCurves", "OST_CableTray", "OST_CableTrayFitting", "OST_Conduit", "OST_ConduitFitting",
+            "OST_MechanicalEquipment", "OST_ElectricalEquipment", "OST_StairsRuns", "OST_StairsLandings", "OST_StairsSupports",
+            "OST_StairsStringerCarriage", "OST_RailingTopRail", "OST_RailingHandRail", "OST_RailingSupport",
+            "OST_RailingTermination", "OST_StairsRailingBaluster", "OST_StairsRailingRail",
+        ];
+        string[] notBuilding =
+        [
+            "OST_Furniture", "OST_Casework", "OST_FurnitureSystems", "OST_PlumbingFixtures", "OST_SpecialityEquipment",
+            "OST_LightingFixtures", "OST_Rooms", "OST_RoomSeparationLines",
+        ];
+        Assert.Equal(building.Order(), InteriorReader.Building.Order());
+        Assert.Equal(notBuilding.Order(), InteriorReader.NotBuilding.Order());
+        Assert.Contains("OST_Hardscape", InteriorReader.WalkedOn);
+        Assert.Contains("OST_Floors", InteriorReader.WalkedOn);
+    }
+
+    // ---- the records, through both readers ---------------------------------------------------------------------
+
+    /// <summary>Puts an element standing in office A (0..20 by 0..9.5, a desk at 2..6 by 2..4), found by Revit's solid
+    /// test when <paramref name="inside"/>, with its geometry over the room.</summary>
+    private static FakeFloor With(NearbyElement e, FakeFloor? floor = null, bool inside = true)
+    {
+        floor ??= new FakeFloor();
+        if (inside)
+        {
+            var i = floor.RoomIndex("A");
+            floor.Rooms[i] = floor.Rooms[i] with { Inside = [.. floor.Rooms[i].Inside ?? [], new NearbyElement(e.UniqueId, e.BuiltInCategory, e.Name)] };
+        }
+        floor.AddOver("A", e);
+        return floor;
+    }
+
+    private static List<List<P2>> Outlines(JsonObject room) =>
+        room["obstructions"]!.AsArray().Where(o => o!["outline"] is not null)
+            .Select(o => o!["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()).ToList();
+
+    private static bool Inside(List<P2> ring, P2 q)
+    {
+        var inside = false;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+            if ((ring[i].Y > q.Y) != (ring[j].Y > q.Y) && q.X < (ring[j].X - ring[i].X) * (q.Y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X)
+                inside = !inside;
+        return inside;
+    }
+
+    /// <summary>Whether every point of a plan rectangle (sampled every 2 in, just inside its edges) lies in some
+    /// obstruction's outline: the footprint taken out is never smaller than the element's cut through the band.</summary>
+    private static bool TakenOut(JsonObject room, double x0, double y0, double x1, double y1)
+    {
+        var outlines = Outlines(room);
+        const double In = 1e-4;
+        for (var x = x0 + In; x <= x1 - In + 1e-12; x += Math.Max((x1 - x0 - 2 * In) / Math.Ceiling((x1 - x0) * 6), 1e-3))
+            for (var y = y0 + In; y <= y1 - In + 1e-12; y += Math.Max((y1 - y0 - 2 * In) / Math.Ceiling((y1 - y0) * 6), 1e-3))
+                if (!outlines.Any(o => Inside(o, new P2(x, y))))
+                    return false;
+        return true;
+    }
+
+    [Fact]
+    public void A_range_is_walked_round_and_its_rooms_floor_is_kept()
+    {
+        // GOD-14 (a): a kitchen range drawn as Mechanical Equipment, found standing in the room by Revit's solid test.
+        // The route reader walked round it; the interior reader didn't allow the category, so the room's floor was
+        // dropped ("something stands inside its outline without bounding it"). Fails if the interior reader's allowed
+        // categories aren't the table's
+        foreach (var category in new[] { "OST_MechanicalEquipment", "OST_ElectricalEquipment" })
+        {
+            var floor = With(new NearbyElement("range", category, "Range", Faces: new FakeFloor().Prism([(14, 1), (16.5, 1), (16.5, 3.17), (14, 3.17)], 0, 3)));
+            var read = InteriorReader.Read(floor.Model());
+            Assert.NotNull(Room(read, "A")["floor"]);
+            Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+            Assert.Contains(Room(read, "A")["obstructions"]!.AsArray(), o => o!["kind"]?.GetValue<string>() == "equipment" && o["fixed"]!.GetValue<bool>());
+            Assert.True(TakenOut(Room(read, "A"), 14, 1, 16.5, 3.17), category);
+        }
+    }
+
+    [Fact]
+    public void Revits_newer_categories_stand_on_the_floor_or_are_walked_on()
+    {
+        // GOD-14 (b): Revit 2023 to 2027's newer categories dropped the room's floor (the interior reader) or left the
+        // room unread (the route reader: "only casework, furniture, equipment and fixtures are read"). Standing on the
+        // floor, each is walked round; paving and an escalator are floor of their own. Fails if the table loses them
+        foreach (var category in new[]
+                 {
+                     "OST_PlumbingEquipment", "OST_AudioVisualDevices", "OST_FireProtection", "OST_MechanicalControlDevices",
+                     "OST_DataDevices", "OST_SecurityDevices", "OST_CommunicationDevices", "OST_FireAlarmDevices",
+                     "OST_TemporaryStructure", "OST_Planting", "OST_Entourage", "OST_FoodServiceEquipment", "OST_MedicalEquipment",
+                 })
+        {
+            var floor = With(new NearbyElement("thing", category, "Thing", Faces: new FakeFloor().Prism([(14, 1), (15, 1), (15, 2), (14, 2)], 0, 3)));
+            var read = InteriorReader.Read(floor.Model());
+            Assert.True(Room(read, "A")["floor"] is not null, category);
+            Assert.True(FakeFloor.Note(read, "A", "obstructions") is null, category + ": " + FakeFloor.Note(read, "A", "obstructions"));
+            Assert.True(TakenOut(Room(read, "A"), 14, 1, 15, 2), category);
+        }
+        foreach (var category in new[] { "OST_Hardscape", "OST_VerticalCirculation" })
+        {
+            var floor = With(new NearbyElement("paving", category, "Paving", Faces: new FakeFloor().Prism([(12, 1), (18, 1), (18, 6), (12, 6)], 0, 0.5)));
+            var read = InteriorReader.Read(floor.Model());
+            Assert.Null(Room(read, "A")["floor"]);
+            Assert.Contains("people may stand on", FakeFloor.Note(read, "A", "floor"));
+        }
+    }
+
+    [Fact]
+    public void A_sleeping_rooms_floor_is_still_left_out_for_what_stands_in_it()
+    {
+        // GOD-14 leaves the sleeping room's rule (a later PR): a range, or anything else the solid test finds standing in
+        // a sleeping room that isn't furniture or casework, still leaves its floor out
+        var floor = With(new NearbyElement("range", "OST_MechanicalEquipment", "Range", Faces: new FakeFloor().Prism([(14, 1), (16.5, 1), (16.5, 3.17), (14, 3.17)], 0, 3)));
+        floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["floor"]);
+        Assert.Contains("something stands inside its outline", FakeFloor.Note(read, "A", "floor"));
+    }
+
+    [Fact]
+    public void Whatever_stands_on_a_floor_drawn_in_plan_alone_is_never_walked_through()
+    {
+        // GOD-14 (c), a false-pass risk: a generic model, a column, an electrical fixture or a sign drawn in plan alone
+        // (no 3D faces) was skipped as nothing drawn, so routes walked through it and could come out shorter than they
+        // are. Now it is read by its plan drawing like any other, and refused when that isn't read. Fails if plan-only
+        // elements of these categories are skipped again
+        foreach (var category in new[] { "OST_GenericModel", "OST_Columns", "OST_ElectricalFixtures", "OST_Signage", "OST_StructuralColumns" })
+        {
+            var floor = new FakeFloor();
+            floor.AddOver("A", new NearbyElement("plan-only", category, "Box-2D", Faces: [],
+                                                 Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(14, 3, 3))));
+            // its drawing not read: refused, never walked through
+            var read = InteriorReader.Read(floor.Model());
+            Assert.Null(Room(read, "A")["obstructions"]);
+            Assert.Contains("its plan lines weren't read", FakeFloor.Note(read, "A", "obstructions"));
+            // its drawing read: sent with it, the route code working its outline out
+            List<(double X, double Y)> box = [(12, 1), (14, 1), (14, 3), (12, 3)];
+            floor.PlanSymbols = new()
+            {
+                ["plan-only"] = new PlanSymbol(box.Select((p, k) => new PlanLine([floor.Fake.Place(p.X, p.Y, 0), floor.Fake.Place(box[(k + 1) % 4].X, box[(k + 1) % 4].Y, 0)],
+                                                                                  "Generic Models", true)).ToList(), []),
+            };
+            read = InteriorReader.Read(floor.Model());
+            var drawn = Assert.Single(Room(read, "A")["obstructions"]!.AsArray(), o => o!["plan_lines"] is not null)!;
+            Assert.Equal(4, drawn["plan_lines"]!.AsArray().Count);
+            Assert.Equal([], RouteTests.Routes(read)["stories"]!.AsObject().SelectMany(x => x.Value!.AsArray()).Select(x => x!.GetValue<string>()));
+        }
+    }
+
+    [Fact]
+    public void A_refrigerator_drawn_in_plan_as_a_box_with_an_x_is_read_as_that_box()
+    {
+        // GOD-14 (e), Ben: "Gordium doesn't know a refrigerator is a refrigerator, it thinks it's a hole in the ground".
+        // A refrigerator drawn in plan alone, 3 by 2.5 ft, with an X corner to corner: sent as equipment with its
+        // drawing, and the route code reads it as the box (floor._symbol's appliance X), so the story is measured.
+        // Fails if the route code refuses it as maybe floor again
+        var floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("fridge", "OST_SpecialityEquipment", "Refrigerator-2D", Faces: [],
+                                             Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(15, 3.5, 6))));
+        List<(double X, double Y)> box = [(12, 1), (15, 1), (15, 3.5), (12, 3.5)];
+        PlanLine Line((double X, double Y) a, (double X, double Y) b) =>
+            new([floor.Fake.Place(a.X, a.Y, 0), floor.Fake.Place(b.X, b.Y, 0)], "Specialty Equipment", true);
+        floor.PlanSymbols = new()
+        {
+            ["fridge"] = new PlanSymbol([.. box.Select((p, k) => Line(p, box[(k + 1) % 4])), Line(box[0], box[2]), Line(box[1], box[3])], []),
+        };
+        var read = InteriorReader.Read(floor.Model());
+        var fridge = Assert.Single(Room(read, "A")["obstructions"]!.AsArray(), o => o!["plan_lines"] is not null)!;
+        Assert.Equal("equipment", fridge["kind"]!.GetValue<string>());
+        Assert.Equal([], RouteTests.Routes(read)["stories"]!.AsObject().SelectMany(x => x.Value!.AsArray()).Select(x => x!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void A_refrigerator_with_a_rounded_top_over_the_hole_its_faces_leave_is_walked_round()
+    {
+        // GOD-14 (e), cause 1: a refrigerator drawn in 3D as a shell (its inside hollow), its top's corners rounded with
+        // curves the add-in sends by their starts alone (an imported family). Cut through the band, its bottom is a ring
+        // round a 30 by 26 in hole; its top covers the hole, but a top with curves not read exactly counted as covering
+        // nothing, so the room was refused ("a hole a person may stand in"). Now the top covers by its triangles' union,
+        // the hole at least half the longest chord inside it. Fails if such a top covers nothing again
+        var floor = new FakeFloor();
+        var read = InteriorReader.Read(Fridge(floor, westInset: 3.0 / 12).Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(TakenOut(Room(read, "A"), 14, 1, 17, 3 + 8.0 / 12));             // the whole refrigerator, hole too
+
+        // never taken larger than the top: a hole reaching within 1/4 in of the top's outline (less than half its longest
+        // chord, 0.39 in, which an arc bending in may lie inside its chord by) isn't taken as covered: refused
+        floor = new FakeFloor();
+        read = InteriorReader.Read(Fridge(floor, westInset: 0.25 / 12).Model());
+        Assert.Contains("has a hole a person may stand in", FakeFloor.Note(read, "A", "obstructions"));
+    }
+
+    /// <summary>The top's corner radius (ft): 2 in.</summary>
+    private const double RoundR = 2.0 / 12;
+
+    /// <summary>A refrigerator 3 by 2 2/3 ft at x 14 to 17, y 1 to 3 2/3, 5.5 ft tall, as Revit cuts it to the band: its
+    /// bottom a ring round a hole 3 in in from its sides (<paramref name="westInset"/> from its west side), its top's
+    /// corners rounded (curves sent by their starts, with the top's triangles).</summary>
+    private static FakeFloor Fridge(FakeFloor floor, double westInset)
+    {
+        Xyz At(double x, double y, double z) => floor.Fake.Place(x, y, z);
+        const double x0 = 14, y0 = 1, x1 = 17, y1 = 3 + 8.0 / 12, top = 5.5, r = RoundR;
+        List<(double X, double Y)> outer = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)];
+        const double In = 3.0 / 12;
+        List<(double X, double Y)> hole = [(x0 + westInset, y0 + In), (x0 + westInset, y1 - In), (x1 - In, y1 - In), (x1 - In, y0 + In)];
+        var bottom = new SurfaceRecord(true, At(0, 0, -1) - At(0, 0, 0),
+            [outer.Select(q => new LoopCurve(At(q.X, q.Y, InteriorReader.Sixteenth), true)).ToList(),
+             hole.Select(q => new LoopCurve(At(q.X, q.Y, InteriorReader.Sixteenth), true)).ToList()],
+            [.. outer.Concat(hole).Select(q => At(q.X, q.Y, InteriorReader.Sixteenth))]);
+        // the top's outline: four lines and four quarter circles (each sent by its start alone), and Revit's triangles,
+        // a fan from its middle over the outline with each corner in 4 chords
+        (double X, double Y)[] centres = [(x1 - r, y0 + r), (x1 - r, y1 - r), (x0 + r, y1 - r), (x0 + r, y0 + r)];
+        var rim = new List<(double X, double Y)>();
+        var loop = new List<LoopCurve>();
+        for (var c = 0; c < 4; c++)
+        {
+            var a0 = -Math.PI / 2 + c * Math.PI / 2;
+            var arc = Enumerable.Range(0, 5).Select(i => (X: centres[c].X + r * Math.Cos(a0 + Math.PI / 2 * i / 4), Y: centres[c].Y + r * Math.Sin(a0 + Math.PI / 2 * i / 4))).ToList();
+            loop.Add(new LoopCurve(At(arc[0].X, arc[0].Y, top), false));             // the corner's arc
+            loop.Add(new LoopCurve(At(arc[4].X, arc[4].Y, top), true));              // the side after it
+            rim.AddRange(arc);
+        }
+        var mid = ((x0 + x1) / 2, (y0 + y1) / 2);
+        var tris = rim.Select((p, i) => new[] { At(mid.Item1, mid.Item2, top), At(p.X, p.Y, top), At(rim[(i + 1) % rim.Count].X, rim[(i + 1) % rim.Count].Y, top) })
+                      .Where(t => !(Math.Abs(t[1].X - t[2].X) < 1e-12 && Math.Abs(t[1].Y - t[2].Y) < 1e-12)).ToList();
+        var lid = new SurfaceRecord(true, At(0, 0, 1) - At(0, 0, 0), [loop], loop.Select(c => c.Start).ToList(), tris);
+        floor.AddOver("A", new NearbyElement("fridge", "OST_SpecialityEquipment", "Refrigerator", Faces: [bottom, lid]) { Banded = [bottom, lid] });
+        return floor;
+    }
+
+    [Fact]
+    public void Casework_hung_off_the_floor_stands_over_what_reaches_it_or_refuses()
+    {
+        // GOD-14 (d), a false-pass risk: casework and equipment hung off the floor were taken out of the floor unchecked,
+        // so floor a person may be under went unmeasured (the most remote point missed by up to a cabinet's depth). A
+        // generic model got the "reaches the floor" test; now every category does. Fails if hung casework is walked round
+        // over bare floor again
+        // a vanity hung 12 in above the floor, over bare floor: refused
+        var floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("vanity", "OST_Casework", "Wall-hung vanity", Faces: floor.Prism([(12, 0), (16, 0), (16, 2), (12, 2)], 1, 3)));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["obstructions"]);
+        Assert.Contains("stands off its floor (its lowest 12 in up)", FakeFloor.Note(read, "A", "obstructions"));
+        // so is hung equipment (a wall-hung water heater), and a pendant light 6 ft up over bare floor
+        foreach (var (category, z0) in new[] { ("OST_MechanicalEquipment", 3.0), ("OST_LightingFixtures", 6.0) })
+        {
+            floor = new FakeFloor();
+            floor.AddOver("A", new NearbyElement("hung", category, "Hung", Faces: floor.Prism([(12, 0), (13.5, 0), (13.5, 1.5), (12, 1.5)], z0, z0 + 0.5)));
+            Assert.Contains("stands off its floor", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        }
+        // a wall cabinet over a base cabinet, a lamp on the desk: each stands over what reaches the floor, walked round
+        floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("upper", "OST_Casework", "Wall cabinet", Faces: floor.Prism([(12, 0), (16, 0), (16, 1), (12, 1)], 4.5, 7)));
+        floor.AddOver("A", new NearbyElement("base", "OST_Casework", "Base cabinet", Faces: floor.Prism([(12, 0), (16, 0), (16, 2), (12, 2)], 0, 3)));
+        floor.AddOver("A", new NearbyElement("lamp", "OST_LightingFixtures", "Desk lamp", Faces: floor.Prism([(3, 2.5), (3.5, 2.5), (3.5, 3), (3, 3)], 2.5, 4)));
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(TakenOut(Room(read, "A"), 12, 0, 16, 2));
+        // the wall cabinet 2 in wider than the base: the strip under it is bare floor: refused
+        floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("upper", "OST_Casework", "Wall cabinet", Faces: floor.Prism([(12, 0), (16 + 2.0 / 12, 0), (16 + 2.0 / 12, 1), (12, 1)], 4.5, 7)));
+        floor.AddOver("A", new NearbyElement("base", "OST_Casework", "Base cabinet", Faces: floor.Prism([(12, 0), (16, 0), (16, 2), (12, 2)], 0, 3)));
+        Assert.Contains("stands off its floor", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+    }
+
+    [Fact]
+    public void A_column_standing_in_a_room_is_walked_round_by_both_readers()
+    {
+        // a column that doesn't bound the room, found standing in it: the floor kept, its footprint taken out whole
+        var floor = With(new NearbyElement("col-x", "OST_Columns", "Column", Faces: new FakeFloor().Prism([(12, 5), (13, 5), (13, 6), (12, 6)], 0, 10)));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.NotNull(Room(read, "A")["floor"]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.True(TakenOut(Room(read, "A"), 12, 5, 13, 6));
+    }
+
+    [Fact]
+    public void The_category_decides_never_the_name()
+    {
+        // a generic model named "Refrigerator", a box 4 by 4 ft and 18 in high: what a generic model is isn't known, so
+        // its open top is a platform a person may stand on whatever it is called: refused
+        var floor = With(new NearbyElement("gm", "OST_GenericModel", "Refrigerator", Faces: new FakeFloor().Prism([(12, 1), (16, 1), (16, 5), (12, 5)], 0, 1.5)));
+        Assert.Contains("a platform or steps a person may stand on", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        // and a column named "Not a column, ignore" is still walked round as a column
+        floor = With(new NearbyElement("col", "OST_Columns", "Not a column, ignore", Faces: new FakeFloor().Prism([(12, 5), (13, 5), (13, 6), (12, 6)], 0, 10)));
+        Assert.True(TakenOut(Room(InteriorReader.Read(floor.Model()), "A"), 12, 5, 13, 6));
+    }
+
+    [Fact]
+    public void An_obstacle_only_makes_a_route_longer_never_shorter()
+    {
+        // the safety invariant: what stands on a floor only takes floor away or blocks a route, never adds floor or clears
+        // one. A range across the way from the room's far corner to its door: the route round it is no shorter than the
+        // route with nothing there
+        var plain = InteriorReader.Read(new FakeFloor().Model());
+        var floor = With(new NearbyElement("range", "OST_MechanicalEquipment", "Range", Faces: new FakeFloor().Prism([(12, 3.5), (16.5, 3.5), (16.5, 6), (12, 6)], 0, 3)));
+        var blocked = InteriorReader.Read(floor.Model());
+        Assert.True(TakenOut(Room(blocked, "A"), 12, 3.5, 16.5, 6));
+        var from = new Dictionary<string, (double X, double Y)> { ["far corner"] = (18, 2) };
+        var before = RouteTests.Routes(plain, from)["routes"]!["far corner"]!["length"]!.GetValue<double>();
+        var after = RouteTests.Routes(blocked, from)["routes"]!["far corner"]!["length"]!.GetValue<double>();
+        Assert.True(after >= before - 1e-9, $"{after} < {before}");
+        Assert.True(after > before + 1, $"the range should lengthen the route: {after} vs {before}");
+    }
+}
