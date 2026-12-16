@@ -1032,11 +1032,15 @@ internal static class Program
                             var asked = list.Items.OfType<QuestionItem>().Where(q => q.Entry.Question.Field?.Mark == Marks.Use).ToList();
                             Check(asked.Count > 0 && asked.All(q => q.Entry.Question.Card.Headline == "Correct the use or the occupancy group: they disagree"),
                                   $"16c: the use's question says to correct the use or the group ({string.Join(" | ", asked.Select(q => q.Entry.Question.Card.Headline))})");
+                            // the list draws only what is on screen: the use's question scrolled to first
+                            if (asked.Count > 0)
+                            {
+                                list.ScrollIntoView(asked[0]);
+                                Settle(p.View);
+                            }
                             var still = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
                             Check(still.Count > 0 && still.All(w => w.StartsWith(ProjectQuestions.StillAskedLead, StringComparison.Ordinal) && w.Contains("occupancy groups stated (A-1)", StringComparison.Ordinal)),
                                   $"16c: under the question, why Gordium still asks, in the checker's words ({still.Count}: {still.FirstOrDefault()})");
-                            if (list.Items.OfType<QuestionItem>().FirstOrDefault(q => q.Entry.Question.Field?.Mark == Marks.Use) is { } first)
-                                list.ScrollIntoView(first);
                         });
                     }
                     Step(make(theme, []), "16s_questions_scope_note_apartment", 1100, dark, p =>
