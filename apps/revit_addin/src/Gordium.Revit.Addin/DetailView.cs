@@ -74,6 +74,14 @@ internal static class DetailView
         {
             var inside = new C.StackPanel();
             inside.Children.Add(Body(p.Headline));
+            // the checker's hint, a plain line apart: never a bullet, so the bullets are the N things the headline counts
+            if (p.Hint is { } hint)
+            {
+                var line = Body(hint);
+                line.Margin = new W.Thickness(0, 4, 0, 0);
+                line.Tag = HintTag;
+                inside.Children.Add(line);
+            }
             // the asks, each on its line, inside the box (GOD-12 item 3: with the box of steps gone, none is lost)
             foreach (var ask in p.Asks)
             {
@@ -193,6 +201,9 @@ internal static class DetailView
 
     /// <summary>An ask's line in the headline box (the renders find it by it).</summary>
     internal const string AskTag = "detail.ask";
+
+    /// <summary>The hint line in the headline box (apart from the asks).</summary>
+    internal const string HintTag = "detail.hint";
 
     /// <summary>The headline box's "Done, I checked it" tick (the renders find it by it).</summary>
     internal const string DoneTag = "detail.done";

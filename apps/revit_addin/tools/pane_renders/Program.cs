@@ -955,6 +955,31 @@ internal static class Program
                             Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Equals("What to do", StringComparison.OrdinalIgnoreCase) || TextOf(t).Contains("looked at", StringComparison.OrdinalIgnoreCase))),
                                   "17c: no What to do box, no looked at");
                         });
+                    // review round 1 of GOD-12 PR 4: the page's tick ticked, its save refused (Revit busy: never ran; or
+                    // refused, Project Information keeping it not done), the tick on the page goes back to what is saved
+                    if (byHand is not null)
+                        foreach (var (kept, how) in new[] { ((bool?)null, "never ran"), (false, "refused") })
+                        {
+                            Action<bool?>? refuse = null;
+                            Step(new Pane(theme, [], (_, _, answer) => refuse = answer), $"17d_detail_tick_refused_{(kept is null ? "busy" : "kept")}_apartment", 900, dark, p =>
+                            {
+                                p.Show(title, when, rows, Labels(apartment), questions);
+                                p.OpenResult(byHand.Id);
+                                Settle(p.View);
+                                CheckBox? Tick() => FindAll<CheckBox>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.DoneTag));
+                                var tick = Tick();
+                                Check(tick is { IsChecked: false, IsEnabled: true }, $"17d ({how}): the page offers the tick, not ticked");
+                                if (tick is null)
+                                    return;
+                                tick.IsChecked = true;
+                                tick.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, tick));
+                                Settle(p.View);
+                                Check(Tick()?.IsChecked == true && refuse is not null, $"17d ({how}): ticked, its save asked");
+                                refuse?.Invoke(kept);
+                                Settle(p.View);
+                                Check(Tick() is { IsChecked: false }, $"17d ({how}): the save {how}, the page's tick back to not done (as saved)");
+                            });
+                        }
                     Step(make(theme, []), "18_detail_answer_goes_to_questions_apartment", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment), questions);

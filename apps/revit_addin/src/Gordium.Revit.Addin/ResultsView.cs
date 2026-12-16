@@ -2035,6 +2035,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -2072,6 +2073,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -3160,7 +3162,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>Every tick and progress line on screen shown as the ticks are now (a tick in a card's rows, in the list
-    /// and in the detail is one tick), without making the list again (its scroll and selection stay).</summary>
+    /// and in the detail is one tick; the result page's Done tick as the hand checks say it), without making the list again (its scroll and selection stay).</summary>
     private void RefreshTicks()
     {
         foreach (var root in new W.DependencyObject?[] { _list, _detail })
@@ -3170,6 +3172,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     {
                         case C.CheckBox { Tag: CauseCardsView.TickTag t } box:
                             box.IsChecked = t.Card ? _looked.Card(t.Key) : _looked.Row(t.Key);
+                            break;
+                        // the result page's "Done, I checked it" (GOD-12 item 2a), as the ticks say now: a save refused
+                        // puts it back as Project Information keeps it (review round 1: it stayed ticked)
+                        case C.CheckBox { Tag: DetailView.DoneTag } done:
+                            done.IsChecked = _detailId is { } id && DoneOf(id) == true;
                             break;
                         case C.TextBlock { Tag: CauseCardsView.ProgressTag } line:
                             line.Text = Fixes.Progress(_looked, Groups, _placed);        // the same words as when drawn
