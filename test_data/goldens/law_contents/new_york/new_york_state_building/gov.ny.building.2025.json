@@ -4331,9 +4331,9 @@
   {
    "book_page": 115,
    "counts": {
-    "not_checked_yet": 8,
+    "not_checked_yet": 7,
     "not_for_checking": 1,
-    "rules": 1
+    "rules": 2
    },
    "coverage": "rules",
    "kind": "chapter",
@@ -4446,10 +4446,11 @@
     {
      "book_page": 116,
      "counts": {
-      "not_checked_yet": 6,
-      "not_for_checking": 3
+      "not_checked_yet": 4,
+      "not_for_checking": 3,
+      "rules": 2
      },
-     "coverage": "not_checked_yet",
+     "coverage": "rules",
      "number": "504",
      "pieces": [
       {
@@ -4459,9 +4460,11 @@
        "title": "General"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "504.2",
-       "rules": [],
+       "rules": [
+        "general.bc_504_2_mixed_stories"
+       ],
        "title": "Mixed occupancy"
       },
       {
@@ -4483,9 +4486,36 @@
        "title": "Number of stories"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "Table 504.4",
-       "rules": [],
+       "rules": [
+        "general.bc_table_504_4_a1",
+        "general.bc_table_504_4_a2",
+        "general.bc_table_504_4_a3",
+        "general.bc_table_504_4_a4",
+        "general.bc_table_504_4_a5",
+        "general.bc_table_504_4_b",
+        "general.bc_table_504_4_e",
+        "general.bc_table_504_4_f1",
+        "general.bc_table_504_4_f2",
+        "general.bc_table_504_4_h1",
+        "general.bc_table_504_4_h2",
+        "general.bc_table_504_4_h3",
+        "general.bc_table_504_4_h4",
+        "general.bc_table_504_4_h5",
+        "general.bc_table_504_4_i1",
+        "general.bc_table_504_4_i2",
+        "general.bc_table_504_4_i3",
+        "general.bc_table_504_4_i4",
+        "general.bc_table_504_4_m",
+        "general.bc_table_504_4_r1",
+        "general.bc_table_504_4_r2",
+        "general.bc_table_504_4_r3",
+        "general.bc_table_504_4_r4",
+        "general.bc_table_504_4_s1",
+        "general.bc_table_504_4_s2",
+        "general.bc_table_504_4_u"
+       ],
        "title": "ALLOWABLE NUMBER OF STORIES ABOVE GRADE PLANE"
       },
       {
