@@ -201,7 +201,7 @@ internal static class RevitMarks
                 if (ChecklistFromModel.IsDumbwaiter(family) || ChecklistFromModel.IsDumbwaiter(type))
                     drawn.Add(Feature(ChecklistFromModel.Shaft, fi, named));       // its hoistway is a shaft (C2)
                 else if (ChecklistFromModel.IsElevatorInstance(c.ToString(), family, type))
-                    drawn.Add(Feature(ChecklistFromModel.Elevator, fi, named) with { Part = ChecklistFromModel.IsElevatorPart(family, type) });
+                    drawn.Add(Feature(ChecklistFromModel.Elevator, fi, named));
                 else if (ChecklistFromModel.IsRampInstance(c.ToString(), family, type))
                     drawn.Add(Feature(ChecklistFromModel.Ramp, fi, named));   // a ramp family in Vertical Circulation
             }

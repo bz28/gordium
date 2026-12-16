@@ -88,51 +88,6 @@ public static class ChecklistFromModel
         IsElevator(family) || IsElevator(type)
         || category == VerticalCirculation && !(Named(StairOrRamp, family) || Named(StairOrRamp, type));
 
-    /// <summary>The words that name a part of an elevator (live run on Snowdon Towers, 2026-12-16: "Elevator
-    /// Door-Center" families counted as 15 more elevators): a door or entrance, a frame, jamb, sill or threshold, a
-    /// button, panel or station, a fixture, lantern, indicator or signal, an interior, a controller, a rail.</summary>
-    public static readonly IReadOnlySet<string> ElevatorPartWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "door", "doors", "entrance", "entrances", "frame", "frames", "jamb", "jambs", "sill", "sills", "threshold",
-        "thresholds", "button", "buttons", "panel", "panels", "fixture", "fixtures", "lantern", "lanterns", "indicator",
-        "indicators", "signal", "signals", "station", "stations", "interior", "interiors", "controller", "controllers",
-        "rail", "rails",
-    };
-
-    /// <summary>The words that name a kind of elevator or lift (review round 3): one of these makes the family a whole
-    /// one even with a part word in it ("Stair Lift - Rail", "Platform Lift - Door", "Elevator-Hydraulic").</summary>
-    public static readonly IReadOnlySet<string> ElevatorKindWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "stair", "stairs", "stairlift", "stairlifts", "platform", "platformlift", "wheelchair", "wheelchairlift", "home",
-        "homelift", "residential", "porch", "chair", "hydraulic", "traction", "mrl", "machine", "passenger", "freight",
-        "service", "escalator", "escalators", "lula", "vpl", "inclined", "inclinator", "moving", "walk", "travelator",
-        "travellator",
-    };
-
-    private static readonly Regex WordBreak = new(@"[^A-Za-z0-9]+|(?<=[a-z])(?=[A-Z])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-
-    /// <summary>A name's words: split at spaces, "-", "_" and other marks, and where a lower-case letter meets a
-    /// capital ("ElevatorDoor": elevator, door).</summary>
-    public static IReadOnlyList<string> Words(string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        return WordBreak.Split(name).Where(w => w.Length > 0).ToList();
-    }
-
-    /// <summary>Whether an elevator family instance is only a part of one (its door, frame, sill, button…), by its family
-    /// name (its type's where the family has none): a part word in it (<see cref="ElevatorPartWords"/>) and no word naming a
-    /// kind of elevator or lift (<see cref="ElevatorKindWords"/>), in any order ("Elevator Door-Center", "Door - Elevator",
-    /// "Hall Lantern - Elevator" are parts; "Stair Lift - Rail", "Platform Lift - Door" are whole: review round 3). Still
-    /// one drawn (an elevator's door shows the building has one, so the line still suggests Yes and it is sent when no
-    /// whole one is), but never counted or named as an elevator.</summary>
-    public static bool IsElevatorPart(string? family, string? type)
-    {
-        if ((family ?? type) is not { } name)
-            return false;
-        var words = Words(name);
-        return words.Any(ElevatorPartWords.Contains) && !words.Any(ElevatorKindWords.Contains);
-    }
-
     private static readonly Regex RampWords = new(@"(?<![A-Za-z0-9])ramps?(?![A-Za-z0-9])",
                                                   RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
@@ -174,21 +129,19 @@ public static class ChecklistFromModel
         {
             var found = InDesign(model, drawn, kind).ToList();
             var stair = found.Where(d => d.AroundStair).ToList();
-            var parts = found.Where(d => !d.AroundStair && d.Part).ToList();
-            var sure = found.Where(d => !d.AroundStair && !d.Part).ToList();
+            var sure = found.Where(d => !d.AroundStair).ToList();
             var gaps = model.DrawnGaps.Where(g => (g.Kind is null || g.Kind == kind) && SiteReader.InDesignChecked(model, g.PhaseDemolished, g.DesignOption))
                 .GroupBy(g => g.Words, StringComparer.Ordinal).Select(Counted).ToList();
             if (sure.Count > 0)
             {
-                var words = $"{sure.Count} {(sure.Count == 1 ? one : many)} drawn: {Named(sure)}";
-                if (parts.Count > 0)
-                    words += $"; and {PartWords(parts.Count)}";
+                // elevators: the families, never a count (review round 4: which families are a whole elevator and which
+                // its doors or parts can't be told from their names); Ramp elements and openings are Revit's own
+                // categories, so their count holds
+                var words = kind == Elevator ? $"{ElevatorFamilies}: {Named(sure)}" : $"{sure.Count} {(sure.Count == 1 ? one : many)} drawn: {Named(sure)}";
                 if (stair.Count > 0)
                     words += $"; and {StairWords(stair.Count)}";
                 hints[mark.Guid] = new(mark, has, words);
             }
-            else if (parts.Count > 0)                 // only an elevator's parts drawn: they show it has one
-                hints[mark.Guid] = new(mark, has, $"{PartWords(parts.Count)} drawn: {Named(parts)}");
             else if (stair.Count > 0)
                 hints[mark.Guid] = new(mark, null, $"{Cap(StairWords(stair.Count))} ({Named(stair)}): an interior exit stair's own enclosure isn't one, an open stair's opening is; answer it") { Unsure = true };
             else if (gaps.Count > 0)
@@ -209,19 +162,20 @@ public static class ChecklistFromModel
             : same.Key;
     }
 
-    private static string PartWords(int n) => n == 1 ? "1 elevator door or part" : $"{n} elevator doors or parts";
+    /// <summary>How the Elevators line says what is drawn (review round 4, live run on Snowdon Towers: "16 elevators or
+    /// lifts drawn" counted 15 "Elevator Door-Center" families; guessing a door from a whole elevator by its name kept
+    /// flipping): the families read, by name and category, never a count of elevators.</summary>
+    public const string ElevatorFamilies = "drawn in elevator or lift families";
 
-    /// <summary>The drawn ones that count, of a kind: the whole ones, none a stair stands in; an elevator's parts only
-    /// where no whole one is drawn (they still show one).</summary>
-    private static List<DrawnFeature> Shows(RevitModel model, IReadOnlyList<DrawnFeature> drawn, string kind)
-    {
-        var found = InDesign(model, drawn, kind).Where(d => !d.AroundStair).ToList();
-        return found.Any(d => !d.Part) ? found.Where(d => !d.Part).ToList() : found;
-    }
+    /// <summary>The drawn ones a line shows, of a kind: none a stair stands in.</summary>
+    private static List<DrawnFeature> Shows(RevitModel model, IReadOnlyList<DrawnFeature> drawn, string kind) =>
+        InDesign(model, drawn, kind).Where(d => !d.AroundStair).ToList();
 
     /// <summary>Said where the architect states a line none that the model shows (features_drawn sent: the checker
-    /// doesn't use the statement), by its mark: "the model shows 16 elevators or lifts" (live run on Snowdon Towers,
-    /// 2026-12-16: What changed said nothing of the No not used). Only the lines sent (elevators, shafts).</summary>
+    /// doesn't use the statement), by its mark: "the model shows elevator or lift families drawn (Elevator-Hydraulic :
+    /// 3500 lbs (Vertical Circulation), …)", never a count of elevators (review round 4), or "the model shows 2 shafts or
+    /// floor openings" (live run on Snowdon Towers, 2026-12-16: What changed said nothing of the No not used). Only the
+    /// lines sent (elevators, shafts).</summary>
     public static IReadOnlyDictionary<Guid, string> Shown(RevitModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -232,7 +186,7 @@ public static class ChecklistFromModel
         {
             var found = Shows(model, drawn, kind);
             if (found.Count > 0)
-                shown[mark.Guid] = found.All(d => d.Part) ? $"the model shows {PartWords(found.Count)}"
+                shown[mark.Guid] = kind == Elevator ? $"the model shows elevator or lift families drawn ({Named(found)})"
                     : $"the model shows {found.Count} {(found.Count == 1 ? one : many)}";
         }
         return shown;

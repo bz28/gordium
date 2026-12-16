@@ -26,7 +26,7 @@ public sealed class ChecklistFromModelTests
         var items = Items(m);
         var lift = items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!;
         Assert.Equal("Yes", lift.Value);
-        Assert.Equal("2 elevators or lifts drawn: Elevator - Hydraulic : 3500 lb (Specialty Equipment)", lift.Words);
+        Assert.Equal("drawn in elevator or lift families: Elevator - Hydraulic : 3500 lb (Specialty Equipment)", lift.Words);
         var ramp = items.Single(i => i.Mark == Marks.NoRamps).Hint!;
         Assert.Equal("No", ramp.Value);                                         // "This house has no ramps: No": it has one
         Assert.Equal("Yes", items.Single(i => i.Mark == Marks.NoRamps).Choices.Single(c => c.Value == ramp.Value).Label);
@@ -341,69 +341,48 @@ public sealed class ChecklistFromModelTests
         Assert.Contains("3 openings' outlines couldn't be read in linked model \"Core.rvt\"", Items(linked).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Words, StringComparison.Ordinal);
     }
 
-    /// <summary>Live run on Snowdon Towers (2026-12-16): "Elevator Door-Center" families were counted and named as
-    /// elevators ("16 elevators or lifts drawn"). An elevator's door, frame, sill, button… is a part of one: never
-    /// counted or named as an elevator, but it still shows the building has one (only parts drawn: still Yes, and sent).</summary>
-    [Theory]
-    [InlineData("Elevator Door-Center", null, true)]
-    [InlineData("Elevator Door - Single", "36\" x 84\"", true)]
-    [InlineData("Hoistway Door", null, true)]
-    [InlineData("ElevatorDoor", null, true)]
-    [InlineData("Elevator_Frame", null, true)]
-    [InlineData("Elevator Call Button", null, true)]
-    [InlineData("Elevator Cab Interior", null, true)]
-    [InlineData("Elevator Sill", null, true)]
-    [InlineData(null, "Elevator Door", true)]
-    [InlineData("Elevator-Hydraulic", "3500 lbs", false)]
-    [InlineData("Elevator - Hydraulic", "Door Opening 42\"", false)]       // the family decides: a whole elevator
-    [InlineData("Wheelchair Lift", null, false)]
-    [InlineData("Escalator", null, false)]
-    [InlineData("Outdoor Lift", null, false)]
-    // review round 2 (R2-3): a part word further on in a whole lift's name isn't one
-    [InlineData("Stair Lift - Straight Rail", null, false)]
-    [InlineData("Platform Lift - Glass Panel", null, false)]
-    [InlineData("Platform Lift - 2 Doors", null, false)]
-    [InlineData("Elevator Guide Rail", null, true)]
-    // review round 3 (R3-2): by its words: a kind of lift makes it whole whatever part word follows; a part word first
-    // ("Door - Elevator") is a part
-    [InlineData("Stair Lift - Rail", null, false)]
-    [InlineData("Stairlift Rail", null, false)]
-    [InlineData("Platform Lift - Door", null, false)]
-    [InlineData("Hall Lantern - Elevator", null, true)]
-    [InlineData("Door - Elevator", null, true)]
-    [InlineData("Call Button - Elevator", null, true)]
-    [InlineData("Elevator-Hydraulic : 3500 lbs", null, false)]
-    [InlineData("Elevator Door-Center : 48\" x 84\"", null, true)]
-    public void An_elevators_door_or_part_is_not_an_elevator(string? family, string? type, bool part) =>
-        Assert.Equal(part, ChecklistFromModel.IsElevatorPart(family, type));
-
+    /// <summary>Review round 4 (live run on Snowdon Towers, 2026-12-16: "16 elevators or lifts drawn" counted 15
+    /// "Elevator Door-Center" families): which elevator-named families are a whole elevator and which its doors or
+    /// parts can't be told from their names (each guess flipped in review rounds 2 to 4), so the Elevators line never
+    /// claims a count: it says the families drawn, by name and category (the first 2 and "and N more"). Still Yes, and
+    /// every one sent as drawn.</summary>
     [Fact]
-    public void An_elevators_doors_are_not_counted_as_elevators()
+    public void The_elevators_line_names_the_families_drawn_never_a_count()
     {
         var doors = Enumerable.Range(1, 15).Select(i => new DrawnFeature(ChecklistFromModel.Elevator, $"d{i}", "Elevator Door-Center : 48\" x 84\"",
-                                                                         "Specialty Equipment") { Part = true });
+                                                                         "Specialty Equipment"));
         var m = Model([new DrawnFeature(ChecklistFromModel.Elevator, "e1", "Elevator-Hydraulic : 3500 lbs", "Vertical Circulation"), .. doors]);
         var lift = Items(m).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!;
         Assert.Equal("Yes", lift.Value);
-        Assert.Equal("1 elevator or lift drawn: Elevator-Hydraulic : 3500 lbs (Vertical Circulation); and 15 elevator doors or parts", lift.Words);
-        Assert.Equal(["Elevator-Hydraulic : 3500 lbs (Vertical Circulation)"],
+        Assert.Equal("drawn in elevator or lift families: Elevator-Hydraulic : 3500 lbs (Vertical Circulation), Elevator Door-Center : 48\" x 84\" (Specialty Equipment)",
+                     lift.Words);
+        Assert.DoesNotMatch(@"\d+ elevators? or lifts?", lift.Words);
+        Assert.Equal(["Elevator-Hydraulic : 3500 lbs (Vertical Circulation)", "Elevator Door-Center : 48\" x 84\" (Specialty Equipment)"],
                      ChecklistFromModel.FeaturesDrawn(m)!["elevator"]!.AsArray().Select(x => x!.GetValue<string>()));
-        Assert.Equal("the model shows 1 elevator or lift", ChecklistFromModel.Shown(m)[Marks.ElevatorsOrLifts.Guid]);
-        // only doors drawn: they still show one (Yes, sent), said as doors or parts
-        var onlyDoors = Model([.. doors.Take(2)]);
-        var hint = Items(onlyDoors).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!;
-        Assert.Equal("Yes", hint.Value);
-        Assert.Equal("2 elevator doors or parts drawn: Elevator Door-Center : 48\" x 84\" (Specialty Equipment)", hint.Words);
-        Assert.Single(ChecklistFromModel.FeaturesDrawn(onlyDoors)!["elevator"]!.AsArray());
-        Assert.Equal("the model shows 2 elevator doors or parts", ChecklistFromModel.Shown(onlyDoors)[Marks.ElevatorsOrLifts.Guid]);
-        // the Revit reader marks each elevator read by its name (Revit isn't on CI)
+        Assert.Equal("the model shows elevator or lift families drawn (Elevator-Hydraulic : 3500 lbs (Vertical Circulation), Elevator Door-Center : 48\" x 84\" (Specialty Equipment))",
+                     ChecklistFromModel.Shown(m)[Marks.ElevatorsOrLifts.Guid]);
+        // more than two families: the first two and how many more
+        var three = Model([.. m.Drawn!, new DrawnFeature(ChecklistFromModel.Elevator, "e2", "Freight Elevator : 5000 lbs", "Specialty Equipment")]);
+        Assert.EndsWith("(Specialty Equipment) and 1 more", Items(three).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!.Words, StringComparison.Ordinal);
+        // the Shafts line keeps its count: Shaft Openings and floor openings are Revit's own categories
+        Assert.StartsWith("2 shafts or floor openings drawn: ", Items(Model(new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings"),
+                                                                            new DrawnFeature(ChecklistFromModel.Shaft, "s2", "Shaft Opening", "Shaft Openings")))
+                                                                       .Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Words, StringComparison.Ordinal);
+        // no guess from the names is left: no elevator count words, no part flag, the reader reads every elevator-named one alike
+        var source = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "ChecklistFromModel.cs"));
+        Assert.DoesNotContain("IsElevatorPart", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("d.Part", source, StringComparison.Ordinal);
+        Assert.Contains("var words = kind == Elevator ? $\"{ElevatorFamilies}: {Named(sure)}\"", source, StringComparison.Ordinal);
+        Assert.Contains("kind == Elevator ? $\"the model shows elevator or lift families drawn ({Named(found)})\"", source, StringComparison.Ordinal);
         var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
-        Assert.Contains("drawn.Add(Feature(ChecklistFromModel.Elevator, fi, named) with { Part = ChecklistFromModel.IsElevatorPart(family, type) });", reader, StringComparison.Ordinal);
+        Assert.Contains("drawn.Add(Feature(ChecklistFromModel.Elevator, fi, named));", reader, StringComparison.Ordinal);
+        Assert.DoesNotContain("Part =", reader, StringComparison.Ordinal);
     }
 
     /// <summary>Live run on Snowdon Towers (2026-12-16): Elevators stated No over 16 drawn elevators left the rules in
     /// needs review (the checker doesn't use a No features_drawn overrules), but What changed said nothing of it. It now
-    /// says "stated, but not used: the model shows N elevators or lifts"; a Yes stated says nothing more.</summary>
+    /// says "stated, but not used: the model shows elevator or lift families drawn (…)" (never a count: round 4); a Yes
+    /// stated says nothing more.</summary>
     [Fact]
     public void A_no_the_model_overrules_is_said_not_used_in_what_changed()
     {
@@ -415,10 +394,10 @@ public sealed class ChecklistFromModelTests
         var before = SetupScreen.Build(Stated(null), [], null).Fields;
         var no = Stated(0);
         var shown = ChecklistFromModel.Shown(no);
-        Assert.Equal("the model shows 16 elevators or lifts", shown[Marks.ElevatorsOrLifts.Guid]);
+        Assert.Equal("the model shows elevator or lift families drawn (Elevator-Hydraulic : 3500 lbs (Vertical Circulation))", shown[Marks.ElevatorsOrLifts.Guid]);
         var said = PaneWords.FactsChanged(before, SetupScreen.Build(no, [], null).Fields, HasNone.NotUsed(null, null, shown));
         Assert.Equal("No", SetupScreen.Build(no, [], null).Fields.Single(f => f.Mark == Marks.ElevatorsOrLifts).CurrentChoice!.Value);
-        Assert.Contains(", stated, but not used: the model shows 16 elevators or lifts", said, StringComparison.Ordinal);
+        Assert.Contains(", stated, but not used: the model shows elevator or lift families drawn (Elevator-Hydraulic : 3500 lbs (Vertical Circulation))", said, StringComparison.Ordinal);
         var yes = Stated(1);
         var saidYes = PaneWords.FactsChanged(before, SetupScreen.Build(yes, [], null).Fields, HasNone.NotUsed(null, null, ChecklistFromModel.Shown(yes)));
         Assert.DoesNotContain("not used", saidYes, StringComparison.Ordinal);
