@@ -95,6 +95,7 @@ public static class CategoryRoles
         ["OST_StairsRailingBaluster"] = Open(OverRole.Ceiling),
         ["OST_StairsRailingRail"] = Open(OverRole.Ceiling),
         ["OST_RailingSystem"] = Open(),
+        ["OST_Railings"] = Open(),
         ["OST_ElectricalFixtures"] = Open(),
         ["OST_FoodServiceEquipment"] = Stand("equipment", open: true),
         ["OST_MedicalEquipment"] = Stand("equipment", open: true),
@@ -136,6 +137,10 @@ public static class CategoryRoles
         ["OST_Roads"] = WalkedOn,
         ["OST_BridgeDecks"] = WalkedOn,
         ["OST_ApproachSlabs"] = WalkedOn,
+        ["OST_MultistoryStairs"] = WalkedOn,
+        ["OST_TopographySurface"] = WalkedOn,
+        ["OST_TopographyLink"] = WalkedOn,
+        ["OST_SiteSurface"] = WalkedOn,
 
         // ---- the building and its services ----
         ["OST_Ceilings"] = BuildingCeiling,
@@ -214,6 +219,17 @@ public static class CategoryRoles
         ["OST_PierColumns"] = Building,
         ["OST_PierPiles"] = Building,
         ["OST_PierWalls"] = Building,
+        ["OST_StackedWalls"] = Building,
+        ["OST_Joist"] = Building,
+        ["OST_Purlin"] = Building,
+        ["OST_Girder"] = Building,
+        ["OST_VerticalBracing"] = Building,
+        ["OST_HorizontalBracing"] = Building,
+        ["OST_KickerBracing"] = Building,
+        ["OST_BridgeArches"] = Building,
+        ["OST_BridgeFramingTrusses"] = Building,
+        ["OST_PlaceHolderDucts"] = Building,
+        ["OST_PlaceHolderPipes"] = Building,
 
         // ---- not a thing that stands anywhere ----
         ["OST_Rooms"] = new(FloorRole.NotAThing, OverRole.NotCeiling),
@@ -232,6 +248,11 @@ public static class CategoryRoles
         ["OST_Alignments"] = Unknown,
         ["OST_SiteProperty"] = Unknown,
         ["OST_SitePropertyLineSegment"] = Unknown,
+        ["OST_Assemblies"] = Unknown,
+        ["OST_Coordination_Model"] = Unknown,
+        ["OST_ZoningEnvelope"] = Unknown,
+        ["OST_DecalElement"] = Unknown,
+        ["OST_Sewer"] = Unknown,
     };
 
     /// <summary>A category's row; one not in the table is <see cref="FloorRole.Unknown"/> (refused) and leaves ceilings
