@@ -230,6 +230,22 @@ ALSO_NEEDS = ". Once that is decided, it also needs: {what}"
 DROPPED_KINDS = ("mark", "fix_model", "measure_by_hand")
 
 
+def _wait_card(rule: dict, m: str, values: dict) -> dict:
+    """The card for a fact a rule's applies_when waits on for a reaching group (_only_whats_open): the fact the
+    architect states for the project, but a stated NFPA 13R system's count (sprinklered_903_3_1_2), which waits on
+    903.3.1.2's limits: their own fact's card, or a person's check where no fact settles it, as panel_data asks it
+    on every other row (Table 506.2's S13R columns read it in applies_when: B3 part 2), never "not stated"."""
+    if m == "sprinklered_903_3_1_2" and values.get("nfpa_13r_stated") is True:
+        from design_checker import code_scope, panel_data
+        field = code_scope.field_of(m, values)
+        if field:
+            return {"kind": "mark", "key": f"fact:{m}", "elements": [], "measure": m, "field": field,
+                    "words": code_scope.NFPA_13R_LIMIT_WORDS.format(what=panel_data.LIMIT_13R_WHAT.get(field, field))}
+        return {"kind": "decide", "key": f"decide:{m}", "words": code_scope.NFPA_13R_BY_HAND, "elements": []}
+    return {"kind": "mark", "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
+            "elements": [], "measure": m, "field": f"facts.{m}"}
+
+
 def _only_whats_open(row: dict, panel: dict, values: dict, rule: dict) -> None:
     """A row moved to review by two or more groups (_groups_reached) that some stated group isn't reached by: only the
     groups, or a fact the rule's applies_when waits on for a group reaching it (`groups_waits`: stated, it may set the
@@ -245,9 +261,7 @@ def _only_whats_open(row: dict, panel: dict, values: dict, rule: dict) -> None:
     dropped = [c for c in causes if c.get("kind") in DROPPED_KINDS and c.get("measure") not in waits]
     # each fact the rule's applies_when waits on for a reaching group: its card, as that group alone would ask it (the
     # building's row, worked out on two or more groups, sets the rule aside whatever it is, so never asks it)
-    asked = [{"kind": "mark", "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
-              "elements": [], "measure": m, "field": f"facts.{m}"}
-             for m in waits if not any(c.get("measure") == m for c in causes)]
+    asked = [_wait_card(rule, m, values) for m in waits if not any(c.get("measure") == m for c in causes)]
     causes = causes + asked
     if not dropped:
         panel["causes"] = causes
