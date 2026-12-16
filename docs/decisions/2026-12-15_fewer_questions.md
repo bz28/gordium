@@ -175,8 +175,8 @@ the four-unit and twelve-unit answers), and render 03f.
    named only a stair or ramp (a ramp-named one read as a ramp)
    (`ChecklistFromModel.IsElevatorInstance`: "M_Elevator-Electric" is one, a "Liftgate" isn't). Only what is in the
    design checked (its phase, its design option) counts.
-2. **Drawn: a suggestion with what was found** ("From the model: Yes · 2 elevators or lifts drawn: Elevator - Hydraulic
-   (Specialty Equipment)"), taken only by the architect's click on "Use what the model shows (N lines)". Nothing is
+2. **Drawn: a suggestion with what was found** ("From the model: Yes · drawn in elevator or lift families: Elevator -
+   Hydraulic (Specialty Equipment)"; "2 shafts or floor openings drawn: …"), taken only by the architect's click on "Use what the model shows (N lines)". Nothing is
    chosen by itself. Yes is the safe side: it keeps the feature's rules a person's check.
 3. **None drawn: said, never suggested as none** ("none found: …", with where it looked): a model may hold only part of the building, a
    lift may be drawn as a plain box, a floor opening may be cut by a floor's own boundary. Nothing found is never "none".
@@ -208,14 +208,16 @@ the four-unit and twelve-unit answers), and render 03f.
    carry the phase and design option of the link instance they are read through in this model (a link inside a link:
    its top instance's), so a link placed only in a secondary option, or demolished, is filtered as the host's own
    elements are: it suggests nothing, isn't sent, and leaves no line unsure. *Live run on Snowdon Towers (2026-12-16):*
-   an elevator's door, frame, sill, button, panel, cab interior or the like ("Elevator Door-Center", "Hoistway Door",
-   "Door - Elevator", "Hall Lantern - Elevator": by the words of its family name, in Vertical Circulation too, a part
-   word and no word naming a kind of lift or elevator, so a "Stair Lift - Rail", a "Platform Lift - Door" or an
-   "Elevator-Hydraulic" is a whole one) is a part of one, never counted or named as an elevator; it still
-   shows the building has one, so where only parts are drawn the line still suggests Yes ("2 elevator doors or parts
-   drawn: …") and they are sent. An Elevators or Shafts No the model's drawing overrules (sent as `features_drawn`, so
-   the checker doesn't use it) is said in What changed: "No, stated, but not used: the model shows 16 elevators or
-   lifts". *S2:* an opening a stair stands in
+   the Elevators line said "16 elevators or lifts drawn", counting 15 "Elevator Door-Center" families. Which
+   elevator-named families are a whole elevator and which its doors or parts can't be told from their names (every
+   guess tried flipped a case in review rounds 2 to 4: "Passenger Elevator Door", "Elevator - Center Opening Doors"),
+   so the line no longer claims a count of elevators: it names the families drawn, with their categories ("drawn in
+   elevator or lift families: Elevator-Hydraulic : 3500 lbs (Vertical Circulation), Elevator Door-Center : 48" x 84"
+   (Specialty Equipment)", the first two and "and N more"). The Yes and `features_drawn` are unchanged: every one is
+   sent. The Ramps and Shafts lines keep their counts (Ramp elements, Shaft Openings and floor openings are Revit's own
+   categories, not name guesses). An Elevators or Shafts No the model's drawing overrules (sent as `features_drawn`,
+   so the checker doesn't use it) is said in What changed: "No, stated, but not used: the model shows elevator or lift
+   families drawn (…)", or "… the model shows 2 shafts or floor openings". *S2:* an opening a stair stands in
    (a stair's box centred in its outline, heights meeting) may be an interior exit stair's enclosure, which isn't one
    of the Shafts line's, or an open stair's opening, which is: it is said apart, never suggested on its own, never
    covered as none, and never sent to the checker as a shaft drawn. *C1:* the description now sends
