@@ -1206,6 +1206,9 @@ construction_type:
   - VB
   - mixed
   needed_by:
+  - general.bc_705_2_1_type_i_ii_projections
+  - general.bc_705_2_2_type_iii_iv_v_projections
+  - general.bc_705_7_1_type_iii_floor_assemblies
   - general.bc_table_504_3_a_b_e_f_m_s_u_ns
   - general.bc_table_504_3_a_b_e_f_m_s_u_s
   - general.bc_table_504_3_h1_h2_h3_h5_s
