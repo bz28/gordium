@@ -566,6 +566,11 @@ public sealed class BuildingChecklistTests
         others.Choose(Marks.ShaftsOrFloorOpenings, "Yes");
         Assert.Equal(BuildingChecklist.AllAnswered, BuildingChecklist.AllAnsweredWords(items, others));
         Assert.Equal(shaft.Title, BuildingChecklist.RowName(shaft, others));
+        // the card itself uses these words (round 2 of its review: reverting SetupView alone passed every test)
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("BuildingChecklist.AllAnsweredWords(items, _draft)", view, StringComparison.Ordinal);
+        Assert.Contains("SetName(row, BuildingChecklist.RowName(i, _draft))", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("Muted(BuildingChecklist.AllAnswered,", view, StringComparison.Ordinal);
         // "Use what the model shows" writes it in, and once chosen it is the architect's answer (no "Gordium uses this")
         Assert.Contains((Marks.ShaftsOrFloorOpenings, "Yes"), ChecklistFromModel.Suggested(items, null));
         var draft = new SetupDraft();
