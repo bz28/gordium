@@ -127,13 +127,35 @@ the four-unit and twelve-unit answers), and render 03f.
 2. **Drawn: a suggestion with what was found** ("From the model: Yes · 2 elevators or lifts drawn: Elevator - Hydraulic
    (Specialty Equipment)"), taken only by the architect's click on "Use what the model shows (N lines)". Nothing is
    chosen by itself. Yes is the safe side: it keeps the feature's rules a person's check.
-3. **None drawn: said, never suggested as none** ("none in the model"): a model may hold only part of the building, a
+3. **None drawn: said, never suggested as none** ("none found: …", with where it looked): a model may hold only part of the building, a
    lift may be drawn as a plain box, a floor opening may be cut by a floor's own boundary. Nothing found is never "none".
 4. **"None of the others" never answers "none" on a line the model draws one on**: it stays blank for the architect,
    and the card says so; the box's count and words are the lines it covers (`BuildingChecklist.Coverable`).
 5. **Exterior exit stairways aren't read**: whether a stair is outside the building isn't known from Revit's stairs
    alone; the line is asked as before.
 
-**How we know:** `ChecklistFromModelTests` (drawn suggested with its words, none drawn only said, a demolished one not
-read, nothing chosen by itself, "None of the others" never over a drawn line, the whole-word elevator names) and render
-03g. On Revit itself (the reading of real elements): the Windows trial's live checks.
+6. **Eval fixes (Revit eval 2026-12-15).** *C2:* more elevator names are read ("Car Elevator", "Vehicle_Elevator",
+   "Moving Walkway", "MovingWalk", "Travelator", "Stairlift", "Platformlift", "Homelift", "Wheelchairlift", "LULA",
+   "VPL", "Inclinator"); the car, vehicle, auto and truck exclusion sets aside a garage car *lift* only, never an
+   elevator; the sewage lift station, car lift, liftgate and uplift anchor stay out. A dumbwaiter isn't an elevator
+   under this line (ASME A17.1, adopted by BCNYS 3001.2, defines it apart: a car for materials only, while the line's
+   rules, 1003.7, 1009, 1023.10, 3006, are about people), but its hoistway is a shaft (BCNYS 3002.1: "elevator,
+   dumbwaiter and other hoistway enclosures shall be constructed in accordance with Section 713"), so a dumbwaiter
+   drawn is read on the Shafts line. *S1:* the read covers linked models loaded (their own links once more; only what
+   is never demolished there and in no secondary design option, as a link's phases can't be told against the host's),
+   floor openings (Opening by face or vertical), and holes in a floor's sketched outline; where none is found the line
+   says where it looked ("none found: no Shaft Opening, floor opening, hole in a floor's outline or dumbwaiter in this
+   model or its loaded links"); where something couldn't be read (a link not loaded or unreadable, a floor's outline)
+   the line says so, suggests nothing, and "None of the others" never covers it. *S2:* an opening a stair stands in
+   (a stair's box centred in its outline, heights meeting) may be an interior exit stair's enclosure, which isn't one
+   of the Shafts line's, or an open stair's opening, which is: it is said apart, never suggested on its own, never
+   covered as none, and never sent to the checker as a shaft drawn. *C1:* the description now sends
+   `features_drawn` (`ChecklistFromModel.FeaturesDrawn`: elevators and shafts in the design checked, none a stair
+   stands in), so the checker's guard holds: an architect's No over a drawn elevator isn't taken. What couldn't be read
+   isn't sent (it never overrules the architect's own answer).
+
+**How we know:** `ChecklistFromModelTests` (drawn suggested with its words, none drawn only said with where it looked,
+a demolished one not read, nothing chosen by itself, "None of the others" never over a drawn or unsure line, the
+whole-word elevator names with the eval's missed ones, a dumbwaiter a shaft, a floor's holes, an opening a stair stands
+in, `features_drawn` sent) and render 03g. On Revit itself (the reading of real elements, links, floors' sketches):
+the Windows trial's live checks.
