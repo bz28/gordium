@@ -433,15 +433,23 @@ public sealed class BuildingChecklistTests
         Assert.Contains(BuildingChecklist.Items(reopened), i => i.Mark == Marks.SharedExitsOrCorridors);
         Assert.Equal("1 line under “16 more” is blank: open it to answer it or to include it. Until the next check every line shows, even one no rule here needs.",
                      BuildingChecklist.FoldedWords(reopened, 1, 16));
-        // a check held (its setup_facts, or the Residential Code's unread list): the folded line is one it needs
-        var held = Screen(model, settles: new HashSet<string> { "shared_exits_or_corridors" });
+        // a list sent but no check held for the document: still the blank words (the flag is the Setup run's, never
+        // read off the lists)
+        Assert.False(Screen(model, settles: new HashSet<string> { "shared_exits_or_corridors" }).CheckHeld);
+        // a check held: the folded line is one it may need, "not covered" as before, whatever its answer said of the
+        // facts (review of #487: a check waiting for rooms, or one whose laws send neither setup_facts nor the unread
+        // list, is held too)
+        var held = SetupScreen.Build(model, [], null, new SetupDraft(), checkHeld: true);
         Assert.True(held.CheckHeld);
         Assert.Equal(BuildingChecklist.FoldedBlankWords(1, 16), BuildingChecklist.FoldedWords(held, 1, 16));
-        Assert.True(SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread()).CheckHeld);
+        Assert.True(SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread(), checkHeld: true).CheckHeld);
         // a core fact chosen since the check: every line back, so none held
         var draft = new SetupDraft();
         draft.Choose(Marks.OccupancyGroups, "R-2");
-        Assert.False(Screen(model, draft, new HashSet<string> { "shared_exits_or_corridors" }).CheckHeld);
+        Assert.False(SetupScreen.Build(model, [], null, draft, checkHeld: true).CheckHeld);
+        // the Setup run passes its own held check (SetupFlow.Held: the kept entry for the document, its basis current)
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        Assert.Contains("_doc is not null && Held(_doc));", flow, StringComparison.Ordinal);
     }
 
     /// <summary>Revit eval 2026-12-15 (U2): after a check that found a floor of rooms below the way in (the worker's
