@@ -1874,6 +1874,10 @@ nfpa_13r_stated:
   - general.bc_table_504_4_i3
   - general.bc_table_504_4_i4
   - general.bc_table_504_4_m
+  - general.bc_table_504_4_r1
+  - general.bc_table_504_4_r2
+  - general.bc_table_504_4_r3
+  - general.bc_table_504_4_r4
   - general.bc_table_504_4_s1
   - general.bc_table_504_4_s2
   - general.bc_table_504_4_u
