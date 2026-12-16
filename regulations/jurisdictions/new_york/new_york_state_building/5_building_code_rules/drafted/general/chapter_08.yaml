@@ -3206,7 +3206,7 @@ rules:
     note: 'The hangers and assembly members of such dropped ceilings below rated floor or roof assemblies are noncombustible
       (in Types III and V construction, fire-retardant-treated wood is permitted), and each set-out wall and rated floor or
       roof assembly is of the fire-resistance-rated construction required elsewhere in this code: a person''s check.'
-  notes: Shown for every building. The type of construction is stated (building.construction_type) but no rule reads it yet. Hand-drafted in a Claude Code session (2026-11-29),
+  notes: Shown for every building. The type of construction is stated in Setup (Construction type) but no rule reads it yet. Hand-drafted in a Claude Code session (2026-11-29),
     Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
