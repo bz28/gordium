@@ -112,6 +112,46 @@ public sealed record RevitModel
     /// <summary>The house's inside beyond the marks (rooms' geometry, windows' placement, enclosed areas, links), for the
     /// interior reader (<see cref="InteriorReader"/>); null when the Revit layer didn't read it (the marking list alone).</summary>
     public InteriorRecords? Interior { get; init; }
+
+    /// <summary>What the model draws of the building checklist's features (plan A2: elevators and lifts, ramps, shaft
+    /// openings), for the Setup card's suggestions (<see cref="ChecklistFromModel"/>); null when the Revit layer didn't
+    /// read them (then nothing is suggested or said).</summary>
+    public IReadOnlyList<DrawnFeature>? Drawn { get; init; }
+
+    /// <summary>What that read couldn't see (eval 2026-12-15, S1: a linked model not loaded or unreadable, a floor whose
+    /// outline couldn't be read): a line it may hide is never said "none" and never covered by "None of the others".</summary>
+    public IReadOnlyList<DrawnGap> DrawnGaps { get; init; } = [];
+}
+
+/// <summary>Something the checklist's read couldn't see: the kind of line it may hide (<see cref="ChecklistFromModel.Shaft"/>
+/// …; null: every line read from the model) and why, in words ("linked model "Core.rvt" isn't loaded, so what it
+/// draws isn't read"), and, for one in a linked model, the link instance's phase demolished and design option in this
+/// model (A2's eval fixes: a gap from a link placed only in a secondary option, or demolished, isn't in the design
+/// checked, so it leaves no line unsure).</summary>
+public sealed record DrawnGap(string? Kind, string Words, string? PhaseDemolished = null, string? DesignOption = null)
+{
+    /// <summary>For one element that couldn't be read (its <see cref="Words"/> begin "1 " and <c>One</c>), the noun once
+    /// and for many ("opening's outline", "openings' outlines"): those in the design checked are counted together
+    /// ("2 openings' outlines couldn't be read": review round 3); null for a gap said as it is.</summary>
+    public (string One, string Many)? Counted { get; init; }
+}
+
+/// <summary>One element the model draws of a checklist feature: its kind (<see cref="ChecklistFromModel.Elevator"/>,
+/// <see cref="ChecklistFromModel.Ramp"/>, <see cref="ChecklistFromModel.Shaft"/>), its <c>UniqueId</c>, its name for the
+/// words ("Elevator - Hydraulic : 3500 lb", "Shaft Opening"), its Revit category and its phase and design option; for
+/// one in a linked model, the phase and design option of the link instance it is read through in this model (a link
+/// inside a link: its top instance's), so a link placed only in a secondary option, or demolished, isn't read as
+/// drawn (A2's eval fixes).</summary>
+public sealed record DrawnFeature(string Kind, string UniqueId, string Name, string Category, string? PhaseDemolished = null,
+                                  string? DesignOption = null)
+{
+    /// <summary>A shaft or floor opening a stair stands in (eval 2026-12-15, S2): it may be an interior exit stair's
+    /// enclosure, which isn't one of the Shafts line's (Marks.ShaftsOrFloorOpenings; 1023), or an open stair's opening,
+    /// which is: said apart, never sent to the checker as a shaft drawn.</summary>
+    public bool AroundStair { get; init; }
+
+    /// <summary>The linked model it is drawn in (its name), or null: this model (S1).</summary>
+    public string? Linked { get; init; }
 }
 
 /// <summary>A bed drawn in a room: the room's <c>UniqueId</c>, and the family and type names that say it is a bed.</summary>

@@ -51,6 +51,7 @@ ANSWERS = {
     "yes_no": (True, False),
     "sprinkler": code_scope.SPRINKLERS,
     "standpipe": code_scope.STANDPIPES,
+    "smokeproof": (True, False),             # all or none (some but not all works into no measure: settles nothing)
     "method": code_scope.METHODS,
     "level": code_scope.LEVELS,
     "count": (1, 2, 3, 4, 5, 6, 8, 12, 40),
@@ -130,6 +131,20 @@ def settling_where(law: dict, measured: dict | None, values: dict, allowed: dict
     settling, found the same way; only, where settling stops at the first row a fact settles, this goes on through
     every rule, so the Revit pane can ask a fact under the topics (check sets) of the rows it settles
     (docs/decisions/2026-12-04_check_first_topics.md). Words only, as settling: a fact is never read as answered."""
+    return {fact: d["alone"] | set(d["together"]) | ({ANY} if d["any"] else set())
+            for fact, d in settling_detail(law, measured, values, allowed, stated, interior, decide).items()}
+
+
+def settling_detail(law: dict, measured: dict | None, values: dict, allowed: dict, stated: dict, interior,
+                    decide=None) -> dict:
+    """settling_where's facts, each with how its rows settle: {fact: {"alone": {rule id, ...}, "together": {rule id:
+    {other fact, ...}}, "any": bool}}. "alone": the rules an answer to the fact settles with every other blank fact
+    left blank; "together": the rules it settles only beside other blank facts' answers (every other blank yes/no
+    answered no, or facts sitting in one formula: _together), each with the other blank facts that rule reads (the
+    ones its answer waits on beside this one; empty where none is named); "any": it moves the governing code, an
+    occupant load or the routes' own measuring (every rule may move: never counted as a number of rules). The Revit
+    Setup checklist counts a line by its "alone" rules and says the rest with the facts they wait on (eval
+    2026-12-15, C6: Elevators said 22 rules where its answer alone settles 9). Words only: an order, never a verdict."""
     from rule_format.rulebook import _kinds
     kinds = _kinds(allowed)
     formulas = _formulas(law.get("rules"))
@@ -139,25 +154,48 @@ def settling_where(law: dict, measured: dict | None, values: dict, allowed: dict
     # show, though it can't be read, settles nothing either way: neither is asked (review round 1)
     shown = set(code_scope.lot_shows(values)) | set(values.get(code_scope.FEATURE_UNREAD) or {})   # sure or may
     blank = [f for f in candidates(stated) if f not in shown]
+    reads = _reads(formulas, blank)
     out = {}
+
+    def entry(fact):
+        return out.setdefault(fact, {"alone": set(), "together": {}, "any": False})
+
+    def together(fact, rule):
+        if rule == ANY:
+            entry(fact)["any"] = True
+        else:
+            entry(fact)["together"].setdefault(rule, set()).update(reads.get(rule, set()) - {fact})
     for fact in blank:
         if fact in MEASURED_FROM:
-            out[fact] = {ANY}
+            entry(fact)["any"] = True
             continue
-        # two worlds for the other blank facts: left blank, and every blank yes/no answered no (a fact that settles a
-        # row only beside another's answer: assembly spaces beside fixed seating, 1030's flags); where it settles is
-        # gathered from both
-        others_no = {f: False for f in blank if f != fact and code_scope.FACTS[f] == "yes_no"}
-        found = set()
-        for world in (stated, {**stated, **others_no}):
-            found |= _settles(fact, world, world is stated, law, measured, values, allowed, interior, decide, base_code,
-                              formulas, parts, kinds)
-            if ANY in found:
-                break
-        if found:
-            out[fact] = found
+        # two worlds for the other blank facts: left blank (what its answer settles alone), and every blank yes/no
+        # answered no (a fact that settles a row only beside another's answer: assembly spaces beside fixed seating,
+        # 1030's flags: settled together); where it settles is gathered from both
+        others_no = {f: False for f in blank if f != fact and code_scope.FACTS[f] in ("yes_no", "smokeproof")}
+        alone = _settles(fact, stated, True, law, measured, values, allowed, interior, decide, base_code,
+                         formulas, parts, kinds)
+        if ANY in alone:
+            entry(fact)["any"] = True
+            continue
+        if alone:
+            entry(fact)["alone"] |= alone
+        for rule in _settles(fact, {**stated, **others_no}, False, law, measured, values, allowed, interior, decide,
+                             base_code, formulas, parts, kinds) - alone:
+            together(fact, rule)
     for fact, rules in _together(formulas, blank, values, allowed, parts, stated, interior).items():
-        out.setdefault(fact, set()).update(rules)
+        for rule in rules:
+            if rule not in out.get(fact, {}).get("alone", ()):
+                together(fact, rule)
+    return out
+
+
+def _reads(formulas, blank) -> dict:
+    """{rule id: the blank facts its formulas read}, a derived measure read as its fact (code_scope.DERIVED)."""
+    fact_of = {m: f for m, (f, _) in code_scope.DERIVED.items()}
+    out = {}
+    for rule, _, used in formulas:
+        out.setdefault(_rule_id(rule), set()).update({fact_of.get(n, n) for n in used} & set(blank))
     return out
 
 

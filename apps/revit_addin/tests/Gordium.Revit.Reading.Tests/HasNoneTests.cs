@@ -205,6 +205,122 @@ public sealed class HasNoneTests
         Assert.Contains("holds 1 ramp(s)", Assert.Single(Tick(InteriorReader.Read(house.Model()), Claim("ramp")).Blockers));
     }
 
+    /// <summary>Revit eval 2026-12-15 (U2): a room on a floor more than 4 ft below the door out (Europa's Basement Floor,
+    /// 7'-4 1/2" down, no ground given) may stand below the ground: "no basements" isn't sent beside it, and the tick's
+    /// why says so. The ranch as drawn (one floor) still sends it; a room only a step down does too.</summary>
+    [Fact]
+    public void No_basements_is_held_back_beside_a_floor_of_rooms_below_the_door_out()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        house.ProjectMarks[Claim("basement").Mark.Guid] = Yes;
+        Assert.Null(HasNone.BelowEntrance(house.Model()));
+        Assert.True(Tick(InteriorReader.Read(house.Model()), Claim("basement")).Sent);
+        var i = house.RoomIndex("living");
+        var floor = house.Rooms[i].LevelElevation!.Value;
+        house.Rooms[i] = house.Rooms[i] with { LevelElevation = floor - 0.9, Level = "Mercantile" };      // a step down
+        Assert.Null(HasNone.BelowEntrance(house.Model()));
+        house.Rooms[i] = house.Rooms[i] with { LevelElevation = floor - 7.375, Level = "Basement Floor" };
+        var low = HasNone.BelowEntrance(house.Model());
+        Assert.NotNull(low);
+        // the ranch's doors aren't placed in their walls (no side faces drawn), so the description sends no door to the
+        // outside: what the checker reads too (review of #487, F2), and it refuses the claim the same way
+        Assert.Contains("level \"Basement Floor\" is more than 4 ft below other rooms' floors, and no door to the outside shows which floor is at the ground",
+                        low, StringComparison.Ordinal);
+        var tick = Tick(InteriorReader.Read(house.Model()), Claim("basement"));
+        Assert.False(tick.Sent);
+        Assert.Contains(low, tick.Blockers);
+        Assert.Contains(low!, HasNone.NotUsed([tick], null)[Marks.NoBasements.Guid], StringComparison.Ordinal);
+        // Revit eval of #491 (Europa): beside a room whose floor isn't read too, the floor below the door out leads, the
+        // plainest reason, and the rest is counted, never listed (it was a page of rooms and areas, the floor last)
+        var bed = house.MarkedIndex("bed1");
+        var was = house.Marked[bed];
+        house.Marked[bed] = was with { Placement = RoomPlacement.NotEnclosed };
+        var both = Tick(InteriorReader.Read(house.Model()), Claim("basement"));
+        Assert.Equal(2, both.Blockers.Count);
+        Assert.Equal(low, both.Blockers[0]);
+        Assert.Equal(low + "; and 1 more reason", HasNone.NotUsed([both], null)[Marks.NoBasements.Guid]);
+        Assert.Equal("a; and 2 more reasons", HasNone.NotUsed([new NoneTick(Claim("basement"), true, ["a"], ["b", "c"], null)], null)[Marks.NoBasements.Guid]);
+        house.Marked[bed] = was;
+        // the other space claims aren't held back by it
+        house.ProjectMarks[Claim("habitable_attic").Mark.Guid] = Yes;
+        Assert.DoesNotContain(low, Tick(InteriorReader.Read(house.Model()), Claim("habitable_attic")).Blockers);
+    }
+
+    /// <summary>Review of #487 (F2): the add-in holds "no basements" back exactly where the checker refuses it, over
+    /// what the description sends. The small commercial floor (FakeFloor: its doors placed in their walls, dE and dS2
+    /// to the outside), "no basements" ticked.</summary>
+    private static (FakeFloor Floor, Func<RevitModel> Model) BasementTicked()
+    {
+        var floor = new FakeFloor();
+        return (floor, () => floor.Model() with
+        {
+            ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.NoBasements.Guid] = Yes },
+        });
+    }
+
+    private static void Lift(FakeFloor floor, string room, double up, params string[] doors)
+    {
+        var i = floor.RoomIndex(room);
+        floor.Rooms[i] = floor.Rooms[i] with { LevelElevation = floor.Rooms[i].LevelElevation + up, Level = "Level 2" };
+        foreach (var d in doors)
+        {
+            var j = floor.OpeningIndex(d);
+            floor.Openings[j] = floor.Openings[j] with { LevelElevation = floor.Openings[j].LevelElevation + up };
+        }
+    }
+
+    [Fact]
+    public void An_upstairs_door_into_a_space_with_no_room_holds_no_basements_back_no_more()
+    {
+        var (floor, model) = BasementTicked();
+        Assert.Null(HasNone.BelowEntrance(model()));
+        Assert.True(Tick(InteriorReader.Read(model()), Claim("basement")).Sent);
+        // office A on a second floor 9 ft up, its door dA into a space with no Room (a closet, an attic, a stair hall):
+        // a Room on one side only, but the description doesn't send it as a door to the outside (the corridor's floor
+        // is drawn beyond it), so it isn't one; the floors below are the way in, nothing is below them
+        Lift(floor, "A", 9, "dA");
+        var i = floor.OpeningIndex("dA");
+        floor.Openings[i] = floor.Openings[i] with { ToRoom = null };
+        var read = InteriorReader.Read(model());
+        Assert.DoesNotContain(RouteReader.Outside, FakeFloor.Part(read, "doors", "dA")!["sides"]?.AsArray().Select(x => x!.GetValue<string>()) ?? Enumerable.Empty<string>());
+        Assert.Null(HasNone.BelowEntrance(model()));
+        Assert.True(Tick(read, Claim("basement")).Sent);
+    }
+
+    [Fact]
+    public void An_upstairs_door_out_leaves_the_ground_floor_alone()
+    {
+        var (floor, model) = BasementTicked();
+        // the stair room and its door out dS2 on a floor 10 ft up (a balcony, a deck, a second unit's door at the top of
+        // an exterior stair): the lowest door out (dE, the lobby's) is the way in, the ground floor isn't below it
+        Lift(floor, "S", 10, "dS2");
+        var read = InteriorReader.Read(model());
+        Assert.Contains(RouteReader.Outside, FakeFloor.Part(read, "doors", "dS2")!["sides"]!.AsArray().Select(x => x!.GetValue<string>()));
+        Assert.Null(HasNone.BelowEntrance(model()));
+        Assert.True(Tick(read, Claim("basement")).Sent);
+        // a floor of rooms more than 4 ft below the lowest door out is still held back
+        var b = floor.RoomIndex("B");
+        floor.Rooms[b] = floor.Rooms[b] with { LevelElevation = floor.Rooms[b].LevelElevation - 7.375, Level = "Basement Floor" };
+        var low = HasNone.BelowEntrance(model());
+        Assert.Contains("level \"Basement Floor\" is 7'-4 1/2\" below a door to the outside", low, StringComparison.Ordinal);
+        Assert.False(Tick(InteriorReader.Read(model()), Claim("basement")).Sent);
+    }
+
+    [Fact]
+    public void A_demolished_room_below_holds_no_basements_back_no_more()
+    {
+        var (floor, model) = BasementTicked();
+        // office B 7'-4 1/2" down, but demolished by the phase checked: not a room of the design the description sends
+        var b = floor.RoomIndex("B");
+        floor.Rooms[b] = floor.Rooms[b] with { LevelElevation = floor.Rooms[b].LevelElevation - 7.375, Level = "Basement Floor" };
+        Assert.NotNull(HasNone.BelowEntrance(model()));                    // in the design: held back
+        var m = floor.MarkedIndex("B");
+        floor.Marked[m] = floor.Marked[m] with { PhaseDemolished = FakeFloor.Phase };
+        Assert.Null(FakeFloor.Part(InteriorReader.Read(model()), "rooms", "B"));
+        Assert.Null(HasNone.BelowEntrance(model()));
+        Assert.True(Tick(InteriorReader.Read(model()), Claim("basement")).Sent);
+    }
+
     [Fact]
     public void A_space_claim_needs_every_room_read()
     {
