@@ -740,7 +740,8 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
                     " and the ".join(gone(m) for m in row["unknown"])
             names = " and the ".join(_words(rule, m) for m in row["unknown"])
             return f"{head}: {_title(rule)}: does not comply whatever the {names} (not measured)"
-        return f"{head}: {_first_failing(rule, known, allowed) or _choice_failing(rule, known, allowed) or _title(rule)}"
+        said = _not_permitted(rule, known, allowed) or _first_failing(rule, known, allowed) or             _choice_failing(rule, known, allowed) or _title(rule)
+        return f"{head}: {said}"
     if row["outcome"] == "needs_review":
         from rule_format.rulebook import _kinds
         kinds = _kinds(allowed, parts.measure_kinds(rule.get("for_each")))
@@ -901,6 +902,28 @@ def _words(rule: dict, measure: str) -> str:
             text = said + text[len(prefix):]
             break
     return text.replace("opening_", "").replace("stair_", "").replace("door_", "").replace("_", " ")
+
+
+def _not_permitted(rule: dict, values: dict, allowed: dict) -> str | None:
+    """A fail on a Table 504.4 NP cell, in plain words: "Type of construction VB: not permitted (NP) for this type",
+    never the stories limit of another type's cell (#494's eval: H-1 Type VB said "needs ≤ 1"). Said only where the
+    stated type fails at no stories at all under every sprinkler column the check names (and under none), so the type
+    itself, not the count or the system, is what fails it; decided by outcome() itself (part_outcome). None
+    otherwise, or for a rule not reading the type and the stories."""
+    check = rule.get("check")
+    kind = values.get("construction_type")
+    if not isinstance(check, str) or not isinstance(kind, str):
+        return None
+    names = formula_names(check)
+    if not {"construction_type", "stories_above_grade_plane"} <= names:
+        return None
+    columns = sorted(n for n in names if n.startswith("sprinklered_903_3_1_"))
+    none = {n: False for n in columns}
+    plain = {**rule, "review_when": []}
+    for trial in [none] + [{**none, c: True} for c in columns]:
+        if part_outcome(plain, {**values, **trial, "stories_above_grade_plane": 0}, allowed) != "fail":
+            return None
+    return f"Type of construction {kind}: not permitted (NP) for this type"
 
 
 def _first_failing(rule: dict, values: dict, allowed: dict, if_it_applies: bool = False) -> str | None:
