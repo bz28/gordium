@@ -689,7 +689,7 @@ def _room(item, reader, level) -> Room:
         if item.get("floor_unconfirmed") is None:
             raise InteriorStop("missing", what="where its floor has no slab under it (an empty list for nowhere)")
         on_no_slab = _outlines_of(item, "floor_unconfirmed", reader, "a part of its floor on no slab")
-        obstructions, plan_pieces = [], []
+        obstructions, plan_pieces, hung = [], [], {}
         why_unwalked = item.get("floor_unconfirmed_why")
         why_unwalked = " ".join(why_unwalked.split()) if isinstance(why_unwalked, str) and why_unwalked.strip() else None
         level_reading = item.get("level_change_reading")
@@ -713,11 +713,19 @@ def _room(item, reader, level) -> Room:
                 pieces = _symbol(ob, n, reader, name)          # a fixture drawn in plan alone: its drawing
                 label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
                 obstructions.extend(pieces)
-                plan_pieces.extend((label, p) for p in pieces)
+                plan_pieces.extend((f"{label} drawn in plan alone", p) for p in pieces)
+            elif ob.get("hung") is not None:                   # a piece of something standing off the floor over
+                label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
+                hung.setdefault(str(ob["hung"]), (label, []))[1].append(    # bare floor: joined below
+                    reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             else:
                 obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
             yes_no(ob, "fixed", f"obstruction #{n}", "it is fixed", required=True)
+        for label, parts in hung.values():
+            pieces = _joined(parts)
+            obstructions.extend(pieces)
+            plan_pieces.extend((f"{label} hung over its floor", p) for p in pieces)
         plan = {id(p) for _, p in plan_pieces}           # a piece drawn in plan alone never hides floor on no slab:
         unconfirmed = _unconfirmed(on_no_slab, outline,  # it may be floor (remote.py takes it so)
                                    holes + [o for o in obstructions if id(o) not in plan], holes)
@@ -838,6 +846,15 @@ def _symbol(ob, n, reader, room) -> list:
                 and not (ob.get("kind") == "equipment" and not filled and _crossed_box(p, lines_in))):
             raise Stop("symbol_face_may_be_floor", name=who, room=room)
     return pieces
+
+
+def _joined(parts) -> list:
+    """An element's pieces standing off the floor over bare floor (`hung`: convex pieces, cut where what reaches the
+    floor stands under it) as the polygons they make together, gaps under 1/16 in between them closed (more taken
+    out: each is measured solid and as floor alike, so never a shorter route)."""
+    got = unary_union([p.buffer(SAME / 2, join_style=2) for p in parts]).buffer(-SAME / 2, join_style=2)
+    return [orient(Polygon(p.exterior, p.interiors)) for p in getattr(got, "geoms", [got])
+            if p.geom_type == "Polygon" and p.area > SAME * SAME]
 
 
 def _crossed_box(piece, lines_in) -> bool:

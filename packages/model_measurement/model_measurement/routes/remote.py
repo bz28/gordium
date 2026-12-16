@@ -20,7 +20,9 @@ Two parts, the figure the greater:
   to its edge samples, over the corners of 3-in triangles covering it, plus 3 in.
 
 - **The pieces drawn in plan alone** (a fixture with no 3D body, its outline worked out from its plan lines: walked
-  round, but maybe floor a person stands on, a rug or a curbless shower: round 4 of the plan-symbol PR). Where they
+  round, but maybe floor a person stands on, a rug or a curbless shower: round 4 of the plan-symbol PR), and so too
+  what stands off the floor over floor nothing reaching the floor is under (a wall-hung sink, a grab bar: the reader
+  sends that part of it `hung`, GOD-14): a person may stand under it, and may not walk through it. Where they
   are cut into faces by each other's edges, each set of pieces over a face is taken as floor, every other piece solid,
   and that room's figure worked the same way in that world (`floor.with_floor`): a part of the figure. A route with
   more floor is never longer (floor.region rings every corner under a piece, so a route with a piece solid keeps clear
@@ -533,7 +535,7 @@ def _plan_worlds(routes, exit_ids, figure) -> list:
         for names, pieces in _cover_sets(room):
             world = _world(routes, room.id, pieces)
             best = max([figure] + [f for _, f in out])
-            out.append((f"the {names} drawn in plan alone, taken as floor", _world_figure(world, room.id, pieces,
+            out.append((f"the {names}, taken as floor", _world_figure(world, room.id, pieces,
                                                                                          exit_ids, best, routes.r)))
     return out
 

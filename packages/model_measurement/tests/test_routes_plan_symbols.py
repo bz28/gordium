@@ -584,7 +584,7 @@ def test_an_appliance_drawn_as_a_box_with_its_x_is_that_box():
     k = _room(fridge)
     assert k is not None
     assert len(k.obstructions) == 1 and abs(k.obstructions[0].area - 3 * 2.5 * FT * FT) < 1e-6
-    assert [n for n, _ in k.plan_pieces] == ['Specialty Equipment "Refrigerator"']
+    assert [n for n, _ in k.plan_pieces] == ['Specialty Equipment "Refrigerator" drawn in plan alone']
     assert "egress_travel_distance" in measure(fridge)["parts"]["story"][0]["measures"]
     # the X drawn as four strokes meeting at the middle: the same
     mid = (27.5, 1.25)
@@ -608,3 +608,52 @@ def test_only_equipments_own_x_is_read_so():
     # an L of equipment crossed corner to corner (six corners): no box, refused
     ell = [(20, 0), (29, 0), (29, 5), (27, 5), (27, 2), (20, 2)]
     assert _story(_kitchen(_ring(ell) + [_line(ell[0], ell[2])], kind="equipment")).left_out["k"] == refused
+
+
+# GOD-14 review round 1: what stands off the floor over floor nothing reaching the floor stands on (a wall-hung
+# lavatory, a grab bar) refused the room, so most bathrooms went unmeasured. The reader now sends that part of it
+# `hung` (in convex pieces, one element's sharing its id): walked round, and measured taken as floor too, as a piece
+# drawn in plan alone, so the floor under it is sampled and no route passes through it shorter than with it solid
+
+
+def _hung(name, uid, *pieces):
+    return [{"outline": [list(q) for q in piece], "kind": "fixture", "fixed": True, "name": name, "hung": uid}
+            for piece in pieces]
+
+
+# a wall-hung double lavatory 4 by 2.5 ft in the far corner of a 24 by 16 ft bathroom, sent as two convex pieces (cut
+# where the reader's exact geometry cut it), and a grab bar 1.5 in deep along the wall beside it
+LAV = _hung('Plumbing Fixtures "Lavatory"', "lav", rect(20, 0, 22, 2.5), rect(22, 0, 24, 2.5))
+BAR = _hung('Specialty Equipment "Grab Bar"', "bar", rect(16, 0, 19.5, 0.125))
+
+
+def test_a_wall_hung_lavatory_is_measured_under_never_hidden():
+    # the corner under the lavatory is the most remote point of the floor (28 ft and more out): the figure covers it,
+    # from the lavatory taken as floor. Fails if a hung piece is read as a plain obstruction again (the corner hidden:
+    # the figure falls short of it) or the room is refused (no figure)
+    bare = _travel(_plain(24, 16, 14, []))
+    assert bare["at"] == [24.0, 0.0]
+    k = _room(_plain(24, 16, 14, [], LAV + BAR))
+    assert k is not None
+    # one piece an element, whatever pieces it came in: one world each, never one a convex piece
+    assert sorted(n for n, _ in k.plan_pieces) == ['Plumbing Fixtures "Lavatory" hung over its floor',
+                                                   'Specialty Equipment "Grab Bar" hung over its floor']
+    lav = next(p for n, p in k.plan_pieces if "Lavatory" in n)
+    assert abs(lav.area - 4 * 2.5 * FT * FT) < 1e-6
+    got = _travel(_plain(24, 16, 14, [], LAV + BAR))
+    assert got["figure"] >= bare["greatest_sample"]
+    assert got["from"] == 'the Plumbing Fixtures "Lavatory" hung over its floor, taken as floor'
+    # the same lavatory read as a plain obstruction (solid only) hides the corner: the figure falls short of it
+    solid = [{k2: v for k2, v in o.items() if k2 not in ("hung", "name")} for o in LAV + BAR]
+    assert _travel(_plain(24, 16, 14, [], solid))["figure"] < bare["greatest_sample"]
+
+
+def test_a_hung_piece_is_walked_round_with_it_solid():
+    # never a route through it shorter than with it solid: a lavatory hung across the way from the far corner to the
+    # door (a wall of it, 1 ft deep, 18 ft long, from the north wall): the solid world's figure is the route round it,
+    # and the figure is at least that. Fails if a hung piece is left out of the obstructions (taken as floor alone)
+    wall = _hung('Casework "Counter"', "c", rect(12, 1.5, 13, 16))
+    solid = [{k2: v for k2, v in o.items() if k2 not in ("hung", "name")} for o in wall]
+    assert _travel(_plain(24, 16, 14, [], wall))["figure"] >= _travel(_plain(24, 16, 14, [], solid))["figure"] - 1e-9
+    k = _room(_plain(24, 16, 14, [], wall))
+    assert len(k.obstructions) == 1 and abs(k.obstructions[0].area - 14.5 * FT * FT) < 1e-6

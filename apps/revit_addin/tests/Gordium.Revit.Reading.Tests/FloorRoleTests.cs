@@ -323,27 +323,44 @@ public sealed class FloorRoleTests
         return floor;
     }
 
+    /// <summary>The obstructions of a room sent for one hung element (its id), and their area in plan.</summary>
+    private static (int Count, double Area) Hung(JsonObject room, string id)
+    {
+        var got = room["obstructions"]!.AsArray().Where(o => o!["hung"]?.GetValue<string>() == id)
+            .Select(o => o!["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()).ToList();
+        return (got.Count, got.Sum(PlanGeometry.Area));
+    }
+
+    private static List<string> Stops(InteriorReadResult read) =>
+        RouteTests.Routes(read)["stories"]!.AsObject().SelectMany(x => x.Value!.AsArray()).Select(x => x!.GetValue<string>()).ToList();
+
     [Fact]
-    public void Casework_hung_off_the_floor_stands_over_what_reaches_it_or_refuses()
+    public void What_stands_off_the_floor_over_bare_floor_is_measured_both_ways_never_refused()
     {
         // GOD-14 (d), a false-pass risk: casework and equipment hung off the floor were taken out of the floor unchecked,
-        // so floor a person may be under went unmeasured (the most remote point missed by up to a cabinet's depth). A
-        // generic model got the "reaches the floor" test; now every category does. Fails if hung casework is walked round
-        // over bare floor again
-        // a vanity hung 12 in above the floor, over bare floor: refused
+        // so floor a person may be under went unmeasured (the most remote point missed by up to a cabinet's depth). Review
+        // round 1: refusing the room for it hid most bathrooms and kitchens (a wall-hung lavatory, a grab bar). Now its
+        // footprint over bare floor is sent `hung`: walked round, and measured taken as floor too (the route code's
+        // pieces measured both ways). Fails if hung casework is refused again, or sent as a plain obstruction (no `hung`)
+        // a vanity hung 12 in above the floor, over bare floor: read, its whole footprint sent hung
         var floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("vanity", "OST_Casework", "Wall-hung vanity", Faces: floor.Prism([(12, 0), (16, 0), (16, 2), (12, 2)], 1, 3)));
         var read = InteriorReader.Read(floor.Model());
-        Assert.Null(Room(read, "A")["obstructions"]);
-        Assert.Contains("stands off its floor (its lowest 12 in up)", FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Equal(8, Hung(Room(read, "A"), "vanity").Area, 9);
+        Assert.True(TakenOut(Room(read, "A"), 12, 0, 16, 2));
+        Assert.Equal([], Stops(read));
         // so is hung equipment (a wall-hung water heater), and a pendant light 6 ft up over bare floor
         foreach (var (category, z0) in new[] { ("OST_MechanicalEquipment", 3.0), ("OST_LightingFixtures", 6.0) })
         {
             floor = new FakeFloor();
             floor.AddOver("A", new NearbyElement("hung", category, "Hung", Faces: floor.Prism([(12, 0), (13.5, 0), (13.5, 1.5), (12, 1.5)], z0, z0 + 0.5)));
-            Assert.Contains("stands off its floor", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+            read = InteriorReader.Read(floor.Model());
+            Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+            Assert.Equal(2.25, Hung(Room(read, "A"), "hung").Area, 9);
         }
-        // a wall cabinet over a base cabinet, a lamp on the desk: each stands over what reaches the floor, walked round
+        // a wall cabinet over a base cabinet, a lamp on the desk: each stands over what reaches the floor, walked round,
+        // nothing of them sent hung (the floor under them is the base's and the desk's)
         floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("upper", "OST_Casework", "Wall cabinet", Faces: floor.Prism([(12, 0), (16, 0), (16, 1), (12, 1)], 4.5, 7)));
         floor.AddOver("A", new NearbyElement("base", "OST_Casework", "Base cabinet", Faces: floor.Prism([(12, 0), (16, 0), (16, 2), (12, 2)], 0, 3)));
@@ -351,11 +368,95 @@ public sealed class FloorRoleTests
         read = InteriorReader.Read(floor.Model());
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
         Assert.True(TakenOut(Room(read, "A"), 12, 0, 16, 2));
-        // the wall cabinet 2 in wider than the base: the strip under it is bare floor: refused
+        Assert.DoesNotContain(Room(read, "A")["obstructions"]!.AsArray(), o => o!["hung"] is not null);
+        // the wall cabinet 2 in wider than the base: the strip under it alone is bare floor, sent hung
         floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("upper", "OST_Casework", "Wall cabinet", Faces: floor.Prism([(12, 0), (16 + 2.0 / 12, 0), (16 + 2.0 / 12, 1), (12, 1)], 4.5, 7)));
         floor.AddOver("A", new NearbyElement("base", "OST_Casework", "Base cabinet", Faces: floor.Prism([(12, 0), (16, 0), (16, 2), (12, 2)], 0, 3)));
-        Assert.Contains("stands off its floor", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Equal(2.0 / 12, Hung(Room(read, "A"), "upper").Area, 9);
+        Assert.True(TakenOut(Room(read, "A"), 12, 0, 16 + 2.0 / 12, 1));
+        // a countertop 1 in deeper than its base cabinet (its own element, 34.8 to 36 in up): read, the 1-in strip hung
+        floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("base", "OST_Casework", "Base cabinet", Faces: floor.Prism([(12, 0), (16, 0), (16, 2), (12, 2)], 0, 2.9)));
+        floor.AddOver("A", new NearbyElement("top", "OST_Casework", "Countertop", Faces: floor.Prism([(12, 0), (16, 0), (16, 2 + 1.0 / 12), (12, 2 + 1.0 / 12)], 2.9, 3)));
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Equal(4.0 / 12, Hung(Room(read, "A"), "top").Area, 9);
+        Assert.True(TakenOut(Room(read, "A"), 12, 0, 16, 2 + 1.0 / 12));
+        Assert.Equal([], Stops(read));
+        // a wall cabinet over a base cabinet drawn in plan alone: read, the cabinet sent hung (the base's outline is the
+        // route code's to work out from its drawing), the base with its drawing
+        floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("upper", "OST_Casework", "Wall cabinet", Faces: floor.Prism([(12, 0), (16, 0), (16, 1), (12, 1)], 4.5, 7)));
+        floor.AddOver("A", new NearbyElement("base-2d", "OST_Casework", "Base cabinet-2D", Faces: [],
+                                             Box: new RevitBox(floor.Fake.Place(12, 0, 0), floor.Fake.Place(16, 2, 3))));
+        List<(double X, double Y)> box = [(12, 0), (16, 0), (16, 2), (12, 2)];
+        floor.PlanSymbols = new()
+        {
+            ["base-2d"] = new PlanSymbol(box.Select((q, k) => new PlanLine([floor.Fake.Place(q.X, q.Y, 0), floor.Fake.Place(box[(k + 1) % 4].X, box[(k + 1) % 4].Y, 0)],
+                                                                            "Casework", true)).ToList(), []),
+        };
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Equal(4, Hung(Room(read, "A"), "upper").Area, 9);
+        Assert.Single(Room(read, "A")["obstructions"]!.AsArray(), o => o!["plan_lines"] is not null);
+        Assert.Equal([], Stops(read));
+    }
+
+    [Fact]
+    public void A_wall_hung_lavatory_and_grab_bar_are_read_and_the_floor_under_them_is_measured()
+    {
+        // review round 1's room: a wall-hung lavatory 30 in up and a grab bar beside it, over bare floor in office A's
+        // corner. Read (never "stands off its floor"), and the travel figure covers a point under the lavatory: at least
+        // the route from it with the lavatory taken as floor (nothing hides it). Fails if hung pieces refuse the room
+        // again, or are sent solid alone (the point under the lavatory never sampled)
+        var floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("lav", "OST_PlumbingFixtures", "Wall-hung lavatory", Faces: floor.Prism([(16, 0), (20, 0), (20, 2.5), (16, 2.5)], 2.5, 3)));
+        floor.AddOver("A", new NearbyElement("bar", "OST_SpecialityEquipment", "Grab bar", Faces: floor.Prism([(13, 0), (15.5, 0), (15.5, 0.125), (13, 0.125)], 2.75, 2.9)));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Equal(10, Hung(Room(read, "A"), "lav").Area, 9);
+        Assert.Equal(2.5 / 8, Hung(Room(read, "A"), "bar").Area, 9);
+        const string code = """
+            import json, sys
+            from model_measurement.routes import floor, paths, remote
+            from model_measurement.routes.stops import Stop
+            with open(sys.argv[1], encoding="utf-8") as f:
+                d = json.load(f)
+            got = floor.read(d)
+            out = {}
+            for k, s in got.stories.items():
+                try:
+                    r = remote.farthest(paths.StoryRoutes(s))
+                    out[k] = {"figure": r.figure, "part": r.part,
+                              "pieces": sorted(n for x in s.rooms.values() if x is not None for n, _ in x.plan_pieces)}
+                except Stop as e:
+                    out[k] = {"stop": e.reason}
+            print(json.dumps(out))
+            """;
+        var path = Path.Combine(Path.GetTempPath(), $"gordium_hung_{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, read.Interior.ToJsonString());
+        JsonObject story;
+        try
+        {
+            story = Assert.Single(JsonNode.Parse(Env.RunCode(code, path))!.AsObject()).Value!.AsObject();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+        Assert.Null(story["stop"]);
+        var pieces = story["pieces"]!.AsArray().Select(x => x!.GetValue<string>()).ToList();
+        Assert.Equal(2, pieces.Count);                  // one piece an element, measured taken as floor
+        Assert.All(pieces, x => Assert.EndsWith(" hung over its floor", x, StringComparison.Ordinal));
+        Assert.Contains(pieces, x => x.Contains("Grab bar", StringComparison.Ordinal));
+        Assert.Contains(pieces, x => x.Contains("Wall-hung lavatory", StringComparison.Ordinal));
+        // the route from a point under the lavatory, with the lavatory taken as floor (the room with nothing hung)
+        var plain = InteriorReader.Read(new FakeFloor().Model());
+        var under = RouteTests.Routes(plain, new() { ["under"] = (19.5, 0.5) })["routes"]!["under"]!["length"]!.GetValue<double>();
+        Assert.True(story["figure"]!.GetValue<double>() >= under - 1e-9, $"{story["figure"]} < {under}");
     }
 
     [Fact]

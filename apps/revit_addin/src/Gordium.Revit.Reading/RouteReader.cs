@@ -728,9 +728,9 @@ public static class RouteReader
             return pieces.Sum(PlanGeometry.Area);
         }
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        // what stands off the floor (its lowest more than 1 in up), with its footprints, and the footprints of all that
-        // reaches the floor: each checked once every element is read (GOD-14 (d))
-        var hung = new List<(NearbyElement E, double Low, List<List<P2>> Shapes)>();
+        // what stands off the floor (its lowest more than 1 in up), with its footprints and kind, and the footprints of
+        // all that reaches the floor: each hung one sent once every element is read (GOD-14 (d))
+        var hung = new List<(NearbyElement E, List<List<P2>> Shapes, (string Kind, bool Fixed) Kind)>();
         var reach = new List<List<P2>>();
         var list = new JsonArray();
         var others = new List<List<P2>>();
@@ -1079,9 +1079,15 @@ public static class RouteReader
             // floor its footprint would take out of the floor a route is measured from (casework and equipment were taken
             // out hung, unchecked, so the most remote point could be missed by a wall cabinet's depth)
             if (stands && Lowest(model, e) is { } lowest && lowest > floor + InteriorReader.Sixteenth + RouteReader.OnFloor)
-                hung.Add((e, lowest, shapes.ToList()));
-            else
-                reach.AddRange(shapes);
+            {
+                hung.Add((e, shapes.ToList(), kind));
+                continue;
+            }
+            reach.AddRange(shapes);
+            Send(e, shapes, kind);
+        }
+        void Send(NearbyElement e, List<List<P2>> shapes, (string Kind, bool Fixed) kind)
+        {
             foreach (var shape in shapes)
                 if (seen.Add(string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal))))
                 {
@@ -1099,12 +1105,16 @@ public static class RouteReader
             why = HiddenWhy("a stair or a railing on it", stairSpot);
             return null;
         }
-        // what stands off the floor must stand over what reaches it: any of its footprint over the room's floor that no
-        // footprint reaching the floor (nor a stair's, nor an opening a stair passes through) is under is floor a person
-        // may be under, which its footprint would hide: the room's obstructions aren't read (a strip under 1/16 in wide
-        // along an edge, the drawing's noise, aside)
+        // what stands off the floor over floor nothing reaching it stands on (a wall-hung lavatory or WC, a grab bar, a
+        // mirror, a sconce, a countertop past its base cabinets, a wall cabinet over a range drawn in plan alone): a person
+        // may be under it, and may not pass it. Its footprint over that bare floor is sent as a piece measured both ways
+        // (`hung`: the route code takes it solid, and again as floor, the greater figure kept, as a piece drawn in plan
+        // alone), so the floor under it is sampled and no route passes through it shorter than with it solid; its
+        // footprint over what reaches the floor (a footprint sent solid, a stair's, an opening a stair passes through) is
+        // that floor's already. Only a strip under 1/16 in wide along an edge (the drawing's noise) over bare floor: its
+        // footprints sent solid, as before (review round 1 of GOD-14: refusing the room hid most bathrooms and kitchens)
         var under = reach.Concat(stairPieces).Concat(plan.Voids ?? []).Select(r => PlanGeometry.Local(r, origin)).ToList();
-        foreach (var (e, low, footprints) in hung)
+        foreach (var (e, footprints, hungKind) in hung)
         {
             var bare = new List<List<P2>>();
             foreach (var shape in footprints)
@@ -1127,12 +1137,19 @@ public static class RouteReader
                     why = $"what stands under {InteriorReader.Named(e)} couldn't be read in plan";
                     return null;
                 }
-            if (bare.Any(p => PlanGeometry.Area(p) > 1e-4 && 2 * PlanGeometry.Area(p) / Perimeter(p) >= InteriorReader.Sixteenth))
+            if (!bare.Any(p => PlanGeometry.Area(p) > 1e-4 && 2 * PlanGeometry.Area(p) / Perimeter(p) >= InteriorReader.Sixteenth))
             {
-                why = $"{InteriorReader.Named(e)} stands off its floor (its lowest {ClearStamp.Inches(low - floor)} up) over floor " +
-                      "nothing reaching the floor stands on: a person may be under it, so where it stands isn't read";
-                return null;
+                Send(e, footprints, hungKind);
+                continue;
             }
+            // each convex piece of it over bare floor, back in survey coordinates, its element named (the route code
+            // joins an element's pieces into one before measuring it both ways)
+            foreach (var piece in bare.Where(p => PlanGeometry.Area(p) > 1e-10))
+                list.Add(new JsonObject
+                {
+                    ["outline"] = Outline(piece.Select(q => q + origin).ToList()), ["kind"] = hungKind.Kind, ["fixed"] = hungKind.Fixed,
+                    ["name"] = InteriorReader.Named(e), ["hung"] = e.UniqueId,
+                });
         }
         // what the solid test found standing in the room must have been looked at above: never skipped unseen
         if (inside.Where(e => InteriorReader.InDesign(model, e) && (ObstructionKinds.ContainsKey(e.BuiltInCategory) || plan.StandingWalls?.Contains(e.UniqueId) == true

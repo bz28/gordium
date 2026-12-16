@@ -138,11 +138,13 @@ STOPS = {
                     "opening too narrow for NFPA 7.6.1's 12-in clearance from both sides)",
     "nothing_to_sample": "the story has no clear floor to sample (every room's floor is under obstructions or "
                          "within 12 in of a corner): its travel figure isn't measured",
-    "plan_piece_common_path": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands "
-                              "on (a rug, a curbless shower): taken as floor, two ways out may part later, so the "
-                              "common path isn't bounded with it either way (needs review)",
-    "plan_piece_many": "{name} holds fixtures drawn in plan alone that may be floor a person stands on (a rug, a "
-                       "curbless shower) in {n} sets over one another, more than the {most} it is measured again with, "
+    "plan_piece_common_path": "a room sampled holds a fixture drawn in plan alone, or hung over floor nothing standing "
+                              "on the floor is under (a wall-hung sink), which may be floor a person stands on (a rug, "
+                              "a curbless shower, the floor under the sink): taken as floor, two ways out may part "
+                              "later, so the common path isn't bounded with it either way (needs review)",
+    "plan_piece_many": "{name} holds fixtures drawn in plan alone, or hung over floor nothing standing on the floor is "
+                       "under, that may be floor a person stands on (a rug, a curbless shower, the floor under a "
+                       "wall-hung sink) in {n} sets over one another, more than the {most} it is measured again with, "
                        "taken as floor: its travel figure isn't measured (draw them in 3D)",
     "plan_piece_pocket": "part of the floor is reached only through a gap too narrow for the 12-in clearance, and a "
                          "fixture drawn in plan alone on this story may be floor a person stands on (a rug): taken as "
