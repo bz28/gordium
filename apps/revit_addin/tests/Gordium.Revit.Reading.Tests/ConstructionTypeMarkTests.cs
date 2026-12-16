@@ -25,6 +25,18 @@ public sealed class ConstructionTypeMarkTests
     }
 
     [Fact]
+    public void A_type_typed_in_another_case_is_the_same_type_in_the_check_and_the_form()
+    {
+        // review round 2: the add-in reads any capitalisation ("vb" is VB), and the form shows it as that choice
+        var m = Marks.ConstructionType;
+        var model = Model(new() { [m.Guid] = new(true, Text: " iv-ht ") });
+        Assert.Equal("{\"construction_type\":\"IV-HT\"}", BuildingFacts.Read(model).Building!.ToJsonString());
+        var field = SetupScreen.Build(model, [], null, null).Fields.Single(f => f.Mark == m);
+        Assert.Null(field.Problem);
+        Assert.Equal("IV-HT", field.CurrentChoice!.Value);
+    }
+
+    [Fact]
     public void Its_words_are_the_twelve_types_in_the_books_order()
     {
         Assert.Equal(Book, ConstructionTypeWords.Table.Words);
