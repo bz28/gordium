@@ -19,5 +19,13 @@ The plan Ben approved (2026-12-15, Blob page "Gordium plan: fewer questions + co
 
 ## Status
 
-- **B1 (labels):** drafted 2026-12-15. 188 pieces: 167 of Chapters 5 and 6 and 21 definitions their italics name (CONSTRUCTION TYPES, MASS TIMBER, CROSS-LAMINATED TIMBER and others). Every number read a second time from the page images. Table 601's title now cut from its undotted number (`document_extraction/icc_sections.py` ICC_TABLE_TITLE).
+- **B1 (labels):** drafted 2026-12-15. 188 pieces: 167 of Chapters 5 and 6 and 21 definitions their italics name (CONSTRUCTION TYPES, MASS TIMBER, CROSS-LAMINATED TIMBER and others). Every number read a second time from the page images. What that second reading proves, and what it doesn't: the check (`rule_format/state_law.py`) compares each piece's numbers as one flat list, in line order, against the extracted text's; `document_extraction/numbers.py` counts digits only, so a table's UL (unlimited) and NP (not permitted) are never counted; and a rule's number is only checked to be among its piece's numbers (`rule_format/code_numbers.py`), not which row and column it sits in. So for Tables 504.3, 504.4 and 506.2 it proves the digits and their order, not that each sits in the right cell. Table 601's title now cut from its undotted number (`document_extraction/icc_sections.py` ICC_TABLE_TITLE).
 - B2 to B5: not started.
+
+### To-dos for B3 (before any rule reads Tables 504.3, 504.4 or 506.2)
+
+- **Type each cell a rule uses from the page image, by row and column**, the way `chapter_07.yaml`'s Table 705.5 rules were ("Typed row by row from the page image"), since the second reading checks digits in line order only (B1 above).
+- **Place shared cells by their position on the page.** Table 504.4 prints a label that spans rows, NS and S13R beside the R-2 rows, so a line can mix two rows' values (p.139: "NS UL 11 4 3 2 / 4 4 4 4 4 4 4 / R-2 S13R 4 4 4 4 3"). Read such lines by each cell's x and y position, not line order.
+- **Worked examples pin the boundary cells:** R-2 with an NFPA 13R system, Type VB = 3 stories and Type VA = 4 (Table 504.4); R-2, Type VB = 7,000 square feet per story (Table 506.2). A shifted column fails them.
+- **Footnote d:** in Tables 504.3, 504.4 and 506.2 the unsprinklered (NS) values marked d (Groups H, I and R) are "only for use in evaluation of existing building" height or area under the Existing Building Code (pp.138, 139, 143); footnote h adds that new Group R must be sprinklered (903.2.8). So for a new building an NS cell in those rows is never a limit to pass against: a rule reading one is needs review. In Table 506.2 R-2's NS and S13R share one row of values (p.142, VB = 7,000).
+- **S13R values (an NFPA 13R system) exist only in Group R rows** (Tables 504.3, 504.4 and 506.2); any other group with an NFPA 13R system has no 13R value and is needs review, never read from a neighboring row.
