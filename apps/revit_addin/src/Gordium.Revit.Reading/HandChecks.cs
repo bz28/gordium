@@ -30,6 +30,12 @@ public sealed class HandChecks
     /// <summary>The words the tick says beside a Check-by-hand row.</summary>
     public const string TickWords = "Done, I checked it";
 
+    /// <summary>The tick's hover: it is the architect's own check, and never a pass (the row's and the result page's).</summary>
+    public const string TickTip = "Your own check: kept in this Revit project. It never makes the rule pass.";
+
+    /// <summary>The tick's hover while the results are out of date (it can't be ticked then).</summary>
+    public const string TickStaleTip = "Check again before ticking: the model changed since this check";
+
     /// <summary>The fingerprints kept, each once.</summary>
     public IReadOnlyCollection<string> Keys => _keys;
 
@@ -187,6 +193,19 @@ public sealed class HandChecks
         // "not checked", the verdict as it is
         return mark is { Status: RowStatus.ByHand or RowStatus.NotChecked, Why: null } && work.ByHand.Contains(row.RuleKey)
                && work.ByHandPlaces.TryGetValue(row.RuleKey, out var places) && places.Any(p => p.Id == row.Id);
+    }
+
+    /// <summary>Result <paramref name="id"/>'s tick for its result page (GOD-12 item 2a): whether it is ticked, where the
+    /// tree offers it (<see cref="Offered"/>, with the row's tree status as the tree works it out); null where it isn't
+    /// offered (a fail, a pass, a question, a rule that also waits on you elsewhere).</summary>
+    public static bool? DoneOf(string id, ResultViewsModel views, HandChecks? checks)
+    {
+        ArgumentNullException.ThrowIfNull(views);
+        var row = views.Work.ByHandPlaces.Values.SelectMany(p => p).FirstOrDefault(r => r.Id == id);
+        if (row is null)
+            return null;
+        var mark = PaneTree.MarkOf(row, views.Work, PaneTree.AskKinds(views), 0);
+        return Offered(row, mark, views.Work) ? checks?.Has(row) == true : null;
     }
 
     /// <summary>The rules to check by hand that are done: every place of each still open (<see cref="RuleWork.ByHandPlaces"/>,
