@@ -125,12 +125,17 @@ public sealed record RevitModel
 
 /// <summary>Something the checklist's read couldn't see: the kind of line it may hide (<see cref="ChecklistFromModel.Shaft"/>
 /// …; null: every line read from the model) and why, in words ("linked model "Core.rvt" isn't loaded, so what it
-/// draws isn't read").</summary>
-public sealed record DrawnGap(string? Kind, string Words);
+/// draws isn't read"), and, for one in a linked model, the link instance's phase demolished and design option in this
+/// model (A2's eval fixes: a gap from a link placed only in a secondary option, or demolished, isn't in the design
+/// checked, so it leaves no line unsure).</summary>
+public sealed record DrawnGap(string? Kind, string Words, string? PhaseDemolished = null, string? DesignOption = null);
 
 /// <summary>One element the model draws of a checklist feature: its kind (<see cref="ChecklistFromModel.Elevator"/>,
 /// <see cref="ChecklistFromModel.Ramp"/>, <see cref="ChecklistFromModel.Shaft"/>), its <c>UniqueId</c>, its name for the
-/// words ("Elevator - Hydraulic : 3500 lb", "Shaft Opening"), its Revit category and its phase and design option.</summary>
+/// words ("Elevator - Hydraulic : 3500 lb", "Shaft Opening"), its Revit category and its phase and design option; for
+/// one in a linked model, the phase and design option of the link instance it is read through in this model (a link
+/// inside a link: its top instance's), so a link placed only in a secondary option, or demolished, isn't read as
+/// drawn (A2's eval fixes).</summary>
 public sealed record DrawnFeature(string Kind, string UniqueId, string Name, string Category, string? PhaseDemolished = null,
                                   string? DesignOption = null)
 {

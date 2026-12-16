@@ -187,11 +187,100 @@ public sealed class ChecklistFromModelTests
         Assert.Equal("Yes", Items(linked).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!.Value);
         // the Revit reader reads links, floor openings and floors' holes, and records the gaps (Revit isn't on CI)
         var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
-        Assert.Contains("ReadDrawnIn(linked, name, drawn, gaps, depth + 1);", reader, StringComparison.Ordinal);
+        Assert.Contains("ReadDrawnIn(linked, name, demolished, option, drawn, gaps, depth + 1);", reader, StringComparison.Ordinal);
         Assert.Contains("isn't loaded, so what it draws isn't read", reader, StringComparison.Ordinal);
         Assert.Contains("BuiltInCategory.OST_ShaftOpening, BuiltInCategory.OST_FloorOpening", reader, StringComparison.Ordinal);
         Assert.Contains("ChecklistFromModel.Holes(loops)", reader, StringComparison.Ordinal);
         Assert.Contains("DrawnGaps = drawn?.Gaps ?? [],", reader, StringComparison.Ordinal);
+    }
+
+    /// <summary>A2's eval fixes (F1): a linked model's features and gaps carry the design option and phase of the link
+    /// instance they are read through in this model, so a link placed only in a secondary option, or demolished, is
+    /// filtered as this model's own elements are: no "From the model: Yes", nothing sent as drawn (the checker would
+    /// refuse the architect's correct No), and its gap (not loaded) leaves no line unsure.</summary>
+    [Fact]
+    public void A_link_outside_the_design_checked_suggests_and_sends_nothing()
+    {
+        RevitModel Optioned(params DrawnFeature[] drawn) => Model(drawn) with
+        {
+            OptionSets = [new("wing", "Wing", [new("w1", "Narrow", true), new("w2", "Wide", false)])],
+        };
+        var inWide = Optioned(new DrawnFeature(ChecklistFromModel.Elevator, "e1", "Elevator", "Specialty Equipment, in linked model \"Core.rvt\"",
+                                               DesignOption: "w2") { Linked = "Core.rvt" });
+        var draft = new SetupDraft();
+        var lift = Items(inWide, draft).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!;
+        Assert.Null(lift.Value);
+        Assert.False(lift.Unsure);
+        Assert.Empty(ChecklistFromModel.Suggested(Items(inWide, draft), draft));
+        Assert.Empty(ChecklistFromModel.FeaturesDrawn(inWide)!["elevator"]!.AsArray());
+        // the same link in the option checked: drawn
+        var inNarrow = Optioned(new DrawnFeature(ChecklistFromModel.Elevator, "e1", "Elevator", "Specialty Equipment, in linked model \"Core.rvt\"",
+                                                 DesignOption: "w1") { Linked = "Core.rvt" });
+        Assert.Equal("Yes", Items(inNarrow).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!.Value);
+        Assert.Single(ChecklistFromModel.FeaturesDrawn(inNarrow)!["elevator"]!.AsArray());
+        // a demolished link: not drawn either
+        var gone = Model(new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings, in linked model \"Core.rvt\"",
+                                          PhaseDemolished: "p1") { Linked = "Core.rvt" });
+        Assert.Null(Items(gone).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Value);
+        Assert.Empty(ChecklistFromModel.FeaturesDrawn(gone)!["shaft"]!.AsArray());
+        // a gap from a link outside the design checked leaves the lines as they were; one inside it, unsure
+        var gapOut = Optioned() with { DrawnGaps = [new(null, "linked model \"Core.rvt\" isn't loaded, so what it draws isn't read", DesignOption: "w2"),
+                                                    new(ChecklistFromModel.Shaft, "1 floor's outline couldn't be read in linked model \"Old.rvt\"", PhaseDemolished: "p2")] };
+        Assert.All(Items(gapOut).Where(i => i.Hint is not null), i => Assert.False(i.Hint!.Unsure));
+        Assert.Contains((Marks.ElevatorsOrLifts, "No"), BuildingChecklist.NoneOfTheOthersChoices(Items(gapOut, draft), draft));
+        var gapIn = Optioned() with { DrawnGaps = [new(null, "linked model \"Core.rvt\" isn't loaded, so what it draws isn't read", DesignOption: "w1")] };
+        Assert.True(Items(gapIn).Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!.Unsure);
+        // the Revit reader carries the top link instance's option and phase onto what it reads through it (Revit isn't on CI)
+        var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
+        Assert.Contains("var demolished = link is null ? Id(li.DemolishedPhaseId) : linkDemolished;", reader, StringComparison.Ordinal);
+        Assert.Contains("var option = link is null ? Id(li.DesignOption?.Id) : linkOption;", reader, StringComparison.Ordinal);
+        Assert.Contains("link is null ? Id(e.DemolishedPhaseId) : linkDemolished, link is null ? Id(e.DesignOption?.Id) : linkOption)", reader, StringComparison.Ordinal);
+        Assert.Contains("DrawnGap Gap(string? kind, string words) => new(kind, words, linkDemolished, linkOption);", reader, StringComparison.Ordinal);
+        Assert.Contains("gaps.Add(new(null, $\"{where} isn't loaded, so what it draws isn't read\", demolished, option));", reader, StringComparison.Ordinal);
+        Assert.Contains("gaps.Add(new(null, $\"{where} couldn't be read\", demolished, option));", reader, StringComparison.Ordinal);
+    }
+
+    /// <summary>A2's eval fixes (F2): the "none found" words name only where the reader looks: elevators, lifts and
+    /// dumbwaiters are read by name in Specialty Equipment, Generic Models and Mechanical Equipment (and Vertical
+    /// Circulation), never "any family" (a "Lift and Slide" door isn't a lift).</summary>
+    [Fact]
+    public void The_none_found_words_name_the_categories_looked_in()
+    {
+        var items = Items(Model());
+        var lift = items.Single(i => i.Mark == Marks.ElevatorsOrLifts).Hint!.Words;
+        var shaft = items.Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!.Words;
+        Assert.Equal(ChecklistFromModel.NoneWords + ": no Vertical Circulation, and nothing in Specialty Equipment, Generic Models or Mechanical Equipment"
+                     + " named an elevator, lift, escalator or moving walk, in this model or its loaded links", lift);
+        Assert.Equal(ChecklistFromModel.NoneWords + ": no Shaft Opening, floor opening or hole in a floor's outline, and nothing in Vertical Circulation,"
+                     + " Specialty Equipment, Generic Models or Mechanical Equipment named a dumbwaiter, in this model or its loaded links", shaft);
+        // the words' categories are the reader's, and only those
+        var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs"));
+        Assert.Matches(@"foreach \(var c in new\[\] \{ BuiltInCategory\.OST_VerticalCirculation, BuiltInCategory\.OST_SpecialityEquipment,\s*"
+                       + @"BuiltInCategory\.OST_GenericModel, BuiltInCategory\.OST_MechanicalEquipment \}\)", reader);
+        Assert.Equal("Specialty Equipment, Generic Models or Mechanical Equipment", ChecklistFromModel.NamedIn);
+        Assert.DoesNotContain("OfClass(typeof(FamilyInstance))", reader, StringComparison.Ordinal);
+    }
+
+    /// <summary>A2's eval fixes (F3): an opening whose outline or box can't be read can't be told from a stair's
+    /// enclosure, so it is a gap ("1 opening's outline couldn't be read"), never a sure shaft: the line is unsure,
+    /// nothing is suggested or sent, and "None of the others" doesn't cover it.</summary>
+    [Fact]
+    public void An_opening_whose_outline_cant_be_read_is_not_a_sure_shaft()
+    {
+        var m = Model() with { DrawnGaps = [new(ChecklistFromModel.Shaft, "1 opening's outline couldn't be read")] };
+        var draft = new SetupDraft();
+        var hint = Items(m, draft).Single(i => i.Mark == Marks.ShaftsOrFloorOpenings).Hint!;
+        Assert.True(hint.Unsure);
+        Assert.Null(hint.Value);
+        Assert.Contains("1 opening's outline couldn't be read", hint.Words, StringComparison.Ordinal);
+        Assert.Empty(ChecklistFromModel.Suggested(Items(m, draft), draft));
+        Assert.Empty(ChecklistFromModel.FeaturesDrawn(m)!["shaft"]!.AsArray());
+        Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(Items(m, draft), draft), x => x.Mark == Marks.ShaftsOrFloorOpenings);
+        // the Revit reader: no outline or box, a gap and no feature (Revit isn't on CI)
+        var reader = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RevitMarks.cs")).Replace("\r\n", "\n");
+        Assert.Matches(@"if \(outline is null \|\| box is null\)\s*\{\s*openingsUnread\+\+;\s*continue;\s*\}\s*drawn\.Add\(Feature\(ChecklistFromModel\.Shaft, e, e\.Name, StairIn\(stairs, outline, box\.Min\.Z, box\.Max\.Z\)\)\);", reader);
+        Assert.Contains("openingsUnread == 1 ? \"1 opening's outline\" : $\"{openingsUnread} openings' outlines\"", reader, StringComparison.Ordinal);
+        Assert.Contains("gaps.Add(Gap(ChecklistFromModel.Shaft,", reader, StringComparison.Ordinal);
     }
 
     /// <summary>S1: a floor's holes are the loops of its sketch lying inside another (an island in a hole isn't one).</summary>

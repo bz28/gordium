@@ -98,15 +98,21 @@ public static class ChecklistFromModel
     public static bool IsRampInstance(string category, string? family, string? type) =>
         category == VerticalCirculation && !IsElevatorInstance(category, family, type) && (Named(RampWords, family) || Named(RampWords, type));
 
+    /// <summary>The categories the Revit reader reads elevators, lifts and dumbwaiters from by their family or type name
+    /// (RevitMarks.ReadDrawnIn), as the words name them: only these, never every category (A2's eval fixes: a "Lift and
+    /// Slide" door or window, or a "Lift-top" table, isn't a lift, and one read as drawn is sent to the checker, which
+    /// then refuses the architect's No), so the "none found" words say which were looked in.</summary>
+    public const string NamedIn = "Specialty Equipment, Generic Models or Mechanical Equipment";
+
     /// <summary>Each kind's line: the mark, the value that says the building has one, its words, and what was looked in
-    /// (said where none was found: S1, never a bare "none in the model").</summary>
+    /// (said where none was found: S1, never a bare "none in the model"; only what the reader looks in: A2's eval fixes).</summary>
     private static readonly (string Kind, MarkDefinition Mark, string Has, string One, string Many, string LookedIn)[] Lines =
     [
         (Elevator, Marks.ElevatorsOrLifts, "Yes", "elevator or lift", "elevators or lifts",
-         "no Vertical Circulation, and no family named an elevator, lift, escalator or moving walk, in this model or its loaded links"),
+         $"no Vertical Circulation, and nothing in {NamedIn} named an elevator, lift, escalator or moving walk, in this model or its loaded links"),
         (Ramp, Marks.NoRamps, "No", "Ramp element", "Ramp elements", "no Ramp in this model or its loaded links"),
         (Shaft, Marks.ShaftsOrFloorOpenings, "Yes", "shaft or floor opening", "shafts or floor openings",
-         "no Shaft Opening, floor opening, hole in a floor's outline or dumbwaiter in this model or its loaded links"),
+         $"no Shaft Opening, floor opening or hole in a floor's outline, and nothing in Vertical Circulation, {NamedIn} named a dumbwaiter, in this model or its loaded links"),
     ];
 
     /// <summary>What the model shows of each line it can read, by mark: drawn (a suggestion and what was found), not sure
@@ -124,7 +130,8 @@ public static class ChecklistFromModel
             var found = InDesign(model, drawn, kind).ToList();
             var stair = found.Where(d => d.AroundStair).ToList();
             var sure = found.Where(d => !d.AroundStair).ToList();
-            var gaps = model.DrawnGaps.Where(g => g.Kind is null || g.Kind == kind).Select(g => g.Words).Distinct(StringComparer.Ordinal).ToList();
+            var gaps = model.DrawnGaps.Where(g => (g.Kind is null || g.Kind == kind) && SiteReader.InDesignChecked(model, g.PhaseDemolished, g.DesignOption))
+                .Select(g => g.Words).Distinct(StringComparer.Ordinal).ToList();
             if (sure.Count > 0)
             {
                 var words = $"{sure.Count} {(sure.Count == 1 ? one : many)} drawn: {Named(sure)}";

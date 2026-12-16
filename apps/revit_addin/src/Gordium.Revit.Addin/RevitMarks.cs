@@ -94,8 +94,10 @@ internal static class RevitMarks
     /// lift, escalator or moving walk (<see cref="ChecklistFromModel.IsElevator"/>); a dumbwaiter read as a shaft (its
     /// hoistway: <see cref="ChecklistFromModel.DumbwaiterWords"/>). Each with its phase and design option (a linked
     /// model's: its own phases can't be told against this one's, so only one never demolished there, and in no
-    /// secondary design option, is read). The gaps: what couldn't be read (a link not loaded or unreadable, a floor's
-    /// outline), so its lines are never said "none". Null when they can't be listed at all (then nothing is suggested
+    /// secondary design option, is read, carrying its top link instance's phase and design option in this model, so a
+    /// link placed only in a secondary option, or demolished, is filtered as this model's own elements are). The gaps:
+    /// what couldn't be read (a link not loaded or unreadable, a floor's or an opening's outline), each with the link
+    /// instance's phase and option, so its lines are never said "none". Null when they can't be listed at all (then nothing is suggested
     /// or said).</summary>
     private static (List<DrawnFeature> Features, List<DrawnGap> Gaps)? ReadDrawn(Document doc)
     {
@@ -103,7 +105,7 @@ internal static class RevitMarks
         {
             var drawn = new List<DrawnFeature>();
             var gaps = new List<DrawnGap>();
-            ReadDrawnIn(doc, null, drawn, gaps, 0);
+            ReadDrawnIn(doc, null, null, null, drawn, gaps, 0);
             return (drawn, gaps);
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
@@ -116,25 +118,42 @@ internal static class RevitMarks
     /// <summary>How deep links inside links are read (this model's links and theirs): deeper ones are a gap.</summary>
     private const int DrawnLinkDepth = 2;
 
-    private static void ReadDrawnIn(Document doc, string? link, List<DrawnFeature> drawn, List<DrawnGap> gaps, int depth)
+    /// <param name="doc">The model read: this one, or a linked one.</param>
+    /// <param name="link">The linked model's name, or null: this model.</param>
+    /// <param name="linkDemolished">For a linked model, the phase its top link instance in this model is demolished in
+    /// (A2's eval fixes: a linked element's own phases can't be told against this model's, but the instance's can).</param>
+    /// <param name="linkOption">For a linked model, its top link instance's design option in this model: a link placed
+    /// only in a secondary option isn't in the design checked, so neither is what it draws nor what it hides.</param>
+    private static void ReadDrawnIn(Document doc, string? link, string? linkDemolished, string? linkOption,
+                                    List<DrawnFeature> drawn, List<DrawnGap> gaps, int depth)
     {
         IEnumerable<Element> Of(BuiltInCategory c) =>
             new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().Where(e => !e.ViewSpecific)
                 .Where(e => link is null || (e.DemolishedPhaseId == ElementId.InvalidElementId && e.DesignOption is not { IsPrimary: false }));
         DrawnFeature Feature(string kind, Element e, string name, bool aroundStair = false) =>
             new(kind, e.UniqueId, name, (e.Category?.Name ?? "") + (link is null ? "" : $", in linked model \"{link}\""),
-                link is null ? Id(e.DemolishedPhaseId) : null, link is null ? Id(e.DesignOption?.Id) : null)
+                link is null ? Id(e.DemolishedPhaseId) : linkDemolished, link is null ? Id(e.DesignOption?.Id) : linkOption)
             { AroundStair = aroundStair, Linked = link };
+        DrawnGap Gap(string? kind, string words) => new(kind, words, linkDemolished, linkOption);
         var stairs = Of(BuiltInCategory.OST_Stairs).Select(e => e.get_BoundingBox(null)).OfType<BoundingBoxXYZ>().ToList();
         drawn.AddRange(Of(BuiltInCategory.OST_Ramps).Select(e => Feature(ChecklistFromModel.Ramp, e, e.Name)));
-        // shafts: Shaft Openings and floor openings, each with whether a stair stands in it (S2)
+        // shafts: Shaft Openings and floor openings, each with whether a stair stands in it (S2); one whose outline or
+        // box can't be read can't be told from a stair's enclosure, so it is a gap, never a sure shaft (A2's eval fixes)
+        var openingsUnread = 0;
         foreach (var c in new[] { BuiltInCategory.OST_ShaftOpening, BuiltInCategory.OST_FloorOpening })
             foreach (var e in Of(c))
             {
                 var outline = e is Opening o ? OpeningOutline(o) : null;
                 var box = e.get_BoundingBox(null);
-                drawn.Add(Feature(ChecklistFromModel.Shaft, e, e.Name, outline is not null && box is not null && StairIn(stairs, outline, box.Min.Z, box.Max.Z)));
+                if (outline is null || box is null)
+                {
+                    openingsUnread++;
+                    continue;
+                }
+                drawn.Add(Feature(ChecklistFromModel.Shaft, e, e.Name, StairIn(stairs, outline, box.Min.Z, box.Max.Z)));
             }
+        if (openingsUnread > 0)
+            gaps.Add(Gap(ChecklistFromModel.Shaft, $"{(openingsUnread == 1 ? "1 opening's outline" : $"{openingsUnread} openings' outlines")} couldn't be read{(link is null ? "" : $" in linked model \"{link}\"")}"));
         // holes in a floor's own sketch (S1): an inner loop of its boundary
         var unread = 0;
         foreach (var floor in Of(BuiltInCategory.OST_Floors).OfType<Floor>())
@@ -161,7 +180,7 @@ internal static class RevitMarks
                                   box is not null && StairIn(stairs, hole, box.Min.Z - 1, box.Max.Z + 1)));
         }
         if (unread > 0)
-            gaps.Add(new(ChecklistFromModel.Shaft, $"{(unread == 1 ? "1 floor's outline" : $"{unread} floors' outlines")} couldn't be read{(link is null ? "" : $" in linked model \"{link}\"")}"));
+            gaps.Add(Gap(ChecklistFromModel.Shaft, $"{(unread == 1 ? "1 floor's outline" : $"{unread} floors' outlines")} couldn't be read{(link is null ? "" : $" in linked model \"{link}\"")}"));
         foreach (var c in new[] { BuiltInCategory.OST_VerticalCirculation, BuiltInCategory.OST_SpecialityEquipment,
                                   BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_MechanicalEquipment })
             foreach (var fi in Of(c).OfType<FamilyInstance>())
@@ -177,30 +196,36 @@ internal static class RevitMarks
                     drawn.Add(Feature(ChecklistFromModel.Ramp, fi, named));   // a ramp family in Vertical Circulation
             }
         // the linked models (S1): each loaded one read the same way; one not loaded or unreadable is a gap
-        var links = new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>().ToList();
+        // a link inside a link: read as its own elements are (never demolished there, in no secondary option there)
+        var links = new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>()
+            .Where(li => link is null || (li.DemolishedPhaseId == ElementId.InvalidElementId && li.DesignOption is not { IsPrimary: false })).ToList();
         if (depth >= DrawnLinkDepth)
         {
             if (links.Count > 0)
-                gaps.Add(new(null, $"linked model \"{link}\" holds linked models of its own, which aren't read"));
+                gaps.Add(Gap(null, $"linked model \"{link}\" holds linked models of its own, which aren't read"));
             return;
         }
         foreach (var li in links)
         {
             var name = li.Name;
             var where = link is null ? $"linked model \"{name}\"" : $"linked model \"{name}\" (in \"{link}\")";
+            // the top link instance's phase and design option in this model, carried onto all it draws and hides (a link
+            // inside it inherits them): filtered as this model's own elements are (SiteReader.InDesignChecked)
+            var demolished = link is null ? Id(li.DemolishedPhaseId) : linkDemolished;
+            var option = link is null ? Id(li.DesignOption?.Id) : linkOption;
             try
             {
                 var linked = (doc.GetElement(li.GetTypeId()) as RevitLinkType)?.GetLinkedFileStatus() == LinkedFileStatus.Loaded
                     ? li.GetLinkDocument() : null;
                 if (linked is null)
-                    gaps.Add(new(null, $"{where} isn't loaded, so what it draws isn't read"));
+                    gaps.Add(new(null, $"{where} isn't loaded, so what it draws isn't read", demolished, option));
                 else
-                    ReadDrawnIn(linked, name, drawn, gaps, depth + 1);
+                    ReadDrawnIn(linked, name, demolished, option, drawn, gaps, depth + 1);
             }
             catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
                                            or Autodesk.Revit.Exceptions.ArgumentException)
             {
-                gaps.Add(new(null, $"{where} couldn't be read"));
+                gaps.Add(new(null, $"{where} couldn't be read", demolished, option));
             }
         }
     }
