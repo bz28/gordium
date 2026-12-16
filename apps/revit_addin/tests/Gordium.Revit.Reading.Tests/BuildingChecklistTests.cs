@@ -400,6 +400,31 @@ public sealed class BuildingChecklistTests
                      BuildingChecklist.FoldedBlankWords(3, 16));
     }
 
+    /// <summary>Revit eval of #491: on the twelve-unit, "None of the others" stated every line on the card, but Shared
+    /// exits or corridors was off it (the check's setup_facts: moot for new work); closed and opened again, no check is
+    /// held, so every line shows and that one came back blank, said "not covered" as if the statement had missed it.
+    /// With no check held the folded blank line is said blank, with why it shows; with one held, "not covered" as
+    /// before. Never hidden, never stated: the line stays blank and on the card either way.</summary>
+    [Fact]
+    public void A_folded_blank_line_with_no_check_held_is_said_blank_never_not_covered()
+    {
+        var model = Model();
+        var reopened = Screen(model);
+        Assert.False(reopened.CheckHeld);
+        Assert.Contains(BuildingChecklist.Items(reopened), i => i.Mark == Marks.SharedExitsOrCorridors);
+        Assert.Equal("1 line under “16 more” is blank: open it to answer it or to include it. Until the next check every line shows, even one no rule here needs.",
+                     BuildingChecklist.FoldedWords(reopened, 1, 16));
+        // a check held (its setup_facts, or the Residential Code's unread list): the folded line is one it needs
+        var held = Screen(model, settles: new HashSet<string> { "shared_exits_or_corridors" });
+        Assert.True(held.CheckHeld);
+        Assert.Equal(BuildingChecklist.FoldedBlankWords(1, 16), BuildingChecklist.FoldedWords(held, 1, 16));
+        Assert.True(SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread()).CheckHeld);
+        // a core fact chosen since the check: every line back, so none held
+        var draft = new SetupDraft();
+        draft.Choose(Marks.OccupancyGroups, "R-2");
+        Assert.False(Screen(model, draft, new HashSet<string> { "shared_exits_or_corridors" }).CheckHeld);
+    }
+
     /// <summary>Revit eval 2026-12-15 (U2): after a check that found a floor of rooms below the way in (the worker's
     /// basement_shown), the Basements line says what the model shows and "None of the others" never states it none;
     /// the architect may still answer it by hand.</summary>

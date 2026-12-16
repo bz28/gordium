@@ -11,8 +11,8 @@ namespace Gordium.Revit.Reading;
 //   1. one set of rule counts: the status buttons (Fail, Check by hand, Pass) are RuleWork's rule counts, and every
 //      book's, chapter's and section's counts are rules too, adding up to RuleWork's exactly (each rule counted once,
 //      at the first place it has its worst verdict); since plan A4 the job buttons (Checklist, Questions, Fixes, Your
-//      call) and the line's "N to do" count jobs (PaneJobs), each ask once, never rules, so they don't add up to the
-//      tree's;
+//      call) and the line's "N to do" count jobs (PaneJobs: a question each once, fixes by cause, Your call one per
+//      rule), so they don't add up to the tree's;
 //   2. no filter hides a fail while anything fails;
 //   3. never a false pass: a row is Pass (green) only where the checker measured it and it complies, never once stale;
 //   4. one question, one answer: a question asked by many rules is answered once, for every row that asks it.
@@ -260,7 +260,7 @@ public static class PaneTree
         _ => null,
     };
 
-    /// <summary>A filter button's words: "✕ Fail 1", "Fixes 20", "✎ Check by hand 237", "All". A job's button counts
+    /// <summary>A filter button's words: "✕ Fail 1", "Fixes 20", "Your call 70", "All". A job's button counts
     /// jobs (<paramref name="jobs"/>: plan A4), a status's rules.</summary>
     public static string ChipWords(PaneFilter f, StatusCounts counts, JobCounts? jobs = null)
     {
