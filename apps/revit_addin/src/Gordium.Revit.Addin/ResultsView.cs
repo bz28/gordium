@@ -1151,7 +1151,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(segments[i].Count, W.GridUnitType.Star) });
             var seg = new System.Windows.Shapes.Rectangle { Margin = new W.Thickness(i == 0 ? 0 : 1, 0, 0, 0), ToolTip = segments[i].Words };
             seg.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,
-                                     segments[i].Status == PanelStatus.Stale ? PanelTokens.StatusStale : StatusLook.Colour(segments[i].Status));
+                                     StatusLook.Bar(segments[i].Status));
             C.Grid.SetColumn(seg, i);
             grid.Children.Add(seg);
         }
@@ -1303,7 +1303,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
 
-    /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
     /// <summary>The header button's words (CheckAgainState.Button): "Update" while the results shown are out of date,
     /// its screen-reader name then saying why ("Update results: the model changed after the 14:32 check": GOD-12 item 5);
     /// else its words are its name.</summary>
@@ -1336,6 +1335,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The pinned strip's tag (the renders find it by it).</summary>
     internal const string StaleStripTag = "pane.stale_strip";
 
+    /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
     internal void Say(string words) => Say(words, announce: true);
 
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line

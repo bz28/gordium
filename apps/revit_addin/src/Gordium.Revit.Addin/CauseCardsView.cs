@@ -124,7 +124,7 @@ internal static class CauseCardsView
             body.Children.Add(Rows(g, host));
 
         var bar = new S.Rectangle { Width = 4 };
-        bar.SetResourceReference(S.Shape.FillProperty, status == PanelStatus.Stale ? PanelTokens.StatusStale : StatusLook.Colour(status));
+        bar.SetResourceReference(S.Shape.FillProperty, StatusLook.Bar(status));
         var dock = new C.DockPanel();
         C.DockPanel.SetDock(bar, C.Dock.Left);
         dock.Children.Add(bar);
