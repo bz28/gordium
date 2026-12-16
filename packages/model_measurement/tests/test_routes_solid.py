@@ -214,3 +214,22 @@ def test_the_unread_rooms_marks_are_read_strictly():
     # unmarked: a ceiling only, never exact
     assert solid(read(_corridor(u_marks={"use": None, "lockable": None, "pass_through": None})).stories["L1"]).exact \
         is False
+
+
+def test_a_reading_to_confirm_on_the_story_still_holds_every_figure_measured_round_the_room():
+    # a change in level of 1/4 in or less walked as one floor in b: every figure measured on the story stands on that
+    # reading (routes._confirm_level_changes), the solid story's too, so a pass on it waits on the reading
+    def layout(marks):
+        desc = _corridor(u_marks=marks)
+        [b] = [r for r in desc["rooms"] if r["id"] == "b"]
+        b["level_change_reading"] = "a 1/8 in step at its door"
+        return desc
+    _, spaces, _ = _parts(layout(None))                       # exact
+    a = spaces["a"]
+    figure = a["measures"]["space_common_path"]
+    assert "1/8 in step" in a["confirm"]["space_common_path"]
+    assert _outcome(_rule(f"space_common_path <= {figure + 1}"), a) == "needs_review"
+    # a ceiling is never sent beside a reading to confirm (rule_format's bounds read no `confirm`)
+    _, spaces, _ = _parts(layout({"use": "corridor", "lockable": False}))
+    assert "bounds" not in spaces["a"] and "space_common_path" not in spaces["a"]["measures"]
+    assert _outcome(_rule("space_common_path <= 1000"), spaces["a"]) == "needs_review"
