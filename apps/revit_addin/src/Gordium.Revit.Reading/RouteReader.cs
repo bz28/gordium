@@ -1086,10 +1086,12 @@ public static class RouteReader
             reach.AddRange(shapes);
             Send(e, shapes, kind);
         }
+        static string Key(List<P2> shape) =>
+            string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal));
         void Send(NearbyElement e, List<List<P2>> shapes, (string Kind, bool Fixed) kind)
         {
             foreach (var shape in shapes)
-                if (seen.Add(string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal))))
+                if (seen.Add(Key(shape)))
                 {
                     if (stairElements.Contains(e.UniqueId))
                         stairPieces.Add(shape);                 // sent below, less any lying wholly within another
@@ -1117,7 +1119,8 @@ public static class RouteReader
         foreach (var (e, footprints, hungKind) in hung)
         {
             var bare = new List<List<P2>>();
-            foreach (var shape in footprints)
+            // each footprint once (a top and a bottom face give the same one: sent twice, its pieces overlapped)
+            foreach (var shape in footprints.DistinctBy(Key))
             {
                 var on = PlanGeometry.Overlap(outer, PlanGeometry.Local(shape, origin));
                 foreach (var h in holes)
