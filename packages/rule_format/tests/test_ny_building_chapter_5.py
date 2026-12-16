@@ -161,3 +161,17 @@ def test_the_test_buildings_answer_as_worked_by_hand_and_never_pass_otherwise(ru
         got = _outcome(rule, given, ctx)
         assert got == b["hand"], (name, got)
         assert got != "pass" or b["hand"] == "pass", name
+
+
+def test_every_text_asking_the_special_provisions_names_every_exception():
+    """Review round 3: the Setup prompt, the measure's plain name, the interior format and the Revit mark name the same
+    exceptions as the fact's meaning, so an architect reading any one of them never answers No for a grain elevator
+    (426.1.1) or a control tower (412.2.1.1) it leaves out."""
+    from design_checker import each_part, ui_data
+    texts = {"ui_data": ui_data.FIELD_HEADLINES["building.special_height_area_provisions"],
+             "each_part": each_part.MEASURE_NAMES["special_height_area_provisions"],
+             "format": (REPO / "docs/interior/interior_description_format.md").read_text(encoding="utf-8"),
+             "mark": (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")}
+    for where, text in texts.items():
+        for section in ("402", "406.5", "412.2.1.1", "426.1.1", "503.1.1", "507", "510"):
+            assert section in text, (where, section)
