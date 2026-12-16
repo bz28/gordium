@@ -1339,18 +1339,26 @@ def _marks(keys) -> str:
     return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
 
 
-def _answer(code, why, cites, used, ask=None, assumes=()):
+# the headline of the ask when two stated facts disagree (GOD-12 item 4: the pane asked "Set the building's use" again
+# over a use already set, which read as a question that wouldn't go away)
+USE_GROUP_CONFLICT = "Correct the use or the occupancy group: they disagree"
+
+
+def _answer(code, why, cites, used, ask=None, assumes=(), headline=None):
     """The decision: `code` (None: needs review), `title` (the book's name, None when undecided), `why` in plain
     words, `cites` ({section, document, page, quote} each: the book's own words), `ask` (what the architect states
     to settle it, only when undecided), `assumes` (Gordium's reading of what wasn't stated, each a reading to
-    confirm: shown with the decision, never hidden), `facts` (what it was decided from)."""
+    confirm: shown with the decision, never hidden), `facts` (what it was decided from); `ask_headline`, only when
+    undecided and `headline` is given: the pane's headline for every fact the ask names (two stated facts that
+    disagree, USE_GROUP_CONFLICT), in place of each fact's own "Set …"."""
     return {"code": code, "title": TITLES.get(code), "why": why,
             "cites": [{"section": ("RCNYS " if CITES[k][0] == RCNYS else "BCNYS ") + k, "document": CITES[k][0],
                        "page": CITES[k][1], "quote": CITES[k][2]} for k in dict.fromkeys(cites)],
             "ask": ask if code is None else None, "assumes": list(assumes), "facts": used,
             # the facts `ask` asks the architect to state or correct, as data (a host's mark answers each one)
             # (a choice to check by hand asks for no fact: a person decides which code governs)
-            "ask_facts": asked_facts(ask) if code is None and ask != BY_HAND else []}
+            "ask_facts": asked_facts(ask) if code is None and ask != BY_HAND else [],
+            **({"ask_headline": headline} if code is None and headline else {})}
 
 
 def stories_bound(values: dict, facts: dict) -> tuple[int | None, str]:
@@ -1444,7 +1452,8 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         if use in HOUSES or use == ATTACHED:
             return _answer(None, f"the use is a dwelling the Residential Code can cover, but the occupancy groups "
                            f"stated ({', '.join(groups)}) are the Building Code's", ["R101.2", "101.2"], used,
-                           f"correct the use ({MARK['use']}) or the occupancy groups ({MARK['occupancy_groups']})")
+                           f"correct the use ({MARK['use']}) or the occupancy groups ({MARK['occupancy_groups']})",
+                           headline=USE_GROUP_CONFLICT)
         return _answer(BUILDING, f"a building of Group {', '.join(groups)}, none of the dwellings R101.2 lists (101.2)",
                        ["R101.2", "101.2"], used)
     if use == BED_AND_BREAKFAST:
