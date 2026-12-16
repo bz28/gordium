@@ -834,7 +834,8 @@ def _symbol(ob, n, reader, room) -> list:
         lines_in = drawing.intersection(p.buffer(SAME)).difference(envelope)
         filled = any(f.intersects(p) and f.intersection(p).area > SAME * SAME for f in fills)
         inside = lines_in.length > SAME or filled
-        if inside and 2 * shapely.maximum_inscribed_circle(Polygon(p.exterior), SAME).length >= STAND_ON - 1e-9                 and not (ob.get("kind") == "equipment" and not filled and _crossed_box(p, lines_in)):
+        if (inside and 2 * shapely.maximum_inscribed_circle(Polygon(p.exterior), SAME).length >= STAND_ON - 1e-9
+                and not (ob.get("kind") == "equipment" and not filled and _crossed_box(p, lines_in))):
             raise Stop("symbol_face_may_be_floor", name=who, room=room)
     return pieces
 
