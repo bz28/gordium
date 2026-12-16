@@ -161,10 +161,23 @@ public static class PaneTree
     public static Job? AskOf(JobTally? jobs, string rowId)
     {
         ArgumentNullException.ThrowIfNull(rowId);
-        if (jobs is null || !jobs.RowJobs.TryGetValue(rowId, out var mine))
+        return AskOf(jobs, [rowId]);
+    }
+
+    /// <summary>The job a folded rule line's word says, of those its places ask, the button order's first; null for
+    /// none. The line and its opened rows say the same job (review round: a folded call rule's line said "Check by
+    /// hand" over rows saying "Your call").</summary>
+    public static Job? AskOf(JobTally? jobs, IEnumerable<string> rowIds)
+    {
+        ArgumentNullException.ThrowIfNull(rowIds);
+        if (jobs is null)
             return null;
+        var asked = new HashSet<Job>();
+        foreach (var id in rowIds)
+            if (jobs.RowJobs.TryGetValue(id, out var mine))
+                asked.UnionWith(mine);
         foreach (var j in new[] { Job.Checklist, Job.Question, Job.Fix, Job.YourCall })
-            if (mine.Contains(j))
+            if (asked.Contains(j))
                 return j;
         return null;
     }
@@ -707,7 +720,7 @@ public static class PaneTree
                 var placed = rows.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var pp) ? pp.Status : (PanelStatus?)null)
                                  .OfType<PanelStatus>().DefaultIfEmpty(stale ? PanelStatus.Stale : PanelStatus.Review).First();
                 entries.Add(new RuleLineEntry(key, rows[0].RuleKey, ResultViewList.RuleLineName(rows), worst, placed, rows, lineOpen)
-                { Mark = new TreeMark(lineStatus, null, depth) });
+                { Mark = new TreeMark(lineStatus, null, depth) { Ask = AskOf(jobs, rows.Select(r => r.Id)) } });
                 if (lineOpen)
                     foreach (var r in rows)
                         Row(r, depth + 1);

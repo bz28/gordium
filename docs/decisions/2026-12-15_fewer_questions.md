@@ -54,6 +54,13 @@ waiting on 37 building yes/no facts, each asked one by one in the results.
    `has_none_not_used`) is said so in What changed: "…: Yes, stated, but not used: <why>", never as used.
 3. **A blank stays blank.** A line left blank is not stated, never No: nothing is sent for it and every rule reading it
    needs review (principle 4). The card never blocks a check: it is no numbered step.
+   The Smokeproof enclosures line (All / None / Some) too (Revit eval 2026-12-15, C3): a blank one is unanswered and
+   asked where an answer settles a rule, as any line; it is not among `code_scope.BLANK_IS_AN_ANSWER` (the standpipe and
+   fire alarm facts, whose blank the architect is told to give as an answer). Some is sent as "some"
+   (`code_scope.SOME_SMOKEPROOF`, `SmokeproofWords.Some`): stated, so never asked again, but it settles nothing, so
+   the rules reading it (909.20 and its parts, 1023.12.1, 1023.12.2) stay needs review, never met. (A blank had been
+   read as Some: on the twelve-unit building 16 rules waiting on it and Smoke control were never asked and were filed
+   as rules to check by hand.)
 4. **More facts no longer holds these lines** (they are on the card, never twice).
 
 **How we know:** `BuildingChecklistTests` (the statement answers only blank lines and takes back only its own; it
@@ -71,9 +78,12 @@ and `apps/revit_addin/tools/evals/building_checklist_eval.py` on the twelve-unit
 
 1. **One row of buttons, as before, relabeled to jobs.** ✕ Fail · Checklist · Questions · Fixes · Your call · ✎ Check by
    hand · ✓ Pass · All (`PaneTree.Filters`). Fail and Pass count rules (`RuleWork`, as before); each job's button counts
-   the checker's own asks, each once (`PaneJobs.Of`): a checklist fact asked (whatever rules ask it), another question,
-   a fix in the model **by cause**, a call the code leaves to the architect. Check by hand stays a button until A5
-   moves those rules to their own folded section.
+   the checker's own asks (`PaneJobs.Of`): a checklist fact asked, each once (whatever rules ask it), another question,
+   each once, a fix in the model **by cause**, and Your call the rules with a call still open, one per rule (the checker
+   keys a decide ask per place; the live eval's U9: Europa's Your call said 317, its asks, over 70 rules, now 70). Each
+   row, and each folded rule line, says the job its button says ("Question", "Fix", "Your call": a call's row said
+   "Check by hand"), its status, colour and counts unchanged. Check by hand stays a button until A5 moves those rules
+   to their own folded section.
 2. **A fix's cause** (`PaneJobs.CauseOf`): the checker keys a model fix `model:{part kind}:{measure}:{reason}`
    (design_checker/panel_data.py); one cause per part kind and reason, the element ids a reason lists taken out (the
    twelve-unit's 54 doors "another story's occupants may pass through the door" are one fix), a reason left empty one
@@ -91,7 +101,8 @@ and `apps/revit_addin/tools/evals/building_checklist_eval.py` on the twelve-unit
    the ribbon's badge keep the rule counts (a permit's record counts rules).
 
 **How we know:** `PaneJobsTests` (on the four-unit and twelve-unit answers: the rules asking a checklist line, a
-question or a fix are exactly `RuleWork`'s rules waiting on you; each job is each ask once; each job's button shows
+question or a fix are exactly `RuleWork`'s rules waiting on you; each job is each ask once, Your call each rule with
+a call once (however many places' asks); each row and rule line says its job; each job's button shows
 exactly its results and every fail; the Summary's line unchanged), the renders (the buttons' words, the line's things
 to do, a job's button filtering), and `tools/flow_metrics` before and after.
 
