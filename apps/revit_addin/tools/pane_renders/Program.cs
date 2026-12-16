@@ -979,9 +979,13 @@ internal static class Program
                         if (way is { Focus: { } focus })
                         {
                             Check(way.Value.Keys.All(p.IsOpen), "18: the result's question is open where it is asked");
+                            // GOD-12 item 7: the Questions filter's tree opened down to the result, the keyboard on its
+                            // question asked on its row, else on its row
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Questions)), "18: Answer chooses the Questions filter");
                             var on = FindAll<ListBox>(p.View).First(l => l.IsVisible).SelectedItem;
-                            Check(on is QuestionItem q && q.Entry.Key == focus || on is FixCardItem c && c.Entry.Key == focus,
-                                  "18: the keyboard on the result's first question");
+                            Check(on is QuestionItem q && q.Entry.Key == CalmPane.OnRowKey(focus) || on is RowItem r && r.Row.Row.Id == focus,
+                                  $"18: the keyboard on the result's question or row ({on?.GetType().Name})");
+                            Check(!FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<FixCardItem>().Any(), "18: no flat list of asks");
                         }
                     });
                     // the scope note where it shows (the answer changed one way): once under the Building Code in By code, and
@@ -1017,7 +1021,12 @@ internal static class Program
                         Step(make(theme, []), "16c_question_still_asked_use_conflict", 1100, dark, p =>
                         {
                             p.Show(title, when, conflictRows, Labels(conflict), conflictFields);
-                            p.Toggle(PaneTree.FilterKey(PaneFilter.NeedsYou));
+                            // as the architect reaches it (GOD-12 item 7): the result's page, then "Answer N questions"
+                            var asking = ResultViews.CardsOf(conflictRows.Views!, conflictRows.Groups.SelectMany(g => g.AllRows)
+                                .First(r => ResultViews.CardsOf(conflictRows.Views!, r.Id).Any(c => c.Field == "facts.use")).Id)
+                                .First(c => c.Field == "facts.use").Rows[0].Id;
+                            p.OpenResult(asking);
+                            p.Answer();
                             Settle(p.View);
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                             var asked = list.Items.OfType<QuestionItem>().Where(q => q.Entry.Question.Field?.Mark == Marks.Use).ToList();
@@ -1260,9 +1269,22 @@ internal static class Program
                             Settle(p.View);
                             Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.NeedsYou)), $"40b {tag}: the Needs you filter chosen");
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                            // each question once: never two lines of one ask
-                            var asks = list.Items.OfType<QuestionItem>().Select(q => q.Entry.Key).Concat(list.Items.OfType<FixCardItem>().Select(c => c.Entry.Key)).ToList();
-                            Check(asks.Count > 0 && asks.Count == asks.Distinct().Count(), $"40b {tag}: each ask listed once ({asks.Count})");
+                            // GOD-12 item 7: by book and chapter, as Pass and the other filters, never one flat list of asks
+                            Check(!list.Items.OfType<FixCardItem>().Any() && !list.Items.OfType<QuestionItem>().Any(q => !q.Entry.OnRow)
+                                  && list.Items.OfType<CodeNodeItem>().Any(n => n.Entry.Counts is { NeedsYou: > 0 }),
+                                  $"40b {tag}: the Needs you filter is the tree, its books' lines counting what needs you, no flat list");
+                            // opened, a question is asked on its row as in the other filters
+                            for (var i = 0; i < 40 && !list.Items.OfType<RowItem>().Any(r => r.Mark?.Status == RowStatus.NeedsYou); i++)
+                            {
+                                var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open && n.Entry.Counts is { NeedsYou: > 0 });
+                                if (shut is null)
+                                    break;
+                                p.Toggle(shut.Entry.Key);
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            }
+                            Check(list.Items.OfType<RowItem>().Any(r => r.Mark?.Status == RowStatus.NeedsYou) && list.Items.OfType<RowItem>().All(r => r.Mark?.Status is RowStatus.NeedsYou or RowStatus.Fail),
+                                  $"40b {tag}: opened, its rows wait on you (or fail)");
                             // no filter hides a fail
                             var fails = rows.Groups.SelectMany(g => g.AllRows).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).Distinct().Count();
                             Check(list.Items.OfType<RowItem>().Where(r => r.Row.Row.Verdict == Verdict.DoesNotComply).Select(r => r.Row.Row.Id).Distinct().Count() == fails,
