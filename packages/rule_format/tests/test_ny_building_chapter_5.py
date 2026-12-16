@@ -175,7 +175,7 @@ def test_every_text_asking_the_special_provisions_names_every_exception():
              "format": (REPO / "docs/interior/interior_description_format.md").read_text(encoding="utf-8"),
              "mark": (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")}
     for where, text in texts.items():
-        for section in ("402", "406.5", "412.2.1.1", "426.1.1", "503.1.1", "507", "510", "Appendix C"):
+        for section in ("402", "406.5", "412.2.1.1", "426.1.1", "503.1.1", "504.1", "507", "510", "Appendix C"):
             assert section in text, (where, section)
 
 
@@ -587,3 +587,116 @@ def test_a_13r_or_13d_system_outside_group_r_is_a_check_only_within_the_sprinkle
         story = lambda a: {"story": [{"id": "p1", "measures": {"story_building_area": a}}]}
         assert parts.rows(rule, story(42750), given, ctx.allowed())[0]["outcome"] == "needs_review", system
         assert parts.rows(rule, story(42751), given, ctx.allowed())[0]["outcome"] == "fail", system
+
+
+# Table 504.3 (p.137), typed from the page image: a cell spanning the NS and S rows (H-1, H-2, H-3, H-5 whole; I-1
+# Condition 2 and I-2 from IIB on) is the same number in both
+TABLE_504_3 = {
+    "A, B, E, F, M, S, U": {"NS": "UL 160 65 55 65 55 65 65 65 65 50 40", "S": "UL 180 85 75 85 75 270 180 85 85 70 60"},
+    "H-1, H-2, H-3, H-5": {"NS": "UL 160 65 55 65 55 120 90 65 65 50 40", "S": "UL 160 65 55 65 55 120 90 65 65 50 40"},
+    "H-4": {"NS": "UL 160 65 55 65 55 65 65 65 65 50 40", "S": "UL 180 85 75 85 75 140 100 85 85 70 60"},
+    "I-1 Condition 1, I-3": {"NS": "UL 160 65 55 65 55 65 65 65 65 50 40", "S": "UL 180 85 75 85 75 180 120 85 85 70 60"},
+    "I-1 Condition 2, I-2": {"NS": "UL 160 65 55 65 55 65 65 65 65 50 40", "S": "UL 180 85 55 65 55 65 65 65 65 50 40"},
+    "I-4": {"NS": "UL 160 65 55 65 55 65 65 65 65 50 40", "S": "UL 180 85 75 85 75 180 120 85 85 70 60"},
+    "R": {"NS": "UL 160 65 55 65 55 65 65 65 65 50 40", "S13D": "60 60 60 60 60 60 60 60 60 60 50 40",
+          "S13R": "60 60 60 60 60 60 60 60 60 60 60 60", "S": "UL 180 85 75 85 75 270 180 85 85 70 60"},
+}
+HEIGHT_RULES = {"A, B, E, F, M, S, U": ("a_b_e_f_m_s_u", ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "M",
+                                                         "S-1", "S-2", "U"]),
+                "H-1, H-2, H-3, H-5": ("h1_h2_h3_h5", ["H-1", "H-2", "H-3", "H-5"]), "H-4": ("h4", ["H-4"]),
+                "I-1 Condition 1, I-3": ("i3", ["I-3"]), "I-1 Condition 2, I-2": ("i2", ["I-2"]), "I-4": ("i4", ["I-4"]),
+                "R": ("r", ["R-1", "R-2", "R-3", "R-4"])}
+
+
+def _height(rule, group, column, kind, most, least, ctx, provisions=False):
+    given = _given(group, column, kind, None, provisions)
+    for name, value in (("building_height_most_ft", most), ("building_height_least_ft", least)):
+        if value is not None:
+            given[name] = value
+    return _outcome(rule, given, ctx)
+
+
+def _cells(row, column):
+    return [None if c == "UL" else int(c) for c in TABLE_504_3[row][column].split()]
+
+
+@pytest.mark.parametrize("row", sorted(TABLE_504_3))
+def test_every_cell_of_table_504_3_is_its_rows_height(row, rules, ctx):
+    """Each cell, for each group the row names: at most the cell (the most the model shows) passes; the least over it
+    fails with no special provision stated; between, or Yes or blank, is a person's check. UL passes any height."""
+    slug, groups = HEIGHT_RULES[row]
+    for column in TABLE_504_3[row]:
+        if column == "NS" and row != "A, B, E, F, M, S, U":
+            assert f"general.bc_table_504_3_{slug}_ns" not in rules            # note d: the flag's
+            continue
+        rule = rules[f"general.bc_table_504_3_{slug}_{column.lower()}"]
+        for group in (["R-3"] if column == "S13D" else groups):
+            for kind, cell in zip(TYPES, _cells(row, column)):
+                if cell is None:
+                    assert _height(rule, group, column, kind, 2000, 1500, ctx) == "pass", (group, column, kind)
+                    continue
+                assert _height(rule, group, column, kind, cell, cell - 20, ctx) == "pass", (group, column, kind)
+                assert _height(rule, group, column, kind, cell + 0.01, cell - 20, ctx) == "needs_review"
+                assert _height(rule, group, column, kind, cell + 30, cell, ctx) == "needs_review"
+                assert _height(rule, group, column, kind, cell + 30, cell + 0.01, ctx) == "fail", (group, column, kind)
+                for provisions in (True, None):
+                    assert _height(rule, group, column, kind, cell + 30, cell + 1, ctx, provisions) == "needs_review"
+                assert _height(rule, group, column, kind, None, cell + 1, ctx) == "needs_review"   # the most unknown
+                assert _height(rule, group, column, kind, cell, None, ctx) in ("pass", "needs_review")
+                assert _height(rule, group, column, "mixed", 1, 0, ctx) == "needs_review"
+                assert _height(rule, group, column, None, 1, 0, ctx) == "needs_review"
+
+
+def test_group_i1_passes_within_both_conditions_rows_only(rules, ctx):
+    rule = rules["general.bc_table_504_3_i1_s"]
+    for kind, c1, c2 in zip(TYPES, _cells("I-1 Condition 1, I-3", "S"), _cells("I-1 Condition 2, I-2", "S")):
+        if c1 is None:
+            assert _height(rule, "I-1", "S", kind, 2000, 1500, ctx) == "pass"
+            continue
+        lo, hi = min(c1, c2), max(c1, c2)
+        assert _height(rule, "I-1", "S", kind, lo, lo - 20, ctx) == "pass", kind
+        if hi > lo:
+            assert _height(rule, "I-1", "S", kind, hi, lo + 0.5, ctx) == "needs_review", kind    # which condition
+        assert _height(rule, "I-1", "S", kind, hi + 30, hi + 0.5, ctx) == "fail", kind
+
+
+def test_13d_counts_only_in_group_r3_and_note_d_is_never_a_pass(rules, ctx):
+    s13d = rules["general.bc_table_504_3_r_s13d"]
+    for group in ("R-1", "R-2", "R-4"):
+        assert _height(s13d, group, "S13D", "VB", 10, 5, ctx) == "not_applicable", group
+    flag = rules["general.bc_504_3_note_d_not_sprinklered"]
+    for group, column in (("R-2", "NS"), ("I-3", "NS"), ("H-2", "NS"), ("I-1", "NS"), ("R-4", "S13D"),
+                          ("R-1", "S13D"), ("I-3", "S13D")):
+        assert _outcome(flag, _given(group, column, "VB", None), ctx) == "needs_review", (group, column)
+    for group, column in (("R-3", "S13D"), ("R-2", "S"), ("B", "NS")):
+        assert _outcome(flag, _given(group, column, "VB", None), ctx) == "not_applicable", (group, column)
+
+
+def test_the_test_buildings_heights_answer_as_worked_by_hand():
+    """The hand-worked height key (test_data/answer_keys/table_504_3_test_buildings/hand_check.yaml): the checker's
+    own answer, the height measured from each Revit model's roofs and walls (model_measurement/building_height.py),
+    gives the hand answer on every story row of the rule the key names, never a pass where the hand answer isn't."""
+    import copy
+    import json
+    from design_checker.__main__ import answer
+    key = load(REPO / "test_data/answer_keys/table_504_3_test_buildings/hand_check.yaml")["buildings"]
+    assert len(key) >= 4
+    for name, b in key.items():
+        request = copy.deepcopy(json.loads((REPO / b["request"]).read_text(encoding="utf-8")))
+        block = request["interior"].setdefault("building", {})
+        for k in b.get("drop") or []:
+            block.pop(k, None)
+        block.update(b.get("building") or {})
+        request["facts"].update(b.get("facts") or {})
+        if b.get("grade"):                                 # the site description's own ground (finished spot grades)
+            request["site"]["grade"] = b["grade"]
+        got = answer(request)["result"]["view"]["items"]
+        rows = [i["status"] for i in got if i.get("rule") == b["rule"]]
+        want = {"pass": "complies", "needs_review": "needs_review", "fail": "does_not_comply"}[b["hand"]]
+        assert rows and set(rows) == {want}, (name, rows)
+
+
+def test_sections_504_2_and_504_3_are_checked_not_listed_not_checked_yet():
+    report = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/6_coverage_report/"
+                         "gov.ny.building.2025.rules.yaml")
+    assert not set(report["not_checked_yet"]) & {"504.2", "504.3", "Table 504.3"}

@@ -934,7 +934,8 @@ def _without(d: dict, keys) -> dict:
 
 
 def _host(model_path: Path) -> dict:
-    """Which file a check read (for tracing in the description; never used in a decision)."""
+    """Which file a check read (for tracing in the description; the Building Code's height reads only its name, to ask
+    a Revit model for a roof drawn as one: building_height._top)."""
     import rhino3dm
     return {"name": "gordium check (rhino3dm)", "version": rhino3dm.__version__, "document": Path(model_path).name,
             "model_units": "feet (read_site converts)"}
@@ -1007,7 +1008,7 @@ def check_description(doc: dict, facts: dict, report_path: Path | None = None, e
         out = check_site(site, facts, name or doc["host"]["document"] or "model",
                          None if site_error else report_path, extras, step=step,
                          site_file=None if site_error or not beside else [kept for kept, _, _ in beside],
-                         today=today, interior=interior)
+                         today=today, interior=interior, description=site_json.to_site(doc))
     except BaseException:                    # stopped or failed: no half-written file left behind; an earlier one
         for kept, part, _ in beside:         # still set aside is the replaced report's (_report puts it back when
             _unlink(part)                    # its report isn't moved in), so it goes
@@ -1088,7 +1089,7 @@ def no_rules_for(facts: dict) -> str | None:
 
 def check_site(site: dict, facts: dict, name: str = "model", report_path: Path | None = None,
                extras: dict | None = None, step=None, site_file: Path | None = None,
-               today: str | None = None, interior: dict | None = None) -> dict:
+               today: str | None = None, interior: dict | None = None, description: dict | None = None) -> dict:
     """check() for a site already read (the lot and the buildings, in feet), e.g. one a test or a scenario
     generator builds. Exactly the same measuring, rules and presentation as a model read from a file. `site_file`
     (check_description's) is set aside while the report is moved in, and put back if it can't be.
@@ -1096,7 +1097,13 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
     The place's zoning, and every state law it inherits (egress: New York's house code for Ithaca) run on the
     interior's parts: `interior` is the interior description (gordium.interior/1), or None when none is drawn, and
     then each inherited law waits ("waiting, no rooms drawn yet"), never a pass (egress.py). The view's `sections`
-    give each law's own state; its state and summary are over both."""
+    give each law's own state; its state and summary are over both.
+
+    `description`: the site description as check_description read it (site_json.to_site: its layers, unsent and
+    left-out objects and inventory kept), which the Building Code's height bounds read (_with_height_bounds); None
+    (a scenario's site): the height isn't measured, its rows need review. check() reads a model file through
+    check_description, so a Rhino model's Building layer is measured (its massing, roof and all).
+    """
     today = present.checked_today(today)
     facts = code_books.resolved(facts or {})
     _refuse_bad_facts(facts)
@@ -1175,9 +1182,10 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
     v = present.view(rows, waiting, by_id, measured, facts, extras)
     confirm_advice(v["items"], by_id, measured, allowed, facts, site)   # each "To comply" the checker's, or none
     found = egress.laws(facts["jurisdiction"])        # by place: the state law it inherits, its rules checked
-    law = egress.check(found, interior, _with_stories_bound(values, measured, facts,
-                                                            getattr(measuring(facts["jurisdiction"]), "fact_conflicts",
-                                                                    None)), allowed,
+    law = egress.check(found, interior, _with_height_bounds(_with_stories_bound(values, measured, facts,
+                                                                                getattr(measuring(facts["jurisdiction"]),
+                                                                                        "fact_conflicts", None)),
+                                                            description, interior, _story_ground(facts)), allowed,
                        ground=_story_ground(facts), chosen=chosen)
     egress.add_to_view(v, law, found["place"])
     v["code_books"] = code_books.listed(place_here, chosen, {**law.get("ran", {}), code_books.ZONING: True})
@@ -1303,6 +1311,17 @@ def _story_ground(facts: dict) -> dict:
     from model_measurement.routes.story_place import ground_of
     unsafe = getattr(measuring(facts["jurisdiction"]), "flat_assumption_unsafe", None)
     return ground_of(facts, unsafe(facts) if unsafe else None)
+
+
+def _with_height_bounds(values: dict, site, interior, ground) -> dict:
+    """The values egress reads, with the building's height above grade plane bounded from the model for Table 504.3
+    (model_measurement/building_height.py: the most it can be, the least it can be, each only where measured; the
+    names are always the measuring's, never a value the caller sent) and how it was measured
+    (code_scope.HEIGHT_BOUNDS: its words for a row that needs review)."""
+    from model_measurement import building_height
+    got = building_height.bounds(site, interior, ground)
+    out = {k: v for k, v in values.items() if k not in building_height.NAMES}
+    return {**out, **got["measures"], code_scope.HEIGHT_BOUNDS: got}
 
 
 def _with_stories_bound(values: dict, measured: dict, facts: dict | None = None, conflicts=None) -> dict:

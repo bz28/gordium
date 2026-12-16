@@ -267,6 +267,10 @@ CITES = {
 }
 # the marks the architect answers with on Project Information (apps/revit_addin: Marks.cs; every one is a mark there,
 # test_code_scope.py), named in each `ask`; Rhino asks the same facts in its start box and rows
+# the building height's bounds from the model (model_measurement/building_height.py, check.py _with_height_bounds):
+# {"measures", "not_measured", "more"}, beside the measures themselves in the values egress reads; read by no formula
+HEIGHT_BOUNDS = "_height_bounds"
+
 MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stories": "Gordium: Stories",
         "separate_means_of_egress": "Gordium: Separate means of egress", "townhouse_units": "Gordium: Townhouse units",
         "follows_building_code": "Gordium: Follows the Building Code", "occupancy_groups": "Gordium: Occupancy groups",
