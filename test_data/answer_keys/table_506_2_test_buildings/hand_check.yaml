@@ -8,22 +8,23 @@ buildings:
   twelve_unit_apartment_type_vb:
     request: test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json
     type_stated: VB
-    extra: {nfpa_13r_heights_within: true, special_height_area_provisions: false}
+    extra: {special_height_area_provisions: false, unwalled_covered_areas: false}
     hand: pass
     rule: general.bc_table_506_2_r2_s13r
     why: >-
       Group R-2, Type VB, an NFPA 13R system counted per 903.3.1.2: the R-2 row's S13R cell for VB is 7,000 sq ft
       (A_t). Each story's exterior walls (revit_build_data.json: 12 exterior walls, 6 in thick, on Levels 1 to 3) lie
       within x 155 to 228.5 ft and y 12 to 71 ft, so each story's building area is at most 73.5 × 59 = 4,336.5 sq ft,
-      under 7,000 with no frontage increase: every story passes.
+      under 7,000 with no frontage increase; stated with no covered areas without walls (the model has no porch,
+      balcony or canopy): every story passes.
   twelve_unit_apartment:
     request: test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json
     type_stated: null
     hand: needs_review
     rule: general.bc_table_506_2_r2_s13r
     why: >-
-      As it is: no type of construction stated, so no cell can be read; and the 13R system counts only where
-      903.3.1.2's heights are known (not stated here), so the S13R column may not apply.
+      As it is: no type of construction stated, so no cell can be read (its request states the 13R heights within
+      903.3.1.2's limits and 3 stories, so the S13R column applies); nor whether it has covered areas without walls.
   385_rhode_island:
     request: test_data/permit_models/385_rhode_island/revit_request_after_setup.json
     type_stated: VB

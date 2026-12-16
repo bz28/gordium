@@ -678,6 +678,15 @@ public static class Marks
         "Blank: optional; only the rules that read the type need review. " +
         "A building of more than one type (parts separated by fire walls, 503.1 and 706.1, or drawings that say, for example, Type IIIB and Type VB): choose " + ConstructionTypeWords.MoreThanOne + "; every rule that reads the type is then a person's check, never one type's limits for the whole building.");
 
+    /// <summary>Whether any story has areas under the roof or the floor above with no surrounding walls
+    /// (<c>building.unwalled_covered_areas</c>; Chapters 5 and 6's B3 part 2: 202 AREA, BUILDING counts them).</summary>
+    public static readonly MarkDefinition UnwalledCoveredAreas = new(
+        "Gordium: Covered areas without walls", new("9c4cf06a-b147-4461-ac9a-4c4936805726"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.unwalled_covered_areas",
+        "Yes when any story has areas with no surrounding walls under the roof or the floor above: a canopy, a covered porch or carport, a loading dock under a roof, balconies under the floor above. " +
+        "BCNYS 202 AREA, BUILDING: \"Areas of the building not provided with surrounding walls shall be included in the building area if such areas are included within the horizontal projection of the roof or floor above.\" " +
+        "Gordium measures each story's area within its exterior walls, so it can't add them. Yes: a story within Table 506.2's area per story needs review, a person adding them. No: the measured area is the story's. Blank: as for Yes, never a pass.");
+
     /// <summary>Whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (503.1.1, 406.5.4, 402, 412.2.1.1, 426.1.1, 507, Section 510)
     /// (<c>building.special_height_area_provisions</c>; Chapters 5 and 6's B3).</summary>
     public static readonly MarkDefinition SpecialHeightAreaProvisions = new(
@@ -1281,7 +1290,7 @@ public static class Marks
         SprinklerSystem, AssemblyFixedSeating, SpecialEgressSpaces, MerchandisePads, EgressBalconyIncrease, R2SleepingUnits,
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
-        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem, ConstructionType, SpecialHeightAreaProvisions,
+        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem, ConstructionType, SpecialHeightAreaProvisions, UnwalledCoveredAreas,
         FireRatedGlazing, SpecialFireProtectives, SmokeBarriers, SmokePartitions, ElevatorsOrLifts, AreasOfRefuge, ShaftsOrFloorOpenings, ExitPassageways, HorizontalExits,
         EgressBalconies, ExteriorExitStairways, SmokeControl, SpecialRoomsOrUses, SpecialInteriorFinishes, SpecialDoorHardware, AlternativeSystems, AccessoryOccupancies,
         NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,

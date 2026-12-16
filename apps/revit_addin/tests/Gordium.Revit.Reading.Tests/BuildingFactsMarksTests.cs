@@ -18,6 +18,8 @@ public sealed class BuildingFactsMarksTests
         (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
         // Chapters 5 and 6's B3: an exception Chapters 4 and 5 give beyond the height, story and area tables
         (Marks.SpecialHeightAreaProvisions, "special_height_area_provisions"),
+        // Chapters 5 and 6's B3 part 2: areas with no walls under a roof or floor (202 AREA, BUILDING)
+        (Marks.UnwalledCoveredAreas, "unwalled_covered_areas"),
     ];
 
     public static TheoryData<string> Keys => [.. Each.Select(e => e.Key)];

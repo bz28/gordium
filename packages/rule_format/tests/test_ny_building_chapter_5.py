@@ -240,16 +240,18 @@ TABLE_506_2 = {
     "U": {"NS": "UL 35500 19000 8500 14000 8500 54000 36000 22500 18000 9000 5500", "S1": "UL 142000 76000 34000 56000 34000 216000 144000 90000 72000 36000 22000", "SM": "UL 106500 57000 25500 42000 25500 162000 108000 67500 54000 27000 16500"},
 }
 COLUMN_506 = {"S1": ({"sprinklered_903_3_1_1": True}, 1), "SM": ({"sprinklered_903_3_1_1": True}, 2),
-              "S13R": ({"sprinklered_903_3_1_2": True}, 1), "S13D": ({"sprinklered_903_3_1_3": True}, 1), "NS": ({}, 2)}
+              "S13R": ({"sprinklered_903_3_1_2": True}, 1), "S13D": ({"sprinklered_903_3_1_3": True}, 1), "NS": ({}, 3)}   # NS: 3 stories, past note i's and Appendix C's
 
 
 def _area_rule(rules, group, column):
     return rules[f"general.bc_table_506_2_{group.lower().replace('-', '')}_{column.lower()}"]
 
 
-def _area(rule, group, column, kind, area, ctx, provisions=False):
+def _area(rule, group, column, kind, area, ctx, provisions=False, unwalled=False):
     flags, stories = COLUMN_506[column]
     given = {**_given(group, "NS", kind, stories, provisions), **flags}
+    if unwalled is not None:
+        given["unwalled_covered_areas"] = unwalled
     [row] = parts.rows(rule, {"story": [{"id": "p1", "measures": {"story_building_area": area}}]}, given, ctx.allowed())
     return row["outcome"]
 
@@ -265,7 +267,8 @@ def test_every_cell_of_table_506_2_is_its_rows_area_per_story(group, rules, ctx)
             assert f"general.bc_table_506_2_{group.lower().replace('-', '')}_{column.lower()}" not in rules
             continue
         rule = _area_rule(rules, group, column)
-        for kind, cell, ns in zip(TYPES, cells.split(), cols["NS"].split()):
+        for kind, cell, ns, s1 in zip(TYPES, cells.split(), cols["NS"].split(),
+                                      (cols.get("S1") or cells).split()):
             if cell == "UL":
                 assert _area(rule, group, column, kind, 10 ** 7, ctx) == "pass", (column, kind)
             elif cell == "NP":
@@ -275,14 +278,21 @@ def test_every_cell_of_table_506_2_is_its_rows_area_per_story(group, rules, ctx)
                 assert _area(rule, group, column, kind, at, ctx) == "pass", (column, kind)
                 assert _area(rule, group, column, kind, at + 1, ctx) == "needs_review", (column, kind)   # frontage
                 assert _area(rule, group, column, kind, most, ctx) == "needs_review", (column, kind)
-                assert _area(rule, group, column, kind, most + 1, ctx) == "fail", (column, kind)
+                # review round 1: 202 AREA, BUILDING counts covered areas without walls: Yes or blank, never a pass
+                for unwalled in (True, None):
+                    assert _area(rule, group, column, kind, at, ctx, unwalled=unwalled) == "needs_review"
+                # review round 1: a basement is held to the one-story area (506.1.3), so SM's fail starts past S1's
+                over = max(most, int(s1) + 0.75 * int(ns)) if column == "SM" else most
+                if over > most:
+                    assert _area(rule, group, column, kind, over, ctx) == "needs_review", (column, kind)
+                assert _area(rule, group, column, kind, over + 1, ctx) == "fail", (column, kind)
                 for provisions in (True, None):
-                    assert _area(rule, group, column, kind, most + 1, ctx, provisions) == "needs_review"
+                    assert _area(rule, group, column, kind, over + 1, ctx, provisions) == "needs_review"
 
 
 def test_one_story_reads_s1_and_two_or_more_sm_and_unknown_stories_never_pass(rules, ctx):
     s1, sm = _area_rule(rules, "B", "S1"), _area_rule(rules, "B", "SM")
-    given = {**_given("B", "S", "VB", 1), "stories_above_grade_plane": 1}
+    given = {**_given("B", "S", "VB", 1), "stories_above_grade_plane": 1, "unwalled_covered_areas": False}
     story = lambda a: {"story": [{"id": "p1", "measures": {"story_building_area": a}}]}
     assert parts.rows(s1, story(36000), given, ctx.allowed())[0]["outcome"] == "pass"
     assert parts.rows(sm, story(36000), given, ctx.allowed())[0]["outcome"] == "not_applicable"
@@ -347,3 +357,14 @@ def test_more_than_one_type_is_never_one_types_area(rules, ctx):
         for area in (100, 10 ** 7):
             for provisions in (False, True, None):
                 assert _area(rule, group, column, "mixed", area, ctx, provisions) == "needs_review", (rid, area)
+
+
+def test_group_u_one_or_two_stories_over_the_table_may_be_note_is_or_appendix_cs(rules, ctx):
+    """Review round 1: note i lets a one-story unsprinklered Group U greenhouse have 9,000 sq ft, or the area comply
+    with Appendix C's Table C102.1, which Gordium doesn't check: over A_t at one or two stories is a person's check."""
+    rule = _area_rule(rules, "U", "NS")
+    for stories in (1, 2, None):
+        given = {**_given("U", "NS", "VB", stories), "unwalled_covered_areas": False}
+        [row] = parts.rows(rule, {"story": [{"id": "p1", "measures": {"story_building_area": 50000}}]}, given,
+                           ctx.allowed())
+        assert row["outcome"] == "needs_review", stories

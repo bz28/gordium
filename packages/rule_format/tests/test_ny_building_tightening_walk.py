@@ -67,7 +67,9 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            "stories_connected_most",
            # Chapters 5 and 6's B3: the type of construction and the special provisions, read only by Table 504.4's
            # rules (no affected measure; their own walk is test_ny_building_chapter_5.py's, over every cell)
-           "construction_type", "special_height_area_provisions")
+           "construction_type", "special_height_area_provisions",
+           # B3 part 2: covered areas without walls, read only by Table 506.2's rules (their walk is chapter 5's)
+           "unwalled_covered_areas")
 
 
 def _given(group, sprinkler, facts):
