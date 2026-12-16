@@ -293,6 +293,34 @@ internal static class Program
                             scrollTo(p, card);
                         });
                     }
+                    // #491's review: a line the check takes from the model (shafts drawn, the check says no answer can
+                    // settle a row) stays on the card with nothing to answer, named so, and the card never says "Every
+                    // line is answered." over it
+                    {
+                        var takenModel = model with { Drawn = [new DrawnFeature(ChecklistFromModel.Shaft, "s1", "Shaft Opening", "Shaft Openings")] };
+                        var takenDraft = Filled(blank, "apartment");
+                        takenDraft.Choose(Marks.ElevatorsOrLifts, "No");
+                        var takenScreen = SetupScreen.Build(takenModel, sides, options, takenDraft,
+                                                            settles: new HashSet<string>(StringComparer.Ordinal) { "elevators" });
+                        Step(make(theme, []), "03h_setup_building_checklist_taken_from_model_apartment", 740, dark, p =>
+                        {
+                            p.Setup(title, takenScreen, takenDraft, [SetupView.ChecklistMoreKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => Equals(d.Tag, SetupView.ChecklistRowTag)).ToList();
+                            var names = rows.Select(r => System.Windows.Automation.AutomationProperties.GetName(r)).ToList();
+                            var shaft = BuildingChecklist.Items(takenScreen).SingleOrDefault(i => i.Mark == Marks.ShaftsOrFloorOpenings);
+                            Check(shaft is not null && shaft.UsesModel(takenDraft) && names.Count(n => n == shaft.Title + BuildingChecklist.TakenFromModel) == 1
+                                  && !names.Any(n => n.EndsWith(", blank", StringComparison.Ordinal)),
+                                  $"03h: the shafts line on the card, named taken from the model, no line blank ({string.Join(" | ", names)})");
+                            var texts = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(texts.Contains(BuildingChecklist.AllAnsweredOrFromModel) && !texts.Contains(BuildingChecklist.AllAnswered)
+                                  && texts.Any(t => t.EndsWith(ChecklistFromModel.UsedWords, StringComparison.Ordinal)),
+                                  "03h: the card says every line is answered or taken from the model, the shafts hint says Gordium uses it");
+                            scrollTo(p, card);
+                        });
+                    }
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());
