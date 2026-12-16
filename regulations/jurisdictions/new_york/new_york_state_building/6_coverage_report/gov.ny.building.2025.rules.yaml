@@ -814,7 +814,8 @@ pieces:
   '504.2':
     label: rule
     heading: Building height and number of stories › Mixed occupancy
-    rules: []
+    rules:
+    - general.bc_504_2_mixed_stories
   '504.3':
     label: rule
     heading: Building height and number of stories › Height in feet
@@ -830,7 +831,33 @@ pieces:
   Table 504.4:
     label: rule
     heading: Allowable number of stories above grade plane
-    rules: []
+    rules:
+    - general.bc_table_504_4_a1
+    - general.bc_table_504_4_a2
+    - general.bc_table_504_4_a3
+    - general.bc_table_504_4_a4
+    - general.bc_table_504_4_a5
+    - general.bc_table_504_4_b
+    - general.bc_table_504_4_e
+    - general.bc_table_504_4_f1
+    - general.bc_table_504_4_f2
+    - general.bc_table_504_4_h1
+    - general.bc_table_504_4_h2
+    - general.bc_table_504_4_h3
+    - general.bc_table_504_4_h4
+    - general.bc_table_504_4_h5
+    - general.bc_table_504_4_i1
+    - general.bc_table_504_4_i2
+    - general.bc_table_504_4_i3
+    - general.bc_table_504_4_i4
+    - general.bc_table_504_4_m
+    - general.bc_table_504_4_r1
+    - general.bc_table_504_4_r2
+    - general.bc_table_504_4_r3
+    - general.bc_table_504_4_r4
+    - general.bc_table_504_4_s1
+    - general.bc_table_504_4_s2
+    - general.bc_table_504_4_u
   '505.2':
     label: rule
     heading: Mezzanines and equipment platforms › Mezzanines
@@ -4746,11 +4773,9 @@ not_checked_yet:
 - 503.1.4
 - 503.1.4.1
 - '504.1'
-- '504.2'
 - '504.3'
 - Table 504.3
 - '504.4'
-- Table 504.4
 - '505.2'
 - 505.2.1
 - 505.2.1.1
