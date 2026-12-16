@@ -132,10 +132,12 @@ public static class BuildingChecklist
 
     /// <summary>The words under the heading while no counts are held (eval 2026-12-15, U7): before the first check, after
     /// Revit restarts (the counts are kept for the session only), or with the use or a core fact changed since: the lines
-    /// are then in the card's own order, said so, never an order that looks ranked. Null while counts are held or
+    /// are then in the card's own order, said so, never an order that looks ranked. Null while counts are held, while a
+    /// check held gave none (<see cref="SetupScreen.CheckHeld"/>: the Residential Code alone ran, which counts no line,
+    /// so the next check wouldn't either: Revit eval of #491, a house's Ramps and Basements said counts would show), or
     /// there is no line.</summary>
     public static string? CountsLaterWords(SetupScreen screen, IReadOnlyList<ChecklistItem> items) =>
-        (screen ?? throw new ArgumentNullException(nameof(screen))).SettleRules is null
+        (screen ?? throw new ArgumentNullException(nameof(screen))).SettleRules is null && !screen.CheckHeld
         && (items ?? throw new ArgumentNullException(nameof(items))).Count > 0 ? CountsLater : null;
 
     /// <summary><see cref="CountsLaterWords"/>'s words.</summary>
@@ -216,6 +218,16 @@ public static class BuildingChecklist
     /// opened (then the box covers them too) or each is answered.</summary>
     public static string FoldedBlankWords(int blank, int more) =>
         $"{(blank == 1 ? "1 line" : $"{blank} lines")} under “{more} more” {(blank == 1 ? "is" : "are")} blank and not covered: open it to answer {(blank == 1 ? "it" : "them")} or to include {(blank == 1 ? "it" : "them")}.";
+
+    /// <summary><see cref="FoldedBlankWords"/> on <paramref name="screen"/>: while no check is held (<see
+    /// cref="SetupScreen.CheckHeld"/>: the project closed and opened again, Revit restarted, none yet) every line shows,
+    /// even one the last check found no rule here needs and so left off the card (Revit eval of #491: the twelve-unit's
+    /// Shared exits or corridors, read only by the Existing Building Code, came back blank after a reopen, said "not
+    /// covered" as if the statement had missed it). Then said as blank, with why it shows, never "not covered"; the line
+    /// is never hidden nor stated (a later check may need it: the Existing Building Code's rules read it).</summary>
+    public static string FoldedWords(SetupScreen screen, int blank, int more) =>
+        (screen ?? throw new ArgumentNullException(nameof(screen))).CheckHeld ? FoldedBlankWords(blank, more)
+        : $"{(blank == 1 ? "1 line" : $"{blank} lines")} under “{more} more” {(blank == 1 ? "is" : "are")} blank: open it to answer {(blank == 1 ? "it" : "them")} or to include {(blank == 1 ? "it" : "them")}. Until the next check every line shows, even one no rule here needs.";
 
     /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state.</summary>
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>

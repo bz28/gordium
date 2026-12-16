@@ -277,6 +277,25 @@ public sealed class BuildingChecklistTests
         Assert.Contains("BuildingChecklist.CountsLaterWords(_screen, items)", view, StringComparison.Ordinal);
     }
 
+    /// <summary>Revit eval of #491: a house checked under the Residential Code (its answer's setup_facts_unread; no
+    /// counts, as no Building Code law ran) showed only Ramps and Basements, under "How many rules each line settles ...
+    /// show after the next check": a check like it counts no line, so the card says nothing of counts. The words come
+    /// back the moment the form may say another code (Follows the Building Code chosen: the unread list dropped).</summary>
+    [Fact]
+    public void After_a_Residential_Code_check_the_card_never_says_counts_will_come()
+    {
+        var model = Model();
+        var house = SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread());
+        var items = BuildingChecklist.Items(house);
+        Assert.Equal([Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
+        Assert.Null(house.SettleRules);
+        Assert.Null(BuildingChecklist.CountsLaterWords(house, items));
+        var draft = new SetupDraft();
+        draft.Choose(Marks.FollowsBuildingCode, "Yes");
+        var other = SetupScreen.Build(model, [], null, draft, unread: AllUnread());
+        Assert.Equal(BuildingChecklist.CountsLater, BuildingChecklist.CountsLaterWords(other, BuildingChecklist.Items(other)));
+    }
+
     /// <summary>Plan A3's eval on the checker's real answers (the four-unit, always made before the C# tests; the
     /// twelve-unit where made): its setup_fact_rules read, the card's counted lines the facts it says can settle a row,
     /// biggest first, every one of them a line (none dropped), none it says settles nothing (moot: hidden).</summary>
@@ -398,6 +417,31 @@ public sealed class BuildingChecklistTests
         Assert.Equal(items.Count, BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.OnScreen(items, foldOpen: true), null).Count);
         Assert.Equal("3 lines under “16 more” are blank and not covered: open it to answer them or to include them.",
                      BuildingChecklist.FoldedBlankWords(3, 16));
+    }
+
+    /// <summary>Revit eval of #491: on the twelve-unit, "None of the others" stated every line on the card, but Shared
+    /// exits or corridors was off it (the check's setup_facts: moot for new work); closed and opened again, no check is
+    /// held, so every line shows and that one came back blank, said "not covered" as if the statement had missed it.
+    /// With no check held the folded blank line is said blank, with why it shows; with one held, "not covered" as
+    /// before. Never hidden, never stated: the line stays blank and on the card either way.</summary>
+    [Fact]
+    public void A_folded_blank_line_with_no_check_held_is_said_blank_never_not_covered()
+    {
+        var model = Model();
+        var reopened = Screen(model);
+        Assert.False(reopened.CheckHeld);
+        Assert.Contains(BuildingChecklist.Items(reopened), i => i.Mark == Marks.SharedExitsOrCorridors);
+        Assert.Equal("1 line under “16 more” is blank: open it to answer it or to include it. Until the next check every line shows, even one no rule here needs.",
+                     BuildingChecklist.FoldedWords(reopened, 1, 16));
+        // a check held (its setup_facts, or the Residential Code's unread list): the folded line is one it needs
+        var held = Screen(model, settles: new HashSet<string> { "shared_exits_or_corridors" });
+        Assert.True(held.CheckHeld);
+        Assert.Equal(BuildingChecklist.FoldedBlankWords(1, 16), BuildingChecklist.FoldedWords(held, 1, 16));
+        Assert.True(SetupScreen.Build(model, [], null, new SetupDraft(), unread: AllUnread()).CheckHeld);
+        // a core fact chosen since the check: every line back, so none held
+        var draft = new SetupDraft();
+        draft.Choose(Marks.OccupancyGroups, "R-2");
+        Assert.False(Screen(model, draft, new HashSet<string> { "shared_exits_or_corridors" }).CheckHeld);
     }
 
     /// <summary>Revit eval 2026-12-15 (U2): after a check that found a floor of rooms below the way in (the worker's

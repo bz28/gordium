@@ -130,6 +130,11 @@ public static class HasNone
                 blockers.AddRange(StairReader.Blockers(model));
                 break;
             case "basement" or "habitable_attic" or "sleeping_loft":
+                // a floor of rooms below the way in may stand below the ground (Revit eval 2026-12-15, U2: Europa's
+                // Basement Floor; the checker's has_none.below_entrance refuses it too): first, the plainest reason, so
+                // the pane leads with it (HasNone.NotUsed; Revit eval of #491: it came last, after a page of rooms)
+                if (kind.Kind == "basement" && BelowEntrance(model, interior) is { } low)
+                    blockers.Add(low);
                 // a space: every room must be read, so the checker can hold the claim against them (a room within
                 // another's height refuses "no sleeping lofts"; a floor below the ground, "no basements")
                 blockers.AddRange(InteriorReader.RoomsNotRead(model));      // its closed worksets and links too
@@ -141,10 +146,6 @@ public static class HasNone
                     $"Room \"{e.Name ?? e.UniqueId}\" isn't placed (in a schedule only): it may be the space claimed none of"));
                 // an enclosed area with no Room may be the basement, attic or loft (the checker refuses the claim too)
                 blockers.AddRange(InteriorReader.AreaBlockers(model));
-                // a floor of rooms below the way in may stand below the ground (Revit eval 2026-12-15, U2: Europa's
-                // Basement Floor; the checker's has_none.below_entrance refuses it too)
-                if (kind.Kind == "basement" && BelowEntrance(model, interior) is { } low)
-                    blockers.Add(low);
                 blockers.AddRange(Hidden(model, worksetsAndLinks: false));
                 break;
             default:                                        // a patio cover; a deck, porch or cantilever over an opening
@@ -221,17 +222,20 @@ public static class HasNone
     }
 
     /// <summary>Why each ticked "has none" field isn't used, by its mark: the add-in's own reasons (a tick not sent:
-    /// <see cref="NoneTick.WhyNot"/>, from <paramref name="ticks"/>) and the check's (<paramref name="refused"/>, by
-    /// kind), and each checklist line the model's drawing overrules (<paramref name="shown"/>:
-    /// ChecklistFromModel.Shown, sent as features_drawn: a No stated over it isn't used). The pane says it beside the
-    /// tick (PaneWords.FactsChanged: "stated, but not used: ..."), never as used.</summary>
+    /// from <paramref name="ticks"/>) and the check's (<paramref name="refused"/>, by kind), and each checklist line the
+    /// model's drawing overrules (<paramref name="shown"/>: ChecklistFromModel.Shown, sent as features_drawn: a No
+    /// stated over it isn't used). The pane says it beside the tick (PaneWords.FactsChanged: "stated, but not used:
+    /// ..."), never as used. The add-in's reasons are said by the plainest alone, then how many more (Revit eval of
+    /// #491: Europa's "no basements" listed a page of rooms and areas not read before the floor of rooms below the door
+    /// out): what is drawn against the tick first, then what may be one (the floor below the way in, first among its
+    /// blockers), then what could hide one.</summary>
     public static IReadOnlyDictionary<Guid, string> NotUsed(IEnumerable<NoneTick>? ticks, IReadOnlyDictionary<string, string>? refused,
                                                             IReadOnlyDictionary<Guid, string>? shown = null)
     {
         var out_ = new Dictionary<Guid, string>();
         foreach (var t in ticks ?? [])
-            if (t.Ticked is true && !t.Sent)
-                out_[t.Kind.Mark.Guid] = string.Join("; ", t.Blockers.Concat(t.Conflicts));
+            if (t.Ticked is true && !t.Sent && t.Conflicts.Concat(t.Blockers).ToList() is { Count: > 0 } reasons)
+                out_[t.Kind.Mark.Guid] = reasons[0] + (reasons.Count == 1 ? "" : $"; and {reasons.Count - 1} more reason{(reasons.Count == 2 ? "" : "s")}");
         foreach (var (kind, why) in refused ?? new Dictionary<string, string>())
             if (All.FirstOrDefault(k => k.Kind == kind) is { } k)
                 out_.TryAdd(k.Mark.Guid, why);

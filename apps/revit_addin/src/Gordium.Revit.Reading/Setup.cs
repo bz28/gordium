@@ -164,6 +164,12 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// or null: the checklist's Basements line then says it, and "None of the others" never states it none.</summary>
     public BasementShown? BasementShown { get; init; }
 
+    /// <summary>The last check's word on which building facts settle a row is held (its <c>setup_facts</c>, or the
+    /// Residential Code's <c>setup_facts_unread</c>), so the lines it found moot are left out; false when none is held
+    /// (no check yet this session, Revit restarted or the project closed and opened again, a core fact chosen since):
+    /// then every line shows, even one no rule here needs (<see cref="BuildingChecklist.FoldedWords"/>).</summary>
+    public bool CheckHeld { get; init; }
+
     /// <summary>The street edge kept on Project Information in words ("the south edge, 100'-0\""), when the Revit
     /// layer could say it; null otherwise.</summary>
     public string? StreetWords { get; init; }
@@ -301,6 +307,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement, Rooms = SleepingRooms.Rows(model, draft),
+            CheckHeld = settles is not null || unread is not null,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
             BooksHeld = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var books) ? Marks.Text(books) : null,
