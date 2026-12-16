@@ -674,9 +674,9 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.construction_type",
         "The building's type of construction, as the drawings state it, one of: " + ConstructionTypeWords.Table.Listed + ". " +
         "BCNYS 602.1 classifies every building in one of the five types of 602.2 to 602.5 (Types I and II: noncombustible; III: noncombustible exterior walls; IV-A, IV-B and IV-C: mass timber or noncombustible; IV-HT: heavy timber; V: any material): \"The building elements shall have a fire-resistance rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than that specified in Table 705.5.\" " +
-        "Gordium doesn't check it yet: Chapter 5's allowable height, stories and area and Table 601's rating of each building element will use it. Gordium never works it out from the model. " +
+        "Chapter 5's Table 504.4 (the stories above grade plane allowed) reads it; Chapter 5's allowable height and area and Table 601's rating of each building element will too. Gordium never works it out from the model. " +
         "Blank: optional; only the rules that read the type need review. " +
-        "A building of more than one type (parts separated by fire walls, 706.1, or drawings that say, for example, Type IIIB and Type VB): leave it blank for now; Gordium has no answer for more than one type yet.");
+        "A building of more than one type (parts separated by fire walls, 503.1 and 706.1, or drawings that say, for example, Type IIIB and Type VB): choose " + ConstructionTypeWords.MoreThanOne + "; every rule that reads the type is then a person's check, never one type's limits for the whole building.");
 
     /// <summary>Whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (503.1.1, 406.5.4, 402, 412.2.1.1, 426.1.1, 507, Section 510)
     /// (<c>building.special_height_area_provisions</c>; Chapters 5 and 6's B3).</summary>
@@ -1596,7 +1596,13 @@ public static class ConstructionTypeWords
 {
     public static WordTable Table { get; } = new(
         ("IA", "IA"), ("IB", "IB"), ("IIA", "IIA"), ("IIB", "IIB"), ("IIIA", "IIIA"), ("IIIB", "IIIB"), ("IV-A", "IV-A"),
-        ("IV-B", "IV-B"), ("IV-C", "IV-C"), ("IV-HT", "IV-HT"), ("VA", "VA"), ("VB", "VB"));
+        ("IV-B", "IV-B"), ("IV-C", "IV-C"), ("IV-HT", "IV-HT"), ("VA", "VA"), ("VB", "VB"),
+        (MoreThanOne, "mixed"));
+
+    /// <summary>A building of more than one type (parts separated by fire walls, 503.1 and 706.1; 510.2's building
+    /// above a 3-hour horizontal assembly): sent as <c>mixed</c>, so every rule that reads the type is a person's check,
+    /// never one type's limits applied to the whole building (Chapters 5 and 6's B3, the to-do from #493's live eval).</summary>
+    public const string MoreThanOne = "More than one type";
 }
 
 /// <summary>Which exit a door is (<c>Gordium: Exit</c>) → <c>doors[].exit_kind</c>, IBC 2009 1016.1's own list (the

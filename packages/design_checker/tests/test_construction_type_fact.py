@@ -58,16 +58,28 @@ def test_its_mark_feeds_it_and_lists_exactly_the_types():
     assert '"Gordium: Construction type"' in text and '"building.construction_type"' in text
     table = re.search(r"class ConstructionTypeWords\s*\{(.*?)\n\}", text, re.S).group(1)
     assert re.findall(r'\("([^"]+)", "([^"]+)"\)', table) == [(k, k) for k in code_scope.CONSTRUCTION_TYPES]
+    assert '(MoreThanOne, "mixed")' in table and code_scope.CONSTRUCTION_MIXED == "mixed"    # B3: more than one type
 
 
 def test_the_measure_is_recorded_stated_and_a_classification():
     record = yaml.safe_load((NY / "5_building_code_rules/drafted/records/proposed_measures.yaml").read_text(
         encoding="utf-8"))["construction_type"]
     assert record["stated"] is True and record["fact"] == "classification" and record["unit"] == "text"
-    assert tuple(record["values"]) == code_scope.CONSTRUCTION_TYPES
+    assert tuple(record["values"]) == code_scope.CONSTRUCTION_ANSWERS == code_scope.CONSTRUCTION_TYPES + ("mixed",)
 
 
 def test_setup_facts_tries_every_type_once_a_rule_reads_it():
     """Review round 1: the setup facts list (which facts can still settle a row) tries each of the twelve types."""
     from design_checker import setup_facts
     assert setup_facts.ANSWERS["construction_type"] == code_scope.CONSTRUCTION_TYPES
+
+
+def test_more_than_one_type_is_stated_and_shown_as_such():
+    """#493's live-eval to-do (B3): a building of more than one type is an answer of its own, read as stated (never
+    unreadable, never one of the twelve), and the permit set's G-001 says so."""
+    got, bad = code_scope._given({"construction_type": "mixed"})
+    assert got == {"construction_type": "mixed"} and not bad
+    from permit_sheets import building
+    got = {"interior": {"building": {"construction_type": "mixed"}}, "laws": []}
+    rows = {r[0]: r[1:] for r in building.project_data(got, {"title": "t"}, (False, ""))}
+    assert rows["Construction type"] == ("more than one type (stated)", None)

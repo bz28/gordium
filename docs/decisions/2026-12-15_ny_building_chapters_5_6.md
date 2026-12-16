@@ -26,6 +26,8 @@ The plan Ben approved (2026-12-15, Blob page "Gordium plan: fewer questions + co
 
 ### To-dos for B3 (before any rule reads the type or Tables 504.3, 504.4 or 506.2)
 
+Done in B3 part 1 (Table 504.4): each cell typed from the page image by row and column, and the whole table walked cell by cell against its rule; R-2's S13R cells pinned (Type VB 3 stories, VA 4); note d's NS values are never a pass; S13R and S13D read only in the rows that print them (13D in R-4 Condition 1 alone, so a person's check there); and **more than one type** is an answer of its own: `mixed` (Revit: `More than one type`), on which every rule reading the type is a person's check, never one type's cell for the whole building (a review_when on each rule, pinned for every group). Still open: the unread signal for an invalid type from another host, and other spellings.
+
 - **Type each cell a rule uses from the page image, by row and column**, the way `chapter_07.yaml`'s Table 705.5 rules were ("Typed row by row from the page image"), since the second reading checks digits in line order only (B1 above).
 - **Place shared cells by their position on the page.** Table 504.4 prints a label that spans rows, NS and S13R beside the R-2 rows, so a line can mix two rows' values (p.139: "NS UL 11 4 3 2 / 4 4 4 4 4 4 4 / R-2 S13R 4 4 4 4 3"). Read such lines by each cell's x and y position, not line order.
 - **Worked examples pin the boundary cells:** R-2 with an NFPA 13R system, Type VB = 3 stories and Type VA = 4 (Table 504.4); R-2, Type VB = 7,000 square feet per story (Table 506.2). A shifted column fails them.

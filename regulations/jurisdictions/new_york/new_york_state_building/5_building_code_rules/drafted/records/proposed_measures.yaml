@@ -814,8 +814,10 @@ special_height_area_provisions:
 construction_type:
   meaning: 'The building''s type of construction as 602 classifies it (2025 BCNYS 602.2 to 602.5 and Table 601''s columns:
     IA, IB, IIA, IIB, IIIA, IIIB, IV-A, IV-B, IV-C, IV-HT, VA, VB), as the architect states it on the drawings, never
-    worked out from the model; left out where none is stated, and then every rule that reads it needs review (Chapters 5
-    and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md: B3 and B4 add the rules that read it)'
+    worked out from the model; mixed where the architect states more than one type (503.1''s portions separated by fire
+    walls, 706.1; 510.2), and then every rule that reads it is a person''s check, never one type''s limits for the whole
+    building; left out where none is stated, and then every rule that reads it needs review (Chapters 5 and 6,
+    docs/decisions/2026-12-15_ny_building_chapters_5_6.md: B3 and B4 add the rules that read it)'
   unit: text
   stated: true
   fact: classification
@@ -832,6 +834,7 @@ construction_type:
   - IV-HT
   - VA
   - VB
+  - mixed
   needed_by:
   - general.bc_table_504_4_a1
   - general.bc_table_504_4_a2

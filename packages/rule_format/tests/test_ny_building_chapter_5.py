@@ -185,3 +185,26 @@ def test_section_504_4_is_checked_not_listed_not_checked_yet():
     left = report["not_checked_yet"]
     names = set(left) if isinstance(left, (list, dict)) else set()
     assert "504.4" not in names and "Table 504.4" not in names
+
+
+def test_the_boundary_cells_the_page_was_read_by(rules, ctx):
+    """#493's live-eval to-do: Table 504.4 prints R-2's NS and S13R labels across rows, so its boundary cells are
+    pinned: R-2 with an NFPA 13R system counted, Type VB 3 stories and Type VA 4 (p.139)."""
+    rule = rules["general.bc_table_504_4_r2"]
+    assert _outcome(rule, _given("R-2", "S13R", "VB", 3), ctx) == "pass"
+    assert _outcome(rule, _given("R-2", "S13R", "VB", 4), ctx) == "fail"
+    assert _outcome(rule, _given("R-2", "S13R", "VA", 4), ctx) == "pass"
+    assert _outcome(rule, _given("R-2", "S13R", "VA", 5), ctx) == "fail"
+
+
+@pytest.mark.parametrize("group", [g for g in TABLE_504_4 if not g.startswith("I-1")] + ["I-1"])
+def test_more_than_one_type_is_never_one_types_cell(group, rules, ctx):
+    """#493's live-eval to-do: a building of more than one type (503.1's portions separated by fire walls) is a
+    person's check on every rule reading the type, whatever its stories or sprinkler system: never a pass, never a
+    fail (one type's cell for the whole building)."""
+    rule = _rule(rules, group)
+    for column in ("S", "S13R", "S13D", "NS"):
+        for stories in (1, 3, 30):
+            for provisions in (False, True, None):
+                assert _outcome(rule, _given(group, column, "mixed", stories, provisions), ctx) == "needs_review", \
+                    (column, stories, provisions)

@@ -138,7 +138,8 @@ FACTS = {
     # Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md, B2): the building's type of construction
     # as 602 classifies it (CONSTRUCTION_TYPES), the architect's statement, never worked out from the model; optional:
     # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING);
-    # a building of more than one type is left blank for now (no "more than one type" answer yet: B3's to-dos)
+    # a building of more than one type (fire walls, 503.1 and 706.1; 510.2) is CONSTRUCTION_MIXED, so every rule that
+    # reads the type is a person's check, never one type's limits for the whole building (B3)
     "construction_type": "construction_type",
     # B3: the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (note a: 503.1.1,
     # 406.5.4.1's open garages, 402's malls, 412.2.1.1's towers, 426.1.1's grain elevators, 507's unlimited areas, Section 510): Yes or blank, a row over the tables needs
@@ -178,6 +179,8 @@ STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
 # BCNYS 602.2 to 602.5 and Table 601's columns: Types IA and IB, IIA and IIB, IIIA and IIIB, IV-A, IV-B, IV-C and
 # IV-HT (602.4.1 to 602.4.4), VA and VB, written as the book writes them (202 CONSTRUCTION TYPES sends to 602)
 CONSTRUCTION_TYPES = ("IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB")
+CONSTRUCTION_MIXED = "mixed"      # more than one type (503.1's portions separated by fire walls): each rule's own review
+CONSTRUCTION_ANSWERS = CONSTRUCTION_TYPES + (CONSTRUCTION_MIXED,)
 METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
 # facts that say what the work is (a new building or work on an existing one, design_checker/existing_work.py), never
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
@@ -532,7 +535,7 @@ def _given(building) -> tuple[dict, list[str]]:
         ok = (kind == "count" and type(v) is int and v >= 0) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
              (kind == "sprinkler" and v in SPRINKLERS) or (kind == "standpipe" and v in STANDPIPES) or \
-             (kind == "construction_type" and v in CONSTRUCTION_TYPES) or \
+             (kind == "construction_type" and v in CONSTRUCTION_ANSWERS) or \
              (kind == "method" and v in METHODS) or (kind == "level" and v in LEVELS) or \
              (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
         if kind is None:

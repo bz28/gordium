@@ -144,8 +144,9 @@ def project_data(got: dict, project: dict, schedule: tuple[bool, str]) -> list[t
                 else GROUPS_ASKED, None if isinstance(groups, list) and groups else NR))
     # stated only as one of 602's types (code_scope.CONSTRUCTION_TYPES); anything else is never shown as one (B2)
     kind = b.get("construction_type")
-    stated = kind if kind in code_scope.CONSTRUCTION_TYPES else None
-    out.append(("Construction type", f"Type {stated} (stated)" if stated else CONSTRUCTION, None if stated else NR))
+    stated = f"Type {kind} (stated)" if kind in code_scope.CONSTRUCTION_TYPES else \
+        "more than one type (stated)" if kind == code_scope.CONSTRUCTION_MIXED else None
+    out.append(("Construction type", stated or CONSTRUCTION, None if stated else NR))
     sp = b.get("sprinkler_system")
     out.append(("Sprinkler system", (SPRINKLERS.get(sp, str(sp)) + " (stated)") if sp else "not stated",
                 None if sp else NR))

@@ -37,9 +37,20 @@ public sealed class ConstructionTypeMarkTests
     }
 
     [Fact]
-    public void Its_words_are_the_twelve_types_in_the_books_order()
+    public void Its_words_are_the_twelve_types_in_the_books_order_then_more_than_one()
     {
-        Assert.Equal(Book, ConstructionTypeWords.Table.Words);
+        Assert.Equal([.. Book, ConstructionTypeWords.MoreThanOne], ConstructionTypeWords.Table.Words);
+    }
+
+    [Fact]
+    public void More_than_one_type_is_sent_as_mixed_never_as_a_type()
+    {
+        // #493's live-eval to-do: a building of two types (fire walls, 503.1) is an answer of its own, so every rule
+        // reading the type is a person's check (Chapters 5 and 6's B3)
+        var m = Marks.ConstructionType;
+        Assert.Equal("{\"construction_type\":\"mixed\"}",
+                     BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: "More than one type") })).Building!.ToJsonString());
+        Assert.Contains(ConstructionTypeWords.MoreThanOne, m.Description, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -76,7 +87,7 @@ public sealed class ConstructionTypeMarkTests
         Assert.Equal((SetupFacts.CodeGroup, false), (field.Group, field.Required));
         // review round 1: a choice of the twelve types, never a free text box (a word not listed is said to correct);
         // then not stated (live eval of #493: optional, so blank is a correction too)
-        Assert.Equal([.. Book, SetupFacts.LeaveBlank], field.Choices.Select(c => c.Value));
+        Assert.Equal([.. Book, ConstructionTypeWords.MoreThanOne, SetupFacts.LeaveBlank], field.Choices.Select(c => c.Value));
         Assert.NotEqual(FieldKind.Text, field.Kind);
         // shown even where the last check said no row reads it yet (no rule reads it before B3)
         Assert.True(SetupFacts.Shown(m, new HashSet<string>(), required: false, held: null, chosen: null));
@@ -84,8 +95,8 @@ public sealed class ConstructionTypeMarkTests
         Assert.Equal([m], CauseCards.MarksOf(card));
         foreach (var each in new[] { "602.1", "Blank: optional", "never works it out from the model", "Table 601" })
             Assert.Contains(each, m.Description, StringComparison.Ordinal);
-        // live eval of #493 (L2): no rule reads it yet, so the description never says it decides anything today
-        Assert.Contains("Gordium doesn't check it yet", m.Description, StringComparison.Ordinal);
+        // live eval of #493 (L2): the description says what reads it today (Table 504.4, B3), never more
+        Assert.Contains("Table 504.4", m.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("It decides the allowable", m.Description, StringComparison.Ordinal);
         Assert.Contains("more than one type", m.Description, StringComparison.Ordinal);
     }
@@ -125,8 +136,8 @@ public sealed class ConstructionTypeMarkTests
     public void Its_list_shows_every_choice()
     {
         var field = SetupScreen.Build(Model([]), [], null, null).Fields.Single(f => f.Mark == Marks.ConstructionType);
-        Assert.Equal(13, field.Choices.Count);
-        Assert.True(SetupFacts.DropDownHeight(field.Choices.Count) >= 13 * 26);
+        Assert.Equal(14, field.Choices.Count);
+        Assert.True(SetupFacts.DropDownHeight(field.Choices.Count) >= 14 * 26);
         Assert.Equal(280, SetupFacts.DropDownHeight(3));                          // a short list as before
     }
 }

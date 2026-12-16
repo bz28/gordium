@@ -343,7 +343,8 @@ building:
                                        # IIIB, IV-A, IV-B, IV-C, IV-HT, VA or VB, as the drawings state it; never worked
                                        # out from the model; optional: left out, only the rules that read it need review
                                        # (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md);
-                                       # a building of more than one type is left out for now (no answer for it yet)
+                                       # mixed: more than one type (503.1's portions separated by fire walls), every
+                                       # rule that reads it a person's check
   special_height_area_provisions: false # the building uses an exception BCNYS Chapters 4 and 5 give beyond Tables 504.3,
                                        # 504.4 and 506.2 (503.1.1, 406.5.4.1 and 406.5.5's open garages, 402's malls,
                                        # 412.2.1.1's control towers, 426.1.1's grain elevators,
