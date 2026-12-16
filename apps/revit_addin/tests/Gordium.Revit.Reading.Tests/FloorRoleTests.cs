@@ -271,6 +271,11 @@ public sealed class FloorRoleTests
         var read = InteriorReader.Read(Fridge(floor, westInset: 3.0 / 12).Model());
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
         Assert.True(TakenOut(Room(read, "A"), 14, 1, 17, 3 + 8.0 / 12));             // the whole refrigerator, hole too
+        // Revit's triangles in single precision, their corners 1e-5 ft off the top's straight sides: those sides are
+        // still straight, never chords (with a 1e-6 ft test, a whole side counted as a chord, its half the margin)
+        floor = new FakeFloor();
+        read = InteriorReader.Read(Fridge(floor, westInset: 3.0 / 12, jitter: 1e-5).Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
 
         // never taken larger than the top: a hole reaching within 1/4 in of the top's outline (less than half its longest
         // chord, 0.39 in, which an arc bending in may lie inside its chord by) isn't taken as covered: refused
@@ -285,7 +290,7 @@ public sealed class FloorRoleTests
     /// <summary>A refrigerator 3 by 2 2/3 ft at x 14 to 17, y 1 to 3 2/3, 5.5 ft tall, as Revit cuts it to the band: its
     /// bottom a ring round a hole 3 in in from its sides (<paramref name="westInset"/> from its west side), its top's
     /// corners rounded (curves sent by their starts, with the top's triangles).</summary>
-    private static FakeFloor Fridge(FakeFloor floor, double westInset)
+    private static FakeFloor Fridge(FakeFloor floor, double westInset, double jitter = 0)
     {
         Xyz At(double x, double y, double z) => floor.Fake.Place(x, y, z);
         const double x0 = 14, y0 = 1, x1 = 17, y1 = 3 + 8.0 / 12, top = 5.5, r = RoundR;
@@ -310,7 +315,8 @@ public sealed class FloorRoleTests
             rim.AddRange(arc);
         }
         var mid = ((x0 + x1) / 2, (y0 + y1) / 2);
-        var tris = rim.Select((p, i) => new[] { At(mid.Item1, mid.Item2, top), At(p.X, p.Y, top), At(rim[(i + 1) % rim.Count].X, rim[(i + 1) % rim.Count].Y, top) })
+        Xyz Off(double x, double y) => At(x + jitter, y - jitter, top);
+        var tris = rim.Select((p, i) => new[] { Off(mid.Item1, mid.Item2), Off(p.X, p.Y), Off(rim[(i + 1) % rim.Count].X, rim[(i + 1) % rim.Count].Y) })
                       .Where(t => !(Math.Abs(t[1].X - t[2].X) < 1e-12 && Math.Abs(t[1].Y - t[2].Y) < 1e-12)).ToList();
         var lid = new SurfaceRecord(true, At(0, 0, 1) - At(0, 0, 0), [loop], loop.Select(c => c.Start).ToList(), tris);
         floor.AddOver("A", new NearbyElement("fridge", "OST_SpecialityEquipment", "Refrigerator", Faces: [bottom, lid]) { Banded = [bottom, lid] });

@@ -1686,7 +1686,8 @@ public static class RouteReader
             for (var i = 0; i < ring.Count; i++)
             {
                 var (a, b) = (ring[i], ring[(i + 1) % ring.Count]);
-                if (straight.Any(x => DistanceToSegment(a, x.A, x.B) <= 1e-6 && DistanceToSegment(b, x.A, x.B) <= 1e-6))
+                // on a straight edge within 1e-4 ft (Revit gives triangles in single precision: corners 1e-5 ft off)
+                if (straight.Any(x => DistanceToSegment(a, x.A, x.B) <= 1e-4 && DistanceToSegment(b, x.A, x.B) <= 1e-4))
                     continue;
                 most = Math.Max(most, Math.Sqrt(Math.Pow(b.X - a.X, 2) + Math.Pow(b.Y - a.Y, 2)));
             }
