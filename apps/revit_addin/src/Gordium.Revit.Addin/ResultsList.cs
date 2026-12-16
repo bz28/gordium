@@ -633,7 +633,7 @@ public sealed class EntryView : C.Border
                 });
             case FieldKind.Choice:
             {
-                var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), MaxDropDownHeight = 280, IsEditable = false };
+                var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), MaxDropDownHeight = SetupFacts.DropDownHeight(f.Choices.Count), IsEditable = false };
                 W.Automation.AutomationProperties.SetName(combo, name);
                 foreach (var c in f.Choices)
                     combo.Items.Add(new C.ComboBoxItem { Content = c.Label, Tag = c.Value });

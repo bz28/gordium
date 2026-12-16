@@ -1274,4 +1274,22 @@ def test_a_not_checked_yet_line_asks_in_a_short_headline():
     for title in ("NY State Building Code 2025", "NY State Residential Code 2025"):
         words = egress.NOT_YET_WHY.format(title=title, short="egress", all="503.1, 504.3")
         ask = ui_data._from_cause({"kind": "measure_by_hand", "key": f"by_hand:{words}", "words": words}, None)
-        assert ask["kind"] == ui_data.MEASURE and ask["headline"] == ui_data.NOT_YET_HEADLINE, ask
+        # live eval of #492 (L5): a person's check by hand (the pane's Check by hand), never "Needs you · Measure"
+        assert ask["kind"] == ui_data.DECIDE and ask["headline"] == ui_data.NOT_YET_HEADLINE, ask
+
+
+def test_the_building_codes_not_checked_yet_line_never_says_egress_for_its_heights_and_areas():
+    """Live eval of #492 (L6): Chapters 5 and 6 are heights, areas and construction types, so the Building Code's line
+    says Gordium never says the building complies (state.yaml complies_words); the house code's still says egress."""
+    from design_checker import egress
+    from rule_format.rulebook import REPO
+    laws = {law["key"]: law for law in egress.laws(REPO / "regulations/jurisdictions/new_york/ithaca_city")["laws"]}
+    building = laws["new_york/new_york_state_building"]
+    assert building["complies_words"] == "the building"
+    assert laws["new_york/new_york_state"]["complies_words"] is None
+    line = egress._not_yet_items({**building, "coverage_problem": None,
+                                  "not_checked_yet": [{"name": "General", "section": "503.1"}]})[0]
+    assert "so it never says the building complies while any is left" in line["reason"], line
+    house = egress._not_yet_items({**laws["new_york/new_york_state"], "coverage_problem": None,
+                                   "not_checked_yet": [{"name": "General", "section": "R301.1"}]})[0]
+    assert "so it never says egress complies" in house["reason"], house

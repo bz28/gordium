@@ -137,7 +137,8 @@ FACTS = {
     "accessory_occupancies": "yes_no",        # 508.2
     # Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md, B2): the building's type of construction
     # as 602 classifies it (CONSTRUCTION_TYPES), the architect's statement, never worked out from the model; optional:
-    # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING)
+    # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING);
+    # a building of more than one type is left blank for now (no "more than one type" answer yet: B3's to-dos)
     "construction_type": "construction_type",
     # B3: the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (note a: 503.1.1,
     # 406.5.4.1's open garages, 402's malls, 412.2.1.1's towers, 426.1.1's grain elevators, 507's unlimited areas, Section 510): Yes or blank, a row over the tables needs

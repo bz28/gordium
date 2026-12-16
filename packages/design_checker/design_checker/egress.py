@@ -93,7 +93,7 @@ NAMES = "section_names.yaml"                      # plain names for them, by han
 NOT_YET_ID = "not_checked_yet"
 NOT_YET_NAME = "Not checked yet by Gordium: {first}{more}: check these by hand"
 NOT_YET_WHY = ("Gordium doesn't check these sections of the {title} yet, so it never says {short} complies while any "
-               "is left. Check each by hand: {all}.")
+               "is left. Check each by hand: {all}.")      # {short}: state.yaml's complies_words, else the title's word
 NOT_YET_WAITING = ". Not checked yet by Gordium, even once the rooms are drawn (check these by hand): {all}"
 NO_COVERAGE = ("Gordium can't tell which sections of the {title} it doesn't check yet ({why}): check the whole law by "
                "hand")
@@ -224,7 +224,11 @@ def _scope_settings(folder: Path) -> dict:
     why = s.get("waiting_why") if isinstance(s.get("waiting_why"), str) and s["waiting_why"].strip() else None
     # `runs_for`: a law run only for stated work on an existing building (existing_work.runs: the EBCNYS's)
     runs_for = s.get("runs_for") if s.get("runs_for") == existing_work.RUNS_FOR else None
-    return {"scope": scope, "waiting_why": " ".join(why.split()) if why else None, "runs_for": runs_for}
+    # `complies_words`: what the law's not-checked-yet line says Gordium never calls compliant while a section is left
+    # (NOT_YET_WHY; left out: the results title's first word, "egress"): the Building Code's sections go past egress
+    complies = s.get("complies_words") if isinstance(s.get("complies_words"), str) and s["complies_words"].strip() else None
+    return {"scope": scope, "waiting_why": " ".join(why.split()) if why else None, "runs_for": runs_for,
+            "complies_words": complies.strip() if complies else None}
 
 
 def _title(folder: Path) -> str:
@@ -1286,7 +1290,7 @@ def _not_yet_items(law: dict) -> list[dict]:
     first = ", ".join(f"{m['name']} ({m['section']})" for m in missing[:2])
     more = f" and {len(missing) - 2} more" if len(missing) > 2 else ""
     item = _own_item(law, f"{law['short'].lower()}.{NOT_YET_ID}", NOT_YET_NAME.format(first=first, more=more),
-                     present.REVIEW, NOT_YET_WHY.format(title=_book(law), short=law["short"].lower(),
+                     present.REVIEW, NOT_YET_WHY.format(title=_book(law), short=law.get("complies_words") or law["short"].lower(),
                                                         all=_listed(missing)))
     item["detail"]["citation"] = ", ".join(m["section"] for m in missing)
     item["open"] = {"gordium": SECTIONS, "sections": [m["section"] for m in missing]}   # for grouping: words only

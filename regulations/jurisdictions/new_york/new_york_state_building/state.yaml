@@ -9,6 +9,10 @@ name: New York State (Building Code)
 
 results_title: Egress (NY State Building Code 2025)   # how a check's results of this law are headed
 
+complies_words: the building          # what the not-checked-yet line says Gordium never calls compliant while a
+                                      # section is left: its sections go past egress (Chapters 5 and 6's heights,
+                                      # areas and construction types; live eval of #492)
+
 plain_words: true                     # the words an architect reads carry no engineer's key (rulebook.py)
 
 scope: building_code                  # which buildings it covers (101.2): every building the Residential Code
