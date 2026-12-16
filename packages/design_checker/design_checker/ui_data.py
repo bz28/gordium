@@ -118,6 +118,7 @@ FIELD_HEADLINES = {
     "rooms[].previous_occupancy_group": "On each room whose use changes, type the occupancy group it had before (Table 1011.5)",
     # the work area, each room's own mark (Revit's Gordium: Work area; panel_data.MEASURE_FIELDS)
     "rooms[].in_work_area": "Mark each room in the work area Yes, and every other room No (Gordium: Work area)",
+    "building.special_height_area_provisions": "Say whether the building uses 503.1.1's special industrial exemption or a Section 510 special provision (a podium, parking beneath)",
     "building.construction_type": "Set the type of construction (IA to VB, as 602 classifies it and the drawings state it)",
     "building.standpipe_system": "Set the standpipe: None if none anywhere, else its class throughout; blank if partial or mixed (905)",
     "building.smokeproof_enclosures": "Say whether all of the interior exit stairways and ramps are smokeproof enclosures, none is, or some are (909.20, 1023.12)",

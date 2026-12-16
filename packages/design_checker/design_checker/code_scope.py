@@ -139,6 +139,9 @@ FACTS = {
     # as 602 classifies it (CONSTRUCTION_TYPES), the architect's statement, never worked out from the model; optional:
     # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING)
     "construction_type": "construction_type",
+    # B3: the building uses 503.1.1's special industrial exemption or one of Section 510's special provisions (a podium,
+    # parking beneath, Group R's increases): Yes or blank, a row over Chapter 5's limits needs review; No lets it fail
+    "special_height_area_provisions": "yes_no",
     # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
     # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):
     # design_checker/existing_work.py says what the Building Code's answers mean then
@@ -187,7 +190,7 @@ NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alter
                     "egress_balconies", "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses",
                     "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies",
                     # the type of construction limits the building, never says which book covers it (B2)
-                    "construction_type")
+                    "construction_type", "special_height_area_provisions")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -305,6 +308,7 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "accessory_occupancies": "Gordium: Accessory occupancies",
         # Chapters 5 and 6's (B2): the type of construction (602)
         "construction_type": "Gordium: Construction type",
+        "special_height_area_provisions": "Gordium: Special height and area provisions",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
         "discharge_level_separated_below": "Gordium: Discharge level separated from below",
@@ -1193,6 +1197,7 @@ DERIVED = {
     "occupancy_group": ("occupancy_groups", lambda groups: next(iter(set(groups))) if len(set(groups)) == 1 else MIXED),
     # the type of construction, as stated (B2): Chapters 5 and 6's rules read it (B3, B4); not stated, left out
     "construction_type": ("construction_type", lambda kind: kind),
+    "special_height_area_provisions": ("special_height_area_provisions", lambda v: v),
     "sprinklered_903_3_1_1": ("sprinkler_system", lambda system: system == "nfpa_13"),
     "sprinklered_903_3_1_2": ("sprinkler_system", lambda system: system == "nfpa_13r"),
     "sprinklered_903_3_1_3": ("sprinkler_system", lambda system: system == "nfpa_13d"),

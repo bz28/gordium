@@ -118,6 +118,7 @@ public sealed class MarksTests
             ("Gordium: Smokeproof enclosures", "6a1d8f3e-2b47-4c59-9e0a-7d3c5b81f2a4", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Standpipe system", "0b8e1e05-9838-44f4-b859-b18e0455e851", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Construction type", "d1619da8-0b5b-409d-9171-042579778356", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Special height and area provisions", "b33628b8-2dc0-4011-a17a-65e5ce7ac634", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // the where-provided features (2026-12-01): a Yes/No each, a No setting aside only the rules its feature alone reaches
             ("Gordium: Fire-rated glazing", "808fc6de-013d-4969-af54-d4905fdd611e", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Fire shutters or special fire doors", "df1051b8-b980-4a9a-8f58-1da916dd1826", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),

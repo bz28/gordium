@@ -16,6 +16,8 @@ public sealed class BuildingFactsMarksTests
         (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
         // PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
         (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
+        // Chapters 5 and 6's B3: 503.1.1's exemption or a Section 510 special provision
+        (Marks.SpecialHeightAreaProvisions, "special_height_area_provisions"),
     ];
 
     public static TheoryData<string> Keys => [.. Each.Select(e => e.Key)];

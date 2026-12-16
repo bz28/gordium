@@ -677,6 +677,15 @@ public static class Marks
         "It decides the allowable height, stories and area (Chapter 5) and each building element's rating (Table 601). Gordium never works it out from the model. " +
         "Blank: optional; only the rules that read the type need review.");
 
+    /// <summary>Whether the building uses 503.1.1's exemption or one of Section 510's special provisions
+    /// (<c>building.special_height_area_provisions</c>; Chapters 5 and 6's B3).</summary>
+    public static readonly MarkDefinition SpecialHeightAreaProvisions = new(
+        "Gordium: Special height and area provisions", new("b33628b8-2dc0-4011-a17a-65e5ce7ac634"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.special_height_area_provisions",
+        "Yes when the building uses BCNYS 503.1.1's exemption for special industrial occupancies or one of Section 510's special provisions (510.2: buildings above a 3-hour horizontal assembly over a Type IA building; 510.3 to 510.9: parking garages beneath or above, and Groups R-1 and R-2 of Types IIIA and IIA). " +
+        "Their conditions aren't in the model, so Gordium never decides them. " +
+        "Yes: a building over Chapter 5's limits (Table 504.4's stories) needs review, a person checking the provision. No: over the limits fails. Blank: as for Yes, never a fail.");
+
     // ---- the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each something the
     // building may not have at all, whose Building Code rules apply only where it has it. Yes: those rules stay a
     // person's check. No: only the rules whose law applies solely where the building has one are set aside (not
@@ -1271,7 +1280,7 @@ public static class Marks
         SprinklerSystem, AssemblyFixedSeating, SpecialEgressSpaces, MerchandisePads, EgressBalconyIncrease, R2SleepingUnits,
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
-        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem, ConstructionType,
+        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem, ConstructionType, SpecialHeightAreaProvisions,
         FireRatedGlazing, SpecialFireProtectives, SmokeBarriers, SmokePartitions, ElevatorsOrLifts, AreasOfRefuge, ShaftsOrFloorOpenings, ExitPassageways, HorizontalExits,
         EgressBalconies, ExteriorExitStairways, SmokeControl, SpecialRoomsOrUses, SpecialInteriorFinishes, SpecialDoorHardware, AlternativeSystems, AccessoryOccupancies,
         NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,
