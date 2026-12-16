@@ -399,7 +399,8 @@ public static class CalmPane
     {
         ArgumentNullException.ThrowIfNull(words);
         // the split of the rules in review, said as rules: the pane's line counts things to do (plan A4: a question
-        // each once, fixes by cause, a call one per rule, "434 to do"), so "421 need something from you" read as a second, contradicting count (the live eval's U8)
+        // each once, fixes by cause, a call one per rule, "434 to do"), so "421 need something from you" read as a
+        // second, contradicting count (the live eval's U8)
         var s = System.Text.RegularExpressions.Regex.Replace(words,
             @"\b(\d+) (needs?) something from you and (\d+) (is|are) for you to confirm against the code",
             m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} something from you and " +
