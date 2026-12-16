@@ -395,6 +395,27 @@ def test_a_worked_out_limit_is_never_said_as_a_written_number_s_bound(rules, ctx
     assert "needs ≤ 4" not in text and (text.endswith("needs ≤ 6") or text == f"Level 1: {rule['title']}"), text
 
 
+@pytest.mark.parametrize("check, review", [
+    ('stories_above_grade_plane <= 3) or (not sprinklered_903_3_1_1 and construction_type in ["VB"] '
+     'and stories_above_grade_plane / 2 <= 3', None),
+    ('stories_above_grade_plane <= 3) or (not sprinklered_903_3_1_1 and construction_type in ["VB"] '
+     'and stories_above_grade_plane - 3 <= 2', None),
+    ('stories_above_grade_plane <= 3) or (not sprinklered_903_3_1_1 and construction_type in ["VB"] '
+     'and stories_above_grade_plane <= 2', "stories_above_grade_plane * 0.5 <= 3"),
+])
+def test_a_count_inside_arithmetic_is_never_said_as_a_written_number_s_bound(rules, ctx, check, review):
+    """Review round 3: the count inside arithmetic (stories / 2 <= 3, stories - 3 <= 2, or in a review) has no bound in
+    the numbers written, so the line says the title, never the wrong, stricter "needs ≤ 4"."""
+    rule = {**_rule(rules, "R-2"), "check": f'(sprinklered_903_3_1_1 and construction_type in ["VB"] and {check})',
+            "review_when": [] if review is None else [{"when": review, "reason": "a test's review"}]}
+    from design_checker import each_part
+    values = _given("R-2", "NS", "VB", 30)
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
+    assert row["outcome"] == "fail", row
+    text = each_part.line(row, rule, values, ctx.allowed())
+    assert "needs ≤ 4" not in text and text == f"Level 1: {rule['title']}", text
+
+
 # Table 506.2 (pp.141-143), typed from the page images: every full row agrees with the second reading's transcript (65)
 TABLE_506_2 = {
     "A-1": {"NS": "UL UL 15500 8500 14000 8500 45000 30000 18750 15000 11500 5500", "S1": "UL UL 62000 34000 56000 34000 180000 120000 75000 60000 46000 22000", "SM": "UL UL 46500 25500 42000 25500 135000 90000 56250 45000 34500 16500"},
