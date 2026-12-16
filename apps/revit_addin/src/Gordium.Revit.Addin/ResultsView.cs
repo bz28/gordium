@@ -681,6 +681,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private bool Calm => _view == ResultsViewKind.Topics && _content?.Model?.Views?.Sets is not null;
 
     /// <summary>The list's entries as the view shown lays them out (the calm pane's in Topics).</summary>
+    /// <summary>The key of the folded "Checked by you" (GOD-12 item 2b) holding result <paramref name="id"/> when
+    /// <paramref name="entries"/> don't show its row, else null (the calm pane only).</summary>
+    private string? OpenByYouHolding(string? id, IReadOnlyList<ListEntry> entries) =>
+        id is not null && Calm && !entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id)
+        && entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou
+            ? byYou.Key : null;
+
     private IReadOnlyList<ListEntry> LayoutNow()
     {
         var labels = _content?.Labels;
@@ -1151,7 +1158,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(segments[i].Count, W.GridUnitType.Star) });
             var seg = new System.Windows.Shapes.Rectangle { Margin = new W.Thickness(i == 0 ? 0 : 1, 0, 0, 0), ToolTip = segments[i].Words };
             seg.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,
-                                     segments[i].Status == PanelStatus.Stale ? PanelTokens.StatusStale : StatusLook.Colour(segments[i].Status));
+                                     StatusLook.Bar(segments[i].Status));
             C.Grid.SetColumn(seg, i);
             grid.Children.Add(seg);
         }
@@ -1303,7 +1310,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
 
-    /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
     /// <summary>The header button's words (CheckAgainState.Button): "Update" while the results shown are out of date,
     /// its screen-reader name then saying why ("Update results: the model changed after the 14:32 check": GOD-12 item 5);
     /// else its words are its name.</summary>
@@ -1336,6 +1342,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The pinned strip's tag (the renders find it by it).</summary>
     internal const string StaleStripTag = "pane.stale_strip";
 
+    /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
     internal void Say(string words) => Say(words, announce: true);
 
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
@@ -2045,6 +2052,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -2082,6 +2090,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -2110,6 +2119,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         ExportFoot();                                            // the foot follows what is shown (partial, stale)
         var layout = LayoutNow();
+        // the result whose page is open, ticked done (from its page or anywhere), gathered into its section's folded
+        // "Checked by you" (GOD-12 item 2b): that group opened, so the open page keeps its row (review round 1: the row
+        // left the entries, and the page's untick, Copy, Show in model, Alt+Up/Down and Back found nothing)
+        if (OpenByYouHolding(_detailId, layout) is { } byYou)
+        {
+            _openView.Add(byYou);
+            layout = LayoutNow();
+        }
         _entries = _summary is null ? layout : ResultList.WithSummary(layout);
         var items = new List<ListItem>(_entries.Count + 2);
         RowItem? selected = null;
@@ -3144,10 +3161,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Relayout();
         }
         // ticked done, it is in its section's "Checked by you", folded (GOD-12 item 2b): that opened too
-        if (Calm && !_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id)
-            && _entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => y.Holds.Contains(id)) is { } byYou)
+        if (OpenByYouHolding(id, _entries) is { } byYou)
         {
-            _openView.Add(byYou.Key);
+            _openView.Add(byYou);
             Relayout();
         }
         OpenDetail(id);
@@ -3184,7 +3200,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>Every tick and progress line on screen shown as the ticks are now (a tick in a card's rows, in the list
-    /// and in the detail is one tick), without making the list again (its scroll and selection stay).</summary>
+    /// and in the detail is one tick; the result page's Done tick as the hand checks say it), without making the list again (its scroll and selection stay).</summary>
     private void RefreshTicks()
     {
         foreach (var root in new W.DependencyObject?[] { _list, _detail })
@@ -3194,6 +3210,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     {
                         case C.CheckBox { Tag: CauseCardsView.TickTag t } box:
                             box.IsChecked = t.Card ? _looked.Card(t.Key) : _looked.Row(t.Key);
+                            break;
+                        // the result page's "Done, I checked it" (GOD-12 item 2a), as the ticks say now: a save refused
+                        // puts it back as Project Information keeps it (review round 1: it stayed ticked)
+                        case C.CheckBox { Tag: DetailView.DoneTag } done:
+                            done.IsChecked = _detailId is { } id && DoneOf(id) == true;
                             break;
                         case C.TextBlock { Tag: CauseCardsView.ProgressTag } line:
                             line.Text = Fixes.Progress(_looked, Groups, _placed);        // the same words as when drawn

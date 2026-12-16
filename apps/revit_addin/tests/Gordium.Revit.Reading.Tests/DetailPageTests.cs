@@ -42,6 +42,35 @@ public sealed class DetailPageTests
 
     private static readonly Regex Passes = new(@"\b(will|would|now) (pass|comply|complies)\b|\bpasses\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    /// <summary>Review round 1 of GOD-12 PR 4: "Start with these N things" sits over exactly N bullets, the checker's
+    /// hint a plain line apart (it was a bullet more: three bullets under "these 2 things"); every page with several
+    /// asks, each given a hint, keeps its bullets to its N.</summary>
+    [Fact]
+    public void A_hint_is_a_line_apart_so_the_bullets_are_the_n_things_the_headline_counts()
+    {
+        var seen = 0;
+        foreach (var m in new[] { Apartment(), House() })
+            foreach (var (row, d, _) in Pages(m))
+            {
+                var cards = ResultViews.CardsOf(m.Views!, row.Row.Id);
+                if (row.Section == ListSection.Fails || cards.Count(c => c.Kind is not (FixKind.Fails or FixKind.NotChecked or FixKind.Done)) < 2)
+                    continue;
+                var hinted = row with { Row = row.Row with { Hint = "Measure the stair from the landing" } };
+                var page = DetailPages.Of(d, hinted, cards);
+                var n = int.Parse(Regex.Match(page.Headline!, @"these (\d+) things").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                Assert.Equal(n, page.Asks.Count);
+                Assert.Equal(n, page.BoxLines().Count(l => l.StartsWith("• ", StringComparison.Ordinal)));
+                Assert.Equal("Measure the stair from the landing.", page.Hint);
+                Assert.Equal("Measure the stair from the landing.", page.BoxLines()[0]);       // first, no bullet
+                seen++;
+            }
+        Assert.True(seen > 0, "a result with several asks");
+        // the view draws the hint as its own line, not among the asks' bullets
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "DetailView.cs")).Replace("\r\n", "\n");
+        Assert.True(view.IndexOf("if (p.Hint is { } hint)", StringComparison.Ordinal) is var at && at > 0
+                    && at < view.IndexOf("foreach (var ask in p.Asks)", StringComparison.Ordinal));
+    }
+
     /// <summary>GOD-12 item 3: no page has a "What to do" box; a page with several asks lists every one inside its
     /// headline box, in the checker's order, so none is lost; nothing in the box says a result will pass.</summary>
     [Fact]
@@ -67,7 +96,8 @@ public sealed class DetailPageTests
                     else
                         Assert.DoesNotContain(page.Headline!, page.Asks);               // the headline says it, once
                     // only the checker's hint and its asks: no general step ("Check again", "Mark as looked at")
-                    Assert.All(page.Asks, a => Assert.True(listed.Contains(a) || row.Row.Hint is { } h && a == DetailPages.Sentence(h), a));
+                    Assert.All(page.Asks, a => Assert.Contains(a, listed));
+                    Assert.Equal(row.Section == ListSection.Fails || row.Row.Hint is null ? null : DetailPages.Sentence(row.Row.Hint), page.Hint);
                 }
                 foreach (var words in page.Asks.Append(page.Headline ?? ""))
                     Assert.DoesNotMatch(Passes, words);

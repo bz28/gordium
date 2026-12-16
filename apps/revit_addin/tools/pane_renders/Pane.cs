@@ -8,13 +8,18 @@ internal sealed class Pane
 {
     private readonly ResultsView _view;
 
-    public Pane(PanelTheme theme, List<string> asked)
+    /// <param name="theme">The pane's theme.</param>
+    /// <param name="asked">What the pane asked of Revit, noted.</param>
+    /// <param name="saveTicks">What saving a Done tick does (default: nothing, the save never answers); a render answers
+    /// it to show a save refused.</param>
+    public Pane(PanelTheme theme, List<string> asked, Action<string, bool, Action<bool?>>? saveTicks = null)
     {
         _view = new ResultsView(r => asked.Add("zoom " + r.Id), r => asked.Add("select " + r.Id), () => asked.Add("check again"),
                                 () => asked.Add("project information"), c => asked.Add($"card {c.Action} {c.Elements.Count}"),
                                 () => asked.Add("set up"), theme)
         {
             SaveSets = w => asked.Add("sets " + w),
+            SaveTicks = saveTicks ?? ((_, _, _) => { }),
         };
     }
 
@@ -97,6 +102,12 @@ internal sealed class Pane
 
     /// <summary>A result opened wherever it is (the way to it opened first), as the selection strip opens one.</summary>
     public void OpenResult(string id) => _view.OpenResult(id);
+
+    /// <summary>The open result's page steps to the next (1) or previous (-1) result, as Alt+Down and Alt+Up do.</summary>
+    public void StepDetail(int by) => _view.Step(by);
+
+    /// <summary>The page's "‹ Back": the list again.</summary>
+    public void BackToList() => _view.Back();
 
     /// <summary>Fixes shown at first, fixes in all, and the worker's cause cards.</summary>
     public (int Shown, int Total, int Cards) Cards => (Fixes.Shown(_view.Groups, _view.AllShown).Count, _view.Groups.Count, _view.AllCards.Count);

@@ -884,7 +884,7 @@ def test_a_use_and_group_that_disagree_ask_to_correct_one_with_why():
     item = {"id": "x.code_scope", "status": present.REVIEW, "group": present.LAW_GROUP, "code_scope": got,
             "reason": got["why"], "causes": []}
     asks = ui_data.asks_of(item, _ctx())
-    assert {a["field"] for a in asks} == {"building.use", "building.occupancy_groups"} or         {a["field"] for a in asks} == {ui_data._scope_field("use"), ui_data._scope_field("occupancy_groups")}
+    assert {a["field"] for a in asks} == {"facts.use", "building.occupancy_groups"}
     assert all(a["headline"] == code_scope.USE_GROUP_CONFLICT for a in asks), [a["headline"] for a in asks]
     assert all("occupancy groups stated (A-1)" in a["why"] for a in asks)
     # no conflict, no such headline: the use missing asks to set it; R-3 decides the Residential Code
@@ -895,6 +895,27 @@ def test_a_use_and_group_that_disagree_ask_to_correct_one_with_why():
     assert "ask_headline" not in code_scope.decide({"use": "one_family_detached"}, {"occupancy_groups": ["R-3"]})
     decided = code_scope.decide({"use": "one_family_detached"}, {"follows_building_code": True})
     assert decided["code"] is not None and "ask_headline" not in decided
+
+
+def test_every_use_conflict_asks_to_correct_one_of_the_two_never_to_set_it():
+    """Review round 1 of GOD-12 PR 5: each other fact the use must agree with (the units of the whole building, the
+    dwelling units, townhouse units) asks, when it disagrees, "Correct the use or the …: they disagree" on every
+    fact it names, never each fact's own "Set …" over a fact already set."""
+    cases = [
+        ({"use": "one_family_attached", "attached_units_in_building": 1}, {}, code_scope.USE_UNITS_CONFLICT),
+        ({"use": "one_family_detached", "attached_units_in_building": 3}, {}, code_scope.USE_UNITS_CONFLICT),
+        ({"use": "one_family_detached", "dwelling_units": 3}, {}, code_scope.USE_DWELLING_UNITS_CONFLICT),
+        ({"use": "one_family_detached"}, {"townhouse_units": True}, code_scope.USE_TOWNHOUSE_CONFLICT),
+    ]
+    for values, building, headline in cases:
+        got = code_scope.decide(values, building)
+        assert got["code"] is None and got.get("ask_headline") == headline, (values, building, got.get("ask_headline"), got["why"])
+        assert "use" in got["ask_facts"] and len(got["ask_facts"]) == 2, got["ask_facts"]
+        assert headline.startswith("Correct the use or the ") and headline.endswith(": they disagree")
+        item = {"id": "x.code_scope", "status": present.REVIEW, "group": present.LAW_GROUP, "code_scope": got,
+                "reason": got["why"], "causes": []}
+        asks = ui_data.asks_of(item, _ctx())
+        assert asks and all(a["headline"] == headline for a in asks), [a["headline"] for a in asks]
 
 
 def test_a_by_hand_code_choice_stays_a_persons_to_decide():

@@ -10,7 +10,7 @@ public enum LimitSide { AtLeast, AtMost, Unsaid }
 /// two lengths the worker sent as numbers in one unit: its <c>limit_length</c> (the remoteness ratio's limit as a
 /// length: exits 187.16 ft apart against 71 ft). The figures shown are the worker's own words (<see cref="Words"/>);
 /// the numbers only place the two marks along the bar (a drawing, never a figure shown). Its colour is the row's
-/// status (never green for a row that needs review, the clock's hatching once stale): the bar never says a row passes.
+/// status (never green for a row that needs review, the stale bar grey once out of date): the bar never says a row passes.
 /// </summary>
 /// <param name="Measured">The length found, the worker's number.</param>
 /// <param name="Limit">The limit as a length, the worker's number.</param>
