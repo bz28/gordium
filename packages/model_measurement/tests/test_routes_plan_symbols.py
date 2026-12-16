@@ -681,21 +681,93 @@ def test_a_countertop_round_its_base_is_taken_as_floor_beside_another_piece():
     assert _travel(desc)["figure"] >= truth - 1e-9
 
 
-def test_every_piece_is_wholly_in_the_faces_it_is_taken_as_floor_over(monkeypatch):
-    # the guard: were the faces ever to miss part of a piece (the outlines alone noded, as before round 2), the figure
-    # stops rather than leave that part solid in every world. Fails if the guard is taken out
-    from shapely.geometry import LineString
+def _faces_lost(monkeypatch, lost):
+    """remote._cover_sets with the faces `lost` picks dropped from what polygonize gives: as if they were never made."""
+    import shapely
+    from shapely.geometry import GeometryCollection
+    real = shapely.polygonize
+    monkeypatch.setattr(shapely, "polygonize", lambda lines: GeometryCollection(
+        [g for g in real(lines).geoms if not lost(g)]))
+
+
+def _stops(room):
     from model_measurement.routes import remote
-    k = _room(_plain(24, 16, 14, [], BASE + TOP + _hung('Specialty Equipment "Grab Bar"', "bar", rect(5, 15.875, 8, 16))))
-    real = remote.unary_union
-    # each piece's outline alone (a ring's boundary is its outline and its hole's: the hole's dropped)
-    monkeypatch.setattr(remote, "unary_union", lambda gs: real([LineString(g.geoms[0].coords)
-                                                                if g.geom_type == "MultiLineString" else g for g in gs]))
     try:
-        remote._cover_sets(k)
-        raise AssertionError("no stop")
+        remote._cover_sets(room)
     except Stop as s:
         assert s.key == "plan_piece_faces"
+        return True
+    return False
+
+
+def test_every_piece_is_wholly_in_the_faces_it_is_taken_as_floor_over(monkeypatch):
+    # the guard: were the faces ever to miss part of a piece (the countertop's ring, 1 ft wide, never made a face), the
+    # figure stops rather than leave that part solid in every world. Fails if the guard is taken out
+    k = _room(_plain(24, 16, 14, [], BASE + TOP + _hung('Specialty Equipment "Grab Bar"', "bar", rect(5, 15.875, 8, 16))))
+    assert not _stops(k)
+    _faces_lost(monkeypatch, lambda g: len(g.interiors) > 0)
+    assert _stops(k)
+
+
+def test_the_guard_stops_for_a_strip_a_person_may_stand_in_never_a_hair(monkeypatch):
+    # review round 3: what the guard ignores is never wider than 1/16 in. Two pieces whose edges are 1/8 in apart cut a
+    # strip 1/8 in wide (a face of one piece alone): lost, the figure stops; 1/32 in apart, a hair: lost, it doesn't.
+    # Fails if the guard ignores more than 1/16 in, or trips on less
+    for gap, stops in ((0.125, True), (1 / 32, False)):
+        k = _room(_plain(24, 16, 14, [], _hung("A", "a", rect(10, 0, 12, 2)) + _hung("B", "b", rect(10, 0, 12 - gap / FT, 2))))
+        with monkeypatch.context() as m:
+            _faces_lost(m, lambda g: g.area < 0.2 * 2 * FT)       # the strip alone (2 ft long, under 0.2 in wide)
+            assert _stops(k) is stops, gap
+
+
+def _turned(desc, angle, origin):
+    """The description turned by `angle` (radians) about (0, 0) and moved to `origin` (ft): a building on survey axes."""
+    import copy
+    c, s = math.cos(angle), math.sin(angle)
+
+    def at(q):
+        return [c * q[0] - s * q[1] + origin[0], s * q[0] + c * q[1] + origin[1]]
+    d = copy.deepcopy(desc)
+    for r in d["rooms"]:
+        r["floor"] = [at(q) for q in r["floor"]]
+        r["holes"] = [[at(q) for q in h] for h in r["holes"]]
+        r["floor_unconfirmed"] = [[at(q) for q in u] for u in r["floor_unconfirmed"]]
+        for o in r["obstructions"]:
+            if "outline" in o:
+                o["outline"] = [at(q) for q in o["outline"]]
+            for line in o.get("plan_lines", []):
+                line["points"] = [at(q) for q in line["points"]]
+    for dr in d["doors"]:
+        dr["plan"]["centre"] = at(dr["plan"]["centre"])
+        a = dr["plan"]["along"]
+        dr["plan"]["along"] = [c * a[0] - s * a[1], s * a[0] + c * a[1]]
+    return d
+
+
+def _cabinet(dx0, dx1):
+    """A wall cabinet sent hung over a base cabinet drawn in plan alone whose ends are dx0, dx1 ft short of its own."""
+    base = {"name": 'Casework "Base"', "plan_lines": _ring([(12 - dx0, 0), (16 - dx1, 0), (16 - dx1, 2), (12 - dx0, 2)]),
+            "fills": [], "kind": "casework", "fixed": True}
+    return _plain(24, 16, 14, [], _hung('Casework "Wall cabinet"', "up", rect(12, 0, 16, 1)) + [base])
+
+
+def test_edges_that_nearly_meet_in_a_turned_building_never_stop_the_figure():
+    # review round 3: a wall cabinet hung over a base drawn in plan alone, their ends a hair apart in a turned building:
+    # a face thinner than a hair was named for the wrong piece and the guard stopped a room measured before (28.08 ft)
+    from model_measurement.routes import remote
+    d = _turned(_cabinet(3.818e-5, 2.916e-5), 4.504063832744122, (-279.58013228212656, 97.92770194943279))
+    remote._cover_sets(_room(d))
+    assert "egress_travel_distance" in measure(d)["parts"]["story"][0]["measures"]
+
+
+def test_no_turn_nor_hair_between_edges_stops_the_cover_sets():
+    # the sweep: 200 turned and moved buildings, the base's ends up to 1e-3 ft (0.012 in) off the cabinet's: none stops
+    import random
+    rng = random.Random(14)
+    for _ in range(200):
+        d = _turned(_cabinet(rng.uniform(-1e-3, 1e-3), rng.uniform(-1e-3, 1e-3)), rng.uniform(0, 2 * math.pi),
+                    (rng.uniform(-5000, 5000), rng.uniform(-5000, 5000)))
+        assert not _stops(_room(d))
 
 
 def test_a_hung_piece_is_said_as_what_it_is():

@@ -1200,7 +1200,7 @@ def region(story: Story, room_ids, crossable: bool = False, joined=()) -> Zone:
     corners = [v for p in polys for v in _reflex(p)]
     rings, kept = [], Kept()
     for c in [j for d in doors for k in story.doors[d].face if k in ids for j in story.doors[d].jambs(k)] + corners \
-            + [v for r in rooms for o in r.obstructions for ring in [o.exterior, *o.interiors] for v in ring.coords[:-1]]             + _under_plan(rooms):                    # a hole's corners too (a hung countertop round its base: GOD-14)
+            + [v for r in rooms for o in r.obstructions for v in o.exterior.coords[:-1]] + _under_plan(rooms):
         if not kept.near(c, rings):
             rings.append(tuple(c))
             kept.add(tuple(c))

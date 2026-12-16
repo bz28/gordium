@@ -23,8 +23,9 @@ Two parts, the figure the greater:
   round, but maybe floor a person stands on, a rug or a curbless shower: round 4 of the plan-symbol PR), and so too
   what stands off the floor over floor nothing reaching the floor is under (a wall-hung sink, a grab bar: the reader
   sends that part of it `hung`, GOD-14): a person may stand under it, and may not walk through it. Where they
-  are cut into faces by each other's edges (every ring's, a hole's too; a piece not wholly within the faces it is over
-  stops the figure, `plan_piece_faces`), each set of pieces over a face is taken as floor, every other piece solid,
+  are cut into faces by each other's edges (every ring's, a hole's too; a piece over a face where it holds most of it;
+  any part of a piece wider than 1/16 in that no face it is over holds stops the figure, `plan_piece_faces`), each set
+  of pieces over a face is taken as floor, every other piece solid,
   and that room's figure worked the same way in that world (`floor.with_floor`): a part of the figure. A route with
   more floor is never longer (floor.region rings every corner under a piece, so a route with a piece solid keeps clear
   of every corner it would have as floor), so for a point of that face, in any world where it is floor, that figure
@@ -52,7 +53,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-from model_measurement.routes.floor import _reflex, with_floor
+from model_measurement.routes.floor import SAME, _reflex, with_floor
 from model_measurement.routes.paths import (BINS, EPS, NEIGHBOUR_SLACK, StoryRoutes, _circle_walls, _Leg, _show, exact,
                                            ring_index)
 from model_measurement.routes.stops import Stop, plan_piece_words
@@ -571,21 +572,26 @@ def _cover_sets(room) -> list:
         noded = unary_union([p.boundary for _, p in pieces])
         faces = list(shapely.polygonize(list(getattr(noded, "geoms", [noded]))).geoms)
     out, seen = [], set()
-    covered = {id(p): 0.0 for _, p in pieces}
+    taken = {id(p): [] for _, p in pieces}
     for face in faces:
         if face.area <= EPS:
             continue
-        inside = face.representative_point()
-        over = [(n, p) for n, p in pieces if p.covers(inside)]
+        # a piece is over a face where it holds most of it (review round 3: a point of a hair-thin face, where two
+        # pieces' edges nearly meet in a turned building, could lie on its edge and name the wrong piece)
+        over = [(n, p) for n, p in pieces if p.intersection(face).area > face.area / 2]
         for _, p in over:
-            covered[id(p)] += face.area
+            taken[id(p)].append(face)
         key = frozenset(id(p) for _, p in over)
         if over and key not in seen:
             seen.add(key)
             out.append((" and the ".join(dict.fromkeys(n for n, _ in over)), [p for _, p in over]))
-    # every piece wholly within the faces it is taken as floor over: never a part of one silently left solid
-    if any(abs(covered[id(p)] - p.area) > 1e-6 * max(p.area, 1.0) for _, p in pieces):
-        raise Stop("plan_piece_faces", name=room.name)
+    # every piece wholly within the faces it is taken as floor over: what of a piece no such face holds, wider than
+    # 1/16 in anywhere (a strip a person may stand in, never a hair between edges that nearly meet), stops the figure,
+    # never left solid in every world
+    for _, p in pieces:
+        left = p.difference(unary_union(taken[id(p)])) if taken[id(p)] else p
+        if not left.is_empty and not left.buffer(-SAME / 2, join_style=2).is_empty:
+            raise Stop("plan_piece_faces", name=room.name)
     return out
 
 
