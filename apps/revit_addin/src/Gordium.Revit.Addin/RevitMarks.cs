@@ -124,6 +124,9 @@ internal static class RevitMarks
     /// (A2's eval fixes: a linked element's own phases can't be told against this model's, but the instance's can).</param>
     /// <param name="linkOption">For a linked model, its top link instance's design option in this model: a link placed
     /// only in a secondary option isn't in the design checked, so neither is what it draws nor what it hides.</param>
+    /// <param name="drawn">Where each feature the model draws is added.</param>
+    /// <param name="gaps">Where each part of the model that couldn't be read is added.</param>
+    /// <param name="depth">How many links deep this model sits (0: this model).</param>
     private static void ReadDrawnIn(Document doc, string? link, string? linkDemolished, string? linkOption,
                                     List<DrawnFeature> drawn, List<DrawnGap> gaps, int depth)
     {
