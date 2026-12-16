@@ -35,8 +35,9 @@ public static class BuildingChecklist
     /// <summary>The card's heading.</summary>
     public const string Heading = "WHAT'S IN THIS BUILDING";
 
-    /// <summary>The line under the heading.</summary>
-    public const string Intro = "Answer what the building has. Revit can't show most of these. A line left blank stays a question in the results.";
+    /// <summary>The line under the heading: true in every state (review of #487, round 3: "stays a question in the
+    /// results" was false for a line no rule reads, shown while no check is kept); a blank fact is never stated.</summary>
+    public const string Intro = "Answer what the building has. Revit can't show most of these. A line left blank is never taken as a No.";
 
     /// <summary>The statement's box.</summary>
     public const string NoneOfTheOthers = "None of the others";
@@ -127,15 +128,15 @@ public static class BuildingChecklist
     }
 
     /// <summary>The words under the box while blank lines are folded away unseen: they stay blank until the fold is
-    /// opened (then the box covers them too) or each is answered, and a line left blank stays a question in the results.
-    /// One wording in every state, never saying why a line shows or is left out (Revit eval of #491: closed and opened
+    /// opened (then the box covers them too) or each is answered. One wording in every state, never saying why a line shows or is left out (Revit eval of #491: closed and opened
     /// again, no check is held, so the twelve-unit's Shared exits or corridors, left off the card by the check before,
     /// came back blank under the fold; reviews of #487: words keyed to whether a check is held were each false in some
-    /// state: a stale answer, a code-choice fact changed since).</summary>
+    /// state: a stale answer, a code-choice fact changed since; round 3: "left blank, a question in the results" was false
+    /// for a line no rule reads, shown while no check is kept).</summary>
     public static string FoldedBlankWords(int blank, int more) =>
         blank == 1
-            ? $"1 line under “{more} more” is blank and not covered: open “{more} more” to answer it or to include it; left blank, it stays a question in the results."
-            : $"{blank} lines under “{more} more” are blank and not covered: open “{more} more” to answer them or to include them; left blank, they stay questions in the results.";
+            ? $"1 line under “{more} more” is blank and not covered: open “{more} more” to answer it or to include it."
+            : $"{blank} lines under “{more} more” are blank and not covered: open “{more} more” to answer them or to include them.";
 
     /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state.</summary>
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
