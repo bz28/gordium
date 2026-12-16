@@ -546,7 +546,7 @@ public static class RouteReader
     /// <summary>The least hole a person may stand in, both ways (ft): 24 in clear, the narrowest a person occupies (the
     /// coordinator, 2026-11-30: smaller holes, grommets, sink cutouts, basins, are filled, which only lengthens routes);
     /// skeptic: a foot let a 10 in slot behind a counter be filled); a grommet, 3 in, is filled.</summary>
-    private const double Stand = 2.0;
+    internal const double Stand = 2.0;
 
     /// <summary>Whether loop <paramref name="a"/> lies within loop <paramref name="b"/> (a face's loops never cross):
     /// none of its corners outside b, and one inside it, or, every corner on b's edge, an edge's middle inside.</summary>
@@ -773,11 +773,15 @@ public static class RouteReader
             var known = stands;
             (string Kind, bool Fixed) kind = stands ? (role.Kind!, role.Fixed) : default;
             var open = stands && role.Open;
+            var thing = plan.StandingThings?.Contains(e.UniqueId) == true;
             if (plan.StandingWalls?.Contains(e.UniqueId) == true)
                 (known, stands, open, kind) = (true, false, false, StandingWall);    // a wall standing in it: its footprint
             else if (stairElements.Contains(e.UniqueId))
                 (known, stands, open, kind) = (true, false, false, StandingStair);   // a stair, or a railing on one: its footprint too
-            var thing = plan.StandingThings?.Contains(e.UniqueId) == true;
+            else if (thing && e.BuiltInCategory == "OST_Floors")
+                (known, stands, open, kind) = (true, true, true, ("fixture", true));  // a low built-in drawn as a Floor the
+                                                                     // interior reader found no top of to stand on (GOD-14 B):
+                                                                     // the open-ended tests again, and the hung one
             // no 3D faces, and the band's cut agrees nothing is there (round 5: an open shell or a failed cut is never
             // passed over as nothing drawn)
             if (e is { GeometryFailed: false, Faces.Count: 0, BandFailed: false, OpenShells: 0 })

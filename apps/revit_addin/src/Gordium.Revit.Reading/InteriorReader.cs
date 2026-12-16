@@ -843,8 +843,14 @@ public static class InteriorReader
                               .Where(x => x.Words is not null).ToDictionary(x => x.Id, x => x.Words!, StringComparer.Ordinal);
                 lowSlabs = low.Count > 0 ? low : null;
                 standing = standing.Where(e => !low.ContainsKey(e.UniqueId)).ToList();
+                // a low built-in drawn as a Floor (a shower seat, a plant shelf) with no top a person may stand on stands
+                // in it as shelving does (GOD-14 B); a platform, a stage, a landing, a loft or a slab over the room is
+                // floor people stand on, and still leaves the floor out
+                var builtIns = sleeping is true ? new HashSet<string>(StringComparer.Ordinal) : standing.Where(e => e.BuiltInCategory == "OST_Floors").Select(e => e.UniqueId).Distinct()
+                    .Where(x => BuiltInProblem(model, rec, x, plan) is null).ToHashSet(StringComparer.Ordinal);
                 bool Allowed(NearbyElement e) => e.BuiltInCategory == "OST_Walls" || stairElements.Contains(e.UniqueId)
-                                                  || CategoryRoles.Of(e.BuiltInCategory).Floor == FloorRole.Stands;
+                                                  || CategoryRoles.Of(e.BuiltInCategory).Floor == FloorRole.Stands
+                                                  || builtIns.Contains(e.UniqueId);
                 if (sleeping is true || !standing.All(Allowed))
                 {
                     var walkedOn = standing.Where(e => !Allowed(e) && WalkedOn.Contains(e.BuiltInCategory))
@@ -999,6 +1005,52 @@ public static class InteriorReader
             covered = Math.Max(covered, on.Sum(PlanGeometry.Area));
         }
         return double.IsNegativeInfinity(high) ? null : (high, covered, roomArea);
+    }
+
+    /// <summary>Why a Floor element Revit's solid test found standing in a room isn't a low built-in walked round (a shower
+    /// seat, a plant shelf drawn as a Floor: GOD-14 B), null when it is: something of it within 80 in of the floor
+    /// (its geometry and its cut to the band read), every top of it over the room flat and, all of them together by
+    /// their plan box (larger than any one: the cautious side), under 24 in across one way at least, at any height (a
+    /// Floor's top is a walking surface by what it is: a platform, a stage, a landing, a loft, the room's own floor
+    /// drawn over it), and none of the open-ended standing tests failing (<see cref="RouteReader.StandingProblem"/>: a
+    /// top a person may stand on, a deck over floor it doesn't stand on). One standing off the floor is walked round as
+    /// any hung thing is (the route reader measures what of it is over bare floor both ways).</summary>
+    internal static string? BuiltInProblem(RevitModel model, RoomRecord rec, string id, List<P2> plan)
+    {
+        var e = rec.Over?.FirstOrDefault(x => x.UniqueId == id);
+        if (e is null || e.GeometryFailed || e.Faces is not { Count: > 0 } faces || e.BandFailed || e.OpenShells > 0)
+            return "its geometry isn't read";
+        if (e.Banded is not { Count: > 0 })
+            return $"nothing of it is within {RouteReader.Headroom * 12:0} in of the floor";
+        if (rec.LevelElevation is not { } level || rec.BaseOffset is not { } offset || rec.Boundary is not { Count: > 0 } b || b[0].Count == 0)
+            return "the floor's elevation isn't read";
+        var at = b[0][0].Start;
+        var floor = model.InternalToShared.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
+        var origin = plan[0];
+        var room = PlanGeometry.Local(plan, origin);
+        var tops = new List<P2>();
+        foreach (var f in faces)
+        {
+            var pts = Shared(model, f.Points);
+            if (pts.Count == 0)
+                continue;
+            if (!f.Planar)
+            {
+                if (PlanBoxesOverlap(pts, plan))
+                    return "a curved face of it is over the room";
+                continue;
+            }
+            if (Turned(model, f.Normal).Z <= 1e-9)
+                continue;                                    // a side or an underside
+            if (PlanGeometry.Over(room, PlanLoops(model, f, origin)) is not { } on)
+                return "a top of it isn't a simple outline";
+            tops.AddRange(on.Where(p => PlanGeometry.Area(p) > 1e-9).SelectMany(p => p));
+        }
+        if (tops.Count == 0)
+            return "no top of it is over the room";
+        if (tops.Max(p => p.X) - tops.Min(p => p.X) >= RouteReader.Stand - 1e-9 && tops.Max(p => p.Y) - tops.Min(p => p.Y) >= RouteReader.Stand - 1e-9)
+            return "its tops span 24 in or more both ways: floor a person may stand on";
+        return RouteReader.StandingProblem(model, e, floor, room, origin);
     }
 
     /// <summary>A slab (a floor or a foundation slab) standing in a room whose highest top over it is at most

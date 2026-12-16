@@ -498,4 +498,82 @@ public sealed class FloorRoleTests
         Assert.True(after >= before - 1e-9, $"{after} < {before}");
         Assert.True(after > before + 1, $"the range should lengthen the route: {after} vs {before}");
     }
+
+    // ---- GOD-14 B: low built-ins drawn as Floors ------------------------------------------------------------------
+
+    /// <summary>Office A with a Floor element standing in it (found by Revit's solid test), a prism of this plan from
+    /// <paramref name="z0"/> to <paramref name="z1"/> ft over its floor.</summary>
+    private static InteriorReadResult Built(string name, List<(double X, double Y)> at, double z0, double z1)
+    {
+        var floor = new FakeFloor();
+        return InteriorReader.Read(With(new NearbyElement("built", "OST_Floors", name, Faces: floor.Prism(at, z0, z1)), floor).Model());
+    }
+
+    [Fact]
+    public void A_low_built_in_drawn_as_a_floor_is_walked_round_and_its_rooms_floor_kept()
+    {
+        // GOD-14 B: a shower seat or a plant shelf drawn as a Floor was read as floor people stand on, so the room's floor
+        // was left out ("something people may stand on stands inside it"). One with no top a person may stand on (under
+        // 24 in across one way) stands in the room as shelving does: its floor kept, walked round. Fails if a Floor is
+        // never allowed to stand in a room again, or if the route reader doesn't read it (no obstruction)
+        foreach (var (name, at, high) in new[]
+                 {
+                     ("Shower seat", new List<(double X, double Y)> { (17, 0), (20, 0), (20, 1.25), (17, 1.25) }, 1.5),   // 15 in deep, 18 in up
+                     ("Plant shelf", new List<(double X, double Y)> { (12, 0), (18, 0), (18, 1), (12, 1) }, 2.5),          // 12 in deep, 30 in up
+                 })
+        {
+            var read = Built(name, at, 0, high);
+            Assert.NotNull(Room(read, "A")["floor"]);
+            Assert.Null(FakeFloor.Note(read, "A", "floor"));
+            Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+            Assert.True(TakenOut(Room(read, "A"), at[0].X, at[0].Y, at[2].X, at[2].Y), name);
+            Assert.Equal([], Stops(read));
+        }
+    }
+
+    [Fact]
+    public void A_floor_element_a_person_may_stand_on_still_leaves_the_rooms_floor_out()
+    {
+        // never a false pass: anything a person could stand on is never taken out of the floor walked. Each of these is
+        // floor people stand on, so the room's floor is left out as before. Fails if a Floor is walked round on its
+        // footprint alone (the platform, the stage), its low tops alone (the 5 ft landing: no low top, its top a deck
+        // 3 ft across both ways), or its being in the band at all (the loft)
+        foreach (var (name, at, z0, z1) in new[]
+                 {
+                     ("Platform", new List<(double X, double Y)> { (12, 1), (14.5, 1), (14.5, 3.5), (12, 3.5) }, 0.0, 1.0),   // 30 by 30 in, 1 ft up
+                     ("Stage", new List<(double X, double Y)> { (8, 1), (18, 1), (18, 7), (8, 7) }, 0.0, 2.0),                 // 10 by 6 ft, 2 ft up
+                     ("Landing", new List<(double X, double Y)> { (16, 0), (19, 0), (19, 3), (16, 3) }, 0.0, 5.0),            // 3 by 3 ft, 5 ft up, solid
+                     ("Loft", new List<(double X, double Y)> { (12, 1), (18, 1), (18, 7), (12, 7) }, 7.0, 7.5),               // 6 by 6 ft, 7 ft up
+                 })
+        {
+            var read = Built(name, at, z0, z1);
+            Assert.Null(Room(read, "A")["floor"]);
+            Assert.Contains("something people may stand on stands inside it", FakeFloor.Note(read, "A", "floor"));
+        }
+    }
+
+    [Fact]
+    public void A_floor_covering_the_whole_room_inches_up_is_still_the_rooms_floor_never_walked_round()
+    {
+        // the restaurant model's Furnace room: a Floor covering the whole room 6.25 in up (220 rows) is the floor people
+        // stand on, its room's Base Offset likely wrong: never walked round as a built-in. What it gives: the floor left
+        // out, with what to fix. Fails if the whole-room slab is read as a built-in
+        var read = Built("Generic 6\"", [(-1, -1), (21, -1), (21, 10.5), (-1, 10.5)], -1, 6.25 / 12);
+        Assert.Null(Room(read, "A")["floor"]);
+        Assert.Contains("covers the whole room 6.25 in above the floor its level and offset give: if it is this room's floor, set the Room's Base Offset",
+                        FakeFloor.Note(read, "A", "floor"));
+    }
+
+    [Fact]
+    public void A_floating_built_in_drawn_as_a_floor_is_measured_under_both_ways()
+    {
+        // a seat 15 in deep hung on the wall, 18 to 20 in up, nothing under it: walked round as any hung thing is, the
+        // floor under it measured both ways (sent hung), never refused and never hidden. Fails if it is refused, or sent
+        // as a plain obstruction
+        var read = Built("Bench", [(17, 0), (20, 0), (20, 1.25), (17, 1.25)], 1.5, 1.67);
+        Assert.NotNull(Room(read, "A")["floor"]);
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Equal(3 * 1.25, Hung(Room(read, "A"), "built").Area, 9);
+        Assert.Equal([], Stops(read));
+    }
 }
