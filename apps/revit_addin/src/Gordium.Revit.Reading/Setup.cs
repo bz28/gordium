@@ -646,10 +646,10 @@ public static class SetupFacts
     /// <summary>Every project fact as a field; <paramref name="buildingCode"/>: the Building Code governs, so the
     /// occupancy group and the sprinkler system are required too (<see cref="SetupSteps.BuildingCodeFacts"/>);
     /// <paramref name="settles"/>: the building facts the last check said can still settle a row (<see cref="Shown"/>),
-    /// or null for every one; <paramref name="unread"/>: the facts nothing the last check would run reads (<see cref="Shown"/>).</summary>
+    /// or null for every one; <paramref name="unreadFacts"/>: the facts nothing the last check would run reads (<see cref="Shown"/>).</summary>
     public static IReadOnlyList<SetupField> Fields(RevitModel model, PlaceOptions? options, SetupDraft? draft, string noun,
                                                    bool buildingCode = false, IReadOnlySet<string>? settles = null,
-                                                   IReadOnlySet<string>? offTopic = null, IReadOnlySet<string>? unread = null)
+                                                   IReadOnlySet<string>? offTopic = null, IReadOnlySet<string>? unreadFacts = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var zone = draft?.Chosen(Marks.Zone) ?? Marks.Text(Get(model, Marks.Zone));
@@ -671,7 +671,7 @@ public static class SetupFacts
                 continue;
             var v = Get(model, m);
             var required = Required.Contains(m);
-            if (!Shown(m, settles, required, v, draft?.Chosen(m), unread))
+            if (!Shown(m, settles, required, v, draft?.Chosen(m), unreadFacts))
                 continue;                                 // settles no row of the last check: not asked
             var group = required ? NeededGroup : Group(m, noun);
             var label = SetupWords.Label(m, noun);
