@@ -85,21 +85,35 @@ place and never moves a verdict or a pass), and the renders 40g and 40i.
 
 ## A3: the checklist biggest first, moot ones hidden
 
-1. **The checker counts, per Setup fact, the rules an answer to it can settle** (`setup_fact_rules` in its answer:
-   `setup_facts.settling_where`'s rules, counted; a fact that moves the governing code, an occupant load or the routes
-   counts every rule of the laws run). Words only: an order, never part of a verdict. The goldens change only by this
-   new part (`apps/revit_addin/tools/evals/goldens_same_but.py`).
-2. **The card asks the biggest first** (`BuildingChecklist.Items`): the lines the last check counted, the most rules
-   first (a stable order), each saying its count ("29 rules"); the lines not counted after, in
-   the card's order: the "has none" ticks, and the lines already answered (the checker counts the facts left to
-   answer; an answered line keeps its answer shown). A choice of the use or a core fact not yet checked again drops the counts (the card's own order)
-   until the next check, as the facts that settle are dropped.
+1. **The checker says, per Setup fact, how an answer to it settles rules** (`setup_facts.settling_detail`, in its
+   answer as three parts): `setup_fact_rules`, the rules its answer settles **on its own** (every other blank fact
+   left blank); `setup_fact_rules_with`, the rules it settles only beside other answers, with the facts those rules
+   read (`elevators`: 9 alone, 13 more with `shafts_or_floor_openings`, whose rows read `shafts_or_floor_openings or
+   elevators`); `setup_fact_whole`, the facts that move the governing code, an occupant load or the routes, which are
+   never given a number (any rule may move). Words only: an order, never part of a verdict. The goldens change only
+   by these parts (`apps/revit_addin/tools/evals/goldens_same_but.py`).
+   *Eval fixes (Revit eval 2026-12-15, C6):* the first count joined the two (Elevators showed 22, Smokeproof
+   enclosures 17 where 2 settle alone, Shafts 13 where none do) and counted a whole-check fact as every rule of the
+   laws run (the twelve-unit's Assembly spaces showed 907, where answering all 25 lines moved 200), so both sorted
+   above lines that settle more.
+2. **The card asks the biggest first** (`BuildingChecklist.Items`), by what a line's answer settles on its own: the
+   lines that settle rules alone, the most first, each saying its count ("29 rules", or "9 rules; 13 more with Shafts
+   or floor openings"); then the lines that settle rules only beside another answer ("13 rules with Elevators or
+   lifts": shown, never hidden as moot); then the lines that can move the whole check ("can change results across the
+   check"); then the lines not counted, in the card's order: the "has none" ticks, and the lines already answered (the
+   checker counts the facts left to answer; an answered line keeps its answer shown). A stable order: two of one count
+   keep the card's. A choice of the use or a core fact not yet checked again drops the counts (the card's own order)
+   until the next check, as the facts that settle are dropped. While no counts are held (before the first check,
+   after Revit restarts: they are kept for the session only, or a core fact changed since) the card says "How many
+   rules each line settles, and the biggest first, show after the next check." (eval 2026-12-15, U7), never an order
+   that only looks ranked.
 3. **Moot ones hidden** as before: a line the last check said can settle no row is not asked (`setup_facts`); an answer
    saved and checked again hides what it made moot. The results tree is untouched.
 
-**How we know:** `test_setup_facts.py` (the counts are the same facts as `setup_facts`, each 1 or more; stating a fact
-either way moves no more rules than its count says, by whole checks), `BuildingChecklistTests` (biggest first, on hand
-counts and on the four-unit and twelve-unit answers), and render 03f.
+**How we know:** `test_setup_facts.py` (the three parts cover `setup_facts`, each fact once; stating a fact either way,
+the others blank, moves exactly the rules its count says, by whole checks; Elevators 9 and 13 more with Shafts),
+`BuildingChecklistTests` (biggest first by what settles alone, the words of each kind of line, on hand counts and on
+the four-unit and twelve-unit answers), and render 03f.
 
 ## A2: the checklist pre-ticked from the model
 

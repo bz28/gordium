@@ -229,9 +229,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>What the model shows of the building checklist's lines (plan A2: <see cref="ChecklistFromModel"/>), by mark.</summary>
     public IReadOnlyDictionary<Guid, ChecklistHint> Drawn { get; init; } = new Dictionary<Guid, ChecklistHint>();
 
-    /// <summary>Each building fact's count of the rules the last check said an answer to it can settle (its
+    /// <summary>How each building fact settles rules as the last check said (its
     /// <c>setup_fact_rules</c>), or null: the building checklist asks the biggest first (plan A3).</summary>
-    public IReadOnlyDictionary<string, int>? SettleRules { get; init; }
+    public SettleCounts? SettleRules { get; init; }
 
     /// <summary>How many facts decide which laws apply: the five, or four where no zoning district is asked (a place whose
     /// zoning Gordium doesn't check: the address decides, #456; Buffalo's permit models). Never a count that grows as the
@@ -255,7 +255,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     AddressLookupState? lookup = null, IReadOnlySet<string>? offTopic = null,
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
                                     CheckSetChoice? sets = null, bool setsAsked = false,
-                                    IReadOnlyDictionary<string, int>? settleRules = null)
+                                    SettleCounts? settleRules = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));

@@ -1234,8 +1234,9 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             # and the check sets (topics) of the rows each can settle, "all" where any: the pane asks a fact under the
             # topics turned on and folds the rest (docs/decisions/2026-12-04_check_first_topics.md); words only
             **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {}),
-            # and how many rules each can settle: the Setup checklist asks the biggest first (plan A3); words only
-            **({"setup_fact_rules": law["setup_fact_rules"]} if law.get("setup_fact_rules") is not None else {})}
+            # and how each settles rules (setup_facts.settling_detail): the Setup checklist asks the biggest first (plan A3)
+            **{k: law[k] for k in ("setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole")
+               if law.get(k) is not None}}
 
 
 def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_path: Path | None, extras: dict | None,
@@ -1296,8 +1297,9 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
             "which_code": egress.which_code(law),
             **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {}),
             **({"setup_fact_sets": law["setup_fact_sets"]} if law.get("setup_fact_sets") is not None else {}),
-            # and how many rules each can settle: the Setup checklist asks the biggest first (plan A3); words only
-            **({"setup_fact_rules": law["setup_fact_rules"]} if law.get("setup_fact_rules") is not None else {})}
+            # and how each settles rules (setup_facts.settling_detail): the Setup checklist asks the biggest first (plan A3)
+            **{k: law[k] for k in ("setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole")
+               if law.get(k) is not None}}
 
 
 def _story_ground(facts: dict) -> dict:

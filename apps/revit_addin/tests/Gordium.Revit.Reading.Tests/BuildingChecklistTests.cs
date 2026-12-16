@@ -190,7 +190,7 @@ public sealed class BuildingChecklistTests
             ["elevators"] = 22, ["fire_rated_glazing"] = 29, ["smoke_barriers"] = 11, ["exit_passageways"] = 11, ["shafts_or_floor_openings"] = 13,
         };
         var settles = counts.Keys.ToHashSet(StringComparer.Ordinal);
-        var s = SetupScreen.Build(Model(), [], null, null, settles: settles, settleRules: counts);
+        var s = SetupScreen.Build(Model(), [], null, null, settles: settles, settleRules: Counts(counts));
         var items = BuildingChecklist.Items(s);
         Assert.Equal([Marks.FireRatedGlazing, Marks.ElevatorsOrLifts, Marks.ShaftsOrFloorOpenings, Marks.ExitPassageways, Marks.SmokeBarriers,
                       Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
@@ -199,19 +199,82 @@ public sealed class BuildingChecklistTests
         // a fact chosen that may change what settles (the use, a core fact): the order as the card's until the next check
         var draft = new SetupDraft();
         draft.Choose(Marks.SprinklerSystem, "NFPA 13R");
-        Assert.All(BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, draft, settles: settles, settleRules: counts)), i => Assert.Null(i.Rules));
+        Assert.All(BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, draft, settles: settles, settleRules: Counts(counts))), i => Assert.Null(i.Rules));
         // review round 1: a line already answered isn't counted (the checker counts the facts left to answer): after the
         // counted lines, in the card's order among the uncounted ones, its answer shown
         var answered = SetupScreen.Build(Model(new() { [Marks.ElevatorsOrLifts.Guid] = new(true, 0) }), [], null, null,
                                          settles: settles.Where(f => f != "elevators").ToHashSet(StringComparer.Ordinal),
-                                         settleRules: counts.Where(kv => kv.Key != "elevators").ToDictionary(kv => kv.Key, kv => kv.Value));
+                                         settleRules: Counts(counts.Where(kv => kv.Key != "elevators").ToDictionary(kv => kv.Key, kv => kv.Value)));
         Assert.Equal([Marks.FireRatedGlazing, Marks.ShaftsOrFloorOpenings, Marks.ExitPassageways, Marks.SmokeBarriers,
                       Marks.ElevatorsOrLifts, Marks.NoRamps, Marks.NoBasements], BuildingChecklist.Items(answered).Select(i => i.Mark));
         // the counts are read whole or not at all
         static System.Text.Json.JsonElement Of(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement;
-        Assert.Equal(29, SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"fire_rated_glazing\": 29}}"))!["fire_rated_glazing"]);
+        Assert.Equal(29, SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"fire_rated_glazing\": 29}}"))!.Alone["fire_rated_glazing"]);
         Assert.Null(SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"fire_rated_glazing\": \"29\"}}")));
         Assert.Null(SetupSettles.ReadRules(Of("{}")));
+    }
+
+    private static SettleCounts Counts(Dictionary<string, int> alone, Dictionary<string, SettledWith>? together = null,
+                                       IEnumerable<string>? whole = null) =>
+        new(alone, together ?? new(StringComparer.Ordinal), (whole ?? []).ToHashSet(StringComparer.Ordinal));
+
+    /// <summary>Eval 2026-12-15, C6: a line is counted and ranked by the rules its answer settles on its own; the rules
+    /// it settles only beside another answer are said apart, naming that answer, and such a line (Shafts: none alone)
+    /// is still shown, after the lines that settle rules alone; a line whose answer moves the whole check (Assembly
+    /// spaces: an occupant load) says so in words, never a number of every rule (the eval's 907), and comes after.
+    /// The four-unit's real counts (test_setup_facts.py pins them).</summary>
+    [Fact]
+    public void A_line_is_counted_by_what_its_answer_settles_alone()
+    {
+        var alone = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["elevators"] = 9, ["shafts_or_floor_openings"] = 0, ["smokeproof_enclosures"] = 2, ["fire_rated_glazing"] = 29,
+            ["exit_passageways"] = 11, ["smoke_barriers"] = 11,
+        };
+        var together = new Dictionary<string, SettledWith>(StringComparer.Ordinal)
+        {
+            ["elevators"] = new(13, ["shafts_or_floor_openings"]), ["shafts_or_floor_openings"] = new(13, ["elevators"]),
+            ["smokeproof_enclosures"] = new(17, ["aircraft_related_occupancy", "high_rise_building"]),
+        };
+        var settles = alone.Keys.Append("assembly_spaces").ToHashSet(StringComparer.Ordinal);
+        var items = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null, settles: settles,
+                                                             settleRules: Counts(alone, together, ["assembly_spaces"])));
+        Assert.Equal([Marks.FireRatedGlazing, Marks.ExitPassageways, Marks.SmokeBarriers, Marks.ElevatorsOrLifts, Marks.SmokeproofEnclosures,
+                      Marks.ShaftsOrFloorOpenings, Marks.AssemblySpaces, Marks.NoRamps, Marks.NoBasements], items.Select(i => i.Mark));
+        string? Said(MarkDefinition m) => BuildingChecklist.RulesWords(items.Single(i => i.Mark == m));
+        Assert.Equal("29 rules", Said(Marks.FireRatedGlazing));
+        Assert.Equal("9 rules; 13 more with Shafts or floor openings", Said(Marks.ElevatorsOrLifts));
+        Assert.Equal("13 rules with Elevators or lifts", Said(Marks.ShaftsOrFloorOpenings));
+        Assert.StartsWith("2 rules; 17 more with ", Said(Marks.SmokeproofEnclosures));
+        Assert.EndsWith("other answers", Said(Marks.SmokeproofEnclosures));           // two others: never one named alone
+        Assert.Equal(BuildingChecklist.WholeWords, Said(Marks.AssemblySpaces));
+        // read from the checker's answer whole, or not at all
+        static System.Text.Json.JsonElement Of(string json) => System.Text.Json.JsonDocument.Parse(json).RootElement;
+        var read = SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"elevators\": 9}, \"setup_fact_rules_with\": {\"elevators\": "
+                                           + "{\"rules\": 13, \"with\": [\"shafts_or_floor_openings\"]}}, \"setup_fact_whole\": [\"assembly_spaces\"]}"))!;
+        Assert.Equal(9, read.Alone["elevators"]);
+        Assert.Equal(13, read.With["elevators"].Rules);
+        Assert.Equal(["shafts_or_floor_openings"], read.With["elevators"].With);
+        Assert.Contains("assembly_spaces", read.Whole);
+        Assert.Null(SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {}, \"setup_fact_rules_with\": {\"elevators\": {\"rules\": \"13\"}}}")));
+        Assert.Null(SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {}, \"setup_fact_whole\": \"assembly_spaces\"}")));
+    }
+
+    /// <summary>Eval 2026-12-15, U7: the counts are kept for the Revit session only, so after a restart (or before the
+    /// first check, or with a core fact changed since) none are held: the card says when they come, never an order
+    /// that looks ranked; with counts held it says nothing of it.</summary>
+    [Fact]
+    public void Without_counts_the_card_says_they_come_after_the_next_check()
+    {
+        var none = SetupScreen.Build(Model(), [], null, null);
+        Assert.Equal(BuildingChecklist.CountsLater, BuildingChecklist.CountsLaterWords(none, BuildingChecklist.Items(none)));
+        Assert.All(BuildingChecklist.Items(none), i => Assert.Null(BuildingChecklist.RulesWords(i)));
+        var counted = SetupScreen.Build(Model(), [], null, null, settles: new HashSet<string>(StringComparer.Ordinal) { "elevators" },
+                                        settleRules: Counts(new(StringComparer.Ordinal) { ["elevators"] = 9 }));
+        Assert.Null(BuildingChecklist.CountsLaterWords(counted, BuildingChecklist.Items(counted)));
+        Assert.Null(BuildingChecklist.CountsLaterWords(none, []));
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("BuildingChecklist.CountsLaterWords(_screen, items)", view, StringComparison.Ordinal);
     }
 
     /// <summary>Plan A3's eval on the checker's real answers (the four-unit, always made before the C# tests; the
@@ -231,14 +294,19 @@ public sealed class BuildingChecklistTests
             var settles = SetupSettles.Read(raw)!;
             var rules = SetupSettles.ReadRules(raw);
             Assert.NotNull(rules);
-            Assert.True(settles.SetEquals(rules!.Keys), file);
+            Assert.True(settles.SetEquals(rules!.Alone.Keys.Concat(rules.Whole)), file);
             var items = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null, settles: settles, settleRules: rules));
-            var counted = items.Where(i => i.Rules is not null).ToList();
+            // C6: the lines settling rules alone first, the most first; then those settling only with others; then the
+            // whole-check ones, in words
+            var counted = items.Where(i => i.Rules is > 0).ToList();
             Assert.Equal(counted.Select(i => i.Rules!.Value).OrderByDescending(n => n), counted.Select(i => i.Rules!.Value));
+            Assert.Equal(counted, items.Take(counted.Count));
+            Assert.All(items.Where(i => i.Whole), i => Assert.Equal(BuildingChecklist.WholeWords, BuildingChecklist.RulesWords(i)));
+            Assert.All(items.Where(i => i.Rules == 0), i => Assert.True(i.MoreRules > 0, i.Title));
             var checklistFacts = BuildingChecklist.Facts.Select(f => Key(f.Mark)).OfType<string>().ToHashSet();
             Assert.Equal(settles.Where(checklistFacts.Contains).Order(StringComparer.Ordinal),
                          items.Select(i => Key(i.Mark)).OfType<string>().Order(StringComparer.Ordinal));
-            Console.WriteLine($"{file}: {items.Count} lines: " + string.Join(", ", items.Select(i => $"{i.Title} {i.Rules?.ToString() ?? "-"}")));
+            Console.WriteLine($"{file}: {items.Count} lines: " + string.Join(", ", items.Select(i => $"{i.Title} {BuildingChecklist.RulesWords(i) ?? "-"}")));
             seen++;
         }
         Assert.True(seen > 0);

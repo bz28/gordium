@@ -111,14 +111,14 @@ internal static class SetupRun
     /// <summary>The building facts each project's last check said can still settle a row (its answer's setup_facts),
     /// by project: the form asks only those, its always-asked facts and what is set. None kept: every fact.</summary>
     private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis, IReadOnlyDictionary<string, IReadOnlySet<string>>? Sets,
-                                                CheckSetCatalog? Catalog, IReadOnlyDictionary<string, int>? Rules)> Settles = new(StringComparer.Ordinal);
+                                                CheckSetCatalog? Catalog, SettleCounts? Rules)> Settles = new(StringComparer.Ordinal);
 
     /// <summary>Keeps a check's setup_facts for its project with the facts they rest on (null: every fact asked again),
     /// and each fact's topics with the check's catalog of them (null: none folded under the topics that are off).
     /// <paramref name="marks"/>: the project's marks as read once for the answer shown (CheckProject.Show).</summary>
     internal static void Checked(Document doc, Lazy<RevitModel> marks, IReadOnlySet<string>? settles,
                                  IReadOnlyDictionary<string, IReadOnlySet<string>>? sets = null, CheckSetCatalog? catalog = null,
-                                 IReadOnlyDictionary<string, int>? rules = null)
+                                 SettleCounts? rules = null)
     {
         try
         {
@@ -136,8 +136,8 @@ internal static class SetupRun
     private static IReadOnlySet<string>? Settled(Document doc) =>
         Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model) ? s.Facts : null;
 
-    /// <summary>The kept count of rules each fact can settle (plan A3), on the same terms as <see cref="Settled"/>.</summary>
-    private static IReadOnlyDictionary<string, int>? SettledRules(Document doc) =>
+    /// <summary>How each fact settles rules as kept (plan A3), on the same terms as <see cref="Settled"/>.</summary>
+    private static SettleCounts? SettledRules(Document doc) =>
         Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model) ? s.Rules : null;
 
     /// <summary>The kept facts that settle only results of the topics the project has turned off (its check-set choice on

@@ -58,22 +58,56 @@ public static class SetupSettles
                    .Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
     }
 
-    /// <summary>Each fact's count of the rules an answer to it can settle (the worker's <c>setup_fact_rules</c>: plan A3,
-    /// the building checklist asks the biggest first), or null where the answer says none or says it in a form Gordium
-    /// doesn't read: then the checklist keeps its own order. Words only: an order, never a verdict.</summary>
-    public static IReadOnlyDictionary<string, int>? ReadRules(JsonElement result)
+    /// <summary>How each fact settles rules (the worker's <c>setup_fact_rules</c>, <c>setup_fact_rules_with</c> and
+    /// <c>setup_fact_whole</c>: design_checker/setup_facts.py settling_detail; plan A3, the building checklist asks the
+    /// biggest first), or null where the answer says none or says it in a form Gordium doesn't read: then the checklist
+    /// keeps its own order. Words only: an order, never a verdict.</summary>
+    public static SettleCounts? ReadRules(JsonElement result)
     {
         if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("setup_fact_rules", out var map)
             || map.ValueKind != JsonValueKind.Object)
             return null;
-        var out_ = new Dictionary<string, int>(StringComparer.Ordinal);
+        var alone = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var fact in map.EnumerateObject())
         {
-            if (fact.Value.ValueKind != JsonValueKind.Number || !fact.Value.TryGetInt32(out var n) || n < 0)
+            if (!Count(fact.Value, out var n))
                 return null;                              // one not read: the order as it was, never a guess
-            out_[fact.Name] = n;
+            alone[fact.Name] = n;
         }
-        return out_;
+        var together = new Dictionary<string, SettledWith>(StringComparer.Ordinal);
+        if (result.TryGetProperty("setup_fact_rules_with", out var withMap))
+        {
+            if (withMap.ValueKind != JsonValueKind.Object)
+                return null;
+            foreach (var fact in withMap.EnumerateObject())
+            {
+                if (fact.Value.ValueKind != JsonValueKind.Object || !fact.Value.TryGetProperty("rules", out var r)
+                    || !Count(r, out var n) || !fact.Value.TryGetProperty("with", out var others)
+                    || others.ValueKind != JsonValueKind.Array
+                    || others.EnumerateArray().Any(o => o.ValueKind != JsonValueKind.String))
+                    return null;
+                together[fact.Name] = new(n, [.. others.EnumerateArray().Select(o => o.GetString()!)]);
+            }
+        }
+        var whole = new HashSet<string>(StringComparer.Ordinal);
+        if (result.TryGetProperty("setup_fact_whole", out var wholeList))
+        {
+            if (wholeList.ValueKind != JsonValueKind.Array)
+                return null;
+            foreach (var f in wholeList.EnumerateArray())
+            {
+                if (f.ValueKind != JsonValueKind.String || f.GetString() is not { Length: > 0 } name)
+                    return null;
+                whole.Add(name);
+            }
+        }
+        return new(alone, together, whole);
+
+        static bool Count(JsonElement e, out int n)
+        {
+            n = 0;
+            return e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out n) && n >= 0;
+        }
     }
 
     /// <summary>The facts' names (<c>mezzanines</c>, the part after <c>building.</c> in a mark's Feeds), or null where
@@ -94,3 +128,14 @@ public static class SetupSettles
         return facts;
     }
 }
+
+/// <summary>The rules a fact settles only beside other answers: how many, and the other facts they read (the most
+/// shared first; their names as in <c>setup_facts</c>).</summary>
+public sealed record SettledWith(int Rules, IReadOnlyList<string> With);
+
+/// <summary>How each Setup fact settles rules (<see cref="SetupSettles.ReadRules"/>): <see cref="Alone"/>, the rules its
+/// answer settles on its own; <see cref="With"/>, the rules it settles only beside other answers (eval 2026-12-15:
+/// Elevators said 22 rules where its answer alone settles 9, the other 13 needing Shafts too); <see cref="Whole"/>, the
+/// facts whose answer moves the governing code, an occupant load or the routes (any rule may move: never a number).</summary>
+public sealed record SettleCounts(IReadOnlyDictionary<string, int> Alone, IReadOnlyDictionary<string, SettledWith> With,
+                                  IReadOnlySet<string> Whole);

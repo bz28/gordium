@@ -10,12 +10,27 @@ namespace Gordium.Revit.Reading;
 /// None for the smokeproof enclosures).</param>
 public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList<FieldChoice> Choices, string NoneValue)
 {
-    /// <summary>How many rules the last check said an answer to it can settle (plan A3), or null when not known.</summary>
+    /// <summary>How many rules the last check said an answer to it alone can settle (plan A3; the other blank lines
+    /// left blank), or null when not known or when its answer can move the whole check (<see cref="Whole"/>).</summary>
     public int? Rules { get; init; }
 
     /// <summary>What the model shows of it (plan A2): a suggestion with what was found, or "none in the model"; null
     /// where Gordium doesn't read it from the model.</summary>
     public ChecklistHint? Hint { get; init; }
+
+    /// <summary>How many more rules it settles only beside other answers (0: none), and the first of the facts they wait
+    /// on, by its title (null: none the card can name), and whether there are others (eval 2026-12-15, C6).</summary>
+    public int MoreRules { get; init; }
+
+    /// <inheritdoc cref="MoreRules"/>
+    public string? MoreWith { get; init; }
+
+    /// <inheritdoc cref="MoreRules"/>
+    public bool MoreWithOthers { get; init; }
+
+    /// <summary>Its answer can move the governing code, an occupant load or the routes, so any rule may move: said in
+    /// words, never as a number (the eval saw Assembly spaces said 907 rules where answering every line moved 200).</summary>
+    public bool Whole { get; init; }
 
     public MarkDefinition Mark => Field.Mark;
 
@@ -95,9 +110,36 @@ public static class BuildingChecklist
     /// <summary>A "has none" tick (Yes on the mark: the building has none).</summary>
     private static bool IsNoneTick(MarkDefinition m) => m == Marks.NoRamps || m == Marks.NoBasements;
 
-    /// <summary>"29 rules" beside a line (plan A3), or null when not counted.</summary>
-    public static string? RulesWords(ChecklistItem item) =>
-        (item ?? throw new ArgumentNullException(nameof(item))).Rules is { } n ? RuleCounts.RulesWords(n) : null;
+    /// <summary>What a line's answer can settle, beside it (plan A3), or null when not counted: "29 rules"; "9 rules;
+    /// 13 more with Shafts or floor openings" where some settle only beside another answer; "13 rules with Elevators or
+    /// lifts" where all do; "can change results across the check" where it moves the code, an occupant load or the
+    /// routes. Words only: an order, never a verdict.</summary>
+    public static string? RulesWords(ChecklistItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Whole)
+            return WholeWords;
+        if (item.Rules is not { } n)
+            return null;
+        var with = item.MoreWith is null ? "other answers" : item.MoreWithOthers ? $"{item.MoreWith} and other answers" : item.MoreWith;
+        return item.MoreRules == 0 ? RuleCounts.RulesWords(n)
+             : n == 0 ? $"{RuleCounts.RulesWords(item.MoreRules)} with {with}"
+             : $"{RuleCounts.RulesWords(n)}; {item.MoreRules} more with {with}";
+    }
+
+    /// <summary>The words under the heading while no counts are held (eval 2026-12-15, U7): before the first check, after
+    /// Revit restarts (the counts are kept for the session only), or with the use or a core fact changed since: the lines
+    /// are then in the card's own order, said so, never an order that looks ranked. Null while counts are held or
+    /// there is no line.</summary>
+    public static string? CountsLaterWords(SetupScreen screen, IReadOnlyList<ChecklistItem> items) =>
+        (screen ?? throw new ArgumentNullException(nameof(screen))).SettleRules is null
+        && (items ?? throw new ArgumentNullException(nameof(items))).Count > 0 ? CountsLater : null;
+
+    /// <summary><see cref="CountsLaterWords"/>'s words.</summary>
+    public const string CountsLater = "How many rules each line settles, and the biggest first, show after the next check.";
+
+    /// <summary>The words beside a line whose answer can move the whole check (<see cref="ChecklistItem.Whole"/>).</summary>
+    public const string WholeWords = "can change results across the check";
 
     /// <summary>The checklist's lines on this screen: each of its facts the form shows (the last check said it can still
     /// settle a row, or it is stated: <see cref="SetupFacts.Shown"/>), never one folded under the topics turned off, nor
@@ -109,27 +151,51 @@ public static class BuildingChecklist
         ArgumentNullException.ThrowIfNull(screen);
         var items = new List<ChecklistItem>();
         var hints = screen.Drawn;
+        const string building = "building.";
+        string? Key(MarkDefinition m) => m.Feeds.StartsWith(building, StringComparison.Ordinal) ? m.Feeds[building.Length..] : null;
+        // a fact's name as the card says it: its line's title, else its field's label (null: one the form doesn't show)
+        string? TitleOf(string fact) =>
+            Facts.Where(x => Key(x.Mark) == fact).Select(x => x.Title).FirstOrDefault()
+            ?? screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact)?.Label;
         foreach (var (m, title) in Facts)
         {
             if (screen.Fields.FirstOrDefault(f => f.Mark == m) is not { } f || f.OffTopic || f.Problem is not null
                 || (screen.Governing?.Deciding.Contains(m) ?? false))
                 continue;
-            const string building = "building.";
-            int? rules = screen.SettleRules is { } counts && m.Feeds.StartsWith(building, StringComparison.Ordinal)
-                         && counts.TryGetValue(m.Feeds[building.Length..], out var n) ? n : null;
+            ChecklistItem Counted(ChecklistItem item)
+            {
+                // what the model shows of it (plan A2)
+                item = item with { Hint = hints.TryGetValue(m.Guid, out var h) ? h : null };
+                if (screen.SettleRules is not { } counts || Key(m) is not { } fact)
+                    return item;
+                if (counts.Whole.Contains(fact))
+                    return item with { Whole = true };
+                if (!counts.Alone.TryGetValue(fact, out var n))
+                    return item;
+                var more = counts.With.TryGetValue(fact, out var w) ? w : null;
+                return item with
+                {
+                    Rules = n, MoreRules = more?.Rules ?? 0,
+                    MoreWith = more?.With.Count > 0 ? TitleOf(more.With[0]) : null, MoreWithOthers = more?.With.Count > 1,
+                };
+            }
             if (IsNoneTick(m))
-                items.Add(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes") { Rules = rules, Hint = hints.TryGetValue(m.Guid, out var h) ? h : null });
+                items.Add(Counted(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes")));
             else if (m == Marks.SmokeproofEnclosures)
-                items.Add(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None") { Rules = rules, Hint = hints.TryGetValue(m.Guid, out var h) ? h : null });
+                items.Add(Counted(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None")));
             else
-                items.Add(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No") { Rules = rules, Hint = hints.TryGetValue(m.Guid, out var h) ? h : null });
+                items.Add(Counted(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No")));
         }
-        // the biggest first (plan A3): the lines the last check counted, most rules settled first, then the others in the
-        // card's own order (a stable sort: two of one count keep it): the "has none" ticks and the lines already answered
-        // (the checker counts the facts left to answer: review round 1). A line it said settles nothing isn't here at all
-        // (setup_facts: moot, not asked); an order only, never an answer
-        return [.. items.Select((item, i) => (item, i)).OrderBy(x => x.item.Rules is null ? 1 : 0)
-                         .ThenByDescending(x => x.item.Rules ?? 0).ThenBy(x => x.i).Select(x => x.item)];
+        // the biggest first (plan A3), by what a line's answer settles on its own (eval 2026-12-15, C6): the lines whose
+        // answer alone settles rules, the most first; then those that settle rules only beside other answers (shown,
+        // never hidden as moot), the most first; then those that can move the whole check (no number to rank them by);
+        // then the others in the card's own order (a stable sort: two of one count keep it): the "has none" ticks and
+        // the lines already answered (the checker counts the facts left to answer: review round 1). A line it said
+        // settles nothing isn't here at all (setup_facts: moot, not asked); an order only, never an answer
+        static int Group(ChecklistItem i) => i.Rules is > 0 ? 0 : i.Rules is not null ? 1 : i.Whole ? 2 : 3;
+        return [.. items.Select((item, i) => (item, i)).OrderBy(x => Group(x.item))
+                         .ThenByDescending(x => x.item.Rules ?? 0).ThenByDescending(x => x.item.MoreRules)
+                         .ThenBy(x => x.i).Select(x => x.item)];
     }
 
     /// <summary>The lines left blank (nothing chosen, nothing held): what "None of the others" would state.</summary>

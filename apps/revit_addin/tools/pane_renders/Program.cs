@@ -241,11 +241,16 @@ internal static class Program
                             var form = FindAll<SetupView>(p.View).Single();
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
                             var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => Equals(d.Tag, SetupView.ChecklistRowTag)).ToList();
-                            var counts = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesTag)) is { } t
-                                                          && int.TryParse(TextOf(t).Split(' ')[0], out var n) ? n : -1).ToList();
-                            var known = counts.TakeWhile(n => n >= 0).ToList();
-                            Check(rows.Count > 0 && known.Count > 0 && known.SequenceEqual(known.OrderByDescending(n => n)) && counts.Skip(known.Count).All(n => n < 0),
-                                  $"03f: the checklist's lines biggest first, each saying its rules ({string.Join(", ", counts)})");
+                            // C6 (eval 2026-12-15): each line says what its answer settles alone, the rules it settles
+                            // only beside another answer said apart, a line that moves the whole check said in words;
+                            // the lines settling rules alone first, the most first
+                            var ranked = BuildingChecklist.Items(rankedScreen);
+                            var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesTag)) is { } t ? TextOf(t) : null).ToList();
+                            var alone = ranked.Where(i => i.Rules is > 0).Select(i => i.Rules!.Value).ToList();
+                            Check(rows.Count > 0 && said.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesWords))
+                                  && alone.Count > 0 && alone.SequenceEqual(alone.OrderByDescending(n => n))
+                                  && ranked.TakeWhile(i => i.Rules is > 0).Count() == alone.Count,
+                                  $"03f: the checklist's lines biggest first by what each settles alone, each saying it ({string.Join(" | ", said)})");
                             Check(rows.All(r => BuildingChecklist.Items(rankedScreen).Any(i => System.Windows.Automation.AutomationProperties.GetName(r).StartsWith(i.Title, StringComparison.Ordinal)
                                                                                           && (i.Rules is null || twelveSettles.Contains(i.Mark.Feeds["building.".Length..])))),
                                   "03f: every line one the twelve-unit's check said can still settle a row (moot ones hidden)");
