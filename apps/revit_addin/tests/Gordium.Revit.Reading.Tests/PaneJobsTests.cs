@@ -146,6 +146,7 @@ public sealed class PaneJobsTests
     [Fact]
     public void A_rows_word_is_its_jobs_as_the_buttons_say_it()
     {
+        var linesSaid = new HashSet<Job>();
         foreach (var (name, m) in Real())
         {
             var jobs = PaneJobs.Of(m.Views!);
@@ -170,8 +171,31 @@ public sealed class PaneJobsTests
             // a call's row says "Your call", never "Check by hand"
             Assert.Contains(Job.YourCall, said);
             Assert.All(rows.Where(e => e.Mark!.Ask == Job.YourCall), e => Assert.EndsWith("Your call", PaneTree.StatusText(e.Mark!, false), StringComparison.Ordinal));
+            // a rule of many places, folded under All, says the job its places say (review round: a call rule's line
+            // said "✎ Check by hand", a question's or fix's "To do", over opened rows saying the job), and its spoken
+            // name too
+            var lines = Layout(m, AllOpen(m, PaneFilter.All)).OfType<RuleLineEntry>().Where(e => e.Mark is not null).ToList();
+            Assert.NotEmpty(lines);
+            var lineSaid = new HashSet<Job>();
+            foreach (var l in lines)
+            {
+                var ask = PaneTree.AskOf(jobs, l.Places.Select(r => r.Id));
+                Assert.Equal(ask, l.Mark!.Ask);
+                var placesAsk = l.Places.Select(r => PaneTree.AskOf(jobs, r.Id)).OfType<Job>().ToList();
+                Assert.Equal(placesAsk.Count > 0 ? placesAsk.Min() : (Job?)null, ask);
+                if (ask is not { } j)
+                    continue;
+                lineSaid.Add(j);
+                var word = j == Job.Question ? "Question" : j == Job.Fix ? "Fix" : PaneTree.JobWord(j);
+                Assert.EndsWith(word, PaneTree.StatusText(l.Mark, false), StringComparison.Ordinal);
+                Assert.StartsWith(word + ": ", PaneTree.RowName(l.Mark, false, l.Name), StringComparison.Ordinal);
+            }
+            linesSaid.UnionWith(lineSaid);
+            Console.WriteLine($"{name}: rule line words {string.Join(", ", lineSaid)}");
             Console.WriteLine($"{name}: row words {string.Join(", ", said)}");
         }
+        // a folded call rule's line says "Your call", never "Check by hand"
+        Assert.Contains(Job.YourCall, linesSaid);
     }
 
     /// <summary>A fix's cause: the doors whose reason differs only in the elements it lists are one fix; a reason left
