@@ -1294,6 +1294,39 @@ def test_a_not_checked_yet_line_that_cant_list_its_sections_is_checked_by_hand_t
     assert ui_data.asks_of({**item, "id": "egress.other", "open": None}, {})[0]["kind"] == ui_data.MEASURE
 
 
+def test_a_not_checked_yet_line_that_cant_list_its_sections_has_a_fixed_headline():
+    """Review round 2 of #492's eval fixes: an exception in the coverage problem ("KeyError: 'pieces'") cut the
+    headline at its ": "; the line's headlines are fixed, chosen by the item."""
+    from design_checker import egress
+    law = {"title": "Egress (NY State Building Code 2025)", "short": "Egress", "key": "new_york/new_york_state_building",
+           "coverage_problem": "x.rules.yaml can't be read (KeyError: 'pieces')", "not_checked_yet": []}
+    item = egress._not_yet_items(law)[0]
+    words = item["reason"]
+    item["causes"] = [{"kind": "measure_by_hand", "key": f"by_hand:{words}", "words": words}]
+    ask, = ui_data.asks_of(item, {})
+    assert (ask["kind"], ask["headline"]) == (ui_data.DECIDE, ui_data.NO_COVERAGE_HEADLINE), ask
+    listed = egress._not_yet_items({**law, "coverage_problem": None,
+                                    "not_checked_yet": [{"name": "General", "section": "503.1"}]})[0]
+    listed["causes"] = [{"kind": "measure_by_hand", "key": f"by_hand:{listed['reason']}", "words": listed["reason"]}]
+    assert ui_data.asks_of(listed, {})[0]["headline"] == ui_data.NOT_YET_HEADLINE
+
+
+def test_a_not_checked_yet_line_is_known_by_its_id_or_by_its_sections_alone():
+    """Review round 2 of #492's eval fixes: each half of the test alone; a twin's id ("#<law key>", egress.check's
+    rename where two laws share an id) is the line too. Words that don't start as the line's do, so only the item
+    tells."""
+    from design_checker import present
+    cause = {"kind": "measure_by_hand", "key": "by_hand:Check: these sections", "words": "Check: these sections"}
+    base = {"status": present.REVIEW, "group": present.LAW_GROUP, "law_key": "new_york/new_york_state_building",
+            "causes": [cause]}
+    twin = {**base, "id": "egress.not_checked_yet#new_york/new_york_state_building", "open": None}
+    by_sections = {**base, "id": "egress.something_else", "open": {"gordium": "sections", "sections": ["503.1"]}}
+    by_id = {**base, "id": "egress.not_checked_yet", "open": None}
+    for item in (twin, by_sections, by_id):
+        assert ui_data.asks_of(item, {})[0]["kind"] == ui_data.DECIDE, item["id"]
+    assert ui_data.asks_of({**base, "id": "egress.something_else", "open": None}, {})[0]["kind"] == ui_data.MEASURE
+
+
 def test_the_building_codes_not_checked_yet_line_never_says_egress_for_its_heights_and_areas():
     """Live eval of #492 (L6): Chapters 5 and 6 are heights, areas and construction types, so the Building Code's line
     says Gordium never says the building complies (state.yaml complies_words); the house code's still says egress."""

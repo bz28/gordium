@@ -131,6 +131,37 @@ public sealed class ConstructionTypeMarkTests
         Assert.False(again.Changes(blank));
     }
 
+    /// <summary>Review round 1 of #493's eval fixes: "(leave blank)" typed in Project Information is a word to correct,
+    /// said as any other type not listed, never "typed in another case".</summary>
+    [Fact]
+    public void The_not_stated_choices_own_value_typed_in_revit_is_a_word_to_correct()
+    {
+        var m = Marks.ConstructionType;
+        foreach (var typed in new[] { SetupFacts.LeaveBlank, SetupFacts.LeaveBlank.ToUpperInvariant() })
+        {
+            var model = Model(new() { [m.Guid] = new(true, Text: typed) });
+            var field = SetupScreen.Build(model, [], null, null).Fields.Single(f => f.Mark == m);
+            Assert.Equal($"“{typed}” isn't a construction type the code lists (IA to VB). Choose one, or leave it not stated.", field.Problem);
+        }
+    }
+
+    /// <summary>Review round 1 of #493's eval fixes: the not-stated shortcut is only for a list that offers it: a blank
+    /// number box given the same text is a change, and Save refuses it.</summary>
+    [Fact]
+    public void Not_stated_given_to_a_number_box_is_a_change_save_refuses()
+    {
+        var m = Marks.StoriesAboveGradePlane;
+        var model = new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() };
+        var draft = new SetupDraft();
+        draft.Choose(m, SetupFacts.LeaveBlank);
+        var box = SetupScreen.Build(model, [], null, draft).Fields.Single(f => f.Mark == m);
+        Assert.Equal(FieldKind.Number, box.Kind);
+        Assert.True(draft.Changes(box));
+        var (writes, problems) = draft.Writes([box]);
+        Assert.Empty(writes);
+        Assert.Contains("isn't a whole number", Assert.Single(problems), StringComparison.Ordinal);
+    }
+
     /// <summary>Live eval of #493 (L8): the list is tall enough for every choice, the twelve types and not stated.</summary>
     [Fact]
     public void Its_list_shows_every_choice()
