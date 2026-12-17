@@ -176,7 +176,7 @@ public static class Details
                           DetailAction.ShowElements));
         if (r.Links.Count > 0)
             steps.Add(new($"Open the law at {r.Links[0].Citation}.", DetailAction.OpenLaw));
-        steps.Add(new($"{CheckWords.ButtonName(stale)} once it's changed: only the check changes a verdict.", DetailAction.CheckAgain));
+        steps.Add(new($"{CheckWords.RunAgainStart} once it's changed: only the check changes a verdict.", DetailAction.CheckAgain));
         return steps;
     }
 

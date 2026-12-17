@@ -160,8 +160,10 @@ public sealed class CauseCardsTests
         Assert.Equal(CardAction.ShowAndProperties, CauseCards.Action(cards[0], labels));
         Assert.Equal("Show and open Properties", CauseCards.ButtonWords(CardAction.ShowAndProperties));
         Assert.Equal("Set Gordium: Exit door in Properties.", CauseCards.Note(cards[0], labels));
-        Assert.Equal("Selected 1 element; Properties is open: set Gordium: Exit door there, then Check again.", CauseCards.AfterProperties(cards[0], 1, stale: false));
-        Assert.Equal("Selected 1 element; Properties is open: set Gordium: Exit door there, then Update.", CauseCards.AfterProperties(cards[0], 1, stale: true));
+        // never the header button's name, which the edit itself changes (review round 5 of GOD-12 PR 5): the same words
+        // whatever it shows (AfterProperties takes no state)
+        Assert.Equal("Selected 1 element; Properties is open: set Gordium: Exit door there, then run the check again (the button at the top of the pane).",
+                     CauseCards.AfterProperties(cards[0], 1));
         Assert.Equal(CardAction.ProjectInformation, CauseCards.Action(cards[1], labels));
         Assert.Equal("Set Gordium: Stories on Project Information.", CauseCards.Note(cards[1], labels));
         // the ADU fact has its mark on Project Information since 2026-11-22 (Gordium: Accessory dwelling unit)
@@ -448,7 +450,7 @@ public sealed class CauseCardsTests
         Assert.Contains("            var selected = ShowElements(ui, request.Elements, request.What, zoom: true);\n" +
                         "            if (request.Action != CardAction.ShowAndProperties || selected == 0)\n                return;\n" +
                         "            ui.GetDockablePane(DockablePanes.BuiltInDockablePanes.PropertiesPalette).Show();\n" +
-                        "            Say(CauseCards.AfterProperties(request.Card, selected, Stale));", pane, StringComparison.Ordinal);
+                        "            Say(CauseCards.AfterProperties(request.Card, selected));", pane, StringComparison.Ordinal);
         var view = Addin("ResultsView.cs");
         // a fix (the intuitive pane: the cards joined) sends exactly its cards' elements the project has (Fixes.ShowIds)
         Assert.Contains("_card(new CardRequest(first, action, Fixes.ShowIds(group, Labels), Short(group.Title)));", view, StringComparison.Ordinal);

@@ -67,20 +67,17 @@ public sealed record DetailPage(string Cite, string? Headline, CalloutAction Act
 
 public static class DetailPages
 {
-    /// <summary>The last step of anything not settled: only a check changes a verdict; the header button named by the
-    /// page's state (CheckWords.ButtonName: "Update" once the results are out of date, review round 4 of GOD-12 PR 5).</summary>
-    public static string AgainStep(bool stale) => $"{CheckWords.ButtonName(stale)}. Only a check changes a verdict.";
-
-    /// <summary><see cref="AgainStep"/> while the results are fresh.</summary>
-    public static string CheckAgainStep => AgainStep(stale: false);
+    /// <summary>The last step of anything not settled: only a check changes a verdict. Never the header button's name,
+    /// which an edit changes under it (CheckWords.RunAgain, review round 5 of GOD-12 PR 5).</summary>
+    public const string CheckAgainStep = CheckWords.RunAgainStart + ". Only a check changes a verdict.";
 
     /// <summary>The callout's headline when the checker asks more than one thing for a result: what to do first, never
-    /// that doing it decides the result (the checker's reason may name more: it is behind "Why?"). Then what to press, by
+    /// that doing it decides the result (the checker's reason may name more: it is behind "Why?"). Then what to do, by
     /// what is asked (review round 4 of GOD-12 PR 5): every ask a question, the questions card's Save (which checks
-    /// again itself); else the header button, by the page's state (CheckWords.ButtonName).</summary>
-    public static string Several(int n, bool questionsOnly, bool stale) =>
+    /// again itself); else CheckWords.RunAgain, never the header button's name (review round 5).</summary>
+    public static string Several(int n, bool questionsOnly) =>
         $"Gordium can't decide this result yet. Start with these {n} things, then " +
-        (questionsOnly ? "save your answers." : $"{CheckWords.ButtonName(stale)}.");
+        (questionsOnly ? "save your answers." : $"{CheckWords.RunAgain}.");
 
     /// <summary>The callout's headline when every one of several asks is for a person to look at: never "then check
     /// again", which by itself changes nothing for these (egress UI audit, finding 2); "yet", as a later check may decide
@@ -97,8 +94,8 @@ public static class DetailPages
     /// <summary>Its last step: a check decides it only once something changes (the design, or a fact Gordium reads: spot
     /// grades for sloped ground, a curved surface modelled flat, a design that meets every reading of the law), so
     /// Check again is said with when it helps, never as the way forward by itself (review round 1).</summary>
-    public static readonly string CheckAfterChangeStep =
-        $"{CheckWords.ButtonName(stale: false)} after a change to the design or its facts: a check decides it once Gordium can.";   // fresh only
+    public const string CheckAfterChangeStep =
+        CheckWords.RunAgainStart + " after a change to the design or its facts: a check decides it once Gordium can.";
 
     /// <summary>Whether an ask is for a person to look at (to measure, to decide, the code's words to check, an open
     /// question about the law): a
@@ -142,7 +139,7 @@ public static class DetailPages
                 if (asks.Count > 0)
                 {
                     headline = asks.Count == 1 ? Sentence(asks[0].Headline) : byHand ? SeveralByHand(asks.Count)
-                        : Several(asks.Count, questionsOnly: asks.All(a => a.Kind == FixKind.Answer), stale: d.Stale is not null);
+                        : Several(asks.Count, questionsOnly: asks.All(a => a.Kind == FixKind.Answer));
                     if (r.Hint is not null)
                         steps.Add(Sentence(r.Hint));
                     steps.AddRange(asks.Select(a => Sentence(a.Headline)));
@@ -171,13 +168,13 @@ public static class DetailPages
         if (row.Section != ListSection.Complies && byHand)
         {
             if (d.Stale is not null)
-                steps.Add(AgainStep(stale: true));
+                steps.Add(CheckAgainStep);
             steps.Add(LookedStep);
             if (d.Stale is null)
                 steps.Add(CheckAfterChangeStep);
         }
         else if (row.Section != ListSection.Complies || d.Stale is not null)
-            steps.Add(AgainStep(d.Stale is not null));
+            steps.Add(CheckAgainStep);
         var measured = d.Bar is not null || d.HowFar is not null || d.Figures.Any(f => f.Measured is not null);
         var more = d.Quotes.Skip(1).ToList();
         var link = d.Links.Count > 0 ? d.Links[0] : null;

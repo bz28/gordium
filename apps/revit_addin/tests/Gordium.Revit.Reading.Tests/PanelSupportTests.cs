@@ -105,7 +105,7 @@ public sealed class PanelSupportTests
     [Fact]
     public void The_street_edge_says_its_next_step_for_where_the_pick_was_asked()
     {
-        Assert.EndsWith("then click Check again: it asks you to click the lot edge along the street.", StreetEdges.OpenAPlan, StringComparison.Ordinal);
+        Assert.EndsWith("then run the check again (the button at the top of the pane): it asks you to click the lot edge along the street.", StreetEdges.OpenAPlan, StringComparison.Ordinal);
         Assert.EndsWith("then press Pick on plan again.", StreetEdges.OpenAPlanFromSetup, StringComparison.Ordinal);
         Assert.DoesNotContain("Check again", StreetEdges.OpenAPlanFromSetup, StringComparison.Ordinal);
         Assert.Equal("Gordium: street edge", StreetEdges.PickTitle);

@@ -28,7 +28,7 @@ public sealed class CheckAgainState
     /// "Check again" (<see cref="CheckWords.Idle"/>); "Update" while the results shown are out of date
     /// (<paramref name="stale"/>: GOD-12 item 5).</summary>
     public string Button(bool everShownResults, bool stale = false) =>
-        IsRunning ? CheckWords.Cancel : Busy ? CheckWords.Waiting : stale ? CheckWords.ButtonName(stale: true) : CheckWords.Idle(everShownResults);
+        IsRunning ? CheckWords.Cancel : Busy ? CheckWords.Waiting : stale ? CheckWords.Update : CheckWords.Idle(everShownResults);
 
     /// <summary>The progress line shown while busy.</summary>
     public string Line { get; private set; } = Checking;
