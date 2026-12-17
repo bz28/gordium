@@ -114,8 +114,12 @@ STOPS = {
                    "figure isn't known",
     "solid_beside": "{name} has a door onto {names}, which isn't read ({why}): its way out may run through {it}, so "
                     "this isn't known",
+    "solid_behind": "{name} reaches no exit among the rooms read but by way of {names}, which isn't read ({why}), or a "
+                    "room beside {it}: its way out may run through {it}, so this isn't known",
     "solid_ceiling": "a route may cross {names}, which isn't read ({why}), so this is measured only as the most it can "
                      "be (routes taken round {it}, never through: a real route may only be shorter)",
+    "solid_load": "the story's routes are measured round {names}, which isn't read ({why}): whose egress passes "
+                  "through each room isn't known",
     "outline_not_read": "the story's outline isn't read: {reason}",
     # paths (one route, or the story's routes)
     "story_not_measured": "the story's routes aren't measured: {reasons}",

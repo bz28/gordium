@@ -727,8 +727,17 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
       sleeping room): its farthest point, or an exit, may lie in a part left out (never worked out: _story_routes'
       own_only);
     - where every part left out is stated end-only (`exact`): a closet, storeroom or toilet with a door onto one (its
-      way out may be through it, decision 1a), every route figure; the other rooms' figures stand, exact (the rooms a
-      room with a door onto one passes through: not known, as intervening.passed says, its reason naming the part);
+      way out may be through it, decision 1a), a room whose every opening is a door into a part left out or such a
+      closet (`behind`: a closet off it), and a room that reaches no exit among the rooms read (its way out may be through the part, never
+      a count of 0, a fail: review round 1 of #498), every route figure; the other rooms' figures stand, exact (the
+      rooms a room with a door onto one passes through: not known, as intervening.passed says, its reason naming the
+      part);
+    - and the occupant load of every room on the story: its own only, never the space's (ROUTES_NOT_MEASURED, which
+      design_checker.occupant_load reads), as on a story not measured. A part left out has no routes, so whose
+      egress passes through which room (1004.2: a room others egress through carries their load) isn't known on the
+      whole story: an area with no Room may be anything, and a closet served through a room beside one may itself
+      serve a chain (review round 1 of #498, a kitchen's load 5.0 given where the true one is 5.4). Only the rooms
+      beside a part would lose the point of nothing; the loads are left as they were before the solid reading;
     - else (a route may cross one): every route figure but the common path, which becomes a ceiling (`bounds`: the
       most it can be, rule_format.parts.under_bounds: a pass only where every value up to it passes), and the exit
       count where every door and opening of the room reaches an exit among the rooms read (more floor only adds
@@ -753,16 +762,22 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         room = world.rooms.get(rid)
         if room is None or "maybe" in p:
             continue
+        # its occupant load: its own only, never the space's (design_checker.occupant_load), as before: a part left
+        # out may send its occupants' egress through it (a closet served through it, an area with no Room)
+        p["more"][ROUTES_NOT_MEASURED] = Stop("solid_load", **_solid_words(held, named, held.gone)).reason
         near = [g for g in held.gone if any(rid in d.sides and g in d.sides
                                             for d in {**whole.doors, **whole.closed}.values())]
-        if held.exact and not near:
+        common, count = p["measures"].get("space_common_path"), p["measures"].get("space_exit_count")
+        behind = rid in held.behind or count == 0        # its way out may be through a part left out: never 0
+        if held.exact and not near and not behind:
             continue
         if near:
             why = Stop("solid_beside", name=room.name, **_solid_words(held, named, near)).reason
+        elif behind:
+            why = Stop("solid_behind", name=room.name, **_solid_words(held, named, held.gone)).reason
         else:
             why = Stop("solid_ceiling", **_solid_words(held, named, held.gone)).reason
-        common, count = p["measures"].get("space_common_path"), p["measures"].get("space_exit_count")
-        if held.exact and room.use not in SERVING_USES:
+        if held.exact and room.use not in SERVING_USES and not behind:
             # no route crosses a part left out, so a room's way out runs through one only as the room it serves
             # (decision 1a: a closet, storeroom or toilet); any other room's exits and common path are its own. The
             # rooms it passes through: never through a door onto a part left out (intervening.passed), said so
