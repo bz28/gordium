@@ -136,8 +136,23 @@ public class FireRatingsTests
         {
             Phases = ["existing", "new"],
             OptionSets = [new("wing", "Wing", [new("w1", "Narrow", true), new("w2", "Wide", false)])],
+            InternalToShared = Transform3.TurnThenMove(Math.PI / 2, new Xyz(100, 200, 5)),
         };
         var inDesign = FireRatings.Of(model)!;
+        // the faces in shared coordinates, as story_outlines are (review round 2 of the fixes): each point through the
+        // model's InternalToShared, never internal
+        var shared = new[] { new Xyz(0, 0, 10), new Xyz(10, 0, 10), new Xyz(10, 10, 10) }
+            .Select(model.InternalToShared.Apply).ToList();
+        var loop = inDesign["floors"]![0]!["faces"]![0]![0]!.AsArray();
+        Assert.Equal(shared.Count, loop.Count);
+        for (var i = 0; i < shared.Count; i++)
+        {
+            Assert.Equal(shared[i].X, loop[i]![0]!.GetValue<double>(), 9);
+            Assert.Equal(shared[i].Y, loop[i]![1]!.GetValue<double>(), 9);
+        }
+        Assert.Equal(100.0, loop[1]![0]!.GetValue<double>(), 9);     // (10, 0) turned a quarter, then moved: (100, 210)
+        Assert.Equal(210.0, loop[1]![1]!.GetValue<double>(), 9);
+        Assert.NotEqual(got["floors"]![0]!["faces"]!.ToJsonString(), inDesign["floors"]![0]!["faces"]!.ToJsonString());
         Assert.Equal(["r-2"], inDesign["roofs"]!.AsArray().Select(r => r!["id"]!.GetValue<string>()));
         Assert.Equal("[\"g-1\"]", inDesign["generic_or_mass"]!.ToJsonString());
         // not read: neither key is sent (the checker then passes neither the floors nor a row on every wall)
