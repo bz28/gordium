@@ -228,7 +228,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                 p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_unmarked_stair",
                                                                          name=p["name"]).reason
                 p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
-    _exit_stair_below(parts["space"], floor, holding)       # GOD-19: an exit stair's room where it discharges
+    _exit_stair_below(parts["space"], floor, holding, elevations)   # GOD-19: an exit stair's room where it discharges
     # an exit passageway marked corridor: read as a corridor, its walls never as an exit's enclosure (1024.3), so it is
     # a space that may be one too, each of its rows a person's check, never "no exit space" (review round 4 of PR D)
     seen = set()
@@ -267,9 +267,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
 EXIT_STAIR_BELOW = "exit_stair_below"                     # a space's `more`: the exit stair room it continues
 
 
-def _exit_stair_below(spaces, floor, holding, tol=1.0) -> None:
+def _exit_stair_below(spaces, floor, holding, elevations, tol=1.0) -> None:
     """GOD-19: a room a flight stands in that isn't itself an exit on its own story, yet lies wholly within (1 in) the
-    floor of a room read as an exit on another story that a flight stands in too: the same exit stair's enclosure, on
+    floor of a room read as an exit on a story above (`elevations`: each level's, in inches) that a flight stands in too: the same exit stair's enclosure, on
     the story it discharges through (an exit only on the stories above, since it opens back into this one: 1028.2's
     exception 1). BCNYS 1023.1: "An interior exit stairway or ramp shall not be used for any purpose other than as a
     means of egress and a circulation path", so it holds no occupant load of its own (its occupants are the stair's,
@@ -290,8 +290,11 @@ def _exit_stair_below(spaces, floor, holding, tol=1.0) -> None:
         if p["id"] not in holding or p["measures"].get("space_is_exit") is not False or key not in rooms:
             continue
         mine = rooms[key].outline
+        here = elevations.get(key[0])
         for lv, rid in exits:
-            if lv != key[0] and rooms[(lv, rid)].outline.buffer(tol).contains(mine):
+            # only the enclosure under an exit stair's room above (where it discharges, review round 1, finding 6)
+            if lv != key[0] and here is not None and elevations.get(lv) is not None and elevations[lv] > here and \
+                    rooms[(lv, rid)].outline.buffer(tol).contains(mine):
                 p.setdefault("more", {})[EXIT_STAIR_BELOW] = rooms[(lv, rid)].name
                 break
 

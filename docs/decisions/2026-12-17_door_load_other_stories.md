@@ -43,7 +43,23 @@ So a door gets two readings, each a sound bound:
 - **the most**: its own story's most, plus the largest load of the stories above that may come (1005.3.1, 1004.2.3:
   stories above are never added to each other), plus the largest of the stories below where some may come too
   (1005.6's sum where stories above and below converge). A story's most is its load, the upper of its readings, or
-  its proven floor-area ceiling (docs/decisions/2026-11-26_occupant_load_upper_bound.md).
+  its proven floor-area ceiling (docs/decisions/2026-11-26_occupant_load_upper_bound.md). Where they may arrive by
+  more than one way (two stairs' rooms on the door's path, or a way that may stand anywhere), each story may come by
+  its own, so the stories' loads are added instead of the largest taken (1028.3: the discharge's capacity "not less
+  than the minimum width or required capacity of the exits being served"). Levels near enough to be one story (under
+  7 ft 6 in apart, a split level) are always added together, as the building's greatest story load reads them.
+- **never left out**: a level with rooms always counts; a level with no rooms counts unless no flight reaches it (the
+  twelve-unit building's roof); a level the flights reach above or below every listed one, or a stated story count
+  beyond the levels listed, is an unlisted level whose load isn't known, so the door isn't worked out. Another story's
+  occupied outdoor areas (1004.7) aren't in its load: unless the building states none is occupied, the door isn't
+  worked out.
+
+**An exit stair's own room where it discharges.** A room a flight stands in, not itself an exit on its story, that
+lies wholly within an exit stair's room on a story above, is that stair's enclosure on the level it discharges
+through. 1023.1 (p.346): "An interior exit stairway or ramp shall not be used for any purpose other than as a means of
+egress and a circulation path", so with no function stated it holds no occupant load of its own (answered by the law);
+the people coming down it are counted on the doors after it. On the twelve-unit building this is Stair 2's Level 1
+room, which asked for a "function" before.
 
 Adding the discharge story's own occupants to the stair's on the same path (1004.2.1's cumulative load at the level
 of discharge) is strong common practice, and the stricter reading; 1004.2.3's literal "shall not be added" would size
@@ -52,5 +68,6 @@ only at the least, so neither reading can make a false pass, and a door between 
 figures shown. A story that may send occupants with no load or ceiling worked out (a level listed with no rooms read,
 for instance) leaves the door not worked out, naming that level, never its own story's load alone.
 
-**Open.** None for the architects: the two readings bracket every reading of the sections above. Searched: 1004.2 to
+**Open.** None for the architects: the two readings bracket every reading of the sections above (the stricter, added,
+wherever which stair brings which story isn't known). Searched: 1004.2 to
 1004.2.3, 1005.3 to 1005.6, 1006.3.3, 1010.1.2.1, 1028.1 to 1028.3 (the 2025 BCNYS text in the code cache).
