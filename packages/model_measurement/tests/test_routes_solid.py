@@ -41,6 +41,9 @@ def _corridor(u_marks=None, unread=True, extra_rooms=(), extra_doors=()):
     return description(rooms + list(extra_rooms), doors + list(extra_doors))
 
 
+READ_ONLY = "measured on the rooms read only (u isn't read): "   # review round 5 of #498
+
+
 def _parts(desc):
     got = measure(desc)["parts"]
     return got["story"][0], {p["id"]: p for p in got["space"]}, {p["id"]: p for p in got["corridor"]}
@@ -412,7 +415,7 @@ def test_a_closet_left_out_off_rooms_someone_occupies_is_measured_round_beside_a
                            extra_rooms=[room("s", rect(31.5, 0, 41, 10), use="other", lockable=True)],
                            extra_doors=[door("cs", (36, 10.25), (1, 0), ("c", "s"), exit_id="s",
                                              kind="exit_enclosure")])
-    assert spaces["a"]["not_measured"]["space_common_path"] ==         _parts(read_whole)[1]["a"]["not_measured"]["space_common_path"]
+    assert spaces["a"]["not_measured"]["space_common_path"] ==         READ_ONLY + _parts(read_whole)[1]["a"]["not_measured"]["space_common_path"]
 
 
 def test_a_room_whose_way_out_is_through_the_room_left_out_never_says_it_has_no_route():
@@ -449,8 +452,46 @@ def test_a_reason_about_rooms_read_alone_is_never_put_on_the_room_left_out():
     m = "space_egress_through_locked_room"
     whole = _parts(layout(None, False))[1]["a"]["not_measured"][m]
     assert whole.startswith("ad of a opens into d")
+    # round 5: the routes' own reason, after a prefix always true of what was measured, naming u
     a = _parts(layout(None, True))[1]["a"]
-    assert a["not_measured"][m] == whole and "reaches no exit" not in a["not_measured"][m]
+    assert a["not_measured"][m] == READ_ONLY + whole
     a = _parts(layout({"use": "corridor", "lockable": False}, True))[1]["a"]
     assert "may cross u" in a["bounds"]["space_common_path"]["why"]
-    assert "reaches no exit" not in a["not_measured"].get(m, "")
+    assert a["not_measured"][m].startswith(READ_ONLY) and "reaches no exit" not in a["not_measured"][m]
+
+
+def test_a_room_two_rooms_from_the_part_says_its_reason_was_measured_on_the_rooms_read_only():
+    # review round 5 of #498: x (its own door onto the corridor) has a door into d, whose only way out is through g,
+    # a corridor left out (a route may cross it). Round g, no route leaves d, and x's reason says so; true of what was
+    # measured, not of the building: said after "measured on the rooms read only", naming g
+    desc = _corridor(unread=False,
+                     extra_rooms=[room("x", rect(40, 14.5, 50, 24), use="other", lockable=False, function="business"),
+                                  room("d", rect(40, 24.5, 50, 34), use="other", lockable=False),
+                                  room("g", rect(50.5, 14.5, 60, 34), use="corridor", lockable=False)],
+                     extra_doors=[door("xc", (45, 14.25), (1, 0), ("x", "c")),
+                                  door("xd", (45, 24.25), (1, 0), ("x", "d")),
+                                  door("dg", (50.25, 29), (0, 1), ("d", "g")),
+                                  door("gc", (55, 14.25), (1, 0), ("g", "c"))])
+    [g] = [r for r in desc["rooms"] if r["id"] == "g"]
+    del g["obstructions"]
+    held = solid(read(desc).stories["L1"])
+    assert held is not None and not held.exact
+    x = _parts(desc)[1]["x"]
+    refused = [w for k, w in x["not_measured"].items() if k.startswith("space_egress_through")]
+    assert refused and all(w.startswith("measured on the rooms read only (g isn't read): ") for w in refused), refused
+
+
+def test_an_exit_beyond_a_part_that_may_be_crossed_says_it_was_measured_on_the_rooms_read_only():
+    # review round 5 of #498: a third exit X lies beyond u (a room a route may cross, left out), through corridor e.
+    # Round u, the routes found X from office a "only through u, a room no route crosses": true of what was measured
+    # (u solid), not of u. Said after "measured on the rooms read only (u isn't read)"
+    desc = _corridor(u_marks={"use": "other", "lockable": False, "pass_through": True},
+                     extra_rooms=[room("e", rect(10.5, -14, 20.5, -0.5), use="corridor")],
+                     extra_doors=[door("ue", (15, -0.25), (1, 0), ("u", "e")),
+                                  door("eX", (15, -14.25), (1, 0), ("e", "outside"), exit_id="X")])
+    for r in desc["rooms"]:
+        if r["id"] == "a":
+            r["function"] = "business"
+    a = _parts(desc)[1]["a"]
+    said = a["not_measured"]["space_egress_through_other_room"]
+    assert said.startswith(READ_ONLY + "an exit is reached from a's way out only through u"), said
