@@ -648,10 +648,10 @@ READING_QUESTIONS = {
         "question": "whether a door into a room with another way out ends a dead end", "number": 7,
         "answers": {"with_door": "the door ends the dead end", "without_door": "the door doesn't end it"}},
     "dead_end_gaps_width": {
-        "question": "whether a dead end's least width round a column or an island standing clear of its walls is the "
-                    "two gaps beside it added or the narrower gap", "number": 13,
-        "answers": {"gaps_added": "the gaps beside the column are added",
-                    "narrower_gap": "the narrower gap beside the column counts"}},
+        "question": "whether a dead end's least width, where something stands off its walls with a gap on each side, "
+                    "is the gaps added or the narrowest gap", "number": 13,
+        "answers": {"gaps_added": "the gaps across the dead end are added",
+                    "narrower_gap": "the narrowest gap across the dead end counts"}},
     "story_area_face": {
         "question": "whether a story's area is measured inside its exterior walls or to their outer faces",
         "number": 3,

@@ -3045,8 +3045,8 @@ def _dead_end_pair(q: dict, d) -> None:
             named.append((pairs[r][k], {**({dead_ends.QUESTION: r} if door else {}), dead_ends.GAPS_QUESTION: answer}))
     gap_words = "; ".join(
         (f"{'without' if r == dead_ends.WITHOUT else 'with'} the door into a room with another way out, " if door
-         else "") + f"{pairs[r][1]:g} ft with the gaps beside a column or an island standing clear of its walls added "
-        f"(Gordium's reading), {pairs[r][2]:g} ft by the narrower gap" for r in (rs if door else rs[:1]))
+         else "") + f"{pairs[r][1]:g} ft with the free gaps across it added (Gordium's reading), {pairs[r][2]:g} ft by "
+        f"its narrowest free gap (something standing off a wall leaves a gap on each side)" for r in (rs if door else rs[:1]))
     q["readings"] = q.get("readings", {})
     q["readings"]["corridor_dead_end_least_width"] = [{"value": v, "named": n} for v, n in named]
     q["not_measured"]["corridor_dead_end_least_width"] = (

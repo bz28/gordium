@@ -444,6 +444,17 @@ def test_rt15_a_dead_end_round_a_column_is_given_both_readings_of_its_least_widt
     assert c["measures"]["corridor_dead_end_least_width"] == pytest.approx(20.0) and "readings" not in c
 
 
+def test_rt15_a_gap_behind_something_set_off_a_wall_is_said_as_a_gap_never_as_an_island():
+    """Round 1 of its review: casework 1/2 in off the branch's west wall (x 20 1/24 to 21.5) leaves a 1/2 in gap. The
+    narrower-gap reading counts it (the law gives no smallest gap: question 4.12 asks the architects), and the words
+    say what it is, a gap across the dead end, never "a column or an island"."""
+    c, = measure(column_branch(rect(20 + 0.5 / 12, 40, 21.5, 41.5)))["parts"]["corridor"]
+    got = {r["named"]["dead_end_gaps_width"]: r["value"] for r in c["readings"]["corridor_dead_end_least_width"]}
+    assert got["narrower_gap"] == pytest.approx(0.5 / 12)
+    words = c["not_measured"]["corridor_dead_end_least_width"]
+    assert "its narrowest free gap" in words and "column or an island" not in words
+
+
 def test_rt15_a_dead_end_round_a_column_never_passes_1020_5_by_the_added_gaps_alone(ny):
     """BCNYS 1020.5 exception 3 (p.344): no limit under 2.5 x the least width. 44 < 2.5 x 18 = 45 by the gaps
     added, but not by the 9 ft narrower gap (44 > 20, Group B, no sprinklers): needs review, never a pass. Without
