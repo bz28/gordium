@@ -392,7 +392,7 @@
   "permit_models/365_connecticut/as_received": {
    "parts": {
     "dims": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "egress": "2d1ae1345c183a244b2d42e0c4fa196dd7569c77da03d79b971cd3ba8e7d9bf8",
+    "egress": "4267188ffcde08c647e7e90305ade0f51aa788d3ca12237a034f80b36160e8ef",
     "envelope": "42db8a8b6514771855ae866a74a41f832073179fdbef056463affde07cae569a",
     "interior": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "measurements": "bbdc4e93743e5db9b2134663cc4acdb1cfd73a2c90c608e4ec506fd7ef372c73",
@@ -407,11 +407,11 @@
     "setup_fact_sets": "0c73f0a1bc65a4fb336e71020a3b7c9721f82b5642ab42dabc69e1f41ac6af38",
     "setup_facts": "e7dd882c4afc3b24003b28ce229996b51b9a0844b3722eb445196841baf0e7c0",
     "statuses": "e4b5840062ce02159763bbb61cd28d014b13bcbea02ceaada0b34c7c2462de03",
-    "summary": "0f889a690f811b99801de01e960a666c44c35faad92793e8ce940cdda074526e",
-    "view": "5816ee358b5270f72be3f83bbc4e7a584f96a4d3f97bcc3591c7b063d0e0e9d5",
+    "summary": "678c81a58cca5dbda2555a07035abfc6ac40b471ee1d79f9bd143367a21c3dc0",
+    "view": "1eeff67b7e4434a5f3a9e5bb8a9e8befb9dd872da6fb0252c00ab7c7d329edc9",
     "which_code": "251fa4c8ee39ee8954f86cf3e7ebfeb5b4f41bfc5d7c3a986bf17ca7bbceda2a"
    },
-   "sha256": "55f053c827a7bd065cfeea829737c8d8e91f360a68de085965bf0c0580a5267a"
+   "sha256": "d1538c0042c8cbbc48eff8065c0cbc0ce983cc3c476d46367c51131bcd9be081"
   },
   "permit_models/365_connecticut/round_3": {
    "parts": {
