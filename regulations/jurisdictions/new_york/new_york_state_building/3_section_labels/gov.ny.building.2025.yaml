@@ -819,6 +819,25 @@ labels:
       in by section group 7c (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): a term EXISTING BUILDING uses.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:closed_system:
+    label: reference
+    topic: definitions
+    reason: 'Defines CLOSED SYSTEM, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 37
+      lines:
+      - 20
+      - 22
+      quote: '[F] CLOSED SYSTEM. The use of a solid or liquid hazardous material involving a closed vessel or system that remains
+        closed during normal operations where vapors emitted by the product are not liberated outside of the vessel or system
+        and the product is not exposed to the atmosphere during normal operations; and all uses of compressed gases. Examples
+        of closed systems for solids and'
+    piece_sha256: 42bd98ac62cb841d3b62508fa56474a3af790a34a1888e897df03ed5b6ea2613
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 507.8.1.1.2 uses, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:combination_fire_smoke_damper:
     label: reference
     topic: definitions
@@ -965,6 +984,22 @@ labels:
         When added to a Portland cement slurry the resulting concrete has a dry unit weight of approximately 30 pcf (480 kg/m[fn3]).'
     piece_sha256: 3b9379468e6cb3600d52f2ff4c1e611576d75d54eb33d0076c3de068bcf79cef
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 4 part b.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:construction_types:
+    label: reference
+    topic: definitions
+    reason: 'Defines CONSTRUCTION TYPES, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 38
+      lines:
+      - 52
+      - 54
+      quote: '[BG] CONSTRUCTION TYPES. See Section 602. Type I. See Section 602.2. Type II. See Section 602.2.'
+    piece_sha256: 5234364b1571fae053b2aa7dc79f705229a28362aea960520d3b418605055233
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 602.1 uses, by the book''s italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:continuity_head_of_wall_system:
@@ -1176,6 +1211,24 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 9 part e.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:cross_laminated_timber:
+    label: reference
+    topic: definitions
+    reason: 'Defines CROSS-LAMINATED TIMBER, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 39
+      lines:
+      - 45
+      - 47
+      quote: '[BS] CROSS-LAMINATED TIMBER. A prefabricated engineered wood product consisting of not less than three layers
+        of solid-sawn lumber or structural composite lumber where the adjacent layers are cross oriented and bonded with structural
+        adhesive to form a solid wood element.'
+    piece_sha256: 024e379d1e16e0079922e27572855af99fdcea8eb47ca9fe7431af107fb19416
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 602.4, 602.4.4, 602.4.4.2 use, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:cryogenic_fluid:
     label: reference
     topic: definitions
@@ -1341,6 +1394,23 @@ labels:
         Delayed-action closers are mechanical devices with an adjustable delay.'
     piece_sha256: ef0bb313c7520fbb3b683eca922f23d95caf7940ba7c14d3d93a89dfb4ff548d
     notes: Drafted by hand in a Claude Code session (2026-11-28); no recorded labeling run. Chapter 7 part e2.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:detached_building:
+    label: reference
+    topic: definitions
+    reason: 'Defines DETACHED BUILDING, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 40
+      lines:
+      - 58
+      - 59
+      quote: '[F] DETACHED BUILDING. A separate single-story building, without a basement or crawl space, used for the storage
+        or use of hazard- ous materials and located an approved distance from all structures.'
+    piece_sha256: 09a7ad74ff897cb1e1485c31d6d4e4e39d3b8b525c16793f296589a4e991d16d
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 508.1 uses, by the book''s italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:detector_heat:
@@ -2036,6 +2106,24 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:exterior_insulation_and_finish_systems_eifs:
+    label: reference
+    topic: definitions
+    reason: 'Defines EXTERIOR INSULATION AND FINISH SYSTEMS (EIFS), a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 44
+      lines:
+      - 5
+      - 7
+      quote: '[BF] EXTERIOR INSULATION AND FINISH SYSTEMS (EIFS). EIFS are nonstructural, nonload-bearing, exterior wall cladding
+        systems that consist of an insulation board attached either adhesively or mechanically, or both, to the substrate; an
+        integrally reinforced base coat and a textured protective finish coat.'
+    piece_sha256: f54a5aff5e2e9c8388f1fdba6218582081797adf85f049bb0855d841c4b94e22
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 202:exterior_wall_covering uses, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:exterior_wall:
     label: reference
     topic: definitions
@@ -2067,6 +2155,26 @@ labels:
         and conditioned interior space from the detrimental effects of the exterior environment.'
     piece_sha256: 8d261f5ef4833f69cb7932fc2004db9906a313b6c8944a35f2dd020db850ba44
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 7 part a.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:exterior_wall_covering:
+    label: reference
+    topic: definitions
+    reason: 'Defines EXTERIOR WALL COVERING, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 44
+      lines:
+      - 16
+      - 18
+      quote: '[BF] EXTERIOR WALL COVERING. A material or assembly of materials applied on the exterior side of exterior walls
+        for the purpose of providing a weather-resisting barrier, insulation or for aesthetics, including but not limited to,
+        veneers, siding, exterior insulation and finish systems, rainscreen systems, architectural trim and embellishments such
+        as cornices, soffits, fascias, gutters and leaders.'
+    piece_sha256: 7f3036b5f8daf76bf8dcc81c0e1aa9c2da8ff6d78576d5840ed7ba35b269290b
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 202:exterior_wall_assembly, 202:water_resistive_barrier, 602.4.1.1, 602.4.2.1, 602.4.3.1, 603.1 use, by the book''s
+      italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:f_rating:
@@ -2847,6 +2955,25 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 4 part f.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:gaseous_hydrogen_system:
+    label: reference
+    topic: definitions
+    reason: 'Defines GASEOUS HYDROGEN SYSTEM, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 48
+      lines:
+      - 22
+      - 24
+      quote: '[F] GASEOUS HYDROGEN SYSTEM. An assembly of piping, devices and apparatus designed to generate, store, contain,
+        distribute or transport a nontoxic, gaseous hydrogen-containing mixture having not less than 95-percent hydrogen gas
+        by volume and not more than 1-percent oxygen by volume. Gaseous hydrogen systems consist of items such as compressed
+        gas containers, reactors and'
+    piece_sha256: a07771e53342c2784e19aa3b6b3a71aecf35a2ac1ac2e7848815d6ea30887495
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 202:hydrogen_fuel_gas_room uses, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:grade_lumber:
     label: reference
     topic: definitions
@@ -2927,6 +3054,23 @@ labels:
     piece_sha256: fec287c678a0fab47e2ca75d547adc21eadcfcd8ecdc630f1d884d5bdb893c27
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Also Chapter 4 part b. Section
       group 9h.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:greenhouse:
+    label: reference
+    topic: definitions
+    reason: 'Defines GREENHOUSE, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 48
+      lines:
+      - 42
+      - 43
+      quote: '[BG] GREENHOUSE. A structure or thermally isolated area of a building that maintains a specialized sunlit environment
+        used for and essential to the cultivation, protection or maintenance of plants.'
+    piece_sha256: b5610f250d62ef08d1d9e5c9028021bf54c5232adf287eeab18dedfe32063425
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term Table 506.2 uses, by the book''s italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:gross_leasable_area:
@@ -3357,6 +3501,22 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 4 part f.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:hydrogen_fuel_gas_room:
+    label: reference
+    topic: definitions
+    reason: 'Defines HYDROGEN FUEL GAS ROOM, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 50
+      lines:
+      - 27
+      - 27
+      quote: '[F] HYDROGEN FUEL GAS ROOM. A room or space that is intended exclusively to house a gaseous hydrogen system.'
+    piece_sha256: 6ab74f99ef44627d6634623be5a4382d37ba2b968400b1a9c7c6cbdfffc1ea06
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term Table 509.1 uses, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:incapable_of_self_preservation:
     label: reference
     topic: definitions
@@ -3568,6 +3728,24 @@ labels:
         Symbol of Access.”'
     piece_sha256: ba746d8fc321bd748cbba0841bfa5b783f98bbbf744acd63b55fa82d9c880ed5
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 9c.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:intumescent_fire_resistive_materials:
+    label: reference
+    topic: definitions
+    reason: 'Defines INTUMESCENT FIRE-RESISTIVE MATERIALS, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 51
+      lines:
+      - 32
+      - 33
+      quote: '[BF] INTUMESCENT FIRE-RESISTIVE MATERIALS. A liquid mixture applied to substrates by brush, roller, spray or trowel
+        that expands into a protective insulating layer to provide fire-resistive protection of the substrates when exposed
+        to flame or intense heat.'
+    piece_sha256: b041a65964bc6ec231a745815a69e9281a4bd4d6f3ba0c3391ecb8f638f24edb
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 603.1 uses, by the book''s italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:joint:
@@ -3783,6 +3961,23 @@ labels:
         to the building offi-'
     piece_sha256: 3db02dfd97f3db0efc7185037d7e2ade74cfa5eeabb667cef3b693ac20a7575a
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:live_load:
+    label: reference
+    topic: definitions
+    reason: 'Defines LIVE LOAD, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 52
+      lines:
+      - 32
+      - 33
+      quote: '[BS] LIVE LOAD. A load produced by the use and occupancy of the building or other structure that does not include
+        construction or environmental loads such as wind load, snow load, rain load, earthquake load, flood load or dead load.'
+    piece_sha256: b8983937b49f4d032d678e4596de61f7351d55c33ab1d03d0c7cb14efe9ee609
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 508.5.8 uses, by the book''s italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:live_work_unit:
@@ -4029,6 +4224,24 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:mass_timber:
+    label: reference
+    topic: definitions
+    reason: 'Defines MASS TIMBER, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 53
+      lines:
+      - 38
+      - 39
+      quote: '[BG] MASS TIMBER. Structural elements of Type IV construction primarily of solid, built-up, panelized or engineered
+        wood products that meet minimum cross-section dimensions of Type IV construction.'
+    piece_sha256: e4205fb924b59f5862fa6ca7142078ed9188d27b517f5a38b0ef6b9dfbe90cce
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 202:noncombustible_protection_for_mass_timber, 202:wall_load_bearing, 508.4.4.1, 509.4.1.1, 602.4, 602.4.1 and
+      others use, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:means_of_egress:
     label: reference
     topic: definitions
@@ -4230,6 +4443,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:noncombustible_protection_for_mass_timber:
+    label: reference
+    topic: definitions
+    reason: 'Defines NONCOMBUSTIBLE PROTECTION (FOR MASS TIMBER), a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 55
+      lines:
+      - 10
+      - 11
+      quote: '[BF] NONCOMBUSTIBLE PROTECTION (FOR MASS TIMBER). Noncombustible material, in accordance with Section 703.6, designed
+        to increase the fire-resistance rating and delay the combustion of mass timber.'
+    piece_sha256: da9bb4a4f704a491673186f51530ed13cf18980b0ab98f3176002a701d5e9cfe
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 602.4, 602.4.1.1, 602.4.1.2.1, 602.4.2.1, 602.4.2.2.1, 602.4.3.1 and others use, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:nosing:
     label: reference
     topic: definitions
@@ -4323,6 +4553,25 @@ labels:
         on two or more'
     piece_sha256: f881941d5a794815da4c1a08475ca52babd939dc81526ca457dd9d75c9d70ce6
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:open_system:
+    label: reference
+    topic: definitions
+    reason: 'Defines OPEN SYSTEM, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 55
+      lines:
+      - 30
+      - 32
+      quote: '[F] OPEN SYSTEM. The use of a solid or liquid hazardous material involving a vessel or system that is continuously
+        open to the atmo- sphere during normal operations and where vapors are liberated, or the product is exposed to the atmosphere
+        during normal operations. Examples of open systems for solids and liquids include dispensing from or into open beakers
+        or containers, dip tank and'
+    piece_sha256: d3c6844ca3ff3ab52fe3833f642e68129f461a1fb59ec38eba20152530380e85
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 507.8.1.1.1 uses, by the book''s italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:open_air_assembly_seating:
@@ -4903,6 +5152,24 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 9 part c.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:rainscreen_system:
+    label: reference
+    topic: definitions
+    reason: 'Defines RAINSCREEN SYSTEM, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 58
+      lines:
+      - 27
+      - 28
+      quote: '[BF] RAINSCREEN SYSTEM. An assembly applied to the exterior side of an exterior wall and consisting of, at minimum,
+        an outer layer, an inner layer and a cavity between them sufficient for the passive removal of liquid water and water
+        vapor.'
+    piece_sha256: d4ba06d947b89cde8106c2cca89bff381812a1f7b5960f006d45ebcba06819c2
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 202:exterior_wall_covering uses, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:ramp:
     label: reference
     topic: definitions
@@ -5170,6 +5437,23 @@ labels:
         exit enclosure.'
     piece_sha256: ba51df7c75ab5d4beeab2d1e96a310ccf75079e7ff33a98df72805c98975b2d5
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:secondary_structural_members:
+    label: reference
+    topic: definitions
+    reason: 'Defines SECONDARY STRUCTURAL MEMBERS, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 59
+      lines:
+      - 46
+      - 48
+      quote: '[BG] SECONDARY STRUCTURAL MEMBERS. The following structural members shall be considered secondary members and
+        not part of the primary structural frame: 1. Structural members not having direct connections to the columns.'
+    piece_sha256: 2aaf34e6bb2bf8ff853d4b96424c789588545d695bb39edf4c4206c5f257fc6c
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term Table 601 uses, by the book''s italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:self_closing:
@@ -5570,6 +5854,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:sprayed_fire_resistive_materials_sfrm:
+    label: reference
+    topic: definitions
+    reason: 'Defines SPRAYED FIRE-RESISTIVE MATERIALS (SFRM), a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 61
+      lines:
+      - 55
+      - 56
+      quote: '[BF] SPRAYED FIRE-RESISTIVE MATERIALS (SFRM). Cementitious or fibrous materials that are sprayed to provide fire-resistant
+        protection of the substrates.'
+    piece_sha256: fdc786d92b1a2e985d51a27cf67e6f62a8a8a02e6d94bd13370b2579ccafd5dd
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 603.1 uses, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:stage:
     label: reference
     topic: definitions
@@ -5786,6 +6087,24 @@ labels:
         strength. Strength of a member or cross section required to resist factored loads.'
     piece_sha256: 44ededc6649e1a9a8e08cc5fcf9b86b724fc46a76d2a693a323df0ca512c3eed
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 9i.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:structural_composite_lumber:
+    label: reference
+    topic: definitions
+    reason: 'Defines STRUCTURAL COMPOSITE LUMBER, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 63
+      lines:
+      - 32
+      - 34
+      quote: '[BS] STRUCTURAL COMPOSITE LUMBER. Structural member manufactured using wood elements bonded together with exterior
+        adhesives. Examples of structural composite lumber are: Laminated strand lumber (LSL). A composite of wood strand elements
+        with wood fibers primarily oriented along the length of'
+    piece_sha256: 969d09605fbadfe73c35d9599b1c3503b66558ae312f86c2adb3fac3e6abf24b
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 202:cross_laminated_timber, 602.4.4 use, by the book''s italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:structure:
@@ -6269,6 +6588,39 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:wall_load_bearing:
+    label: reference
+    topic: definitions
+    reason: 'Defines WALL, LOAD-BEARING, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 66
+      lines:
+      - 38
+      - 40
+      quote: '[BS] WALL, LOAD-BEARING. Any wall meeting either of the following classifications: 1. Any metal or wood stud wall
+        that supports more than 100 pounds per linear foot (1459 N/m) of vertical load in addition to its own weight.'
+    piece_sha256: a25a27a91a55ea851999ac646c2a0d6ce7405afd7ec648d697b6245885085a78
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 202:wall_nonload_bearing, 602.4 use, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:wall_nonload_bearing:
+    label: reference
+    topic: definitions
+    reason: 'Defines WALL, NONLOAD-BEARING, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 66
+      lines:
+      - 43
+      - 43
+      quote: '[BS] WALL, NONLOAD-BEARING. Any wall that is not a load-bearing wall.'
+    piece_sha256: 737009826fd2ab74808c67a6db46808f828865aad64550c00451248a957ec5ea
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 602.4 uses, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:water_reactive_material:
     label: reference
     topic: definitions
@@ -6288,6 +6640,23 @@ labels:
         release of energy, but not violently.'
     piece_sha256: 12c96d5f91a779db0ddea367dacd956d01bc77b1dc4dc81f1293b3794b3e5abd
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 9 part c.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:water_resistive_barrier:
+    label: reference
+    topic: definitions
+    reason: 'Defines WATER-RESISTIVE BARRIER, a word the brought-in sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 66
+      lines:
+      - 51
+      - 52
+      quote: '[BF] WATER-RESISTIVE BARRIER. A material behind an exterior wall covering that is intended to resist liquid water
+        that has pene- trated behind the exterior covering from further intruding into the exterior wall assembly.'
+    piece_sha256: 59c1211b0b7265dfc037a061b4a0f21e1ecfccfb18739e65c010e6b62e7cffa5
+    notes: 'Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md):
+      a term 602.4.1.1, 602.4.2.1, 602.4.3.1 use, by the book''s italics.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:wheelchair_space:
@@ -9367,6 +9736,1291 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 4 part f.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  '501':
+    label: not_for_checking
+    topic: dimensions
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 10
+      - 10
+      quote: SECTION 501—GENERAL
+    piece_sha256: 74edf2df94bc9a4d51caeb0a076c8a0f1f5de562253603ede5d31b07a2e952b1
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '501.1':
+    label: reference
+    topic: dimensions
+    reason: 'Scope only: Chapter 5 governs the height and area of buildings, whose sections are labeled one by one.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 11
+      - 12
+      quote: 501.1 Scope. The provisions of this chapter control the height and area of structures hereafter erected and additions
+        to existing structures.
+    piece_sha256: af551835d24ab919d20ddfb7d449cb03f6d4a83a55dc92129633da6581e1b424
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '502':
+    label: not_for_checking
+    topic: site_features
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 13
+      - 13
+      quote: SECTION 502—BUILDING ADDRESS
+    piece_sha256: ef3f5a4dd06f61fe24543f2cdca9176f874c0b055b4cf30ffc6a496db64fe70e
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '502.1':
+    label: flag
+    topic: site_features
+    reason: 'Requires approved, legible address identification visible from the street, characters at least 4 inches high with
+      a 1/2-inch stroke: signage the model does not show, and "approved" and "legible" need a person.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 17
+      - 18
+      quote: shall not be spelled out. Each character shall be a minimum of 4 inches (102 mm) high with a minimum stroke width
+        of 1/2 inch (12.7 mm). Where required by the fire code official, address identification shall be provided in additional
+        approved locations to facilitate
+    piece_sha256: bf056951756e4877a50ade771177c694ae2d5a54720a5216df4a26a595b2cd9a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '503':
+    label: not_for_checking
+    topic: dimensions
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 21
+      - 21
+      quote: SECTION 503—GENERAL BUILDING HEIGHT AND AREA LIMITATIONS
+    piece_sha256: 1604d40188909dd4d02c97a4b8cdef0048f0d6f62f4d48458a6aaabd661df413
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '503.1':
+    label: rule
+    topic: dimensions
+    reason: 'Building height, number of stories and building area may not exceed Sections 504 and 506, by the type of construction
+      and the occupancy; each part a fire wall separates is a separate building: measurable limits, given the type and groups.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 22
+      - 23
+      quote: 503.1 General. Unless otherwise specifically modified in Chapter 4 and this chapter, building height, number of
+        stories and building area shall not exceed the limits specified in Sections 504 and 506 based on the type of construction
+        as determined by Section 602 and
+    piece_sha256: c1535d7aaddd9f4a691753c27eabe6d61217e7bd4dbbff2108694eea324cef69
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  503.1.1:
+    label: rule
+    topic: dimensions
+    reason: 'An exception that changes the limits: buildings for special industrial processes are exempt from 504 and 506; whether
+      a building is one is the architect''s statement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 28
+      - 31
+      quote: 503.1.1 Special industrial occupancies. Buildings and structures designed to house special industrial processes
+        that require large areas and unusual building heights to accommodate craneways or special machinery and equipment, including,
+        among others, rolling mills; structural metal fabrication shops and foundries; or the production and distribution of
+        electric, gas or steam power, shall be exempt from the building height, number of stories and building area limitations
+        specified in Sections 504 and 506.
+    piece_sha256: 33637b92068ca5b8cab20e838ed57aa26dd5c7f732fe039a4ac962701939dbe4
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  503.1.2:
+    label: rule
+    topic: dimensions
+    reason: 'Two or more buildings on one lot are separate buildings, or one building whose aggregate area and each height are
+      within 504 and 506: a limit on the design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 32
+      - 34
+      quote: 503.1.2 Buildings on same lot. Two or more buildings on the same lot shall be regulated as separate buildings or
+        shall be consid- ered as portions of one building where the building height, number of stories of each building and
+        the aggregate building area of the buildings are within the limitations specified in Sections 504 and 506. The provisions
+        of this code applicable to the aggregate
+    piece_sha256: a2412c4a416ae10b8d3602d5f584b6662470bc67d9c1cc6428e01869a35f70f5
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  503.1.3:
+    label: rule
+    topic: dimensions
+    reason: 'Type I buildings permitted unlimited tabular height and area are not subject to Section 507 or the height and area
+      increases: it changes which limits apply.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 36
+      - 38
+      quote: 503.1.3 Type I construction. Buildings of Type I construction permitted to be of unlimited tabular building heights
+        and areas are not subject to the special requirements that allow unlimited area buildings in Section 507 or unlimited
+        building height in Sections 503.1.1 and 504.3 or increased building heights and areas for other types of construction.
+    piece_sha256: 8580d7ab123dd88144cb3e353260a4c713896daaecbe0871ec9769c7f8718846
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  503.1.4:
+    label: rule
+    topic: dimensions
+    reason: 'An occupiable roof only for an occupancy Table 504.4 permits on the story below (with two exceptions), and its
+      area and height left out of 504 and 506: limits on the design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 39
+      - 40
+      quote: 503.1.4 Occupiable roofs. A roof level or portion thereof shall not be used as an occupiable roof unless the occupancy
+        of the roof is an occupancy that is permitted by Table 504.4 for the story immediately below the roof. The area of the
+        occupiable roofs shall
+    piece_sha256: c305a64647c73d9f6b28968ac9cef912048a9aae0707f92e8932e72017cfb1f8
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  503.1.4.1:
+    label: rule
+    topic: dimensions
+    reason: 'Enclosures over occupiable roof areas at most 48 inches above the roof surface, with exceptions: a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 136
+      lines:
+      - 53
+      - 54
+      quote: 503.1.4.1 Enclosures over occupiable roof areas. Elements or structures enclosing the occupiable roof areas shall
+        not extend more than 48 inches (1220 mm) above the surface of the occupiable roof.
+    piece_sha256: dcad36cceb1ffa6105e707c42fde206693da594fbeeb754c2aeb5dfaf4aef09f
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '504':
+    label: not_for_checking
+    topic: dimensions
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 137
+      lines:
+      - 9
+      - 9
+      quote: SECTION 504—BUILDING HEIGHT AND NUMBER OF STORIES
+    piece_sha256: bbd2b2e941ded1c7616e5fb3134f638a868aace5bf7b1c04b8009f0b36786448
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '504.1':
+    label: rule
+    topic: dimensions
+    reason: 'Height and stories are set by the type of construction, the occupancy and the sprinkler system; its exception lets
+      some one-story aircraft buildings be unlimited: it changes the limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 137
+      lines:
+      - 10
+      - 11
+      quote: 504.1 General. The height, in feet, and the number of stories of a building shall be determined based on the type
+        of construction, occupancy classification and whether there is an automatic sprinkler system installed throughout the
+        building.
+    piece_sha256: 840097d518f2fab9d476f8e8a02fa7ea0a7a2071f5b2cb8b40573e0b77100280
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  504.1.1:
+    label: reference
+    topic: dimensions
+    reason: 'A pointer: the height of unlimited area buildings follows Section 507.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 137
+      lines:
+      - 16
+      - 16
+      quote: 504.1.1 Unlimited area buildings. The height of unlimited area buildings shall be designed in accordance with Section
+        507.
+    piece_sha256: 314fce48eecaca125ff1d5654b962f9e1dc52335b6647c6f92e9a78f94e1024a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  504.1.2:
+    label: reference
+    topic: dimensions
+    reason: 'A pointer: Section 510''s special provisions may modify the allowable heights.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 137
+      lines:
+      - 17
+      - 19
+      quote: 504.1.2 Special provisions. The special provisions of Section 510 permit the use of special conditions that are
+        exempt from, or modify, the specific requirements of this chapter regarding the allowable heights of buildings based
+        on the occupancy classifica- tion and type of construction, provided the special condition complies with the provisions
+        specified in Section 510.
+    piece_sha256: fbf3c53b952808315125d50ea2203c39374cd0c162673da789065e87184e3534
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '504.2':
+    label: rule
+    topic: dimensions
+    reason: 'In a mixed-occupancy building no occupancy may exceed the height and story limits of this section for its group:
+      a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 137
+      lines:
+      - 20
+      - 21
+      quote: 504.2 Mixed occupancy. In a building containing mixed occupancies in accordance with Section 508, no individual
+        occupancy shall exceed the height and number of story limits specified in this section for the applicable occupancies.
+    piece_sha256: 0855aa6406f1b8c574ea5afa9620df2572aaa83098171727c02e096fdcbbb54e
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '504.3':
+    label: rule
+    topic: dimensions
+    reason: 'A building''s height in feet may not exceed Table 504.3; rooftop towers and spires may exceed it (unlimited if
+      noncombustible, 20 feet if combustible): a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 137
+      lines:
+      - 22
+      - 22
+      quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+        504.3.
+    piece_sha256: b6185845dbb3633c5a82b74e77709a2f3c0576d85394bcb3aab3996ace2dc65d
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 504.3:
+    label: rule
+    topic: dimensions
+    reason: 'The allowable height in feet above grade plane by group, type of construction and sprinkler system, with its notes:
+      the limits 504.3 checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 137
+      lines:
+      - 33
+      - 33
+      quote: NS[fnb] UL 160 65 55 65 55 65 65 65 65 50 40
+    piece_sha256: 26e1c95583e000df22e581509d2cb3f91ec37e03e8415da300acef6dc2eceb32
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '504.4':
+    label: rule
+    topic: dimensions
+    reason: 'A building''s number of stories above grade plane may not exceed Table 504.4: a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 138
+      lines:
+      - 17
+      - 18
+      quote: 504.4 Number of stories. The maximum number of stories above grade plane of a building shall not exceed the limits
+        specified in Table 504.4.
+    piece_sha256: 81ec05d584858eada9a40ea0e1943b34b67a6e2199a95eb9fe82d973e0444ab1
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 504.4:
+    label: rule
+    topic: dimensions
+    reason: 'The allowable number of stories above grade plane by group, type of construction and sprinkler system, with its
+      notes: the limits 504.4 checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 138
+      lines:
+      - 24
+      - 24
+      quote: NS UL 5 3 2 3 2 3 3 3 3 2 1
+    piece_sha256: 7b5e0514ae92b0a84c78bbdae4dfdcaada1d78abe6f779b5a248616156032737
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '505':
+    label: not_for_checking
+    topic: dimensions
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 139
+      lines:
+      - 63
+      - 63
+      quote: SECTION 505—MEZZANINES AND EQUIPMENT PLATFORMS
+    piece_sha256: ba6f5ec44d5be5e5f756d3da39339fc36ea014326001a459e07390266ec2002e
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '505.1':
+    label: reference
+    topic: dimensions
+    reason: 'A pointer: mezzanines follow 505.2, equipment platforms 505.3.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 139
+      lines:
+      - 64
+      - 64
+      quote: 505.1 General. Mezzanines shall comply with Section 505.2. Equipment platforms shall comply with Section 505.3.
+    piece_sha256: badb17f46cdefc22af3b83799a0447bc5ec2288bc8dfa13162511ac3cbd2a4f9
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '505.2':
+    label: rule
+    topic: dimensions
+    reason: 'A mezzanine is part of the story below and adds no area or story; the clear height above and below its floor is
+      at least 7 feet: a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 3
+      - 4
+      quote: mezzanine shall be included in determining the fire area. The clear height above and below the mezzanine floor
+        construction shall be not less than 7 feet (2134 mm).
+    piece_sha256: a7557acac3d9557844aeef692a3d956f72b578ffd370d8f72a6f637285431621
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  505.2.1:
+    label: rule
+    topic: dimensions
+    reason: 'A room''s mezzanines at most one-third of its floor area (two-thirds or one-half under the exceptions): a measurable
+      limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 5
+      - 6
+      quote: 505.2.1 Area limitation. The aggregate area of a mezzanine or mezzanines within a room shall be not greater than
+        one-third of the floor area of that room or space in which they are located. The enclosed portion of a room shall not
+        be included in a determi-
+    piece_sha256: f29aa684d49c08b3812f87253a345c0e032e65188463ed32459c6e7f51e934fb
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  505.2.1.1:
+    label: rule
+    topic: dimensions
+    reason: 'A mezzanine and an equipment platform in one room together at most two-thirds of its floor area: a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 24
+      - 26
+      quote: 505.2.1.1 Aggregate area of mezzanines and equipment platforms. Where a room contains both a mezzanine and an equip-
+        ment platform, the aggregate area of the two raised floor levels shall be not greater than two-thirds of the floor area
+        of that room or space in which they are located. The area of the mezzanine shall not exceed the area determined in accordance
+        with
+    piece_sha256: 20d8e872dc2f52d452925f90f09211203b22affee1d6f1b6d4b463980c6cdd6a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  505.2.2:
+    label: reference
+    topic: means_of_egress
+    reason: 'A pointer: a mezzanine''s means of egress follows Chapter 10.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 28
+      - 28
+      quote: 505.2.2 Means of egress. The means of egress for mezzanines shall comply with the applicable provisions of Chapter
+        10.
+    piece_sha256: d0d15738fc9401141fa7ce4b5ae3bc9e943b342a3f50ebfffaf7e262b3c1826d
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  505.2.3:
+    label: rule
+    topic: dimensions
+    reason: 'A mezzanine is open to its room but for walls at most 42 inches high, columns and posts, with five exceptions:
+      a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 29
+      - 30
+      quote: 505.2.3 Openness. A mezzanine shall be open and unobstructed to the room in which such mezzanine is located except
+        for walls not more than 42 inches (1067 mm) in height, columns and posts.
+    piece_sha256: 48d10f3a8b7ea650fbd5616e9a20379829ff6d9def3d59b91024d3588b0f4555
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '505.3':
+    label: rule
+    topic: dimensions
+    reason: 'Equipment platforms are not part of the floor below and add no area or story, and never serve as means of egress:
+      limits on the design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 42
+      - 43
+      quote: 505.3 Equipment platforms. Equipment platforms in buildings shall not be considered as a portion of the floor below.
+        Such equip- ment platforms shall not contribute to either the building area or the number of stories as regulated by
+        Section 503.1. The area of the
+    piece_sha256: 998816469f256dc0c1c22c0f802faded298e457a619b4a922830e94dd9694824
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  505.3.1:
+    label: rule
+    topic: dimensions
+    reason: 'A room''s equipment platforms at most two-thirds of its area, with a mezzanine at most two-thirds together: a measurable
+      limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 47
+      - 48
+      quote: 505.3.1 Area limitation. The aggregate area of all equipment platforms within a room shall be not greater than
+        two-thirds of the area of the room in which they are located. Where an equipment platform is located in the same room
+        as a mezzanine, the area of
+    piece_sha256: 1aa35a30b9ef919f5deabc9691b203e2b048991d8baf0099ce14af6e2434a33a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  505.3.2:
+    label: flag
+    topic: fire_separation
+    reason: 'Sprinklers above and below equipment platforms where the building must be sprinklered: the system''s design, which
+      the model does not show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 52
+      - 54
+      quote: 505.3.2 Automatic sprinkler system. Where located in a building that is required to be protected by an automatic
+        sprinkler system, equipment platforms shall be fully protected by sprinklers above and below the platform, where required
+        by the standards referenced in Section 903.3.
+    piece_sha256: 7860faa0f8272b5cac71f6cce2bf6f9b45162ae01f4623158553960b2b3c2443
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  505.3.3:
+    label: reference
+    topic: means_of_egress
+    reason: 'A pointer: equipment platforms'' guards follow 1015.2.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 55
+      - 55
+      quote: 505.3.3 Guards. Equipment platforms shall have guards where required by Section 1015.2.
+    piece_sha256: bcb816dfa7da0aeb4458a2bc420a4f7b1ba63903797e2ed0ac2b5b8af472c183
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '506':
+    label: not_for_checking
+    topic: dimensions
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 56
+      - 56
+      quote: SECTION 506—BUILDING AREA
+    piece_sha256: 44bd2cc7b6d40009600c7155382a9fb858499b688d89e467260477cbe971c067
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '506.1':
+    label: rule
+    topic: dimensions
+    reason: 'A building''s floor area is set by the type of construction, the occupancy, the sprinkler system and the frontage:
+      the start of the area limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 140
+      lines:
+      - 57
+      - 59
+      quote: 506.1 General. The floor area of a building shall be determined based on the type of construction, occupancy classification,
+        whether there is an automatic sprinkler system installed throughout the building and the amount of building frontage
+        on public way or open space.
+    piece_sha256: c6a56b51df6cf4287ecf056424dda5f3ab63f5c029f9a617f7688e569ac51a8a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.1.1:
+    label: reference
+    topic: dimensions
+    reason: 'A pointer: unlimited area buildings follow Section 507.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 141
+      lines:
+      - 3
+      - 3
+      quote: 506.1.1 Unlimited area buildings. Unlimited area buildings shall be designed in accordance with Section 507.
+    piece_sha256: fce1820e0ffe99c5fa1b56d07341ddc29ddf658b0b04f59f441e5fd8173af226
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.1.2:
+    label: reference
+    topic: dimensions
+    reason: 'A pointer: Section 510''s special provisions may modify the allowable areas.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 141
+      lines:
+      - 4
+      - 6
+      quote: 506.1.2 Special provisions. The special provisions of Section 510 permit the use of special conditions that are
+        exempt from, or modify, the specific requirements of this chapter regarding the allowable areas of buildings based on
+        the occupancy classification and type of construction, provided the special condition complies with the provisions specified
+        in Section 510.
+    piece_sha256: c797eb395d4b870c14131424054d6c6d2717fab6422dc6735054b27cff630877
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.1.3:
+    label: rule
+    topic: dimensions
+    reason: 'Basements left out of the allowable floor area only where their total area is within that of a one-story building:
+      a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 141
+      lines:
+      - 7
+      - 8
+      quote: 506.1.3 Basements. Basements need not be included in the total allowable floor area of a building provided the
+        total area of such basements does not exceed the area permitted for a one-story above grade plane building.
+    piece_sha256: 6ab30f9ad37212c9b048411a50d63a06143d34e125b422016dc6afa7afdb205d
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '506.2':
+    label: rule
+    topic: dimensions
+    reason: 'A building''s allowable area is found by 506.2.1, 506.2.2 and 506.3: the area limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 141
+      lines:
+      - 9
+      - 10
+      quote: 506.2 Allowable area determination. The allowable area of a building shall be determined in accordance with the
+        applicable provi- sions of Sections 506.2.1, 506.2.2 and 506.3.
+    piece_sha256: e37a93d51b8601833a2a504a65e4d4a5e1bc94f7bc32c28e7bbc8aa3a7c28480
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 506.2:
+    label: rule
+    topic: dimensions
+    reason: 'The allowable area factor in square feet by group, type of construction and sprinkler system (NS, S1, SM, S13R,
+      S13D), with its notes: the numbers Equations 5-1 to 5-3 use.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 141
+      lines:
+      - 35
+      - 35
+      quote: NS UL UL 37,500 23,000 28,500 19,000 108,000 72,000 45,000 36,000 18,000 9,000
+    piece_sha256: cfca9a7a5ccd770fdce139ee96c28e6997c094b57edd2603a92910a1dd093444
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.2.1:
+    label: rule
+    topic: dimensions
+    reason: 'A single-occupancy building''s allowable area per story by Equation 5-1, and its total by Equation 5-2 above three
+      stories; no floor above Equation 5-1: measurable limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 143
+      lines:
+      - 32
+      - 33
+      quote: '506.2.1 Single-occupancy buildings. The allowable area of each story of a single-occupancy building shall be determined
+        in accordance with Equation 5-1:'
+    piece_sha256: 6f5285747b6a5cdabbe40fcd365fe76119a0bf659d323cb7ae0622330d339857
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.2.2:
+    label: rule
+    topic: dimensions
+    reason: 'A mixed-occupancy building''s allowable area per story by 508.3.2 or 508.4.2, and above three stories the sum of
+      each story''s ratio at most three (four with its exception): measurable limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 143
+      lines:
+      - 65
+      - 66
+      quote: 506.2.2 Mixed-occupancy buildings. The allowable area of each story of a mixed-occupancy building shall be determined
+        in accordance with the applicable provisions of, Section 508.3.2 for nonseparated occupancies and Section 508.4.2 for
+        separated
+    piece_sha256: f2c2cbf65c71020c907306d6e05e08dd01cc4c849d247b353aa14d20dc0de1f7
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.2.2.1:
+    label: rule
+    topic: dimensions
+    reason: 'With Group H-2 or H-3, the area by 508.4.2 with the sprinkler increase only outside the Group H-2 or H-3 portions:
+      it changes the limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 144
+      lines:
+      - 11
+      - 13
+      quote: 506.2.2.1 Group H-2 or H-3 mixed occupancies. For a building containing Group H-2 or H-3 occupancies, the allowable
+        area shall be determined in accordance with Section 508.4.2, with the automatic sprinkler system increase applicable
+        only to the portions of the building not classified as Group H-2 or H-3.
+    piece_sha256: 9a54385e7148cc4c600b2b1de71361a5979c97038c59b27649bf7f22a7c630a6
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '506.3':
+    label: rule
+    topic: dimensions
+    reason: 'A building earns a frontage increase only where it adjoins or has access to a public way, by 506.3.1 to 506.3.3:
+      it changes the area limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 144
+      lines:
+      - 14
+      - 15
+      quote: 506.3 Frontage increase. Every building shall adjoin or have access to a public way to receive an area factor increase
+        based on front- age. Area factor increase shall be determined in accordance with Sections 506.3.1 through 506.3.3.
+    piece_sha256: d27d3069c419d2289125b85b6aa291e86a16c269449c4909cfc8301312c4c25c
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.3.1:
+    label: rule
+    topic: dimensions
+    reason: 'A frontage increase needs at least 25 percent of the perimeter on a public way or open space: a measurable condition.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 144
+      lines:
+      - 16
+      - 17
+      quote: 506.3.1 Minimum percentage of perimeter. To qualify for an area factor increase based on frontage, a building shall
+        have not less than 25 percent of its perimeter on a public way or open space. Such open space shall be either on the
+        same lot or dedicated
+    piece_sha256: 9abf27aa2a3b4f3f33d776da21296d4befdcf9ea01339a95bd38a892ab226087
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.3.2:
+    label: rule
+    topic: dimensions
+    reason: 'The public way or open space counts only at 20 feet or more, measured at right angles from the building face: a
+      measurable condition.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 144
+      lines:
+      - 19
+      - 21
+      quote: '506.3.2 Minimum frontage distance. To qualify for an area factor increase based on frontage, the public way or
+        open space adja- cent to the building perimeter shall have a minimum distance of 20 feet (6096 mm) measured at right
+        angles from the building face to any of the following:'
+    piece_sha256: c4817b76a5e53fa878c55e5be400fbe00f73921477fbdc412dd2466c5d40e15c
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.3.3:
+    label: rule
+    topic: dimensions
+    reason: 'The frontage increase is Table 506.3.3''s: the factor the area limit uses.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 144
+      lines:
+      - 27
+      - 27
+      quote: 506.3.3 Amount of increase. The area factor increase based on frontage shall be determined in accordance with Table
+        506.3.3.
+    piece_sha256: 806c82f4b48f9dadb87da3680b467d38feab797cdeaaa41f661c11f7ac752928
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 506.3.3:
+    label: rule
+    topic: dimensions
+    reason: The frontage increase factor by the share of the perimeter and the open space's width, interpolation permitted (note
+      a).
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 144
+      lines:
+      - 33
+      - 33
+      quote: 25 to less than 50 0.17 0.21 0.25
+    piece_sha256: 7755bf667c7793a33aeff5b6555c8345a3ea9acae6d5d53869a7d8f2d80279f9
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  506.3.3.1:
+    label: rule
+    topic: dimensions
+    reason: 'A building meeting Section 507 but for its 60-foot open space takes Table 506.3.3.1''s increase, on open space
+      of 30 feet or more: it changes the area limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 144
+      lines:
+      - 38
+      - 40
+      quote: 506.3.3.1 Section 507 buildings. Where a building meets the requirements of Section 507, as applicable, except
+        for compli- ance with the minimum 60-foot (18 288 mm) public way or yard requirement, the area factor increase based
+        on frontage shall be determined in accordance with Table 506.3.3.1. The frontage increase shall be based on the smallest
+        public way or open
+    piece_sha256: 0aa9f7b70468fc12c335c03496612a76c462b63980077c77123a139348b8e1d7
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 506.3.3.1:
+    label: rule
+    topic: dimensions
+    reason: The frontage increase factor for Section 507 buildings by the share of the perimeter and the open space's width.
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 144
+      lines:
+      - 48
+      - 48
+      quote: 25 to less than 50 0.29 0.33 0.38 0.42 0.46 0.50
+    piece_sha256: fd5316c8aec1b47e913edcdf7c971bf0d82db25fe7d17961a31b9dddf9fa2ba8
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507':
+    label: not_for_checking
+    topic: dimensions
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 3
+      - 3
+      quote: SECTION 507—UNLIMITED AREA BUILDINGS
+    piece_sha256: 19e6cbf490ad6dfdab89e831cc50006ebfd27f681c7f850fbd7cc1ff7f147911
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.1':
+    label: rule
+    topic: dimensions
+    reason: 'The area of the buildings 507.1 to 507.13 describe is unlimited, with basements at most one story below grade plane:
+      it changes the area limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 4
+      - 5
+      quote: 507.1 General. The area of buildings of the occupancies and configurations specified in Sections 507.1 through
+        507.13 shall not be limited. Basements not more than one story below grade plane shall be permitted.
+    piece_sha256: f3b977d026b5a041bda5bba6366135e628647e0298fa677f75d3c05bbc6e0776
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.1.1:
+    label: rule
+    topic: uses
+    reason: 'Accessory occupancies in unlimited area buildings follow 508.2, otherwise 507.3 to 507.13 apply: a limit on the
+      design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 6
+      - 7
+      quote: 507.1.1 Accessory occupancies. Accessory occupancies shall be permitted in unlimited area buildings in accordance
+        with the provisions of Section 508.2, otherwise the requirements of Sections 507.3 through 507.13 shall be applied,
+        where applicable.
+    piece_sha256: 34dd611e0c7d04660c80938825f6037efe582f4137bd49024caed171777913fe
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.2':
+    label: rule
+    topic: dimensions
+    reason: 'How the public ways and yards 507 asks for are measured: to the closest interior lot line or opposing building,
+      the public way''s whole width.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 8
+      - 9
+      quote: '507.2 Measurement of open spaces. Where Sections 507.3 through 507.13 require buildings to be surrounded and adjoined
+        by public ways and yards, those open spaces shall be determined as follows:'
+    piece_sha256: 3f4415fdaa2ec9b3618620b6e31d289688a55aee557a18faeb2c6f47c8e7ed58
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.2.1:
+    label: rule
+    topic: dimensions
+    reason: 'The 60-foot open space may be reduced to 40 feet along at most 75 percent of the perimeter, with 3-hour walls and
+      opening protectives facing it: measurable limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 13
+      - 14
+      quote: 507.2.1 Reduced open space. The public ways or yards of 60 feet (18 288 mm) in width required in Sections 507.3,
+        507.4, 507.5, 507.6 and 507.12 shall be permitted to be reduced to not less than 40 feet (12 192 mm) in width, provided
+        that the following
+    piece_sha256: 158aa78e167618a0888dd64300202e4f7de098e820d884acc6d8b4337b9a5051
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.3':
+    label: rule
+    topic: dimensions
+    reason: 'A one-story Group F-2 or S-2 building has unlimited area where surrounded by public ways or yards at least 60 feet
+      wide: measurable conditions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 20
+      - 22
+      quote: 507.3 Nonsprinklered, one-story buildings. The area of a Group F-2 or S-2 building of any construction type not
+        more than one story above grade plane shall not be limited where the building is surrounded and adjoined by public ways
+        or yards not less than 60 feet (18 288 mm) in width.
+    piece_sha256: 5cbdadf836a4bb7dd6c027875dc54022d1709f01bac55165d906c64b3a030325
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.4':
+    label: rule
+    topic: dimensions
+    reason: 'One-story sprinklered Group A-4, B, F, M or S buildings have unlimited area with 60-foot public ways or yards,
+      with two exceptions: measurable conditions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 23
+      - 26
+      quote: 507.4 Sprinklered, one-story buildings. The area of a Group A-4 building not more than one story above grade plane
+        of other than Type V construction, or the area of a Group B, F, M or S building no more than one story above grade plane
+        of any construction type, shall not be limited where the building is provided with an automatic sprinkler system throughout
+        in accordance with Section 903.3.1.1 and is surrounded and adjoined by public ways or yards not less than 60 feet (18
+        288 mm) in width.
+    piece_sha256: 79c40f5864ff930e1b0769a9be39b20de096a2df5c873a357394afc5458d0da4
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.4.1:
+    label: rule
+    topic: uses
+    reason: 'Group A-1 and A-2 occupancies in unlimited area buildings only when separated per 508.4.4, each within 503.1''s
+      area, exits straight outside: limits on the design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 38
+      - 40
+      quote: '507.4.1 Mixed occupancy buildings with Groups A-1 and A-2. Group A-1 and A-2 occupancies of other than Type V
+        construction shall be permitted within mixed occupancy buildings of unlimited area complying with Section 507.4, provided
+        that the following criteria are met:'
+    piece_sha256: e25c77c2be036290bcbf4d0b759d706d0fc3e5010ef0245bdb6f0772f9613614
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.5':
+    label: rule
+    topic: dimensions
+    reason: 'Two-story sprinklered Group B, F, M or S buildings have unlimited area with 60-foot public ways or yards: measurable
+      conditions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 47
+      - 49
+      quote: 507.5 Two-story buildings. The area of a Group B, F, M or S building not more than two stories above grade plane
+        shall not be limited where the building is equipped throughout with an automatic sprinkler system in accordance with
+        Section 903.3.1.1 and is surrounded and adjoined by public ways or yards not less than 60 feet (18 288 mm) in width.
+    piece_sha256: 8ce1aa49b65fca647f51f82ae991b976b7f425a89f7e378487cc76a3c30ccb67
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.6':
+    label: rule
+    topic: dimensions
+    reason: 'One-story Group A-3 buildings of Type II for the listed uses have unlimited area with no stage, sprinklers and
+      60-foot public ways or yards: measurable conditions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 50
+      - 52
+      quote: '507.6 Group A-3 buildings of Type II construction. The area of a Group A-3 building not more than one story above
+        grade plane, used as a place of religious worship, community hall, dance hall, exhibition hall, gymnasium, lecture hall,
+        indoor swimming pool or tennis court of Type II construction, shall not be limited provided that the following criteria
+        are met:'
+    piece_sha256: 64957c89151bd7fce04032aeabb946208f05b14b1474ad0d9526f117bc238232
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.7':
+    label: rule
+    topic: dimensions
+    reason: 'One-story Group A-3 buildings of Type III or IV for the listed uses have unlimited area with no stage, sprinklers,
+      the floor within 21 inches of grade and 60-foot public ways or yards: measurable conditions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 145
+      lines:
+      - 56
+      - 58
+      quote: '507.7 Group A-3 buildings of Type III and IV construction. The area of a Group A-3 building of Type III or IV
+        construction, with not more than one story above grade plane and used as a place of religious worship, community hall,
+        dance hall, exhibition hall, gymna- sium, lecture hall, indoor swimming pool or tennis court, shall not be limited provided
+        that the following criteria are met:'
+    piece_sha256: 4001b3d7388ba53c6ace40b117522e4c240d77388f8992322f6bac57b73e2321
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.8':
+    label: rule
+    topic: uses
+    reason: 'Group H-2, H-3 and H-4 occupancies are permitted in unlimited area F or S buildings only per 507.8.1 to 507.8.4:
+      limits on the design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 7
+      - 9
+      quote: 507.8 Group H-2, H-3 and H-4 occupancies. Group H-2, H-3 and H-4 occupancies shall be permitted in unlimited area
+        buildings containing Group F or S occupancies in accordance with Sections 507.4 and 507.5 and the provisions of Sections
+        507.8.1 through 507.8.4.
+    piece_sha256: d235c5c1de7e862ade135f2b75e3571653c2806bc30fba11cf400c3e4ada2f7a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.8.1:
+    label: rule
+    topic: dimensions
+    reason: 'Group H floor area in an unlimited area building at most 10 percent of the building or 506''s limit: a measurable
+      limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 10
+      - 12
+      quote: 507.8.1 Allowable area. The aggregate floor area of Group H occupancies located in an unlimited area building shall
+        not exceed 10 percent of the area of the building or the area limitations for the Group H occupancies as specified in
+        Section 506 based on the perimeter of each Group H floor area that fronts on a public way or open space.
+    piece_sha256: bae5bf2aa3976bbc20d0f9dbc87716630a47cd76814a29d60522486b55f9211b
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.8.1.1:
+    label: rule
+    topic: dimensions
+    reason: 'Group H floor area away from the perimeter at most 25 percent of 506''s limit: a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 13
+      - 14
+      quote: 507.8.1.1 Located within the building. The aggregate floor area of Group H occupancies not located at the perimeter
+        of the building shall not exceed 25 percent of the area limitations for the Group H occupancies as specified in Section
+        506.
+    piece_sha256: d9d5709a00f3a164e66b60ba3f778347737ed081c1a27df97e7e9a09ad473f31
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.8.1.1.1:
+    label: rule
+    topic: dimensions
+    reason: 'Open-system liquid rooms of at most 500 square feet need not be at the perimeter: an exception with a measurable limit; whether the room is in accordance with the Fire Code of New York State and NFPA 30 (not brought in) is a person''s part.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 15
+      - 17
+      quote: 507.8.1.1.1 Rooms for flammable or combustible liquid use, dispensing or mixing in open systems. Rooms for flamma-
+        ble or combustible liquid use, dispensing or mixing in open systems having a floor area of not more than 500 square
+        feet (46.5 m[fn2]) need not be located on the outer perimeter of the building where they are in accordance with the
+        Fire Code of New York
+    piece_sha256: 87d1760e27a97ee7c643eba7193e0cf36e7b021e6b247a25ceee899ae77e8dbc
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.8.1.1.2:
+    label: rule
+    topic: dimensions
+    reason: 'Liquid storage and closed-system rooms of at most 1,000 square feet need not be at the perimeter: an exception with a measurable limit; whether the room is in accordance with the Fire Code of New York State and NFPA 30 (not brought in) is a person''s part.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 19
+      - 21
+      quote: 507.8.1.1.2 Liquid storage rooms and rooms for flammable or combustible liquid use in closed systems. Liquid storage
+        rooms and rooms for flammable or combustible liquid use in closed systems having a floor area of not more than 1,000
+        square feet (93 m[fn2]) need not be located on the outer perimeter where they are in accordance with the Fire Code of
+        New York State
+    piece_sha256: 11488f4b8a14e4ddc26d7dfd72315da5146456c0dd4ce49219f8b9d6c21bb128
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.8.1.1.3:
+    label: flag
+    topic: uses
+    reason: 'Spray paint booths that comply with the Fire Code need not be at the perimeter: whether a booth complies is the
+      Fire Code''s, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 23
+      - 24
+      quote: 507.8.1.1.3 Spray paint booths. Spray paint booths that comply with the Fire Code of New York State need not be
+        located on the outer perimeter.
+    piece_sha256: 394a9dfffa5803353e1e144bb1ce651316a8e6504629094db70dfcb62b0d8357
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.8.2:
+    label: rule
+    topic: dimensions
+    reason: 'Group H occupancies on the building''s perimeter, at least 25 percent of an H-2 or H-3 perimeter an exterior wall:
+      measurable limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 25
+      - 27
+      quote: 507.8.2 Located on building perimeter. Except as provided for in Section 507.8.1.1, Group H occupancies shall be
+        located on the perimeter of the building. In Group H-2 and H-3 occupancies, not less than 25 percent of the perimeter
+        of such occupancies shall be an exterior wall.
+    piece_sha256: ee8342d6b018433dc857e779f76977752b3a24c1140682f8c11e1ded59b23c3a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.8.3:
+    label: rule
+    topic: fire_separation
+    reason: 'Group H occupancies separated per Table 508.4: a rating requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 28
+      - 29
+      quote: 507.8.3 Occupancy separations. Group H occupancies shall be separated from the remainder of the unlimited area
+        building and from each other in accordance with Table 508.4.
+    piece_sha256: 8ea22eb03fb3485c66448b3e5a5959b2d4724d6c762763db53e6f9d7b0dc25b5
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  507.8.4:
+    label: rule
+    topic: dimensions
+    reason: 'In two-story unlimited area buildings, Group H no more than one story above grade plane unless Section 504 permits:
+      a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 30
+      - 32
+      quote: 507.8.4 Height limitations. For two-story, unlimited area buildings, Group H occupancies shall not be located more
+        than one story above grade plane unless permitted based on the allowable height and number of stories and feet as specified
+        in Section 504 based on the type of construction of the unlimited area building.
+    piece_sha256: f8a8b28b70ceb79059454b43fd5b54295c7efe7bc1c6f24727118bfe5f34ea8a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.9':
+    label: rule
+    topic: dimensions
+    reason: 'Two-story sprinklered B, F, H-5, M or S buildings unlimited with 60-foot open space, Type I or II, each H-5 area
+      separated and within 503.1: measurable conditions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 33
+      - 36
+      quote: '507.9 Unlimited mixed occupancy buildings with Group H-5. The area of a Group B, F, H-5, M or S building not more
+        than two stories above grade plane shall not be limited where the building is equipped throughout with an automatic
+        sprinkler system in accor- dance with Section 903.3.1.1, and is surrounded and adjoined by public ways or yards not
+        less than 60 feet (18 288 mm) in width, provided that the following criteria are met:'
+    piece_sha256: 00088557bce8e354a2a4dc1edf410a98d5ea0f56960b80aa0b49b65ae9d28b02
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.10':
+    label: rule
+    topic: dimensions
+    reason: 'A one-story Group H-2 aircraft paint hangar unlimited where it complies with 412.5 and has public ways or yards
+      one and one-half times its height wide: measurable conditions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 44
+      - 46
+      quote: 507.10 Aircraft paint hangar. The area of a Group H-2 aircraft paint hangar not more than one story above grade
+        plane shall not be limited where such aircraft paint hangar complies with the provisions of Section 412.5 and is surrounded
+        and adjoined by public ways or yards not less in width than one and one-half times the building height.
+    piece_sha256: 04a1c4bee15dc812dd10e1a2076d53907ba579a043945fd09dcbe0013f5cf08a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.11':
+    label: rule
+    topic: dimensions
+    reason: 'A one-story Group E building of Type II, IIIA or IV unlimited with two means of egress from each classroom, sprinklers
+      and 60-foot open space: measurable conditions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 47
+      - 48
+      quote: '507.11 Group E buildings. The area of a Group E building not more than one story above grade plane, of Type II,
+        IIIA or IV construc- tion, shall not be limited provided that the following criteria are met:'
+    piece_sha256: 2e11ec8dabd699fe2776f7fe91590d422908cb3ee5de35ccf3b06705fec8bc33
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.12':
+    label: rule
+    topic: dimensions
+    reason: 'A first-story motion picture theater in a Type II building unlimited with sprinklers and 60-foot open space: measurable
+      conditions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 53
+      - 55
+      quote: 507.12 Motion picture theaters. In buildings of Type II construction, the area of a motion picture theater located
+        on the first story above grade plane shall not be limited where the building is provided with an automatic sprinkler
+        system throughout in accordance with Section 903.3.1.1 and is surrounded and adjoined by public ways or yards not less
+        than 60 feet (18 288 mm) in width.
+    piece_sha256: ed869b057993655f3eda0392b7c325effce5708d67ef68ac03475fe27085355c
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '507.13':
+    label: rule
+    topic: dimensions
+    reason: 'Mall and anchor buildings at most three stories that comply with Section 402 are unlimited: a measurable condition.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 146
+      lines:
+      - 56
+      - 57
+      quote: 507.13 Covered and open mall buildings and anchor buildings. The area of covered and open mall buildings and anchor
+        buildings not exceeding three stories in height that comply with Section 402 shall not be limited.
+    piece_sha256: f41663c8b5623798a5fe2ff5e378ea3274738f44f11bb32fe84e5d0172046c24
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '508':
+    label: not_for_checking
+    topic: uses
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 147
+      lines:
+      - 3
+      - 3
+      quote: SECTION 508—MIXED USE AND OCCUPANCY
+    piece_sha256: b14e059089d64327fc760527063d972942f98a8fc28c2496e2f48b7ea4c4b331
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '508.1':
+    label: rule
+    topic: uses
+    reason: 'Each portion classified per 302.1, and a mixed-occupancy building follows 508.2, 508.3, 508.4 or 508.5: a requirement
+      on the design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 147
+      lines:
+      - 4
+      - 6
+      quote: 508.1 General. Each portion of a building shall be individually classified in accordance with Section 302.1. Where
+        a building contains more than one occupancy group, the building or portion thereof shall comply with the applicable
+        provisions of Section 508.2, 508.3, 508.4 or 508.5, or a combination of these sections.
+    piece_sha256: afbc98cd7f472e3423e0d959c1393fec9a4ee9a9faba049c40d253e5ac7f97db
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   '508.2':
     label: reference
     topic: uses
@@ -9406,8 +11060,8 @@ labels:
   508.2.2:
     label: flag
     topic: dimensions
-    reason: 'The building''s allowable height and stories follow Section 504 (not brought in) for the main occupancy: a person
-      checks.'
+    reason: 'The building''s allowable height and stories follow Section 504 (Table 504.4''s stories checked by their own rules, the height
+      in feet not yet) for the main occupancy: a person checks.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 147
@@ -9424,7 +11078,8 @@ labels:
     label: rule
     topic: dimensions
     reason: 'Caps aggregate accessory occupancies at 10 percent of the floor area of the story: measurable. Its second test
-      (Table 506.2''s tabular values, and Section 506) is not brought in: a person checks it.'
+      (Table 506.2''s tabular values, and Section 506) is brought in with Chapter 5 but not checked yet: a person
+      checks it.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 147
@@ -9443,8 +11098,7 @@ labels:
   508.2.4:
     label: flag
     topic: fire_separation
-    reason: 'No separation is required between accessory occupancies and the main occupancy, except Group H-2 to H-5 (508.4,
-      not brought in); the dwelling and sleeping units of I-1, R-1, R-2 and R-3 are separated per 420.2 and 420.3 (flags
+    reason: 'No separation is required between accessory occupancies and the main occupancy, except Group H-2 to H-5 (508.4, brought in with Chapter 5 but not checked yet); the dwelling and sleeping units of I-1, R-1, R-2 and R-3 are separated per 420.2 and 420.3 (flags
       of Chapter 4 part e): a person checks.'
     sources:
     - file: gov.ny.building.2025.pdf
@@ -9455,6 +11109,1579 @@ labels:
       quote: 508.2.4 Separation of occupancies. No separation is required between accessory occupancies and the main occupancy.
     piece_sha256: b4b8646fbf04ad73870b73efa44ecb16e378d09aa6cae962efef8fb83232610b
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '508.3':
+    label: reference
+    topic: uses
+    reason: 'Says what nonseparated occupancies are: buildings complying with 508.3, whose parts are labeled one by one.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 147
+      lines:
+      - 27
+      - 28
+      quote: 508.3 Nonseparated occupancies. Buildings or portions of buildings that comply with the provisions of this section
+        shall be consid- ered as nonseparated occupancies.
+    piece_sha256: 8efc4b690a2b5455709dafd425f68efa5e55eb3eb69ca4ed49c4ebf4f35b7863
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.3.1:
+    label: flag
+    topic: uses
+    reason: 'Nonseparated occupancies classified individually, Chapter 9''s most restrictive provisions over the whole area:
+      the classification is the architect''s, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 147
+      lines:
+      - 29
+      - 30
+      quote: 508.3.1 Occupancy classification. Nonseparated occupancies shall be individually classified in accordance with
+        Section 302.1. The requirements of this code shall apply to each portion of the building based on the occupancy classification
+        of that space. In
+    piece_sha256: ddd6483f67b1177d8b729cf1982815772da4f0d911c4201b19f690734ab318a9
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.3.1.1:
+    label: flag
+    topic: uses
+    reason: 'Nonseparated occupancies in a high-rise: Section 403''s most restrictive requirements throughout.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 147
+      lines:
+      - 33
+      - 34
+      quote: 508.3.1.1 High-rise buildings. Where nonseparated occupancies occur in a high-rise building, the most restrictive
+        require- ments of Section 403 that apply to the nonseparated occupancies shall apply throughout the high-rise building.
+    piece_sha256: e9b948b0b66f0bd7974c87c894e627896a97c204cc617db9ef227bf9375feaf7
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.3.1.2:
+    label: flag
+    topic: uses
+    reason: 'With Group I-2, Condition 2 nonseparated: 407, 509 and 712''s most restrictive requirements in its fire area, Chapter
+      10''s on its path out.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 147
+      lines:
+      - 35
+      - 37
+      quote: 508.3.1.2 Group I-2, Condition 2 occupancies. Where one of the nonseparated occupancies is Group I-2, Condition
+        2, the most restrictive requirements of Sections 407, 509 and 712 shall apply throughout the fire area containing the
+        Group I-2 occu- pancy. The most restrictive requirements of Chapter 10 shall apply to the path of egress from the Group
+        I-2, Condition 2
+    piece_sha256: b804f8fb4c8f06de288f01204b1b4101da8dc86e37cd6af6637b6ead85a57bc2
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.3.2:
+    label: rule
+    topic: dimensions
+    reason: 'Nonseparated occupancies: area, height and stories by the most restrictive group''s allowances: a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 147
+      lines:
+      - 39
+      - 41
+      quote: 508.3.2 Allowable building area, height and number of stories. The allowable building area, height and number of
+        stories of the building or portion thereof shall be based on the most restrictive allowances for the occupancy groups
+        under consideration for the type of construction of the building in accordance with Section 503.1.
+    piece_sha256: b9105e473c35d1887b8956388366c20a9335ea2f6fc549fea71de4ced4953f97
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.3.3:
+    label: rule
+    topic: fire_separation
+    reason: 'No separation between nonseparated occupancies, except Group H-2 to H-5 (508.4) and dwelling and sleeping units
+      (420): ratings required by the exceptions.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 147
+      lines:
+      - 42
+      - 42
+      quote: 508.3.3 Separation. No separation is required between nonseparated occupancies.
+    piece_sha256: 5763dcb07bb93f368fded9ab90b023cb0a9112af2e6acac85e1938d0ac730097
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '508.4':
+    label: reference
+    topic: uses
+    reason: 'Says what separated occupancies are: buildings complying with 508.4, whose parts are labeled one by one.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 147
+      lines:
+      - 48
+      - 49
+      quote: 508.4 Separated occupancies. Buildings or portions of buildings that comply with the provisions of this section
+        shall be considered as separated occupancies.
+    piece_sha256: 064671833a30b2b3fdd8a64b2e2a26b1cdc35da486a657f3ad206a2f053e27b3
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 508.4:
+    label: rule
+    topic: fire_separation
+    reason: 'The required separation in hours between occupancies, sprinklered or not, with its notes: the ratings 508.4.4 requires.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 148
+      lines:
+      - 8
+      - 8
+      quote: A, E N N 1 2 2 NP 1 2 N 1 1 2 NP NP 3 4 2 3 2 NP
+    piece_sha256: 03c210e8991ca1af787d8b0496a33ae93e648574fbab77d48d31ea9c92b7a256
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.4.1:
+    label: flag
+    topic: uses
+    reason: 'Separated occupancies classified individually, Chapter 9''s most restrictive provisions over areas not separated
+      by fire barriers: the classification is the architect''s.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 148
+      lines:
+      - 29
+      - 30
+      quote: 508.4.1 Occupancy classification. Separated occupancies shall be individually classified in accordance with Section
+        302.1. Each separated space shall comply with this code based on the occupancy classification of that portion of the
+        building. The most
+    piece_sha256: 6448eb62cfcf3d41d8f74af2c9e781ee83b2b533e9c96ae2f9958ed57629882e
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.4.2:
+    label: rule
+    topic: dimensions
+    reason: 'In each story the sum of each separated occupancy''s actual area over its allowable area at most 1: a measurable
+      limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 148
+      lines:
+      - 34
+      - 35
+      quote: 508.4.2 Allowable building area. In each story, the building area shall be such that the sum of the ratios of the
+        actual building area of each separated occupancy divided by the allowable building area of each separated occupancy
+        shall not exceed 1.
+    piece_sha256: 87ea0ecf63a846807870240925b5cea3f0167b09a47265218ea061895f91829b
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.4.3:
+    label: rule
+    topic: dimensions
+    reason: 'Each separated occupancy within the height and story limits for the building''s type of construction: a measurable
+      limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 148
+      lines:
+      - 36
+      - 37
+      quote: 508.4.3 Allowable building height and number of stories. Each separated occupancy shall comply with the building
+        height limitations and story limitations based on the type of construction of the building in accordance with Section
+        503.1.
+    piece_sha256: 0d0f963ec653aa71c6a47815ee3758ecdce0dd0b20bee7df3cf7fd5ee72d2bca
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.4.4:
+    label: rule
+    topic: fire_separation
+    reason: 'Occupancies separated from adjacent ones as Table 508.4 asks: a rating requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 148
+      lines:
+      - 40
+      - 40
+      quote: 508.4.4 Separation. Individual occupancies shall be separated from adjacent occupancies in accordance with Table
+        508.4.
+    piece_sha256: 469aaf7817b6d19c53a41d2b78202bb2366c2e21b1dcb8e78068f0a741ca253a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.4.4.1:
+    label: flag
+    topic: fire_separation
+    reason: 'Separations are fire barriers (707) or horizontal assemblies (711), mass timber with a thermal barrier: construction
+      the model does not show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 148
+      lines:
+      - 41
+      - 42
+      quote: 508.4.4.1 Construction. Required separations shall be fire barriers constructed in accordance with Section 707
+        or horizontal assemblies constructed in accordance with Section 711, or both, so as to completely separate adjacent
+        occupancies. Mass
+    piece_sha256: ba8d0f2de3b1577bf43a9dd2de0d47eaba888cde394678f39a9d8f8583c43681
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '508.5':
+    label: rule
+    topic: uses
+    reason: 'A live/work unit follows 508.5 to 508.5.11 (or the Residential Code for its residential part): requirements on
+      the design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 148
+      lines:
+      - 48
+      - 50
+      quote: '508.5 Live/work units Live/work units shall comply with one of the following: 1. For a live/work unit located
+        in a building constructed in accordance with this code, both the residential and nonresidential portions of the live/work
+        unit shall comply with Sections 508.5 through 508.5.11.'
+    piece_sha256: 1af89a021b0f9252f641cbe70024d84c9d120a12304f53290856af97003486d1
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.1:
+    label: rule
+    topic: dimensions
+    reason: 'A live/work unit at most 3,000 square feet, its nonresidential area at most 50 percent and on the main floor only:
+      measurable limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 148
+      lines:
+      - 56
+      - 57
+      quote: '508.5.1 Limitations. The following shall apply to live/work areas: 1. The live/work unit is permitted to be not
+        greater than 3,000 square feet (279 m[fn2]) in area.'
+    piece_sha256: 8c1b5e193e58b48e9c15d40a27c4207352025708d0eeca094c4ad7ae683df98e
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.2:
+    label: rule
+    topic: uses
+    reason: 'Live/work units are Group R-2, with no Group H or S uses, storage at most 10 percent of the nonresidential space:
+      limits on the design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 3
+      - 5
+      quote: 508.5.2 Occupancies. Live/work units shall be classified as a Group R-2 occupancy. Separation requirements found
+        in Sections 420 and 508 shall not apply within the live/work unit where the live/work unit is in compliance with Section
+        508.5. Nonresidential uses that would otherwise be classified as either a Group H or S occupancy shall not be permitted
+        in a live/work unit.
+    piece_sha256: 2d257a4f26dbdac7fbce22c5e7805ed2530cfd54ca4aea707fd05a2a87a11d56
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.3:
+    label: rule
+    topic: means_of_egress
+    reason: 'A live/work unit is Group R-2 (508.5.2), but its means of egress is designed by Chapter 10 for the function each space serves, not for Group R-2: a requirement whose numbers live in Chapter 10.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 8
+      - 9
+      quote: '[BE] 508.5.3 Means of egress. Except as modified by this section, the means of egress components for a live/work
+        unit shall be designed in accordance with Chapter 10 for the function served.'
+    piece_sha256: c905ed22d37f226ad11fbd74ca08602b4f518646c91e07996c6c89f98e544450
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.4:
+    label: rule
+    topic: means_of_egress
+    reason: 'Each egress element of a live/work unit has the capacity of the occupant load of the function served (Table 1004.5), not Group R-2''s: a requirement whose numbers live in Table 1004.5 and 1005.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 10
+      - 11
+      quote: '[BE] 508.5.4 Egress capacity. The egress capacity for each element of the live/work unit shall be based on the
+        occupant load for the function served in accordance with Table 1004.5.'
+    piece_sha256: bbb074be6c835500b1e36f0efb1d94b5f3afcd662f046131dbf16d5dfc922269
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.5:
+    label: flag
+    topic: means_of_egress
+    reason: 'A permission on a condition: spiral stairways conforming to 1011.10 (not brought in) in a live/work unit; a person checks the stairway.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 12
+      - 12
+      quote: '[BE] 508.5.5 Spiral stairways. Spiral stairways that conform to the requirements of Section 1011.10 shall be permitted.'
+    piece_sha256: c585a0b614c7e2b2fc7d87e329c936b594d6e5c7103e2290d717e544163219aa
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.6:
+    label: reference
+    topic: fire_separation
+    reason: 'A permission: floor openings within a live/work unit need no enclosure.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 13
+      - 13
+      quote: '[BE] 508.5.6 Vertical openings. Floor openings between floor levels of a live/work unit are permitted without
+        enclosure.'
+    piece_sha256: 68408bb8f9ae41007cb677c736d4fe5692629aa63689fd3319724b8877824e4b
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.7:
+    label: flag
+    topic: fire_separation
+    reason: 'Live/work units have a sprinkler system, smoke alarms and, where 907.2.9.1 asks, a manual fire alarm: systems the
+      model does not show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 14
+      - 16
+      quote: '[F] 508.5.7 Fire protection. Live/work units in buildings constructed in accordance with this code shall be provided
+        with all of the following: 1. An automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2.'
+    piece_sha256: aea3c5860b35f5517adc0c00cde7fdda01fa21b50107ec5401ed821852ea6376
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.8:
+    label: flag
+    topic: form_and_design_standards
+    reason: 'Floors designed for Table 1607.1''s live loads: structural design, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 22
+      - 23
+      quote: 508.5.8 Structural. Floors within a live/work unit shall be designed for the live loads in Table 1607.1, based
+        on the function within the space.
+    piece_sha256: 2c8c57e743102a5cff09b72b989721791860975d0c56e431c1577c54e48f8be2
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.9:
+    label: flag
+    topic: form_and_design_standards
+    reason: 'Accessibility designed by Chapter 11 for the function served: Chapter 11 is not brought in, so a person checks it.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 24
+      - 24
+      quote: '[BE] 508.5.9 Accessibility. Accessibility shall be designed in accordance with Chapter 11 for the function served.'
+    piece_sha256: 96a545b440e3f7c4dc858bdb30bc926e0add5fdd7ccddd832dcbefad1d1ca7c6
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.10:
+    label: flag
+    topic: form_and_design_standards
+    reason: 'The Mechanical Code''s ventilation applies to each area of a live/work unit by its function: that code is not brought in, so a person checks it.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 25
+      - 26
+      quote: 508.5.10 Ventilation. The applicable ventilation requirements of the Mechanical Code of New York State shall apply
+        to each area within the live/work unit for the function within that space.
+    piece_sha256: b77f85e142af4a61707a4b556fb7df2ceebd5a12032d506d89401bf72af430c3
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  508.5.11:
+    label: flag
+    topic: form_and_design_standards
+    reason: 'The nonresidential area has Chapter 29''s plumbing facilities, accessible where 1108.6.2.1 asks: fixtures the check
+      does not read.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 27
+      - 28
+      quote: 508.5.11 Plumbing facilities. The nonresidential area of the live/work unit shall be provided with minimum plumbing
+        facilities as specified by Chapter 29, based on the function of the nonresidential area. Where the nonresidential area
+        of the live/work unit is
+    piece_sha256: 81fd835b9cc87eaee674109f2b357ad22af438ecb30679d4bb810c5e69fd8da2
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '509':
+    label: not_for_checking
+    topic: fire_separation
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 30
+      - 30
+      quote: SECTION 509—INCIDENTAL USES
+    piece_sha256: c4ca535dddd69d34d348a499b888fa28825154956076d052297b933b8410fa9a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '509.1':
+    label: rule
+    topic: fire_separation
+    reason: 'Incidental uses (only those in Table 509.1) comply with Section 509, except within a dwelling unit: requirements
+      on the design.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 149
+      lines:
+      - 31
+      - 33
+      quote: 509.1 General Incidental uses located within single occupancy or mixed occupancy buildings shall comply with the
+        provisions of this section. Incidental uses are ancillary functions associated with a given occupancy that generally
+        pose a greater level of risk to that occupancy and are limited to those uses specified in Table 509.1.
+    piece_sha256: af1d4ee3f033ba8332dcfdced107b50d99d80194f1357f1c490a3a36ac893342
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 509.1:
+    label: rule
+    topic: fire_separation
+    reason: 'Each incidental use and its separation in hours or sprinkler protection, New York''s table: the ratings 509.4 asks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 150
+      lines:
+      - 11
+      - 11
+      quote: Refrigerant machinery room 1 hour or provide automatic sprinkler system
+    piece_sha256: 504d87765310954aafe802c9d8a1f9750f7378cecb9a4e9e1dea45834bae56ff
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '509.2':
+    label: flag
+    topic: uses
+    reason: 'Incidental uses are not classified on their own (302.1, not brought in) but within the occupancy around them: how the architect''s stated groups are read, a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 150
+      lines:
+      - 47
+      - 48
+      quote: 509.2 Occupancy classification. Incidental uses shall not be individually classified in accordance with Section
+        302.1. Incidental uses shall be included in the building occupancies within which they are located.
+    piece_sha256: af91dd2919bd8e6c7874a745f71e00fa8fb2c52a2cf81725d24cfd835c661bd5
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '509.3':
+    label: rule
+    topic: dimensions
+    reason: 'Incidental uses at most 10 percent of the building area of their story: a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 150
+      lines:
+      - 49
+      - 50
+      quote: 509.3 Area limitations. Incidental uses shall not occupy more than 10 percent of the building area of the story
+        in which they are located.
+    piece_sha256: 0572c1351414d7ad39b76b8fb4bc2e299b9b9d6dfdc482568d4ed6374ffe79b9
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '509.4':
+    label: rule
+    topic: fire_separation
+    reason: 'Incidental uses separated or sprinklered, or both, as Table 509.1 asks: a rating requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 150
+      lines:
+      - 51
+      - 52
+      quote: 509.4 Separation and protection. The incidental uses specified in Table 509.1 shall be separated from the remainder
+        of the building or equipped with an automatic sprinkler system, or both, in accordance with the provisions of that table.
+    piece_sha256: a02a0f322eb0aa267e79332632b8ba2419f1eff49a1c1a33700e82b2db036f6d
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  509.4.1:
+    label: flag
+    topic: fire_separation
+    reason: 'A rated separation is a fire barrier (707) or horizontal assembly (711); supports in Types IIB, IIIB and VB need
+      no rating: construction the model does not show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 150
+      lines:
+      - 53
+      - 55
+      quote: 509.4.1 Separation. Where Table 509.1 specifies a fire-resistance-rated separation, the incidental uses shall be
+        separated from the remainder of the building by a fire barrier constructed in accordance with Section 707 or a horizontal
+        assembly constructed in accordance with Section 711, or both. Construction supporting 1-hour fire barriers or horizontal
+        assemblies used for incidental use
+    piece_sha256: 55f92ae7d5579ff71547cd7382435afe3bc917e77f6a85a2879fb3793c041ecc
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  509.4.1.1:
+    label: flag
+    topic: fire_separation
+    reason: 'In Types IV-B and IV-C, mass timber separating an incidental use has a thermal barrier of at least 1/2-inch gypsum
+      board: construction the model does not show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 150
+      lines:
+      - 58
+      - 60
+      quote: 509.4.1.1 Type IV-B and IV-C construction. Where Table 509.1 specifies a fire-resistance-rated separation, mass
+        timber elements serving as fire barriers or horizontal assemblies in Type IV-B or IV-C construction shall be separated
+        from the interior of the incidental use with an approved thermal barrier consisting of gypsum board that is not less
+        than 1/2 inch (12.7 mm) in
+    piece_sha256: f3aa79598cffae03c1a57a667afc55558d65974ff0f838091367898c36be6a1c
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  509.4.2:
+    label: flag
+    topic: fire_separation
+    reason: 'Where sprinklers stand in for a fire barrier, smoke-resisting walls to the deck and self-closing doors: construction
+      the model does not show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 150
+      lines:
+      - 65
+      - 66
+      quote: 509.4.2 Protection. Where Table 509.1 permits an automatic sprinkler system without a fire barrier, the incidental
+        uses shall be separated from the remainder of the building by construction capable of resisting the passage of smoke.
+        The walls shall extend
+    piece_sha256: 37db852af26dac17ca301ebddb8850e934172c5bd891e572492e180daaa390f0
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  509.4.2.1:
+    label: reference
+    topic: fire_separation
+    reason: 'A permission: only the incidental use''s own space need be sprinklered.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 151
+      lines:
+      - 8
+      - 9
+      quote: 509.4.2.1 Protection limitation. Where an automatic sprinkler system is provided in accordance with Table 509.1,
+        only the space occupied by the incidental use need be equipped with such a system.
+    piece_sha256: 1078590b26fb0336660aee2397fd2201643c85ec4ce8b13a68efcd59bca9dc4b
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510':
+    label: not_for_checking
+    topic: dimensions
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 151
+      lines:
+      - 10
+      - 10
+      quote: SECTION 510—SPECIAL PROVISIONS
+    piece_sha256: d22e2493fb5e22f188e4ac2e145933f24537c6471571e1b31313d36c29be66b8
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510.1':
+    label: reference
+    topic: dimensions
+    reason: Says 510.2 to 510.9 permit special conditions that modify the height and area limits, each labeled on its own.
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 151
+      lines:
+      - 11
+      - 12
+      quote: 510.1 General. The provisions in Sections 510.2 through 510.9 shall permit the use of special conditions that are
+        exempt from, or modify, the specific requirements of this chapter regarding the allowable building heights and areas
+        of buildings based on the occu-
+    piece_sha256: 2f234970e9c87b18344fce9425472f979c9904da60732e4bd87f3044a8d4643f
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510.2':
+    label: rule
+    topic: dimensions
+    reason: 'Buildings over a 3-hour horizontal assembly with a Type IA building below are separate buildings, on seven measurable
+      conditions: it changes the limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 151
+      lines:
+      - 16
+      - 18
+      quote: '510.2 Horizontal building separation allowance. A building shall be considered as separate and distinct buildings
+        for the purpose of determining area limitations, continuity of fire walls, limitation of number of stories and type
+        of construction where the following conditions are met:'
+    piece_sha256: cb6bf6b6ade8fed07d071a4266388f1e550cdd8a17bca59643d1ab4f0f4d184e
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510.3':
+    label: rule
+    topic: dimensions
+    reason: 'An enclosed S-2 garage under an open S-2 garage is a separate building for its type of construction, on five conditions:
+      it changes the limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 151
+      lines:
+      - 42
+      - 44
+      quote: '510.3 Group S-2 enclosed parking garage with Group S-2 open parking garage above. A Group S-2 enclosed parking
+        garage with not more than one story above grade plane and located below a Group S-2 open parking garage shall be classified
+        as a separate and distinct building for the purpose of determining the type of construction where the following conditions
+        are met:'
+    piece_sha256: d49a8a7af41988b2a8dcdfa704b4f33cbf181ffbfb847c8e72e810dd8aa8b3dc
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510.4':
+    label: rule
+    topic: dimensions
+    reason: 'A one-story S-2 garage under Group R: stories for the type of construction counted from the floor above: it changes
+      the limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 151
+      lines:
+      - 56
+      - 58
+      quote: 510.4 Parking beneath Group R. Where a maximum one story above grade plane Group S-2 parking garage, enclosed or
+        open, or combination thereof, of Type I construction or open of Type IV construction, with grade entrance, is provided
+        under a building of Group R, the number of stories to be used in determining the minimum type of construction shall
+        be measured from the floor above
+    piece_sha256: 4b41a13da3830857724faace1ce5f3373d7590e8b7340114c85d426f7670bfd2
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510.5':
+    label: rule
+    topic: dimensions
+    reason: 'Type IIIA Group R-1 and R-2: 10 feet and one story more where the first floor is 3-hour rated and 2-hour fire walls
+      cut it into 3,000 square feet: it changes the limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 152
+      lines:
+      - 5
+      - 7
+      quote: 510.5 Group R-1 and R-2 buildings of Type IIIA construction. For buildings of Type IIIA construction in Groups
+        R-1 and R-2, the maximum allowable height in Table 504.3 shall be increased by 10 feet (3048 mm) and the maximum allowable
+        number of stories in Table 504.4 shall be increased by one where the first-floor assembly above the basement has a fire-resistance
+        rating of not less than 3
+    piece_sha256: b7815d9d12f69d6a0c6ccad2a9337793474c3b193b758cde57c1cedb7345e1a2
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510.6':
+    label: rule
+    topic: dimensions
+    reason: 'Type IIA Group R-1 and R-2: nine stories and 100 feet with 50 feet of separation and other conditions: it changes
+      the limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 152
+      lines:
+      - 9
+      - 10
+      quote: 510.6 Group R-1 and R-2 buildings of Type IIA construction. The height limitation for buildings of Type IIA construction
+        in Groups R-1 and R-2 shall be increased to nine stories and 100 feet (30 480 mm) where the building is separated by
+        not less than 50 feet (15 240
+    piece_sha256: 467286cd8179ff013881a954bc2166e3c321cca155292062778c9e7b2c256d21
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510.7':
+    label: rule
+    topic: dimensions
+    reason: 'An open parking garage under Groups A, I, B, M and R within 406.5, the building above within 503, heights measured
+      from grade plane: measurable limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 152
+      lines:
+      - 13
+      - 15
+      quote: 510.7 Open parking garage beneath Groups A, I, B, M and R. Open parking garages constructed under Groups A, I,
+        B, M and R shall not exceed the height and area limitations permitted under Section 406.5. The height and area of the
+        portion of the building above the open parking garage shall not exceed the limitations in Section 503 for the upper
+        occupancy. The height, in both feet and stories,
+    piece_sha256: d846500f4f138608d994a5b21566f7a2b91493f6a6064171bc4eeddb9ecbad1a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  510.7.1:
+    label: rule
+    topic: fire_separation
+    reason: 'The separation between the garage and the occupancy above rated per Table 508.4, the upper occupancy''s egress
+      separated by 2-hour construction: rating requirements.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 152
+      lines:
+      - 18
+      - 20
+      quote: 510.7.1 Fire separation. Fire barriers constructed in accordance with Section 707 or horizontal assemblies constructed
+        in accor- dance with Section 711 between the parking occupancy and the upper occupancy shall correspond to the required
+        fire-resistance rating prescribed in Table 508.4 for the uses involved. The type of construction shall apply to each
+        occupancy individually, except
+    piece_sha256: 6cae818fd38142e2fd02a6d0c40c8c5408d9a4c69eddc251ac928b99d8b3578b
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510.8':
+    label: rule
+    topic: dimensions
+    reason: 'Group B or M below an open S-2 garage is a separate building for its type of construction, on seven conditions:
+      it changes the limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 152
+      lines:
+      - 27
+      - 29
+      quote: '510.8 Group B or M buildings with Group S-2 open parking garage above. Group B or M occupancies located below
+        a Group S-2 open parking garage of a lesser type of construction shall be considered as a separate and distinct building
+        from the Group S-2 open parking garage for the purpose of determining the type of construction where the following conditions
+        are met:'
+    piece_sha256: 98c4b4a403a3a9ba79f92334df38e44a1c97028bed1667024e34dede970d79fb
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '510.9':
+    label: rule
+    topic: dimensions
+    reason: 'Two or more buildings above a 510.2, 510.3 or 510.8 horizontal assembly are separate buildings from each other:
+      it changes the limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 152
+      lines:
+      - 44
+      - 47
+      quote: 510.9 Multiple buildings above a horizontal assembly. Where two or more buildings are provided above the horizontal
+        assembly separating a Group S-2 parking garage or building below from the buildings above in accordance with the special
+        provisions in Section 510.2, 510.3 or 510.8, the buildings above the horizontal assembly shall be regarded as separate
+        and distinct buildings from each other and shall comply with all other provisions of this code as applicable to each
+        separate and distinct building.
+    piece_sha256: 98b473720e5b1523e00555aa21cc2665b8377962f6bcc285b99fad94e7cfbac4
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '601':
+    label: not_for_checking
+    topic: fire_separation
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 154
+      lines:
+      - 10
+      - 10
+      quote: SECTION 601—GENERAL
+    piece_sha256: 94ec72d5433db3e7e7c5484835bc45435000051df1c7bf27e87c703f1d5f762b
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 601:
+    label: rule
+    topic: fire_separation
+    reason: 'The fire-resistance rating in hours of each building element (frame, bearing walls, nonbearing walls, floors, roofs)
+      by type of construction, with its notes: the ratings 602.1 requires.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 154
+      lines:
+      - 19
+      - 19
+      quote: Exterior[fne,] [fnf] 3 2 1 0 2 2 3 2 2 2 1 0
+    piece_sha256: c4d1d580661c8bc5d66eaa07e3ac46168a5060e4a386d7a0d47927a4ce7f88ec
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '601.1':
+    label: reference
+    topic: fire_separation
+    reason: 'Scope only: Chapter 6 classifies buildings by type of construction.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 154
+      lines:
+      - 45
+      - 45
+      quote: 601.1 Scope. The provisions of this chapter shall control the classification of buildings as to type of construction.
+    piece_sha256: d28c4e94fcdb718633e1632292b0d292834d5e5d9f5914cbf81aca885bbf097f
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '602':
+    label: not_for_checking
+    topic: fire_separation
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 154
+      lines:
+      - 46
+      - 46
+      quote: SECTION 602—CONSTRUCTION CLASSIFICATION
+    piece_sha256: 611b0b5056ccbee383ec8ddc72fa39dc17a72f064c3b0e7e636d624f7da1fb86
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '602.1':
+    label: rule
+    topic: fire_separation
+    reason: 'Every building is classified in one of five types, and its building elements rated at least as Table 601 asks (exterior
+      walls Table 705.5): a rating requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 154
+      lines:
+      - 48
+      - 49
+      quote: five construction types defined in Sections 602.2 through 602.5. The building elements shall have a fire-resistance
+        rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than
+        that specified in Table 705.5. Where
+    piece_sha256: 092b18dec2cd73422359f1362ecf3c2cf853d50de83bbfa57b45ed4e318669cc
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.1.1:
+    label: reference
+    topic: fire_separation
+    reason: 'A building need not meet a higher type than its occupancy needs: how to read the type, no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 154
+      lines:
+      - 53
+      - 55
+      quote: 602.1.1 Minimum requirements. A building or portion thereof shall not be required to conform to the details of
+        a type of construction higher than that type which meets the minimum requirements based on occupancy even though certain
+        features of such a building actually conform to a higher type of construction.
+    piece_sha256: 772cd23ffa95174898ca33ee375246931dd92715585613fe4ac82adfe7273c37
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '602.2':
+    label: flag
+    topic: fire_separation
+    reason: 'Types I and II: Table 601''s building elements of noncombustible materials, but as 603 allows: materials the model
+      does not show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 154
+      lines:
+      - 56
+      - 57
+      quote: 602.2 Types I and II. Types I and II construction are those types of construction in which the building elements
+        specified in Table 601 are of noncombustible materials, except as permitted in Section 603 and elsewhere in this code.
+    piece_sha256: cfcbd51464e461f67411dec2cba6ba1de228490fac4b2158726db1c56f738e56
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '602.3':
+    label: flag
+    topic: fire_separation
+    reason: 'Type III: noncombustible exterior walls, fire-retardant-treated wood within walls of 2 hours or less: materials
+      the model does not show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 3
+      - 5
+      quote: 602.3 Type III. Type III construction is that type of construction in which the exterior walls are of noncombustible
+        materials and the interior building elements are of any material permitted by this code. Fire-retardant-treated wood
+        framing and sheathing complying with Section 2303.2 shall be permitted within exterior wall assemblies of a 2-hour rating
+        or less.
+    piece_sha256: 067552d821909b6f600ef8a80424f6cbdb38b20643c933bcf0a3e0f816ec447e
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '602.4':
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV: mass timber or noncombustible elements rated per Table 601 and protected per 602.4.1 to 602.4.3, with
+      height-dependent enclosures: construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 6
+      - 7
+      quote: 602.4 Type IV. Type IV construction is that type of construction in which the building elements are mass timber
+        or noncombustible materials and have fire-resistance ratings in accordance with Table 601. Mass timber elements shall
+        meet the fire-resistance-rating
+    piece_sha256: d369a308ce7a31df1d382b405ea80a34ac550e56103d128abf2f7e0693478091
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.1:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-A elements protected per 602.4.1.1 to 602.4.1.6, ratings per 703.2: construction the model does not show:
+      a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 30
+      - 32
+      quote: 602.4.1 Type IV-A. Building elements in Type IV-A construction shall be protected in accordance with Sections 602.4.1.1
+        through 602.4.1.6. The required fire-resistance rating of noncombustible elements and protected mass timber elements
+        shall be deter- mined in accordance with Section 703.2.
+    piece_sha256: 6256f5751447fbfe58056577339e7178afdbc8ab7239480287076da42f8b6dd4
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.1.1:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-A exterior walls'' outside faces protected for 40 minutes, the wall covering noncombustible with test limits:
+      construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 33
+      - 34
+      quote: 602.4.1.1 Exterior protection. The outside face of exterior walls of mass timber construction shall be protected
+        with noncom- bustible protection with a minimum assigned time of 40 minutes, as specified in Table 722.7.1(1). Components
+        of the exterior
+    piece_sha256: 1bb1fde2103d0b9ef3c6c5c447898131333465fcce1a6b530139d904338a03bc
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.1.2:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-A mass timber protected inside per 703.3: construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 40
+      - 41
+      quote: 602.4.1.2 Interior protection. Interior faces of all mass timber elements, including the inside faces of exterior
+        mass timber walls and mass timber roofs, shall be protected with materials complying with Section 703.3.
+    piece_sha256: 2b58f123f3bcca4f5df5b1e51d0929fa05fa8a4fe62e9278b65572eaded4457c
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.1.2.1:
+    label: flag
+    topic: fire_separation
+    reason: 'Noncombustible protection at least Table 722.7.1(1)''s times and 80 minutes: construction the model does not show:
+      a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 42
+      - 43
+      quote: 602.4.1.2.1 Protection time. Noncombustible protection shall contribute a time equal to or greater than times assigned
+        in Table 722.7.1(1), but not less than 80 minutes. The use of materials and their respective protection contributions
+        specified in
+    piece_sha256: 7f59390324cd725e11b12c20a23ba442c1099255b936c9e07cfdde58dd27cb93
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.1.3:
+    label: flag
+    topic: fire_separation
+    reason: 'A Type IV-A floor has at least 1 inch of noncombustible material above the mass timber, its underside protected:
+      construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 45
+      - 46
+      quote: 602.4.1.3 Floors. The floor assembly shall contain a noncombustible material not less than 1 inch (25 mm) in thickness
+        above the mass timber. Floor finishes in accordance with Section 804 shall be permitted on top of the noncombustible
+        material. The
+    piece_sha256: d8e89df8282c67703f305530fcc4e57d7205e061e8eef0bb1e5ea4b9c085307f
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.1.4:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-A roofs protected inside per 602.4.1.2: construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 48
+      - 48
+      quote: 602.4.1.4 Roofs. The interior surfaces of roof assemblies shall be protected in accordance with Section 602.4.1.2.
+        Roof cover-
+    piece_sha256: e56166df1b3a8b28a853cc8ad4168f5f05c398aaf23de2ac9ceda712c2380a15
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.1.5:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-A concealed spaces hold no combustibles but those plenums allow, and are protected: construction the model
+      does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 50
+      - 51
+      quote: 602.4.1.5 Concealed spaces. Concealed spaces shall not contain combustibles other than electrical, mechanical,
+        fire protec- tion, or plumbing materials and equipment permitted in plenums in accordance with Section 602 of the Mechanical
+        Code of
+    piece_sha256: a376a811d94e751450076b05127cfc8d760ecb89d57304469ffa1df76a74f1b2
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.1.6:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-A shafts per 713 and 718, both faces of mass timber protected: construction the model does not show: a
+      person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 54
+      - 55
+      quote: 602.4.1.6 Shafts. Shafts shall be permitted in accordance with Sections 713 and 718. Both the shaft side and room
+        side of mass timber elements shall be protected in accordance with Section 602.4.1.2.
+    piece_sha256: ec484cc5ead1aef4005aecbf5968e80dc98759307f81640bd2c569c268ac0ddf
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-B elements protected per 602.4.2.1 to 602.4.2.6: construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 56
+      - 58
+      quote: 602.4.2 Type IV-B. Building elements in Type IV-B construction shall be protected in accordance with Sections 602.4.2.1
+        through 602.4.2.6. The required fire-resistance rating of noncombustible elements or mass timber elements shall be determined
+        in accor- dance with Section 703.2.
+    piece_sha256: 4d2d064cd2754023d57e08de7b8e43e08aab710cf8be7ffdf69f8c760aa74863
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.1:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-B exterior walls'' outside faces protected for 40 minutes, the wall covering noncombustible with test limits:
+      construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 155
+      lines:
+      - 59
+      - 60
+      quote: 602.4.2.1 Exterior protection. The outside face of exterior walls of mass timber construction shall be protected
+        with noncom- bustible protection with a minimum assigned time of 40 minutes, as specified in Table 722.7.1(1). Components
+        of the exterior
+    piece_sha256: a51abb4517858c345f88f091e179fe25fa1ce855d6cb8f6fcc3e2444b9f115d4
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.2:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-B mass timber protected inside as this section asks, per 703.3: construction the model does not show: a
+      person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 8
+      - 9
+      quote: 602.4.2.2 Interior protection. Interior faces of all mass timber elements, including the inside face of exterior
+        mass timber walls and mass timber roofs, shall be protected, as required by this section, with materials complying with
+        Section 703.3.
+    piece_sha256: daadc223390e95cace96e631c48baab4873031a54cdc180262c032192a8db2dc
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.2.1:
+    label: flag
+    topic: fire_separation
+    reason: 'Noncombustible protection at least Table 722.7.1(1)''s times and 80 minutes: construction the model does not show:
+      a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 10
+      - 11
+      quote: 602.4.2.2.1 Protection time. Noncombustible protection shall contribute a time equal to or greater than times assigned
+        in Table 722.7.1(1), but not less than 80 minutes. The use of materials and their respective protection contributions
+        specified in
+    piece_sha256: 338d2762972d032dcbf16bd509b71f0b2de4316ab0239344aca6ef7f590dc621
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.2.2:
+    label: rule
+    topic: fire_separation
+    reason: 'Unprotected mass timber ceilings up to 100 percent and walls up to 40 percent of the floor area of a dwelling unit
+      or fire area per story: measurable limits.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 18
+      - 19
+      quote: 1.1. Unprotected portions of mass timber ceilings, including attached beams, limited to an area less than or equal
+        to 100 percent of the floor area in any dwelling unit within a story or fire area within a story.
+    piece_sha256: 0018af6e2f10da67d1c798a2dae05035fdc9f35ec403cf1ae23e77fffd48d53d
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.2.3:
+    label: rule
+    topic: fire_separation
+    reason: 'Unprotected ceilings and walls together within Equation 6-1 (the two ratios add to at most 1): a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 26
+      - 27
+      quote: 602.4.2.2.3 Mixed unprotected areas. In each dwelling unit or fire area, where both portions of ceilings and portions
+        of walls are unprotected, the total allowable unprotected area shall be determined in accordance with Equation 6-1.
+    piece_sha256: 725dd06f68d2a9282e00489fa27a3727069dfe6b4ea8b98d5355b41d328496f7
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.2.4:
+    label: rule
+    topic: fire_separation
+    reason: 'Unprotected mass timber walls at least 15 feet from other unprotected walls, along the floor: a measurable limit.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 39
+      - 41
+      quote: 602.4.2.2.4 Separation distance between unprotected mass timber elements. In each dwelling unit or fire area, unpro-
+        tected portions of mass timber walls shall be not less than 15 feet (4572 mm) from unprotected portions of other walls
+        measured horizontally along the floor.
+    piece_sha256: 4e3327bc9d217a66b7bed8625722b0257b1f2d0f6972256ae15c362bd7a675c5
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.3:
+    label: flag
+    topic: fire_separation
+    reason: 'A Type IV-B floor has at least 1 inch of noncombustible material above the mass timber: construction the model
+      does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 42
+      - 43
+      quote: 602.4.2.3 Floors. The floor assembly shall contain a noncombustible material not less than 1 inch (25 mm) in thickness
+        above the mass timber. Floor finishes in accordance with Section 804 shall be permitted on top of the noncombustible
+        material.
+    piece_sha256: 2815728e01564a84733858d49df7d6ce5101bf7045f6a3eac6120ca6ec79e91a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.4:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-B roofs protected inside, nonoccupiable spaces as concealed spaces: construction the model does not show:
+      a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 46
+      - 47
+      quote: 602.4.2.4 Roofs. The interior surfaces of roof assemblies shall be protected in accordance with Section 602.4.2.2
+        except, in nonoccupiable spaces, they shall be treated as a concealed space with no portion left unprotected. Roof coverings
+        in accor-
+    piece_sha256: 390434fd82fb1c47daf78aa076601d5b501f787fa6d0605583bca419faf26366
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.5:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-B concealed spaces hold no combustibles but those plenums allow, and are protected: construction the model
+      does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 49
+      - 50
+      quote: 602.4.2.5 Concealed spaces. Concealed spaces shall not contain combustibles other than electrical, mechanical,
+        fire protec- tion, or plumbing materials and equipment permitted in plenums in accordance with Section 602 of the Mechanical
+        Code of
+    piece_sha256: 7477fbcc965a2fc3da606619ef60c65c8c0d7f306fb738f6c2a629c7a41533b3
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.2.6:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-B shafts per 713 and 718, both faces protected: construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 53
+      - 54
+      quote: 602.4.2.6 Shafts. Shafts shall be permitted in accordance with Sections 713 and 718. Both the shaft side and room
+        side of mass timber elements shall be protected in accordance with Section 602.4.1.2.
+    piece_sha256: e23536d7c06e54681c4637670e84c0a5f1b899937100d6b2265bf79f453c9d2a
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.3:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-C elements protected per 602.4.3.1 to 602.4.3.6: construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 55
+      - 56
+      quote: 602.4.3 Type IV-C. Building elements in Type IV-C construction shall be protected in accordance with Sections 602.4.3.1
+        through 602.4.3.6. The required fire-resistance rating of building elements shall be determined in accordance with Section
+        703.2.
+    piece_sha256: 07816629a1294617901ea70f27b59e8197a60bd0b128f0529fc95091632d71ea
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.3.1:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-C exterior walls protected for 40 minutes, the wall covering noncombustible with test limits: construction
+      the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 57
+      - 58
+      quote: 602.4.3.1 Exterior protection. The exterior side of walls of combustible construction shall be protected with noncombustible
+        protection with a minimum assigned time of 40 minutes, as determined in Table 722.7.1(1). Components of the exterior
+        wall
+    piece_sha256: 9d6ebda6cf0ec6213e57f04282845973c6e7a477fbe717a15020dace7c51ce47
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.3.2:
+    label: reference
+    topic: fire_separation
+    reason: 'A permission: Type IV-C mass timber may be unprotected.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 156
+      lines:
+      - 64
+      - 64
+      quote: 602.4.3.2 Interior protection. Mass timber elements are permitted to be unprotected.
+    piece_sha256: 7ff5e8b3d3c3e38ca7c776f14aa20b8d5bb5f3e2fb5e3c2ceb5492a4f1efb628
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.3.3:
+    label: reference
+    topic: fire_separation
+    reason: 'A permission: floor finishes per 804 on a Type IV-C floor.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 3
+      - 3
+      quote: 602.4.3.3 Floors. Floor finishes in accordance with Section 804 shall be permitted on top of the floor construction.
+    piece_sha256: c965565e9f5e3fe801a5d1bcdabf92cb5e5ca84d44c51fdb6169d586a675bac0
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.3.4:
+    label: flag
+    topic: fire_separation
+    reason: 'A permission on a condition: roof coverings per Chapter 15 (not brought in) on a Type IV-C roof; a person checks the covering.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 4
+      - 5
+      quote: 602.4.3.4 Roof coverings. Roof coverings in accordance with Chapter 15 shall be permitted on the outside surface
+        of the roof assembly.
+    piece_sha256: e865edd1977270732108b5e3d17cb4ea2f22cf93a88d3a29a00a467fd7289759
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.3.5:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-C concealed spaces hold no combustibles but those plenums allow, combustible construction protected for
+      40 minutes: construction the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 6
+      - 7
+      quote: 602.4.3.5 Concealed spaces. Concealed spaces shall not contain combustibles other than electrical, mechanical,
+        fire protec- tion, or plumbing materials and equipment permitted in plenums in accordance with Section 602 of the Mechanical
+        Code of
+    piece_sha256: e23ee475340abf4e7c4b3b200e1de5bec6a7dcf91a99435a4eea33dfbb2410af
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.3.6:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-C shafts and exit and hoistway enclosures protected for 40 minutes on both sides: construction the model
+      does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 11
+      - 13
+      quote: 602.4.3.6 Shafts. Shafts shall be permitted in accordance with Sections 713 and 718. Shafts and elevator hoistway
+        and interior exit stairway enclosures shall be protected with noncombustible protection with a minimum assigned time
+        of 40 minutes, as specified in Table 722.7.1(1), on both the inside of the shaft and the outside of the shaft.
+    piece_sha256: c80e618f2344071d6fa7400a900633c66b70d6596273603a4f156f1bfadf6266
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.4:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-HT: noncombustible exterior walls, interior elements of solid or laminated timber or SCL per 2304.11: construction
+      the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 14
+      - 16
+      quote: 602.4.4 Type IV-HT. Type IV-HT (Heavy Timber) construction is that type of construction in which the exterior walls
+        are of noncombustible materials and the interior building elements are of solid wood, laminated heavy timber or structural
+        composite lumber (SCL), without concealed spaces or with concealed spaces complying with Section 602.4.4.3. The minimum
+        dimensions for
+    piece_sha256: 48e6719129f248d8cb0428677daab3733c7ca3ed522ba4ce81c8788670aea14f
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.4.1:
+    label: flag
+    topic: fire_separation
+    reason: 'A permission on a condition: fire-retardant-treated wood complying with Section 2303.2 (not brought in) within Type IV-HT exterior walls of 2 hours or less; whether it complies is a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 21
+      - 22
+      quote: 602.4.4.1 Fire-retardant-treated wood in exterior walls. Fire-retardant-treated wood framing and sheathing complying
+        with Section 2303.2 shall be permitted within exterior wall assemblies with a 2-hour rating or less.
+    piece_sha256: f95307614d9801d8b622d65605ab19622ec31524d180214be68da81c0e199041
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.4.2:
+    label: flag
+    topic: fire_separation
+    reason: 'CLT at least 4 inches thick in Type IV-HT exterior walls of 2 hours or less, its outside protected: construction
+      the model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 23
+      - 24
+      quote: 602.4.4.2 Cross-laminated timber in exterior walls. Cross-laminated timber (CLT) not less than 4 inches (102 mm)
+        in thick- ness complying with Section 2303.1.4 shall be permitted within exterior wall assemblies with a 2-hour rating
+        or less. Heavy
+    piece_sha256: fd6466ca735113cc342654edd053252657ea000947fb5749f79bf445d2dba84c
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.4.3:
+    label: flag
+    topic: fire_separation
+    reason: 'Type IV-HT concealed spaces protected by sprinklers, insulation or 5/8-inch Type X gypsum board: construction the
+      model does not show: a person''s check.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 31
+      - 32
+      quote: 602.4.4.3 Concealed spaces. Concealed spaces shall not contain combustible materials other than building elements
+        and electrical, mechanical, fire protection, or plumbing materials and equipment permitted in plenums in accordance
+        with Section
+    piece_sha256: 28279d42e0d6d0e52928678b14599a4b94542bc6e171fba06c4a9112f2d956b5
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  602.4.4.4:
+    label: flag
+    topic: fire_separation
+    reason: 'Heavy timber columns and arches used outside only at a fire separation distance of 20 feet or more: a condition
+      the model does not show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 42
+      - 43
+      quote: 602.4.4.4 Exterior structural members. Where a fire separation distance of 20 feet (6096 mm) or more is provided,
+        wood columns and arches conforming to heavy timber sizes complying with Section 2304.11 shall be permitted to be used
+        externally.
+    piece_sha256: 5c830d58b3beab6112d18994a553633f57bb94a6c037ec2949c698eb3ec1bc07
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '602.5':
+    label: reference
+    topic: fire_separation
+    reason: 'Type V: elements of any material this code permits; a definition of the type, no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 44
+      - 45
+      quote: 602.5 Type V. Type V construction is that type of construction in which the structural elements, exterior walls
+        and interior walls are of any materials permitted by this code.
+    piece_sha256: 3f53635863b3df20dfcc20d606cc236e8d208cf3654c48af2a13b5bf073ae5cb
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '603':
+    label: not_for_checking
+    topic: fire_separation
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 46
+      - 46
+      quote: SECTION 603—COMBUSTIBLE MATERIAL IN TYPES I AND II CONSTRUCTION
+    piece_sha256: 9eed533907bf5cc7944bd51020b3e8489248b1ffc06204e519365ce98986e071
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '603.1':
+    label: flag
+    topic: fire_separation
+    reason: 'Combustible materials allowed in Types I and II only in the 28 listed applications: materials the model does not
+      show.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 157
+      lines:
+      - 47
+      - 48
+      quote: '603.1 Allowable materials. Combustible materials shall be permitted in buildings of Type I or II construction
+        in the following appli- cations and in accordance with Sections 603.1.1 through 603.1.3:'
+    piece_sha256: 3a2fda84d901b5b389a708230e375cdf42c080d49cf9748197a148bc1e1dd169
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  603.1.1:
+    label: flag
+    topic: fire_separation
+    reason: 'A permission on a condition: nonmetallic ducts within the Mechanical Code''s limitations (that code is not brought in); a person checks them.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 158
+      lines:
+      - 47
+      - 48
+      quote: 603.1.1 Ducts. The use of nonmetallic ducts shall be permitted where installed in accordance with the limitations
+        of the Mechan- ical Code of New York State.
+    piece_sha256: 607051e5bbbe3983c02afc41ab7327955816790bd3503c9acd306e780ea881bb
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  603.1.2:
+    label: flag
+    topic: fire_separation
+    reason: 'A permission on a condition: combustible piping and fixtures within the Mechanical and Plumbing Codes'' limitations (neither is brought in); a person checks them.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 158
+      lines:
+      - 49
+      - 50
+      quote: 603.1.2 Piping and plumbing fixtures. The use of combustible piping materials and plumbing fixtures shall be permitted
+        where installed in accordance with the limitations of the Mechanical Code of New York State and the Plumbing Code of
+        New York State.
+    piece_sha256: 043c9eab22790fd49807fdf75184c25eee30c9cc33bf4c47934986ab9ac9af33
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  603.1.3:
+    label: flag
+    topic: fire_separation
+    reason: 'A permission on a condition: electrical wiring with combustible insulation where installed within this code''s limitations, which the electrical chapter and NFPA 70 (not brought in) set; a person checks it.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 158
+      lines:
+      - 51
+      - 52
+      quote: 603.1.3 Electrical. The use of electrical wiring methods with combustible insulation, tubing, raceways and related
+        components shall be permitted where installed in accordance with the limitations of this code.
+    piece_sha256: 66e47ad83c5d76a4520fe463ae6d6c86ac885e811bca5d7d3c3c660efcebacb5
+    notes: Drafted by hand in a Claude Code session (2026-12-15); no recorded labeling run. Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   703.2.1.1:

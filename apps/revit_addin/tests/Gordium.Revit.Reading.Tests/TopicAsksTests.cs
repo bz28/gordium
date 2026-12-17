@@ -170,14 +170,15 @@ public sealed class TopicAsksTests
     {
         // review round 1 (P2): the apartment's results of no topic in review, read from the answer's JSON by hand:
         // existing_building.question (building.existing_building_work), egress.interior#1 to #3 (marks stairs, guards,
-        // openings[].escape); four asks, each one rule: three shown, one under "1 more question"
+        // openings[].escape); four asks, each one rule: three shown, one under "1 more question". Five rules: the Building
+        // Code's "not checked yet" line too, of no topic since Chapters 5 and 6 came in labeled before their rules (B1)
         var (_, views) = Load(CheckSetCatalog.All);
         var other = TopicView.Of(views, Fields())!.Topics.Single(t => t.Set is null);
         var open = new HashSet<string> { other.Key, ResultViewList.TopicAskMoreKey(other) };
         var entries = ResultViewList.Layout(views, [], ResultsViewKind.Topics, open, null, null, false, Fields());
         var at = entries.ToList().FindIndex(e => e is TopicEntry t && t.Key == other.Key);
         var line = Assert.IsType<TopicAskEntry>(entries[at + 1]);
-        Assert.Equal("3 answers settle 3 of 4 rules here", line.Asks.Words);
+        Assert.Equal("3 answers settle 3 of 5 rules here", line.Asks.Words);
         var asked = entries.Skip(at + 2).TakeWhile(e => e is QuestionEntry or FixCardEntry).ToList();
         Assert.Equal(4, asked.Count);
         Assert.Equal(["guards", "openings[].escape", "stairs"],

@@ -19,7 +19,7 @@ import math
 import re
 from collections import Counter
 
-from design_checker import egress, occupant_load, present
+from design_checker import code_scope, egress, occupant_load, present
 from model_measurement.routes.floor import function_of
 from rule_format import formula, parts as part_rules
 from rule_format.rulebook import REPO, _kinds, load
@@ -103,7 +103,7 @@ LEAD_INS = ("aren't measured", "isn't measured", "isn't read", "aren't read", "i
 # ---- A: project data --------------------------------------------------------------------------------------------------
 
 GROUPS_ASKED = "not stated (Setup: Occupancy groups)"
-CONSTRUCTION = "not stated: Gordium has no mark for the construction type yet (check by hand)"
+CONSTRUCTION = "not stated (Setup: Construction type)"
 SPRINKLERS = {"none": "none", "nfpa_13": "NFPA 13 throughout (903.3.1.1)", "nfpa_13r": "NFPA 13R (903.3.1.2)",
               "nfpa_13d": "NFPA 13D (903.3.1.3)"}
 
@@ -142,7 +142,11 @@ def project_data(got: dict, project: dict, schedule: tuple[bool, str]) -> list[t
     groups = b.get("occupancy_groups")
     out.append(("Occupancy groups", ", ".join(groups) + " (stated)" if isinstance(groups, list) and groups
                 else GROUPS_ASKED, None if isinstance(groups, list) and groups else NR))
-    out.append(("Construction type", CONSTRUCTION, NR))
+    # stated only as one of 602's types (code_scope.CONSTRUCTION_TYPES); anything else is never shown as one (B2)
+    kind = b.get("construction_type")
+    stated = f"Type {kind} (stated)" if kind in code_scope.CONSTRUCTION_TYPES else \
+        "more than one type (stated)" if kind == code_scope.CONSTRUCTION_MIXED else None
+    out.append(("Construction type", stated or CONSTRUCTION, None if stated else NR))
     sp = b.get("sprinkler_system")
     out.append(("Sprinkler system", (SPRINKLERS.get(sp, str(sp)) + " (stated)") if sp else "not stated",
                 None if sp else NR))

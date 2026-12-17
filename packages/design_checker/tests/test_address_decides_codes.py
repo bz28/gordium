@@ -37,7 +37,16 @@ def _in_buffalo(facts: dict, address: str) -> dict:
 
 
 def _law_lines(view: dict) -> dict:
-    return {i["id"]: (i["status"], i.get("reason"), i.get("name")) for i in view["items"] if i["group"] == present.LAW_GROUP}
+    return {_line_key(i): (i["status"], i.get("reason"), i.get("name")) for i in view["items"]
+            if i["group"] == present.LAW_GROUP}
+
+
+def _line_key(item: dict) -> tuple:
+    """(its law, its id without the "#<law>" a check adds where two laws give the same id): the Building Code's "not
+    checked yet" line is "egress.not_checked_yet#new_york/new_york_state_building" beside the house code's, and
+    "egress.not_checked_yet" where it runs alone (Chapters 5 and 6, B1)."""
+    law = item.get("law_key")
+    return law, item["id"].removesuffix(f"#{law}") if law else item["id"]
 
 
 def test_a_buffalo_check_runs_the_state_law_alone_with_no_district_and_never_names_ithaca():
@@ -100,13 +109,13 @@ def test_a_book_left_out_in_setup_is_never_run_and_is_said_not_checked():
     # (the lines of the whole check, which law covers the building and the drawing's problems, are numbered by the laws
     # that ran: compared by what they say)
     shared = ("egress.code_scope", "egress.interior#")
-    left_out = {i["id"] for i in full["items"] if i.get("law_key") in (RC, EB) and not i["id"].startswith(shared)}
-    mine = {k: x for k, x in _law_lines(v).items() if not k.startswith(code_books.LEFT_OUT_ID)}
+    left_out = {_line_key(i) for i in full["items"] if i.get("law_key") in (RC, EB) and not i["id"].startswith(shared)}
+    mine = {k: x for k, x in _law_lines(v).items() if not k[1].startswith(code_books.LEFT_OUT_ID.rstrip("#"))}
     whole = {k: x for k, x in _law_lines(full).items() if k not in left_out}
     assert left_out
-    assert {k: x for k, x in mine.items() if not k.startswith(shared)} == \
-        {k: x for k, x in whole.items() if not k.startswith(shared)}
-    assert {x for k, x in mine.items() if k.startswith(shared)} <= {x for k, x in whole.items() if k.startswith(shared)}
+    assert {k: x for k, x in mine.items() if not k[1].startswith(shared)} == \
+        {k: x for k, x in whole.items() if not k[1].startswith(shared)}
+    assert {x for k, x in mine.items() if k[1].startswith(shared)} <= {x for k, x in whole.items() if k[1].startswith(shared)}
     assert v["state"] != present.COMPLIES
     assert v["summary"].endswith("· 2025 Residential Code of New York State (RCNYS): not checked · "
                                  "2025 Existing Building Code of New York State (EBCNYS): not checked")

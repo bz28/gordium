@@ -202,6 +202,18 @@ def test_a_column_heading_under_a_title_is_never_part_of_it():
     assert icc_sections._table_title([one, TITLE_1010_2_4[2]]) == "EXIT ACCESS TRAVEL DISTANCE"
 
 
+def test_a_tables_title_with_a_number_of_three_digits_and_no_dot_is_read():
+    # Table 601 (p.154): "TABLE 601—FIRE-RESISTANCE RATING ..." has no dot in its number; its title was cut empty
+    # (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md)
+    t601 = _at(_row(2, 9, "TABLE 601—FIRE-RESISTANCE RATING REQUIREMENTS FOR BUILDING ELEMENTS (HOURS)",
+                    bold="TABLE 601—FIRE-RESISTANCE RATING REQUIREMENTS FOR BUILDING ELEMENTS (HOURS)"),
+               130.0, 300.0, 480.0, 309.3)
+    assert icc_sections._table_title([t601]) == "FIRE-RESISTANCE RATING REQUIREMENTS FOR BUILDING ELEMENTS (HOURS)"
+    # a numbered part of a table's number with a dot is read as before, and "TABLES" or a word is never a title
+    assert icc_sections._table_title([{**t601, "text": "TABLE 601.1—X"}]) == "X"
+    assert icc_sections._table_title([{**t601, "text": "TABLE OF CONTENTS—X"}]) == ""
+
+
 def test_a_two_column_books_title_under_its_number_is_read_with_it():
     from document_extraction import columns_sections
     ibc = columns_sections.STYLES["ibc_2009"].table

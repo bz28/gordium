@@ -44,6 +44,6 @@ Where the check says the Building Code governs (`which_code`), the set is laid o
 ## Not done here
 
 - **Zoning for a place with no zoning rulebook.** Done on 2026-12-07: the address decides the codes, and a Buffalo project runs the state law alone with zoning "not checked" ([2026-12-07](2026-12-07_address_decides_codes.md)).
-- **Construction type** has no mark yet, so G-001 says "not stated: check by hand".
+- **Construction type** is the architect's statement (`Gordium: Construction type`, 2026-12-15: B2 of the Chapters 5 and 6 plan): G-001 says "Type VB (stated)", or "not stated (Setup: Construction type)", needs review, where it is blank or none of 602's types.
 - **Required egress capacity** (1005.3: inches per occupant) is a person's check. The sheet prints each exit door's measured clear width beside it, never a sum.
 - **Route lines:** the routes give the most remote point and its distance, not the path, so no path is drawn.

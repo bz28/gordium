@@ -84,6 +84,16 @@ public sealed record SetupField(MarkDefinition Mark, string Label, FieldKind Kin
     /// <summary>The choice the check reads what the mark holds as (SetupFacts.Reads, the one matcher: a ground word in
     /// any case, a zone or use word for word), or null: what the form shows selected.</summary>
     public FieldChoice? CurrentChoice => Current is null ? null : Choices.FirstOrDefault(c => SetupFacts.Reads(Mark, Current, [c]));
+
+    /// <summary>The choice a list shows selected: the architect's <paramref name="chosen"/>, else what the check reads the
+    /// mark as (<see cref="CurrentChoice"/>); -1 for none. Never the mark's raw text: "(leave blank)" typed in Revit is
+    /// the not-stated choice's value, and shown selected beside its problem, choosing it again changed nothing (review
+    /// round 2 of #493's eval fixes). The Setup form's and the pane's lists both use it.</summary>
+    public int SelectedIndex(string? chosen)
+    {
+        var value = chosen ?? CurrentChoice?.Value;
+        return value is null ? -1 : Choices.ToList().FindIndex(c => c.Value == value);
+    }
 }
 
 /// <summary>A window's or door's rooms on each side and its level (FamilyInstance.FromRoom / ToRoom in the phase checked,
@@ -555,11 +565,26 @@ public static class SetupFacts
         [Marks.SprinklerSystem.Guid] = () => SprinklerWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.R2SleepingUnits.Guid] = () => R2UnitWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.StandpipeSystem.Guid] = () => StandpipeWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        // the type, or not stated: optional, so a word not listed is corrected to a type or to blank (live eval of #493:
+        // "Type 5B" held the check with only the twelve to choose), never to a type Gordium guesses
+        [Marks.ConstructionType.Guid] = () => [.. ConstructionTypeWords.Table.Words.Select(w => new FieldChoice(w, w)),
+                                               new FieldChoice(LeaveBlank, LeaveBlankWords)],
         [Marks.SmokeproofEnclosures.Guid] = () => SmokeproofWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.ProjectWork.Guid] = () => ProjectWorkWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.ExistingBuildingMethod.Guid] = () => ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.AlterationLevel.Guid] = () => AlterationLevelWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
     };
+
+    /// <summary>The choice that clears an optional mark (the construction type): Save writes it blank, not stated. Never
+    /// a word the mark is read as (<see cref="Reads"/>): typed in Revit, it is a word to correct like any other.</summary>
+    public const string LeaveBlank = "(leave blank)";
+
+    /// <summary>How the form lists <see cref="LeaveBlank"/>.</summary>
+    public const string LeaveBlankWords = "Not stated (leave blank)";
+
+    /// <summary>The height of a choice's list: every choice shown, never the last cut off (live eval of #493: VB, the
+    /// twelfth type, cut at the list's foot), at least the 280 the other lists have.</summary>
+    public static double DropDownHeight(int choices) => Math.Max(280, choices * 26 + 8);
 
     /// <summary>What a project mark holds, or null.</summary>
     public static MarkValue? Value(RevitModel model, MarkDefinition m)
@@ -639,6 +664,12 @@ public static class SetupFacts
     public static IReadOnlyList<MarkDefinition> AlwaysAsked { get; } =
         [Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem, Marks.ProjectWork];
 
+    /// <summary>Optional facts always shown, whatever a check says can settle, but none of what the facts above do (a
+    /// choice not saved never opens every other fact, a saved one never drops the kept list, and its card is never
+    /// asked first): the type of construction (Chapters 5 and 6's B2), so the architect can state it before any rule
+    /// reads it (B3, B4) and it never decides which code governs.</summary>
+    public static IReadOnlyList<MarkDefinition> AlwaysShown { get; } = [Marks.ConstructionType];
+
     /// <summary>Whether the form shows <paramref name="m"/>: every fact but a building fact the last check said can
     /// settle no row (<paramref name="settles"/>: its <c>setup_facts</c>, design_checker/setup_facts.py), unless it is
     /// required, always asked, set, holds a value, or the architect chose one not saved. Null: every fact shown.
@@ -651,7 +682,8 @@ public static class SetupFacts
                              IReadOnlySet<string>? unread = null, IReadOnlySet<string>? modelSettled = null)
     {
         const string building = "building.";
-        if (required || AlwaysAsked.Contains(m) || !m.Feeds.StartsWith(building, StringComparison.Ordinal))
+        if (required || AlwaysAsked.Contains(m) || AlwaysShown.Contains(m)
+            || !m.Feeds.StartsWith(building, StringComparison.Ordinal))
             return true;
         if (held is { HasValue: true } || chosen is not null)
             return true;                                  // a stated fact is never hidden
@@ -750,11 +782,13 @@ public static class SetupFacts
                     // the ground's words in any case, as ProjectFacts.Read does); a zone or use in another case is a
                     // problem (choose it from the list), kept as typed so a Save writes it over
                     if (text is not null && kind == FieldKind.Choice && !Reads(m, text, choices!))
-                        problem = choices!.Any(c => string.Equals(c.Value, text, StringComparison.OrdinalIgnoreCase))
+                        // the not-stated choice's own value typed in Revit is a word to correct, never "another case"
+                        problem = choices!.Any(c => c.Value != LeaveBlank && string.Equals(c.Value, text, StringComparison.OrdinalIgnoreCase))
                                   ? $"“{text}” is typed in another case. Choose it from the list."
                                   : m == Marks.Zone ? $"Gordium has no rules for “{text}”. Choose a district."
                                   : m == Marks.Use ? $"“{text}” isn't one of the City's uses Gordium knows. Choose one."
                                   : Many(m) ? $"“{text}” isn't a list of the Building Code's groups. Tick the groups."
+                                  : m == Marks.ConstructionType ? $"“{text}” isn't a construction type the code lists (IA to VB). Choose one, More than one type, or leave it not stated."
                                   : $"“{text}” isn't one of Gordium's words. Choose one.";
                     fields.Add(new(m, label, kind, group, required, choices ?? [], text, Plain.TryGetValue(m.Guid, out var plain) ? plain : law, problem)
                     {
@@ -806,7 +840,7 @@ public static class SetupFacts
             // groups: read as the list they are (ProjectCheck sends every group), each one of the choices; against one
             // choice, only a text of exactly that group (a list is never read as its first group)
             ? OccupancyGroupWords.Parse(text) is { } groups && groups.All(g => choices.Any(c => c.Value == g))
-            : choices.Any(c => string.Equals(c.Value, text.Trim(),
+            : choices.Any(c => c.Value != LeaveBlank && string.Equals(c.Value, text.Trim(),
                                              ReadExactly.Contains(m) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The marks that hold several choices at once (<see cref="SetupField.Many"/>): the occupancy groups.</summary>
@@ -980,6 +1014,10 @@ public sealed class SetupDraft
     /// holding 19.999999999999996 ft is written, so it is 20 ft); anything else by its text.</summary>
     private static bool Holds(SetupField f, string chosen)
     {
+        // blank over blank: nothing to write; only for a list that offers not stated (a number box given the same text
+        // is a change Save refuses, never "held")
+        if (chosen == SetupFacts.LeaveBlank && f.Kind == FieldKind.Choice && f.Choices.Any(c => c.Value == SetupFacts.LeaveBlank))
+            return f.Current is null;
         if (f.Kind != FieldKind.Feet)
             return chosen == f.Current;
         return f.HeldFeet is { } held && double.TryParse(chosen, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var typed)
@@ -1112,6 +1150,8 @@ public sealed class SetupDraft
                 FieldKind.YesNo when chosen is "Yes" or "No" => new MarkValue(true, chosen == "Yes" ? 1 : 0),
                 FieldKind.Number when int.TryParse(chosen, NumberStyles.None, CultureInfo.InvariantCulture, out var n)
                                       && n >= SetupFacts.Least(f.Mark) => new MarkValue(true, n),
+                // not stated: the mark cleared (its rules need review), never a type
+                FieldKind.Choice when chosen == SetupFacts.LeaveBlank && f.Choices.Any(c => c.Value == chosen) => new MarkValue(true, Text: ""),
                 FieldKind.Choice when f.Choices.FirstOrDefault(c => c.Value == chosen) is { } c => new MarkValue(true, Text: c.Value),
                 FieldKind.Feet when double.TryParse(chosen, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var typed)
                                     && double.IsFinite(typed) && typed >= 0 => new MarkValue(true, Number: f.LengthUnit.ToFeet(typed)),

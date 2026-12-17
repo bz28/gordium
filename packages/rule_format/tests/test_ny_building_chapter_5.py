@@ -1,0 +1,416 @@
+"""New York's Building Code Chapter 5, the rules (docs/decisions/2026-12-15_ny_building_chapters_5_6.md, B3): Table 504.4's
+stories above grade plane by group, type of construction and sprinkler system. Every cell of the table is walked
+against its rule: a number passes at it and fails one over (no special provision stated), UL passes, NP fails, and
+the NS value of a row with note d (only for an existing building) is never a pass. The table here is typed from the
+page images (pp.138-139) and agrees with the second reading's transcript row for row. Plain code, no AI."""
+
+import pytest
+
+from rule_format import parts
+from rule_format.rulebook import REPO, Context, load
+
+NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+RULEBOOK = NY / "5_building_code_rules/drafted/general.yaml"
+TYPES = ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"]
+TABLE_504_4 = {
+    "A-1": {"NS": "UL 5 3 2 3 2 3 3 3 3 2 1", "S": "UL 6 4 3 4 3 9 6 4 4 3 2"},
+    "A-2": {"NS": "UL 11 3 2 3 2 3 3 3 3 2 1", "S": "UL 12 4 3 4 3 18 12 6 4 3 2"},
+    "A-3": {"NS": "UL 11 3 2 3 2 3 3 3 3 2 1", "S": "UL 12 4 3 4 3 18 12 6 4 3 2"},
+    "A-4": {"NS": "UL 11 3 2 3 2 3 3 3 3 2 1", "S": "UL 12 4 3 4 3 18 12 6 4 3 2"},
+    "A-5": {"NS": "UL UL UL UL UL UL 1 1 1 UL UL UL", "S": "UL UL UL UL UL UL UL UL UL UL UL UL"},
+    "B": {"NS": "UL 11 5 3 5 3 5 5 5 5 3 2", "S": "UL 12 6 4 6 4 18 12 9 6 4 3"},
+    "E": {"NS": "UL 5 3 2 3 2 3 3 3 3 1 1", "S": "UL 6 4 3 4 3 9 6 4 4 2 2"},
+    "F-1": {"NS": "UL 11 4 2 3 2 3 3 3 4 2 1", "S": "UL 12 5 3 4 3 10 7 5 5 3 2"},
+    "F-2": {"NS": "UL 11 5 3 4 3 5 5 5 5 3 2", "S": "UL 12 6 4 5 4 12 8 6 6 4 3"},
+    "H-1": {"NS": "1 1 1 1 1 1 NP NP NP 1 1 NP", "S": "1 1 1 1 1 1 1 1 1 1 1 NP"},
+    "H-2": {"NS": "UL 3 2 1 2 1 1 1 1 2 1 1", "S": "UL 3 2 1 2 1 2 2 2 2 1 1"},
+    "H-3": {"NS": "UL 6 4 2 4 2 3 3 3 4 2 1", "S": "UL 6 4 2 4 2 4 4 4 4 2 1"},
+    "H-4": {"NS": "UL 7 5 3 5 3 5 5 5 5 3 2", "S": "UL 8 6 4 6 4 8 7 6 6 4 3"},
+    "H-5": {"NS": "4 4 3 3 3 3 2 2 2 3 3 2", "S": "4 4 3 3 3 3 3 3 3 3 3 2"},
+    "I-1 Condition 1": {"NS": "UL 9 4 3 4 3 4 4 4 4 3 2", "S": "UL 10 5 4 5 4 10 7 5 5 4 3"},
+    "I-1 Condition 2": {"NS": "UL 9 4 3 4 3 3 3 3 4 3 2", "S": "UL 10 5 3 4 3 10 6 4 4 3 2"},
+    "I-2": {"NS": "UL 4 2 1 1 NP NP NP NP 1 1 NP", "S": "UL 5 3 1 1 NP 7 5 1 1 1 NP"},
+    "I-3": {"NS": "UL 4 2 1 2 1 2 2 2 2 2 1", "S": "UL 5 3 2 3 2 7 5 3 3 3 2"},
+    "I-4": {"NS": "UL 5 3 2 3 2 3 3 3 3 1 1", "S": "UL 6 4 3 4 3 9 6 4 4 2 2"},
+    "M": {"NS": "UL 11 4 2 4 2 4 4 4 4 3 1", "S": "UL 12 5 3 5 3 12 8 6 5 4 2"},
+    "R-1": {"NS": "UL 11 4 4 4 4 4 4 4 4 3 2", "S13R": "4 4 4 4 4 4 4 4 4 4 4 3", "S": "UL 12 5 5 5 5 18 12 8 5 4 3"},
+    "R-2": {"NS": "UL 11 4 4 4 4 4 4 4 4 3 2", "S13R": "4 4 4 4 4 4 4 4 4 4 4 3", "S": "UL 12 5 5 5 5 18 12 8 5 4 3"},
+    "R-3": {"NS": "UL 11 4 4 4 4 4 4 4 4 3 3", "S13D": "4 4 4 4 4 4 4 4 4 4 3 3", "S13R": "4 4 4 4 4 4 4 4 4 4 4 4", "S": "UL 12 5 5 5 5 18 12 5 5 4 4"},
+    "R-4": {"NS": "UL 11 4 4 4 4 4 4 4 4 3 2", "S13D": "4 4 4 4 4 4 4 4 4 4 3 2", "S13R": "4 4 4 4 4 4 4 4 4 4 4 3", "S": "UL 12 5 5 5 5 18 12 5 5 4 3"},
+    "S-1": {"NS": "UL 11 4 2 3 2 4 4 4 4 3 1", "S": "UL 12 5 4 4 4 10 7 5 5 4 2"},
+    "S-2": {"NS": "UL 11 5 3 4 3 4 4 4 5 4 2", "S": "UL 12 6 4 5 4 12 8 5 6 5 3"},
+    "U": {"NS": "UL 5 4 2 3 2 4 4 4 4 2 1", "S": "UL 6 5 3 4 3 9 6 5 5 3 2"},
+}
+COLUMN = {"NS": {}, "S": {"sprinklered_903_3_1_1": True}, "S13R": {"sprinklered_903_3_1_2": True},
+          "S13D": {"sprinklered_903_3_1_3": True}}
+NOTE_D = ("H", "I", "R")         # rows whose NS value is only for an existing building (note d)
+
+
+@pytest.fixture(scope="module")
+def ctx():
+    return Context.for_jurisdiction(NY)
+
+
+@pytest.fixture(scope="module")
+def rules():
+    return {r["id"]: r for r in load(RULEBOOK)["rules"]}
+
+
+def _given(group, column, kind, stories, provisions=False):
+    g = {"occupancy_group": group, "sprinklered_903_3_1_1": False, "sprinklered_903_3_1_2": False,
+         "sprinklered_903_3_1_3": False, "nfpa_13r_stated": False, **COLUMN[column]}
+    if kind is not None:
+        g["construction_type"] = kind
+    if stories is not None:
+        g["stories_above_grade_plane"] = stories
+    if provisions is not None:
+        g["special_height_area_provisions"] = provisions
+    return g
+
+
+def _outcome(rule, given, ctx):
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "measures": {}}]}, given, ctx.allowed())
+    return row["outcome"]
+
+
+def _rule(rules, group):
+    return rules["general.bc_table_504_4_" + group.lower().replace("-", "").replace(" ", "_")]
+
+
+@pytest.mark.parametrize("group", [g for g in TABLE_504_4 if not g.startswith("I-1")])
+def test_every_cell_of_table_504_4_is_its_rows_limit(group, rules, ctx):
+    rule = _rule(rules, group)
+    for column, cells in TABLE_504_4[group].items():
+        for kind, cell in zip(TYPES, cells.split()):
+            given = lambda n: _given(group, column, kind, n)
+            if column == "NS" and group.startswith(NOTE_D):
+                # note d; but where the S cell is NP too no column permits the type (#494's eval): a fail
+                s_cell = TABLE_504_4[group]["S"].split()[TYPES.index(kind)]
+                assert _outcome(rule, given(1), ctx) == ("fail" if s_cell == "NP" else "needs_review"), (column, kind)
+            elif group == "R-4" and column == "S13D":    # review round 2: 13D only in R-4 Condition 1 (903.3.1.3)
+                assert _outcome(rule, given(1), ctx) == "needs_review", (column, kind)
+            elif cell == "UL":
+                assert _outcome(rule, given(99), ctx) == "pass", (column, kind)
+            elif cell == "NP":
+                assert _outcome(rule, given(1), ctx) == "fail", (column, kind)
+            else:
+                assert _outcome(rule, given(int(cell)), ctx) == "pass", (column, kind, cell)
+                assert _outcome(rule, given(int(cell) + 1), ctx) == "fail", (column, kind, cell)
+                # over it, with a special provision stated or not ruled out: a person checks, never a fail
+                for provisions in (True, None):
+                    over = _given(group, column, kind, int(cell) + 1, provisions)
+                    assert _outcome(rule, over, ctx) == "needs_review", (column, kind, provisions)
+
+
+def test_group_i1_passes_within_both_conditions_and_fails_over_both(rules, ctx):
+    rule = _rule(rules, "I-1")
+    one, two = (TABLE_504_4[f"I-1 Condition {n}"]["S"].split() for n in (1, 2))
+    for kind, a, b in zip(TYPES, one, two):
+        if "UL" in (a, b):
+            continue
+        lo, hi = min(int(a), int(b)), max(int(a), int(b))
+        assert _outcome(rule, _given("I-1", "S", kind, lo), ctx) == "pass", kind
+        assert _outcome(rule, _given("I-1", "S", kind, hi + 1), ctx) == "fail", kind
+        if lo < hi:
+            assert _outcome(rule, _given("I-1", "S", kind, hi), ctx) == "needs_review", kind     # which condition
+        for provisions in (True, None):          # review round 1: over both, a special provision not ruled out
+            assert _outcome(rule, _given("I-1", "S", kind, hi + 1, provisions), ctx) == "needs_review", kind
+    # note d: unsprinklered never a pass; an NFPA 13R or 13D system (no S13R or S13D row) a person's check
+    assert _outcome(rule, _given("I-1", "NS", "IB", 1), ctx) == "needs_review"
+    for system in ({"nfpa_13r_stated": True}, {"sprinklered_903_3_1_3": True}):
+        assert _outcome(rule, {**_given("I-1", "NS", "IB", 1), **system}, ctx) == "needs_review", system
+
+
+@pytest.mark.parametrize("group", ["B", "R-2", "H-3"])
+def test_a_blank_type_or_count_or_sprinkler_is_never_a_pass(group, rules, ctx):
+    rule = _rule(rules, group)
+    assert _outcome(rule, _given(group, "S", None, 1), ctx) == "needs_review"          # no type
+    assert _outcome(rule, _given(group, "S", "VB", None), ctx) == "needs_review"       # no count
+    blank = _given(group, "S", "VB", 1)
+    for k in ("sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "sprinklered_903_3_1_3"):
+        blank.pop(k)
+    assert _outcome(rule, blank, ctx) == "needs_review"                                 # no sprinkler system
+
+
+def test_a_13r_or_13d_system_outside_group_r_is_a_persons_check(rules, ctx):
+    rule = _rule(rules, "B")
+    for system in ({"nfpa_13r_stated": True}, {"sprinklered_903_3_1_3": True}):
+        assert _outcome(rule, {**_given("B", "NS", "VB", 1), **system}, ctx) == "needs_review", system
+
+
+def test_two_or_more_groups_are_504_2s_persons_check(rules, ctx):
+    rule = rules["general.bc_504_4_mixed_stories"]
+    assert rule["kind"] == "flag" and _outcome(rule, {"occupancy_group": "mixed"}, ctx) == "needs_review"
+    assert _outcome(_rule(rules, "B"), _given("mixed", "S", "VB", 1), ctx) == "not_applicable"
+
+
+def test_the_test_buildings_answer_as_worked_by_hand_and_never_pass_otherwise(rules, ctx):
+    """The hand-worked answer key (test_data/answer_keys/table_504_4_test_buildings/hand_check.yaml): each test
+    building's stated facts, with its permit set's type of construction, give its hand answer on every story row of
+    the rule its group reaches (504.2's flag for two or more groups), and never a pass where the hand answer isn't."""
+    import json
+    from design_checker import code_scope
+    key = load(REPO / "test_data/answer_keys/table_504_4_test_buildings/hand_check.yaml")["buildings"]
+    assert len(key) >= 6
+    for name, b in key.items():
+        block = dict(json.loads((REPO / b["request"]).read_text(encoding="utf-8"))["interior"].get("building") or {})
+        if b["type_stated"]:
+            block["construction_type"] = b["type_stated"]
+        block.update(b.get("extra") or {})
+        given = code_scope.building_measures(block)
+        group = given.get("occupancy_group")
+        rule = rules["general.bc_504_4_mixed_stories"] if group == "mixed" else _rule(rules, group)
+        got = _outcome(rule, given, ctx)
+        assert got == b["hand"], (name, got)
+        assert got != "pass" or b["hand"] == "pass", name
+
+
+def test_every_text_asking_the_special_provisions_names_every_exception():
+    """Review round 3: the Setup prompt, the measure's plain name, the interior format and the Revit mark name the same
+    exceptions as the fact's meaning, so an architect reading any one of them never answers No for a grain elevator
+    (426.1.1) or a control tower (412.2.1.1) it leaves out."""
+    from design_checker import each_part, ui_data
+    texts = {"ui_data": ui_data.FIELD_HEADLINES["building.special_height_area_provisions"],
+             "each_part": each_part.MEASURE_NAMES["special_height_area_provisions"],
+             "format": (REPO / "docs/interior/interior_description_format.md").read_text(encoding="utf-8"),
+             "mark": (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")}
+    for where, text in texts.items():
+        for section in ("402", "406.5", "412.2.1.1", "426.1.1", "503.1.1", "507", "510"):
+            assert section in text, (where, section)
+
+
+def test_section_504_4_is_checked_not_listed_not_checked_yet():
+    """Review round 4: section 504.4 itself ("shall not exceed the limits specified in Table 504.4") has a rule named
+    for it (504.2's flag applied to the stories, quoting 504.4), so the check's "not checked yet" line never names it."""
+    report = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/6_coverage_report/"
+                         "gov.ny.building.2025.rules.yaml")
+    left = report["not_checked_yet"]
+    names = set(left) if isinstance(left, (list, dict)) else set()
+    assert "504.4" not in names and "Table 504.4" not in names
+
+
+def test_the_boundary_cells_the_page_was_read_by(rules, ctx):
+    """#493's live-eval to-do: Table 504.4 prints R-2's NS and S13R labels across rows, so its boundary cells are
+    pinned: R-2 with an NFPA 13R system counted, Type VB 3 stories and Type VA 4 (p.139)."""
+    rule = rules["general.bc_table_504_4_r2"]
+    assert _outcome(rule, _given("R-2", "S13R", "VB", 3), ctx) == "pass"
+    assert _outcome(rule, _given("R-2", "S13R", "VB", 4), ctx) == "fail"
+    assert _outcome(rule, _given("R-2", "S13R", "VA", 4), ctx) == "pass"
+    assert _outcome(rule, _given("R-2", "S13R", "VA", 5), ctx) == "fail"
+
+
+@pytest.mark.parametrize("group", [g for g in TABLE_504_4 if not g.startswith("I-1")] + ["I-1"])
+def test_more_than_one_type_is_never_one_types_cell(group, rules, ctx):
+    """#493's live-eval to-do: a building of more than one type (503.1's portions separated by fire walls) is a
+    person's check on every rule reading the type, whatever its stories or sprinkler system: never a pass, never a
+    fail (one type's cell for the whole building)."""
+    rule = _rule(rules, group)
+    for column in ("S", "S13R", "S13D", "NS"):
+        for stories in (1, 3, 30):
+            for provisions in (False, True, None):
+                assert _outcome(rule, _given(group, column, "mixed", stories, provisions), ctx) == "needs_review", \
+                    (column, stories, provisions)
+
+
+def _rank(cell):
+    return float("inf") if cell == "UL" else (-1 if cell == "NP" else int(cell))
+
+
+def _s_cells(group):
+    """The row's S cells by type; Group I-1's the larger of its two conditions' (Condition 1's everywhere)."""
+    if group == "I-1":
+        one, two = (TABLE_504_4[f"I-1 Condition {n}"]["S"].split() for n in (1, 2))
+        return [max(a, b, key=_rank) for a, b in zip(one, two)]
+    return TABLE_504_4[group]["S"].split()
+
+
+def test_the_s_column_is_never_below_another_column():
+    """#494's eval (F1) rests on it: for every row and type, S is at least NS, S13R and S13D (UL unlimited, NP below
+    every number, and an NP S cell has every other column NP), so over the S cell every column is over."""
+    for group, columns in TABLE_504_4.items():
+        s = columns["S"].split()
+        for column, cells in columns.items():
+            for kind, a, b in zip(TYPES, s, cells.split()):
+                assert _rank(a) >= _rank(b) and (a != "NP" or b == "NP"), (group, column, kind, a, b)
+
+
+SYSTEMS = {"not sprinklered": {}, "NFPA 13R stated, not counted": {"nfpa_13r_stated": True},
+           "NFPA 13D": {"sprinklered_903_3_1_3": True}}
+
+
+@pytest.mark.parametrize("group", [g for g in TABLE_504_4 if not g.startswith("I-1")] + ["I-1"])
+def test_over_the_s_cell_every_system_fails(group, rules, ctx):
+    """#494's eval (F1): a missed fail. Over the row's S cell for the type every column is over, so a building not
+    stated sprinklered as S names, or with an NFPA 13R (not counted: 903.3.1.2) or 13D system, fails there, never a
+    person's check on which column applies; a special provision stated or not ruled out, no type or no count stated
+    (but for an NP type), still needs review."""
+    rule = _rule(rules, group)
+    for kind, cell in zip(TYPES, _s_cells(group)):
+        if cell == "UL":
+            continue
+        over = 1 if cell == "NP" else int(cell) + 1
+        for name, system in SYSTEMS.items():
+            given = {**_given(group, "NS", kind, over), **system}
+            assert _outcome(rule, given, ctx) == "fail", (kind, name)
+            for provisions in (True, None):
+                assert _outcome(rule, {**_given(group, "NS", kind, over, provisions), **system}, ctx) == \
+                    "needs_review", (kind, name, provisions)
+            assert _outcome(rule, {**_given(group, "NS", None, over), **system}, ctx) == "needs_review", (kind, name)
+            # no count: a person's check, but an NP type (every column NP) fails whatever the count
+            assert _outcome(rule, {**_given(group, "NS", kind, None), **system}, ctx) == \
+                ("fail" if cell == "NP" else "needs_review"), (kind, name)
+
+
+def _r2_13r(stories, kind="VA", provisions=False, heights_within=True):
+    """An R-2 building block with an NFPA 13R system, as the architect states it, read as the checker reads it."""
+    from design_checker import code_scope
+    block = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r", "nfpa_13r_heights_within": heights_within,
+             "stories_above_grade_plane": stories}
+    if kind is not None:
+        block["construction_type"] = kind
+    if provisions is not None:
+        block["special_height_area_provisions"] = provisions
+    return code_scope.building_measures(block)
+
+
+def test_an_r2_with_13r_over_four_stories_fails_over_every_cell(rules, ctx):
+    """#494's eval (F1), worked: R-2, NFPA 13R stated, heights within, Type VA, 5 stories, special provisions No: 13R
+    isn't S13R over four stories (903.3.1.2), and 5 is over every VA cell (S 4, S13R 4, NS 3): a fail, where it was a
+    needs review for being unsprinklered."""
+    rule = rules["general.bc_table_504_4_r2"]
+    assert _r2_13r(5)["sprinklered_903_3_1_2"] is False
+    assert _outcome(rule, _r2_13r(5), ctx) == "fail"
+    assert _outcome(rule, _r2_13r(4), ctx) == "pass"                     # S13R VA: 4
+    assert _outcome(rule, _r2_13r(4, "VB"), ctx) == "fail"               # S13R VB: 3
+    assert _outcome(rule, _r2_13r(5, None), ctx) == "needs_review"       # type blank
+    assert _outcome(rule, _r2_13r(5, provisions=None), ctx) == "needs_review"   # special provisions blank
+    assert _outcome(rule, _r2_13r(5, "mixed"), ctx) == "needs_review"    # more than one type
+    assert _outcome(rule, _r2_13r(None), ctx) == "needs_review"          # no count
+
+
+def test_a_13r_not_counted_within_the_s_cell_says_why_first(rules, ctx):
+    """#494's eval (F1): within the S cell (R-2 Type IIIA, S 5), a stated NFPA 13R that 903.3.1.2 doesn't count
+    (5 stories) is a person's check, and the first reason says why the system isn't S13R."""
+    from rule_format.rulebook import _condition, _kinds
+    rule = rules["general.bc_table_504_4_r2"]
+    given = _r2_13r(5, "IIIA")
+    assert _outcome(rule, given, ctx) == "needs_review"
+    kinds = _kinds(ctx.allowed())
+    held = [r["reason"] for r in rule["review_when"] if _condition(r["when"], given, kinds)]
+    assert held[0].startswith("NFPA 13R stated, but 903.3.1.2 permits it only in Group R buildings of four stories"), \
+        held
+    assert held[1].startswith("No sprinkler system the row's S or S13R columns name (stated: none, NFPA 13D, or an "
+                              "NFPA 13R that 903.3.1.2 doesn't count): a new Group R-2 building is required to be "
+                              "sprinklered (903.2.8, note h)"), held
+
+
+@pytest.mark.parametrize("group, words", [
+    ("R-2", "No sprinkler system the row's S or S13R columns name (stated: none, NFPA 13D, or an NFPA 13R that "
+            "903.3.1.2 doesn't count): a new Group R-2 building is required to be sprinklered (903.2.8, note h)"),
+    ("R-4", "No sprinkler system the row's S, S13R or S13D columns name (stated: none, or an NFPA 13R that 903.3.1.2 "
+            "doesn't count): a new Group R-4 building is required to be sprinklered (903.2.8, note h)"),
+    ("H-3", "No sprinkler system the row's S column names (stated: none, or an NFPA 13R or 13D system): a new Group "
+            "H-3 building is required to be sprinklered (903.2, the row's notes)")])
+def test_the_unsprinklered_review_leads_with_its_point(group, words, rules, ctx):
+    """#494's eval (B): the review fires where a system was stated that the row's columns don't name (none, 13D, a
+    13R not counted), so its reason says that first, never "Not stated sprinklered throughout" (clipped in the pane
+    before its point)."""
+    from rule_format.rulebook import _condition, _kinds
+    rule = _rule(rules, group)
+    given = _given(group, "NS", "IIIA", 1)
+    held = [r["reason"] for r in rule["review_when"] if _condition(r["when"], given, _kinds(ctx.allowed()))]
+    assert held and held[0].startswith(words), held
+    assert held[0].endswith("the NS value is only for evaluating an existing building's height under the Existing "
+                            "Building Code (note d): a person checks."), held[0]
+
+
+def _line(group, values, rules, ctx):
+    from design_checker import each_part
+    rule = _rule(rules, group)
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
+    return row["outcome"], each_part.line(row, rule, values, ctx.allowed())
+
+
+def test_a_fail_line_names_the_stories_limit(rules, ctx):
+    """#494's eval (A): a fail says the count and the limit, never the title alone: the stated column's cell where the
+    stated system settles it, else the most stories that aren't a fail (never a stricter limit than the building is
+    held to); an NP type says it isn't permitted."""
+    stories = "stories above grade plane (the building's, as the architect counts them)"
+    counted = {**_given("R-2", "S13R", "VB", 4), "nfpa_13r_stated": True}
+    assert _line("R-2", counted, rules, ctx) == ("fail", f"Level 1: {stories} 4, needs ≤ 3")
+    not_counted = {**_given("R-2", "NS", "VA", 5), "nfpa_13r_stated": True}           # over every VA cell
+    assert _line("R-2", not_counted, rules, ctx) == ("fail", f"Level 1: {stories} 5, needs ≤ 4")
+    assert _line("R-2", _given("R-2", "S", "IB", 13), rules, ctx) == ("fail", f"Level 1: {stories} 13, needs ≤ 12")
+    assert _line("A-1", _given("A-1", "NS", "VB", 2), rules, ctx) == ("fail", f"Level 1: {stories} 2, needs ≤ 1")
+    # A-1 with 13R (no S13R column): 2 stories is a person's check (which column), so 3 needs ≤ 2, never NS's 1
+    assert _line("A-1", {**_given("A-1", "NS", "VB", 3), "nfpa_13r_stated": True}, rules, ctx) == \
+        ("fail", f"Level 1: {stories} 3, needs ≤ 2")
+    # I-1: 3 stories (Condition 1's VB) is a person's check, 4 fails: needs ≤ 3, never Condition 2's 2
+    assert _line("I-1", _given("I-1", "S", "VB", 4), rules, ctx) == ("fail", f"Level 1: {stories} 4, needs ≤ 3")
+    assert _line("H-1", _given("H-1", "S", "VB", 2), rules, ctx) == \
+        ("fail", "Level 1: Type of construction VB: not permitted (NP) in Group H-1")
+
+
+@pytest.mark.parametrize("group, kind", [("H-1", "VB"), ("I-2", "IIIB"), ("I-2", "VB")])
+def test_an_np_cells_fail_says_not_permitted(group, kind, rules, ctx):
+    """#494's eval: a fail on an NP cell says the type isn't permitted, never another type's count ("needs ≤ 1")."""
+    from design_checker import each_part
+    rule = _rule(rules, group)
+    for stories in (1, 2):
+        values = _given(group, "S", kind, stories)
+        [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
+        assert row["outcome"] == "fail"
+        text = each_part.line(row, rule, values, ctx.allowed())
+        assert text == f"Level 1: Type of construction {kind}: not permitted (NP) in Group {group}", text
+    # a numbered cell's fail still says its count
+    values = _given("H-1", "S", "VA", 2)
+    rule = _rule(rules, "H-1")
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
+    assert "not permitted" not in each_part.line(row, rule, values, ctx.allowed())
+
+
+def test_a_huge_stated_count_fails_quickly_with_its_limit(rules, ctx):
+    """Review round 1 of #494's eval fixes: the fail line's limit is found from the check's largest number down, never
+    from the stated count (a typed 10,000,000 stories once walked every count below it)."""
+    import time
+    stories = "stories above grade plane (the building's, as the architect counts them)"
+    start = time.perf_counter()
+    got = _line("R-2", _given("R-2", "S", "VB", 10 ** 7), rules, ctx)
+    assert got == ("fail", f"Level 1: {stories} 10000000, needs ≤ 3")
+    assert time.perf_counter() - start < 5
+
+
+def test_a_worked_out_limit_is_never_said_as_a_written_number_s_bound(rules, ctx):
+    """Review round 2: the walk's cap holds only where every limit of the count is a number written out (or an if/else
+    of them); a limit worked out (2 * 3) never gives a wrong, stricter "needs ≤ 4": the true 6, or the title."""
+    rule = {**_rule(rules, "R-2"), "review_when": [],
+            "check": '(sprinklered_903_3_1_1 and construction_type in ["VB"] '
+                     'and stories_above_grade_plane <= 2 * 3) or (not sprinklered_903_3_1_1 '
+                     'and construction_type in ["VB"] and stories_above_grade_plane <= 2 * 2)'}
+    from design_checker import each_part
+    values = _given("R-2", "S", "VB", 8)
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
+    assert row["outcome"] == "fail"
+    text = each_part.line(row, rule, values, ctx.allowed())
+    assert "needs ≤ 4" not in text and (text.endswith("needs ≤ 6") or text == f"Level 1: {rule['title']}"), text
+
+
+@pytest.mark.parametrize("check, review", [
+    ('stories_above_grade_plane <= 3) or (not sprinklered_903_3_1_1 and construction_type in ["VB"] '
+     'and stories_above_grade_plane / 2 <= 3', None),
+    ('stories_above_grade_plane <= 3) or (not sprinklered_903_3_1_1 and construction_type in ["VB"] '
+     'and stories_above_grade_plane - 3 <= 2', None),
+    ('stories_above_grade_plane <= 3) or (not sprinklered_903_3_1_1 and construction_type in ["VB"] '
+     'and stories_above_grade_plane <= 2', "stories_above_grade_plane * 0.5 <= 3"),
+])
+def test_a_count_inside_arithmetic_is_never_said_as_a_written_number_s_bound(rules, ctx, check, review):
+    """Review round 3: the count inside arithmetic (stories / 2 <= 3, stories - 3 <= 2, or in a review) has no bound in
+    the numbers written, so the line says the title, never the wrong, stricter "needs ≤ 4"."""
+    rule = {**_rule(rules, "R-2"), "check": f'(sprinklered_903_3_1_1 and construction_type in ["VB"] and {check})',
+            "review_when": [] if review is None else [{"when": review, "reason": "a test's review"}]}
+    from design_checker import each_part
+    values = _given("R-2", "NS", "VB", 30)
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}, values, ctx.allowed())
+    assert row["outcome"] == "fail", row
+    text = each_part.line(row, rule, values, ctx.allowed())
+    assert "needs ≤ 4" not in text and text == f"Level 1: {rule['title']}", text

@@ -229,13 +229,20 @@ documents:
       # windows in exterior walls), 805 (combustible materials in Type I and II floors: construction type), 807
       # (insulation, to Section 720) and 808 (acoustical ceiling systems' suspension; 808.1.1 sends their finish to
       # Section 803, brought in).
-      pages: 32-68, 79, 84, 86-88, 90-93, 95-96, 98-103, 105-111, 122-123, 127-129, 133, 147, 160-161, 163-168, 171-182, 184-191,
+      # Chapters 5 and 6 (2026-12-15, docs/decisions/2026-12-15_ny_building_chapters_5_6.md: height, stories and area
+      # by occupancy, type of construction and sprinkler system; what each type of construction is and the ratings
+      # Table 601 asks), whole: Sections 501 to 510 with Tables 504.3, 504.4, 506.2, 506.3.3, 506.3.3.1, 508.4 and
+      # 509.1, pp.136-152 (p.153 blank, Chapter 6 opening on p.154), and Sections 601 to 603 with Table 601,
+      # pp.154-158, with Chapter 7 after on p.160 (508.2, brought in alone on 2026-11-21, is now part of 508 whole).
+      # The 2025 code prints no Table 602: exterior walls' ratings by fire separation distance are Table 705.5 (602.1).
+      pages: 32-68, 79, 84, 86-88, 90-93, 95-96, 98-103, 105-111, 122-123, 127-129, 133, 136-161, 163-168, 171-182, 184-191,
              262-267, 269-275, 279-280, 284-290, 293-294, 296, 301-303, 305, 310-329, 331-362
       sections: ['308.5', '402.1', '402.8', '403.1', '403.2.2', '403.5', '403.6', '404.1', '404.9', '404.10', '404.11',
                  '405.1', '405.4', '405.7', '407.1', '407.2', '407.3', '407.4', '407.5', '407.6', '407.10', '408.1',
                  '408.2', '408.3', '408.4', '408.6', '408.8', '420.1', '420.2', '420.3', '420.6', '420.7', '420.8',
                  '420.9', '422.1', '422.2', '422.3', '406.4.3', '406.5.7', '410.5', '411.4', '412.2.2', '412.4.2', '412.6',
-                 Table 412.6, '412.7.3', '415.11.3.3', '415.11.3.4', '415.11.6.6', '415.11.6.7', '428.3.5', '508.2', '703.5', '705.1', Table 705.2, '705.2.1', '705.2.2', '705.2.3', '705.3', '705.4', '705.5', Table 705.5, '705.6', '705.7', '705.8', '705.9', Table 705.9,
+                 Table 412.6, '412.7.3', '415.11.3.3', '415.11.3.4', '415.11.6.6', '415.11.6.7', '428.3.5', '501', '502', '503', '504', Table 504.3, Table 504.4, '505', '506', Table 506.2, Table 506.3.3,
+                 Table 506.3.3.1, '507', '508', Table 508.4, '509', Table 509.1, '510', '601', Table 601, '602', '603', '703.5', '705.1', Table 705.2, '705.2.1', '705.2.2', '705.2.3', '705.3', '705.4', '705.5', Table 705.5, '705.6', '705.7', '705.8', '705.9', Table 705.9,
                  '705.10', '705.11', '705.12', '707.1', '707.3.1', '707.3.2', '707.3.3', '707.3.4', '707.3.5', '707.4',
                  '707.5', '707.6', '707.7', '707.8', '707.9', '707.10', '713.1', '713.2', '713.4', '713.5', '713.6',
                  '713.7', '713.8', '713.9', '713.10', '713.11', '713.14', '716.1', Table 716.1(1), Table 716.1(2),
@@ -296,6 +303,14 @@ documents:
         Table 412.3.6: p.109 lines 14-29
         Table 412.6: p.110 lines 36-47
         Table 428.3: p.133 lines 5-23
+        Table 504.3: p.137 lines 28-55; p.138 lines 3-16
+        Table 504.4: p.138 lines 19-68; p.139 lines 3-62
+        Table 506.2: p.141 lines 11-55; p.142 lines 3-60; p.143 lines 3-31
+        Table 506.3.3: p.144 lines 28-37
+        Table 506.3.3.1: p.144 lines 43-55
+        Table 508.4: p.148 lines 3-28
+        Table 509.1: p.150 lines 3-46
+        Table 601: p.154 lines 11-44
         Table 705.2: p.163 lines 38-44
         Table 705.5: p.165 lines 3-27
         Table 705.9: p.166 lines 6-29; p.167 lines 3-23
@@ -408,6 +423,45 @@ documents:
         - {ocr: '200c', printed: '200[fnc]', why: 'Table 1017.2 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point digits; the page image)'}
         p.341 line 38:
         - {ocr: '200c', printed: '200[fnc]', why: 'Table 1017.2 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point digits; the page image)'}
+        p.154 line 16:
+        - {ocr: '0c', printed: '0[fnc]', why: 'Table 601 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '3a 2a 2a', printed: '3[fna] 2[fna] 2[fna]', why: 'Table 601 prints the footnote letter raised and smaller (position reading: three 5.04-point letters beside 8.4-point digits; the page image)'}
+        p.154 line 20:
+        - {ocr: '3a 2a', printed: '3[fna] 2[fna]', why: 'Table 601 prints the footnote letter raised and smaller (position reading: two 5.04-point letters beside 8.4-point digits; the page image)'}
+        p.154 line 32:
+        - {ocr: '1 1/2b', printed: '1 1/2[fnb]', why: 'Table 601 prints the footnote letter raised and smaller (position reading: a 5.04-point letter after the stacked 1/2; the page image)'}
+        - {ocr: '0c', printed: '0[fnc]', why: 'Table 601 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.148 line 5:
+        - {ocr: 'I-1a,', printed: 'I-1[fna],', why: 'Table 508.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: 'S-2b,', printed: 'S-2[fnb],', why: 'Table 508.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.148 line 9:
+        - {ocr: 'I-1a,', printed: 'I-1[fna],', why: 'Table 508.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.148 line 11:
+        - {ocr: '1c 2c', printed: '1[fnc] 2[fnc]', why: 'Table 508.4 prints the footnote letter raised and smaller (position reading: two 5.04-point letters beside 8.4-point digits; the page image)'}
+        p.148 line 12:
+        - {ocr: 'S-2b,', printed: 'S-2[fnb],', why: 'Table 508.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '1c 2c', printed: '1[fnc] 2[fnc]', why: 'Table 508.4 prints the footnote letter raised and smaller (position reading: two 5.04-point letters beside 8.4-point digits; the page image)'}
+        p.148 line 16:
+        - {ocr: '1d', printed: '1[fnd]', why: 'Table 508.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.139 line 25:
+        - {ocr: 'R-1h', printed: 'R-1[fnh]', why: 'Table 504.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.139 line 29:
+        - {ocr: 'R-2h', printed: 'R-2[fnh]', why: 'Table 504.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.139 line 33:
+        - {ocr: 'R-3h', printed: 'R-3[fnh]', why: 'Table 504.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.139 line 38:
+        - {ocr: 'R-4h', printed: 'R-4[fnh]', why: 'Table 504.4 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.142 line 36:
+        - {ocr: 'R-1h', printed: 'R-1[fnh]', why: 'Table 506.2 prints the footnote letter raised and smaller (position reading: a 4.8-point letter beside 7.92-point text; the page image)'}
+        p.142 line 42:
+        - {ocr: 'R-2h', printed: 'R-2[fnh]', why: 'Table 506.2 prints the footnote letter raised and smaller (position reading: a 4.8-point letter beside 7.92-point text; the page image)'}
+        p.142 line 47:
+        - {ocr: 'R-3h', printed: 'R-3[fnh]', why: 'Table 506.2 prints the footnote letter raised and smaller (position reading: a 4.8-point letter beside 7.92-point text; the page image)'}
+        p.142 line 52:
+        - {ocr: 'R-4h', printed: 'R-4[fnh]', why: 'Table 506.2 prints the footnote letter raised and smaller (position reading: a 4.8-point letter beside 7.92-point text; the page image)'}
+        p.156 line 28:
+        - {ocr: "\uF0A3", printed: '≤', why: 'Equation 6-1 (602.4.2.2.3) prints the less-than-or-equal sign in the Symbol font, which the
+            text layer gives as the private character U+F0A3; the page image shows "≤ 1"'}
       subscript_terms:   # two terms the text reads alike: the book prints a subscript the text puts on the next line
         p.48 line 49:
           printed: GROUND SNOW LOAD, p
@@ -1141,6 +1195,78 @@ documents:
           smoke-protected: 'As 1009.3.3 (p.343, line 28, exception 7: "smoke-protected or open-air assembly seating"):
             the defined term is SMOKE-PROTECTED ASSEMBLY SEATING (brought in), which the word doesn''t name whole. The
             exception only loosens; read by 1019.3''s flag (section group 9d).'
+        202:closed_system:
+          hazardous: 'The book prints "hazardous materials" in italics; the defined term is HAZARDOUS MATERIALS (p.49, line 19, brought in), which the italics reader doesn''t pair across the line. A definition brought in by 509.1''s table (hydrogen fuel gas rooms), read by no rule (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          material: 'As "hazardous" under 202:closed_system.'
+        202:open_system:
+          hazardous: 'As "hazardous" under 202:closed_system.'
+          material: 'As "hazardous" under 202:closed_system.'
+        202:live_load:
+          load: 'The book prints "load" in italics; Section 202 defines LOADS (p.52, line 46, brought in), plural, which the italic singular doesn''t name. A structural term read by no rule (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          flood load: 'The book prints "flood load" in italics; Section 202 has no FLOOD LOAD entry (flood terms are FLOOD and its kin, p.47, structural terms no rule reads). A structural term read by no rule (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+        202:wall_load_bearing:
+          load: 'As "load" under 202:live_load.'
+        '503.1.4':
+          emergency voice/alarm communication: 'The book prints "emergency voice/alarm communication system" in italics; Section 202 defines EMERGENCY VOICE/ALARM COMMUNICATIONS (p.42, line 19, brought in), plural and without "system", which the italics reader doesn''t pair with these words. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+        '505.2.1':
+          emergency: 'The book prints "emergency voice/alarm communication system" in italics; Section 202 defines EMERGENCY VOICE/ALARM COMMUNICATIONS (p.42, line 19, brought in), plural and without "system", which the italics reader doesn''t pair with these words. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          voice/alarm: 'As "emergency" under 505.2.1.'
+          communication: 'As "emergency" under 505.2.1.'
+          system: 'As "emergency" under 505.2.1.'
+        '506.2.1':
+          a: 'The book prints the symbols of Equations 5-1 to 5-3 in italics, each subscript (A with a, t; I with f; S with a) on the line below (p.143); the equation''s own "where" list defines them, never Section 202. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          a a: 'As "a" under 506.2.1.'
+          a s: 'As "a" under 506.2.1.'
+          a t f: 'As "a" under 506.2.1.'
+          f: 'As "a" under 506.2.1.'
+          f s: 'As "a" under 506.2.1.'
+          i: 'As "a" under 506.2.1.'
+          ns: 'As "a" under 506.2.1.'
+          s a t f a: 'As "a" under 506.2.1.'
+          t ns: 'As "a" under 506.2.1.'
+        '506.2.2':
+          a: 'As "a" under 506.2.1.'
+          a a: 'As "a" under 506.2.1.'
+          a t f: 'As "a" under 506.2.1.'
+          f: 'As "a" under 506.2.1.'
+          i: 'As "a" under 506.2.1.'
+          ns: 'As "a" under 506.2.1.'
+          t ns: 'As "a" under 506.2.1.'
+        '507.8.1.1.1':
+          flammable: 'The book prints "flammable or combustible liquid" in italics; COMBUSTIBLE LIQUID is its term (brought in); FLAMMABLE LIQUID (p.46, line 40) is a Fire Code class the shared word "liquid" names but not whole, not brought in (as 202:liquid_storage_room''s "flammable"): the rule that reads 507.8.1.1.1 brings it in by name. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+        '507.8.1.1.2':
+          flammable: 'As 507.8.1.1.1.'
+        '507.13':
+          covered: 'The book prints "covered and open mall buildings" in italics; the defined term is COVERED MALL BUILDING (p.39, line 29, brought in), whose entry defines the open mall building too (MALL BUILDING, COVERED and MALL BUILDING, OPEN send to it, p.53, line 9). Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          mall: 'As "covered" under 507.13.'
+          open: 'As "covered" under 507.13.'
+        '508.3.2':
+          height: 'The book prints "height" in italics alone ("building area, height and number of stories"); the defined term is HEIGHT, BUILDING (p.49, line 29, brought in: "The vertical distance from grade plane to the average height of the highest roof surface"), which the italics reader doesn''t pair with the word alone. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+        '508.5.9':
+          accessibility: 'The book prints "Accessibility" in italics; Section 202 defines ACCESSIBLE (p.32, line 28, brought in), the adjective, which the noun doesn''t name. A pointer to Chapter 11, read by no rule (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+        'Table 509.1':
+          energy storage systems: 'The book prints "Energy storage systems" in italics; Section 202 has no ENERGY STORAGE SYSTEM entry of its own, only its kinds (ENERGY STORAGE SYSTEM, ELECTROCHEMICAL and the like, p.42), Fire Code terms the table''s row sends to Table 1206.1 of the Fire Code. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          fire code of new: 'The book prints the name of the Fire Code of New York State in italics, a code''s title, not a term. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          york state: 'As "fire code of new" under Table 509.1.'
+        '510.8':
+          one: 'The book prints "one story" in italics (p.152, line 36); STORY is its term (brought in), the italic run taking the number in. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+        '602.4.2.2.2':
+          roofs: 'The book prints "mass timber roofs" in italics; MASS TIMBER is its term (brought in); Section 202''s roof terms are ROOF ASSEMBLY, ROOF COVERING and the like (p.59), none "roof" alone. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+        '602.4.2.2.3':
+          u: 'The book prints the symbols of Equation 6-1 in italics, each subscript of U (tc, ac, tw, aw) on the line below (p.156, lines 28-38); the equation''s own "where" list defines them, never Section 202. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          ac u: 'As "u" under 602.4.2.2.3.'
+          aw: 'As "u" under 602.4.2.2.3.'
+          tc ac tw aw: 'As "u" under 602.4.2.2.3.'
+          tc u: 'As "u" under 602.4.2.2.3.'
+          tw u: 'As "u" under 602.4.2.2.3.'
+        '602.4.3.6':
+          enclosures: 'The book prints "interior exit stairway enclosures" in italics; INTERIOR EXIT STAIRWAY is its term (brought in), "enclosures" the word after it, not a term. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+        '602.4.4':
+          clt: 'The book prints "(CLT)" in italics after "cross-laminated timber"; the defined term is CROSS-LAMINATED TIMBER (p.39, line 45, brought in), CLT its abbreviation. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+        '602.4.4.2':
+          clt: 'As 602.4.4.'
+        '603.1':
+          fire-retardant-treated: 'The book prints "Fire-retardant-treated wood" in italics; the defined term is FIRE-RETARDANT-TREATED WOOD (p.45, line 56, brought in), which the italics reader doesn''t pair across the line. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
     contents: >
       Commercial egress step 1 (2026-11-21), the limits Gordium's route measures feed, as the Maine rulebook drafted
       them for a day-care centre (regulations/jurisdictions/maine/maine_state/): 1017 and Table 1017.2 (exit access

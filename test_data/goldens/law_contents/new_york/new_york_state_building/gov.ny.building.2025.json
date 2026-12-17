@@ -187,7 +187,7 @@
     {
      "book_page": 11,
      "counts": {
-      "not_for_checking": 383
+      "not_for_checking": 404
      },
      "coverage": "not_for_checking",
      "number": "202",
@@ -500,6 +500,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:closed_system",
+       "rules": [],
+       "title": "CLOSED SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:combination_fire_smoke_damper",
        "rules": [],
        "title": "COMBINATION FIRE/SMOKE DAMPER"
@@ -560,6 +566,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:construction_types",
+       "rules": [],
+       "title": "CONSTRUCTION TYPES"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:continuity_head_of_wall_system",
        "rules": [],
        "title": "CONTINUITY HEAD-OF-WALL SYSTEM"
@@ -611,6 +623,12 @@
        "id": "202:critical_circuit",
        "rules": [],
        "title": "CRITICAL CIRCUIT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:cross_laminated_timber",
+       "rules": [],
+       "title": "CROSS-LAMINATED TIMBER"
       },
       {
        "coverage": "not_for_checking",
@@ -671,6 +689,12 @@
        "id": "202:delayed_action_closer",
        "rules": [],
        "title": "DELAYED-ACTION CLOSER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:detached_building",
+       "rules": [],
+       "title": "DETACHED BUILDING"
       },
       {
        "coverage": "not_for_checking",
@@ -920,6 +944,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:exterior_insulation_and_finish_systems_eifs",
+       "rules": [],
+       "title": "EXTERIOR INSULATION AND FINISH SYSTEMS (EIFS)"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:exterior_wall",
        "rules": [],
        "title": "EXTERIOR WALL"
@@ -929,6 +959,12 @@
        "id": "202:exterior_wall_assembly",
        "rules": [],
        "title": "EXTERIOR WALL ASSEMBLY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:exterior_wall_covering",
+       "rules": [],
+       "title": "EXTERIOR WALL COVERING"
       },
       {
        "coverage": "not_for_checking",
@@ -1214,6 +1250,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:gaseous_hydrogen_system",
+       "rules": [],
+       "title": "GASEOUS HYDROGEN SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:grade_lumber",
        "rules": [],
        "title": "GRADE (LUMBER)"
@@ -1241,6 +1283,12 @@
        "id": "202:grandstand",
        "rules": [],
        "title": "GRANDSTAND"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:greenhouse",
+       "rules": [],
+       "title": "GREENHOUSE"
       },
       {
        "coverage": "not_for_checking",
@@ -1400,6 +1448,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:hydrogen_fuel_gas_room",
+       "rules": [],
+       "title": "HYDROGEN FUEL GAS ROOM"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:incapable_of_self_preservation",
        "rules": [],
        "title": "INCAPABLE OF SELF-PRESERVATION"
@@ -1478,6 +1532,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:intumescent_fire_resistive_materials",
+       "rules": [],
+       "title": "INTUMESCENT FIRE-RESISTIVE MATERIALS"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:joint",
        "rules": [],
        "title": "JOINT"
@@ -1553,6 +1613,12 @@
        "id": "202:listed",
        "rules": [],
        "title": "LISTED"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:live_load",
+       "rules": [],
+       "title": "LIVE LOAD"
       },
       {
        "coverage": "not_for_checking",
@@ -1646,6 +1712,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:mass_timber",
+       "rules": [],
+       "title": "MASS TIMBER"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:means_of_egress",
        "rules": [],
        "title": "MEANS OF EGRESS"
@@ -1718,6 +1790,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:noncombustible_protection_for_mass_timber",
+       "rules": [],
+       "title": "NONCOMBUSTIBLE PROTECTION (FOR MASS TIMBER)"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:nosing",
        "rules": [],
        "title": "NOSING"
@@ -1751,6 +1829,12 @@
        "id": "202:open_parking_garage",
        "rules": [],
        "title": "OPEN PARKING GARAGE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:open_system",
+       "rules": [],
+       "title": "OPEN SYSTEM"
       },
       {
        "coverage": "not_for_checking",
@@ -1958,6 +2042,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:rainscreen_system",
+       "rules": [],
+       "title": "RAINSCREEN SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:ramp",
        "rules": [],
        "title": "RAMP"
@@ -2057,6 +2147,12 @@
        "id": "202:scissor_stairway",
        "rules": [],
        "title": "SCISSOR STAIRWAY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:secondary_structural_members",
+       "rules": [],
+       "title": "SECONDARY STRUCTURAL MEMBERS"
       },
       {
        "coverage": "not_for_checking",
@@ -2204,6 +2300,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:sprayed_fire_resistive_materials_sfrm",
+       "rules": [],
+       "title": "SPRAYED FIRE-RESISTIVE MATERIALS (SFRM)"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:stage",
        "rules": [],
        "title": "STAGE"
@@ -2279,6 +2381,12 @@
        "id": "202:strength",
        "rules": [],
        "title": "STRENGTH"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:structural_composite_lumber",
+       "rules": [],
+       "title": "STRUCTURAL COMPOSITE LUMBER"
       },
       {
        "coverage": "not_for_checking",
@@ -2450,9 +2558,27 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:wall_load_bearing",
+       "rules": [],
+       "title": "WALL, LOAD-BEARING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:wall_nonload_bearing",
+       "rules": [],
+       "title": "WALL, NONLOAD-BEARING"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:water_reactive_material",
        "rules": [],
        "title": "WATER-REACTIVE MATERIAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:water_resistive_barrier",
+       "rules": [],
+       "title": "WATER-RESISTIVE BARRIER"
       },
       {
        "coverage": "not_for_checking",
@@ -4205,8 +4331,9 @@
   {
    "book_page": 115,
    "counts": {
-    "not_brought_in": 9,
-    "rules": 1
+    "not_checked_yet": 7,
+    "not_for_checking": 1,
+    "rules": 2
    },
    "coverage": "rules",
    "kind": "chapter",
@@ -4214,77 +4341,579 @@
    "sections": [
     {
      "book_page": 115,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_for_checking": 2
+     },
+     "coverage": "not_for_checking",
      "number": "501",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "501",
+       "rules": [],
+       "title": "GENERAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "501.1",
+       "rules": [],
+       "title": "Scope"
+      }
+     ],
      "title": "General",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 115,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "502",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "502.1",
+       "rules": [],
+       "title": "Address identification"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "502",
+       "rules": [],
+       "title": "BUILDING ADDRESS"
+      }
+     ],
      "title": "Building Address",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 115,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 6,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "503",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "503.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "503.1.1",
+       "rules": [],
+       "title": "Special industrial occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "503.1.2",
+       "rules": [],
+       "title": "Buildings on same lot"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "503.1.3",
+       "rules": [],
+       "title": "Type I construction"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "503.1.4",
+       "rules": [],
+       "title": "Occupiable roofs"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "503.1.4.1",
+       "rules": [],
+       "title": "Enclosures over occupiable roof areas"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "503",
+       "rules": [],
+       "title": "GENERAL BUILDING HEIGHT AND AREA LIMITATIONS"
+      }
+     ],
      "title": "General Building Height and Area Limitations",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 116,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 4,
+      "not_for_checking": 3,
+      "rules": 2
+     },
+     "coverage": "rules",
      "number": "504",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "504.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "504.2",
+       "rules": [],
+       "title": "Mixed occupancy"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "504.3",
+       "rules": [],
+       "title": "Height in feet"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 504.3",
+       "rules": [],
+       "title": "ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE"
+      },
+      {
+       "coverage": "rules",
+       "id": "504.4",
+       "rules": [
+        "general.bc_504_4_mixed_stories"
+       ],
+       "title": "Number of stories"
+      },
+      {
+       "coverage": "rules",
+       "id": "Table 504.4",
+       "rules": [
+        "general.bc_table_504_4_a1",
+        "general.bc_table_504_4_a2",
+        "general.bc_table_504_4_a3",
+        "general.bc_table_504_4_a4",
+        "general.bc_table_504_4_a5",
+        "general.bc_table_504_4_b",
+        "general.bc_table_504_4_e",
+        "general.bc_table_504_4_f1",
+        "general.bc_table_504_4_f2",
+        "general.bc_table_504_4_h1",
+        "general.bc_table_504_4_h2",
+        "general.bc_table_504_4_h3",
+        "general.bc_table_504_4_h4",
+        "general.bc_table_504_4_h5",
+        "general.bc_table_504_4_i1",
+        "general.bc_table_504_4_i2",
+        "general.bc_table_504_4_i3",
+        "general.bc_table_504_4_i4",
+        "general.bc_table_504_4_m",
+        "general.bc_table_504_4_r1",
+        "general.bc_table_504_4_r2",
+        "general.bc_table_504_4_r3",
+        "general.bc_table_504_4_r4",
+        "general.bc_table_504_4_s1",
+        "general.bc_table_504_4_s2",
+        "general.bc_table_504_4_u"
+       ],
+       "title": "ALLOWABLE NUMBER OF STORIES ABOVE GRADE PLANE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "504",
+       "rules": [],
+       "title": "BUILDING HEIGHT AND NUMBER OF STORIES"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "504.1.1",
+       "rules": [],
+       "title": "Unlimited area buildings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "504.1.2",
+       "rules": [],
+       "title": "Special provisions"
+      }
+     ],
      "title": "Building Height and Number of Stories",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 118,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 7,
+      "not_for_checking": 4
+     },
+     "coverage": "not_checked_yet",
      "number": "505",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "505.2",
+       "rules": [],
+       "title": "Mezzanines"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "505.2.1",
+       "rules": [],
+       "title": "Area limitation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "505.2.1.1",
+       "rules": [],
+       "title": "Aggregate area of mezzanines and equipment platforms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "505.2.3",
+       "rules": [],
+       "title": "Openness"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "505.3",
+       "rules": [],
+       "title": "Equipment platforms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "505.3.1",
+       "rules": [],
+       "title": "Area limitation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "505.3.2",
+       "rules": [],
+       "title": "Automatic sprinkler system"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "505",
+       "rules": [],
+       "title": "MEZZANINES AND EQUIPMENT PLATFORMS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "505.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "505.2.2",
+       "rules": [],
+       "title": "Means of egress"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "505.3.3",
+       "rules": [],
+       "title": "Guards"
+      }
+     ],
      "title": "Mezzanines and Equipment Platforms",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 119,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 14,
+      "not_for_checking": 3
+     },
+     "coverage": "not_checked_yet",
      "number": "506",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.1.3",
+       "rules": [],
+       "title": "Basements"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.2",
+       "rules": [],
+       "title": "Allowable area determination"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 506.2",
+       "rules": [],
+       "title": "ALLOWABLE AREA FACTOR (A = NS, S1, S13R, S13D or SM, as applicable) IN SQUARE FEET"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.2.1",
+       "rules": [],
+       "title": "Single-occupancy buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.2.2",
+       "rules": [],
+       "title": "Mixed-occupancy buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.2.2.1",
+       "rules": [],
+       "title": "Group H-2 or H-3 mixed occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.3",
+       "rules": [],
+       "title": "Frontage increase"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.3.1",
+       "rules": [],
+       "title": "Minimum percentage of perimeter"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.3.2",
+       "rules": [],
+       "title": "Minimum frontage distance"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.3.3",
+       "rules": [],
+       "title": "Amount of increase"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 506.3.3",
+       "rules": [],
+       "title": "FRONTAGE INCREASE FACTOR"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "506.3.3.1",
+       "rules": [],
+       "title": "Section 507 buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 506.3.3.1",
+       "rules": [],
+       "title": "SECTION 507 BUILDINGS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "506",
+       "rules": [],
+       "title": "BUILDING AREA"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "506.1.1",
+       "rules": [],
+       "title": "Unlimited area buildings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "506.1.2",
+       "rules": [],
+       "title": "Special provisions"
+      }
+     ],
      "title": "Building Area",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 124,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 24,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "507",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.1.1",
+       "rules": [],
+       "title": "Accessory occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.2",
+       "rules": [],
+       "title": "Measurement of open spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.2.1",
+       "rules": [],
+       "title": "Reduced open space"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.3",
+       "rules": [],
+       "title": "Nonsprinklered, one-story buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.4",
+       "rules": [],
+       "title": "Sprinklered, one-story buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.4.1",
+       "rules": [],
+       "title": "Mixed occupancy buildings with Groups A-1 and A-2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.5",
+       "rules": [],
+       "title": "Two-story buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.6",
+       "rules": [],
+       "title": "Group A-3 buildings of Type II construction"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.7",
+       "rules": [],
+       "title": "Group A-3 buildings of Type III and IV construction"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.8",
+       "rules": [],
+       "title": "Group H-2, H-3 and H-4 occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.8.1",
+       "rules": [],
+       "title": "Allowable area"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.8.1.1",
+       "rules": [],
+       "title": "Located within the building"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.8.1.1.1",
+       "rules": [],
+       "title": "Rooms for flammable or combustible liquid use, dispensing or mixing in open systems"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.8.1.1.2",
+       "rules": [],
+       "title": "Liquid storage rooms and rooms for flammable or combustible liquid use in closed systems"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.8.1.1.3",
+       "rules": [],
+       "title": "Spray paint booths"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.8.2",
+       "rules": [],
+       "title": "Located on building perimeter"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.8.3",
+       "rules": [],
+       "title": "Occupancy separations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.8.4",
+       "rules": [],
+       "title": "Height limitations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.9",
+       "rules": [],
+       "title": "Unlimited mixed occupancy buildings with Group H-5"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.10",
+       "rules": [],
+       "title": "Aircraft paint hangar"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.11",
+       "rules": [],
+       "title": "Group E buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.12",
+       "rules": [],
+       "title": "Motion picture theaters"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "507.13",
+       "rules": [],
+       "title": "Covered and open mall buildings and anchor buildings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "507",
+       "rules": [],
+       "title": "UNLIMITED AREA BUILDINGS"
+      }
+     ],
      "title": "Unlimited Area Buildings",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 126,
      "counts": {
       "flag": 3,
-      "not_for_checking": 1,
+      "not_checked_yet": 23,
+      "not_for_checking": 5,
       "rules": 1
      },
      "coverage": "rules",
      "number": "508",
      "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.1",
+       "rules": [],
+       "title": "General"
+      },
       {
        "coverage": "flag",
        "id": "508.2.1",
@@ -4319,32 +4948,322 @@
        "title": "Separation of occupancies"
       },
       {
+       "coverage": "not_checked_yet",
+       "id": "508.3.1",
+       "rules": [],
+       "title": "Occupancy classification"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.3.1.1",
+       "rules": [],
+       "title": "High-rise buildings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.3.1.2",
+       "rules": [],
+       "title": "Group I-2, Condition 2 occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.3.2",
+       "rules": [],
+       "title": "Allowable building area, height and number of stories"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.3.3",
+       "rules": [],
+       "title": "Separation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 508.4",
+       "rules": [],
+       "title": "REQUIRED SEPARATION OF OCCUPANCIES (HOURS)"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.4.1",
+       "rules": [],
+       "title": "Occupancy classification"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.4.2",
+       "rules": [],
+       "title": "Allowable building area"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.4.3",
+       "rules": [],
+       "title": "Allowable building height and number of stories"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.4.4",
+       "rules": [],
+       "title": "Separation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.4.4.1",
+       "rules": [],
+       "title": "Construction"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5",
+       "rules": [],
+       "title": "Live/work units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.1",
+       "rules": [],
+       "title": "Limitations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.2",
+       "rules": [],
+       "title": "Occupancies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.3",
+       "rules": [],
+       "title": "Means of egress"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.4",
+       "rules": [],
+       "title": "Egress capacity"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.5",
+       "rules": [],
+       "title": "Spiral stairways"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.7",
+       "rules": [],
+       "title": "Fire protection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.8",
+       "rules": [],
+       "title": "Structural"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.9",
+       "rules": [],
+       "title": "Accessibility"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.10",
+       "rules": [],
+       "title": "Ventilation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "508.5.11",
+       "rules": [],
+       "title": "Plumbing facilities"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "508",
+       "rules": [],
+       "title": "MIXED USE AND OCCUPANCY"
+      },
+      {
        "coverage": "not_for_checking",
        "id": "508.2",
        "rules": [],
        "title": "Accessory occupancies"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "508.3",
+       "rules": [],
+       "title": "Nonseparated occupancies"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "508.4",
+       "rules": [],
+       "title": "Separated occupancies"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "508.5.6",
+       "rules": [],
+       "title": "Vertical openings"
       }
      ],
      "title": "Mixed Use and Occupancy",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 128,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 8,
+      "not_for_checking": 2
+     },
+     "coverage": "not_checked_yet",
      "number": "509",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "509.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 509.1",
+       "rules": [],
+       "title": "INCIDENTAL USES"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "509.2",
+       "rules": [],
+       "title": "Occupancy classification"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "509.3",
+       "rules": [],
+       "title": "Area limitations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "509.4",
+       "rules": [],
+       "title": "Separation and protection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "509.4.1",
+       "rules": [],
+       "title": "Separation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "509.4.1.1",
+       "rules": [],
+       "title": "Type IV-B and IV-C construction"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "509.4.2",
+       "rules": [],
+       "title": "Protection"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "509",
+       "rules": [],
+       "title": "INCIDENTAL USES"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "509.4.2.1",
+       "rules": [],
+       "title": "Protection limitation"
+      }
+     ],
      "title": "Incidental Uses",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 130,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 9,
+      "not_for_checking": 2
+     },
+     "coverage": "not_checked_yet",
      "number": "510",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "510.2",
+       "rules": [],
+       "title": "Horizontal building separation allowance"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "510.3",
+       "rules": [],
+       "title": "Group S-2 enclosed parking garage with Group S-2 open parking garage above"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "510.4",
+       "rules": [],
+       "title": "Parking beneath Group R"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "510.5",
+       "rules": [],
+       "title": "Group R-1 and R-2 buildings of Type IIIA construction"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "510.6",
+       "rules": [],
+       "title": "Group R-1 and R-2 buildings of Type IIA construction"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "510.7",
+       "rules": [],
+       "title": "Open parking garage beneath Groups A, I, B, M and R"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "510.7.1",
+       "rules": [],
+       "title": "Fire separation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "510.8",
+       "rules": [],
+       "title": "Group B or M buildings with Group S-2 open parking garage above"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "510.9",
+       "rules": [],
+       "title": "Multiple buildings above a horizontal assembly"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "510",
+       "rules": [],
+       "title": "SPECIAL PROVISIONS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "510.1",
+       "rules": [],
+       "title": "General"
+      }
+     ],
      "title": "Special Provisions",
-     "whole": false
+     "whole": true
     }
    ],
    "title": "GENERAL BUILDING HEIGHTS AND AREAS"
@@ -4352,38 +5271,326 @@
   {
    "book_page": 133,
    "counts": {
-    "not_brought_in": 3
+    "not_checked_yet": 3
    },
-   "coverage": "not_brought_in",
+   "coverage": "not_checked_yet",
    "kind": "chapter",
    "number": "6",
    "sections": [
     {
      "book_page": 133,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 2
+     },
+     "coverage": "not_checked_yet",
      "number": "601",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "Table 601",
+       "rules": [],
+       "title": "FIRE-RESISTANCE RATING REQUIREMENTS FOR BUILDING ELEMENTS (HOURS)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "601",
+       "rules": [],
+       "title": "GENERAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "601.1",
+       "rules": [],
+       "title": "Scope"
+      }
+     ],
      "title": "General",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 133,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 33,
+      "not_for_checking": 5
+     },
+     "coverage": "not_checked_yet",
      "number": "602",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.2",
+       "rules": [],
+       "title": "Types I and II"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.3",
+       "rules": [],
+       "title": "Type III"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4",
+       "rules": [],
+       "title": "Type IV"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.1",
+       "rules": [],
+       "title": "Type IV-A"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.1.1",
+       "rules": [],
+       "title": "Exterior protection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.1.2",
+       "rules": [],
+       "title": "Interior protection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.1.2.1",
+       "rules": [],
+       "title": "Protection time"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.1.3",
+       "rules": [],
+       "title": "Floors"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.1.4",
+       "rules": [],
+       "title": "Roofs"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.1.5",
+       "rules": [],
+       "title": "Concealed spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.1.6",
+       "rules": [],
+       "title": "Shafts"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2",
+       "rules": [],
+       "title": "Type IV-B"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.1",
+       "rules": [],
+       "title": "Exterior protection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.2",
+       "rules": [],
+       "title": "Interior protection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.2.1",
+       "rules": [],
+       "title": "Protection time"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.2.2",
+       "rules": [],
+       "title": "Protected area"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.2.3",
+       "rules": [],
+       "title": "Mixed unprotected areas"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.2.4",
+       "rules": [],
+       "title": "Separation distance between unprotected mass timber elements"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.3",
+       "rules": [],
+       "title": "Floors"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.4",
+       "rules": [],
+       "title": "Roofs"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.5",
+       "rules": [],
+       "title": "Concealed spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.2.6",
+       "rules": [],
+       "title": "Shafts"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.3",
+       "rules": [],
+       "title": "Type IV-C"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.3.1",
+       "rules": [],
+       "title": "Exterior protection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.3.4",
+       "rules": [],
+       "title": "Roof coverings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.3.5",
+       "rules": [],
+       "title": "Concealed spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.3.6",
+       "rules": [],
+       "title": "Shafts"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.4",
+       "rules": [],
+       "title": "Type IV-HT"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.4.1",
+       "rules": [],
+       "title": "Fire-retardant-treated wood in exterior walls"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.4.2",
+       "rules": [],
+       "title": "Cross-laminated timber in exterior walls"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.4.3",
+       "rules": [],
+       "title": "Concealed spaces"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "602.4.4.4",
+       "rules": [],
+       "title": "Exterior structural members"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "602",
+       "rules": [],
+       "title": "CONSTRUCTION CLASSIFICATION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "602.1.1",
+       "rules": [],
+       "title": "Minimum requirements"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "602.4.3.2",
+       "rules": [],
+       "title": "Interior protection"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "602.4.3.3",
+       "rules": [],
+       "title": "Floors"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "602.5",
+       "rules": [],
+       "title": "Type V"
+      }
+     ],
      "title": "Construction Classification",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 136,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 4,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
      "number": "603",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "603.1",
+       "rules": [],
+       "title": "Allowable materials"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "603.1.1",
+       "rules": [],
+       "title": "Ducts"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "603.1.2",
+       "rules": [],
+       "title": "Piping and plumbing fixtures"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "603.1.3",
+       "rules": [],
+       "title": "Electrical"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "603",
+       "rules": [],
+       "title": "COMBUSTIBLE MATERIAL IN TYPES I AND II CONSTRUCTION"
+      }
+     ],
      "title": "Combustible Material in Types I and II Construction",
-     "whole": false
+     "whole": true
     }
    ],
    "title": "TYPES OF CONSTRUCTION"

@@ -4,7 +4,7 @@ which_code:
 summary:
   state: fail
   text: 'Zoning: 1 does not comply · 19 need review · 1 not checked in this release · 3 use details to answer · Egress: 909
-    to review · 10 parts not read yet · 109 sections not checked yet'
+    to review · 10 parts not read yet · 243 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
     needs_review: 1
@@ -108,6 +108,8 @@ egress_rows:
     needs_review: 1
   general.bc_407_4_2_sleeping_room_travel:
     needs_review: 3
+  general.bc_504_4_mixed_stories:
+    needs_review: 3
   general.bc_508_2_3_accessory_area:
     needs_review: 3
   general.bc_903_2_1_1_group_a1_sprinklers:
@@ -206,6 +208,58 @@ egress_rows:
     needs_review: 1
   general.bc_table_1020_3_corridor_width:
     needs_review: 1
+  general.bc_table_504_4_a1:
+    needs_review: 3
+  general.bc_table_504_4_a2:
+    needs_review: 3
+  general.bc_table_504_4_a3:
+    needs_review: 3
+  general.bc_table_504_4_a4:
+    needs_review: 3
+  general.bc_table_504_4_a5:
+    needs_review: 3
+  general.bc_table_504_4_b:
+    needs_review: 3
+  general.bc_table_504_4_e:
+    needs_review: 3
+  general.bc_table_504_4_f1:
+    needs_review: 3
+  general.bc_table_504_4_f2:
+    needs_review: 3
+  general.bc_table_504_4_h1:
+    needs_review: 3
+  general.bc_table_504_4_h2:
+    needs_review: 3
+  general.bc_table_504_4_h3:
+    needs_review: 3
+  general.bc_table_504_4_h4:
+    needs_review: 3
+  general.bc_table_504_4_h5:
+    needs_review: 3
+  general.bc_table_504_4_i1:
+    needs_review: 3
+  general.bc_table_504_4_i2:
+    needs_review: 3
+  general.bc_table_504_4_i3:
+    needs_review: 3
+  general.bc_table_504_4_i4:
+    needs_review: 3
+  general.bc_table_504_4_m:
+    needs_review: 3
+  general.bc_table_504_4_r1:
+    needs_review: 3
+  general.bc_table_504_4_r2:
+    needs_review: 3
+  general.bc_table_504_4_r3:
+    needs_review: 3
+  general.bc_table_504_4_r4:
+    needs_review: 3
+  general.bc_table_504_4_s1:
+    needs_review: 3
+  general.bc_table_504_4_s2:
+    needs_review: 3
+  general.bc_table_504_4_u:
+    needs_review: 3
   general.bc_table_716_1_2__corridor_doors_rating:
     needs_review: 32
   general.bc_table_716_1_2__corridors:
@@ -939,6 +993,7 @@ egress_results:
   general.bc_422_3_2_refuge_area: needs_review
   general.bc_422_3_3_independent_egress: needs_review
   general.bc_422_3_smoke_compartments: needs_review
+  general.bc_504_4_mixed_stories: needs_review
   general.bc_508_2_1_classification: needs_review
   general.bc_508_2_2_height: needs_review
   general.bc_508_2_3_accessory_area: needs_review
@@ -1321,6 +1376,32 @@ egress_results:
   general.bc_table_1030_13_2_1_smoke_protected_row_lengths: needs_review
   general.bc_table_1030_6_2_smoke_protected_aisle_factors: needs_review
   general.bc_table_412_6_aircraft_manufacturing_travel: needs_review
+  general.bc_table_504_4_a1: needs_review
+  general.bc_table_504_4_a2: needs_review
+  general.bc_table_504_4_a3: needs_review
+  general.bc_table_504_4_a4: needs_review
+  general.bc_table_504_4_a5: needs_review
+  general.bc_table_504_4_b: needs_review
+  general.bc_table_504_4_e: needs_review
+  general.bc_table_504_4_f1: needs_review
+  general.bc_table_504_4_f2: needs_review
+  general.bc_table_504_4_h1: needs_review
+  general.bc_table_504_4_h2: needs_review
+  general.bc_table_504_4_h3: needs_review
+  general.bc_table_504_4_h4: needs_review
+  general.bc_table_504_4_h5: needs_review
+  general.bc_table_504_4_i1: needs_review
+  general.bc_table_504_4_i2: needs_review
+  general.bc_table_504_4_i3: needs_review
+  general.bc_table_504_4_i4: needs_review
+  general.bc_table_504_4_m: needs_review
+  general.bc_table_504_4_r1: needs_review
+  general.bc_table_504_4_r2: needs_review
+  general.bc_table_504_4_r3: needs_review
+  general.bc_table_504_4_r4: needs_review
+  general.bc_table_504_4_s1: needs_review
+  general.bc_table_504_4_s2: needs_review
+  general.bc_table_504_4_u: needs_review
   general.bc_table_705_2_projection_distances: needs_review
   general.bc_table_705_5_exterior_wall_ratings: needs_review
   general.bc_table_705_9_exterior_wall_openings: needs_review

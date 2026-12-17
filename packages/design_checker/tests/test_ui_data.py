@@ -50,6 +50,8 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           "existing_building_method": "work_area", "alteration_level": "level_2",
                                           "change_of_occupancy": False, "shared_exits_or_corridors": True,
                                           "care_facility": False,                            # 308.5's (the audit)
+                                          "construction_type": "VB",                         # Chapters 5 and 6's (B2)
+                                          "special_height_area_provisions": False,           # and B3's
                                           # the where-provided features (2026-12-01)
                                           **{f: False for f in code_scope.WHERE_PROVIDED}})
     assert set(given) == set(code_scope.DERIVED)
@@ -1314,3 +1316,82 @@ def test_a_building_fact_no_host_states_is_checked_by_hand():
     ask = ui_data._from_cause(cause, "stair")
     assert ask["kind"] == ui_data.MEASURE and ask["headline"] == ui_data.BY_HAND_QUESTIONS[
         "stair_nosings_under_floor_opening"] and "field" not in ask
+
+
+def test_a_not_checked_yet_line_asks_in_a_short_headline():
+    """B1 (Chapters 5 and 6): the Building Code's "not checked yet" line's ask headline was its reason up to the list,
+    147 characters; it is said short, and the words it is known by are the line's own (egress.NOT_YET_WHY)."""
+    from design_checker import egress
+    assert egress.NOT_YET_WHY.startswith(ui_data.NOT_YET_HEAD) and len(ui_data.NOT_YET_HEADLINE) <= 100
+    # review round 4: the ask itself, made from the line's own words (every law's line: the house code's too)
+    for title in ("NY State Building Code 2025", "NY State Residential Code 2025"):
+        words = egress.NOT_YET_WHY.format(title=title, short="egress", all="503.1, 504.3")
+        ask = ui_data._from_cause({"kind": "measure_by_hand", "key": f"by_hand:{words}", "words": words}, None)
+        # live eval of #492 (L5): a person's check by hand (the pane's Check by hand), never "Needs you · Measure"
+        assert ask["kind"] == ui_data.DECIDE and ask["headline"] == ui_data.NOT_YET_HEADLINE, ask
+
+
+def test_a_not_checked_yet_line_that_cant_list_its_sections_is_checked_by_hand_too():
+    """Review round 1 of #492's eval fixes: the line's other wording (egress.NO_COVERAGE, the coverage list unreadable)
+    is the same item, so the same Check by hand, never "Needs you · Measure"; known by the item, never by its words."""
+    from design_checker import egress, present
+    law = {"title": "Egress (NY State Building Code 2025)", "short": "Egress", "key": "new_york/new_york_state_building",
+           "coverage_problem": "the coverage report can't be read", "not_checked_yet": []}
+    item = egress._not_yet_items(law)[0]
+    assert item["status"] == present.REVIEW and item["id"] == "egress.not_checked_yet"
+    words = item["reason"]
+    assert not words.startswith(ui_data.NOT_YET_HEAD)
+    item["causes"] = [{"kind": "measure_by_hand", "key": f"by_hand:{words}", "words": words}]
+    ask, = ui_data.asks_of(item, {})
+    assert ask["kind"] == ui_data.DECIDE, ask
+    assert ui_data.asks_of({**item, "id": "egress.other", "open": None}, {})[0]["kind"] == ui_data.MEASURE
+
+
+def test_a_not_checked_yet_line_that_cant_list_its_sections_has_a_fixed_headline():
+    """Review round 2 of #492's eval fixes: an exception in the coverage problem ("KeyError: 'pieces'") cut the
+    headline at its ": "; the line's headlines are fixed, chosen by the item."""
+    from design_checker import egress
+    law = {"title": "Egress (NY State Building Code 2025)", "short": "Egress", "key": "new_york/new_york_state_building",
+           "coverage_problem": "x.rules.yaml can't be read (KeyError: 'pieces')", "not_checked_yet": []}
+    item = egress._not_yet_items(law)[0]
+    words = item["reason"]
+    item["causes"] = [{"kind": "measure_by_hand", "key": f"by_hand:{words}", "words": words}]
+    ask, = ui_data.asks_of(item, {})
+    assert (ask["kind"], ask["headline"]) == (ui_data.DECIDE, ui_data.NO_COVERAGE_HEADLINE), ask
+    listed = egress._not_yet_items({**law, "coverage_problem": None,
+                                    "not_checked_yet": [{"name": "General", "section": "503.1"}]})[0]
+    listed["causes"] = [{"kind": "measure_by_hand", "key": f"by_hand:{listed['reason']}", "words": listed["reason"]}]
+    assert ui_data.asks_of(listed, {})[0]["headline"] == ui_data.NOT_YET_HEADLINE
+
+
+def test_a_not_checked_yet_line_is_known_by_its_id_or_by_its_sections_alone():
+    """Review round 2 of #492's eval fixes: each half of the test alone; a twin's id ("#<law key>", egress.check's
+    rename where two laws share an id) is the line too. Words that don't start as the line's do, so only the item
+    tells."""
+    from design_checker import present
+    cause = {"kind": "measure_by_hand", "key": "by_hand:Check: these sections", "words": "Check: these sections"}
+    base = {"status": present.REVIEW, "group": present.LAW_GROUP, "law_key": "new_york/new_york_state_building",
+            "causes": [cause]}
+    twin = {**base, "id": "egress.not_checked_yet#new_york/new_york_state_building", "open": None}
+    by_sections = {**base, "id": "egress.something_else", "open": {"gordium": "sections", "sections": ["503.1"]}}
+    by_id = {**base, "id": "egress.not_checked_yet", "open": None}
+    for item in (twin, by_sections, by_id):
+        assert ui_data.asks_of(item, {})[0]["kind"] == ui_data.DECIDE, item["id"]
+    assert ui_data.asks_of({**base, "id": "egress.something_else", "open": None}, {})[0]["kind"] == ui_data.MEASURE
+
+
+def test_the_building_codes_not_checked_yet_line_never_says_egress_for_its_heights_and_areas():
+    """Live eval of #492 (L6): Chapters 5 and 6 are heights, areas and construction types, so the Building Code's line
+    says Gordium never says the building complies (state.yaml complies_words); the house code's still says egress."""
+    from design_checker import egress
+    from rule_format.rulebook import REPO
+    laws = {law["key"]: law for law in egress.laws(REPO / "regulations/jurisdictions/new_york/ithaca_city")["laws"]}
+    building = laws["new_york/new_york_state_building"]
+    assert building["complies_words"] == "the building"
+    assert laws["new_york/new_york_state"]["complies_words"] is None
+    line = egress._not_yet_items({**building, "coverage_problem": None,
+                                  "not_checked_yet": [{"name": "General", "section": "503.1"}]})[0]
+    assert "so it never says the building complies while any is left" in line["reason"], line
+    house = egress._not_yet_items({**laws["new_york/new_york_state"], "coverage_problem": None,
+                                   "not_checked_yet": [{"name": "General", "section": "R301.1"}]})[0]
+    assert "so it never says egress complies" in house["reason"], house

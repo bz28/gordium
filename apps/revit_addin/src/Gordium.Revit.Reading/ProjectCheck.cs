@@ -190,6 +190,8 @@ public static class BuildingFacts
                      (Marks.EgressBalconies, "egress_balconies"), (Marks.ExteriorExitStairways, "exterior_exit_stairways"), (Marks.SmokeControl, "smoke_control_system"),
                      (Marks.SpecialRoomsOrUses, "special_rooms_or_uses"), (Marks.SpecialInteriorFinishes, "special_interior_finishes"), (Marks.SpecialDoorHardware, "special_door_hardware"),
                      (Marks.AlternativeSystems, "alternative_systems"), (Marks.AccessoryOccupancies, "accessory_occupancies"),
+                     // Chapters 5 and 6's B3: an exception Chapters 4 and 5 give beyond the height, story and area tables
+                     (Marks.SpecialHeightAreaProvisions, "special_height_area_provisions"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within"),
                      // 1028.2 exceptions 1 and 2: a stair discharging through the level of exit discharge
@@ -337,6 +339,18 @@ public static class BuildingFacts
                 b["standpipe_system"] = standpipes;
                 notRead.Add(Marks.StandpipeSystem);
                 missing.Add($"{Marks.StandpipeSystem.Name} is \"{standpipes}\": type one of {StandpipeWords.Table.Listed}, or " +
+                            $"leave it blank{Where}.");
+            }
+        }
+        if (Marks.Text(Get(Marks.ConstructionType)) is { } type)
+        {
+            if (ConstructionTypeWords.Table.Of(type) is { } word)
+                b["construction_type"] = word;
+            else
+            {
+                b["construction_type"] = type;
+                notRead.Add(Marks.ConstructionType);
+                missing.Add($"{Marks.ConstructionType.Name} is \"{type}\": type one of {ConstructionTypeWords.Table.Listed}, or " +
                             $"leave it blank{Where}.");
             }
         }

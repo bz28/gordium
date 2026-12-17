@@ -593,7 +593,7 @@ def _lookup(words: list[str], by_slug: dict[str, list[str]]) -> list[str] | None
     return None
 
 
-ICC_TABLE_TITLE = re.compile(r"^(?:\[[A-Z]{1,2}\] )?TABLE \d{3,4}(?:\.\d+)+(?:\(\d+\))?\s*[—–-]\s*(.*)$")
+ICC_TABLE_TITLE = re.compile(r"^(?:\[[A-Z]{1,2}\] )?TABLE \d{3,4}(?:\.\d+)*(?:\(\d+\))?\s*[—–-]\s*(.*)$")
 CHANGE_BAR = re.compile(r"^[Il|] (?=\S)")    # a change bar in the margin the OCR reads as "I" and joins to the line
 TITLE_SIZE = 0.45       # points: a title's next line is in the same type (a column heading is 0.6 smaller or more)
 TITLE_CENTRE = 5        # points: and centred under it, as the book centres a title over its table
