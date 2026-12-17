@@ -112,7 +112,7 @@ def test_the_storys_farthest_point_may_be_in_the_unread_room_so_story_figures_st
         for m in ("egress_travel_distance", "common_path_of_travel", "egress_travel_from_room_door",
                   "story_exit_count", "exit_remoteness_ratio"):
             assert m not in story["measures"], m
-            assert "farthest point may lie in it" in story["not_measured"][m] and "u" in story["not_measured"][m]
+            assert "farthest point may lie in u" in story["not_measured"][m]
         # however generous the limit: never a pass (nor a fail)
         assert _outcome(_rule("egress_travel_distance <= 1000", "story"), story, "story") == "needs_review"
         assert _outcome(_rule("egress_travel_distance <= 1", "story"), story, "story") == "needs_review"
@@ -181,7 +181,8 @@ def test_what_the_solid_reading_refuses_stays_as_before():
     # a door left out whose own geometry isn't read (its jambs aren't known)
     desc = _corridor(extra_doors=[{"id": "dx", "name": "dx", "level": "L1", "sides": ["a", "b"]}])
     assert solid(read(desc).stories["L1"]) is None
-    # a room left out that may be a vestibule beside an exit room (two stairs through it may be one exit)
+    # a door into a stair from a lobby left out (an exit door onto it: the stair may be one exit with another
+    # through it). A true vestibule group behind a stair: test_a_lobby_left_out_joined_to_a_stair_...
     desc = _corridor(u_marks={"use": "lobby", "lockable": False},
                      extra_rooms=[room("s", rect(10.5, -14, 20.5, -0.5), use="other")],
                      extra_doors=[door("su", (15, -0.25), (1, 0), ("u", "s"), exit_id="s", kind="exit_enclosure")])
@@ -258,17 +259,23 @@ def test_a_closet_whose_way_out_is_through_the_unread_room_needs_review_never_a_
 
 
 def test_a_lobby_left_out_joined_to_a_stair_through_an_opening_between_rooms_read_is_refused():
-    # review round 1 of #498 (a false pass): lobby u (left out) opens into lobby l, l into lobby m by an opening, m
-    # into stair s. The search for a vestibule followed doors only, so it never reached s, and the solid story read
-    # exit rooms such a group may join as separate exits. Now it follows openings too: nothing measured, as before
+    # review round 1 of #498 (a false pass): lobby g (left out) opens into lobby m, m into lobby l by an opening, l
+    # into stair s, which the corridor enters: a group behind the stair, every room of it a lobby. The search for a
+    # vestibule followed doors only, so it never reached s, and the solid story read exit rooms such a group may join
+    # as separate exits. Now it follows openings too: nothing measured, as before
     def chain(unread):
-        d = _corridor(u_marks={"use": "lobby", "lockable": False}, unread=unread,
-                      extra_rooms=[room("l", rect(10.5, -14, 20.5, -0.5), use="lobby"),
-                                   room("m", rect(20.5, -14, 31, -0.5), use="lobby"),
-                                   room("s", rect(31.5, -14, 41, -0.5), use="other", lockable=True)],
-                      extra_doors=[door("ul", (15, -0.25), (1, 0), ("u", "l")),
-                                   door("ms", (31.25, -7), (0, 1), ("m", "s"), exit_id="s", kind="exit_enclosure")])
-        d["passages"] = [{"rooms": ["l", "m"], "line": [[20.5, -10], [20.5, -4]]}]
+        d = _corridor(unread=False,
+                      extra_rooms=[room("s", rect(31.5, 0, 41, 10), use="other", lockable=True),
+                                   room("l", rect(31.5, -14, 41, -0.5), use="lobby"),
+                                   room("m", rect(41, -14, 50.5, -0.5), use="lobby"),
+                                   room("g", rect(51, -14, 60, -0.5), use="lobby")],
+                      extra_doors=[door("cs", (36, 10.25), (1, 0), ("c", "s"), exit_id="s", kind="exit_enclosure"),
+                                   door("sl", (36, -0.25), (1, 0), ("s", "l")),
+                                   door("mg", (50.75, -7), (0, 1), ("m", "g"))])
+        d["passages"] = [{"rooms": ["l", "m"], "line": [[41, -10], [41, -4]]}]
+        if unread:
+            [g] = [r for r in d["rooms"] if r["id"] == "g"]
+            del g["obstructions"]
         return d
     assert not read(chain(False)).stories["L1"].stops
     assert solid(read(chain(True)).stories["L1"]) is None
@@ -387,3 +394,40 @@ def test_a_door_onto_an_enclosed_space_read_on_another_level_is_refused():
     for m in ("space_common_path", "space_exit_count"):
         assert m not in a["measures"], m
     assert "bounds" not in a
+
+
+def test_a_closet_left_out_off_rooms_someone_occupies_is_measured_round_beside_a_stair():
+    # the live eval of #498 (case B, the twelve-unit's CLOSET 101-4): a closet left out, whose group (through the
+    # corridor) holds offices, is no vestibule, so a stair off the corridor no longer refuses the whole story
+    desc = _corridor(u_marks={"use": "closet", "lockable": False},
+                     extra_rooms=[room("s", rect(31.5, 0, 41, 10), use="other", lockable=True)],
+                     extra_doors=[door("cs", (36, 10.25), (1, 0), ("c", "s"), exit_id="s", kind="exit_enclosure")])
+    held = solid(read(desc).stories["L1"])
+    assert held is not None and held.exact
+    story, spaces, _ = _parts(desc)
+    assert SOLID in story["more"]
+    # (the stair isn't traced to a door out in this layout, so a's figures wait on that, read whole or not)
+    read_whole = _corridor(u_marks={"use": "closet", "lockable": False}, unread=False,
+                           extra_rooms=[room("s", rect(31.5, 0, 41, 10), use="other", lockable=True)],
+                           extra_doors=[door("cs", (36, 10.25), (1, 0), ("c", "s"), exit_id="s",
+                                             kind="exit_enclosure")])
+    assert spaces["a"]["not_measured"]["space_common_path"] ==         _parts(read_whole)[1]["a"]["not_measured"]["space_common_path"]
+
+
+def test_a_room_whose_way_out_is_through_the_room_left_out_never_says_it_has_no_route():
+    # the live eval of #498 (case C, the twelve-unit's LIVING 101-5 left out): bedroom d opens only into u, which a
+    # route may cross; the routes find no way out of d round u, and said "part of the floor has no route to the exit
+    # door", which is false: its way out runs through u. Each such figure names u instead
+    desc = _corridor(u_marks={"use": "other", "lockable": False, "pass_through": True},
+                     extra_rooms=[room("d", rect(10.5, -14, 20.5, -0.5), use="other", lockable=False, sleeping=True),
+                                  room("k", rect(21, -14, 31, -0.5), use="closet")],
+                     extra_doors=[door("du", (15, -0.25), (1, 0), ("d", "u")),
+                                  door("kd", (20.75, -7), (0, 1), ("k", "d"))])
+    _, spaces, _ = _parts(desc)
+    for rid in ("d", "k"):
+        p = spaces[rid]
+        for m in ("space_common_path", "space_exit_count"):
+            assert m not in p["measures"], (rid, m)
+            why = p["not_measured"].get(m) or ""
+            assert "no route" not in why and "u" in why and "which isn't read" in why, (rid, m, why)
+    assert spaces["d"]["not_measured"]["space_common_path"].startswith("d has a door onto u")
