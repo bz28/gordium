@@ -303,13 +303,50 @@ public sealed class PaneTreeTests
         // a "complies" in a word the add-in doesn't know is amber in the pane: never green here
         var unknown = new ResultRow("x", "x", Verdict.Complies, "complies?", Tone.Review, null, null, null, null, [], []);
         Assert.NotEqual(RowStatus.Pass, PaneTree.MarkOf(unknown, work, new Dictionary<string, FixKind>(), 0).Status);
-        // once the model changed, no row is drawn green: its placed status is stale (the pane's hatch)
+        // once the model changed, no row is drawn green: its placed status is stale
         var stale = ResultRows.Stale(m, At);
         Assert.All(Layout(stale, AllOpen(stale)).OfType<ListRowEntry>(), e => Assert.Equal(PanelStatus.Stale, e.Row.Status));
-        // the add-in colours a row its tree status only when not stale (never the pass green on a stale row)
+        // the add-in colours a row its tree status when current, its stale colour once stale (GOD-12 item 5: never the
+        // pass green on a stale row)
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
-        Assert.Contains("        if (mark is not null && !stale)\n            bar.SetResourceReference(S.Shape.FillProperty, PaneTree.Colour(mark.Status));",
+        Assert.Contains("        if (mark is not null)\n            bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(mark.Status) : PaneTree.Colour(mark.Status));",
                         view.Replace("\r\n", "\n"), StringComparison.Ordinal);
+    }
+
+    /// <summary>GOD-12 item 5: once the results are out of date, a Fail, Needs you or Check-by-hand edge keeps its hue
+    /// dimmed, and a Pass (or Not checked) edge is the stale grey: never green, never a hatch.</summary>
+    [Fact]
+    public void An_out_of_date_edge_keeps_fail_needs_and_by_hand_dimmed_and_is_never_green()
+    {
+        Assert.Equal(PanelTokens.TreeFailStale, PaneTree.StaleColour(RowStatus.Fail));
+        Assert.Equal(PanelTokens.TreeNeedsStale, PaneTree.StaleColour(RowStatus.NeedsYou));
+        Assert.Equal(PanelTokens.TreeByHandStale, PaneTree.StaleColour(RowStatus.ByHand));
+        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.Pass));       // the bar grey, never the text ink
+        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.NotChecked)); // (review round 2)
+        foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
+        {
+            var c = PanelTokens.Colours(theme);
+            var green = new[] { PanelTokens.TreePass, PanelTokens.TreePassInk, PanelTokens.StatusPass, PanelTokens.StatusPassGlyph }.Select(t => c[t]).ToList();
+            foreach (var s in Enum.GetValues<RowStatus>())
+            {
+                var colour = c[PaneTree.StaleColour(s)];
+                Assert.DoesNotContain(colour, green);
+                Assert.NotEqual(c[PaneTree.Colour(s)], colour);                 // dimmed or grey: never the current edge
+            }
+            // each dimmed edge keeps its own hue: red stays reddest, blue bluest
+            Rgb Of(RowStatus s) => c[PaneTree.StaleColour(s)];
+            Assert.True(Of(RowStatus.Fail).R > Of(RowStatus.Fail).G && Of(RowStatus.Fail).R > Of(RowStatus.Fail).B);
+            Assert.True(Of(RowStatus.ByHand).B > Of(RowStatus.ByHand).R && Of(RowStatus.ByHand).B > Of(RowStatus.ByHand).G);
+            Assert.True(Of(RowStatus.NeedsYou).R > Of(RowStatus.NeedsYou).B && Of(RowStatus.NeedsYou).G > Of(RowStatus.NeedsYou).B);
+        }
+        // the add-in: the tree line's edge too, and no hatch left anywhere in the pane
+        string Addin(string f) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", f), Encoding.UTF8).Replace("\r\n", "\n");
+        Assert.Contains("bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(edge) : PaneTree.Colour(edge));", Addin("ResultsList.cs"), StringComparison.Ordinal);
+        foreach (var f in new[] { "ResultsList.cs", "ResultsView.cs", "CauseCardsView.cs", "DetailView.cs", "PanelLook.cs" })
+        {
+            Assert.DoesNotContain("StaleHatch", Addin(f), StringComparison.Ordinal);
+            Assert.DoesNotContain("LinearGradientBrush", Addin(f), StringComparison.Ordinal);
+        }
     }
 
     // ---- rule 4: never "Complies" while anything is open -------------------------------------------------------------

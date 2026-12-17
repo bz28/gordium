@@ -486,13 +486,14 @@ internal static class DetailView
         DetailAction.ShowElements => Button(d.Elements.Count(e => e.InModel) == 1 ? "Show" : "Show all", "Zoom to them in the model (Space)",
                                             () => host.ShowElements(null)),
         DetailAction.OpenLaw when d.Links.Count > 0 => Button("Open the law", d.Links[0].Url, () => host.OpenLaw(d.Links[0])),
-        DetailAction.CheckAgain => Button("Check again", "Check this project again: only the check changes a verdict", host.CheckAgain),   // one primary per screen: the header's (the intuitive pane, change 5)
+        // the header's own name for it, by the page's state (GOD-12 item 5: "Update" once out of date)
+        DetailAction.CheckAgain => Button(d.Stale is not null ? CheckWords.Update : CheckWords.CheckAgain, "Only a check changes a verdict", host.CheckAgain),   // one primary per screen: the header's (the intuitive pane, change 5)
         _ => null,
     };
 
     /// <summary>The measured-vs-limit bar (MeasureBar): a track the longer of the two lengths spans, filled to the length
-    /// found, a mark at the limit, in the row's status colour (amber for a row in review; the clock's hatching once
-    /// stale: never green unless the worker said it complies); the worker's words for both under it. The numbers only
+    /// found, a mark at the limit, in the row's status colour (amber for a row in review; the stale bar grey once
+    /// out of date: never green unless the worker said it complies); the worker's words for both under it. The numbers only
     /// place the marks: no figure is shown that isn't the worker's.</summary>
     private static W.UIElement Bar(MeasureBar bar, PanelStatus status)
     {
@@ -506,7 +507,7 @@ internal static class DetailView
         fill.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(bar.MeasuredAt, W.GridUnitType.Star) });
         fill.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(Math.Max(0, 1 - bar.MeasuredAt), W.GridUnitType.Star) });
         var found = new System.Windows.Shapes.Rectangle();
-        found.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(status));
+        found.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, StatusLook.Bar(status));
         fill.Children.Add(found);
         track.Children.Add(fill);
         var limit = new C.Grid();

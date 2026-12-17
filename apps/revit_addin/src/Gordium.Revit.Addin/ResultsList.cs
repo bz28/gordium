@@ -882,7 +882,7 @@ public sealed class EntryView : C.Border
         {
             var bar = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(0, 0, 3, 0), ToolTip = $"{t.Title}: {t.Left(stale)}" };   // what is left, never a pass word (the calm pane's rule 2)
 
-            bar.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Colour(t.Status(stale)));
+            bar.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Bar(t.Status(stale)));
             bars.Children.Add(bar);
         }
         if (v.On.Count > 0)
@@ -1230,7 +1230,7 @@ public sealed class EntryView : C.Border
         {
             Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = done, IsEnabled = !stale,
             Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = stale ? "Check again before ticking: the model changed since this check"
+            ToolTip = stale ? $"{CheckWords.RunAgainStart} before ticking: the model changed since this check"
                             : "Your own check: kept in this Revit project. It never makes the rule pass.",
         };
         Ink((C.TextBlock)box.Content, stale ? PanelTokens.TextMuted : PanelTokens.Text);
@@ -1251,7 +1251,8 @@ public sealed class EntryView : C.Border
     private static C.DockPanel Edged(W.UIElement content, RowStatus edge, bool stale)
     {
         var bar = new S.Rectangle { Width = 3 };
-        bar.SetResourceReference(S.Shape.FillProperty, stale ? PanelLook.StaleHatch : PaneTree.Colour(edge));
+        // out of date (GOD-12 item 5): a fail, needs-you or by-hand edge dimmed, a pass grey (never green), no stripes
+        bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(edge) : PaneTree.Colour(edge));
         var dock = new C.DockPanel();
         C.DockPanel.SetDock(bar, C.Dock.Left);
         dock.Children.Add(bar);
@@ -1292,7 +1293,7 @@ public sealed class EntryView : C.Border
         {
             Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
             Margin = new W.Thickness(0, 2, 0, 0), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = e.Stale ? "Check again before ticking: the model changed since this check"
+            ToolTip = e.Stale ? $"{CheckWords.RunAgainStart} before ticking: the model changed since this check"
                               : "Your own check of every rule in this section: kept in this Revit project. It never makes a rule pass.",
         };
         Ink((C.TextBlock)tick.Content, e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
@@ -1495,12 +1496,13 @@ public sealed class EntryView : C.Border
             text.Children.Add(third);
         }
 
-        // the bar: the status colour, or muted stripes once stale (never a verdict's colour on a stale row)
+        // the bar: the status colour, or the stale grey once stale (never a verdict's colour on a stale row)
         var bar = new S.Rectangle { Width = 4 };
-        bar.SetResourceReference(S.Shape.FillProperty, p.Status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(p.Status));
-        // in the one tree, its status's colour: green only for a pass (the checker's "complies", measured), never stale
-        if (mark is not null && !stale)
-            bar.SetResourceReference(S.Shape.FillProperty, PaneTree.Colour(mark.Status));
+        bar.SetResourceReference(S.Shape.FillProperty, StatusLook.Bar(p.Status));
+        // in the one tree, its status's colour: green only for a pass (the checker's "complies", measured), never stale;
+        // once stale (GOD-12 item 5) a fail, needs-you or by-hand edge dimmed and a pass grey, the row's words saying so
+        if (mark is not null)
+            bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(mark.Status) : PaneTree.Colour(mark.Status));
         var dock = new C.DockPanel();
         C.DockPanel.SetDock(bar, C.Dock.Left);
         dock.Children.Add(bar);

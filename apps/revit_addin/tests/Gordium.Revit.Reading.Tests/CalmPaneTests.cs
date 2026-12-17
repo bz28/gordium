@@ -30,7 +30,7 @@ public sealed class CalmPaneTests
 
     /// <summary>An item of <paramref name="set"/>, of rule <paramref name="rule"/> (its own id when null), asking
     /// <paramref name="ask"/> ("mark" of a building fact: a question for you; "confirm": to check by hand).</summary>
-    private static JsonObject In(string? set, JsonObject item, string? ask = null, string? rule = null)
+    internal static JsonObject In(string? set, JsonObject item, string? ask = null, string? rule = null)
     {
         if (set is not null)
             item["check_set"] = set;
@@ -51,7 +51,7 @@ public sealed class CalmPaneTests
         return item;
     }
 
-    private static CheckResult Answer(string state, params JsonObject[] items)
+    internal static CheckResult Answer(string state, params JsonObject[] items)
     {
         var groups = items.GroupBy(i => (string)i["status"]! switch { "does_not_comply" => "fails", "complies" or "not_applicable" => "complies", _ => "review" })
                           .Select(g => UxAnswers.Group(g.Key, [.. g.Select(i => (string)i["id"]!)])).ToArray();
@@ -66,7 +66,7 @@ public sealed class CalmPaneTests
         });
     }
 
-    private static ResultModel Model(CheckResult r, CheckSetChoice choice) => UxAnswers.Model(r) with { Views = ResultViews.Build(r, choice) };
+    internal static ResultModel Model(CheckResult r, CheckSetChoice choice) => UxAnswers.Model(r) with { Views = ResultViews.Build(r, choice) };
 
     private static CheckSetChoice DesignDevelopment => CheckSetChoice.All.Pick("design_development");
 
@@ -269,7 +269,7 @@ public sealed class CalmPaneTests
         var off = CalmPane.Verdict(Model(whole, DesignDevelopment), At);
         Assert.Equal(CalmPane.NeedsReview, off.Title);
         // round 3 of GOD-7: how to finish it, never "turn every topic on under Details" (Details has no topics now)
-        Assert.Equal("Part of the code was left out of this check: check again to check all of it.", off.Line);
+        Assert.Equal("Part of the code was left out of this check: run the check again to check all of it.", off.Line);
         Assert.DoesNotContain("topic", RibbonBadge.Of(Model(whole, DesignDevelopment), At).ToolTip, StringComparison.Ordinal);
         var only = CheckSetChoice.All.Only(FiveFacts.ZoningSet, Model(whole, CheckSetChoice.All).Views!.Sets!.Catalog);
         var zoningOnly = CalmPane.Verdict(Model(whole, only), At);

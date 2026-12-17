@@ -1062,13 +1062,27 @@ internal static class Program
                         p.Show(title, when, rows, Labels(apartment), questions);
                         p.Stale();
                         Settle(p.View);
-                        var banner = FindAll<StackPanel>(p.View).Single(s => s.IsVisible && Equals(s.Tag, ResultsView.StaleTag));
-                        Check(!FindAll<Button>(banner).Any(), "27: the stale banner has no button (the header's is the one)");
                         // the calm pane: the verdict's line says the counts are the last check's
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("needed review", StringComparison.Ordinal)
                                                                                || TextOf(t).StartsWith("Before the model changed: ", StringComparison.Ordinal))),
                               "27: counts in the past tense");
                         NoComplies(p.View, "27 stale slim");
+                        OutOfDate(p.View, "27 stale slim");
+                    });
+                    // GOD-12 item 5: scrolled to the list's end, the strip pinned under the header still says the model changed
+                    Step(make(theme, []), "27b_stale_scrolled_apartment", 430, dark, p =>
+                    {
+                        p.Show(title, when, rows, Labels(apartment), questions);
+                        p.Stale();
+                        Settle(p.View);
+                        foreach (var sv in FindAll<ScrollViewer>(p.View).Where(v => v.IsVisible))
+                            sv.ScrollToEnd();
+                        Settle(p.View);
+                        Check(FindAll<ScrollViewer>(p.View).Any(v => v.IsVisible && v.VerticalOffset > 0), "27b: the list scrolled");
+                        OutOfDate(p.View, "27b stale scrolled");
+                        var strip = FindAll<Border>(p.View).Single(b => Equals(b.Tag, ResultsView.StaleStripTag));
+                        var top = strip.TransformToAncestor(p.View).Transform(new Point(0, 0)).Y;
+                        Check(top >= 0 && top < 120, $"27b: the strip stays at the top of the pane ({top:0} px down)");
                     });
                     Step(make(theme, []), "15_by_code_stale_apartment", 900, dark, p =>
                     {
@@ -1076,6 +1090,7 @@ internal static class Program
                         p.UseView(ResultsViewKind.ByCode);
                         p.Stale();
                         NoComplies(p.View, "15 By code stale");
+                        OutOfDate(p.View, "15 By code stale");
                     });
                 }
                 // the twelve-unit test building (test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment), its
@@ -1503,6 +1518,7 @@ internal static class Program
                         p.Toggle(clause.Key);
                         p.Stale();
                         NoComplies(p.View, $"44 {tag} chapters stale");
+                        OutOfDate(p.View, $"44 {tag} chapters stale");
                     });
                     Step(make(theme, []), $"45_chapters_foot_{tag}", 900, dark, p =>
                     {
@@ -1655,6 +1671,7 @@ internal static class Program
                         p.Show(title, when, rows, labels);
                         p.Stale();
                         NoComplies(p.View, "11 stale");
+                        OutOfDate(p.View, "11 stale");
                     });
                     // stale after What changed (its list has "now complies"): every glyph the clock, never green
                     Step(make(theme, []), "12_stale_what_changed_house", 900, dark, p =>
@@ -1663,6 +1680,7 @@ internal static class Program
                         p.Show(title, when.AddMinutes(9), ResultRows.Build(houseAfter, "New Construction", [], null), afterLabels);
                         p.Stale();
                         NoComplies(p.View, "12 stale after What changed");
+                        OutOfDate(p.View, "12 stale after What changed");
                     });
                 }
             }
@@ -1807,7 +1825,10 @@ internal static class Program
         Settle(view);
         var pass = ((SolidColorBrush)view.FindResource(PanelTokens.StatusPass)).Color;
         var passGlyph = ((SolidColorBrush)view.FindResource(PanelTokens.StatusPassGlyph)).Color;      // the complies glyph's own ink
-        bool Green(Brush? b) => b is SolidColorBrush c && (c.Color == pass || c.Color == passGlyph);
+        // and the one tree's pass green, as an edge and as words (GOD-12 item 5: a stale pass edge is grey, never green)
+        var treePass = ((SolidColorBrush)view.FindResource(PanelTokens.TreePass)).Color;
+        var treePassInk = ((SolidColorBrush)view.FindResource(PanelTokens.TreePassInk)).Color;
+        bool Green(Brush? b) => b is SolidColorBrush c && (c.Color == pass || c.Color == passGlyph || c.Color == treePass || c.Color == treePassInk);
         // the logo's slate is the brand's, never a verdict's
         static bool InLogo(DependencyObject d)
         {
@@ -1819,6 +1840,28 @@ internal static class Program
         var green = FindAll<System.Windows.Shapes.Shape>(view).Count(s => s.IsVisible && !InLogo(s) && (Green(s.Fill) || Green(s.Stroke)))
                     + FindAll<TextBlock>(view).Count(t => t.IsVisible && !InLogo(t) && Green(t.Foreground));
         Check(green == 0, $"{what}: nothing in a complies colour ({green})");
+    }
+
+    /// <summary>GOD-12 item 5, on a pane whose results are out of date: the header button says "Update" (its screen-reader
+    /// name why), the strip pinned under the header says the model changed, and nothing is drawn in stripes.</summary>
+    private static void OutOfDate(FrameworkElement view, string what)
+    {
+        Settle(view);
+        var update = FindAll<Button>(view).Where(b => b.IsVisible && b.Content is string w && w == CheckWords.Update).ToList();
+        Check(update.Count == 1, $"{what}: the header button says Update ({update.Count})");
+        Check(update.All(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Update results: ", StringComparison.Ordinal)),
+              $"{what}: Update's screen-reader name says why");
+        Check(!FindAll<Button>(view).Any(b => b.IsVisible && b.Content is string w && w == CheckWords.CheckAgain), $"{what}: no Check again while out of date");
+        var strip = FindAll<Border>(view).SingleOrDefault(b => Equals(b.Tag, ResultsView.StaleStripTag));
+        Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("Model changed after ", StringComparison.Ordinal)),
+              $"{what}: the strip under the header says the model changed");
+        // and only the strip says so (the Revit spot-check of GOD-12: a banner under it said it again); its longer
+        // words are its tooltip
+        var said = FindAll<TextBlock>(view).Where(t => t.IsVisible).Select(TextOf)
+            .Where(t => t.Contains("The model changed after this check", StringComparison.Ordinal) || t.StartsWith("These results are from ", StringComparison.Ordinal)).ToList();
+        Check(said.Count == 0, $"{what}: one stale notice, the strip ({string.Join(" | ", said)})");
+        var striped = FindAll<System.Windows.Shapes.Shape>(view).Count(x => x.IsVisible && (x.Fill is LinearGradientBrush || x.Stroke is LinearGradientBrush));
+        Check(striped == 0, $"{what}: nothing drawn in stripes ({striped})");
     }
 
     internal static int Failures;

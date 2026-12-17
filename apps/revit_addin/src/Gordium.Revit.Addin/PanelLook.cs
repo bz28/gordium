@@ -15,10 +15,9 @@ namespace Gordium.Revit.Addin;
 /// </summary>
 internal static class PanelLook
 {
-    /// <summary>The key of the stale bar's hatch (status.stale in diagonal stripes).</summary>
-    internal const string StaleHatch = "status.stale.hatch";
-
-    /// <summary>A theme's brushes: one frozen SolidColorBrush per colour token, and the stale hatch.</summary>
+    /// <summary>A theme's brushes: one frozen SolidColorBrush per colour token (no stale hatch since GOD-12 item 5: an
+    /// out-of-date edge is its status dimmed, or the stale bar grey status.stale.bar, PaneTree.StaleColour; the stale
+    /// text ink status.stale is for words only).</summary>
     internal static W.ResourceDictionary Colours(PanelTheme theme)
     {
         var d = new W.ResourceDictionary();
@@ -28,20 +27,6 @@ internal static class PanelLook
             b.Freeze();
             d[name] = b;
         }
-        var muted = PanelTokens.Colours(theme)[PanelTokens.StatusStale];
-        var ink = M.Color.FromRgb(muted.R, muted.G, muted.B);
-        var hatch = new M.LinearGradientBrush
-        {
-            MappingMode = M.BrushMappingMode.Absolute, StartPoint = new W.Point(0, 0), EndPoint = new W.Point(4, 4),
-            SpreadMethod = M.GradientSpreadMethod.Repeat,
-            GradientStops =
-            {
-                new M.GradientStop(ink, 0), new M.GradientStop(ink, 0.5),
-                new M.GradientStop(M.Colors.Transparent, 0.5), new M.GradientStop(M.Colors.Transparent, 1),
-            },
-        };
-        hatch.Freeze();
-        d[StaleHatch] = hatch;
         return d;
     }
 

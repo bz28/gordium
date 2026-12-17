@@ -46,7 +46,7 @@ public static class PaneWords
         var saved = applied > 0 && status == "Committed";
         var why = refused.Count > 0 ? string.Join("; ", refused) : $"Revit didn't take the change ({status})";
         return saved
-            ? $"Saved {applied} (Ctrl+Z undoes it), but not written: {why}. Nothing was checked: fix that on Project Information, or click Check again."
+            ? $"Saved {applied} (Ctrl+Z undoes it), but not written: {why}. Nothing was checked: fix that on Project Information, or {CheckWords.RunAgain}{CheckWords.AtTop}."
             : $"Your answers weren't saved, so nothing was checked: {why}. They are still chosen in the card: try Save again.";
     }
 
@@ -603,7 +603,7 @@ public static class PaneWords
 
     /// <summary>A topic's badge once its results are stale (the topics view, PR 3): what was checked before is never
     /// said to comply, whatever the reason.</summary>
-    public const string StaleTopic = "Stale: check again";
+    public static readonly string StaleTopic = $"Stale: {CheckWords.RunAgain}";
 
     /// <summary>The code menu's tooltip (independent review of PR 5: it named the Chapters and What to fix lists, retired
     /// where topics exist): the menu sets which topics are shown.</summary>
@@ -617,10 +617,10 @@ public static class PaneWords
 
     /// <summary>Said after "Still open: …" once the results are stale (model changed, or the check cancelled): the counts
     /// are the last check's (review round 2 of the check-first stack).</summary>
-    public const string StaleStillOpen = " (from the last check, now stale: check again)";
+    public static readonly string StaleStillOpen = $" (from the last check, now stale: {CheckWords.RunAgain})";
 
     /// <summary>A stale topic's "+ N more" (the topics view): how many, never what they were.</summary>
-    public static string StaleMore(int n) => n == 1 ? "+ 1 more, stale: check again" : $"+ {n} more, stale: check again";
+    public static string StaleMore(int n) => n == 1 ? $"+ 1 more, stale: {CheckWords.RunAgain}" : $"+ {n} more, stale: {CheckWords.RunAgain}";
 
     /// <summary>When stale results are from, by why: "before the model changed", "before the check you cancelled".
     /// Every stale wording of the pane (the banner, the state line, a copied row, a result's detail) says it from here.</summary>
@@ -648,22 +648,39 @@ public static class PaneWords
         _ => $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · model changed since",
     };
 
+    /// <summary>The one-line strip pinned under the header while the results are out of date (GOD-12 item 5: the banner
+    /// scrolled away with the list): "Model changed after 14:32", or after a cancel "Results from 14:32, before the
+    /// check you cancelled".</summary>
+    public static string StaleStrip(StaleReason reason, DateTime checkedAt)
+    {
+        var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        return reason == StaleReason.Cancelled ? $"Results from {at}, {StaleBefore(reason)}" : $"Model changed after {at}";
+    }
+
     /// <summary>A copied row once stale: "... (checked 14:32, before the check you cancelled)".</summary>
     public static string StaleCopy(string line, DateTime checkedAt, StaleReason reason) =>
         $"{line} (checked {checkedAt:HH:mm}, {StaleBefore(reason)})";
 
-    /// <summary>A result's detail once stale: what it says first, and its Check again step's words.</summary>
+    /// <summary>A result's detail once stale: what it says first, and its step's words (CheckWords.RunAgain, never the
+    /// header button's name: review round 5 of GOD-12 PR 5).</summary>
     public static string StaleDetail(DateTime checkedAt, StaleReason reason) => reason switch
     {
-        StaleReason.Cancelled => $"These results are from {checkedAt:HH:mm}, {StaleBefore(reason)}: this verdict may no longer hold. Check again before acting on it.",
-        _ => $"The model changed after this check ({checkedAt:HH:mm}): this verdict may no longer hold. Check again before acting on it.",
+        StaleReason.Cancelled => $"These results are from {checkedAt:HH:mm}, {StaleBefore(reason)}: this verdict may no longer hold. {CheckWords.RunAgainStart} before acting on it.",
+        _ => $"The model changed after this check ({checkedAt:HH:mm}): this verdict may no longer hold. {CheckWords.RunAgainStart} before acting on it.",
     };
 
     public static string StaleStep(StaleReason reason) => reason switch
     {
-        StaleReason.Cancelled => $"Check again: these results are from {StaleBefore(reason)}.",
-        _ => "Check again: the model changed after this check.",
+        StaleReason.Cancelled => $"{CheckWords.RunAgainStart}: these results are from {StaleBefore(reason)}.",
+        _ => $"{CheckWords.RunAgainStart}: the model changed after this check.",
     };
+
+    /// <summary>Show's refusal when none of the elements is in the model now (deleted since the check, in a linked model,
+    /// or an area read from the walls): CheckWords.RunAgain, never the header button's name (a deletion makes the
+    /// results stale, which renames it: review rounds 4 and 5 of GOD-12 PR 5).</summary>
+    public static string NotInModelNow() =>
+        "Its elements aren't in this model now (deleted since the check, in a linked model, or an area Gordium read from " +
+        $"the walls): {CheckWords.RunAgain}{CheckWords.AtTop}.";
 
     /// <summary>The ribbon badge's tooltip once stale (PR #168), by why.</summary>
     public static string StaleBadgeTip(StaleReason reason, string at) => reason switch
@@ -676,7 +693,7 @@ public static class PaneWords
     /// changed since." (UI polish strings, selection strip).</summary>
     public static string StaleSelection(string mentioned, string at, StaleReason reason) => reason switch
     {
-        StaleReason.Cancelled => $"{mentioned} at the check at {at}, {StaleBefore(reason)}, so check again.",
+        StaleReason.Cancelled => $"{mentioned} at the check at {at}, {StaleBefore(reason)}, so {CheckWords.RunAgain}.",
         _ => $"{mentioned} at {at}. The model changed since.",
     };
 
@@ -698,8 +715,8 @@ public static class PaneWords
     /// <summary>What stale means for the results below, from why.</summary>
     public static string StaleWords(StaleReason reason, DateTime when) => reason switch
     {
-        StaleReason.Cancelled => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}, before the check you cancelled, and may be out of date. They stay greyed until you check again.",
-        _ => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} and may be out of date. They stay greyed until you check again.",
+        StaleReason.Cancelled => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}, before the check you cancelled, and may be out of date. They stay marked out of date until you {CheckWords.RunAgain}.",
+        _ => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} and may be out of date. They stay marked out of date until you {CheckWords.RunAgain}.",
     };
 
     /// <summary>The check's progress card's title.</summary>

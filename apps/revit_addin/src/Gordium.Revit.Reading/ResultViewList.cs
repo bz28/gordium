@@ -250,8 +250,8 @@ public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAs
                 return "Fewer";
             // stale: no verdict, but what the fold holds counted as its words say it (review round 2: never "+ 0 more")
             if (Stale)
-                return Count == 0 ? $"+ {(AlsoPlaces == 1 ? "1 place" : $"{AlsoPlaces} places")} of rules above, stale: check again"
-                    : AlsoPlaces == 0 ? PaneWords.StaleMore(Count) : $"+ {Count} more{Also}, stale: check again";
+                return Count == 0 ? $"+ {(AlsoPlaces == 1 ? "1 place" : $"{AlsoPlaces} places")} of rules above, stale: {CheckWords.RunAgain}"
+                    : AlsoPlaces == 0 ? PaneWords.StaleMore(Count) : $"+ {Count} more{Also}, stale: {CheckWords.RunAgain}";
             var one = Count == 1;
             var said = new List<string>();
             if (Complies)

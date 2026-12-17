@@ -463,9 +463,9 @@ public sealed class ResultListTests
 
         Assert.Contains("FocusEntry(ResultList.Next(_entries, at, e.Key == I.Key.Down ? 1 : -1));", view, StringComparison.Ordinal);
         Assert.Contains("ResultList.CopyText(row.Row, _content?.Labels, _content?.Model?.Stale is null ? null : _content.When,", view, StringComparison.Ordinal);
-        // each row's glyph and bar are its placed status (stale: the clock and the hatch), never a tone of the view's
+        // each row's glyph and bar are its placed status (stale: the clock and the stale bar grey), never a tone of the view's
         Assert.Contains("var glyph = PanelLook.Glyph(p.Status, 14);", entries, StringComparison.Ordinal);
-        Assert.Contains("p.Status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(p.Status)", entries, StringComparison.Ordinal);
+        Assert.Contains("StatusLook.Bar(p.Status)", entries, StringComparison.Ordinal);
         Assert.DoesNotContain("StatusLook.Of(", entries, StringComparison.Ordinal);
         // virtualized: the list in the Grid's star row (a list in a ScrollViewer builds every row), its panel virtualizing
         Assert.Contains("_results.RowDefinitions.Add(new C.RowDefinition { Height = new W.GridLength(1, W.GridUnitType.Star) });", view, StringComparison.Ordinal);

@@ -25,9 +25,10 @@ public sealed class CheckAgainState
 
     /// <summary>The header button's words: Cancel while a check runs, "Checking…" from the click until Revit takes it
     /// (GOD-12 item 1: it said "Check again" while it waited), else "Check" until a check's results were shown, then
-    /// "Check again" (<see cref="CheckWords.Idle"/>).</summary>
-    public string Button(bool everShownResults) =>
-        IsRunning ? CheckWords.Cancel : Busy ? CheckWords.Waiting : CheckWords.Idle(everShownResults);
+    /// "Check again" (<see cref="CheckWords.Idle"/>); "Update" while the results shown are out of date
+    /// (<paramref name="stale"/>: GOD-12 item 5).</summary>
+    public string Button(bool everShownResults, bool stale = false) =>
+        IsRunning ? CheckWords.Cancel : Busy ? CheckWords.Waiting : stale ? CheckWords.Update : CheckWords.Idle(everShownResults);
 
     /// <summary>The progress line shown while busy.</summary>
     public string Line { get; private set; } = Checking;

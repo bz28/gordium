@@ -104,6 +104,16 @@ public sealed class DetailPageTests
         var marked = DetailPages.Of(one.Detail, one.Row, [Card("a"), new("m", FixKind.Mark, "Give the corridor walls' fire rating", null, "rooms[].fire_rating_hours", [], [one.Row.Row])]);
         Assert.Equal(DetailPages.CheckAgainStep, marked.Steps[^1]);
         Assert.DoesNotContain(DetailPages.LookedStep, marked.Steps);
+        // review round 4 of GOD-12 PR 5: "Start with these N things, then …" by what is asked. Every ask a question: the
+        // questions card's Save checks again itself, so "then save your answers"; any ask fixed in the model: the header
+        // button, never by its name, which the edit itself changes (round 5): the same words fresh or stale
+        FixCard Asked(string key) => new(key, FixKind.Answer, "Say " + key, null, "building." + key, [], [one.Row.Row]);
+        var answers = DetailPages.Of(one.Detail, one.Row, [Asked("x"), Asked("y")]);
+        Assert.Equal("Gordium can't decide this result yet. Start with these 2 things, then save your answers.", answers.Headline);
+        var mixed = DetailPages.Of(one.Detail, one.Row, [Asked("x"), new("m", FixKind.Mark, "Give the walls' fire rating", null, "rooms[].fire_rating_hours", [], [one.Row.Row])]);
+        Assert.Equal("Gordium can't decide this result yet. Start with these 2 things, then run the check again.", mixed.Headline);
+        var mixedStale = DetailPages.Of(one.Detail with { Stale = "changed" }, one.Row, [Asked("x"), new("m", FixKind.Mark, "Give the walls' fire rating", null, "rooms[].fire_rating_hours", [], [one.Row.Row])]);
+        Assert.Equal("Gordium can't decide this result yet. Start with these 2 things, then run the check again.", mixedStale.Headline);
         var partitions = pages.Where(p => p.Row.Row.Id.Contains("bc_1020_2_fire_partitions", StringComparison.Ordinal)).ToList();
         Assert.NotEmpty(partitions);
         Assert.All(partitions, p => Assert.Equal(DetailPages.CheckAgainStep, p.Page.Steps[^1]));
@@ -111,6 +121,7 @@ public sealed class DetailPageTests
         var stale = Pages(Apartment(), new DateTime(2026, 11, 23, 14, 32, 0));
         var after = stale.Single(p => p.Row.Row.Id == hand[0].Row.Row.Id);
         Assert.Equal([DetailPages.CheckAgainStep, DetailPages.LookedStep], after.Page.Steps.TakeLast(2));
+        Assert.Equal("Run the check again. Only a check changes a verdict.", DetailPages.CheckAgainStep);   // never the button's name (round 5)
         Assert.DoesNotContain(DetailPages.CheckAfterChangeStep, after.Page.Steps);
         // the step names the tick by its own label, which the page draws (confirm round)
         Assert.Contains(DetailPages.LookedLabel, DetailPages.LookedStep, StringComparison.Ordinal);
@@ -132,7 +143,7 @@ public sealed class DetailPageTests
     {
         var stale = Pages(Apartment(), new DateTime(2026, 11, 23, 14, 32, 0));
         var complies = stale.First(p => p.Row.Section == ListSection.Complies);
-        Assert.Equal([DetailPages.CheckAgainStep], complies.Page.Steps);
+        Assert.Equal([DetailPages.CheckAgainStep], complies.Page.Steps);   // never the button's name (review round 5)
         Assert.Null(complies.Page.Headline);
         Assert.NotNull(complies.Detail.Stale);
     }
@@ -180,7 +191,7 @@ public sealed class DetailPageTests
             if (asks.Count == 1)
                 Assert.Equal(DetailPages.Sentence(asks[0].Headline), page.Headline);
             else if (asks.Count > 1)
-                Assert.Equal(asks.All(a => DetailPages.ByHand(a.Kind)) ? DetailPages.SeveralByHand(asks.Count) : DetailPages.Several(asks.Count), page.Headline);
+                Assert.Equal(asks.All(a => DetailPages.ByHand(a.Kind)) ? DetailPages.SeveralByHand(asks.Count) : DetailPages.Several(asks.Count, asks.All(a => a.Kind == FixKind.Answer)), page.Headline);
             // every ask is a step, in its order
             Assert.Equal(asks.Select(a => DetailPages.Sentence(a.Headline)), page.Steps.Where(s => asks.Any(a => DetailPages.Sentence(a.Headline) == s)));
             var questions = asks.Count(a => a.Kind == FixKind.Answer);
@@ -448,7 +459,7 @@ public sealed class DetailPageTests
         Assert.DoesNotContain("weren't saved", part, StringComparison.Ordinal);
         Assert.Contains("Nothing was checked", part, StringComparison.Ordinal);
         Assert.DoesNotContain("answer the rest", part, StringComparison.Ordinal);       // review round 2: the refused ones were answered
-        Assert.Contains("Check again", part, StringComparison.Ordinal);
+        Assert.Contains("or run the check again (the button at the top of the pane)", part, StringComparison.Ordinal);      // saved in part: never the button's name (PR 5, round 5)
         var none = PaneWords.AnswersNotSaved(["x"], 0, "RolledBack");
         Assert.StartsWith("Your answers weren't saved", none, StringComparison.Ordinal);
         Assert.Contains("PaneWords.AnswersNotSaved(refused, applied.Count, status)",

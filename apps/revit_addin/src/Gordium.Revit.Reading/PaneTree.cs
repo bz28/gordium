@@ -211,6 +211,18 @@ public static class PaneTree
         _ => PanelTokens.StatusNa,
     };
 
+    /// <summary>A status's edge once the results are out of date (GOD-12 item 5, no more grey stripes): Fail, Needs you
+    /// and Check by hand keep their hue, dimmed (showing them can't make a false pass); Pass and Not checked are the
+    /// stale bar grey (status.stale.bar, 1.5:1 or more from the pass slate: the stale text ink read as a pass), so an out-of-date result is never green ("a stale result is never green": ui_design_pass.md). The
+    /// row's words ("◷ … last check: Fail") still say it is out of date, so colour is never the only signal.</summary>
+    public static string StaleColour(RowStatus s) => s switch
+    {
+        RowStatus.Fail => PanelTokens.TreeFailStale,
+        RowStatus.NeedsYou => PanelTokens.TreeNeedsStale,
+        RowStatus.ByHand => PanelTokens.TreeByHandStale,
+        _ => PanelTokens.StatusStaleBar,
+    };
+
     /// <summary>A status's colour as words (its icon, word and counts): the same hue, a shade that reads as text.</summary>
     public static string Ink(RowStatus s) => s switch
     {
@@ -277,7 +289,7 @@ public static class PaneTree
     public const string NotApplicableWhy = "Doesn't apply to this building";
 
     /// <summary>Said under a row of a law whose rules didn't run on this check.</summary>
-    public const string LawDownWhy = "This law's rules didn't run on this check: check again";
+    public const string LawDownWhy = "This law's rules didn't run on this check: the next check runs them";
 
     // ---- the filter, kept among the pane's open keys ----------------------------------------------------------------
 
