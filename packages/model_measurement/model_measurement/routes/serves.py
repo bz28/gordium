@@ -51,6 +51,7 @@ class Serves:
     above: list = field(default_factory=list)          # groups of levels above whose occupants may arrive (routes._arrivals)
     below: list = field(default_factory=list)          # groups of levels below
     unplaced: list = field(default_factory=list)       # the ways between stories that may stand anywhere (their words)
+    one_way: bool = False                              # they arrive by one stairway only (routes: flights_by_room)
 
 
 def door_serves(story, access, holding, anywhere, is_exit, unknown_here=(), discharge=None) -> dict:

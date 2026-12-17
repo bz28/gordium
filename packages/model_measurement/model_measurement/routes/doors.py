@@ -351,7 +351,7 @@ def _serves(part, got, rooms=None, levels=None) -> None:
         if got.other_levels:
             part["more"]["egress_through"]["other_levels"] = {
                 "rooms": list(got.other_levels), "placed": list(got.placed), "above": list(got.above),
-                "below": list(got.below), "unplaced": list(got.unplaced)}
+                "below": list(got.below), "unplaced": list(got.unplaced), "one_way": got.one_way}
             part["not_measured"]["moe_door_occupant_load"] = other_levels_reason(name, got, rooms or {}, levels or {})
 
 

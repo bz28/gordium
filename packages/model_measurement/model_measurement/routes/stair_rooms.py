@@ -83,6 +83,48 @@ def rooms_holding_stairs(description: dict):
         return None
 
 
+def flights_by_room(description: dict):
+    """{room id: [(the flight's lowest nosing, its highest), in inches, for each flight standing in it]} (as
+    rooms_holding_stairs places them), or None where that can't be worked out. GOD-19: one room whose flights follow
+    one another up (no two side by side in height) is one stairway, carrying each story's occupants considered
+    individually (1005.3.1); two flights overlapping in height are two ways (a scissor stair, two stairs in a lobby)."""
+    if not isinstance(description, dict) or not isinstance(description.get("stairs"), list):
+        return None
+    try:
+        reader = Reader(description["units"])
+        rooms = []
+        for r in description.get("rooms") or []:
+            if isinstance(r, dict) and isinstance(r.get("id"), str):
+                rooms.append((r, reader.outline(r.get("floor"), "the room's floor").buffer(TOUCH),
+                              floor_elevation(r, reader)))
+        out = {}
+        for st in description["stairs"]:
+            given = st.get("nosings") if isinstance(st, dict) else None
+            if not isinstance(given, list) or not given:
+                return None
+            ids, zs = set(), []
+            for n, nosing in enumerate(given, 1):
+                for x, y, z in reader.points(nosing, 3, f"nosing {n}", 2):
+                    here = Point(x, y)
+                    under = [(r, level) for r, floor, level in rooms if level <= z + TOUCH and floor.covers(here)]
+                    if not under:
+                        return None
+                    top = max(level for _, level in under)
+                    ids |= {r["id"] for r, level in under if level >= top}
+                    zs.append(z)
+            for rid in ids:
+                out.setdefault(rid, []).append((min(zs), max(zs)))
+        return out
+    except (Unread, Stop, KeyError, TypeError, ValueError):
+        return None
+
+
+def one_stairway(ranges) -> bool:
+    """Whether flights (each (lowest, highest) nosing) follow one another up, never two side by side in height."""
+    ranges = sorted(ranges or [])
+    return bool(ranges) and all(b[0] >= a[1] - TOUCH for a, b in zip(ranges, ranges[1:]))
+
+
 def _in_exit(st: dict, rooms, exits: dict, reader) -> bool:
     unread = [r for r, floor, _ in rooms if floor is None]
     if unread:                           # its floor may be the one under a nosing: never guessed
