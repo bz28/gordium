@@ -104,9 +104,14 @@ def _named(request: Path) -> str:
 
 def write(out: Path = OUT, request: Path = REQUEST, answer=None, publish=None, change=None) -> Path:
     """Writes the answer to `out` whole or not at all (a temporary file, then one replace), so a C# test never reads
-    half a file and a failed run keeps the earlier one. `change`: what is changed in the request first (CHANGES)."""
+    half a file and a failed run keeps the earlier one. `change`: what is changed in the request first (CHANGES); an
+    error then names the building it made, "(changed: four_unit_use_conflict)", never only the request it changed
+    (review round 2 of GOD-12 PR 5)."""
     sent = json.loads(request.read_text(encoding="utf-8"))
-    made = text(change(sent) if change else sent, answer, publish, _named(request))
+    named = _named(request)
+    if change:
+        named += f" (changed: {next((k for k, f in CHANGES.items() if f is change), getattr(change, '__name__', 'a change'))})"
+    made = text(change(sent) if change else sent, answer, publish, named)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(f".{out.name}.{os.getpid()}.tmp")         # hidden: a generated name (rulebook.generated_name)
     try:
