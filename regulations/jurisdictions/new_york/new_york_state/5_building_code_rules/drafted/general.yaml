@@ -4462,9 +4462,9 @@ rules:
     reason: A spiral stairway is not covered by this width rule; a person checks it against its own section.
   - when: stair_clear_width >= 17 and stair_clear_width_at_handrail < 17
     reason: R315.5.2.1 asks 17 in "at or above the handrail", so the width at the handrail (from the handrail to the
-      other side) counts too, and stair_clear_width is taken between the sides, past the handrail. The width at and
-      below the handrail is under 17 in here, and it can't tell whether the narrow point is at the handrail or below
-      it. A person checks.
+      other side) counts too, and the stair's clear width is taken between the sides, past the handrail. The width
+      at and below the handrail is under 17 in here, and that measure can't tell whether the narrow point is at the
+      handrail or below it. A person checks.
   for_each: stair
   when_none: not_applicable
   sources:

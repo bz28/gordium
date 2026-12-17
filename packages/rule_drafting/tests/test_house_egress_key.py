@@ -506,3 +506,6 @@ def test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row(ctx, dra
     # missing measure instead), so it never claims to cover an unmeasured one
     band = next(r for r in rule["review_when"] if "stair_clear_width_at_handrail" in r["when"])
     assert "not measured" not in band["reason"]
+    # review round 2: the reason is the architect's to read, in plain words (no engineer's key such as a measure name)
+    from rule_format import rulebook
+    assert not rulebook._ENGINEER_KEY.findall(band["reason"])
