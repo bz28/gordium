@@ -367,12 +367,15 @@ def other_levels_reason(name, got, rooms: dict, levels: dict) -> str:
     else:
         how = Stop("door_load_other_levels_unplaced", name=name, ways=_or(got.unplaced) or "a way between stories",
                    rooms=said(got.other_levels, rooms_named)).reason
-    come = sorted(set(got.above) | set(got.below), key=lambda x: (x not in got.above, levels.get(x, x)))
+    flat = [x for g in got.above + got.below for x in g]
+    come = list(dict.fromkeys(flat))
     return how + (Stop("door_load_from_levels", levels=said(come, levels)).reason if come else "")
 
 
 def _or(words) -> str:
     words = list(words)
+    if not words:
+        return ""
     return words[0] if len(words) < 2 else ", ".join(words[:-1]) + " or " + words[-1]
 
 

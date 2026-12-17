@@ -48,8 +48,8 @@ class Serves:
     other_levels: list = field(default_factory=list)   # room ids of `may` another story's occupants may come from
     outside: list = field(default_factory=list)        # room ids of `may` with a door to outside that isn't an exit
     placed: list = field(default_factory=list)         # room ids of `other_levels` a placed stair or exit brings them to
-    above: list = field(default_factory=list)          # the levels above whose occupants may arrive (routes/__init__)
-    below: list = field(default_factory=list)          # the levels below whose occupants may arrive
+    above: list = field(default_factory=list)          # groups of levels above whose occupants may arrive (routes._arrivals)
+    below: list = field(default_factory=list)          # groups of levels below
     unplaced: list = field(default_factory=list)       # the ways between stories that may stand anywhere (their words)
 
 
