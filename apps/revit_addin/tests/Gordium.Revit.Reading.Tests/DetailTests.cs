@@ -200,9 +200,13 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
     public void Out_of_date_words_say_Update_never_check_again_or_greyed(StaleReason why)
     {
         var at = new DateTime(2026, 11, 22, 14, 32, 0);
+        // review round 3: the verdict's line under the title of a stale check with nothing open, by both reasons
+        var settled = CalmPaneTests.Answer("complies", CalmPaneTests.In("zoning", UxAnswers.Item("c1", "complies")));
+        var verdict = CalmPane.Verdict(ResultRows.Stale(CalmPaneTests.Model(settled, CheckSetChoice.All), at, reason: why), at);
         var words = new[] { PaneWords.StaleDetail(at, why), PaneWords.StaleStep(why), PaneWords.StaleWords(why, at),
                             PaneWords.StaleTopic, PaneWords.StaleStillOpen, PaneWords.StaleMore(1), PaneWords.StaleMore(2),
-                            PaneWords.StaleSelection("2 results mentioned it", "14:32", why) };
+                            PaneWords.StaleSelection("2 results mentioned it", "14:32", why), verdict.Line,
+                            ResultRows.Stale(CalmPaneTests.Model(settled, CheckSetChoice.All), at).Stale! };
         foreach (var w in words)
         {
             Assert.DoesNotContain("check again", w, StringComparison.OrdinalIgnoreCase);
@@ -211,6 +215,12 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.EndsWith("Update before acting on it.", PaneWords.StaleDetail(at, why), StringComparison.Ordinal);
         Assert.StartsWith("Update: ", PaneWords.StaleStep(why), StringComparison.Ordinal);
         Assert.EndsWith("They stay marked out of date until you update.", PaneWords.StaleWords(why, at), StringComparison.Ordinal);
+        Assert.Equal(why == StaleReason.Cancelled ? "A later check was cancelled (14:32): update." : "The model changed since this check (14:32): update.",
+                     verdict.Line);
+        // the room-use readings' confirm, refused while stale (review round 3)
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
+        Assert.Contains("\"The model changed since this check: update first.\"", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("check again first", view, StringComparison.OrdinalIgnoreCase);
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"));
         Assert.DoesNotContain("Check again before ticking", list, StringComparison.Ordinal);
