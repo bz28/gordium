@@ -475,3 +475,30 @@ def test_a_return_toward_a_wall_from_an_open_side_is_held_to_the_gap(ctx, key, d
         return [r for r in rules if r["id"] in ("general.r320_5_handrail_returns", "general.r320_5_handrail_return_gap")]
     assert piece_result(gap(key), "R320.5", design, {}, ctx) == piece_result(gap(drafts), "R320.5", design, {}, ctx) == "fail"
     assert piece_result(gap(as_drafted), "R320.5", design, {}, ctx) == "not_applicable"
+
+
+# ---- the loft stair's 17 in at the handrail (ST-21, 2026-12-17) -----------------------------------------------
+
+@pytest.mark.parametrize("at_handrail, want", [(14.5, "needs_review"), (None, "needs_review"), (16.9, "needs_review"),
+                                               (17, "pass"), (18, "pass")])
+def test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row(ctx, drafts, as_drafted, at_handrail, want):
+    """Cause r315_5_2_1_width_at_or_above_the_handrail: R315.5.2.1's 17 in is "at or above the handrail". Walls 18 in
+    apart and a handrail reaching 3 1/2 in in leave 14 1/2 in at the handrail: the 17 in row needs review (it can't
+    tell whether the measure's narrow point is at the handrail or below it), as it does when that width isn't
+    measured; 17 in or more at and below the handrail passes. The AI's own rule passed the 14 1/2 in stair. Read on
+    the 17 in rule's own row (the stair's 20 in row fails it anyway, which hid the false pass)."""
+    from rule_format import parts
+    rid = "general.r315_5_2_1_sleeping_loft_stair_clear_width_at_or_above_handrail"
+    m = {"stair_serves_sleeping_loft": True, "stair_spiral": False, "stair_clear_width": 18}
+    if at_handrail is not None:
+        m["stair_clear_width_at_handrail"] = at_handrail
+    design = {"stair": [{"id": "s1", "measures": m}]}
+
+    def row(rules):
+        rule = next(r for r in rules if r["id"] == rid)
+        return {r["outcome"] for r in parts.rows(rule, design, {}, ctx.allowed()) if r.get("id") == "s1"}
+    assert row(drafts) == {want}
+    assert row(as_drafted) == {"pass"}                   # the AI's rule passed every one of them
+    narrow = {"stair": [{"id": "s1", "measures": dict(m, stair_clear_width=16.5)}]}   # narrow between the sides: fails
+    rule = next(r for r in drafts if r["id"] == rid)
+    assert {r["outcome"] for r in parts.rows(rule, narrow, {}, ctx.allowed()) if r.get("id") == "s1"} == {"fail"}

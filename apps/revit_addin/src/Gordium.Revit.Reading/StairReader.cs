@@ -97,7 +97,7 @@ public static class StairReader
     /// <summary>The lowest a handrail may be (34 in): a stair's own support under it can't narrow the width above it.</summary>
     public const double HandrailLow = 34.0 / 12;
 
-    /// <summary>The highest a handrail may be (38 in, R318.7.8.1): a railing of the stair's beside the flight wholly at
+    /// <summary>The highest a handrail may be (38 in, R320.2): a railing of the stair's beside the flight wholly at
     /// or under it over the flight is a handrail, inside the width at the handrail, never narrowing the width above it
     /// (step 5).</summary>
     public const double HandrailHigh = 38.0 / 12;

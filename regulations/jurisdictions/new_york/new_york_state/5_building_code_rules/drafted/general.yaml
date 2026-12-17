@@ -4460,6 +4460,11 @@ rules:
   review_when:
   - when: stair_spiral
     reason: A spiral stairway is not covered by this width rule; a person checks it against its own section.
+  - when: stair_clear_width >= 17 and stair_clear_width_at_handrail < 17
+    reason: R315.5.2.1 asks 17 in "at or above the handrail", so the width at the handrail (from the handrail to the
+      other side) counts too, and stair_clear_width is taken between the sides, past the handrail. The width at and
+      below the handrail is under 17 in here, or not measured, and it can't tell whether the narrow point is at the
+      handrail or below it. A person checks.
   for_each: stair
   when_none: not_applicable
   sources:
@@ -4480,10 +4485,12 @@ rules:
           stair_serves_sleeping_loft: true
           stair_spiral: false
           stair_clear_width: 17
+          stair_clear_width_at_handrail: 17
     rows:
     - part: s1
       outcome: pass
     expect: pass
+    note: 17 in between the sides and at least 17 in at and below the handrail, so at least 17 in at the handrail too.
   - given: {}
     parts:
       stair:
@@ -4516,6 +4523,36 @@ rules:
     - part: s1
       outcome: needs_review
     expect: needs_review
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Loft stair
+        measures:
+          stair_serves_sleeping_loft: true
+          stair_spiral: false
+          stair_clear_width: 18
+          stair_clear_width_at_handrail: 14.5
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: Walls 18 in apart and a handrail reaching 3 1/2 in into the stair leave 14 1/2 in at the handrail, under
+      17 in; the measure can't tell whether its 14 1/2 in is at the handrail or below it, so never a pass.
+  - given: {}
+    parts:
+      stair:
+      - id: s1
+        name: Loft stair
+        measures:
+          stair_serves_sleeping_loft: true
+          stair_spiral: false
+          stair_clear_width: 18
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 18 in between the sides, but the width at the handrail isn't measured (no handrails read), so never a pass.
   open_questions:
   - Does a spiral stairway serving a sleeping loft follow this width, or the spiral stairway section it is sent
     to by R318?
@@ -4528,6 +4565,23 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: review_when
+    by: Claude for Ben (loft stair width at the handrail, ST-21)
+    date: 2026-12-17
+    why: 'R315.5.2.1: "not less than 17 inches (432 mm) in clear width at or above the handrail". The rule read only
+      stair_clear_width, taken between the sides past the handrail (parts.yaml), so a loft stair with walls 18 in
+      apart and a handrail reaching 3 1/2 in in (14 1/2 in at the handrail) passed. Under 17 in at and below the
+      handrail, or that width unmeasured, now needs review. Cause r315_5_2_1_width_at_or_above_the_handrail,
+      resolutions.yaml.'
+  - field: examples
+    by: Claude for Ben (loft stair width at the handrail, ST-21)
+    date: 2026-12-17
+    why: 'R315.5.2.1: "not less than 17 inches (432 mm) in clear width at or above the handrail". The rule read only
+      stair_clear_width, taken between the sides past the handrail (parts.yaml), so a loft stair with walls 18 in
+      apart and a handrail reaching 3 1/2 in in (14 1/2 in at the handrail) passed. Under 17 in at and below the
+      handrail, or that width unmeasured, now needs review. Cause r315_5_2_1_width_at_or_above_the_handrail,
+      resolutions.yaml.'
 - id: general.r315_5_2_1_sleeping_loft_stair_clear_width_below_handrail
   kind: rule
   topic: means_of_egress
