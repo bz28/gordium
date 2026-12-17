@@ -1031,7 +1031,7 @@ room marked a corridor or with no use read, where a wall-hung eyewash can't be t
 found standing by Revit's solid test and has no open tops 4 ft up or less, 24 in across both ways together (a
 platform or steps a person may stand on), nor stands wholly above 80 in (a loft); one walked round whose flat top is
 higher than 4 ft, 24 in or more across both ways with nothing of it over it, and more than 24 in below the story over the
-room (the next level whose rooms stand over all of it, never a helper level) (a loft drawn as one solid box, RT-28) sends the room's `high_top_reading`, so every figure on its story is
+room (the next level whose rooms stand over all of it, with a floor or roof at it over the whole room: never a helper level, nor a room drawn over an open-to-below void) (a loft drawn as one solid box, RT-28) sends the room's `high_top_reading`, so every figure on its story is
 Gordium's reading, to confirm (`RouteReader.HighTop`); a closed category's tops are a furnishing's (a counter, a
 table, an appliance). Any other failed test refuses the room's obstructions. The category
 decides, never the family's name. A low built-in drawn as a Floor (a shower seat, a plant shelf: GOD-14 B) stands in

@@ -2225,10 +2225,11 @@ public static class RouteReader
 
     /// <summary>The elevation (internal) of the story over the room, for RT-28's high tops: the lowest level above its
     /// own whose rooms, in its phase and in the main model or its design option, stand over all of it (points just inside
-    /// each side, as <see cref="Enclosing"/> finds the floor above). Never merely the next Level (round 1 of RT-28's
-    /// review: a helper level, a loft's own level at its deck or a top of plate, dropped the reading), nor a level whose
-    /// rooms stand over part of it only (a loft room open to it); null where none is found (the top story, rooms or
-    /// levels not read): every top is then looked at, the cautious side.</summary>
+    /// each side, as <see cref="Enclosing"/> finds the floor above) and where a floor or roof at that level covers the
+    /// whole room (<see cref="Capped"/>: a room drawn over an open-to-below void is no floor). Never merely the next Level
+    /// (round 1 of RT-28's review: a helper level, a loft's own level at its deck or a top of plate, dropped the reading),
+    /// nor a level whose rooms stand over part of it only (a loft room open to it); null where none is found or proven
+    /// (the top story, rooms, levels or the floor above not read): every top is then looked at, the cautious side.</summary>
     internal static double? StoryOver(RevitModel model, RoomRecord rec)
     {
         if (model.Interior is not { Levels: { } levels, Rooms: { } rooms } || rec.LevelElevation is not { } level
@@ -2242,8 +2243,11 @@ public static class RouteReader
             var over = rooms.Where(r => r.LevelId == l.UniqueId && r.UniqueId != rec.UniqueId && r.Phase == rec.Phase
                                         && (r.Option is null || r.Option == rec.Option) && r.Boundary is { Count: > 0 }).ToList();
             var covered = points.Count(p => over.Any(r => Inside(r.Boundary!, p)));
+            // a room above is no floor above (Revit's rooms don't see a floor's openings: a room drawn over a double-height
+            // void covers it all the same; round 2 of RT-28's review): the level counts only where a floor or roof at it
+            // covers the whole room, as Enclosing proves it (Capped); else none, the cautious side
             if (covered == points.Count)
-                return l.Elevation;
+                return Capped(rec, loops, points, l.Elevation) ? l.Elevation : null;
             if (covered > 0)
                 return null;
         }
