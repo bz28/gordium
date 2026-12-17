@@ -823,8 +823,10 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
             p["measures"]["space_exit_count"] = count        # every way out of it reaches an exit already
             p["not_measured"].pop("space_exit_count", None)
         stated = any("space_common_path" in (p.get(k) or {}) for k in ("confirm", "rests_on", "architect_stated"))
-        if (isinstance(common, (int, float)) and math.isfinite(common) and not stated and not _level_readings(world)
-                and not _high_top_readings(world)):   # (a ceiling reads no `confirm`: never beside a reading)
+        # a ceiling reads no `confirm`: never beside a reading said on this story, a left-out room's included (the
+        # readings are said from the whole story, never the solid one; round 2 of RT-28's review)
+        if (isinstance(common, (int, float)) and math.isfinite(common) and not stated and not _level_readings(whole)
+                and not _high_top_readings(whole)):
             p.setdefault("bounds", {})["space_common_path"] = {"at_most": float(common), "why": why}
 
 

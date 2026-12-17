@@ -257,6 +257,16 @@ def test_a_high_top_reading_on_the_story_holds_its_figures_and_sends_no_ceiling(
     _, spaces, _ = _parts(layout({"use": "corridor", "lockable": False}))
     assert "bounds" not in spaces["a"] and "space_common_path" not in spaces["a"]["measures"]
     assert _outcome(_rule("space_common_path <= 1000"), spaces["a"]) == "needs_review"
+    # round 2 of its review: a room read but left out (u, part of its floor on no slab) whose reading is said on the
+    # story all the same: no ceiling beside it either (the gate reads the whole story, never the solid one, where u is
+    # gone)
+    desc = _corridor(u_marks={"use": "corridor", "lockable": False}, unread=False)
+    [u] = [r for r in desc["rooms"] if r["id"] == "u"]
+    u["high_top_reading"] = 'GenericModel "Deck" has a flat top 66 in above its floor, 24 in or more across'
+    u["floor_unconfirmed"] = [[list(p) for p in rect(11, 1, 14, 4)]]
+    _, spaces, _ = _parts(desc)
+    assert "bounds" not in spaces["a"]
+    assert _outcome(_rule("space_common_path <= 1000"), spaces["a"]) == "needs_review"
 
 
 def test_a_closet_whose_way_out_is_through_the_unread_room_needs_review_never_a_count_of_none():
