@@ -1056,13 +1056,25 @@ public static class InteriorReader
     /// and its curved ones by their hulls (<see cref="RouteReader.CurvedTops"/>), each less what a flat face of it
     /// covers (a shelf or a round rod under shelving's own board is none, nor a tall shelf's top), never a Revit stair's own railings (the stair's,
     /// walked round with it), and a closed category's (casework, furniture) never: a furnishing's top, as #497 reads it.
-    /// A <paramref name="sleeping"/> room is judged by <see cref="BedroomBuiltIns"/> (tops at any height, covered or
-    /// not, joined only at one level, and a top a person may lie on only where a 24 in square fits in it).</summary>
+    /// A <paramref name="sleeping"/> room runs this same test, never laxer, and on top of it <see cref="BedroomBuiltIns"/>
+    /// (tops at any height, covered or not, joined only at one level and edge to edge, a top a person may lie on where a
+    /// 24 in square fits in them): either refusing refuses (#508 review round 4).</summary>
     internal static HashSet<string> BuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
                                              List<P2> plan, bool sleeping, out string? together)
     {
+        var kept = StandingBuiltIns(model, rec, floors, open, plan, out together);
         if (sleeping)
-            return BedroomBuiltIns(model, rec, floors, open, plan, out together);
+        {
+            kept.IntersectWith(BedroomBuiltIns(model, rec, floors, open, plan, out var lie));
+            together ??= lie;
+        }
+        return kept;
+    }
+
+    /// <summary><see cref="BuiltIns"/>' joined standing test, run in every room, a sleeping room too.</summary>
+    private static HashSet<string> StandingBuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
+                                                    List<P2> plan, out string? together)
+    {
         together = null;
         var pieces = new List<(string Id, string Name, bool Floor, double X0, double X1, double Y0, double Y1)>();
         foreach (var id in floors)
@@ -1105,20 +1117,22 @@ public static class InteriorReader
     /// drawn a little off is within it; a wardrobe's top 7 ft up and a column's at the ceiling beside it aren't).</summary>
     internal const double SameLevel = 3.0 / 12;
 
-    /// <summary>Two tops nearer each other than this in plan, ft, are touching (no gap to bridge): 1/16 in, Gordium's
-    /// reading, as two pieces drawn to meet are.</summary>
-    internal const double Touching = 1.0 / 192;
+    /// <summary>Two tops in a sleeping room this near each other in plan or nearer, ft, are drawn edge to edge, one deck:
+    /// 1 in, Gordium's reading (a deck drawn as strips is drawn edge to edge; a seam is narrower). Pieces further apart
+    /// aren't joined, each judged alone, never bridged.</summary>
+    internal const double Seam = 1.0 / 12;
 
-    /// <summary><see cref="BuiltIns"/> in a sleeping room (GOD-14 C, #508 review rounds 2 and 3). Every top of the room's
-    /// Floors (as <see cref="BuiltInProblem"/> reads them) and of its open-ended things (<see cref="TopFaces"/>: at any
-    /// height and whether or not the same element covers them, as <see cref="SleepingTopProblem"/> reads one alone: a
-    /// loft bed 5 ft up, a lower bunk under the upper one) is a piece. Two pieces are one surface when their heights come
-    /// within <see cref="SameLevel"/> of each other and their plan boxes nearer than 24 in (<see cref="RouteReader.Stand"/>),
-    /// through any chain. A surface of two elements or more is a top a person may lie on when a 24 in square, turned any
-    /// way, fits in its tops, each gap under 24 in between two of its pieces that don't touch bridged by their hull
-    /// (<see cref="SquareFits"/>): two 20 in strips side by side are; two 22 in deep wardrobes in an L touching, a wardrobe
-    /// 7 ft up beside a column, aren't. None of such a surface's Floors is a built-in, and <paramref name="together"/>
-    /// says so where an open-ended thing is among them.</summary>
+    /// <summary>The sleeping room's lie-on test, run on top of <see cref="StandingBuiltIns"/> (GOD-14 C, #508 review
+    /// rounds 2 to 4): the Floors it doesn't refuse. Every top of the room's Floors (as <see cref="BuiltInProblem"/> reads
+    /// them) and of its open-ended things (<see cref="TopFaces"/>: at any height and whether or not the same element
+    /// covers them, as <see cref="SleepingTopProblem"/> reads one alone: a loft bed 5 ft up, a lower bunk under the upper
+    /// one) is a piece. Two pieces are one deck when their heights come within <see cref="SameLevel"/> of each other and
+    /// they come within <see cref="Seam"/> in plan (edge to edge), through any chain. A deck of two elements or more is a
+    /// top a person may lie on when a 24 in square, turned any way, fits in its tops (<see cref="SquareFits"/>): two 20 in
+    /// strips edge to edge, a bunk drawn as two halves, are; two 22 in deep wardrobes in an L, a wardrobe beside a column,
+    /// aren't. Gordium's reading: a sleeping deck drawn as pieces more than 1 in apart isn't joined, each piece judged
+    /// alone. None of such a deck's Floors is kept, and <paramref name="together"/> says so where an open-ended thing is
+    /// among them.</summary>
     private static HashSet<string> BedroomBuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
                                                    List<P2> plan, out string? together)
     {
@@ -1147,7 +1161,8 @@ public static class InteriorReader
             for (var j = i + 1; j < units.Count; j++)
                 if (Gap(units[i].Top.Lo, units[i].Top.Hi, units[j].Top.Lo, units[j].Top.Hi) <= SameLevel + 1e-9
                     && Math.Sqrt(Math.Pow(Gap(units[i].X0, units[i].X1, units[j].X0, units[j].X1), 2)
-                                 + Math.Pow(Gap(units[i].Y0, units[i].Y1, units[j].Y0, units[j].Y1), 2)) < RouteReader.Stand - 1e-9)
+                                 + Math.Pow(Gap(units[i].Y0, units[i].Y1, units[j].Y0, units[j].Y1), 2)) <= Seam + 1e-9
+                    && Distance(units[i].Top.Pieces, units[j].Top.Pieces) <= Seam + 1e-9)
                     group[Root(i)] = Root(j);
         var refused = new HashSet<string>(StringComparer.Ordinal);
         foreach (var g in Enumerable.Range(0, units.Count).GroupBy(Root))
@@ -1156,21 +1171,13 @@ public static class InteriorReader
             if (all.Select(x => x.Id).Distinct().Count() < 2)
                 continue;                                    // one element alone: SleepingTopProblem's (by its plan box)
             var pieces = all.SelectMany(x => x.Top.Pieces).ToList();
-            for (var a = 0; a < all.Count; a++)              // each gap under 24 in between tops that don't touch, bridged
-                for (var b = a + 1; b < all.Count; b++)
-                {
-                    var near = Distance(all[a].Top.Pieces, all[b].Top.Pieces);
-                    if (near > Touching && near < RouteReader.Stand - 1e-9)
-                        pieces.Add(Hull([.. all[a].Top.Pieces.Where(p => Distance([p], all[b].Top.Pieces) < RouteReader.Stand - 1e-9).SelectMany(p => p),
-                                         .. all[b].Top.Pieces.Where(p => Distance([p], all[a].Top.Pieces) < RouteReader.Stand - 1e-9).SelectMany(p => p)]));
-                }
             if (!SquareFits(pieces, RouteReader.Stand))
                 continue;
             refused.UnionWith(all.Select(x => x.Id));
             if (all.Any(x => !x.Floor))                      // Floors alone: each said as a raised slab (RaisedWords)
                 together ??= "what stands inside this sleeping room makes together a top a person may lie on (" +
-                             string.Join(", ", all.Select(x => x.Name).Distinct()) + ": tops within 3 in of one height, under 24 in " +
-                             "apart, a 24 in square fitting in them, at any height: a bunk, a loft bed or a sleeping platform), so its floor isn't walked as this room's";
+                             string.Join(", ", all.Select(x => x.Name).Distinct()) + ": tops within 3 in of one height, drawn edge to " +
+                             "edge, a 24 in square fitting in them, at any height: a bunk, a loft bed or a sleeping platform), so its floor isn't walked as this room's";
         }
         return [.. floors.Where(id => !refused.Contains(id) && BuiltInProblem(model, rec, id, plan, out _) is null)];
     }
@@ -1273,27 +1280,6 @@ public static class InteriorReader
             return Math.Sqrt(Math.Pow(p.X - a.X - t * ab.X, 2) + Math.Pow(p.Y - a.Y - t * ab.Y, 2));
         }
         return Math.Min(Math.Min(ToSegment(a, c, d), ToSegment(b, c, d)), Math.Min(ToSegment(c, a, b), ToSegment(d, a, b)));
-    }
-
-    /// <summary>The convex hull of plan points (anticlockwise; monotone chain).</summary>
-    private static List<P2> Hull(IReadOnlyList<P2> points)
-    {
-        var p = points.Distinct().OrderBy(q => q.X).ThenBy(q => q.Y).ToList();
-        if (p.Count < 3)
-            return p;
-        var h = new List<P2>();
-        foreach (var pass in new[] { p, Enumerable.Reverse(p).ToList() })
-        {
-            var start = h.Count;
-            foreach (var q in pass)
-            {
-                while (h.Count >= start + 2 && P2.Cross(h[^1] - h[^2], q - h[^2]) <= 0)
-                    h.RemoveAt(h.Count - 1);
-                h.Add(q);
-            }
-            h.RemoveAt(h.Count - 1);
-        }
-        return h;
     }
 
     /// <summary>The plan points of an element's open tops over a room (local plan from the room's first corner): what of
