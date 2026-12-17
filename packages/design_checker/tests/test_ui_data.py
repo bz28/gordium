@@ -1474,3 +1474,21 @@ def test_a_row_of_a_rule_for_each_part_says_how_it_is_fixed(apartment):
     stories = [i for i in items if isinstance(i.get("part"), dict) and i["part"].get("part") == "story"]
     assert stories and all("fixed_on" not in i for i in stories)
     assert {i.get("fixed_on") for i in items} <= {None, *fixed_on.VALUES}
+
+
+def test_every_blocker_says_whose_fix_it_is_and_a_gordium_limit_is_never_a_fix_of_the_model(apartment):
+    """GOD-18: each ask that blocks a row (a mark, a model fix, a survey, a measure) says "you" or "gordium" (the reviewed
+    table, blockers.yaml); a Gordium limit's headline never tells the architect to fix or mark the model; a decision or
+    a question of the law has none."""
+    from design_checker import blockers
+    seen = set()
+    for i in apartment["view"]["items"]:
+        for a in i.get("asks") or []:
+            if a["kind"] in ("mark", "fix_model", "survey", "measure"):
+                assert a.get("owner") in blockers.OWNERS, (i["id"], a["key"])
+                seen.add(a["owner"])
+                if a["owner"] == "gordium":
+                    assert not a["headline"].startswith(("Fix the model", "Mark the")), (i["id"], a["headline"])
+            else:
+                assert "owner" not in a, (i["id"], a["key"])
+    assert seen == {"you", "gordium"}
