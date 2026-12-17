@@ -6,6 +6,8 @@
 
 Gordium is a co-pilot inside Rhino (the 3D design program many architects use). It knows the zoning rules a building must follow and checks every design edit against them: **complies**, **does not comply**, or **needs review** when it can't be sure. Every answer points to the City's exact words. First city: the City of Ithaca, NY, residential districts first.
 
+Gordium also runs inside Revit (the building design program many firms draw their permit sets in). There it checks a building's zoning (where Gordium has the place's rules) and its egress, meaning how people get out in a fire (exits, stairs, doors, escape windows), against New York State's building codes: the 2025 Residential, Building and Existing Building Codes. The same three answers, each pointing to the code's own words. How the add-in works: [apps/revit_addin](apps/revit_addin/README.md).
+
 ## Start here
 
 Read these in order. Words you don't know are in the [glossary](docs/glossary.md).
@@ -18,7 +20,7 @@ Read these in order. Words you don't know are in the [glossary](docs/glossary.md
 
 ## How the repository is organized
 
-Four top-level folders: `regulations/` (the City's documents and the rules made from them; data, no code), `packages/` (the code, one folder per job), `apps/` (what people use) and `test_data/` (hand-checked answers to grade Gordium against). Notes and decisions live in `docs/`. The full layout, with what each numbered step folder holds, is in [CLAUDE.md](CLAUDE.md#repository-layout).
+Four top-level folders: `regulations/` (the City's and the State's law and the rules made from them; data, no code), `packages/` (the code, one folder per job), `apps/` (what people use) and `test_data/` (hand-checked answers to grade Gordium against). Notes and decisions live in `docs/`. The full layout, with what each numbered step folder holds, is in [CLAUDE.md](CLAUDE.md#repository-layout).
 
 ## Running the tests
 
