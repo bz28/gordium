@@ -51,6 +51,7 @@ corridor's rating and smoke partitions) are marks the description doesn't carry 
 import copy
 import itertools
 import math
+import re
 
 from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
@@ -69,7 +70,7 @@ from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, SE
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest, plan_routes
 from model_measurement.routes.serves import door_serves
-from model_measurement.routes.stops import Stop
+from model_measurement.routes.stops import STOPS, Stop
 from rule_format.parts import UNREAD
 
 MEASURED_FORMAT = "gordium.routes_measured/1"
@@ -689,16 +690,15 @@ def _without_left_out(sp, story, r, named) -> None:
 # --- a story measured with its parts left out taken as solid (floor.solid) ---------------------------------------------
 
 SOLID = "routes_solid"                    # the story's `more`: how its routes were measured round the parts left out
-SOLID_LABEL = ("the rooms read, measured with the rooms and spaces left out taken as solid (never walked through, their "
-               "doors kept closed, so every door's 12-in clearance stands): {how}")
-SOLID_EXACT = ("each one is stated end-only, so no route of anyone's crosses it: a room's own figures are exact (a "
-               "pass and a fail alike), but the exits and paths of a closet, storeroom or toilet with a door onto one, "
-               "of a room reached only through such a closet, and of a room with a door or opening that reaches no exit "
-               "among the rooms read (its way out may be through one), and the story's own figures (its farthest point may lie in one), "
-               "aren't known; each room's occupant load is its own only")
-SOLID_CEILING = ("a route may cross one, so a room's common path is only the most it can be (a pass on an at-most limit "
-                 "holds; a fail needs review), its exits counted only where every door of it reaches one; the story's "
-                 "own figures aren't known; each room's occupant load is its own only")
+SOLID_LABEL = "the rooms read are measured round the parts not read, never through them, their doors kept closed. {how}"
+SOLID_EXACT = ("No route can pass through any part not read (each is marked a room no route passes through), so each "
+               "room's figures are exact: a pass or a fail. Not given: the exits and paths of a closet, storeroom or "
+               "toilet with a door onto one, of a room reached only through such a closet, and of a room with a door "
+               "or opening that reaches no exit among the rooms read; and the story's own figures. Each room's "
+               "occupant load is its own only.")
+SOLID_CEILING = ("A route may pass through a part not read, so a room's common path is given only as the most it can be "
+                 "(a pass on an at-most limit holds; a fail needs review), and its exits only where every door of it "
+                 "reaches one. Not given: the story's own figures. Each room's occupant load is its own only.")
 SPACE_ROUTED = ("space_exit_count", "space_common_path", *intervening.MEASURES)   # a space's figures from the routes
 SPACE_ROUTED_MORE = ("exit_access", "space_common_path", "exits_reached", work_area.SEPARATE, "served_through")
 
@@ -707,7 +707,22 @@ def _solid_words(held, named, ids) -> dict:
     names = sorted({named.get(k, k) for k in ids})
     one = len(names) == 1
     return {"names": ", ".join(names), "it": "it" if one else "them", "its": "its" if one else "their",
+            "isnt": "isn't" if one else "aren't", "has": "has" if one else "have",
             "why": "; ".join(dict.fromkeys(held.gone[k] for k in sorted(ids)))}
+
+
+def _unreached(text) -> bool:
+    """Whether a figure's reason is the routes finding no way out (LEFT_OUT_UNREACHED, intervening's own): on a story
+    measured round a part not read, never so said, since the way out may run through the part (the live eval of #498:
+    "part of the floor has no route to the exit door" for a bedroom whose way out is through the living room)."""
+    if not isinstance(text, str):
+        return False
+    for key in (*LEFT_OUT_UNREACHED, "passed_no_exit_access", "passed_door_elsewhere", "passed_passage_elsewhere",
+                "passed_exit_behind"):
+        pattern = re.sub(r"\\\{[a-z_]+\\\}", ".*?", re.escape(STOPS[key]))
+        if re.match(pattern, text, re.S):
+            return True
+    return False
 
 
 def _solid_corridors(found, held, whole, uses, untraced) -> dict:
@@ -776,14 +791,21 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         # its way out may be through a part left out: never 0 (a room with no door at all keeps its true 0, as on a
         # story read whole: review round 2 of #498)
         behind = rid in held.behind or count == 0 and ways > 0
-        if held.exact and not near and not behind:
+        # a figure the routes refused as reaching no exit: its way out may run through a part not read (the live eval
+        # of #498), never "no route", whichever room it is
+        unreached = [m for m in SPACE_ROUTED if m not in p["measures"] and _unreached(p["not_measured"].get(m))]
+        if held.exact and not near and not behind and not unreached:
             continue
         if near:
             why = Stop("solid_beside", name=room.name, **_solid_words(held, named, near)).reason
-        elif behind:
+        elif behind or unreached:
             why = Stop("solid_behind", name=room.name, **_solid_words(held, named, held.gone)).reason
         else:
             why = Stop("solid_ceiling", **_solid_words(held, named, held.gone)).reason
+        for m in unreached:
+            p["not_measured"][m] = why
+        if held.exact and not near and not behind:
+            continue
         if held.exact and room.use not in SERVING_USES and not behind:
             # no route crosses a part left out, so a room's way out runs through one only as the room it serves
             # (decision 1a: a closet, storeroom or toilet); any other room's exits and common path are its own. The
