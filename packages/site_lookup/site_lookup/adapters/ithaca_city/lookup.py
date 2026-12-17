@@ -39,9 +39,10 @@ STREET_MARGIN_FT = 10.0                  # an edge faces a street within ROW/2 +
 PARALLEL_MAX_DEG = 30.0                  # ... and runs within this angle of the street (side lines don't)
 UNKNOWN_ROW_FT = 50.0                    # right-of-way when the road layer doesn't say (State streets)
 WIDEST_ROW_FT = 100.0                    # a road without a width this close to the lot could touch it
-OTHER_ROAD_FT = 60.0                     # any other road this close to the lot: ask before "not a corner lot" (a
-#                                          side street's centreline lies half its width off the lot line, 25 ft on
-#                                          the 50 ft assumed above, more on a wider one, plus the tax map's slack)
+# Any other road whose centreline is this close to the lot asks before "not a corner lot" (Z-27): the farthest a
+# street's own lot line can be from its centreline is half the widest right-of-way plus the margin a lot line is
+# matched within, so a road nearer than that may be a street the lot touches, whatever width the layer records.
+OTHER_ROAD_FT = WIDEST_ROW_FT / 2 + STREET_MARGIN_FT
 COUNTY_POINT_TOLERANCE_FT = 50.0
 ZONE_SHARE_MIN = 0.02                    # a zone covering less than 2% of the lot is ignored (edge noise)
 

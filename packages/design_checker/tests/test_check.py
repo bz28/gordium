@@ -1346,6 +1346,21 @@ def test_a_height_within_the_flat_grounds_margin_of_the_limit_needs_review():
     assert sloped["status"] == present.REVIEW and "falls about 0.5 ft" in sloped["reason"]
 
 
+def test_the_flat_margin_follows_each_districts_own_limit():
+    """Not the worked example's 35 ft: R-3a allows 40 ft, or up to 44 ft with each yard larger by the excess
+    (§325-16C's bonus; this house's yards are large enough). So 44.2 ft needs review (it could be 43.7 ft), while
+    43.4 ft complies, though it is past R-1b's 38.5 ft most. The margin is read off whichever rule reads the height
+    and whichever limit is nearest, never a fixed figure."""
+    from design_checker.check import check_site
+
+    def row(top):
+        view = check_site(_flat_site(top), {**FLAT_FACTS, "zone": "R-3a"})["view"]
+        return {i["name"]: i for i in view["items"]}["Building height"]
+    assert row(44.2)["status"] == present.REVIEW and "within 0.5 ft of a limit" in row(44.2)["reason"]
+    assert row(43.4)["status"] == present.COMPLIES
+    assert row(39.8)["status"] == present.COMPLIES          # near 40 ft, but the bonus holds either way
+
+
 def test_the_flat_margin_is_tried_with_the_checkers_own_verdict():
     """_flat_margin refuses a height only when a rule reading it changes verdict within the margin."""
     from design_checker.check import _flat_margin
@@ -1358,6 +1373,10 @@ def test_the_flat_margin_is_tried_with_the_checkers_own_verdict():
     assert _flat_margin(measured, rules, {"use": set()}, {**FLAT_FACTS, "ground_fall": 0.5}) is measured
     far = m.measure(_flat_site(30.0), FLAT_FACTS)
     assert _flat_margin(far, rules, {"use": set()}, FLAT_FACTS) is far
+    # any limit, a minimum too (§325-8A(15)'s minimum heights): 20.3 ft against "at least 20 ft"
+    low = m.measure(_flat_site(20.3), FLAT_FACTS)
+    floor_rule = [{"id": "y", "kind": "rule", "check": "building_height >= 20"}]
+    assert _flat_margin(low, floor_rule, {"use": set()}, FLAT_FACTS)["building_height"]["value"] is None
 
 
 def test_the_starting_house_on_assumed_flat_ground_keeps_the_margin_under_the_height_limit(facts):
@@ -1387,6 +1406,13 @@ def test_a_low_slope_shed_roof_near_the_limit_needs_review():
         f["points"] = [[x, y, z[y] if p > 0 else 0.0] for x, y, p in f["points"]]
     facts = {k: v for k, v in FLAT_FACTS.items() if k not in ("ground_assumed", "ground_fall")}   # stated flat
     rows = {i["name"]: i for i in check_site(site, facts)["view"]["items"]}
+    assert rows["Building height"]["status"] == present.REVIEW
+    # another district and limit: R-3a's 40 ft, a shed 38.4 -> 41.6 ft (midpoint 40.0 ft, top 41.6 ft)
+    tall = _flat_site(41.6)
+    z = {25: 38.4, 65: 41.6}
+    for f in tall["buildings"][0]["faces"]:
+        f["points"] = [[x, y, z[y] if p > 0 else 0.0] for x, y, p in f["points"]]
+    rows = {i["name"]: i for i in check_site(tall, {**facts, "zone": "R-3a"})["view"]["items"]}
     assert rows["Building height"]["status"] == present.REVIEW
 
 

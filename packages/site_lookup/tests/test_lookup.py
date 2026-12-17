@@ -228,6 +228,11 @@ def test_a_second_road_near_the_lot_that_the_street_match_misses_asks_about_a_co
         assert facts["street_side"]["value"]["street"] == "TEST ST"          # B St isn't matched as frontage
         assert facts["corner_lot"]["value"] == "ask" and facts["corner_lot"]["status"] == "ask", name
         assert name in facts["corner_lot"]["reason"] and any("corner lot" in a for a in asks)
+    # another lot and side: a road along the lot's rear on a 90 x 120 ft lot, 45 ft behind it, recorded 30 ft wide
+    rear = {"name": "C ALY", "row_ft": 30, "paths": [[(-200, 165), (300, 165)]], "source": "city_roads"}
+    facts, asks = {}, []
+    lookup_module._streets(roads(rear), [(0, 0), (90, 0), (90, 120), (0, 120)], "TEST ST", "2026-12-17", facts, asks)
+    assert facts["corner_lot"]["value"] == "ask" and "C ALY" in facts["corner_lot"]["reason"]
     facts, asks = {}, []
     far = {**b_st, "paths": [[(170, -200), (170, 400)]]}                     # 70 ft off: not near
     lookup_module._streets(roads(far), ring, "TEST ST", "2026-12-17", facts, asks)
@@ -328,6 +333,16 @@ def test_a_corner_of_another_district_under_two_percent_still_asks():
     lookup_module._zoning(Map([whole, corner]), ring, "TEST ST", facts, asks, "2026-12-17", None)
     assert facts["zone"]["status"] == "ask" and set(facts["zone"]["value"]) == {"R-1a", "R-1b"}
     assert any("R-1b and R-1a" in a for a in asks)
+    # another lot shape and district: a 60 x 250 ft lot turned 30 degrees, a 20 x 20 ft square of R-2a at its far end
+    import math as _m
+    c, s_ = _m.cos(_m.radians(30)), _m.sin(_m.radians(30))
+    turn = lambda x, y: (x0 + x * c - y * s_, y0 + x * s_ + y * c)
+    long_ring = [turn(0, 0), turn(60, 0), turn(60, 250), turn(0, 250)]
+    big = {"zone": "R-3a", "rings": [[turn(-50, -50), turn(110, -50), turn(110, 300), turn(-50, 300)]]}
+    square = {"zone": "R-2a", "rings": [[turn(40, 230), turn(60, 230), turn(60, 250), turn(40, 250)]]}
+    facts, asks = {}, []
+    lookup_module._zoning(Map([big, square]), long_ring, "TEST ST", facts, asks, "2026-12-17", None)
+    assert facts["zone"]["status"] == "ask" and set(facts["zone"]["value"]) == {"R-3a", "R-2a"}
     strip = {"zone": "R-1a", "rings": [[(x0, y0), (x0 + 200, y0), (x0 + 200, y0 + 2), (x0, y0 + 2)]]}
     facts, asks = {}, []
     lookup_module._zoning(Map([whole, strip]), ring, "TEST ST", facts, asks, "2026-12-17", None)
