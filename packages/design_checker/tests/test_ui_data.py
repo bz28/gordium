@@ -900,18 +900,22 @@ def test_a_use_and_group_that_disagree_ask_to_correct_one_with_why():
 def test_every_use_conflict_asks_to_correct_one_of_the_two_never_to_set_it():
     """Review round 1 of GOD-12 PR 5: each other fact the use must agree with (the units of the whole building, the
     dwelling units, townhouse units) asks, when it disagrees, "Correct the use or the …: they disagree" on every
-    fact it names, never each fact's own "Set …" over a fact already set."""
+    fact it names, never each fact's own "Set …" over a fact already set. Review round 2: so does an ADU stated with
+    none on the parcel ("Correct the ADU or the ADUs on the parcel")."""
     cases = [
-        ({"use": "one_family_attached", "attached_units_in_building": 1}, {}, code_scope.USE_UNITS_CONFLICT),
-        ({"use": "one_family_detached", "attached_units_in_building": 3}, {}, code_scope.USE_UNITS_CONFLICT),
-        ({"use": "one_family_detached", "dwelling_units": 3}, {}, code_scope.USE_DWELLING_UNITS_CONFLICT),
-        ({"use": "one_family_detached"}, {"townhouse_units": True}, code_scope.USE_TOWNHOUSE_CONFLICT),
+        ({"use": "one_family_attached", "attached_units_in_building": 1}, {}, code_scope.USE_UNITS_CONFLICT, "use"),
+        ({"use": "one_family_detached", "attached_units_in_building": 3}, {}, code_scope.USE_UNITS_CONFLICT, "use"),
+        ({"use": "one_family_detached", "dwelling_units": 3}, {}, code_scope.USE_DWELLING_UNITS_CONFLICT, "use"),
+        ({"use": "one_family_detached"}, {"townhouse_units": True}, code_scope.USE_TOWNHOUSE_CONFLICT, "use"),
+        ({"use": "one_family_detached", "accessory_dwelling_unit": True, "adus_on_parcel": 0}, {},
+         code_scope.ADU_COUNT_CONFLICT, "accessory_dwelling_unit"),
     ]
-    for values, building, headline in cases:
+    assert code_scope.ADU_COUNT_CONFLICT == "Correct the ADU or the ADUs on the parcel: they disagree"
+    for values, building, headline, first in cases:
         got = code_scope.decide(values, building)
         assert got["code"] is None and got.get("ask_headline") == headline, (values, building, got.get("ask_headline"), got["why"])
-        assert "use" in got["ask_facts"] and len(got["ask_facts"]) == 2, got["ask_facts"]
-        assert headline.startswith("Correct the use or the ") and headline.endswith(": they disagree")
+        assert first in got["ask_facts"] and len(got["ask_facts"]) == 2, got["ask_facts"]
+        assert headline.startswith("Correct the ") and headline.endswith(": they disagree")
         item = {"id": "x.code_scope", "status": present.REVIEW, "group": present.LAW_GROUP, "code_scope": got,
                 "reason": got["why"], "causes": []}
         asks = ui_data.asks_of(item, _ctx())
