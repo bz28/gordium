@@ -46,8 +46,9 @@ Each per-part rule carries its tag as rule data (`fixed_on: type`), the reviewed
 applies (a door that swings, the occupant load that triggers 1010.1.2.1, the rating a wall asks of its door) rather than
 what is changed; they never decide the tag. Where a qualifier is itself the requirement in one rule (IBC 1008.1.2: the
 door must be a swinging one, and swing with egress), the table's `overrides` set that rule's tag by hand, with why. `tests/test_fixed_on.py` holds every rule's tag to the table, so they can't
-drift. The tag is display only: it is not in the approval fingerprint, no check reads it, and an engineer sets it (it is
-not the AI's draft, so it needs no `revised` entry).
+drift. The tag is display only: it is not in the approval fingerprint and no check reads it. It is the engineers'
+table's reading, never the AI's draft; where a rulebook keeps the AI's own draft beside it (records/as_drafted), each
+tag is recorded as a revision after the draft (`revised: field: fixed_on`), as principle 5 asks.
 
 Rejected: a tag per measure in parts.yaml alone (the pane groups by rule, so the rule must carry it, as the brief says);
 a tag drafted by the AI (how Revit edits an element is engineering, principle 6).
