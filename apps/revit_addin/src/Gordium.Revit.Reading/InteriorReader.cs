@@ -1057,8 +1057,9 @@ public static class InteriorReader
     /// covers (a shelf or a round rod under shelving's own board is none, nor a tall shelf's top), never a Revit stair's own railings (the stair's,
     /// walked round with it), and a closed category's (casework, furniture) never: a furnishing's top, as #497 reads it.
     /// A <paramref name="sleeping"/> room runs this same test, never laxer, and on top of it <see cref="BedroomBuiltIns"/>
-    /// (tops at any height, covered or not, joined only at one level and edge to edge, a top a person may lie on where a
-    /// 24 in square fits in them): either refusing refuses (#508 review round 4).</summary>
+    /// (tops at any height, covered or not, joined only at one level and under 24 in apart, slots bridged where they
+    /// face each other, a top a person may lie on where a 24 in square fits in them): either refusing refuses (#508
+    /// review rounds 4 to 6).</summary>
     internal static HashSet<string> BuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
                                              List<P2> plan, bool sleeping, out string? together)
     {
@@ -1169,12 +1170,21 @@ public static class InteriorReader
             if (all.Select(x => x.Id).Distinct().Count() < 2)
                 continue;                                    // one element alone: SleepingTopProblem's (by its plan box)
             var pieces = all.SelectMany(x => x.Top.Pieces).ToList();
-            for (var a = 0; a < all.Count; a++)              // each slot under 24 in between two tops, bridged where they face
-                for (var b = a + 1; b < all.Count; b++)
-                    foreach (var p in all[a].Top.Pieces)
-                        foreach (var q in all[b].Top.Pieces)
-                            if (Facing(p, q) is { } bridge)
-                                pieces.Add(bridge);
+            for (var a = 0; a < all.Count; a++)              // each slot under 24 in between two tops, bridged where they face:
+                for (var b = a + 1; b < all.Count; b++)      // one bridge a pair, between their hulls
+                {
+                    var (ha, hb) = (Hull([.. all[a].Top.Pieces.SelectMany(q => q)]), Hull([.. all[b].Top.Pieces.SelectMany(q => q)]));
+                    if (ha.Count >= 3 && hb.Count >= 3 && Closest(ha, hb) is null)
+                    {
+                        // their hulls meet where the tops themselves may not (an L-shaped top round another): piece by piece
+                        foreach (var p in all[a].Top.Pieces)
+                            foreach (var q in all[b].Top.Pieces)
+                                if (Facing(p, q) is { } bridge)
+                                    pieces.Add(bridge);
+                    }
+                    else if (Facing(ha, hb) is { } bridge)
+                        pieces.Add(bridge);
+                }
             if (!SquareFits(pieces, RouteReader.Stand))
                 continue;
             refused.UnionWith(all.Select(x => x.Id));
@@ -1242,9 +1252,12 @@ public static class InteriorReader
     /// <summary>The bridge over the slot between two convex pieces of a sleeping room's deck, null where they touch or
     /// overlap, are 24 in apart or more, or don't face each other: the part of their hull between the two lines, along the
     /// way across the slot (from the nearest point of one to the nearest of the other), that bound the width both share
-    /// (each piece's extent across that way, the overlap of the two). Two strips side by side are bridged their shared
-    /// length; a column in front of a wardrobe, a column's width; two arms of an L, their slit or slot only (never the
-    /// corner between them, as a closing of the whole on a turned grid would fill).</summary>
+    /// (each piece's extent across that way, the overlap of the two), where an edge of one faces the other (an edge
+    /// through a nearest point square to the way across); where only a corner of each is nearest (two wardrobes on two
+    /// walls, the corner between them open), the slot itself, between the two corners (#508 review round 6). Two strips
+    /// side by side are bridged their shared length, tapered strips their wedge; a column in front of a wardrobe, a
+    /// column's width; two arms of an L, their slit or slot only (never the corner between them, as a closing of the
+    /// whole on a turned grid would fill).</summary>
     internal static List<P2>? Facing(List<P2> a, List<P2> b)
     {
         if (a.Count < 3 || b.Count < 3 || Closest(a, b) is not { } near || near.Gap <= 1e-9 || near.Gap >= RouteReader.Stand - 1e-9)
@@ -1257,7 +1270,16 @@ public static class InteriorReader
             return null;
         var far = a.Concat(b).Max(p => Math.Abs(p.X - near.A.X) + Math.Abs(p.Y - near.A.Y)) + 1;
         P2 At(double s, double m) => new(near.A.X + t.X * (s - Along(near.A)) + n.X * m, near.A.Y + t.Y * (s - Along(near.A)) + n.Y * m);
-        List<P2> slab = [At(lo, -far), At(lo, far), At(hi, far), At(hi, -far)];
+        // an edge through a nearest point square to the way across faces the other piece: the whole band; else the slot
+        bool Square(P2 at, List<P2> poly) => Enumerable.Range(0, poly.Count).Any(i =>
+        {
+            P2 u = poly[i], v = poly[(i + 1) % poly.Count], e = v - u;
+            var len = Math.Sqrt(e.X * e.X + e.Y * e.Y);
+            var w = NearestOn(at, u, v);
+            return len > 1e-12 && Math.Abs(w.X - at.X) + Math.Abs(w.Y - at.Y) <= 1e-9 && Math.Abs(e.X * n.X + e.Y * n.Y) <= 1e-6 * len;
+        });
+        var (m0, m1) = Square(near.A, a) || Square(near.B, b) ? (-far, far) : (0.0, near.Gap);
+        List<P2> slab = [At(lo, m0), At(lo, m1), At(hi, m1), At(hi, m0)];
         if (PlanGeometry.SignedArea(slab) < 0)
             slab.Reverse();
         var hull = Hull([.. a, .. b]);
