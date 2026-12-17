@@ -58,6 +58,10 @@ public sealed record InteriorReadResult(JsonObject Interior, IReadOnlyList<strin
 
     /// <summary>Each Revit stair or railing marked <c>Gordium: Not a stair</c> Yes (the mark doesn't count).</summary>
     public IReadOnlyList<string> NotAStairConflicts { get; init; } = [];
+
+    /// <summary>Each element still stopping the stairs being all whose name or OmniClass alone suggests it is no stair
+    /// (<see cref="StairReader.NotAStairSuggestions"/>): what the pane's "Is this a stair?" asks of.</summary>
+    public IReadOnlyList<NotAStairSuggestion> NotAStairSuggested { get; init; } = [];
 }
 
 /// <summary>
@@ -346,6 +350,7 @@ public static class InteriorReader
             DrawnShown = ChecklistFromModel.Shown(model),
             UnknownSpaces = unknown.Count > 0 ? UnknownAreaWords(model) : [], LevelConflicts = LevelConflicts(model),
             NotAStair = [.. StairReader.NotAStairLines(model), .. StairReader.NotAStairByFamilyLines(model)], NotAStairConflicts = StairReader.NotAStairConflicts(model),
+            NotAStairSuggested = StairReader.NotAStairSuggestions(model),
         };
     }
 

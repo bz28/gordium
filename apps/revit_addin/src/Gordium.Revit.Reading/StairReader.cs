@@ -162,7 +162,7 @@ public static class StairReader
         // element still listed by id in the Revit layer's log
         foreach (var g in records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
                                                              && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker
-                                                             && NotAStairByItsFamily(c) is null)
+                                                             && NotAStairByItsFamily(c) is null && NameSays(c) is null)
                      .GroupBy(c => (c.BuiltInCategory, c.Kind)))
         {
             var cat = g.Key.BuiltInCategory.Replace("OST_", "");
@@ -177,6 +177,24 @@ public static class StairReader
                 why.Add($"{list.Count} {cat} elements are each {g.Key.Kind} ({names.Count} " + (names.Count == 1 ? "type" : "types") + ": " +
                         string.Join(", ", names) + "; each listed by id in the log): a stair or its railing drawn this way isn't read, " +
                         "so Gordium can't tell every stair is read");
+            }
+        }
+        // what its name (or OmniClass) suggests is no stair: still a blocker (ST-16, Ben 2026-12-17: a name never takes
+        // anything out of checking), one line per category, the suggestion said so the pane's confirm can settle it
+        foreach (var g in NotAStairSuggestions(model).GroupBy(s => s.Category))
+        {
+            var list = g.ToList();
+            var cat = g.Key.Replace("OST_", "");
+            if (list.Count == 1)
+                why.Add($"{cat} \"{list[0].Name}\" is {list[0].Says}, so it may be no stair, but a name never clears one: " +
+                        $"{SuggestionAsk}");
+            else
+            {
+                var names = list.GroupBy(s => $"{s.Name} ({s.Says})").OrderByDescending(n => n.Count()).ThenBy(n => n.Key, StringComparer.Ordinal)
+                    .Select(n => $"{n.Key} x{n.Count()}").ToList();
+                why.Add($"{list.Count} {cat} elements are named or classed as something no one walks up ({names.Count} " +
+                        (names.Count == 1 ? "type" : "types") + ": " + string.Join(", ", names) + "; each listed by id in the log), " +
+                        $"so each may be no stair, but a name never clears one: {SuggestionAsk}");
             }
         }
         foreach (var w in model.UserWorksets.Where(w => !w.IsOpen))
@@ -227,10 +245,11 @@ public static class StairReader
     /// below both (review round 2: 12 in would clear a loose block of such a tread).</summary>
     public const double StandOnInches = 6;
 
-    /// <summary>The words that make a family's name say what it is, each a fixture, furnishing or opening no one walks up
-    /// (whole words of its family or type name, any case): those the live eval found blocking the stairs of every real
+    /// <summary>The words that make a family's name suggest what it is, each a fixture, furnishing or opening no one walks
+    /// up (whole words of its family or type name, any case): those the live eval found blocking the stairs of every real
     /// permit model (a trench drain, toilet paper dispensers, an eyewash, glass block windows, cast iron radiators, an
-    /// umbrella, industrial shelving, smoke detectors, a cooktop, a range hood, a grab bar) and their plain kin.</summary>
+    /// umbrella, industrial shelving, smoke detectors, a cooktop, a range hood, a grab bar) and their plain kin. Only ever
+    /// a suggestion the architect confirms (<see cref="NameSays"/>), never a clearing (ST-16).</summary>
     public static readonly IReadOnlyDictionary<string, string> FixtureWords = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["drain"] = "a drain", ["dispenser"] = "a dispenser", ["eyewash"] = "an eyewash", ["window"] = "a window",
@@ -240,37 +259,42 @@ public static class StairReader
     };
 
     /// <summary>The OmniClass Numbers (Table 23, Products) whose class is no stair: a door or a window (23.30.10, 23.30.20;
-    /// a cased opening in Generic Models carries the doors'), each with its words.</summary>
+    /// a cased opening in Generic Models carries the doors'), each with its words. A label the family's author typed, as
+    /// its name is: only a suggestion (<see cref="NameSays"/>).</summary>
     public static readonly IReadOnlyList<(string Prefix, string What)> NotStairClasses = [("23.30.10", "a door"), ("23.30.20", "a window")];
 
     /// <summary>Words that may name something walked up: a family whose name holds one (anywhere, any case) is never
-    /// cleared by its name ("Stair window", "Step shelf").</summary>
+    /// cleared by its own geometry nor suggested no stair by its name ("Stair window", "Step shelf").</summary>
     private static readonly string[] WalkWords = ["stair", "step", "ladder", "ramp", "tread", "riser", "landing", "platform", "deck", "bleacher", "seat",
                                                   "attic", "access", "hatch", "stoop", "porch", "loft",
                                                   // a stair inside a structure's own geometry (review round 3: "Multi-Tier
                                                   // Shelving", "Wide Span Shelving Mezzanine", "Catwalk Shelving")
                                                   "mezz", "walk", "gallery", "spiral", "rung", "climb", "tier", "balcony", "bridge"];
 
-    /// <summary>Why a Generic Model loadable family is no stair by its own family's evidence, or null when nothing says so
-    /// (then it still stops the stairs being known to be all). Only a loadable family in Generic Models (never an
-    /// in-place family, a DirectShape, or anything in Stairs or Railings: a stair modelled by hand may be any of those):
+    /// <summary>What a blocker whose name suggests no stair asks (<see cref="NotAStairSuggestions"/>).</summary>
+    public const string SuggestionAsk = "confirm it isn't a stair (Is this a stair? in the pane's stairs card, or " +
+                                        "Gordium: Not a stair Yes on it); until then Gordium can't tell every stair is read";
+
+    /// <summary>A Generic Model loadable family the reader can tell for certain is no stair from its own geometry, or null
+    /// (then it still stops the stairs being known to be all, its name at most suggesting it: <see cref="NameSays"/>).
+    /// Only a loadable family in Generic Models (never an in-place family, a DirectShape, or anything in Stairs or
+    /// Railings: a stair modelled by hand may be any of those), and never one named as anything walked up
+    /// (<see cref="WalkWords"/>):
     /// <list type="bullet">
     /// <item>nothing solid: Revit gave its geometry and none of it can be stood on (a void cutting a wall, lines), and it
     /// holds no shared nested family (whose geometry isn't its own);</item>
     /// <item>too small to stand on: smaller than <see cref="StandOnInches"/> along all three of its own axes, and it
-    /// holds no shared nested family;</item>
-    /// <item>classed a door or a window: its type's OmniClass Number (<see cref="NotStairClasses"/>);</item>
-    /// <item>named a fixture: its family or type name holds a word of <see cref="FixtureWords"/> (or its plural) as a whole word, and no word
-    /// of anything walked up (<see cref="WalkWords"/>).</item>
-    /// </list></summary>
+    /// holds no shared nested family.</item>
+    /// </list>
+    /// Its name or OmniClass never clears it (ST-16, Ben 2026-12-17: a name may only pre-fill a suggestion the architect
+    /// confirms, never take anything out of checking).</summary>
     public static string? NotAStairByItsFamily(StairCandidate c)
     {
-        if (c.BuiltInCategory != "OST_GenericModel" || c.Kind != "a loadable family" || c.Family is not { } f)
+        if (Names(c) is not { } names || c.Family is not { } f)
             return null;
         // a name of anything walked up: never cleared, whatever else (review round 1: before the geometry, so a "Stair"
         // family whose parts aren't its own geometry is never cleared as nothing solid)
-        var names = new[] { f.FamilyName, c.Name }.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
-        if (names.Any(n => WalkWords.Any(w => n!.Contains(w, StringComparison.OrdinalIgnoreCase))))
+        if (names.Any(n => WalkWords.Any(w => n.Contains(w, StringComparison.OrdinalIgnoreCase))))
             return null;
         // its own geometry judged only where it is all of it: a family with shared nested parts (a maker's steel stair, its
         // stringers and treads nested families of their own) isn't "nothing solid" or "too small" for its own solids
@@ -279,20 +303,54 @@ public static class StairReader
         // all three of its own sizes: its own Z lies flat in a family placed on a wall's face (review round 3)
         if (f.Size is { } z && !f.HasSubComponents && z.X * 12 < StandOnInches && z.Y * 12 < StandOnInches && z.Z * 12 < StandOnInches)
             return FormattableString.Invariant($"it is {z.X * 12:0.#} by {z.Y * 12:0.#} by {z.Z * 12:0.#} in, too small to stand on");
-        if (f.OmniClass is { } omni && NotStairClasses.FirstOrDefault(k => omni.StartsWith(k.Prefix, StringComparison.Ordinal)) is { What: { } cls })
-            return $"its type is classed {cls} (OmniClass {omni})";
-        foreach (var n in names)
-            foreach (var word in System.Text.RegularExpressions.Regex.Split(n!, "[^A-Za-z]+"))
-                // the word or its plural ("Bosch Cooktops NGMP055UC", Rhode Island's live read)
-                if (FixtureWords.TryGetValue(word, out var what)
-                    || (word.Length > 3 && word.EndsWith('s') && FixtureWords.TryGetValue(word[..^1], out what)))
-                    return $"its family is named {what} (\"{f.FamilyName ?? c.Name}\"), which no one walks up";
         return null;
     }
 
+    /// <summary>What a Generic Model loadable family's own labels suggest it is, where they suggest no stair and its
+    /// geometry doesn't settle it (<see cref="NotAStairByItsFamily"/> null): "classed a door (OmniClass 23.30.10.00)" by
+    /// its type's OmniClass Number (<see cref="NotStairClasses"/>), or "named a drain" by a word of
+    /// <see cref="FixtureWords"/> (or its plural) as a whole word of its family or type name; null when they say nothing,
+    /// or it holds a word of anything walked up (<see cref="WalkWords"/>). Only a suggestion: the element still stops the
+    /// stairs being known to be all (<see cref="Blockers"/>) until the architect confirms it (<c>Gordium: Not a
+    /// stair</c> Yes, the pane's confirm writing it).</summary>
+    public static string? NameSays(StairCandidate c)
+    {
+        if (Names(c) is not { } names || c.Family is not { } f || NotAStairByItsFamily(c) is not null
+            || names.Any(n => WalkWords.Any(w => n.Contains(w, StringComparison.OrdinalIgnoreCase))))
+            return null;
+        if (f.OmniClass is { } omni && NotStairClasses.FirstOrDefault(k => omni.StartsWith(k.Prefix, StringComparison.Ordinal)) is { What: { } cls })
+            return $"classed {cls} (OmniClass {omni})";
+        foreach (var n in names)
+            foreach (var word in System.Text.RegularExpressions.Regex.Split(n, "[^A-Za-z]+"))
+                // the word or its plural ("Bosch Cooktops NGMP055UC", Rhode Island's live read)
+                if (FixtureWords.TryGetValue(word, out var what)
+                    || (word.Length > 3 && word.EndsWith('s') && FixtureWords.TryGetValue(word[..^1], out what)))
+                    return $"named {what}";
+        return null;
+    }
+
+    /// <summary>A Generic Model loadable family's family and type names (those given), or null for anything else.</summary>
+    private static List<string>? Names(StairCandidate c) =>
+        c.BuiltInCategory == "OST_GenericModel" && c.Kind == "a loadable family" && c.Family is { } f
+            ? new[] { f.FamilyName, c.Name }.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!).ToList()
+            : null;
+
+    /// <summary>Every element in the design checked that still stops the stairs being all only because nothing but its
+    /// name or OmniClass says it is no stair (<see cref="NameSays"/>): the pane asks "Is this a stair?" of each, "Not a
+    /// stair" pre-ticked, and writes <c>Gordium: Not a stair</c> Yes only on the architect's confirm. Each in the model's
+    /// order; empty when none.</summary>
+    public static List<NotAStairSuggestion> NotAStairSuggestions(RevitModel model) =>
+        model.Interior is not { } records ? []
+        : records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
+                                             && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker)
+            .Select(c => (c, Says: NameSays(c))).Where(x => x.Says is not null)
+            .Select(x => new NotAStairSuggestion(x.c.UniqueId, x.c.BuiltInCategory, x.c.Name ?? x.c.Family?.FamilyName ?? x.c.UniqueId,
+                                                 x.c.Family?.FamilyName, x.Says!))
+            .ToList();
+
     /// <summary>Every element in the design checked cleared by its own family's evidence (<see cref="NotAStairByItsFamily"/>),
-    /// one line per category, name and reason ("Not a stair (its family): GenericModel "6\" Wide" x 5: its family is named a
-    /// drain ("Trench_Drain_3936"), which no one walks up, ids in the log"), so each is traceable. Empty when none is.</summary>
+    /// one line per category, name and reason ("Not a stair (its family): GenericModel "Bracket" x 5: it is 4 by 5.5 by 3
+    /// in, too small to stand on, ids in the log"), so each is traceable. Empty when none is.</summary>
     public static List<string> NotAStairByFamilyLines(RevitModel model) =>
         model.Interior is not { } records ? []
         : records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)

@@ -865,6 +865,32 @@ internal static class Program
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "apartment: both views have entries");
                     Step(make(theme, []), "13_what_to_fix_apartment", 900, dark, p => p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix));
+                    // ST-16 (Ben's rule of 2026-12-17): elements only their names say are no stair keep the stairs in
+                    // review, and the stairs card asks "Is this a stair?" of them, "not a stair" pre-ticked, never cleared
+                    // without the architect's click (the check's own read, as InteriorReader gives it)
+                    {
+                        NotAStairSuggestion[] named =
+                        [
+                            new("gm-drain", "OST_GenericModel", "6\" Wide", "Trench_Drain_3936", "named a drain"),
+                            new("gm-hood", "OST_GenericModel", "Canopy_Range_Hood_2309", "Canopy_Range_Hood_2309", "named a hood"),
+                        ];
+                        var asked = rows with { NotAStairReadings = named };
+                        var stairsCard = views.Fix.SelectMany(g => g.Cards.Select(c => (g, c)))
+                            .FirstOrDefault(x => NotAStairReadings.Offered(x.c.Key, x.c.Field, named));
+                        Check(stairsCard.c is not null, "13s: the apartment's stairs card offers Is this a stair?");
+                        if (stairsCard.c is not null)
+                            Step(make(theme, []), "13s_is_this_a_stair_apartment", 900, dark, p =>
+                            {
+                                p.Show(title, when, asked, Labels(apartment), view: ResultsViewKind.WhatToFix);
+                                var group = ResultViewList.GroupKey(stairsCard.g);
+                                if (!p.IsOpen(group))
+                                    p.Toggle(group);
+                                Settle(p.View);
+                                var ask = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, NotAStairReadings.ButtonTag)).ToList();
+                                Check(ask.Count > 0 && ask.All(b => b.Content as string == NotAStairReadings.ButtonWords(2)),
+                                      $"13s: Are these stairs? (2) on the stairs card ({ask.Count} shown)");
+                            });
+                    }
                     // GOD-7 (Ben, 2026-12-07): no phase and no pick that turns a topic off; the phase-filtered renders
                     // (13c-13f, the first-check card 13g-13q, 13k-13l, 02h-02i) are gone with them
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
