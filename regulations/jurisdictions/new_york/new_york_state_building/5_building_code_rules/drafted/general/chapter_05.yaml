@@ -35329,7 +35329,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Section 504 for the main occupancy: Table 504.4''s stories are its own rules (B3), but the height in feet (Table 504.3) isn''t checked yet, and which occupancy is the main one isn''t stated: a person checks.'
+    note: 'Section 504 for the main occupancy: Table 504.3''s height in feet and Table 504.4''s stories are their own rules (B3), but which occupancy is the main one isn''t stated: a person checks.'
   - given:
       accessory_occupancies: true
     expect: needs_review
