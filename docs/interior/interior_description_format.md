@@ -412,6 +412,31 @@ building:
 
 `facts_not_sent` names lot facts whose value the host holds but couldn't send. An example is a count below its least (Gordium: Dwelling units 0), sent with the Revit add-in's Check now anyway. The code decision reads each one as stated but unread, so it needs review and names the fact. It never reads one as not stated. A fact the architect simply left blank is not listed: it is not stated.
 
+## The walls' and floors' ratings (Table 601)
+
+`fire_ratings` (optional; Chapters 5 and 6's B4, docs/decisions/2026-12-15_ny_building_chapters_5_6.md): what Table 601
+asks of the building's elements, sent whole or not at all.
+
+```yaml
+fire_ratings:
+  walls:                     # every wall of the model, by id
+  - {id: w-1, fire_rating: "2 hr", curtain: false, exterior: true, bearing: true, level: L1}
+  floors:                    # every floor, by id
+  - {id: f-1, fire_rating: null, level: L1}
+```
+
+- `fire_rating`: the element type's Fire Rating as the architect typed it, or null (blank). Read as a duration
+  (model_measurement/fire_rating.py, the one reading every rating shares): "60 min", "1 HR", "1-1/2 hr"; anything else
+  ("60", "B", "None") isn't read. A wall's is the one the doors' host walls read (the Revit add-in's `WallRatings`).
+- `curtain`: a curtain wall, never one rated assembly (left out of Table 601's walls).
+- `exterior`: the wall type's Function is Exterior (true), another (false), or not read (null: the wall may be either,
+  so neither side's every-wall rating is measured).
+- `bearing`: the wall's Structural Usage is Bearing, Shear or Combined (true), Non-bearing (false), or not read (null).
+  The model rarely marks which walls bear, so a pass needs every wall of a side rated at the column, and a fail a wall
+  marked bearing read under it.
+- `level`: the element's level (an `all_levels` id); a floor above the lowest level read under its column fails, one on
+  the lowest (a slab on the ground) never does.
+
 ## What comes back
 
 ```yaml

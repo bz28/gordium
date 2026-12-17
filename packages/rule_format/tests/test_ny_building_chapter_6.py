@@ -1,0 +1,147 @@
+"""Chapter 6 of the 2025 Building Code of New York State, Table 601's ratings of building elements (Chapters 5 and 6's
+B4, docs/decisions/2026-12-15_ny_building_chapters_5_6.md): every cell walked against its rule, and the measures read
+from the description's walls and floors (design_checker/element_ratings.py). Never a pass the table doesn't allow;
+a fail only on an element the model marks bearing (or a floor above the lowest level) read under the cell."""
+import pytest
+
+from rule_format import parts
+from rule_format.rulebook import REPO, Context, load
+
+NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+TYPES = ("IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB")
+# Table 601 (p.154), typed from the page image: HT is heavy timber (2304.11), never hours; note a on IA's and IB's
+# interior bearing walls (an hour less supporting a roof only); note g on IV-HT's (1/HT)
+TABLE_601 = {"exterior": "3 2 1 0 2 2 3 2 2 2 1 0", "interior": "3 2 1 0 1 0 3 2 2 HT 1 0",
+             "floor": "2 2 1 0 1 0 2 2 2 HT 1 0"}
+RULES = {"exterior": ("general.bc_table_601_exterior_bearing_walls", "table_601_exterior_walls_least_hours",
+                      "table_601_exterior_bearing_walls_least_hours"),
+         "interior": ("general.bc_table_601_interior_bearing_walls", "table_601_interior_walls_least_hours",
+                      "table_601_interior_bearing_walls_least_hours"),
+         "floor": ("general.bc_table_601_floor_construction", "table_601_floors_least_hours",
+                   "table_601_upper_floors_least_hours")}
+NOTE_A = {"IA": 2, "IB": 1}
+
+
+@pytest.fixture(scope="module")
+def rules():
+    return {r["id"]: r for r in load(NY / "5_building_code_rules/drafted/general/chapter_06.yaml")["rules"]}
+
+
+@pytest.fixture(scope="module")
+def ctx():
+    return Context.for_jurisdiction(NY)
+
+
+def _row(rule, given, ctx):
+    [row] = parts.rows(rule, {"story": [{"id": "p1", "measures": {}}]}, given, ctx.allowed())
+    return row["outcome"]
+
+
+@pytest.mark.parametrize("element", sorted(TABLE_601))
+def test_every_cell_of_table_601_is_its_columns_rating(element, rules, ctx):
+    rid, every, marked = RULES[element]
+    rule = rules[rid]
+    for kind, cell in zip(TYPES, TABLE_601[element].split()):
+        def got(all_=None, read=None):
+            given = {"construction_type": kind}
+            if all_ is not None:
+                given[every] = all_
+            if read is not None:
+                given[marked] = read
+            return _row(rule, given, ctx)
+        if cell == "HT":
+            assert got(9, 9) == "needs_review" and got(0, 0) == "needs_review", kind
+            continue
+        c = int(cell)
+        if c == 0:
+            assert got() == "pass" and got(0, 0) == "pass", kind          # the column asks no rating
+            continue
+        fails = NOTE_A.get(kind, c) if element == "interior" else c
+        assert got(c, c) == "pass", kind
+        assert got(c, None) == "pass", kind                              # every element at the column: whichever bear
+        assert got(c - 0.5, None) == "needs_review", kind                # not every element: which bear isn't known
+        assert got(None, None) == "needs_review", kind                   # nothing read
+        assert got(0, fails - 0.25) == "fail", kind                      # one marked bearing read under it
+        if fails < c:
+            assert got(0, c - 0.5) == "needs_review", kind               # note a: a roof only, an hour less
+        assert got(0, c) == "needs_review", kind                         # the bearing ones read at it, others not
+    for given in ({}, {"construction_type": "mixed", every: 9, marked: 9}):
+        assert _row(rule, given, ctx) == "needs_review"
+
+
+def test_the_frame_and_the_roof_are_a_persons_check_where_their_column_asks_a_rating(rules, ctx):
+    for rid in ("general.bc_602_1_primary_structural_frame", "general.bc_table_601_roof_construction"):
+        rule = rules[rid]
+        assert rule["kind"] == "flag"
+        for kind in TYPES:
+            want = "not_applicable" if kind in ("IIB", "IIIB", "VB") else "needs_review"
+            assert _row(rule, {"construction_type": kind}, ctx) == want, (rid, kind)
+        assert _row(rule, {}, ctx) == "needs_review"
+        assert _row(rule, {"construction_type": "mixed"}, ctx) == "needs_review"
+
+
+def _description(walls, floors, levels=(("L1", 0), ("L2", 10))):
+    return {"units": "ft", "all_levels": [{"id": i, "name": i, "elevation": z} for i, z in levels],
+            "fire_ratings": {"walls": walls, "floors": floors}}
+
+
+def _wall(id, rating, exterior, bearing=False, curtain=False):
+    return {"id": id, "fire_rating": rating, "curtain": curtain, "exterior": exterior, "bearing": bearing, "level": "L1"}
+
+
+def test_the_measures_read_every_wall_and_floor_or_none():
+    from design_checker import element_ratings as er
+    walls = [_wall("e1", "2 hr", True, True), _wall("e2", "1 HR", True), _wall("c1", None, True, curtain=True),
+             _wall("i1", "60 min", False, True), _wall("i2", None, False)]
+    floors = [{"id": "f1", "fire_rating": None, "level": "L1"}, {"id": "f2", "fire_rating": "1-1/2 hr", "level": "L2"}]
+    got = er.measures(_description(walls, floors))
+    assert got == {"table_601_exterior_walls_least_hours": 1.0,          # every exterior wall but the curtain wall
+                   "table_601_exterior_bearing_walls_least_hours": 2.0,
+                   "table_601_interior_bearing_walls_least_hours": 1.0,  # i2 blank: no interior least
+                   "table_601_upper_floors_least_hours": 1.5}            # f1 blank, on the lowest level: no floors least
+    # a wall whose Function isn't read may be either: neither side's every-wall least
+    unknown = er.measures(_description(walls + [_wall("u", "3 hr", None)], floors))
+    assert "table_601_exterior_walls_least_hours" not in unknown
+    # what isn't a description's block (a host's error) is nothing, never a crash
+    for bad in (None, {}, {"fire_ratings": []}, {"fire_ratings": {"walls": [1], "floors": []}}):
+        assert er.measures(bad) == {}
+    # "60" (no unit), "B" (a label) and "None" are never read: blank is the usual way to say unrated
+    for text in ("60", "B", "None", "NR"):
+        assert er.measures(_description([_wall("e", text, True, True)], []))  == {}
+
+
+def test_a_caller_never_sends_the_ratings():
+    """The measures come from the description alone: values a caller sends under their names are dropped."""
+    import inspect
+    from design_checker import egress
+    src = inspect.getsource(egress._law_values)
+    assert "element_ratings.NAMES" in src and "element_ratings.measures(interior)" in src
+
+
+def test_the_twelve_unit_building_through_the_checkers_building_values(rules, ctx):
+    """The twelve-unit test building's description (its Revit request), Type IIA stated, its walls' ratings as the
+    add-in sends them, through the checker's own building values for the Building Code (egress._law_values, where the
+    description's ratings join the stated facts and any the caller sends are dropped) to Table 601's exterior walls
+    rule: every exterior wall at 1 hour passes the IIA column (1 hour); one exterior wall marked bearing read at 1/2
+    hour fails; a blank rating on a wall not marked bearing is a person's check. (Was the whole checker on three
+    requests, 13.5 min here; the building values alone take seconds: review of the test's time.)"""
+    import copy
+    import json
+    from design_checker import egress
+    request = json.loads((REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/"
+                                 "revit_check_site_request.json").read_text(encoding="utf-8"))
+    found = egress.laws(request["facts"]["jurisdiction"])
+    law = next(x for x in found["laws"] if x["key"].endswith("new_york_state_building"))
+    rule = rules["general.bc_table_601_exterior_bearing_walls"]
+
+    def row(walls):
+        interior = copy.deepcopy(request["interior"])
+        interior["building"]["construction_type"] = "IIA"
+        interior["fire_ratings"] = {"walls": walls, "floors": []}
+        values, allowed = egress._law_values(law, {"table_601_exterior_walls_least_hours": 9}, ctx.allowed(),
+                                             interior["building"], interior)
+        return {r["outcome"] for r in parts.rows(rule, {"story": [{"id": "L1", "measures": {}}]}, values, allowed)}
+    rated = [_wall(f"e{n}", "1 hr", True, n == 0) for n in range(4)] + [_wall("i1", "1 hr", False)]
+    assert row(rated) == {"pass"}
+    assert row([dict(rated[0], fire_rating="30 min")] + rated[1:]) == {"fail"}
+    assert row(rated[:3] + [dict(rated[3], fire_rating=None)]) == {"needs_review"}      # the caller's 9 never read

@@ -1,0 +1,672 @@
+# Chapter 6 (types of construction): its rules, in the rulebook's order. One of general.yaml's rule_files (the
+# rulebook is them, read in that order: docs/decisions/2026-11-28_rulebook_by_chapter.md). Table 601's ratings of
+# building elements (Chapters 5 and 6's B4, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+rules:
+- id: general.bc_table_601_exterior_bearing_walls
+  kind: rule
+  topic: fire_separation
+  title: Exterior bearing walls' rating by type of construction (BCNYS Table 601)
+  check: construction_type in ["IIB", "VB"] or (construction_type in ["IA", "IB", "IIA", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA"] and table_601_exterior_walls_least_hours >= (1 if construction_type in ["IIA", "VA"] else 3 if construction_type
+    in ["IA", "IV-A"] else 2))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building (503.1,
+      706.1; 510.2), and which elements are in which portion isn''t marked, so a person checks each against its own column.'
+  - when: not (construction_type in ["IIB", "VB"] or (construction_type in ["IA", "IB", "IIA", "IIIA", "IIIB", "IV-A", "IV-B",
+      "IV-C", "IV-HT", "VA"] and table_601_exterior_walls_least_hours >= (1 if construction_type in ["IIA", "VA"] else 3 if
+      construction_type in ["IA", "IV-A"] else 2))) and not (construction_type in ["IA", "IB", "IIA", "IIIA", "IIIB", "IV-A",
+      "IV-B", "IV-C", "IV-HT", "VA"] and table_601_exterior_bearing_walls_least_hours < (1 if construction_type in ["IIA",
+      "VA"] else 3 if construction_type in ["IA", "IV-A"] else 2))
+    reason: 'Not every exterior wall is read at the column''s rating, and no exterior wall marked bearing (its Structural
+      Usage) is read below it: which walls bear isn''t known where the model doesn''t mark them, and a wall with no Fire Rating
+      typed on its type isn''t read, so a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - &id001
+    file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 11
+    - 14
+    quote: TABLE 601—FIRE-RESISTANCE RATING REQUIREMENTS FOR BUILDING ELEMENTS (HOURS) TYPE I TYPE II TYPE III TYPE IV TYPE
+      V BUILDING ELEMENT A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 18
+    - 19
+    quote: Bearing walls Exterior[fne,] [fnf] 3 2 1 0 2 2 3 2 2 2 1 0
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 48
+    - 51
+    quote: five construction types defined in Sections 602.2 through 602.5. The building elements shall have a fire-resistance
+      rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than
+      that specified in Table 705.5. Where required to have a fire-resistance rating by Table 601, building elements shall
+      comply with the applicable provisions of Section 703.2. The protection of openings, ducts and air transfer openings
+      in building elements shall not be required unless required by other provi-
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 43
+    - 43
+    quote: f. Not less than the fire-resistance rating as referenced in Section 704.9.
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 44
+    - 44
+    quote: g.Heavy timber bearing walls supporting more than two floors or more than a floor and a roof shall have a fire-resistance
+      rating of not less than 1 hour.
+  examples:
+  - given:
+      construction_type: IIA
+      table_601_exterior_walls_least_hours: 1
+      table_601_exterior_bearing_walls_least_hours: 1
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IIA: every exterior wall read at 1 hours, the column''s: passes.'
+  - given:
+      construction_type: IIA
+      table_601_exterior_walls_least_hours: 0
+      table_601_exterior_bearing_walls_least_hours: 0.5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IIA: an exterior wall marked bearing read at 0.5 hours, under 1: fails.'
+  - given:
+      construction_type: IIA
+      table_601_exterior_walls_least_hours: 0
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IIA: not every element read at 1 hours, none bearing read under it: a person checks.'
+  - given:
+      construction_type: IIA
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IIA: the ratings not read: a person checks.'
+  - given:
+      construction_type: VB
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type VB: the column asks 0 hours: passes, whatever the ratings.'
+  - given:
+      construction_type: mixed
+      table_601_exterior_walls_least_hours: 9
+      table_601_exterior_bearing_walls_least_hours: 9
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks.'
+  - given:
+      table_601_exterior_walls_least_hours: 9
+      table_601_exterior_bearing_walls_least_hours: 9
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      construction_type: IIA
+      table_601_exterior_walls_least_hours: 1
+      table_601_exterior_bearing_walls_least_hours: 1
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: Each element's rating is its Revit type's Fire Rating as typed (the walls' from the one read the doors' host walls
+    use), read as a duration in hours as every rating is; blank or not a duration is not read. A pass needs every exterior
+    wall, bearing or not (the model rarely marks which bear) read at the column's hours; a fail needs an exterior wall marked
+    bearing read under it; anything else is a person's check. Hand-drafted in a Claude Code session (2026-12-16), Chapters
+    5 and 6's B4 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_601_interior_bearing_walls
+  kind: rule
+  topic: fire_separation
+  title: Interior bearing walls' rating by type of construction (BCNYS Table 601)
+  check: construction_type in ["IIB", "IIIB", "VB"] or (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B", "IV-C",
+    "VA"] and table_601_interior_walls_least_hours >= (3 if construction_type in ["IA", "IV-A"] else 1 if construction_type
+    in ["IIA", "IIIA", "VA"] else 2))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building (503.1,
+      706.1; 510.2), and which elements are in which portion isn''t marked, so a person checks each against its own column.'
+  - when: not (construction_type in ["IIB", "IIIB", "VB"] or (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B",
+      "IV-C", "VA"] and table_601_interior_walls_least_hours >= (3 if construction_type in ["IA", "IV-A"] else 1 if construction_type
+      in ["IIA", "IIIA", "VA"] else 2))) and not (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B", "IV-C",
+      "VA"] and table_601_interior_bearing_walls_least_hours < (3 if construction_type in ["IV-A"] else 2 if construction_type
+      in ["IA", "IV-B", "IV-C"] else 1))
+    reason: 'Not every interior wall is read at the column''s rating, and no interior wall marked bearing (its Structural
+      Usage) is read below it: which walls bear isn''t known where the model doesn''t mark them, and a wall with no Fire Rating
+      typed on its type isn''t read, so a person checks.'
+  - when: construction_type in ["IV-HT"]
+    reason: 'Type IV-HT: the column asks heavy timber (HT, 2304.11) or 1 hour (note g: heavy timber bearing walls supporting
+      more than two floors, or a floor and a roof), which the ratings don''t show: a person checks.'
+  - when: not (construction_type in ["IIB", "IIIB", "VB"] or (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B",
+      "IV-C", "VA"] and table_601_interior_walls_least_hours >= (3 if construction_type in ["IA", "IV-A"] else 1 if construction_type
+      in ["IIA", "IIIA", "VA"] else 2))) and construction_type in ["IA", "IB"] and table_601_interior_bearing_walls_least_hours
+      < (3 if construction_type in ["IA", "IV-A"] else 1 if construction_type in ["IIA", "IIIA", "VA"] else 2) and table_601_interior_bearing_walls_least_hours
+      >= (3 if construction_type in ["IV-A"] else 2 if construction_type in ["IA", "IV-B", "IV-C"] else 1)
+    reason: 'An interior wall marked bearing is read under the column''s rating but within an hour of it: note a lets a wall
+      supporting a roof only be an hour less, and what each wall supports isn''t in the model, so a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - *id001
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 18
+    - 20
+    quote: Bearing walls Exterior[fne,] [fnf] 3 2 1 0 2 2 3 2 2 2 1 0 Interior 3[fna] 2[fna] 1 0 1 0 3 2 2 1/HT[fng] 1 0
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 48
+    - 51
+    quote: five construction types defined in Sections 602.2 through 602.5. The building elements shall have a fire-resistance
+      rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than
+      that specified in Table 705.5. Where required to have a fire-resistance rating by Table 601, building elements shall
+      comply with the applicable provisions of Section 703.2. The protection of openings, ducts and air transfer openings
+      in building elements shall not be required unless required by other provi-
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 36
+    - 36
+    quote: b.Except in Group F-1, H, M and S-1 occupancies, fire protection of structural members in roof construction shall
+      not be required, including protection of primary structural
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 45
+    - 45
+    quote: 601.1 Scope. The provisions of this chapter shall control the classification of buildings as to type of construction.
+  examples:
+  - given:
+      construction_type: IA
+      table_601_interior_walls_least_hours: 3
+      table_601_interior_bearing_walls_least_hours: 3
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: every interior wall read at 3 hours, the column''s: passes.'
+  - given:
+      construction_type: IA
+      table_601_interior_walls_least_hours: 0
+      table_601_interior_bearing_walls_least_hours: 1.5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IA: an interior wall marked bearing read at 1.5 hours, under 2: fails.'
+  - given:
+      construction_type: IA
+      table_601_interior_walls_least_hours: 0
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IA: not every element read at 3 hours, none bearing read under it: a person checks.'
+  - given:
+      construction_type: IA
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IA: the ratings not read: a person checks.'
+  - given:
+      construction_type: VB
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type VB: the column asks 0 hours: passes, whatever the ratings.'
+  - given:
+      construction_type: mixed
+      table_601_interior_walls_least_hours: 9
+      table_601_interior_bearing_walls_least_hours: 9
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks.'
+  - given:
+      table_601_interior_walls_least_hours: 9
+      table_601_interior_bearing_walls_least_hours: 9
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      construction_type: IV-HT
+      table_601_interior_walls_least_hours: 9
+      table_601_interior_bearing_walls_least_hours: 9
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IV-HT: heavy timber, a person checks.'
+  - given:
+      construction_type: IA
+      table_601_interior_walls_least_hours: 0
+      table_601_interior_bearing_walls_least_hours: 2.5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IA: a bearing wall read at 2.5 hours, within note a''s hour: a person checks.'
+  - given:
+      construction_type: IA
+      table_601_interior_walls_least_hours: 3
+      table_601_interior_bearing_walls_least_hours: 3
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: Each element's rating is its Revit type's Fire Rating as typed (the walls' from the one read the doors' host walls
+    use), read as a duration in hours as every rating is; blank or not a duration is not read. A pass needs every interior
+    wall, bearing or not (the model rarely marks which bear) read at the column's hours; a fail needs an interior wall marked
+    bearing read under it (an hour less under note a for Types IA and IB); anything else is a person's check. Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6's B4 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_601_floor_construction
+  kind: rule
+  topic: fire_separation
+  title: Floor construction's rating by type of construction (BCNYS Table 601)
+  check: construction_type in ["IIB", "IIIB", "VB"] or (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B", "IV-C",
+    "VA"] and table_601_floors_least_hours >= (1 if construction_type in ["IIA", "IIIA", "VA"] else 2))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building (503.1,
+      706.1; 510.2), and which elements are in which portion isn''t marked, so a person checks each against its own column.'
+  - when: not (construction_type in ["IIB", "IIIB", "VB"] or (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B",
+      "IV-C", "VA"] and table_601_floors_least_hours >= (1 if construction_type in ["IIA", "IIIA", "VA"] else 2))) and not
+      (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B", "IV-C", "VA"] and table_601_upper_floors_least_hours
+      < (1 if construction_type in ["IIA", "IIIA", "VA"] else 2))
+    reason: 'Not every floor is read at the column''s rating, and no floor above the lowest level is read below it: a floor
+      on the ground (a slab on grade) needs none, and a floor with no Fire Rating typed on its type isn''t read, so a person
+      checks.'
+  - when: construction_type in ["IV-HT"]
+    reason: 'Type IV-HT: the column asks heavy timber (HT, 2304.11), which the ratings don''t show: a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - *id001
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 28
+    - 30
+    quote: Floor construction and associated secondary structural members (see 2 2 1 0 1 0 2 2 2 HT 1 0 Section 202)
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 48
+    - 51
+    quote: five construction types defined in Sections 602.2 through 602.5. The building elements shall have a fire-resistance
+      rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than
+      that specified in Table 705.5. Where required to have a fire-resistance rating by Table 601, building elements shall
+      comply with the applicable provisions of Section 703.2. The protection of openings, ducts and air transfer openings
+      in building elements shall not be required unless required by other provi-
+  examples:
+  - given:
+      construction_type: IIA
+      table_601_floors_least_hours: 1
+      table_601_upper_floors_least_hours: 1
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IIA: every floor read at 1 hours, the column''s: passes.'
+  - given:
+      construction_type: IIA
+      table_601_floors_least_hours: 0
+      table_601_upper_floors_least_hours: 0.5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IIA: a floor above the lowest level read at 0.5 hours, under 1: fails.'
+  - given:
+      construction_type: IIA
+      table_601_floors_least_hours: 0
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IIA: not every element read at 1 hours, none bearing read under it: a person checks.'
+  - given:
+      construction_type: IIA
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IIA: the ratings not read: a person checks.'
+  - given:
+      construction_type: VB
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type VB: the column asks 0 hours: passes, whatever the ratings.'
+  - given:
+      construction_type: mixed
+      table_601_floors_least_hours: 9
+      table_601_upper_floors_least_hours: 9
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks.'
+  - given:
+      table_601_floors_least_hours: 9
+      table_601_upper_floors_least_hours: 9
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      construction_type: IV-HT
+      table_601_floors_least_hours: 9
+      table_601_upper_floors_least_hours: 9
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IV-HT: heavy timber, a person checks.'
+  - given:
+      construction_type: IIA
+      table_601_floors_least_hours: 1
+      table_601_upper_floors_least_hours: 1
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: Each element's rating is its Revit type's Fire Rating as typed (the walls' from the one read the doors' host walls
+    use), read as a duration in hours as every rating is; blank or not a duration is not read. A pass needs every floor read
+    at the column's hours; a fail needs a floor above the lowest level read under it; anything else is a person's check. Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6's B4 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_602_1_primary_structural_frame
+  kind: flag
+  topic: fire_separation
+  title: Primary structural frame rated by type of construction (BCNYS 602.1, Table 601)
+  applies_when: construction_type not in ["IIB", "IIIB", "VB"]
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 48
+    - 51
+    quote: five construction types defined in Sections 602.2 through 602.5. The building elements shall have a fire-resistance
+      rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than
+      that specified in Table 705.5. Where required to have a fire-resistance rating by Table 601, building elements shall
+      comply with the applicable provisions of Section 703.2. The protection of openings, ducts and air transfer openings
+      in building elements shall not be required unless required by other provi-
+  - *id001
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 15
+    - 17
+    quote: Primary structural frame[fnf] 3[fna,] [fnb] 2[fna,] [fnb,] [fnc] 1[fnb,] [fnc] 0[fnc] 1[fnb,] [fnc] 0 3[fna] 2[fna]
+      2[fna] HT 1[fnb,] [fnc] 0 (see Section 202)
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 36
+    - 36
+    quote: b.Except in Group F-1, H, M and S-1 occupancies, fire protection of structural members in roof construction shall
+      not be required, including protection of primary structural
+  examples:
+  - given:
+      construction_type: IA
+    parts: &id002
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IA: the primary structural frame is rated 3 hours (2 supporting a roof only, note a): its columns and beams
+      aren''t read, a person checks.'
+  - given:
+      construction_type: VB
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'Type VB: the column asks 0 hours.'
+  - given: {}
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type stated: a person checks.'
+  - given:
+      construction_type: IA
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: The frame's members (columns, girders, trusses) and their ratings aren't read. Hand-drafted in a Claude Code session
+    (2026-12-16), Chapters 5 and 6's B4.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_601_roof_construction
+  kind: flag
+  topic: fire_separation
+  title: Roof construction rated by type of construction (BCNYS Table 601)
+  applies_when: construction_type not in ["IIB", "IIIB", "VB"]
+  for_each: story
+  when_none: needs_review
+  sources:
+  - *id001
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 31
+    - 34
+    quote: 'Roof construction and associated secondary structural members 1 1/2[fnb] 1[fnb,] [fnc] 1[fnb,] [fnc] 0[fnc] 1[fnb,]
+      [fnc] 0 1 1/2 1 1 HT 1[fnb,] [fnc] 0 (see Section 202) For SI: 1 foot = 304.8 mm.'
+  - file: gov.ny.building.2025.pdf
+    page: 154
+    lines:
+    - 37
+    - 41
+    quote: frame members, roof framing and decking where every part of the roof construction is 20 feet or more above any
+      floor or mezzanine immediately below. Fire-retardant- treated wood members shall be allowed to be used for such unprotected
+      members. c. In all occupancies, heavy timber complying with Section 2304.11 shall be allowed for roof construction,
+      including primary structural frame members, where a 1-hour or less fire-resistance rating is required. d.Not less than
+      the fire-resistance rating required by other sections of this code.
+  examples:
+  - given:
+      construction_type: IB
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: the roof construction is rated 1 hour, with note b''s and c''s exceptions: the roofs'' ratings aren''t
+      read, a person checks.'
+  - given:
+      construction_type: IIIB
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'Type IIIB: the column asks 0 hours.'
+  - given: {}
+    parts: *id002
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type stated: a person checks.'
+  - given:
+      construction_type: IB
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: The roofs' types' Fire Ratings aren't read yet (walls and floors are). Hand-drafted in a Claude Code session (2026-12-16),
+    Chapters 5 and 6's B4.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
