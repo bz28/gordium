@@ -406,7 +406,7 @@ def test_a_rug_across_an_opening_never_shortens_the_common_path():
     got = measure(desc([_piece("Rug", [(9, 19), (14.5, 19), (14.5, 21), (9, 21)])]))["parts"]["story"][0]
     assert "common_path_of_travel" not in got["measures"]
     said = str(got["not_measured"]["common_path_of_travel"])
-    assert "common path isn't bounded" in said and "a fixture drawn in plan alone" in said and "draw it in 3D" in said
+    assert "common path isn't bounded" in said and 'Furniture "Rug", drawn in plan alone' in said and "draw it in 3D" in said
 
 
 def test_a_2d_chair_beside_a_table_is_measured():
@@ -810,3 +810,36 @@ def test_a_hung_piece_is_said_as_what_it_is():
     got = measure(_plain(24, 16, 14, [], bars))["parts"]["story"][0]
     said = str(got["not_measured"]["egress_travel_distance"])
     assert "more than the 6" in said and "hung off the floor" in said and "in 3D" not in said, said
+
+
+def test_a_stop_names_the_pieces_it_holds_in_plain_words():
+    # the live eval of GOD-14 (P3): the stop named a fixed example ("a wall-hung sink, a grab bar") whatever the room
+    # held, said "over one another" of separate pieces, asked "a person checks the floor under them" though the model
+    # shows that floor, and said "floor nothing standing on the floor is under". Each pinned: fails if any comes back
+    said = Stop("plan_piece_unbounded", **plan_piece_words([_room(_plain(24, 16, 14, [], LAV))])).reason
+    assert 'Plumbing Fixtures "Lavatory"' in said and "over open floor" in said, said
+    bars = [o for i in range(7) for o in _hung(f'Specialty Equipment "Bar {i}"', f"b{i}", rect(1 + 3 * i, 15.875, 3 + 3 * i, 16))]
+    said = str(measure(_plain(24, 16, 14, [], bars))["parts"]["story"][0]["not_measured"]["egress_travel_distance"])
+    assert 'Specialty Equipment "Bar 0"' in said and "and 4 more" in said, said
+    for words in ("a wall-hung sink", "a grab bar", "over one another", "a person checks the floor",
+                  "nothing standing on the floor"):
+        assert words not in said, (words, said)
+
+
+def test_a_hung_region_is_read_less_its_holes():
+    # the live eval of GOD-14 (P1): the add-in now sends an element's bare floor as one region with holes (where its
+    # legs stand), never one piece per triangle. The hole is read out of the piece: what is taken as floor is the
+    # region's floor alone, never the leg's footprint. Fails if `holes` is ignored (a piece over the leg: the room's
+    # plan piece 8 sq ft, not 7.75; read in inches)
+    bench = [{"outline": [list(q) for q in rect(12, 4, 16, 6)], "holes": [[list(q) for q in rect(13, 4.5, 13.5, 5)]],
+              "kind": "furniture", "fixed": True, "name": 'Furniture "Bench"', "hung": "bench"}]
+    pieces = _room(_plain(24, 16, 14, [], bench)).plan_pieces
+    assert len(pieces) == 1 and abs(pieces[0][1].area - 7.75 * 144) < 1e-6 and len(pieces[0][1].interiors) == 1, pieces
+    # a union's rings as the add-in may send them: a seam hole of no area, a spike where the ring turns back on itself.
+    # Read as the area they enclose, never refused (the live eval's rooms, replayed joined: 6 of 10 stopped so)
+    bench[0]["holes"] = [[list(q) for q in rect(13, 4.5, 13.5, 5)], [[14, 5], [15, 5], [14.5, 5]]]
+    bench[0]["outline"] = [[12, 4], [16, 4], [16, 6], [16, 7], [16, 6], [12, 6]]
+    pieces = _room(_plain(24, 16, 14, [], bench)).plan_pieces
+    assert len(pieces) == 1 and abs(pieces[0][1].area - 7.75 * 144) < 1e-6, pieces
+    bench[0]["holes"] = "a leg"
+    assert _room(_plain(24, 16, 14, [], bench)) is None                  # its holes not a list: the room isn't read

@@ -867,7 +867,10 @@ public static class InteriorReader
                     Out("floor", walkedOn.Count > 0 && sleeping is not true
                         ? "something people may stand on stands inside it above its floor: " + string.Join("; ", walkedOn) +
                           " (its floor isn't walked as this room's)"
-                        : "something stands inside its outline without bounding it (" + string.Join(", ", standing.Select(Named).Distinct()) +
+                        // only what leaves the floor out is named (the live eval: a kitchen named its range, walked round,
+                        // beside the door that left it out); in a sleeping room, all that stands in it does
+                        : "something stands inside its outline without bounding it (" +
+                          string.Join(", ", standing.Where(e => sleeping is true || !Allowed(e)).Select(Named).Distinct()) +
                           "): it may be two rooms, or smaller than its outline");
                     plan = null;
                 }
