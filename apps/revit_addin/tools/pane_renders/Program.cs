@@ -1858,6 +1858,12 @@ internal static class Program
                                                                                        W: b.ActualWidth, H: b.ActualHeight)).ToList();
                             Check(shown.Count > 0 && shown.All(b => b.L.X >= left - 0.5 && b.L.X + b.W <= right + 0.5),
                                   $"41b {tag}: the group's buttons are whole, inside the list");
+                            // the top line ends flush with the group's text column (focused review: a trailing gap left it 8 px short)
+                            var column = box is null ? null : FindAll<StackPanel>(box).FirstOrDefault(x => Equals(x.Tag, EntryView.IssueGroupTag));
+                            var top = shown.Count == 0 ? 0 : shown.Min(b => b.L.Y);
+                            Check(column is not null && shown.Count > 0
+                                  && Math.Abs(shown.Where(b => b.L.Y == top).Max(b => b.L.X + b.W) - (column.TranslatePoint(new Point(0, 0), p.View).X + column.ActualWidth)) <= 0.5,
+                                  $"41b {tag}: the group's first line of buttons ends flush with its column");
                             // they do wrap at 340 px there (else the spacing below measures nothing)
                             Check(tag != "twelve_unit" || shown.Select(b => b.L.Y).Distinct().Count() > 1, $"41b {tag}: the group's three buttons wrap at 340 px");
                             Check(shown.All(a => shown.All(b => a == b || a.L.Y == b.L.Y || a.L.Y + a.H + 3.5 <= b.L.Y || b.L.Y + b.H + 3.5 <= a.L.Y)),
