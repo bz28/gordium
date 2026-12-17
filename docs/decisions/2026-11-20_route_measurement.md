@@ -1,14 +1,14 @@
-# How Gordium will measure egress routes in a commercial building (2026-11-20)
+# How Gordium measures egress routes in a commercial building (2026-11-20)
 
-**Purpose:** the plan, before any code, for measuring a story's escape routes from a model's interior description: travel distance, common path, dead ends, exit remoteness, and the areas the occupant load and storage limits read. First use: a day-care centre checked against the 2009 IBC and NFPA 101 (2012), as Maine's codes.\
-**For:** Ben (the open questions at the end), the engineer who builds it, a Revit reader's authors, and architects who want to know how Gordium draws a route.\
+**Purpose:** the plan, written before any code and since built, for measuring a story's escape routes from a model's interior description: travel distance, common path, dead ends, exit remoteness, and the areas the occupant load and storage limits read. First use: a day-care centre checked against the 2009 IBC and NFPA 101 (2012), as Maine's codes.\
+**For:** Ben (the open questions at the end), the engineer who changes it, a Revit reader's authors, and architects who want to know how Gordium draws a route.\
 **Kept current by:** the engineer who builds each step below, in that PR.
 
 **Status: built.** Written as a proposal before any code; built from 2026-11-21 in
 `packages/model_measurement/model_measurement/routes/` (tests: `packages/model_measurement/tests/test_routes_*.py`),
 and the Revit add-in reads the route additions (`apps/revit_addin/src/Gordium.Revit.Reading/RouteReader.cs`). The
 routes now also serve New York's Building Code egress rules. The decisions below are what the code follows, each later
-change dated as an amendment. The measures are defined in words in `packages/rule_format/rule_format/parts.yaml`
+change dated as an amendment (one known gap: decision 8's `story_accessory_area` meaning, below). The measures are defined in words in `packages/rule_format/rule_format/parts.yaml`
 (part kinds `story`, `space`, `corridor`; the Maine branch, PR #141, has merged). Principle 6 says the code
 that measures them is written by engineers and tested on real models; principle 4 says anything Gordium can't
 measure for certain gives "needs review", never a pass. This note is how both hold.
@@ -393,7 +393,7 @@ area need review.
    which then provides the choice of two different paths to remote exits ... The space between point B and point C
    is a dead end" (open question 2, answered 2026-11-22). The least width (exception 3) is the narrowest
    distance between that dead end's own legs' walls (and obstructions in it). **Several dead ends in one corridor:**
-   each is its own pair (its length, its own least width). The branch's `corridor` part holds one pair, so it
+   each is its own pair (its length, its own least width). The `corridor` part (`parts.yaml`) holds one pair, so it
    becomes a part kind of its own there (`dead_end`, its two measures, one row per dead end); until then the
    corridor gives one part per dead end (built 2026-11-21, review: the cautious pair, the longest length with the
    least width of any, could fail a corridor whose every dead end complies): the corridor's part holds its longest
@@ -520,7 +520,7 @@ area need review.
    distinct exits: no remoteness (needs review where two are required).
    The diagonal is the longest straight line between two corners of the story's **outer** outline (the longest line
    in a polygon always ends at corners, so this is exact; the outer faces give the longer diagonal, the cautious
-   side). The ratio is the branch's `exit_remoteness_ratio`. Amended 2026-11-28: only from an outer outline that
+   side). The ratio is `parts.yaml`'s `exit_remoteness_ratio`. Amended 2026-11-28: only from an outer outline that
    holds every room and every exit door's clear opening to within half an inch (`straight.held`); one drawn short (a
    wing only, a slip) would shrink the diagonal and make close exits read as placed apart, so the ratio isn't
    measured and 1007.1.1's rule needs review. Likewise where the inner outline doesn't hold every room, or the outer
@@ -536,8 +536,8 @@ area need review.
    (`readings_of`, which combines readings question by question, so two questions give all four pairs, and
    `named_result`) then gives the 10 percent rule (508.2.1): complies if it passes under all four, which is the
    largest accessory area over the smallest story area; fails if it fails under all four; else needs review,
-   naming the readings it fails under. The branch's `story_accessory_area` meaning ("to the inside of the walls")
-   must change to say so, on that branch. Day-care net area: the rooms marked `day_care`, inside their walls (Table
+   naming the readings it fails under. `parts.yaml`'s `story_accessory_area` meaning ("to the inside of the walls")
+   must change to say so (still to do: the meaning on main still says "to the inside of the walls"). Day-care net area: the rooms marked `day_care`, inside their walls (Table
    1004.1.1 "net"); the computed occupant load is that divided by 35, and a stated load below it needs review
    (1004.1.1's exception needs the building official).
 9. **Tolerances.** Points within 1/16 in are the same point, as elsewhere in the interior code. Route lengths are
@@ -557,7 +557,7 @@ area need review.
     no `exit_id`; a door under 24 in clear; any key of the additions left out. Readings that only lengthen one
     (decisions 1, 1a, 3, 5, 6) don't hold a pass: a pass under them is a
     pass under the shorter reading too.
-11. **Every measure the branch's rules read** (its `parts.yaml`), and how:
+11. **Every measure the Maine rules read** (`parts.yaml`), and how:
 
 | Measure | How |
 |---|---|

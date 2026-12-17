@@ -9,7 +9,7 @@ after every edit** to have it check again by itself).
 
 Step by step, from a new Mac or Windows PC (untested): [QUICKSTART.md](QUICKSTART.md#what-you-need-once) (access, Python 3.12 to 3.14, the
 repository in `~/Documents/gordium` with its `.venv`, then `install.py` run once in Rhino's ScriptEditor, which adds
-`GordiumStart`, `GordiumCheck`, `GordiumLive`, `GordiumFacts` and `GordiumOff`). After `git pull`, quit and reopen
+`GordiumStart`, `GordiumCheck`, `GordiumLive`, `GordiumFacts`, `GordiumOff` and `GordiumPanel`). After `git pull`, quit and reopen
 Rhino: it keeps the old code loaded until then.
 
 ## The files
@@ -17,7 +17,7 @@ Rhino: it keeps the old code loaded until then.
 - `install.py`: run once in Rhino 8; sets up the commands below.
 - `gordium_start.py` (GordiumStart), `gordium_check.py` (GordiumCheck), `gordium_live.py` (GordiumLive: Check after
   every edit on or off), `gordium_facts.py` (GordiumFacts: change a lot fact, the bedrooms, parking spaces or stories), `gordium_off.py` (GordiumOff),
-  `gordium_panel.py` (registers the panel at Rhino's start): one command each.
+  `gordium_panel.py` (GordiumPanel: registers the panel when Rhino starts): one command each.
 - `gordium_rhino.py`: the code the commands call: finding the lot and buildings, sending them to the worker, drawing the
   answer.
 - `gordium_ui.py`: the panel, the start box and the drawing in the viewport.
