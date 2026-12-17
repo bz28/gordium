@@ -4,6 +4,8 @@ against its rule: a number passes at it and fails one over (no special provision
 the NS value of a row with note d (only for an existing building) is never a pass. The table here is typed from the
 page images (pp.138-139) and agrees with the second reading's transcript row for row. Plain code, no AI."""
 
+import json
+
 import pytest
 
 from rule_format import parts
@@ -756,6 +758,25 @@ def test_the_height_is_measured_where_zoning_doesnt_run(where, rules):
     items = [i for i in result["view"]["items"] if i.get("rule") == whole["rule"]]
     assert items and {i["status"] for i in items} == {"complies"}, [(i["status"], i["reason"]) for i in items]
     assert all("32.49 ft" in i["reason"] for i in items), [i["reason"] for i in items]
+
+
+def test_a_revit_model_with_no_ground_is_never_asked_for_flat_ground(rules):
+    """Round 1 of the Stack B eval fixes (P3): Revit can't state flat ground, so a Revit request with no finished
+    ground (no grade points, nothing flat) gets 504.3 rows that ask for finished spot grades placed around the building
+    6 ft out, and none says "flat" (the measure's name, building_height's own reason, or story_place's words)."""
+    from design_checker.__main__ import answer
+    whole = load(REPO / "test_data/answer_keys/table_504_3_test_buildings/hand_check.yaml")["buildings"][
+        "385_rhode_island_as_one_group_r3"]
+    request = _height_case(whole)
+    for k in ("ground_is_flat", "grade_elevation", "grade_points", "grade_from"):
+        request["facts"].pop(k, None)
+    items = [i for i in answer(request)["result"]["view"]["items"]
+             if str(i.get("rule") or "").startswith("general.bc_table_504_3")]
+    assert items and {i["status"] for i in items} == {"needs_review"}
+    for i in items:
+        said = json.dumps(i).lower()
+        assert "flat" not in said, i["reason"]
+    assert any("spot grades placed around the building 6 ft out" in i["reason"] for i in items)
 
 
 def test_no_rule_says_tables_504_3_or_504_4_arent_checked_yet(rules):
