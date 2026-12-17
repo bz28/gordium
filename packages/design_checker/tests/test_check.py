@@ -1375,6 +1375,21 @@ def test_the_starting_house_on_assumed_flat_ground_keeps_the_margin_under_the_he
     assert start(MODEL, {**level, "ground_assumed": None})["floors"][-1]["top"] == 35     # stated flat: the limit
 
 
+def test_a_low_slope_shed_roof_near_the_limit_needs_review():
+    """Z-37 (2026-12-17): a shed roof rising 33.4 -> 36.6 ft over 40 ft (0.96 in per ft, under 2 in 12) was measured
+    only at its midpoint, 35.0 ft, and passed R-1b's 35 ft. §325-3 doesn't say whether a low-slope roof is flat (to
+    its highest level, 36.6 ft) or pitched (its average): both readings must pass, so the row needs review."""
+    from design_checker.check import check_site
+    site = _flat_site(36.6)
+    roof = site["buildings"][0]["faces"]
+    z = {25: 33.4, 65: 36.6}
+    for f in roof:
+        f["points"] = [[x, y, z[y] if p > 0 else 0.0] for x, y, p in f["points"]]
+    facts = {k: v for k, v in FLAT_FACTS.items() if k not in ("ground_assumed", "ground_fall")}   # stated flat
+    rows = {i["name"]: i for i in check_site(site, facts)["view"]["items"]}
+    assert rows["Building height"]["status"] == present.REVIEW
+
+
 def test_a_stray_line_on_the_workers_stdout_never_reaches_the_plugin(facts):
     """A library print() or C code writing to file descriptor 1 inside the worker once put every later answer
     one request behind (a check could show the previous check's result). Answers now have their own channel."""

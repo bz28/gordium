@@ -469,6 +469,14 @@ EAVE_WORDS = {"lowest_eave": "the underside of the lowest eave", "wall_plate": "
               "drip_edge": "the roof edge, or drip line"}
 ROOF_KIND = ("whether a roof with both a level part and sloped sides at its top is a mansard roof (to its highest "
              "level) or a pitched or hip roof (to its average height) is an open question for the architects")
+# A roof under 2:12 is a low-slope roof (IBC 2024 Section 202, which the NY 2025 Building Code adopts: LOW SLOPE,
+# "a roof slope less than 2 units vertical in 12 units horizontal"; STEEP SLOPE, 2:12 or greater). §325-3 HEIGHT OF
+# BUILDING names only "flat or mansard" (to the highest level) and "pitched, gabled, hip or gambrel" (to the average
+# height): it doesn't say which a low-slope roof is, so one is read both ways and must pass both (Z-37, 2026-12-17).
+LOW_SLOPE = math.cos(math.atan2(2, 12))    # a roof face flatter than 2 in 12 (and steeper than FLAT): low-slope
+LOW_SLOPE_QUESTION = ("whether a low-slope roof (under 2 in 12) is measured as a flat roof, to its highest level, or as "
+                      "a pitched roof, to its average height (§325-3 HEIGHT OF BUILDING names neither) is an open "
+                      "question for the architects")
 ABOVE_ROOF = ("something rises above the main roof (a parapet, chimney, bulkhead or a higher part of the "
               "building): whether it counts in the height (§325-3 leaves out bulkheads, chimneys and similar "
               "constructions) is an open question for the architects")
@@ -790,6 +798,9 @@ def _roof_readings(roof: list[dict], top: float, grade: float, building: dict, f
     pitched = _both(PITCHED, EAVE_QUESTION if open_eave else "") if eave_open else ""
     if len(sloped) < len(highest):            # a level part at the top too
         return ([("mansard: to its highest level", top - grade, {})] + readings, _both(ROOF_KIND, pitched), basis)
+    if any(_normal_z(g[0]["points"]) > LOW_SLOPE for g in sloped):     # a low-slope roof: flat, as well (Z-37)
+        return ([("low-slope, read as flat: to its highest level", top - grade, {})] + readings,
+                _both(LOW_SLOPE_QUESTION, pitched), basis)
     return readings, pitched, basis
 
 

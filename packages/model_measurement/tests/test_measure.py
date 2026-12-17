@@ -372,6 +372,20 @@ def sloped_roof_box(x0, y0, x1, y1, low, high, id):
                                 {"points": [[x, y, top[(x, y)]] for x, y in base]}, *walls], "problems": []}
 
 
+def test_a_low_slope_roof_is_also_read_as_flat_to_its_highest_level():
+    """Z-37 (2026-12-17): §325-3 HEIGHT OF BUILDING measures "a flat or mansard roof" to its highest level and "a
+    pitched ... roof" to its average height, and doesn't say which a low-slope roof (under 2 in 12: IBC 2024 §202
+    LOW SLOPE) is. A shed roof 33.4 -> 36.6 ft over 40 ft (0.96 in/ft) read only at its midpoint was 35.0 ft, a
+    PASS against R-1b's 35 ft; now it is also read to its top, 36.6 ft, so the readings differ: needs review."""
+    from model_measurement.places.ithaca_city.measure import LOW_SLOPE_QUESTION
+    m = measure(site(RECT, sloped_roof_box(10, 25, 35, 65, 33.4, 36.6, "house")), FACTS)["building_height"]
+    assert m["value"] is None and sorted({r["value"] for r in m["readings"]}) == [35.0, 36.6]
+    assert "low-slope, read as flat: to its highest level" in [r["reading"] for r in m["readings"]]
+    assert LOW_SLOPE_QUESTION in m["reason"]
+    steep = measure(site(RECT, sloped_roof_box(10, 25, 35, 65, 26, 34, "house")), FACTS)["building_height"]
+    assert steep["value"] == 30.0           # 2.4 in 12: pitched, at its midpoint, as before
+
+
 def test_a_roof_with_a_drainage_slope_is_flat_and_measured_to_its_highest_point():
     m = measure(site(RECT, sloped_roof_box(10, 25, 35, 65, 29.8, 30, "house")), FACTS)   # 1/4 inch per foot
     assert m["building_height"]["value"] == 30.0
