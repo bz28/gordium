@@ -392,7 +392,9 @@ public static class ResultList
                                              or CheckedByYouEntry
                                              // and a rule's repeated results as one line (GOD-17 review round 1: its
                                              // results, fails included, are under it, so the keyboard must reach and open it)
-                                             or IssueGroupEntry;
+                                             or IssueGroupEntry
+                                             // and a blocker at the tree's top (GOD-18): Enter opens the filter that lists it
+                                             or BlockerEntry;
 
     /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over
     /// "1031.2": the UX audit of 2026-12-06 found each row naming its section twice). The section stays in the row's

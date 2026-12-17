@@ -1,0 +1,180 @@
+using System.Globalization;
+
+namespace Gordium.Revit.Reading;
+
+/// <summary>Whose fix a blocker is (GOD-18, the checker's <c>owner</c> on an ask, from its reviewed table
+/// design_checker/blockers.yaml).</summary>
+public enum BlockerOwner
+{
+    /// <summary>The architect's: something in the model to fix, or a fact to state.</summary>
+    You,
+    /// <summary>A limit of Gordium's own: the model may be fine; Gordium can't measure this yet.</summary>
+    Gordium,
+}
+
+/// <summary>One thing many results wait on (GOD-18): a cause the checker asks of the architect (a fix in the model by
+/// cause, a checklist line, a question), how many results in review wait on it, how many it alone holds back, and whose
+/// fix it is.</summary>
+/// <param name="Key">Its key: the job and its cause (<see cref="PaneJobs.CauseOf"/> for a fix).</param>
+/// <param name="Job">The job it is (Fixes, Checklist, Questions): the filter that lists it.</param>
+/// <param name="Card">Its first card (its headline and elements).</param>
+/// <param name="Owner">Whose fix: Gordium's only where every card of the cause says so; null where the checker says neither.</param>
+/// <param name="Waiting">The results in review waiting on it, each once.</param>
+/// <param name="Settles">Of those, the results nothing else holds back (every thing they ask of the architect is this).</param>
+/// <param name="Elements">The elements its cards name, each once.</param>
+public sealed record Blocker(string Key, Job Job, FixCard Card, BlockerOwner? Owner, IReadOnlyList<ResultRow> Waiting, int Settles,
+                             IReadOnlyList<string> Elements)
+{
+    /// <summary>"12 rooms", "57 doors": the elements it names, counted by its results' part; null where it names none.</summary>
+    public string? ElementWords => Elements.Count == 0 ? null : IssueGroups.Count(Elements.Count, Waiting.Select(r => r.Part).FirstOrDefault(p => p is not null));
+}
+
+/// <summary>The blockers line of the tree: one blocker, said once with its reach, opening the filter that lists it.</summary>
+public sealed record BlockerEntry(Blocker Blocker, bool Stale) : ListEntry
+{
+    /// <summary>Its key: the filter it opens (a key toggles it, as a filter button does).</summary>
+    public string Key => PaneTree.FilterKey(Blockers.FilterOf(Blocker.Job));
+}
+
+/// <summary>The head over the blockers: "What holds most results back".</summary>
+public sealed record BlockersHeadEntry(int Shown, int More) : ListEntry;
+
+/// <summary>
+/// The real blockers (GOD-18; docs/decisions/2026-12-17_blockers.md): when many results wait on one thing, the tree says
+/// it once at its top, with its reach ("Fix the model so the door occupant load can be measured · 57 doors · 57 results
+/// wait on this · settles 57"), whose fix it is ("Your fix" or "Gordium can't measure this yet": never "Fix the model"
+/// for a Gordium limit, the checker's reviewed table), and a press opens the filter that lists it (Fixes, Checklist,
+/// Questions). Only what the checker asks counts; nothing here makes or changes a verdict, a count or a job.
+/// </summary>
+public static class Blockers
+{
+    /// <summary>The fewest results a blocker holds back to be said at the top: fewer are said on their own rows.</summary>
+    public const int MinReach = 5;
+
+    /// <summary>How many blockers are said at the top, the biggest first (the rest are under their filters).</summary>
+    public const int Shown = 3;
+
+    /// <summary>"Your fix".</summary>
+    public const string YourFix = "Your fix";
+
+    /// <summary>"Gordium can't measure this yet".</summary>
+    public const string GordiumLimit = "Gordium can't measure this yet";
+
+    /// <summary>The head's words.</summary>
+    public const string HeadWords = "What holds most results back";
+
+    /// <summary>The checker's owner word as an owner ("you", "gordium"); null for none or a word this doesn't know.</summary>
+    public static BlockerOwner? OwnerOf(string? word) => word switch
+    {
+        "you" => BlockerOwner.You,
+        "gordium" => BlockerOwner.Gordium,
+        _ => null,
+    };
+
+    /// <summary>"Your fix" or "Gordium can't measure this yet".</summary>
+    public static string Words(BlockerOwner owner) => owner == BlockerOwner.Gordium ? GordiumLimit : YourFix;
+
+    /// <summary>A blocker's hover on its owner: what it means.</summary>
+    public static string OwnerTip(BlockerOwner owner) => owner == BlockerOwner.Gordium
+        ? "A limit of Gordium's own: the model may be fine. Gordium can't measure this yet, so a person checks these results by hand."
+        : "Yours to fix: something in the model to fix, or a fact to state. Once it is, check again.";
+
+    /// <summary>The filter that lists a job's results.</summary>
+    public static PaneFilter FilterOf(Job job) => job switch
+    {
+        Job.Checklist => PaneFilter.Checklist,
+        Job.Question => PaneFilter.Questions,
+        Job.YourCall => PaneFilter.YourCall,
+        _ => PaneFilter.Fixes,
+    };
+
+    /// <summary>"57 results wait on this · settles 40", or "· settles all" where it holds back every one alone.</summary>
+    public static string ReachWords(Blocker b)
+    {
+        ArgumentNullException.ThrowIfNull(b);
+        var n = b.Waiting.Count;
+        var waiting = n.ToString(CultureInfo.InvariantCulture) + (n == 1 ? " result waits on this" : " results wait on this");
+        return b.Settles == n ? waiting + " · settles " + (n == 1 ? "it" : "all " + n.ToString(CultureInfo.InvariantCulture))
+             : b.Settles > 0 ? waiting + " · settles " + b.Settles.ToString(CultureInfo.InvariantCulture)
+             : waiting;
+    }
+
+    /// <summary>"Open in Fixes".</summary>
+    public static string OpenWords(Blocker b) => "Open in " + PaneTree.JobWord((b ?? throw new ArgumentNullException(nameof(b))).Job);
+
+    /// <summary>A blocker as a screen reader says it.</summary>
+    public static string Spoken(BlockerEntry e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var b = e.Blocker;
+        return string.Join(", ", new[] { b.Owner is { } o ? Words(o) : null, b.Card.Headline, b.ElementWords, ReachWords(b), OpenWords(b) }.OfType<string>());
+    }
+
+    /// <summary>
+    /// The blockers of <paramref name="model"/>, biggest first: each fix by cause (<see cref="PaneJobs.CauseOf"/>), each
+    /// checklist line and each question, with the results in review waiting on it (never a result whose law isn't in
+    /// force: <see cref="RuleWork.LawsDown"/>); those holding back at least <see cref="MinReach"/> results.
+    /// </summary>
+    public static IReadOnlyList<Blocker> Of(ResultViewsModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var work = model.Work;
+        if (!work.Told)
+            return [];
+        var cards = new Dictionary<string, (Job Job, List<FixCard> Cards)>(StringComparer.Ordinal);
+        var order = new List<string>();
+        // each result's blockers: what it asks of the architect, by key (what "settles" counts)
+        var asked = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var g in model.WholeFix ?? model.Fix)
+            foreach (var c in g.Cards)
+            {
+                if (PaneJobs.JobOf(c) is not { } job || job == Job.YourCall || !seen.Add(c.Kind + "|" + c.Key))
+                    continue;
+                var key = job + ":" + (job == Job.Fix ? PaneJobs.CauseOf(c) : job == Job.Checklist ? c.Field! : c.Key);
+                if (!cards.TryGetValue(key, out var had))
+                {
+                    cards[key] = had = (job, []);
+                    order.Add(key);
+                }
+                had.Cards.Add(c);
+                foreach (var r in c.Rows.Where(r => Waits(r, work)))
+                {
+                    if (!asked.TryGetValue(r.Id, out var mine))
+                        asked[r.Id] = mine = new HashSet<string>(StringComparer.Ordinal);
+                    mine.Add(key);
+                }
+            }
+        var list = new List<Blocker>();
+        foreach (var key in order)
+        {
+            var (job, cs) = cards[key];
+            var waiting = cs.SelectMany(c => c.Rows).Where(r => Waits(r, work)).DistinctBy(r => r.Id).ToList();
+            if (waiting.Count < MinReach)
+                continue;
+            var owners = cs.Select(c => c.Owner).ToList();
+            BlockerOwner? owner = owners.All(o => o == BlockerOwner.Gordium) ? BlockerOwner.Gordium
+                                : owners.Any(o => o is not null) ? BlockerOwner.You : null;
+            var settles = waiting.Count(r => asked.TryGetValue(r.Id, out var mine) && mine.Count == 1);
+            list.Add(new Blocker(key, job, cs[0], owner, waiting, settles, [.. cs.SelectMany(c => c.Elements).Distinct(StringComparer.Ordinal)]));
+        }
+        return [.. list.OrderByDescending(b => b.Waiting.Count)];          // stable: ties keep the answer's order
+    }
+
+    private static bool Waits(ResultRow r, RuleWork work) =>
+        r.Verdict == Gordium.Worker.Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey);
+
+    /// <summary>The blockers said at the top of the tree (under All: the whole of what is open): a head and the biggest
+    /// <see cref="Shown"/>, each opening its filter; nothing where none holds back <see cref="MinReach"/> results.</summary>
+    internal static void Entries(List<ListEntry> entries, ResultViewsModel model, PaneFilter filter, bool stale)
+    {
+        if (filter != PaneFilter.All)
+            return;
+        var all = Of(model);
+        if (all.Count == 0)
+            return;
+        entries.Add(new BlockersHeadEntry(Math.Min(Shown, all.Count), Math.Max(0, all.Count - Shown)));
+        foreach (var b in all.Take(Shown))
+            entries.Add(new BlockerEntry(b, stale));
+    }
+}

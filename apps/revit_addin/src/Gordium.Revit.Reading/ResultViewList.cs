@@ -795,6 +795,8 @@ public static class ResultViewList
             IssueGroupEntry g => (g.Key, g.Open, true),
             _ => ((string?)null, false, false),
         };
+        if (e is BlockerEntry b)         // a blocker opens the filter that lists it (GOD-18): Enter or Space only
+            return key is "Enter" or "Return" or "Space" ? b.Key : null;
         if (k is null || !canOpen)
             return null;
         // an issue group: Space selects its elements together in Revit, as a row's Space shows its own (GOD-17 review
@@ -1081,6 +1083,8 @@ public static class ResultViewList
         HandSectionEntry h => NotCheckedYet.LineWords(h.Section) + (h.Done ? ", done: you checked it" : ""),
         CheckedByYouEntry y => CheckedByYou.Spoken(y),
         IssueGroupEntry g => IssueGroups.Spoken(g),
+        BlockerEntry b => Blockers.Spoken(b),
+        BlockersHeadEntry h => Blockers.HeadWords,
         DetailsTopEntry => DetailsTopEntry.Spoken,
 
         _ => null,

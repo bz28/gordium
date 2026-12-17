@@ -94,6 +94,10 @@ public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string
     /// <summary>A result listed under its issue group (<see cref="IssueGroups"/>, GOD-17): drawn by its place, the rule,
     /// the cause and the code's words said once on the group's line above it. Never changes its status or counts.</summary>
     public bool InGroup { get; init; }
+
+    /// <summary>Every fix the result asks is a limit of Gordium's own (GOD-18): its word "Gordium can't measure this yet",
+    /// never "Your fix" (<see cref="JobTally.GordiumFix"/>). Never changes its status, job or counts.</summary>
+    public bool Limit { get; init; }
 }
 
 /// <summary>The filter buttons under the verdict: each status's count (the verdict line's) and the one chosen.</summary>
@@ -153,7 +157,8 @@ public static class PaneTree
     {
         Job.Checklist => "Checklist",
         Job.Question => "Question",
-        Job.Fix => "Fix",
+        // whose fix (GOD-18): the architect's, or a limit of Gordium's own (never "Fix" for that)
+        Job.Fix => mark.Limit ? Blockers.GordiumLimit : Blockers.YourFix,
         Job.YourCall => "Your call",
         _ => mark.Status == RowStatus.NeedsYou ? ToDoWord : Word(mark.Status),
     };
@@ -715,6 +720,8 @@ public static class PaneTree
         bool NodeShows(CodeNode n) => job is not null ? HasJob(n) || tally.Holds(n, RowStatus.Fail)
                                       : want is null || tally.Holds(n, want.Value) || tally.Holds(n, RowStatus.Fail);
         var filtered = want is not null || job is not null;
+        // a result asking a fix said a limit of Gordium's own where every fix it asks is one (GOD-18)
+        bool LimitOf(string id) => AskOf(jobs, id) == Job.Fix && tallied.GordiumFix.Contains(id);
         HashSet<string>? asked = null;                     // the questions asked in the section being drawn
         // the section's lines ticked "Done, I checked it", gathered for its "Checked by you (N)" at its end (GOD-12 item
         // 2b): where they are listed alone, never their status, counts or filter
@@ -730,7 +737,7 @@ public static class PaneTree
             var to = into ?? (byYou is not null && mark.Done == true ? byYou : entries);
             if (into is null && ReferenceEquals(to, byYou))
                 byYouHolds!.Add(r.Id);
-            to.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth, Ask = AskOf(jobs, r.Id), InGroup = inGroup } });
+            to.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth, Ask = AskOf(jobs, r.Id), InGroup = inGroup, Limit = LimitOf(r.Id) } });
             if (mark.Status == RowStatus.NeedsYou)
                 Questions(r, to);
         }
@@ -769,7 +776,7 @@ public static class PaneTree
                     Row(r, depth, into);
                 return;
             }
-            Func<ResultRow, TreeMark> markOf = r => tally.Marks.TryGetValue(r.Id, out var m) ? m with { Ask = AskOf(jobs, r.Id) }
+            Func<ResultRow, TreeMark> markOf = r => tally.Marks.TryGetValue(r.Id, out var m) ? m with { Ask = AskOf(jobs, r.Id), Limit = LimitOf(r.Id) }
                                                                                                : new TreeMark(RowStatus.NotChecked, null, 0);
             foreach (var (row, group) in IssueGroups.Of([.. rows.Where(r => byId.ContainsKey(r.Id) && tally.Marks.ContainsKey(r.Id))], markOf, scope, facts))
             {
@@ -782,7 +789,7 @@ public static class PaneTree
                 var to = into ?? entries;
                 var groupOpen = open.Contains(g.Key);
                 var placed = byId[g.Rows[0].Id].Status;
-                to.Add(new IssueGroupEntry(g, groupOpen, placed) { Mark = new TreeMark(g.Status, null, depth) { Ask = g.Ask } });
+                to.Add(new IssueGroupEntry(g, groupOpen, placed) { Mark = new TreeMark(g.Status, null, depth) { Ask = g.Ask, Limit = g.Limit } });
                 if (g.Status == RowStatus.NeedsYou)
                     foreach (var r in g.Rows)
                         Questions(r, to);
@@ -820,12 +827,13 @@ public static class PaneTree
                 if (ReferenceEquals(lineTo, byYou))
                     byYouHolds!.UnionWith(rows.Select(r => r.Id));
                 lineTo.Add(new RuleLineEntry(key, rows[0].RuleKey, ResultViewList.RuleLineName(rows), worst, placed, rows, lineOpen)
-                { Mark = new TreeMark(lineStatus, null, depth) { Ask = AskOf(jobs, rows.Select(r => r.Id)) } });
+                { Mark = new TreeMark(lineStatus, null, depth) { Ask = AskOf(jobs, rows.Select(r => r.Id)),
+                                                                 Limit = AskOf(jobs, rows.Select(r => r.Id)) == Job.Fix && rows.All(r => LimitOf(r.Id)) } });
                 // opened: its places, grouped where they have more than one cause (one cause: the line is that group)
                 if (lineOpen)
                 {
                     // (its places ticked done leave for "Checked by you": the rest one group is still the line's own: review round 1)
-                    var items = IssueGroups.Of(rows, r => tally.Marks[r.Id] with { Ask = AskOf(jobs, r.Id) }, key, facts);
+                    var items = IssueGroups.Of(rows, r => tally.Marks[r.Id] with { Ask = AskOf(jobs, r.Id), Limit = LimitOf(r.Id) }, key, facts);
                     if (items.Count(i => i.Group is not null) == 1 && items.All(i => i.Group is not null || tally.Marks[i.Row!.Id].Done == true))
                         foreach (var r in rows)
                             Row(r, depth + 1, lineTo);

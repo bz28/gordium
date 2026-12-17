@@ -1,0 +1,99 @@
+using System.Text;
+using System.Text.Json;
+using Gordium.Worker;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>The real blocker and whose fix it is (GOD-18, Ben approved 2026-12-17): what many results wait on is said once
+/// at the tree's top with its reach, labelled "Your fix" or "Gordium can't measure this yet" from the checker's reviewed
+/// table, and opens the filter that lists it; a Gordium limit is never said as a fix; no count, job or verdict moves.</summary>
+public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
+{
+    private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
+    private static readonly string Answers = Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests", "answers");
+
+    private static ResultModel? Load(string file)
+    {
+        var path = Path.Combine(Answers, file);
+        if (!File.Exists(path))
+            return null;
+        var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+        var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
+        return ResultRows.Build(r, "New Construction", [], null) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
+    }
+
+    private static IReadOnlyList<ListEntry> Lay(ResultModel m, IReadOnlySet<string> open) =>
+        CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false)!;
+
+    [Theory]
+    [InlineData("you", BlockerOwner.You)]
+    [InlineData("gordium", BlockerOwner.Gordium)]
+    [InlineData("model", null)]
+    [InlineData(null, null)]
+    public void The_checkers_owner_word_is_read_and_nothing_else_is_guessed(string? word, BlockerOwner? owner) =>
+        Assert.Equal(owner, Blockers.OwnerOf(word));
+
+    /// <summary>The twelve-unit building (the brief: 57 doors wait on "door_load_other_levels", a Gordium limit): its
+    /// biggest blockers are said once at the top under All, each with its owner, reach and the filter it opens; the door
+    /// occupant load is Gordium's, never "Your fix"; every count is the same with the blockers drawn.</summary>
+    [Fact]
+    public void The_twelve_units_door_load_is_one_line_and_gordiums_limit_never_a_fix()
+    {
+        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
+            return;
+        var v = m.Views!;
+        var all = Blockers.Of(v);
+        Assert.NotEmpty(all);
+        foreach (var b in all)                                   // the eval's numbers, in the PR
+            output.WriteLine($"{b.Owner}\t{b.Job}\t{b.Waiting.Count}\t{b.Settles}\t{b.ElementWords}\t{b.Card.Headline}");
+        Assert.All(all, b => Assert.True(b.Waiting.Count >= Blockers.MinReach));
+        Assert.Equal(all.Select(b => b.Waiting.Count).OrderByDescending(n => n), all.Select(b => b.Waiting.Count));
+        // the door occupant load: the checker's reviewed table says it is Gordium's (door_load_other_levels)
+        var doors = Assert.Single(all, b => b.Card.Why?.Contains("door occupant load", StringComparison.Ordinal) == true
+                                            && b.Card.Why.Contains("another story's occupants", StringComparison.Ordinal));
+        Assert.Equal(BlockerOwner.Gordium, doors.Owner);
+        Assert.True(doors.Waiting.Count >= 25, $"{doors.Waiting.Count}");
+        Assert.DoesNotContain("Fix the model", doors.Card.Headline, StringComparison.Ordinal);
+        Assert.StartsWith("Gordium can't measure", doors.Card.Headline, StringComparison.Ordinal);
+        Assert.Contains(all, b => b.Owner == BlockerOwner.You);
+        // drawn once, at the top, under All only: a head and the biggest few, each opening its filter
+        var open = new HashSet<string>(StringComparer.Ordinal);
+        PaneTree.Choose(open, PaneFilter.All);
+        var tree = Lay(m, open);
+        var head = Assert.Single(tree.OfType<BlockersHeadEntry>());
+        var lines = tree.OfType<BlockerEntry>().ToList();
+        Assert.Equal(Math.Min(Blockers.Shown, all.Count), lines.Count);
+        Assert.Equal(tree.ToList().IndexOf(head) + 1, tree.ToList().IndexOf(lines[0]));
+        Assert.IsType<FilterBarEntry>(tree[0]);
+        Assert.Equal(PaneTree.FilterKey(Blockers.FilterOf(lines[0].Blocker.Job)), ResultViewList.KeyToggles(lines[0], "Enter"));
+        Assert.Null(ResultViewList.KeyToggles(lines[0], "Right"));
+        Assert.True(ResultList.Stops(lines[0]));                 // the keyboard reaches it
+        Assert.False(ResultList.Stops(head));
+        foreach (var f in PaneTree.Filters.Where(f => f != PaneFilter.All))
+        {
+            var o = new HashSet<string>(StringComparer.Ordinal);
+            PaneTree.Choose(o, f);
+            Assert.Empty(Lay(m, o).OfType<BlockerEntry>());
+        }
+        // the counts and the jobs, the same as the checker's own (nothing here counts a blocker)
+        Assert.Equal(PaneJobs.Of(v).Counts, Assert.IsType<FilterBarEntry>(tree[0]).Jobs);
+        // a door row waiting on it alone says "Gordium can't measure this yet", never "Your fix"
+        var jobs = PaneJobs.Of(v);
+        Assert.All(doors.Waiting.Where(r => PaneTree.AskOf(jobs, r.Id) == Job.Fix), r => Assert.Contains(r.Id, jobs.GordiumFix));
+        Assert.Equal(Blockers.GordiumLimit, PaneTree.RowWord(new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Fix, Limit = true }));
+        Assert.Equal(Blockers.YourFix, PaneTree.RowWord(new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Fix }));
+        Assert.Contains("Gordium can't measure this yet", Blockers.Spoken(lines.First(l => l.Blocker.Owner == BlockerOwner.Gordium)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_reach_says_how_many_wait_and_how_many_it_alone_holds_back()
+    {
+        var rows = Enumerable.Range(0, 6).Select(i => new ResultRow($"r{i}", "n", Verdict.NeedsReview, "", Tone.Review, null, null, null, null, [], [])).ToList();
+        var card = new FixCard("k", FixKind.FixModel, "h", null, null, [], rows);
+        Assert.Equal("6 results wait on this · settles all 6", Blockers.ReachWords(new Blocker("k", Job.Fix, card, null, rows, 6, [])));
+        Assert.Equal("6 results wait on this · settles 2", Blockers.ReachWords(new Blocker("k", Job.Fix, card, null, rows, 2, [])));
+        Assert.Equal("6 results wait on this", Blockers.ReachWords(new Blocker("k", Job.Fix, card, null, rows, 0, [])));
+        Assert.Equal("Open in Questions", Blockers.OpenWords(new Blocker("k", Job.Question, card, null, rows, 0, [])));
+    }
+}

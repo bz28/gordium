@@ -247,6 +247,8 @@ public static class CalmPane
         // per rule), filtering the same tree
         var jobs = PaneJobs.Of(model, checks);
         entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
+        // what holds most results back, said once with its reach and whose fix it is (GOD-18), under All
+        Blockers.Entries(entries, model, filter, stale);
         // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
         // (grouped false: every result its own row, as before GOD-17: what the eval compares the groups with)
         // (facts: what Revit read of the results' elements, their types and levels, that splits a group: GOD-17)
