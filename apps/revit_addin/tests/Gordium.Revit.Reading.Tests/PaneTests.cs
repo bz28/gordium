@@ -498,7 +498,7 @@ public sealed class PaneTests
         Assert.DoesNotContain("Text = words", failed, StringComparison.Ordinal);
         Assert.Contains("Text = failure.Title", failed, StringComparison.Ordinal);
         var stale = Between(view, "                case PanelPart.Stale:", "break;");
-        Assert.Contains("PaneWords.StaleTitle(", stale, StringComparison.Ordinal);
+        Assert.DoesNotContain("PaneWords.StaleTitle(", stale, StringComparison.Ordinal);   // the strip is the one notice (spot-check)
         Assert.DoesNotContain("Check again", stale, StringComparison.Ordinal);                 // change 39
         Assert.DoesNotContain("ToolTip", stale, StringComparison.Ordinal);
     }

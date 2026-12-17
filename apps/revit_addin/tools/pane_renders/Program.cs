@@ -1240,8 +1240,6 @@ internal static class Program
                         p.Show(title, when, rows, Labels(apartment), questions);
                         p.Stale();
                         Settle(p.View);
-                        var banner = FindAll<StackPanel>(p.View).Single(s => s.IsVisible && Equals(s.Tag, ResultsView.StaleTag));
-                        Check(!FindAll<Button>(banner).Any(), "27: the stale banner has no button (the header's is the one)");
                         // the calm pane: the verdict's line says the counts are the last check's
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("needed review", StringComparison.Ordinal)
                                                                                || TextOf(t).StartsWith("Before the model changed: ", StringComparison.Ordinal))),
@@ -1454,7 +1452,7 @@ internal static class Program
                                   $"40h {tag}: a screen reader still says \"Not checked by Gordium yet\"");
                         });
                         // GOD-12 item 2b: a rule of one place ticked "Done, I checked it" by a click on its box leaves its section
-                        // for the section's "Checked by you (1)", folded at the section's end: a tick, the words, "done by you",
+                        // for the section's "Checked by you (1)", folded at the section's end: a tick and the words (no "done by you"),
                         // in the by-hand blue, never green; opened, the row is there, still Check by hand; the counts the same
                         if (views.Work.ByHandPlaces.Any(x => x.Value.Count == 1))
                             Step(make(theme, []), $"40k_checked_by_you_{tag}", 900, dark, p =>
@@ -1509,14 +1507,14 @@ internal static class Program
                                 if (list.ItemContainerGenerator.ContainerFromItem(group) is FrameworkElement gc)
                                 {
                                     var texts = FindAll<TextBlock>(gc).Where(t => t.IsVisible).ToList();
-                                    Check(texts.Any(t => TextOf(t) == CheckedByYou.Mark) && texts.Any(t => TextOf(t) == "Checked by you (1)") && texts.Any(t => TextOf(t) == "done by you"),
-                                          $"40k {tag}: a tick, \"Checked by you (1)\" and \"done by you\" ({string.Join(" | ", texts.Select(TextOf))})");
+                                    Check(texts.Any(t => TextOf(t) == CheckedByYou.Mark) && texts.Any(t => TextOf(t) == "Checked by you (1)") && !texts.Any(t => TextOf(t).Contains("done by you", StringComparison.Ordinal)),
+                                          $"40k {tag}: a tick and \"Checked by you (1)\", never \"done by you\" again ({string.Join(" | ", texts.Select(TextOf))})");
                                     var blue = ((SolidColorBrush)gc.FindResource(PanelTokens.TreeByHandInk)).Color;
                                     var edgeBlue = ((SolidColorBrush)gc.FindResource(PanelTokens.TreeByHand)).Color;
                                     Check(texts.All(t => t.Foreground is SolidColorBrush b && b.Color == blue), $"40k {tag}: its words in the by-hand blue");
                                     Check(FindAll<System.Windows.Shapes.Rectangle>(gc).Any(r => r.IsVisible && r.Fill is SolidColorBrush f && f.Color == edgeBlue), $"40k {tag}: its edge the by-hand blue");
                                     NoComplies(gc, $"40k {tag}: Checked by you");
-                                    Check(System.Windows.Automation.AutomationProperties.GetName(gc).StartsWith("Checked by you, 1 result, done by you", StringComparison.Ordinal),
+                                    Check(System.Windows.Automation.AutomationProperties.GetName(gc).StartsWith("Checked by you, 1 result (still to check by hand", StringComparison.Ordinal),
                                           $"40k {tag}: a screen reader hears it ({System.Windows.Automation.AutomationProperties.GetName(gc)})");
                                 }
                                 else
@@ -1991,7 +1989,8 @@ internal static class Program
                     // h: a project with nothing missing that just runs: Check project straight to checking
                     Step(make(theme, []), "09_just_runs_house", 430, dark, p => p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-6)));
                     // GOD-12 item 1: Check again clicked says "Checking…" at once (greyed until Revit takes it); the check ended
-                    // says so under the header, "Checked 14:41 · no result changed" or "… · N rules changed", till the next action
+                    // says so under the header, "Check done · no result changed" or "… · N rules changed", till the next action (the
+                    // time only in the header's line above, "Checked 14:41 · Read …": the Revit spot-check saw it twice)
                     Step(make(theme, []), "09b_clicked_house", 430, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
@@ -2009,13 +2008,14 @@ internal static class Program
                             p.Progress(CheckStage.Reading, when.AddMinutes(9), "doc-h");
                             p.Progress(CheckStage.Checking, when.AddMinutes(9));
                             p.Show(title, when.AddMinutes(9), after, afterLabelsOf, key: "doc-h");
-                            // the status line (the header's second line also starts "Checked 14:41 · Read …": not that one)
-                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf)
-                                .Where(t => t.StartsWith("Checked 14:41 · ", StringComparison.Ordinal) && !t.StartsWith("Checked 14:41 · Read ", StringComparison.Ordinal)).ToList();
+                            // the status line, and the time said once: in the header's line ("Checked 14:41 · Read …")
+                            var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var said = shown.Where(t => t.StartsWith("Check done", StringComparison.Ordinal)).ToList();
+                            Check(shown.Count(t => t.Contains("14:41", StringComparison.Ordinal)) == 1, $"{name}: the time is said once ({string.Join(" | ", shown.Where(t => t.Contains("14:41", StringComparison.Ordinal)))})");
                             var line = said.FirstOrDefault();
                             Check(said.Count == 1, $"{name}: the line under the header says the check ended ({string.Join(" | ", said)})");
-                            Check(name.Contains("nothing", StringComparison.Ordinal) ? line == "Checked 14:41 · no result changed"
-                                  : line is not null && System.Text.RegularExpressions.Regex.IsMatch(line, @"^Checked 14:41 · \d+ rules? (changed|left the check)( \(\d+ places\))?( · .*)?$"),
+                            Check(name.Contains("nothing", StringComparison.Ordinal) ? line == "Check done · no result changed"
+                                  : line is not null && System.Text.RegularExpressions.Regex.IsMatch(line, @"^Check done · \d+ rules? (changed|left the check)( \(\d+ places\))?( · .*)?$"),
                                   $"{name}: it says what changed ({line})");
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && (string?)(b.Content as string) == CheckWords.CheckAgain && b.IsEnabled),
                                   $"{name}: the button is Check again, usable");
@@ -2212,6 +2212,11 @@ internal static class Program
         var strip = FindAll<Border>(view).SingleOrDefault(b => Equals(b.Tag, ResultsView.StaleStripTag));
         Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("Model changed after ", StringComparison.Ordinal)),
               $"{what}: the strip under the header says the model changed");
+        // and only the strip says so (the Revit spot-check of GOD-12: a banner under it said it again); its longer
+        // words are its tooltip
+        var said = FindAll<TextBlock>(view).Where(t => t.IsVisible).Select(TextOf)
+            .Where(t => t.Contains("The model changed after this check", StringComparison.Ordinal) || t.StartsWith("These results are from ", StringComparison.Ordinal)).ToList();
+        Check(said.Count == 0, $"{what}: one stale notice, the strip ({string.Join(" | ", said)})");
         var striped = FindAll<System.Windows.Shapes.Shape>(view).Count(x => x.IsVisible && (x.Fill is LinearGradientBrush || x.Stroke is LinearGradientBrush));
         Check(striped == 0, $"{what}: nothing drawn in stripes ({striped})");
     }

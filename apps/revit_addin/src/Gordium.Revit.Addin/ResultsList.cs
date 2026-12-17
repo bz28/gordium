@@ -1297,7 +1297,8 @@ public sealed class EntryView : C.Border
     internal const string CheckedByYouTag = "pane.checked_by_you";
 
     /// <summary>A section's "Checked by you (N)" (GOD-12 item 2b): a fold at the section's end, in the by-hand blue, with a
-    /// tick and "done by you": never green, never a pass (the tick is the architect's own check).</summary>
+    /// tick: never green, never a pass (the tick is the architect's own check). No "done by you" after it: "Checked by
+    /// you" says so (the Revit spot-check of GOD-12).</summary>
     private static W.UIElement CheckedByYouView(CheckedByYouItem item)
     {
         var e = item.Entry;
@@ -1313,9 +1314,6 @@ public sealed class EntryView : C.Border
         var name = Typed(new C.TextBlock { Text = CheckedByYou.Words(e), FontWeight = W.FontWeights.SemiBold }, Body);
         Ink(name, ink);
         words.Children.Add(name);
-        var done = Typed(new C.TextBlock { Text = CheckedByYou.Done, Margin = new W.Thickness(8, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center }, Caption);
-        Ink(done, ink);
-        words.Children.Add(done);
         line.Children.Add(words);
         return Edged(line, RowStatus.ByHand, e.Stale);
     }
